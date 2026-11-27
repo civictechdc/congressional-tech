@@ -34,8 +34,10 @@ from congress_docmeta.v7.student_eval import (
 )
 from congress_docmeta.v7.student_train import (
     PRIMARY_GENRES_14,
+    bounded_core_decoding_schema,
     build_genre_balanced_sft_schedule,
     normalize_predicted_core_payload,
+    sanitize_decoded_core_grounding,
     select_r2_lora_stems,
     truncate_prompt_keeping_head_tail,
 )
@@ -253,6 +255,38 @@ def test_student_train_pure_helpers() -> None:
     assert norm_non_usable["specialist_family"] is None
     assert norm_non_usable["media_format"] is None
     assert norm_non_usable["is_packet"] is False
+
+    # sanitize_decoded_core_grounding fixes comma-space date mismatch and clears leaked Context title
+    doc_txt = "AMENDMENT OFFERED BY MS. TITUS\nJuly 2, 2026\nBody text."
+    raw_pred = {
+        "rationale": "ok",
+        "status": "usable",
+        "media_format": "prose",
+        "is_packet": False,
+        "contains_genres": [],
+        "primary_genre": "bill_or_amendment",
+        "specialist_family": "legislation_report_fiscal",
+        "verbatim_title": "An Amendment in the Nature of a Substitute (Titus 298)",
+        "title_span": {"quote": "An Amendment in the Nature of a Substitute (Titus 298)", "start": 0, "end": 54},
+        "doc_date": "2026-07-02",
+        "date_spans": [
+            {"quote": "July 2,2026", "start": 0, "end": 11},
+            {"quote": "04/15/24", "start": 0, "end": 8},
+        ],
+    }
+    sanitized = sanitize_decoded_core_grounding(raw_pred, doc_txt)
+    assert sanitized["title_span"] is None
+    assert sanitized["verbatim_title"] is None
+    assert len(sanitized["date_spans"]) == 1
+    assert sanitized["date_spans"][0]["quote"] == "July 2, 2026"
+    model = CoreEnvelopeExtraction.model_validate(sanitized)
+    assert verify_grounded_extraction(model, None, doc_txt, normalize_ws=True) == []
+
+    bounded = bounded_core_decoding_schema(
+        {"type": "object", "properties": {"topics": {"type": "array", "items": {"type": "string"}}}},
+        max_topics=6,
+    )
+    assert bounded["properties"]["topics"]["maxItems"] == 6
 
 
 def test_programmatic_evaluator_passes_and_flags_planted_failures() -> None:

@@ -15,6 +15,7 @@ import math
 import os
 from pathlib import Path
 import random
+import re
 import shutil
 import subprocess
 import time
@@ -77,6 +78,7 @@ def build_genre_balanced_sft_schedule(
     max_per_genre: int = 280,
     non_usable_target_each: int = 24,
     include_specialist_ratio: float = 0.0,
+    bucket_target_overrides: Mapping[str, int] | None = None,
 ) -> list[dict[str, Any]]:
     """Create a class-balanced training schedule over `stage1_core` (+ optional Stage-2 slice)."""
     rng = random.Random(seed)
@@ -95,7 +97,9 @@ def build_genre_balanced_sft_schedule(
     for bucket in sorted(stage1_by_bucket):
         pool = list(stage1_by_bucket[bucket])
         rng.shuffle(pool)
-        if bucket.startswith("status:"):
+        if bucket_target_overrides and bucket in bucket_target_overrides:
+            tgt = int(bucket_target_overrides[bucket])
+        elif bucket.startswith("status:"):
             tgt = max(len(pool), non_usable_target_each)
         else:
             if len(pool) >= max_per_genre:
@@ -177,6 +181,104 @@ def truncate_prompt_keeping_head_tail(
     return ids[:head_len] + ids[-tail_len:]
 
 
+def _extract_doc_text_from_prompt(user_prompt: str) -> str:
+    start_marker = "<<<DOC_TEXT>>>\n"
+    end_marker = "\n<<<END_DOC_TEXT>>>"
+    s = user_prompt.find(start_marker)
+    if s < 0:
+        return user_prompt
+    s += len(start_marker)
+    e = user_prompt.rfind(end_marker)
+    return user_prompt[s:e] if e >= s else user_prompt[s:]
+
+
+def _find_grounded_slice(doc_text: str, quote: str) -> tuple[str, int, int] | None:
+    """Locate `quote` verbatim or with whitespace/comma-space normalization inside `doc_text`."""
+    if not doc_text or not quote or not quote.strip():
+        return None
+    idx = doc_text.find(quote)
+    if idx >= 0:
+        return doc_text[idx : idx + len(quote)], idx, idx + len(quote)
+    stripped = quote.strip()
+    idx = doc_text.find(stripped)
+    if idx >= 0:
+        return doc_text[idx : idx + len(stripped)], idx, idx + len(stripped)
+
+    tokens = [tok for tok in stripped.split() if tok]
+    if tokens:
+        pat = r"\s+".join(re.escape(t) for t in tokens)
+        m = re.search(pat, doc_text)
+        if m is not None:
+            return doc_text[m.start() : m.end()], m.start(), m.end()
+
+    # Handle missing spaces after punctuation (e.g. "July 2,2026" -> "July 2, 2026").
+    compact_q = re.sub(r"\s+", "", stripped)
+    if len(compact_q) >= 4:
+        chars = [re.escape(ch) for ch in compact_q]
+        m = re.search(r"\s*".join(chars), doc_text)
+        if m is not None:
+            return doc_text[m.start() : m.end()], m.start(), m.end()
+    return None
+
+
+def sanitize_decoded_core_grounding(
+    core_obj: Mapping[str, Any] | None,
+    doc_text: str,
+) -> dict[str, Any]:
+    """Enforce verbatim `<<<DOC_TEXT>>>` span grounding without altering genre/status decisions."""
+    out = normalize_predicted_core_payload(core_obj)
+    if not out or not doc_text:
+        return out
+
+    # 1. Title span + verbatim_title must ground directly in <<<DOC_TEXT>>> (never Context title leaks).
+    t_span = out.get("title_span")
+    if isinstance(t_span, Mapping) and isinstance(t_span.get("quote"), str):
+        hit = _find_grounded_slice(doc_text, str(t_span["quote"]))
+        if hit is not None:
+            q, s, e = hit
+            out["title_span"] = {"quote": q, "start": s, "end": e}
+            out["verbatim_title"] = " ".join(q.split())
+        else:
+            out["title_span"] = None
+            out["verbatim_title"] = None
+    elif isinstance(out.get("verbatim_title"), str) and out["verbatim_title"].strip():
+        hit = _find_grounded_slice(doc_text, str(out["verbatim_title"]))
+        if hit is not None:
+            q, s, e = hit
+            out["title_span"] = {"quote": q, "start": s, "end": e}
+            out["verbatim_title"] = " ".join(q.split())
+        else:
+            out["verbatim_title"] = None
+
+    # 2. Keep only date_spans grounded in <<<DOC_TEXT>>>; clear doc_date if none remain.
+    clean_dates: list[dict[str, Any]] = []
+    for ds in out.get("date_spans") or []:
+        if not isinstance(ds, Mapping) or not isinstance(ds.get("quote"), str):
+            continue
+        hit = _find_grounded_slice(doc_text, str(ds["quote"]))
+        if hit is not None:
+            q, s, e = hit
+            clean_dates.append({"quote": q, "start": s, "end": e})
+    out["date_spans"] = clean_dates
+    if not clean_dates:
+        out["doc_date"] = None
+    return out
+
+
+def bounded_core_decoding_schema(core_schema: Mapping[str, Any], *, max_topics: int = 6) -> dict[str, Any]:
+    """Copy `CoreEnvelopeExtraction` schema with `topics.maxItems` to prevent repetition loops."""
+    sch = json.loads(json.dumps(dict(core_schema)))
+    props = sch.get("properties")
+    if isinstance(props, dict):
+        topics = props.get("topics")
+        if isinstance(topics, dict):
+            topics["maxItems"] = int(max_topics)
+        gist = props.get("gist")
+        if isinstance(gist, dict) and "maxLength" not in gist:
+            gist["maxLength"] = 220
+    return sch
+
+
 def normalize_predicted_core_payload(raw_obj: Mapping[str, Any] | None) -> dict[str, Any]:
     """Normalize schema-decoded CoreEnvelope dict cleanly without requiring Pydantic."""
     if not isinstance(raw_obj, Mapping):
@@ -186,6 +288,9 @@ def normalize_predicted_core_payload(raw_obj: Mapping[str, Any] | None) -> dict[
     rationale = out.get("rationale")
     if isinstance(rationale, str) and len(rationale) > 280:
         out["rationale"] = rationale[:277].rstrip() + "..."
+    gist = out.get("gist")
+    if isinstance(gist, str) and len(gist) > 220:
+        out["gist"] = gist[:217].rstrip() + "..."
     if status != "usable":
         out["media_format"] = None
         out["is_packet"] = False
@@ -202,6 +307,14 @@ def normalize_predicted_core_payload(raw_obj: Mapping[str, Any] | None) -> dict[
     for list_key in ("date_spans", "committees", "subcommittees", "topics"):
         if list_key not in out or not isinstance(out[list_key], list):
             out[list_key] = []
+    if len(out["topics"]) > 8:
+        seen_t: list[str] = []
+        for t in out["topics"]:
+            if isinstance(t, str) and t not in seen_t:
+                seen_t.append(t)
+            if len(seen_t) >= 8:
+                break
+        out["topics"] = seen_t
     return out
 
 
@@ -256,6 +369,8 @@ def check_local_gpu_preflight(
             continue
         low = cmd.lower()
         if "python" in low and any(pat.lower() in low for pat in gpu_patterns):
+            if "pytest" in low and "_cpu.py" in low and "not _gpu" in low:
+                continue
             competing.append(raw_line)
 
     errors: list[str] = []
@@ -464,6 +579,7 @@ def run_qwen3_inference_batch(
     valid_json_n = 0
     valid_schema_n = 0
 
+    dec_schema = bounded_core_decoding_schema(core_schema, max_topics=6)
     try:
         if out_path is not None:
             out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -474,7 +590,7 @@ def run_qwen3_inference_batch(
             res = engine.generate_batch(
                 prompts,
                 system_prompt=sys_p,
-                json_schema=dict(core_schema),
+                json_schema=dec_schema,
                 max_tokens=max_tokens,
                 temperature=0.0,
                 enable_thinking=False,
@@ -495,7 +611,8 @@ def run_qwen3_inference_batch(
                         parsed_obj = json.loads(item.text)
                     except Exception:
                         parsed_obj = None
-                norm_core = normalize_predicted_core_payload(parsed_obj)
+                doc_txt = _extract_doc_text_from_prompt(str(ex["user_prompt"]))
+                norm_core = sanitize_decoded_core_grounding(parsed_obj, doc_txt)
                 rec = {
                     "doc_key": str(ex["doc_key"]),
                     "split": ex.get("split"),
@@ -665,6 +782,8 @@ class LoRATrainConfig:
     max_per_genre: int = 280
     non_usable_target_each: int = 24
     include_specialist_ratio: float = 0.0
+    bucket_target_overrides: Mapping[str, int] | None = None
+    init_adapter: str | None = None
     seed: int = 20261127
     log_every: int = 10
     save_every: int = 100
@@ -723,10 +842,23 @@ def train_qwen3_student_lora(
     mx.random.seed(rng_np_seed)
     lora_params: dict[str, tuple[Any, Any]] = {}
     trainable_params = 0
+    loaded_init: dict[str, Any] = {}
+    if tcfg.init_adapter:
+        init_p = Path(tcfg.init_adapter).expanduser()
+        sf_path = (init_p / "adapters.safetensors") if init_p.is_dir() else init_p
+        if not sf_path.is_file():
+            raise FileNotFoundError(f"Missing init_adapter weights: {sf_path}")
+        loaded_init = dict(mx.load(str(sf_path)))
+
     for stem, (in_d, out_d) in sorted(stem_dims.items()):
-        bound = 1.0 / math.sqrt(float(in_d))
-        la = mx.random.uniform(-bound, bound, shape=(tcfg.rank, in_d), dtype=mx.bfloat16)
-        lb = mx.zeros((out_d, tcfg.rank), dtype=mx.bfloat16)
+        ka, kb = f"{stem}.lora_A.weight", f"{stem}.lora_B.weight"
+        if ka in loaded_init and kb in loaded_init:
+            la = loaded_init[ka].astype(mx.bfloat16)
+            lb = loaded_init[kb].astype(mx.bfloat16)
+        else:
+            bound = 1.0 / math.sqrt(float(in_d))
+            la = mx.random.uniform(-bound, bound, shape=(tcfg.rank, in_d), dtype=mx.bfloat16)
+            lb = mx.zeros((out_d, tcfg.rank), dtype=mx.bfloat16)
         lora_params[stem] = (la, lb)
         trainable_params += tcfg.rank * (in_d + out_d)
     mx.eval(lora_params)
@@ -741,6 +873,7 @@ def train_qwen3_student_lora(
             max_per_genre=tcfg.max_per_genre,
             non_usable_target_each=tcfg.non_usable_target_each,
             include_specialist_ratio=tcfg.include_specialist_ratio,
+            bucket_target_overrides=tcfg.bucket_target_overrides,
         )
         for ex in sched:
             p_ids = tok.encode_chat(
@@ -906,6 +1039,7 @@ __all__ = [
     "NON_USABLE_STATUSES",
     "PRIMARY_GENRES_14",
     "R2_HYBRID_TARGET_STEM_SUFFIXES",
+    "bounded_core_decoding_schema",
     "build_genre_balanced_sft_schedule",
     "check_local_gpu_preflight",
     "load_jsonl",
@@ -913,6 +1047,7 @@ __all__ = [
     "run_gemma4_baseline_batch",
     "run_qwen3_inference_batch",
     "run_tfidf_512_encoder_probe",
+    "sanitize_decoded_core_grounding",
     "select_r2_lora_stems",
     "stratified_dev_sample",
     "train_qwen3_student_lora",

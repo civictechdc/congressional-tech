@@ -39,11 +39,17 @@ DEFAULT_CANDIDATES_JSONLS: tuple[Path, ...] = (
 COMPACT_STAGE1_SYSTEM_PROMPT: str = (
     "You are DocMeta V7.3b Stage-1 Extractor. Read only <<<DOC_TEXT>>> (sovereign for genre and verbatim spans) "
     "and optional sanitized <<<DOCUMENT_CONTEXT>>>. Never infer metadata from filenames or external knowledge. "
-    "Output ONLY valid JSON matching CoreEnvelopeExtraction with `rationale` first (<=280 chars). "
+    "Output ONLY valid JSON matching CoreEnvelopeExtraction with `rationale` first (<=220 chars) and <=6 short `topics`. "
     "Rules: non-usable `status` (cover_or_toc, govinfo_wrapper, index_or_listing, catalog_xml, stub_or_blank, "
     "error_or_block, ocr_unreadable) MUST set primary_genre=null, specialist_family=null, media_format=null, "
     "is_packet=false, contains_genres=[]. When status='usable', set media_format, primary_genre (one of 14 genres), "
-    "matching specialist_family, and copy verbatim title_span/date_spans quotes directly from <<<DOC_TEXT>>>."
+    "and matching specialist_family. Genre boundaries: "
+    "(1) `witness_biography` includes CVs/bios AND Senate Judiciary QUESTIONNAIRE FOR JUDICIAL/NON-JUDICIAL NOMINEES (SJQ); "
+    "`truth_in_testimony` is ONLY House Rule XI financial grant/contract disclosure forms; "
+    "(2) `oversight_or_committee_letter` is ONLY letters FROM/BETWEEN Congress/committees/members/agencies/IGs; "
+    "`external_submission_or_comment` is private/attorney/organization Letters of Support or public comments sent TO a committee. "
+    "Grounding: `title_span.quote`, `verbatim_title`, and `date_spans[].quote` MUST be copied verbatim from <<<DOC_TEXT>>> "
+    "(NEVER copy `congress_gov_doc_title` from <<<DOCUMENT_CONTEXT>>>; use null/[] if absent)."
 )
 
 COMPACT_STAGE2_SYSTEM_PROMPT: str = (

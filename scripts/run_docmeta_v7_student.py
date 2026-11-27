@@ -149,6 +149,15 @@ def _cmd_train(args: argparse.Namespace) -> int:
     adapter_dir = Path(args.out_dir) if args.out_dir else (work_root / "adapters" / args.run_name)
 
     train_rows = st.load_jsonl(prep_dir / "sft_train.jsonl")
+    overrides = None
+    if args.focus_hard_genres:
+        overrides = {
+            "witness_biography": 380,
+            "truth_in_testimony": 320,
+            "external_submission_or_comment": 380,
+            "oversight_or_committee_letter": 320,
+            "committee_or_agency_report": 320,
+        }
     cfg = st.LoRATrainConfig(
         model_dir=args.model_dir,
         rank=args.rank,
@@ -163,6 +172,8 @@ def _cmd_train(args: argparse.Namespace) -> int:
         max_per_genre=args.max_per_genre,
         non_usable_target_each=args.non_usable_target_each,
         include_specialist_ratio=args.include_specialist_ratio,
+        bucket_target_overrides=overrides,
+        init_adapter=args.init_adapter,
         seed=args.seed,
         log_every=args.log_every,
         save_every=args.save_every,
@@ -318,6 +329,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_tr.add_argument("--max-per-genre", type=int, default=280)
     p_tr.add_argument("--non-usable-target-each", type=int, default=24)
     p_tr.add_argument("--include-specialist-ratio", type=float, default=0.0)
+    p_tr.add_argument("--init-adapter", default=None)
+    p_tr.add_argument("--focus-hard-genres", action="store_true")
     p_tr.add_argument("--seed", type=int, default=20261127)
     p_tr.add_argument("--log-every", type=int, default=10)
     p_tr.add_argument("--save-every", type=int, default=100)
