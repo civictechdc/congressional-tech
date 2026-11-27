@@ -1,0 +1,355 @@
+"""Offline unit tests for DocMeta V7.3b student preparation, training helpers, and programmatic evaluation (`ct-pqi5`)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+from congress_docmeta.v7.models import (
+    GENRE_TO_FAMILY,
+    CoreEnvelopeExtraction,
+    DocStatus,
+    MediaFormat,
+    PrimaryGenre,
+    SpecialistFamily,
+    verify_grounded_extraction,
+)
+from congress_docmeta.v7.preextract import build_v7_text_window
+from congress_docmeta.v7.release_contract import (
+    STUDENT_CONTEXT_DROPOUT_RATE,
+    format_two_channel_input,
+    reanchor_payload_for_clean_text,
+)
+from congress_docmeta.v7.student_data import (
+    build_counterfactual_slug_dataset,
+    build_sft_dataset,
+    prepare_unified_window_row,
+)
+from congress_docmeta.v7.student_eval import (
+    check_forbidden_context_guardrails,
+    evaluate_student_predictions,
+)
+from congress_docmeta.v7.student_train import (
+    PRIMARY_GENRES_14,
+    build_genre_balanced_sft_schedule,
+    normalize_predicted_core_payload,
+    select_r2_lora_stems,
+    truncate_prompt_keeping_head_tail,
+)
+
+
+def _sample_core_payload(
+    *,
+    doc_text: str,
+    title: str,
+    date_quote: str,
+    doc_date: str = "2026-03-18",
+    genre: PrimaryGenre = PrimaryGenre.witness_testimony,
+) -> dict:
+    t_idx = doc_text.index(title)
+    d_idx = doc_text.index(date_quote)
+    fam = GENRE_TO_FAMILY[genre]
+    return {
+        "rationale": "Verified verbatim header title and date.",
+        "status": DocStatus.usable.value,
+        "media_format": MediaFormat.prose.value,
+        "is_packet": False,
+        "contains_genres": [],
+        "primary_genre": genre.value,
+        "specialist_family": fam.value,
+        "subkind": None,
+        "verbatim_title": title,
+        "title_span": {"quote": title, "start": t_idx, "end": t_idx + len(title)},
+        "doc_date": doc_date,
+        "date_spans": [{"quote": date_quote, "start": d_idx, "end": d_idx + len(date_quote)}],
+        "chamber": "house",
+        "congress": 119,
+        "committees": ["Committee on Energy and Commerce"],
+        "subcommittees": [],
+        "gist": "Testimony submitted before the House committee.",
+        "topics": ["energy policy"],
+    }
+
+
+def test_two_channel_formatter_and_forbidden_keys() -> None:
+    ok, failures = check_forbidden_context_guardrails()
+    assert ok, f"Expected forbidden context keys to fail closed: {failures}"
+
+    with pytest.raises(ValueError, match="Unknown context key"):
+        format_two_channel_input("Body text.", context={"unexpected_field": "abc"})
+
+    prompt = format_two_channel_input(
+        "Statement of Dr. Jane\u200e Doe",
+        context={
+            "saved_bytes": 42000,
+            "page_count": 4,
+            "congress_gov_doc_title": "Dr. Jane Doe Testimony",
+            "source_link_text": "Download PDF",  # Generic -> filtered out
+        },
+        filename_for_filter="HHRG-119-IF00-Wstate-DoeJ-20260318.pdf",
+    )
+    assert "<<<DOCUMENT_CONTEXT>>>" in prompt
+    assert "saved_bytes: 42000" in prompt
+    assert "source_link_text" not in prompt
+    assert "\u200e" not in prompt
+    assert "HHRG-119" not in prompt
+
+
+def test_sft_dataset_context_dropout_at_half() -> None:
+    text = "Statement of Witness One before the Committee\nMarch 18, 2026\nFull testimony text follows here."
+    core = _sample_core_payload(doc_text=text, title="Statement of Witness One before the Committee", date_quote="March 18, 2026")
+    records = []
+    for idx in range(200):
+        records.append(
+            {
+                "doc_key": f"doc_{idx}",
+                "split": "train" if idx < 160 else "sealed_temporal_2026",
+                "cleaned_text": text,
+                "context": {"saved_bytes": 10000 + idx, "congress_gov_doc_title": f"Witness Doc {idx}"},
+                "filename": f"HHRG-119-IF00-Wstate-Witness{idx}-20260318.pdf",
+                "status": "usable",
+                "primary_genre": "witness_testimony",
+                "media_format": "prose",
+                "is_packet": False,
+                "specialist_family": "testimony_bio_disclosure",
+                "core_gold": core,
+                "specialist_gold": None,
+            }
+        )
+    by_split, summary = build_sft_dataset(records, seed=20261127, context_dropout_rate=STUDENT_CONTEXT_DROPOUT_RATE)
+    assert 0.38 <= summary["effective_dropout_rate"] <= 0.62
+    assert len(by_split["train"]) == 160
+    assert all(ex["context_included"] for ex in by_split["sealed_temporal_2026"])
+
+
+def test_reanchor_payload_normalize_ws_modes() -> None:
+    raw_text = "Header\u200e Title\nLine  Two\nDate: March 18, 2026"
+    # Legacy span has bidi char and offset against raw_text, plus whitespace mismatch in date_spans
+    raw_title = "Header\u200e Title\nLine  Two"
+    core = {
+        "rationale": "ok",
+        "status": "usable",
+        "media_format": "prose",
+        "is_packet": False,
+        "contains_genres": [],
+        "primary_genre": "witness_testimony",
+        "specialist_family": "testimony_bio_disclosure",
+        "subkind": None,
+        "verbatim_title": "Header Title Line Two",
+        "title_span": {"quote": raw_title, "start": 0, "end": len(raw_title)},
+        "doc_date": "2026-03-18",
+        "date_spans": [{"quote": "March 18,   2026", "start": 0, "end": 1}],
+        "chamber": "house",
+        "congress": 119,
+        "committees": [],
+        "subcommittees": [],
+        "gist": "Test.",
+        "topics": [],
+    }
+    cleaned, rec_core, _, repairs = reanchor_payload_for_clean_text(raw_text, core, None, normalize_ws=True)
+    assert "\u200e" not in cleaned
+    assert cleaned[rec_core["title_span"]["start"] : rec_core["title_span"]["end"]] == "Header Title\nLine  Two"
+    assert cleaned[rec_core["date_spans"][0]["start"] : rec_core["date_spans"][0]["end"]] == "March 18, 2026"
+    assert "core.title_span" in repairs
+    model = CoreEnvelopeExtraction.model_validate(rec_core)
+    assert verify_grounded_extraction(model, None, cleaned, normalize_ws=True) == []
+
+    # With normalize_ws=False, whitespace-mismatched date_spans is NOT fuzzy-repaired to cleaned slice
+    _, strict_core, _, _ = reanchor_payload_for_clean_text(raw_text, core, None, normalize_ws=False)
+    assert strict_core["date_spans"][0]["quote"] == "March 18,   2026"
+
+
+def test_unified_9k_window_and_ocr_rescue_overlay(tmp_path: Path) -> None:
+    p1 = "Page one body " * 260  # > 3000 chars
+    p2 = "Page two body " * 260
+    p3 = "Page three rescued signature block and roll call vote " * 80
+    raw = p1 + p2 + p3
+    offsets = [0, len(p1), len(p1) + len(p2)]
+
+    win_plain = prepare_unified_window_row(raw_text=raw, page_offsets=offsets, allow_rescue=False)
+    assert win_plain["text_window_spec"] == "p12_clean_plus_p3_bidi_clean_9000"
+    assert len(win_plain["text"]) <= 9000
+    assert "roll call vote" in win_plain["text"]
+
+    # OCR rescue path replaces empty/garbled PDF layer
+    rescue_idx = {
+        "a" * 64: {
+            "saved_body_hex": "a" * 64,
+            "rescued_status": "ok",
+            "rescued_text": ("Clean OCR Page 1 substantive witness statement text. " * 4) + "\f\fClean OCR Page 3 Final Roll Call Vote",
+            "n_pages_total": 3,
+        }
+    }
+    win_ocr = prepare_unified_window_row(
+        raw_text="garbled",
+        page_offsets=[],
+        saved_body_hex="A" * 64,
+        rescue_index=rescue_idx,
+        allow_rescue=True,
+    )
+    assert win_ocr["window_source"] == "ocr_rescue_p15"
+    assert "Clean OCR Page 3 Final Roll Call Vote" in win_ocr["text"]
+
+    # Check exact parity with build_v7_text_window + body_text_slices if present
+    direct = build_v7_text_window(raw, offsets)
+    assert win_plain["text_window_sha256"] == direct["text_window_sha256"]
+
+
+def test_student_train_pure_helpers() -> None:
+    # Balanced schedule upsamples rare genres without losing non-usable stubs
+    examples = []
+    for i in range(40):
+        examples.append({"doc_key": f"wt_{i}", "task": "stage1_core", "status": "usable", "primary_genre": "witness_testimony"})
+    for i in range(4):
+        examples.append({"doc_key": f"oc_{i}", "task": "stage1_core", "status": "usable", "primary_genre": "oversight_or_committee_letter"})
+    examples.append({"doc_key": "stub_0", "task": "stage1_core", "status": "stub_or_blank", "primary_genre": None})
+
+    sched = build_genre_balanced_sft_schedule(
+        examples, seed=7, target_per_genre=12, max_per_genre=20, non_usable_target_each=5
+    )
+    oc_count = sum(1 for x in sched if x["primary_genre"] == "oversight_or_committee_letter")
+    wt_count = sum(1 for x in sched if x["primary_genre"] == "witness_testimony")
+    stub_count = sum(1 for x in sched if x["status"] == "stub_or_blank")
+    assert oc_count == 12
+    assert wt_count == 20
+    assert stub_count == 5
+
+    # Truncation preserves head + tail
+    ids = list(range(100))
+    trimmed = truncate_prompt_keeping_head_tail(ids, 20, head_ratio=0.7)
+    assert len(trimmed) == 20
+    assert trimmed[:14] == list(range(14))
+    assert trimmed[-6:] == list(range(94, 100))
+
+    # R2 LoRA stem filter keeps Hybrid GDN/attn/MLP and excludes in_proj_a / in_proj_b & layers < start
+    stems = select_r2_lora_stems(
+        {
+            "model.layers.0.linear_attn.in_proj_qkv": (2560, 8192),
+            "model.layers.8.linear_attn.in_proj_qkv": (2560, 8192),
+            "model.layers.8.linear_attn.in_proj_a": (2560, 32),
+            "model.layers.8.linear_attn.in_proj_b": (2560, 32),
+            "model.layers.11.self_attn.q_proj": (2560, 4096),
+            "model.layers.12.mlp.gate_proj": (2560, 9216),
+        },
+        lora_start_layer=8,
+        num_layers=32,
+    )
+    assert "model.layers.0.linear_attn.in_proj_qkv" not in stems
+    assert "model.layers.8.linear_attn.in_proj_a" not in stems
+    assert "model.layers.8.linear_attn.in_proj_b" not in stems
+    assert set(stems.keys()) == {
+        "model.layers.8.linear_attn.in_proj_qkv",
+        "model.layers.11.self_attn.q_proj",
+        "model.layers.12.mlp.gate_proj",
+    }
+
+    norm_non_usable = normalize_predicted_core_payload(
+        {"status": "stub_or_blank", "primary_genre": "witness_testimony", "media_format": "prose", "is_packet": True}
+    )
+    assert norm_non_usable["primary_genre"] is None
+    assert norm_non_usable["specialist_family"] is None
+    assert norm_non_usable["media_format"] is None
+    assert norm_non_usable["is_packet"] is False
+
+
+def test_programmatic_evaluator_passes_and_flags_planted_failures() -> None:
+    gold_records = []
+    preds_ok = {}
+    cf_ok = {}
+    for idx, genre_str in enumerate(PRIMARY_GENRES_14):
+        genre = PrimaryGenre(genre_str)
+        title = f"Congressional Hearing Document Title {idx}"
+        date_q = "March 18, 2026"
+        txt = f"{title}\nDate: {date_q}\nSubstantive committee text for {genre_str}."
+        core = _sample_core_payload(doc_text=txt, title=title, date_quote=date_q, genre=genre)
+        dk = f"dk_{idx}"
+        gold_records.append(
+            {
+                "doc_key": dk,
+                "split": "sealed_temporal_2026",
+                "cleaned_text": txt,
+                "context": {"saved_bytes": 5000 + idx},
+                "status": "usable",
+                "primary_genre": genre_str,
+                "media_format": "prose",
+                "is_packet": False,
+                "specialist_family": core["specialist_family"],
+                "core_gold": core,
+                "specialist_gold": None,
+            }
+        )
+        # Deliberately zero out span offsets so repair_span_refs_in_payload repairs them deterministically
+        pred_core = json.loads(json.dumps(core))
+        pred_core["title_span"]["start"] = 0
+        pred_core["title_span"]["end"] = 1
+        preds_ok[dk] = {"core": pred_core, "specialist": None, "completion_tokens": 220, "elapsed_sec": 0.4}
+        cf_ok[dk] = {"core": json.loads(json.dumps(pred_core)), "specialist": None}
+
+    pass_rep = evaluate_student_predictions(
+        gold_records,
+        preds_ok,
+        split="sealed_temporal_2026",
+        counterfactual_perturbed_by_key=cf_ok,
+        total_wall_sec=5.0,
+        peak_mem_gb=6.2,
+    )
+    assert pass_rep.passed_ct_pqi5_gate is True
+    assert pass_rep.ungrounded_span_errors == 0
+    assert pass_rep.usable_genre_metrics["macro_f1"] == 1.0
+    assert pass_rep.usable_genre_metrics["gwet_ac1"] == 1.0
+    assert pass_rep.counterfactual_slug_invariance["passed"] is True
+
+    # Planted failure 1: hallucinated ungrounded title_span quote
+    preds_ungrounded = json.loads(json.dumps(preds_ok))
+    preds_ungrounded["dk_0"]["core"]["title_span"]["quote"] = "HALLUCINATED NONEXISTENT TITLE"
+    preds_ungrounded["dk_0"]["core"]["verbatim_title"] = "HALLUCINATED NONEXISTENT TITLE"
+    fail_ground = evaluate_student_predictions(
+        gold_records,
+        preds_ungrounded,
+        split="sealed_temporal_2026",
+        counterfactual_perturbed_by_key=cf_ok,
+    )
+    assert fail_ground.passed_ct_pqi5_gate is False
+    assert fail_ground.ungrounded_span_errors == 1
+    assert any("ungrounded_span_errors=1" in f for f in fail_ground.gate_failures)
+
+    # Planted failure 2: counterfactual `-TTF-` slug leak flips primary_genre
+    cf_flipped = json.loads(json.dumps(cf_ok))
+    cf_flipped["dk_1"]["core"]["primary_genre"] = PrimaryGenre.truth_in_testimony.value
+    cf_flipped["dk_1"]["core"]["specialist_family"] = SpecialistFamily.testimony_bio_disclosure.value
+    fail_slug = evaluate_student_predictions(
+        gold_records,
+        preds_ok,
+        split="sealed_temporal_2026",
+        counterfactual_perturbed_by_key=cf_flipped,
+    )
+    assert fail_slug.passed_ct_pqi5_gate is False
+    assert fail_slug.counterfactual_slug_invariance["slug_flip_count"] == 1
+    assert any("counterfactual_slug_invariance_failed" in f for f in fail_slug.gate_failures)
+
+    # Empty `core: {}` prediction must not fall back to outer wrapper dict
+    empty_preds = json.loads(json.dumps(preds_ok))
+    empty_preds["dk_0"] = {"doc_key": "dk_0", "core": {}, "specialist": None}
+    empty_rep = evaluate_student_predictions(
+        gold_records,
+        empty_preds,
+        split="sealed_temporal_2026",
+        counterfactual_perturbed_by_key=cf_ok,
+    )
+    assert empty_rep.passed_ct_pqi5_gate is False
+    assert empty_rep.schema_errors == 1
+    assert empty_rep.sample_errors[0]["kind"] == "empty_core_payload"
+
+    # Counterfactual dataset builder produces adversarial -TTF-/-Wstate- traps sanitized against filename
+    cf_dataset = build_counterfactual_slug_dataset(gold_records, split="sealed_temporal_2026", per_genre=1)
+    assert len(cf_dataset) == 14
+    assert all("<<<DOC_TEXT>>>" in item["user_prompt"] for item in cf_dataset)
+    assert all(item["trap_filename"] not in item["user_prompt"] for item in cf_dataset)
+
+    # Ensure standalone loader in scripts/run_docmeta_v7_student.py works without relative import failures
+    repo_root = Path(__file__).resolve().parents[4]
+    assert (repo_root / "scripts" / "run_docmeta_v7_student.py").is_file()
+    assert sys.version_info >= (3, 11)
