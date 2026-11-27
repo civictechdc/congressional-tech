@@ -192,30 +192,63 @@ def _extract_doc_text_from_prompt(user_prompt: str) -> str:
     return user_prompt[s:e] if e >= s else user_prompt[s:]
 
 
+_ASCII_ALNUM_RE = re.compile(r"[A-Za-z0-9]")
+_PUNCT_SPACING_CHARS = frozenset(",./-:;")
+
+
+def _has_alnum_boundaries(text: str, start: int, end: int, quote: str) -> bool:
+    if not quote:
+        return False
+    if _ASCII_ALNUM_RE.fullmatch(quote[0]) and start > 0 and _ASCII_ALNUM_RE.fullmatch(text[start - 1]):
+        return False
+    if _ASCII_ALNUM_RE.fullmatch(quote[-1]) and end < len(text) and _ASCII_ALNUM_RE.fullmatch(text[end]):
+        return False
+    return True
+
+
 def _find_grounded_slice(doc_text: str, quote: str) -> tuple[str, int, int] | None:
-    """Locate `quote` verbatim or with whitespace/comma-space normalization inside `doc_text`."""
+    """Locate `quote` in `doc_text` via exact, collapsed-ws, or punctuation-spacing normalization."""
     if not doc_text or not quote or not quote.strip():
         return None
-    idx = doc_text.find(quote)
-    if idx >= 0:
-        return doc_text[idx : idx + len(quote)], idx, idx + len(quote)
-    stripped = quote.strip()
-    idx = doc_text.find(stripped)
-    if idx >= 0:
-        return doc_text[idx : idx + len(stripped)], idx, idx + len(stripped)
 
-    tokens = [tok for tok in stripped.split() if tok]
-    if tokens:
-        pat = r"\s+".join(re.escape(t) for t in tokens)
+    # 1. Exact substring match (and .strip()), enforcing alphanumeric edge boundaries.
+    for cand in (quote, quote.strip()):
+        if not cand:
+            continue
+        pos = 0
+        while True:
+            idx = doc_text.find(cand, pos)
+            if idx < 0:
+                break
+            end = idx + len(cand)
+            if _has_alnum_boundaries(doc_text, idx, end, cand):
+                return doc_text[idx:end], idx, end
+            pos = idx + 1
+
+    stripped = quote.strip()
+    lead_bnd = r"(?<![A-Za-z0-9])" if _ASCII_ALNUM_RE.fullmatch(stripped[0]) else ""
+    trail_bnd = r"(?![A-Za-z0-9])" if _ASCII_ALNUM_RE.fullmatch(stripped[-1]) else ""
+
+    # 2. Collapsed-whitespace match with alphanumeric edge boundaries.
+    ws_tokens = [tok for tok in stripped.split() if tok]
+    if ws_tokens:
+        pat = lead_bnd + r"\s+".join(re.escape(t) for t in ws_tokens) + trail_bnd
         m = re.search(pat, doc_text)
         if m is not None:
             return doc_text[m.start() : m.end()], m.start(), m.end()
 
-    # Handle missing spaces after punctuation (e.g. "July 2,2026" -> "July 2, 2026").
-    compact_q = re.sub(r"\s+", "", stripped)
-    if len(compact_q) >= 4:
-        chars = [re.escape(ch) for ch in compact_q]
-        m = re.search(r"\s*".join(chars), doc_text)
+    # 3. Punctuation-spacing normalization: allow `\s*` ONLY immediately before/after `,./-:;`.
+    punct_tokens = re.findall(r"[,./\-:;]|[^\s,./\-:;]+", stripped)
+    if len(punct_tokens) >= 2 and any(tok in _PUNCT_SPACING_CHARS for tok in punct_tokens):
+        parts: list[str] = []
+        for idx, tok in enumerate(punct_tokens):
+            if idx > 0:
+                prev_tok = punct_tokens[idx - 1]
+                sep = r"\s*" if (tok in _PUNCT_SPACING_CHARS or prev_tok in _PUNCT_SPACING_CHARS) else r"\s+"
+                parts.append(sep)
+            parts.append(re.escape(tok))
+        pat = lead_bnd + "".join(parts) + trail_bnd
+        m = re.search(pat, doc_text)
         if m is not None:
             return doc_text[m.start() : m.end()], m.start(), m.end()
     return None
@@ -224,45 +257,55 @@ def _find_grounded_slice(doc_text: str, quote: str) -> tuple[str, int, int] | No
 def sanitize_decoded_core_grounding(
     core_obj: Mapping[str, Any] | None,
     doc_text: str,
-) -> dict[str, Any]:
-    """Enforce verbatim `<<<DOC_TEXT>>>` span grounding without altering genre/status decisions."""
+    *,
+    return_audit: bool = False,
+) -> dict[str, Any] | tuple[dict[str, Any], list[str]]:
+    """Enforce verbatim `<<<DOC_TEXT>>>` span grounding and optionally return failed raw fields."""
     out = normalize_predicted_core_payload(core_obj)
+    raw_ungrounded_fields: list[str] = []
     if not out or not doc_text:
-        return out
+        return (out, raw_ungrounded_fields) if return_audit else out
 
     # 1. Title span + verbatim_title must ground directly in <<<DOC_TEXT>>> (never Context title leaks).
     t_span = out.get("title_span")
-    if isinstance(t_span, Mapping) and isinstance(t_span.get("quote"), str):
-        hit = _find_grounded_slice(doc_text, str(t_span["quote"]))
+    v_title = out.get("verbatim_title")
+    if t_span is not None:
+        raw_t_quote = str(t_span.get("quote")) if isinstance(t_span, Mapping) and isinstance(t_span.get("quote"), str) else ""
+        hit = _find_grounded_slice(doc_text, raw_t_quote) if raw_t_quote else None
         if hit is not None:
             q, s, e = hit
             out["title_span"] = {"quote": q, "start": s, "end": e}
             out["verbatim_title"] = " ".join(q.split())
         else:
+            raw_ungrounded_fields.append("title_span")
+            if isinstance(v_title, str) and v_title.strip() and _find_grounded_slice(doc_text, v_title) is None:
+                raw_ungrounded_fields.append("verbatim_title")
             out["title_span"] = None
             out["verbatim_title"] = None
-    elif isinstance(out.get("verbatim_title"), str) and out["verbatim_title"].strip():
-        hit = _find_grounded_slice(doc_text, str(out["verbatim_title"]))
+    elif isinstance(v_title, str) and v_title.strip():
+        hit = _find_grounded_slice(doc_text, v_title)
         if hit is not None:
             q, s, e = hit
             out["title_span"] = {"quote": q, "start": s, "end": e}
             out["verbatim_title"] = " ".join(q.split())
         else:
+            raw_ungrounded_fields.append("verbatim_title")
             out["verbatim_title"] = None
 
     # 2. Keep only date_spans grounded in <<<DOC_TEXT>>>; clear doc_date if none remain.
     clean_dates: list[dict[str, Any]] = []
-    for ds in out.get("date_spans") or []:
-        if not isinstance(ds, Mapping) or not isinstance(ds.get("quote"), str):
-            continue
-        hit = _find_grounded_slice(doc_text, str(ds["quote"]))
+    for idx, ds in enumerate(out.get("date_spans") or []):
+        raw_d_quote = str(ds.get("quote")) if isinstance(ds, Mapping) and isinstance(ds.get("quote"), str) else ""
+        hit = _find_grounded_slice(doc_text, raw_d_quote) if raw_d_quote else None
         if hit is not None:
             q, s, e = hit
             clean_dates.append({"quote": q, "start": s, "end": e})
+        else:
+            raw_ungrounded_fields.append(f"date_spans[{idx}]")
     out["date_spans"] = clean_dates
     if not clean_dates:
         out["doc_date"] = None
-    return out
+    return (out, raw_ungrounded_fields) if return_audit else out
 
 
 def bounded_core_decoding_schema(core_schema: Mapping[str, Any], *, max_topics: int = 6) -> dict[str, Any]:
@@ -612,12 +655,15 @@ def run_qwen3_inference_batch(
                     except Exception:
                         parsed_obj = None
                 doc_txt = _extract_doc_text_from_prompt(str(ex["user_prompt"]))
-                norm_core = sanitize_decoded_core_grounding(parsed_obj, doc_txt)
+                norm_core, raw_ungrounded = sanitize_decoded_core_grounding(
+                    parsed_obj, doc_txt, return_audit=True
+                )
                 rec = {
                     "doc_key": str(ex["doc_key"]),
                     "split": ex.get("split"),
                     "core": norm_core,
                     "specialist": None,
+                    "raw_ungrounded_fields": raw_ungrounded,
                     "raw_text": item.text,
                     "valid_json": bool(item.valid_json),
                     "valid_schema": bool(item.valid_schema),

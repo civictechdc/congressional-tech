@@ -114,6 +114,7 @@ class StudentEvaluationReport:
     counterfactual_slug_invariance: dict[str, Any]
     throughput: dict[str, Any]
     passed_ct_pqi5_gate: bool
+    grounding_diagnostics: dict[str, Any] = field(default_factory=dict)
     gate_failures: list[str] = field(default_factory=list)
     sample_errors: list[dict[str, Any]] = field(default_factory=list)
 
@@ -125,6 +126,7 @@ class StudentEvaluationReport:
             "missing_predictions": self.missing_predictions,
             "schema_errors": self.schema_errors,
             "ungrounded_span_errors": self.ungrounded_span_errors,
+            "grounding_diagnostics": self.grounding_diagnostics,
             "usable_genre_metrics": self.usable_genre_metrics,
             "all_docs_label_metrics": self.all_docs_label_metrics,
             "status_metrics": self.status_metrics,
@@ -177,6 +179,13 @@ def evaluate_student_predictions(
 
     tot_tokens = 0
     tot_elapsed = 0.0
+    raw_ungrounded_docs = 0
+    raw_ungrounded_field_counts: dict[str, int] = {}
+    gold_title_span_docs = 0
+    pred_grounded_title_span_on_gold = 0
+    gold_doc_date_docs = 0
+    pred_grounded_date_span_on_gold = 0
+    doc_date_exact_hits = 0
 
     for rec in target_gold:
         dk = str(rec["doc_key"])
@@ -199,6 +208,12 @@ def evaluate_student_predictions(
             raw_core = pred_entry["core"] if "core" in pred_entry else pred_entry
             p_core = dict(raw_core) if isinstance(raw_core, Mapping) else {}
             p_spec = dict(pred_entry["specialist"]) if pred_entry.get("specialist") is not None else None
+            raw_uf = [str(f) for f in (pred_entry.get("raw_ungrounded_fields") or []) if f]
+            if raw_uf:
+                raw_ungrounded_docs += 1
+                for fld in raw_uf:
+                    base_fld = fld.split("[", 1)[0]
+                    raw_ungrounded_field_counts[base_fld] = raw_ungrounded_field_counts.get(base_fld, 0) + 1
             if pred_entry.get("completion_tokens") is not None:
                 tot_tokens += int(pred_entry["completion_tokens"])
             if pred_entry.get("elapsed_sec") is not None:
@@ -254,9 +269,26 @@ def evaluate_student_predictions(
                         {"doc_key": dk, "kind": "ungrounded_span", "errors": row_ground_errs[:5]}
                     )
         elif pred_entry is not None:
+            row_ground_errs = []
             schema_errors += 1
             if len(sample_errors) < 25:
                 sample_errors.append({"doc_key": dk, "kind": "empty_core_payload", "error": "Empty or unparsed core payload."})
+        else:
+            row_ground_errs = []
+
+        if g_core.get("title_span") is not None:
+            gold_title_span_docs += 1
+            title_ground_bad = any("title_span" in err or "verbatim_title" in err for err in row_ground_errs)
+            if p_core.get("title_span") is not None and not title_ground_bad:
+                pred_grounded_title_span_on_gold += 1
+
+        if g_core.get("doc_date") is not None:
+            gold_doc_date_docs += 1
+            date_ground_bad = any("date_spans" in err for err in row_ground_errs)
+            if bool(p_core.get("date_spans")) and not date_ground_bad:
+                pred_grounded_date_span_on_gold += 1
+                if p_core.get("doc_date") == g_core.get("doc_date"):
+                    doc_date_exact_hits += 1
 
         p_status = str(p_core.get("status")) if p_core.get("status") is not None else "<MISSING>"
         p_genre = p_core.get("primary_genre")
@@ -339,13 +371,35 @@ def evaluate_student_predictions(
     if not cf_report["passed"]:
         gate_failures.append(f"counterfactual_slug_invariance_failed(flips={cf_report.get('slug_flip_count')}, checked={cf_report.get('checked_pairs')})")
 
+    predicted_docs = len(target_gold) - missing_preds
+    grounding_diagnostics = {
+        "raw_model_ungrounded_docs": raw_ungrounded_docs,
+        "raw_model_ungrounded_rate": round(raw_ungrounded_docs / predicted_docs, 4) if predicted_docs > 0 else 0.0,
+        "raw_ungrounded_field_counts": dict(sorted(raw_ungrounded_field_counts.items())),
+        "post_verified_ungrounded_docs": ungrounded_errors,
+        "gold_title_span_docs": gold_title_span_docs,
+        "pred_grounded_title_span_on_gold": pred_grounded_title_span_on_gold,
+        "title_span_recall": round(pred_grounded_title_span_on_gold / gold_title_span_docs, 4)
+        if gold_title_span_docs > 0
+        else 1.0,
+        "gold_doc_date_docs": gold_doc_date_docs,
+        "pred_grounded_date_span_on_gold": pred_grounded_date_span_on_gold,
+        "date_span_recall": round(pred_grounded_date_span_on_gold / gold_doc_date_docs, 4)
+        if gold_doc_date_docs > 0
+        else 1.0,
+        "doc_date_exact_match_rate": round(doc_date_exact_hits / gold_doc_date_docs, 4)
+        if gold_doc_date_docs > 0
+        else 1.0,
+    }
+
     return StudentEvaluationReport(
         split=split,
         total_docs=len(target_gold),
-        predicted_docs=len(target_gold) - missing_preds,
+        predicted_docs=predicted_docs,
         missing_predictions=missing_preds,
         schema_errors=schema_errors,
         ungrounded_span_errors=ungrounded_errors,
+        grounding_diagnostics=grounding_diagnostics,
         usable_genre_metrics=usable_metrics,
         all_docs_label_metrics=all_docs_metrics,
         status_metrics=status_metrics,

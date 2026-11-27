@@ -34,6 +34,7 @@ from congress_docmeta.v7.student_eval import (
 )
 from congress_docmeta.v7.student_train import (
     PRIMARY_GENRES_14,
+    _find_grounded_slice,
     bounded_core_decoding_schema,
     build_genre_balanced_sft_schedule,
     normalize_predicted_core_payload,
@@ -274,13 +275,21 @@ def test_student_train_pure_helpers() -> None:
             {"quote": "04/15/24", "start": 0, "end": 8},
         ],
     }
-    sanitized = sanitize_decoded_core_grounding(raw_pred, doc_txt)
+    sanitized, audit_fields = sanitize_decoded_core_grounding(raw_pred, doc_txt, return_audit=True)
     assert sanitized["title_span"] is None
     assert sanitized["verbatim_title"] is None
     assert len(sanitized["date_spans"]) == 1
     assert sanitized["date_spans"][0]["quote"] == "July 2, 2026"
+    assert audit_fields == ["title_span", "verbatim_title", "date_spans[1]"]
     model = CoreEnvelopeExtraction.model_validate(sanitized)
     assert verify_grounded_extraction(model, None, doc_txt, normalize_ws=True) == []
+
+    # Boundary-safe _find_grounded_slice rejects partial number/word prefix & infix matches
+    assert _find_grounded_slice("May 15, 2026", "May 1") is None
+    assert _find_grounded_slice("Hearing 12026 transcript", "2026") is None
+    assert _find_grounded_slice("Date: May 1, 2026", "May 1") == ("May 1", 6, 11)
+    assert _find_grounded_slice("July 2, 2026", "July 2,2026") == ("July 2, 2026", 0, 12)
+    assert _find_grounded_slice("May 15, 2026", "M a y 1 5") is None
 
     bounded = bounded_core_decoding_schema(
         {"type": "object", "properties": {"topics": {"type": "array", "items": {"type": "string"}}}},
@@ -335,6 +344,38 @@ def test_programmatic_evaluator_passes_and_flags_planted_failures() -> None:
     assert pass_rep.usable_genre_metrics["macro_f1"] == 1.0
     assert pass_rep.usable_genre_metrics["gwet_ac1"] == 1.0
     assert pass_rep.counterfactual_slug_invariance["passed"] is True
+    assert pass_rep.grounding_diagnostics["raw_model_ungrounded_docs"] == 0
+    assert pass_rep.grounding_diagnostics["post_verified_ungrounded_docs"] == 0
+    assert pass_rep.grounding_diagnostics["title_span_recall"] == 1.0
+    assert pass_rep.grounding_diagnostics["date_span_recall"] == 1.0
+    assert pass_rep.grounding_diagnostics["doc_date_exact_match_rate"] == 1.0
+
+    # Abstention & raw audit tracking: clearing title_span / date_spans lowers recall and raises raw audit rate
+    abstained_preds = json.loads(json.dumps(preds_ok))
+    abstained_preds["dk_0"]["core"]["title_span"] = None
+    abstained_preds["dk_0"]["core"]["verbatim_title"] = None
+    abstained_preds["dk_0"]["raw_ungrounded_fields"] = ["title_span", "verbatim_title"]
+    abstained_preds["dk_1"]["core"]["date_spans"] = []
+    abstained_preds["dk_1"]["core"]["doc_date"] = None
+    abstained_preds["dk_1"]["raw_ungrounded_fields"] = ["date_spans[0]"]
+    abs_rep = evaluate_student_predictions(
+        gold_records,
+        abstained_preds,
+        split="sealed_temporal_2026",
+        counterfactual_perturbed_by_key=cf_ok,
+    )
+    gd = abs_rep.grounding_diagnostics
+    assert gd["raw_model_ungrounded_docs"] == 2
+    assert gd["raw_model_ungrounded_rate"] == round(2 / 14, 4)
+    assert gd["raw_ungrounded_field_counts"] == {"date_spans": 1, "title_span": 1, "verbatim_title": 1}
+    assert gd["post_verified_ungrounded_docs"] == 0
+    assert gd["gold_title_span_docs"] == 14
+    assert gd["pred_grounded_title_span_on_gold"] == 13
+    assert gd["title_span_recall"] == round(13 / 14, 4)
+    assert gd["gold_doc_date_docs"] == 14
+    assert gd["pred_grounded_date_span_on_gold"] == 13
+    assert gd["date_span_recall"] == round(13 / 14, 4)
+    assert gd["doc_date_exact_match_rate"] == round(13 / 14, 4)
 
     # Planted failure 1: hallucinated ungrounded title_span quote
     preds_ungrounded = json.loads(json.dumps(preds_ok))

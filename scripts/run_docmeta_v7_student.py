@@ -188,15 +188,22 @@ def _cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def _canonical_split_name(prep_dir: Path, raw_split: str) -> str:
+    if raw_split == "dev" and not (prep_dir / "sft_dev.jsonl").is_file() and (prep_dir / "sft_dev_iter.jsonl").is_file():
+        return "dev_iter"
+    return raw_split
+
+
 def _cmd_eval(args: argparse.Namespace) -> int:
     st = _load_student_train()
     work_root = Path(args.work_root)
     prep_dir = work_root / "prepared"
     eval_dir = work_root / "eval" / args.run_name
     eval_dir.mkdir(parents=True, exist_ok=True)
+    split_name = _canonical_split_name(prep_dir, args.split)
 
     schemas = json.loads((prep_dir / "schemas.json").read_text(encoding="utf-8"))
-    split_file = prep_dir / f"sft_{args.split}.jsonl"
+    split_file = prep_dir / f"sft_{split_name}.jsonl"
     examples = [ex for ex in st.load_jsonl(split_file) if ex.get("task") == "stage1_core"]
     if args.stratified_per_genre > 0:
         examples = st.stratified_dev_sample(
@@ -215,7 +222,7 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         max_tokens=args.max_tokens,
         batch_size=args.batch_size,
         chunk_size=args.chunk_size,
-        out_jsonl=eval_dir / f"{args.split}_predictions.jsonl",
+        out_jsonl=eval_dir / f"{split_name}_predictions.jsonl",
         check_preflight=not args.skip_preflight,
     )
     print("EVAL_PRED_STATS:", json.dumps(stats, indent=2))
@@ -251,9 +258,10 @@ def _cmd_score(args: argparse.Namespace) -> int:
     work_root = Path(args.work_root)
     prep_dir = work_root / "prepared"
     eval_dir = work_root / "eval" / args.run_name
+    split_name = _canonical_split_name(prep_dir, args.split)
 
     gold_records = [json.loads(line) for line in (prep_dir / "corpus_prepared.jsonl").open("r", encoding="utf-8") if line.strip()]
-    pred_path = Path(args.pred_jsonl) if args.pred_jsonl else (eval_dir / f"{args.split}_predictions.jsonl")
+    pred_path = Path(args.pred_jsonl) if args.pred_jsonl else (eval_dir / f"{split_name}_predictions.jsonl")
     preds = [json.loads(line) for line in pred_path.open("r", encoding="utf-8") if line.strip()]
     preds_by_key = {str(r["doc_key"]): r for r in preds}
 
@@ -277,13 +285,13 @@ def _cmd_score(args: argparse.Namespace) -> int:
     report = evaluate_student_predictions(
         gold_records,
         preds_by_key,
-        split=args.split,
+        split=split_name,
         counterfactual_perturbed_by_key=cf_by_key,
         repair_spans=True,
         total_wall_sec=wall_sec,
         peak_mem_gb=peak_gb,
     )
-    out_report = Path(args.out_report) if args.out_report else (eval_dir / f"score_{args.split}.json")
+    out_report = Path(args.out_report) if args.out_report else (eval_dir / f"score_{split_name}.json")
     out_report.parent.mkdir(parents=True, exist_ok=True)
     out_report.write_text(json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
