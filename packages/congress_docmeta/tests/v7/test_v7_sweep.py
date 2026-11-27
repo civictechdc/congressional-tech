@@ -924,7 +924,7 @@ def test_fail_closed_identity_and_channel2_guards(tmp_path: Path) -> None:
             for ex in batch
         ]
 
-    with pytest.raises(ValueError, match="Ungrounded core.title_span"):
+    with pytest.raises(ValueError, match=r"Ungrounded span at core\.title_span"):
         run_sweep(
             body_text_root=arch["ssot_dir"],
             detail_parquet=arch["detail_pq"],
@@ -961,7 +961,7 @@ def test_fail_closed_identity_and_channel2_guards(tmp_path: Path) -> None:
             for ex in batch
         ]
 
-    with pytest.raises(ValueError, match="Ungrounded specialist.personas\\[0\\].name_span"):
+    with pytest.raises(ValueError, match=r"Ungrounded span at specialist\.personas\[0\]\.name_span"):
         run_sweep(
             body_text_root=arch["ssot_dir"],
             detail_parquet=arch["detail_pq"],
@@ -1212,3 +1212,738 @@ def test_preextract_non_usable_optional_shortcut(tmp_path: Path) -> None:
     assert asm["status_counts"] == {"error_or_block": 1}
     assert validate_sweep_outputs(out_dir)["ok"] is True
     assert codebook_version()
+
+
+def _write_minimal_usable_archive(
+    root_dir: Path,
+    docs: list[dict[str, Any]],
+    *,
+    include_list_row_on_detail: bool = True,
+) -> dict[str, Path]:
+    """Write minimal valid BodyTextSSOT + detail parquet + current.json for targeted tests."""
+    ssot_dir = root_dir / "ssot"
+    ssot_dir.mkdir(parents=True, exist_ok=True)
+    export_rows: list[dict[str, Any]] = []
+    seen_sb: set[bytes] = set()
+    for d in docs:
+        sb = d.get("sb")
+        if sb is None or sb in seen_sb or sb == b"\x00" * 32:
+            continue
+        seen_sb.add(sb)
+        txt = d["text"]
+        export_rows.append(
+            {
+                "saved_body": sb,
+                "text": txt,
+                "page_offsets": [0],
+                "text_sha256": sha256(txt.encode("utf-8")).digest(),
+            }
+        )
+    export_rows.sort(key=lambda r: r["saved_body"])
+    exp_pq = ssot_dir / "export.parquet"
+    pq.write_table(
+        pa.table(
+            {
+                "saved_body": pa.array([r["saved_body"] for r in export_rows], type=pa.binary(32)),
+                "text": pa.array([r["text"] for r in export_rows], type=pa.string()),
+                "page_offsets": pa.array([r["page_offsets"] for r in export_rows], type=pa.list_(pa.int32())),
+                "text_sha256": pa.array([r["text_sha256"] for r in export_rows], type=pa.binary(32)),
+            }
+        ),
+        exp_pq,
+    )
+    det_cols: dict[str, Any] = {
+        "link_key": pa.array([d["lk"] for d in docs], type=pa.binary(8)),
+        "doc_key": pa.array([d["dk"] for d in docs], type=pa.string()),
+        "saved_body": pa.array([d["sb"] for d in docs], type=pa.binary(32)),
+        "saved_bytes": pa.array([len(d["text"]) + 100 for d in docs], type=pa.int64()),
+        "package_id": pa.array([f"HHRG-119-{i}" for i in range(len(docs))], type=pa.string()),
+        "filename": pa.array([d.get("fn", f"doc_{i}.pdf") for i, d in enumerate(docs)], type=pa.string()),
+        "title": pa.array([d.get("title", f"Doc {i}") for i, d in enumerate(docs)], type=pa.string()),
+        "format": pa.array(["pdf"] * len(docs), type=pa.string()),
+        "congress": pa.array([119] * len(docs), type=pa.int16()),
+        "chambers": pa.array([["house"]] * len(docs), type=pa.list_(pa.string())),
+        "committee_keys": pa.array([["hsif00"]] * len(docs), type=pa.list_(pa.string())),
+        "document_date": pa.array(["2025-07-16"] * len(docs), type=pa.string()),
+    }
+    if include_list_row_on_detail:
+        det_cols["list_row"] = pa.array(list(range(len(docs))), type=pa.int64())
+    det_pq = root_dir / "detail.parquet"
+    pq.write_table(pa.table(det_cols), det_pq)
+    (ssot_dir / "current.json").write_text(
+        json.dumps(
+            {
+                "rows": len(export_rows),
+                "bytes": exp_pq.stat().st_size,
+                "sha256": sha256(exp_pq.read_bytes()).hexdigest(),
+                "footer_sha256": footer_sha256(exp_pq),
+                "detail": {
+                    "size": det_pq.stat().st_size,
+                    "sha256": sha256(det_pq.read_bytes()).hexdigest(),
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    return {"ssot_dir": ssot_dir, "detail_pq": det_pq}
+
+
+def _simple_usable_core(doc_text: str, *, title_word: str) -> dict[str, Any]:
+    start = doc_text.index(title_word)
+    return {
+        "rationale": "Simple usable synthetic core payload.",
+        "status": "usable",
+        "media_format": "prose",
+        "is_packet": False,
+        "contains_genres": [],
+        "primary_genre": "hearing_or_markup_notice",
+        "specialist_family": "event_logistics",
+        "subkind": None,
+        "verbatim_title": title_word,
+        "title_span": {"quote": title_word, "start": start, "end": start + len(title_word)},
+        "doc_date": None,
+        "date_spans": [],
+        "chamber": "house",
+        "congress": 119,
+        "committees": [],
+        "subcommittees": [],
+        "gist": f"Document about {title_word}.",
+        "topics": ["congress"],
+    }
+
+
+def test_blocker1_one_to_many_links_and_non_generic_sources(tmp_path: Path) -> None:
+    docs = [
+        {
+            "lk": _lk(100),
+            "dk": _dk("primary"),
+            "sb": _sha_bytes("b1-body-0"),
+            "fn": "HHRG-119-Wstate-DoeJ-2025.pdf",
+            "text": "Prepared Statement of Jane Doe on Rural Broadband.",
+        },
+        {
+            "lk": _lk(200),
+            "dk": _dk("secondary-own-row"),
+            "sb": _sha_bytes("b1-body-1"),
+            "fn": "HHRG-119-Budget-2025.pdf",
+            "text": "Official Budget Table Appendix 2025.",
+        },
+    ]
+    paths = _write_minimal_usable_archive(tmp_path / "b1", docs, include_list_row_on_detail=False)
+
+    # 1:N links.parquet where secondary key _lk(200) (which ALSO owns list_row=1) appears AFTER
+    # _lk(100) for list_row=0. Primary detail.link_key mappings must NEVER be overwritten or polluted.
+    links_pq = tmp_path / "b1" / "links.parquet"
+    pq.write_table(
+        pa.table(
+            {
+                "link_key": pa.array([_lk(100), _lk(200), _lk(200)], type=pa.binary(8)),
+                "list_row": pa.array([0, 0, 1], type=pa.int64()),
+            }
+        ),
+        links_pq,
+    )
+    url0 = "https://docs.house.gov/meetings/IF/IF00/20250716/doe.pdf"
+    url1 = "https://docs.house.gov/meetings/IF/IF00/20250716/budget.pdf"
+    # sources.parquet has generic "Click here", filename echo, AND a descriptive label on list_row=0.
+    sources_pq = tmp_path / "b1" / "sources.parquet"
+    pq.write_table(
+        pa.table(
+            {
+                "list_row": pa.array([0, 0, 0, 1], type=pa.int64()),
+                "ordinal": pa.array([0, 1, 2, 0], type=pa.int32()),
+                "url": pa.array([url0, url0, url0, url1], type=pa.string()),
+                "is_saved": pa.array([True, True, True, True], type=pa.bool_()),
+                "link_text": pa.array(
+                    [
+                        "Click here",
+                        "HHRG-119-Wstate-DoeJ-2025.pdf",
+                        "Prepared Testimony of Hon. Jane Doe on Broadband Access",
+                        "Official Budget Table Appendix 2025",
+                    ],
+                    type=pa.string(),
+                ),
+            }
+        ),
+        sources_pq,
+    )
+    doc_ref_type = pa.struct([("url", pa.string()), ("name", pa.string()), ("role", pa.string())])
+    meetings_pq = tmp_path / "b1" / "meetings.parquet"
+    pq.write_table(
+        pa.table(
+            {
+                "event_id": pa.array([119002], type=pa.int64()),
+                "document_references": pa.array(
+                    [[{"url": url0, "name": "Written Testimony - Hon. Jane Doe", "role": "Witness Statement"}]],
+                    type=pa.list_(doc_ref_type),
+                ),
+            }
+        ),
+        meetings_pq,
+    )
+
+    ctx_map = sweep_mod.load_release_context_maps(
+        detail_parquet=paths["detail_pq"],
+        links_parquet=links_pq,
+        sources_parquet=sources_pq,
+        meetings_parquet=meetings_pq,
+    )
+    primary_ctx = ctx_map[_lk(100).hex()]
+    assert primary_ctx["source_link_text"] == "Prepared Testimony of Hon. Jane Doe on Broadband Access"
+    assert primary_ctx["congress_gov_doc_title"] == "Written Testimony - Hon. Jane Doe"
+
+    own_row_ctx = ctx_map[_lk(200).hex()]
+    assert own_row_ctx["source_link_text"] == "Official Budget Table Appendix 2025"
+    assert "congress_gov_doc_title" not in own_row_ctx
+
+
+def test_blocker2_macro_batched_inference_and_shard_rotation(tmp_path: Path) -> None:
+    docs = [
+        {
+            "lk": _lk(i + 1),
+            "dk": _dk(f"mb-{i}"),
+            "sb": _sha_bytes(f"mb-body-{i}"),
+            "text": f"Hearing Document Number {i} Alpha Title Section.",
+        }
+        for i in range(6)
+    ]
+    paths = _write_minimal_usable_archive(tmp_path / "b2", docs)
+    out_dir = tmp_path / "b2_out"
+    seen_batch_sizes: list[int] = []
+    ckpt_counts_at_call_start: list[int] = []
+
+    def _mb_infer(examples: list[dict[str, Any]], **_: Any) -> list[dict[str, Any]]:
+        loaded_now, _, _ = sweep_mod._load_checkpoint_state(out_dir / CHECKPOINTS_DIRNAME)
+        ckpt_counts_at_call_start.append(len(loaded_now))
+        seen_batch_sizes.append(len(examples))
+        out: list[dict[str, Any]] = []
+        for ex in examples:
+            doc_txt = sweep_mod._extract_doc_text_from_prompt(ex["user_prompt"])
+            title_word = doc_txt.split("Alpha")[0].strip()
+            out.append(
+                {
+                    "doc_key": ex["doc_key"],
+                    "valid_json": True,
+                    "valid_schema": True,
+                    "finish_reason": "stop",
+                    "core": _simple_usable_core(doc_txt, title_word=title_word),
+                    "specialist": None,
+                }
+            )
+        return out
+
+    res = run_sweep(
+        body_text_root=paths["ssot_dir"],
+        detail_parquet=paths["detail_pq"],
+        out_dir=out_dir,
+        run_name="mb_test",
+        macro_batch_size=2,
+        batch_size=1,
+        chunk_size=2,
+        infer_batch_fn=_mb_infer,
+    )
+    assert seen_batch_sizes == [2, 2, 2]
+    assert ckpt_counts_at_call_start == [0, 2, 4]
+    assert res["newly_inferred_tuples"] == 6
+
+    # Directly verify shard rotation at max_records_per_shard=2 produces multiple shard_*.jsonl files.
+    rot_dir = tmp_path / "rot_ckpt"
+    sample_recs = [
+        {"dedup_key": sha256(f"k{i}".encode("utf-8")).hexdigest(), "codebook_version": codebook_version(), "core": {"status": "empty"}}
+        for i in range(5)
+    ]
+    sweep_mod._append_checkpoint_records(rot_dir, sample_recs[:3], max_records_per_shard=2)
+    sweep_mod._append_checkpoint_records(rot_dir, sample_recs[3:], max_records_per_shard=2)
+    shards = sorted(p.name for p in rot_dir.glob("shard_*.jsonl"))
+    assert shards == ["shard_000000.jsonl", "shard_000001.jsonl", "shard_000002.jsonl"]
+    loaded = sweep_mod.load_checkpoint_predictions(rot_dir, expected_codebook_version=codebook_version())[0]
+    assert len(loaded) == 5
+
+
+def test_blocker3_binary_eof_truncation_raw_stream_validation_and_empty_pending(tmp_path: Path) -> None:
+    # Part A: Trailing mid-UTF8 EOF line tolerated; middle corruption raises ValueError.
+    trunc_p = tmp_path / "trunc.jsonl"
+    trunc_p.write_bytes(b'{"a":1}\n{"b":"' + b"\xe2\x82")
+    rows, trunc = sweep_mod._load_jsonl_tolerant_tail(trunc_p)
+    assert rows == [{"a": 1}]
+    assert trunc == 1
+
+    mid_bad_p = tmp_path / "mid_bad.jsonl"
+    mid_bad_p.write_bytes(b'{"a":1}\n{"b":"\xe2\x82"\n{"c":2}\n')
+    with pytest.raises(ValueError, match="Corrupt JSONL line 2"):
+        sweep_mod._load_jsonl_tolerant_tail(mid_bad_p)
+
+    # Part B: raw_qwen3_stream with 1 valid record + 1 schema-invalid record + truncated UTF8 tail.
+    arch = _build_synthetic_archive(tmp_path)
+    out_dir = tmp_path / "b3_out"
+    plan_res = plan_sweep(
+        body_text_root=arch["ssot_dir"],
+        detail_parquet=arch["detail_pq"],
+        details_parquet=arch["details_pq"],
+        ocr_rescue_parquet=arch["rescue_pq"],
+        handoff=arch["handoff_path"],
+    )
+    # Grab expected dedup keys via streamed sweep rows so we craft exact raw_qwen3_stream entries.
+    call_log: list[list[str]] = []
+    stream_rows = list(
+        sweep_mod._iter_streamed_sweep_rows(
+            body_text_root=arch["ssot_dir"],
+            detail_parquet=arch["detail_pq"],
+            details_parquet=arch["details_pq"],
+            ocr_rescue_parquet=arch["rescue_pq"],
+            handoff=arch["handoff_path"],
+            require_pointer=True,
+        )
+    )
+    assert len(stream_rows) == plan_res["total_rows"]
+    dedup_by_dk = {r["doc_key"]: r for r in stream_rows if not r["is_deterministic"]}
+
+    # Build valid pred for pdf-a using _fake_infer_batch helper, and invalid pred (missing date_spans!) for bio.
+    pdf_row = dedup_by_dk[_dk("pdf-a")]
+    bio_row = dedup_by_dk[_dk("bio")]
+    valid_pdf_pred = _fake_infer_batch(
+        [{"doc_key": pdf_row["doc_key"], "dedup_key": pdf_row["dedup_key"], "user_prompt": pdf_row["user_prompt"]}],
+        core_schema={"properties": {"status": {"type": "string"}}},
+        call_log=[],
+    )[0][0]
+    invalid_bio_pred = {
+        "doc_key": bio_row["dedup_key"],
+        "valid_json": True,
+        "valid_schema": True,
+        "finish_reason": "stop",
+        "core": {
+            **_simple_usable_core(bio_row["cleaned_doc_text"], title_word="Biographical Sketch of Marcus Vance"),
+            "doc_date": "2025-07-16",
+            "date_spans": [],
+        },
+        "specialist": None,
+    }
+    ckpt_dir = out_dir / CHECKPOINTS_DIRNAME
+    ckpt_dir.mkdir(parents=True, exist_ok=True)
+    raw_path = ckpt_dir / sweep_mod.RAW_STREAM_CHECKPOINT_FILENAME
+    raw_lines = [
+        json.dumps(
+            {
+                "doc_key": pdf_row["dedup_key"],
+                "valid_json": True,
+                "valid_schema": True,
+                "finish_reason": "stop",
+                "core": valid_pdf_pred["core"],
+                "specialist": valid_pdf_pred["specialist"],
+            }
+        ).encode("utf-8")
+        + b"\n",
+        json.dumps(invalid_bio_pred).encode("utf-8") + b"\n",
+        b'{"doc_key": "trunc\xe2\x82',
+    ]
+    raw_path.write_bytes(b"".join(raw_lines))
+
+    # Resume: pdf-a promoted from raw stream, invalid bio rejected & re-inferred, pdf-c & rescue inferred!
+    res = run_sweep(
+        body_text_root=arch["ssot_dir"],
+        detail_parquet=arch["detail_pq"],
+        details_parquet=arch["details_pq"],
+        ocr_rescue_parquet=arch["rescue_pq"],
+        handoff=arch["handoff_path"],
+        out_dir=out_dir,
+        run_name="b3_resume",
+        resume=True,
+        infer_batch_fn=lambda batch, core_schema, **_: _fake_infer_batch(
+            batch, core_schema=core_schema, call_log=call_log
+        ),
+    )
+    assert res["promoted_raw_stream_count"] == 1
+    assert res["rejected_raw_stream_count"] == 1
+    assert res["newly_inferred_tuples"] == 3  # bio + pdf-c-diff-ctx + rescue
+    assert not raw_path.exists()
+
+    # Part C: Empty pending (pending == 0) recovery promotes ALL raw_qwen3_stream entries to shard_*.jsonl.
+    out_dir_c = tmp_path / "b3_empty_pending"
+    ckpt_c = out_dir_c / CHECKPOINTS_DIRNAME
+    ckpt_c.mkdir(parents=True, exist_ok=True)
+    all_raw_bytes: list[bytes] = []
+    seen_dk: set[str] = set()
+    for r in stream_rows:
+        if r["is_deterministic"] or r["dedup_key"] in seen_dk:
+            continue
+        seen_dk.add(r["dedup_key"])
+        pred = _fake_infer_batch(
+            [{"doc_key": r["doc_key"], "dedup_key": r["dedup_key"], "user_prompt": r["user_prompt"]}],
+            core_schema={"properties": {"status": {"type": "string"}}},
+            call_log=[],
+        )[0][0]
+        all_raw_bytes.append(
+            json.dumps(
+                {
+                    "doc_key": r["dedup_key"],
+                    "valid_json": True,
+                    "valid_schema": True,
+                    "core": pred["core"],
+                    "specialist": pred["specialist"],
+                }
+            ).encode("utf-8")
+            + b"\n"
+        )
+    raw_c = ckpt_c / sweep_mod.RAW_STREAM_CHECKPOINT_FILENAME
+    raw_c.write_bytes(b"".join(all_raw_bytes) + b'{"doc_key":"half\xe2')
+
+    called_c: list[int] = []
+    res_c = run_sweep(
+        body_text_root=arch["ssot_dir"],
+        detail_parquet=arch["detail_pq"],
+        details_parquet=arch["details_pq"],
+        ocr_rescue_parquet=arch["rescue_pq"],
+        handoff=arch["handoff_path"],
+        out_dir=out_dir_c,
+        run_name="b3_empty_pending",
+        resume=True,
+        infer_batch_fn=lambda exs, **kw: called_c.append(len(exs)) or [],
+    )
+    assert called_c == []
+    assert res_c["promoted_raw_stream_count"] == 4
+    assert res_c["newly_inferred_tuples"] == 0
+    assert not raw_c.exists()
+    loaded_c = sweep_mod.load_checkpoint_predictions(ckpt_c, expected_codebook_version=codebook_version())[0]
+    assert len(loaded_c) == 4
+    for rec in loaded_c.values():
+        assert rec["codebook_version"] == codebook_version()
+        assert len(rec["effective_body_sha_hex"]) == 64
+        assert rec["rep_doc_key"]
+    asm_c = assemble_from_sweep_dir(out_dir_c, run_name="b3_empty_pending")
+    assert asm_c["rows"] == plan_res["total_rows"]
+
+
+def test_warning1_omit_null_saved_body_ledger_and_fail_closed_defaults(tmp_path: Path) -> None:
+    docs = [
+        {"lk": _lk(1), "dk": _dk("ok"), "sb": _sha_bytes("ok-body"), "text": "Valid Hearing Notice Text."},
+        {"lk": _lk(2), "dk": _dk("withheld"), "sb": None, "text": ""},
+    ]
+    paths = _write_minimal_usable_archive(tmp_path / "w1", docs)
+
+    with pytest.raises(ValueError, match="saved_body"):
+        plan_sweep(body_text_root=paths["ssot_dir"], detail_parquet=paths["detail_pq"])
+    with pytest.raises(ValueError, match="saved_body"):
+        run_sweep(
+            body_text_root=paths["ssot_dir"],
+            detail_parquet=paths["detail_pq"],
+            out_dir=tmp_path / "w1_fail",
+            infer_batch_fn=lambda exs, **_: [],
+        )
+
+    out_ok = tmp_path / "w1_ok"
+    res = run_sweep(
+        body_text_root=paths["ssot_dir"],
+        detail_parquet=paths["detail_pq"],
+        out_dir=out_ok,
+        run_name="w1_test",
+        omit_null_saved_body=True,
+        infer_batch_fn=lambda exs, **_: [
+            {
+                "doc_key": ex["doc_key"],
+                "valid_json": True,
+                "valid_schema": True,
+                "core": _simple_usable_core("Valid Hearing Notice Text.", title_word="Valid Hearing Notice"),
+                "specialist": None,
+            }
+            for ex in exs
+        ],
+    )
+    assert res["total_rows"] == 1
+    assert res["omitted_null_saved_body_count"] == 1
+    omissions_p = out_ok / sweep_mod.OMISSIONS_FILENAME
+    assert omissions_p.is_file()
+    omitted = [json.loads(line) for line in omissions_p.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert omitted == [
+        {
+            "link_key_hex": _lk(2).hex(),
+            "doc_key": _dk("withheld"),
+            "reason": "null_saved_body_withheld",
+        }
+    ]
+    meta = json.loads((out_ok / sweep_mod.SWEEP_META_FILENAME).read_text(encoding="utf-8"))
+    assert meta["omit_null_saved_body"] is True
+    assert meta["omitted_null_saved_body_count"] == 1
+
+    asm = assemble_from_sweep_dir(out_ok, run_name="w1_test", omit_null_saved_body=True)
+    assert asm["rows"] == 1
+    assert asm["omitted_null_saved_body_count"] == 1
+    assert validate_sweep_outputs(out_ok)["ok"] is True
+
+    # Zeroed 32-byte saved_body MUST STILL fail closed even with omit_null_saved_body=True!
+    docs_zero = [{"lk": _lk(3), "dk": _dk("zero"), "sb": b"\x00" * 32, "text": "Zero body"}]
+    paths_zero = _write_minimal_usable_archive(tmp_path / "w1_zero", docs_zero)
+    with pytest.raises(ValueError, match="zeroed 32-byte digest"):
+        plan_sweep(
+            body_text_root=paths_zero["ssot_dir"],
+            detail_parquet=paths_zero["detail_pq"],
+            omit_null_saved_body=True,
+        )
+
+
+def test_warning2_doc_date_requires_date_spans_even_without_doc_text(tmp_path: Path) -> None:
+    doc_txt = "Committee Hearing on July 16, 2025."
+    bad_core = {
+        **_simple_usable_core(doc_txt, title_word="Committee Hearing"),
+        "doc_date": "2025-07-16",
+        "date_spans": [],
+    }
+    with pytest.raises(ValueError, match="date_spans"):
+        sweep_mod._validate_and_normalize_prediction(core_raw=bad_core, cleaned_doc_text=None)
+
+    docs = [{"lk": _lk(1), "dk": _dk("w2"), "sb": _sha_bytes("w2-body"), "text": doc_txt}]
+    paths = _write_minimal_usable_archive(tmp_path / "w2", docs)
+    with pytest.raises(ValueError, match="date_spans"):
+        run_sweep(
+            body_text_root=paths["ssot_dir"],
+            detail_parquet=paths["detail_pq"],
+            out_dir=tmp_path / "w2_out",
+            infer_batch_fn=lambda exs, **_: [
+                {"doc_key": exs[0]["doc_key"], "valid_json": True, "valid_schema": True, "core": bad_core}
+            ],
+        )
+
+    # Also enforce in assemble_docmeta_v7_sidecar even if injected directly into prediction map.
+    sb = _sha_bytes("w2-body")
+    _, _, w_sha, c_sha = build_two_channel_prompt_and_hashes(doc_txt, context={"saved_bytes": 100})
+    dkey = compute_dedup_key(sb.hex(), w_sha, c_sha)
+    row = {
+        "link_key": _lk(1),
+        "doc_key": _dk("w2"),
+        "saved_body": sb,
+        "effective_body_sha": sb,
+        "package_id": "HHRG-119-0",
+        "doc_format": "pdf",
+        "text_status": "available",
+        "window_source": "ssot",
+        "cleaned_doc_text": doc_txt,
+        "text_window_sha256": w_sha,
+        "context_sha256": c_sha,
+        "dedup_key": dkey,
+        "is_deterministic": False,
+        "deterministic_core": None,
+        "deterministic_source": None,
+    }
+    with pytest.raises(ValueError, match="date_spans"):
+        assemble_docmeta_v7_sidecar(
+            [row],
+            {dkey: {"dedup_key": dkey, "core": bad_core, "specialist": None}},
+            out_dir=tmp_path / "w2_asm",
+        )
+
+
+def test_warning3_decode_retry_and_persistent_failure_flush_quarantine(tmp_path: Path) -> None:
+    docs = [
+        {"lk": _lk(1), "dk": _dk("d1"), "sb": _sha_bytes("d1"), "text": "Alpha Hearing Statement."},
+        {"lk": _lk(2), "dk": _dk("d2"), "sb": _sha_bytes("d2"), "text": "Beta Hearing Statement."},
+        {"lk": _lk(3), "dk": _dk("d3"), "sb": _sha_bytes("d3"), "text": "Gamma Hearing Statement."},
+    ]
+    paths = _write_minimal_usable_archive(tmp_path / "w3", docs)
+
+    # Subtest A: single retry at max(max_tokens+256, 1024) recovers decode failure cleanly.
+    seen_max_tokens: list[tuple[int, list[str]]] = []
+
+    def _retry_recover_infer(examples: list[dict[str, Any]], **kw: Any) -> list[dict[str, Any]]:
+        seen_max_tokens.append((int(kw["max_tokens"]), [e["doc_key"] for e in examples]))
+        out: list[dict[str, Any]] = []
+        for ex in examples:
+            doc_txt = sweep_mod._extract_doc_text_from_prompt(ex["user_prompt"])
+            if ex["doc_key"] == _dk("d2") and int(kw["max_tokens"]) <= 768:
+                out.append(
+                    {
+                        "doc_key": ex["doc_key"],
+                        "valid_json": False,
+                        "valid_schema": False,
+                        "finish_reason": "length",
+                        "raw_text": '{"status": "usable"',
+                        "core": None,
+                    }
+                )
+            else:
+                out.append(
+                    {
+                        "doc_key": ex["doc_key"],
+                        "valid_json": True,
+                        "valid_schema": True,
+                        "finish_reason": "stop",
+                        "core": _simple_usable_core(doc_txt, title_word=doc_txt.split(".")[0]),
+                        "specialist": None,
+                    }
+                )
+        return out
+
+    out_rec = tmp_path / "w3_recover"
+    res_rec = run_sweep(
+        body_text_root=paths["ssot_dir"],
+        detail_parquet=paths["detail_pq"],
+        out_dir=out_rec,
+        run_name="w3_rec",
+        infer_batch_fn=_retry_recover_infer,
+    )
+    assert seen_max_tokens == [
+        (768, [_dk("d1"), _dk("d2"), _dk("d3")]),
+        (1024, [_dk("d2")]),
+    ]
+    assert res_rec["retried_decode_count"] == 1
+    assert res_rec["newly_inferred_tuples"] == 3
+    assert not (out_rec / sweep_mod.DECODE_FAILURES_FILENAME).exists()
+    assert assemble_from_sweep_dir(out_rec, run_name="w3_rec")["rows"] == 3
+
+    # Subtest B: persistent failure flushes valid batch items BEFORE raising; quarantine continues cleanly,
+    # and assemble fails closed until decode failures are cleared.
+    def _persistent_fail_infer(examples: list[dict[str, Any]], **_: Any) -> list[dict[str, Any]]:
+        out: list[dict[str, Any]] = []
+        for ex in examples:
+            doc_txt = sweep_mod._extract_doc_text_from_prompt(ex["user_prompt"])
+            if ex["doc_key"] == _dk("d2"):
+                out.append(
+                    {
+                        "doc_key": ex["doc_key"],
+                        "valid_json": False,
+                        "valid_schema": False,
+                        "finish_reason": "length",
+                        "raw_text": "{broken",
+                        "core": None,
+                    }
+                )
+            else:
+                out.append(
+                    {
+                        "doc_key": ex["doc_key"],
+                        "valid_json": True,
+                        "valid_schema": True,
+                        "finish_reason": "stop",
+                        "core": _simple_usable_core(doc_txt, title_word=doc_txt.split(".")[0]),
+                        "specialist": None,
+                    }
+                )
+        return out
+
+    out_fail = tmp_path / "w3_fail"
+    with pytest.raises(ValueError, match="Persistent decode failure"):
+        run_sweep(
+            body_text_root=paths["ssot_dir"],
+            detail_parquet=paths["detail_pq"],
+            out_dir=out_fail,
+            run_name="w3_fail",
+            infer_batch_fn=_persistent_fail_infer,
+        )
+    # Healthy d1 & d3 MUST ALREADY be flushed to shard_*.jsonl before failure raised!
+    flushed = sweep_mod.load_checkpoint_predictions(out_fail / CHECKPOINTS_DIRNAME)[0]
+    assert len(flushed) == 2
+    assert (out_fail / sweep_mod.DECODE_FAILURES_FILENAME).is_file()
+
+    out_q = tmp_path / "w3_quarantine"
+    res_q = run_sweep(
+        body_text_root=paths["ssot_dir"],
+        detail_parquet=paths["detail_pq"],
+        out_dir=out_q,
+        run_name="w3_q",
+        quarantine_decode_failures=True,
+        infer_batch_fn=_persistent_fail_infer,
+    )
+    assert res_q["quarantined_decode_failure_count"] == 1
+    assert res_q["newly_inferred_tuples"] == 2
+    assert (out_q / sweep_mod.DECODE_FAILURES_FILENAME).is_file()
+    with pytest.raises(ValueError, match="unresolved decode failure"):
+        assemble_from_sweep_dir(out_q, run_name="w3_q")
+
+
+def test_nits_validation_resume_fingerprints_and_metadata_fields(tmp_path: Path) -> None:
+    arch = _build_synthetic_archive(tmp_path)
+    out_dir = tmp_path / "nit_out"
+    for bad_kw in [{"batch_size": 0}, {"max_tokens": 0}, {"macro_batch_size": 0}, {"chunk_size": 0}]:
+        with pytest.raises(ValueError, match="positive"):
+            run_sweep(
+                body_text_root=arch["ssot_dir"],
+                detail_parquet=arch["detail_pq"],
+                out_dir=out_dir,
+                dry_run=True,
+                **bad_kw,
+            )
+
+    with pytest.raises(FileNotFoundError, match="--lora-adapter"):
+        run_sweep(
+            body_text_root=arch["ssot_dir"],
+            detail_parquet=arch["detail_pq"],
+            out_dir=out_dir,
+            lora_adapter=tmp_path / "nonexistent_adapter",
+        )
+
+    call_log: list[list[str]] = []
+    run_sweep(
+        body_text_root=arch["ssot_dir"],
+        detail_parquet=arch["detail_pq"],
+        details_parquet=arch["details_pq"],
+        ocr_rescue_parquet=arch["rescue_pq"],
+        handoff=arch["handoff_path"],
+        out_dir=out_dir,
+        run_name="run_a",
+        infer_batch_fn=lambda batch, core_schema, **_: _fake_infer_batch(
+            batch, core_schema=core_schema, call_log=call_log
+        ),
+    )
+
+    with pytest.raises(ValueError, match="run_name mismatch"):
+        run_sweep(
+            body_text_root=arch["ssot_dir"],
+            detail_parquet=arch["detail_pq"],
+            details_parquet=arch["details_pq"],
+            ocr_rescue_parquet=arch["rescue_pq"],
+            handoff=arch["handoff_path"],
+            out_dir=out_dir,
+            run_name="run_b",
+            resume=True,
+            infer_batch_fn=lambda exs, **kw: [],
+        )
+
+    shard0 = sorted((out_dir / CHECKPOINTS_DIRNAME).glob("shard_*.jsonl"))[0]
+    recs = [json.loads(line) for line in shard0.read_text(encoding="utf-8").splitlines() if line.strip()]
+    recs[0]["codebook_version"] = "tampered-cb"
+    shard0.write_text("".join(json.dumps(r) + "\n" for r in recs), encoding="utf-8")
+    with pytest.raises(ValueError, match="codebook_version"):
+        run_sweep(
+            body_text_root=arch["ssot_dir"],
+            detail_parquet=arch["detail_pq"],
+            details_parquet=arch["details_pq"],
+            ocr_rescue_parquet=arch["rescue_pq"],
+            handoff=arch["handoff_path"],
+            out_dir=out_dir,
+            run_name="run_a",
+            resume=True,
+            infer_batch_fn=lambda exs, **kw: [],
+        )
+
+    # Restore valid shard & assemble, then test contentSize / recordCount / dcat:byteSize required validation.
+    recs[0]["codebook_version"] = codebook_version()
+    shard0.write_text("".join(json.dumps(r) + "\n" for r in recs), encoding="utf-8")
+    assemble_from_sweep_dir(out_dir, run_name="run_a")
+    assert validate_sweep_outputs(out_dir)["ok"] is True
+
+    cr_path = out_dir / CROISSANT_FILENAME
+    cr_orig = json.loads(cr_path.read_text(encoding="utf-8"))
+    cr_no_cs = json.loads(json.dumps(cr_orig))
+    cr_no_cs["distribution"][0].pop("contentSize")
+    cr_path.write_text(json.dumps(cr_no_cs), encoding="utf-8")
+    res_no_cs = validate_sweep_outputs(out_dir)
+    assert res_no_cs["ok"] is False
+    assert any("contentSize" in e for e in res_no_cs["errors"])
+
+    cr_no_rc = json.loads(json.dumps(cr_orig))
+    cr_no_rc["recordSet"][0]["data"][0].pop("recordCount")
+    cr_path.write_text(json.dumps(cr_no_rc), encoding="utf-8")
+    res_no_rc = validate_sweep_outputs(out_dir)
+    assert res_no_rc["ok"] is False
+    assert any("recordCount" in e for e in res_no_rc["errors"])
+
+    cr_path.write_text(json.dumps(cr_orig), encoding="utf-8")
+    dc_path = out_dir / DCAT3_FILENAME
+    dc_orig = json.loads(dc_path.read_text(encoding="utf-8"))
+    dc_no_bs = json.loads(json.dumps(dc_orig))
+    for dist in dc_no_bs["dcat:dataset"][0]["dcat:distribution"]:
+        if str(dist.get("@id", "")).endswith("#dist-parquet"):
+            dist.pop("dcat:byteSize")
+    dc_path.write_text(json.dumps(dc_no_bs), encoding="utf-8")
+    res_no_bs = validate_sweep_outputs(out_dir)
+    assert res_no_bs["ok"] is False
+    assert any("dcat:byteSize" in e for e in res_no_bs["errors"])
+

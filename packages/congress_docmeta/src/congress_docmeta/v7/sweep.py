@@ -4,8 +4,8 @@ Streams canonical 9,000-char windows via `BodyTextSSOT.iter_docmeta_windows`, jo
 onto authoritative internal `details` `(link_key, doc_key, saved_body, ...)`, formats
 sanitized Two-Channel inputs via `release_contract.format_two_channel_input`,
 deduplicates inference by `(effective_body_sha_hex, text_window_sha256, context_sha256)`
-across flush-safe append-only JSONL checkpoints, and atomically emits validated
-`docmeta_v7.parquet`, `docmeta_v7.croissant.json`, and `docmeta_v7.dcat3.json`.
+across bounded macro-batches and flush-safe append-only JSONL checkpoints, and atomically
+emits validated `docmeta_v7.parquet`, `docmeta_v7.croissant.json`, and `docmeta_v7.dcat3.json`.
 
 Runtime MLX/student modules (`student_train`, `student_data`) are imported lazily
 inside the `--lora-adapter` adapter only so CPU tests and module imports remain
@@ -15,7 +15,7 @@ inside the `--lora-adapter` adapter only so CPU tests and module imports remain
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from datetime import datetime, timezone
 import hashlib
 import inspect
@@ -44,9 +44,8 @@ from .models import (
     CoreEnvelopeExtraction,
     DocStatus,
     SPECIALIST_MODELS,
-    SpanRef,
     strict_json_schema,
-    verify_span_in_text,
+    verify_grounded_extraction,
 )
 from .preextract import detect_non_usable_status
 from .release_contract import (
@@ -54,6 +53,7 @@ from .release_contract import (
     DOCUMENT_CONTEXT_ALLOWED_FIELDS,
     DOCUMENT_CONTEXT_FORBIDDEN_FIELDS,
     SUPPORTED_TEXT_WINDOW_SPECS,
+    _GENERIC_LINK_TEXTS,
     format_two_channel_input,
     release_sidecar_arrow_schema,
     validate_release_sidecar_table,
@@ -67,12 +67,16 @@ from .release_metadata import (
 
 DEFAULT_BASE_URL = "https://congressional.tech/releases/docmeta-v7"
 DEFAULT_DATASET_VERSION = "7.3.0"
+DEFAULT_MAX_TOKENS = 768
+DEFAULT_MACRO_BATCH_SIZE = 4096
 SIDECAR_FILENAME = "docmeta_v7.parquet"
 CROISSANT_FILENAME = "docmeta_v7.croissant.json"
 DCAT3_FILENAME = "docmeta_v7.dcat3.json"
 CHECKPOINTS_DIRNAME = "checkpoints"
 RAW_STREAM_CHECKPOINT_FILENAME = "raw_qwen3_stream.jsonl"
 ROWS_MANIFEST_FILENAME = "rows_manifest.jsonl"
+OMISSIONS_FILENAME = "omissions.jsonl"
+DECODE_FAILURES_FILENAME = "decode_failures.jsonl"
 SWEEP_META_FILENAME = "sweep_meta.json"
 RUN_SUMMARY_FILENAME = "run_summary.json"
 ASSEMBLE_SUMMARY_FILENAME = "assemble_summary.json"
@@ -137,6 +141,19 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def _fsync_dir(path: Path) -> None:
+    try:
+        dir_fd = os.open(str(path), os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(dir_fd)
+    except OSError:
+        pass
+    finally:
+        os.close(dir_fd)
+
+
 def _write_atomic_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
@@ -147,6 +164,7 @@ def _write_atomic_bytes(path: Path, data: bytes) -> None:
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp_path, path)
+        _fsync_dir(path.parent)
     except BaseException:
         if tmp_path.exists():
             tmp_path.unlink(missing_ok=True)
@@ -157,6 +175,17 @@ def _write_atomic_json(path: Path, obj: Any) -> bytes:
     payload = (json.dumps(obj, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
     _write_atomic_bytes(path, payload)
     return payload
+
+
+def _append_jsonl_atomic(path: Path, records: Sequence[Mapping[str, Any]]) -> None:
+    if not records:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = "".join(json.dumps(dict(r), ensure_ascii=False, separators=(",", ":")) + "\n" for r in records)
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write(payload)
+        fh.flush()
+        os.fsync(fh.fileno())
 
 
 def _parse_fixed_bytes(value: Any, expected_len: int, field_name: str, *, reject_zero: bool = False) -> bytes:
@@ -194,7 +223,8 @@ def _validate_identity_fields(
     saved_body: Any,
     effective_body_sha: Any = None,
     row_label: str = "",
-) -> tuple[bytes, str, bytes, bytes | None]:
+    allow_null_saved_body: bool = False,
+) -> tuple[bytes, str, bytes | None, bytes | None]:
     prefix = f"{row_label}: " if row_label else ""
     try:
         lk = _parse_fixed_bytes(link_key, 8, "link_key", reject_zero=False)
@@ -203,11 +233,37 @@ def _validate_identity_fields(
         dk = doc_key
         if dk.startswith("doc:") or dk.strip().startswith("doc:"):
             raise ValueError(f"fabricated 'doc:' doc_key is forbidden ({dk!r}).")
-        sb = _parse_fixed_bytes(saved_body, 32, "saved_body", reject_zero=True)
+        if saved_body is None and allow_null_saved_body:
+            sb: bytes | None = None
+        else:
+            sb = _parse_fixed_bytes(saved_body, 32, "saved_body", reject_zero=True)
         eff = _parse_optional_sha32(effective_body_sha, "effective_body_sha")
     except ValueError as exc:
         raise ValueError(f"{prefix}{exc}") from exc
     return lk, dk, sb, eff
+
+
+def _extract_doc_text_from_prompt(user_prompt: str) -> str:
+    start_marker = "<<<DOC_TEXT>>>\n"
+    end_marker = "\n<<<END_DOC_TEXT>>>"
+    s = user_prompt.find(start_marker)
+    if s < 0:
+        return user_prompt
+    s += len(start_marker)
+    e = user_prompt.rfind(end_marker)
+    return user_prompt[s:e] if e >= s else user_prompt[s:]
+
+
+def _is_informative_link_text(raw_text: Any, filename_cf: str = "") -> str | None:
+    if not isinstance(raw_text, str):
+        return None
+    norm = " ".join(strip_invisible_format_chars(raw_text).split())
+    if not norm:
+        return None
+    low = norm.casefold()
+    if len(norm) < 15 or low in _GENERIC_LINK_TEXTS or (filename_cf and low == filename_cf):
+        return None
+    return norm
 
 
 def sanitize_channel2_context(raw_context: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -287,12 +343,13 @@ def compute_dedup_key(
     return _sha256_bytes(f"{effective_body_sha_hex}|{text_window_sha256}|{context_sha256}".encode("utf-8"))
 
 
-def load_details_index(
+def _load_details_with_omissions(
     details_parquet: str | Path,
     *,
     detail_parquet: str | Path | None = None,
-) -> dict[bytes, dict[str, Any]]:
-    """Load and fail-closed validate authoritative internal `details` indexed by 8-byte `link_key`."""
+    omit_null_saved_body: bool = False,
+) -> tuple[dict[bytes, dict[str, Any]], dict[bytes, dict[str, str]], list[dict[str, str]]]:
+    """Load and validate authoritative `details` indexed by `link_key`, tracking withheld NULL `saved_body` rows."""
     details_path = Path(details_parquet).resolve()
     if not details_path.is_file():
         raise FileNotFoundError(f"Missing details parquet: {details_path}")
@@ -327,6 +384,9 @@ def load_details_index(
 
     pf = pq.ParquetFile(details_path)
     by_link_key: dict[bytes, dict[str, Any]] = {}
+    omitted_by_lk: dict[bytes, dict[str, str]] = {}
+    omissions: list[dict[str, str]] = []
+    seen_links: set[bytes] = set()
     seen_doc_keys: set[str] = set()
     seen_pairs: set[tuple[bytes, str]] = set()
 
@@ -342,16 +402,29 @@ def load_details_index(
                 saved_body=raw.get("saved_body"),
                 effective_body_sha=eff_raw,
                 row_label=f"details[{row_idx}]",
+                allow_null_saved_body=omit_null_saved_body,
             )
             pair = (lk, dk)
             if pair in seen_pairs:
                 raise ValueError(f"Duplicate (link_key, doc_key) identity pair in details: ({lk.hex()}, {dk!r}).")
-            if lk in by_link_key:
+            if lk in seen_links:
                 raise ValueError(f"Duplicate link_key in details: {lk.hex()}.")
             if dk in seen_doc_keys:
                 raise ValueError(f"Duplicate doc_key in details: {dk!r}.")
+            seen_links.add(lk)
             seen_pairs.add(pair)
             seen_doc_keys.add(dk)
+
+            if sb is None:
+                entry = {
+                    "link_key_hex": lk.hex(),
+                    "doc_key": dk,
+                    "reason": "null_saved_body_withheld",
+                }
+                omitted_by_lk[lk] = entry
+                omissions.append(entry)
+                row_idx += 1
+                continue
 
             pkg_raw = raw.get("package_id")
             saved_bytes_raw = raw.get("saved_bytes")
@@ -374,7 +447,6 @@ def load_details_index(
             }
             row_idx += 1
 
-    # Enrich package_id / saved_bytes from detail.parquet when details_parquet only supplies slim join keys.
     if detail_parquet is not None:
         detail_path = Path(detail_parquet).resolve()
         if detail_path != details_path and detail_path.is_file():
@@ -390,7 +462,15 @@ def load_details_index(
                         raw_lk = drow.get("link_key")
                         if not isinstance(raw_lk, (bytes, bytearray, memoryview)) or len(raw_lk) != 8:
                             continue
-                        rec = by_link_key.get(bytes(raw_lk))
+                        lk_b = bytes(raw_lk)
+                        if lk_b in omitted_by_lk:
+                            if drow.get("saved_body") is not None:
+                                raise ValueError(
+                                    f"saved_body mismatch: details withheld link_key={lk_b.hex()} "
+                                    "but detail.parquet has non-null saved_body."
+                                )
+                            continue
+                        rec = by_link_key.get(lk_b)
                         if rec is None:
                             continue
                         det_sb = drow.get("saved_body")
@@ -407,7 +487,22 @@ def load_details_index(
                         if rec["page_count"] is None and drow.get("page_count") is not None:
                             rec["page_count"] = int(drow["page_count"])
 
-    return by_link_key
+    return by_link_key, omitted_by_lk, omissions
+
+
+def load_details_index(
+    details_parquet: str | Path,
+    *,
+    detail_parquet: str | Path | None = None,
+    omit_null_saved_body: bool = False,
+) -> dict[bytes, dict[str, Any]]:
+    """Load and fail-closed validate authoritative internal `details` indexed by 8-byte `link_key`."""
+    by_lk, _, _ = _load_details_with_omissions(
+        details_parquet,
+        detail_parquet=detail_parquet,
+        omit_null_saved_body=omit_null_saved_body,
+    )
+    return by_lk
 
 
 def _load_ocr_rescue_page_counts(ocr_rescue_parquet: str | Path | None) -> dict[str, int]:
@@ -457,7 +552,9 @@ def load_release_context_maps(
     """Load sanitized Channel-2 context (`congress_gov_doc_title`, `source_link_text`, etc.) keyed by `link_key_hex`.
 
     Strictly extracts ONLY `DOCUMENT_CONTEXT_ALLOWED_FIELDS` keys (`page_count`, `saved_bytes`,
-    `congress_gov_doc_title`, `source_link_text`) and NEVER exposes `filename` or `congress_gov_role`.
+    `congress_gov_doc_title`, `source_link_text`), always prefers `detail.link_key` as the
+    primary key per `list_row` (immune to 1:N `links.parquet` multiplicity), and NEVER exposes
+    `filename` or `congress_gov_role`.
     """
     det_p = Path(detail_parquet).resolve() if detail_parquet is not None else None
     sib_dir = det_p.parent if det_p is not None else None
@@ -483,63 +580,93 @@ def load_release_context_maps(
         return {}
 
     ctx_by_lk: dict[str, dict[str, Any]] = {}
-    con = duckdb.connect(config={"memory_limit": "2GB", "threads": 2})
+    con = duckdb.connect(config={"memory_limit": "2GB", "threads": 1})
     try:
-        list_row_to_lk: dict[int, str] = {}
+        primary_lk_by_lr: dict[int, str] = {}
+        lks_by_lr: dict[int, list[str]] = {}
+        fn_cf_by_lr: dict[int, str] = {}
         lk_to_meeting_keys: dict[str, set[int]] = {}
+
+        if det_p is not None and det_p.is_file():
+            d_cols = set(pq.read_schema(det_p).names)
+            if "link_key" in d_cols:
+                det_q = _sql_quote(det_p)
+                fn_sql = "filename" if "filename" in d_cols else "CAST(NULL AS VARCHAR) AS filename"
+                if "list_row" in d_cols:
+                    det_sql = f"SELECT lower(hex(link_key)), list_row AS lr, {fn_sql} FROM read_parquet('{det_q}')"
+                else:
+                    det_sql = (
+                        f"SELECT lower(hex(link_key)), file_row_number AS lr, {fn_sql} "
+                        f"FROM read_parquet('{det_q}', file_row_number=true)"
+                    )
+                for lk_hex, lr, fn_raw in con.execute(det_sql).fetchall():
+                    if lk_hex is not None and lr is not None:
+                        lr_i = int(lr)
+                        lk_s = str(lk_hex)
+                        primary_lk_by_lr[lr_i] = lk_s
+                        lks_by_lr[lr_i] = [lk_s]
+                        if isinstance(fn_raw, str) and fn_raw.strip():
+                            fn_cf_by_lr[lr_i] = strip_invisible_format_chars(fn_raw).strip().casefold()
+
+        detail_primary_lks = set(primary_lk_by_lr.values())
         if links_p is not None:
             l_cols = set(pq.read_schema(links_p).names)
             if {"link_key", "list_row"} <= l_cols:
                 for lk_hex, lr in con.execute(
                     f"SELECT lower(hex(link_key)), list_row FROM read_parquet('{_sql_quote(links_p)}')"
                 ).fetchall():
-                    if lk_hex is not None and lr is not None:
-                        list_row_to_lk[int(lr)] = str(lk_hex)
-        elif det_p is not None and det_p.is_file():
-            d_cols = set(pq.read_schema(det_p).names)
-            if "link_key" in d_cols:
-                row_sql = "list_row" if "list_row" in d_cols else "row_number() OVER () - 1"
-                for lk_hex, lr in con.execute(
-                    f"SELECT lower(hex(link_key)), {row_sql} AS lr FROM read_parquet('{_sql_quote(det_p)}')"
-                ).fetchall():
-                    if lk_hex is not None and lr is not None:
-                        list_row_to_lk[int(lr)] = str(lk_hex)
+                    if lk_hex is None or lr is None:
+                        continue
+                    lr_i = int(lr)
+                    lk_s = str(lk_hex)
+                    # NEVER overwrite or pollute an existing primary detail.link_key; only fill
+                    # rows missing from detail.parquet or fan out to non-primary secondary keys.
+                    if lr_i not in primary_lk_by_lr:
+                        primary_lk_by_lr[lr_i] = lk_s
+                        lks_by_lr[lr_i] = [lk_s]
+                    elif lk_s not in detail_primary_lks:
+                        targets = lks_by_lr[lr_i]
+                        if lk_s not in targets:
+                            targets.append(lk_s)
 
         if list_p is not None:
             list_cols = set(pq.read_schema(list_p).names)
-            lr_expr = "list_row" if "list_row" in list_cols else "row_number() OVER () - 1"
+            list_q = _sql_quote(list_p)
+            has_lr = "list_row" in list_cols
+            lr_expr = "list_row" if has_lr else "file_row_number"
+            from_sql = f"read_parquet('{list_q}')" if (has_lr or "link_key" in list_cols) else f"read_parquet('{list_q}', file_row_number=true)"
             lk_select = "lower(hex(link_key)) AS lk_hex" if "link_key" in list_cols else f"{lr_expr} AS lr"
             allowed_in_list = [c for c in DOCUMENT_CONTEXT_ALLOWED_FIELDS if c in list_cols]
-            extra_cols = []
-            if "meeting_keys" in list_cols:
-                extra_cols.append("meeting_keys")
+            extra_cols = ["meeting_keys"] if "meeting_keys" in list_cols else []
             sel_exprs = [lk_select, *allowed_in_list, *extra_cols]
-            rows = con.execute(f"SELECT {', '.join(sel_exprs)} FROM read_parquet('{_sql_quote(list_p)}')").fetchall()
+            rows = con.execute(f"SELECT {', '.join(sel_exprs)} FROM {from_sql}").fetchall()
             col_names = ["lk_or_lr", *allowed_in_list, *extra_cols]
             for row_vals in rows:
                 rmap = dict(zip(col_names, row_vals))
                 if "link_key" in list_cols:
-                    lk_hex = str(rmap["lk_or_lr"] or "").strip().lower()
+                    lk_val = str(rmap["lk_or_lr"] or "").strip().lower()
+                    target_lks = [lk_val] if lk_val else []
                 else:
-                    lk_hex = list_row_to_lk.get(int(rmap["lk_or_lr"]), "")
-                if not lk_hex:
+                    target_lks = lks_by_lr.get(int(rmap["lk_or_lr"]), [])
+                if not target_lks:
                     continue
-                slot = ctx_by_lk.setdefault(lk_hex, {})
-                for col in allowed_in_list:
-                    if rmap.get(col) is not None and col not in slot:
-                        slot[col] = rmap[col]
+                mset: set[int] = set()
                 if "meeting_keys" in rmap and rmap["meeting_keys"]:
-                    mset: set[int] = set()
                     for mk in rmap["meeting_keys"]:
                         try:
                             mset.add(int(mk))
                         except (TypeError, ValueError):
                             pass
+                for lk_hex in target_lks:
+                    slot = ctx_by_lk.setdefault(lk_hex, {})
+                    for col in allowed_in_list:
+                        if rmap.get(col) is not None and col not in slot:
+                            slot[col] = rmap[col]
                     if mset:
                         lk_to_meeting_keys[lk_hex] = mset
 
         url_to_lks: dict[str, list[str]] = {}
-        if sources_p is not None and list_row_to_lk:
+        if sources_p is not None and lks_by_lr:
             src_cols = set(pq.read_schema(sources_p).names)
             if {"list_row", "url"} <= src_cols:
                 order_parts = []
@@ -554,14 +681,18 @@ def load_release_context_maps(
                 ).fetchall():
                     if lr is None:
                         continue
-                    lk_hex = list_row_to_lk.get(int(lr))
-                    if not lk_hex:
+                    lr_i = int(lr)
+                    target_lks = lks_by_lr.get(lr_i)
+                    if not target_lks:
                         continue
-                    slot = ctx_by_lk.setdefault(lk_hex, {})
-                    if isinstance(link_text, str) and link_text.strip() and "source_link_text" not in slot:
-                        slot["source_link_text"] = link_text.strip()
-                    if isinstance(url, str) and url.strip():
-                        url_to_lks.setdefault(url.strip(), []).append(lk_hex)
+                    clean_lt = _is_informative_link_text(link_text, fn_cf_by_lr.get(lr_i, ""))
+                    u_s = url.strip() if isinstance(url, str) and url.strip() else None
+                    for lk_hex in target_lks:
+                        slot = ctx_by_lk.setdefault(lk_hex, {})
+                        if clean_lt is not None and "source_link_text" not in slot:
+                            slot["source_link_text"] = clean_lt
+                        if u_s is not None:
+                            url_to_lks.setdefault(u_s, []).append(lk_hex)
 
         if meetings_p is not None and url_to_lks:
             mtg_cols = set(pq.read_schema(meetings_p).names)
@@ -640,19 +771,6 @@ def _build_deterministic_core(status: DocStatus, *, reason: str, text_status: st
     ).model_dump(mode="json")
 
 
-def _iter_model_spans(value: Any, path: str = "") -> Iterator[tuple[str, SpanRef]]:
-    if isinstance(value, SpanRef):
-        yield path, value
-    elif isinstance(value, list):
-        for idx, item in enumerate(value):
-            yield from _iter_model_spans(item, f"{path}[{idx}]")
-    elif hasattr(value.__class__, "model_fields"):
-        for field_name in value.__class__.model_fields:
-            child = getattr(value, field_name)
-            child_path = f"{path}.{field_name}" if path else field_name
-            yield from _iter_model_spans(child, child_path)
-
-
 def _validate_and_normalize_prediction(
     *,
     core_raw: Mapping[str, Any] | None,
@@ -666,6 +784,8 @@ def _validate_and_normalize_prediction(
         raise ValueError(
             f"Non-usable prediction (status={core_model.status.value!r}) must have media_format=None."
         )
+    if core_model.status == DocStatus.usable and core_model.doc_date is not None and not core_model.date_spans:
+        raise ValueError("CoreEnvelopeExtraction.date_spans must be non-empty when doc_date is set on usable docs.")
 
     spec_model = None
     if specialist_raw is not None:
@@ -677,13 +797,9 @@ def _validate_and_normalize_prediction(
         spec_model = spec_cls.model_validate(dict(specialist_raw))
 
     if cleaned_doc_text is not None:
-        for path, span in _iter_model_spans(core_model, "core"):
-            if not verify_span_in_text(span, cleaned_doc_text, normalize_ws=True):
-                raise ValueError(f"Ungrounded {path}: {span!r}")
-        if spec_model is not None:
-            for path, span in _iter_model_spans(spec_model, "specialist"):
-                if not verify_span_in_text(span, cleaned_doc_text, normalize_ws=True):
-                    raise ValueError(f"Ungrounded {path}: {span!r}")
+        errs = verify_grounded_extraction(core_model, spec_model, cleaned_doc_text, normalize_ws=True)
+        if errs:
+            raise ValueError(f"Grounding validation failed: {errs}")
 
     return (
         core_model.model_dump(mode="json"),
@@ -710,6 +826,8 @@ def _iter_streamed_sweep_rows(
     verify_row_hashes: bool = True,
     preextract_non_usable: bool = False,
     use_release_context: bool = True,
+    omit_null_saved_body: bool = False,
+    omissions_collector: list[dict[str, str]] | None = None,
 ) -> Iterator[dict[str, Any]]:
     if limit is not None and limit < 0:
         raise ValueError(f"limit must be non-negative; got {limit}")
@@ -719,7 +837,14 @@ def _iter_streamed_sweep_rows(
         raise FileNotFoundError(f"Missing detail.parquet: {det_p}")
     authoritative_details_p = Path(details_parquet).resolve() if details_parquet is not None else det_p
 
-    details_by_lk = load_details_index(authoritative_details_p, detail_parquet=det_p)
+    details_by_lk, omitted_by_lk, omissions = _load_details_with_omissions(
+        authoritative_details_p,
+        detail_parquet=det_p,
+        omit_null_saved_body=omit_null_saved_body,
+    )
+    if omissions_collector is not None and omissions:
+        omissions_collector.extend(omissions)
+
     rescue_pages = _load_ocr_rescue_page_counts(ocr_rescue_parquet)
     release_ctx_by_lk = (
         load_release_context_maps(
@@ -741,197 +866,241 @@ def _iter_streamed_sweep_rows(
     )
 
     seen_streamed_pairs: set[tuple[bytes, str]] = set()
-    for win in ssot.iter_docmeta_windows(
-        det_p,
-        verify_row_hashes=verify_row_hashes,
-        batch_size=ssot_batch_size,
-        limit=limit,
-        handoff=handoff,
-        ocr_rescue_parquet=ocr_rescue_parquet,
-    ):
-        lk_hex = str(win.get("link_key_hex") or "").strip().lower()
-        if not _LINK_HEX_RE.fullmatch(lk_hex):
-            raise ValueError(f"Streamed window has invalid link_key_hex={lk_hex!r} (must be 8-byte hex).")
-        lk_bytes = bytes.fromhex(lk_hex)
-        detail_rec = details_by_lk.get(lk_bytes)
-        if detail_rec is None:
-            raise ValueError(f"Streamed link_key={lk_hex} missing from authoritative details table.")
+    try:
+        for win in ssot.iter_docmeta_windows(
+            det_p,
+            verify_row_hashes=verify_row_hashes,
+            batch_size=ssot_batch_size,
+            limit=limit,
+            handoff=handoff,
+            ocr_rescue_parquet=ocr_rescue_parquet,
+        ):
+            lk_hex = str(win.get("link_key_hex") or "").strip().lower()
+            if not _LINK_HEX_RE.fullmatch(lk_hex):
+                raise ValueError(f"Streamed window has invalid link_key_hex={lk_hex!r} (must be 8-byte hex).")
+            lk_bytes = bytes.fromhex(lk_hex)
 
-        dk = str(detail_rec["doc_key"])
-        pair = (lk_bytes, dk)
-        if pair in seen_streamed_pairs:
-            raise ValueError(f"Duplicate streamed (link_key, doc_key) pair: ({lk_hex}, {dk!r}).")
-        seen_streamed_pairs.add(pair)
+            win_sb_hex = win.get("saved_body_hex")
+            if lk_bytes in omitted_by_lk:
+                if win_sb_hex is not None:
+                    raise ValueError(
+                        f"saved_body mismatch for omitted withheld link_key={lk_hex}: "
+                        f"window has {win_sb_hex!r} while details has NULL."
+                    )
+                continue
 
-        win_sb_hex = win.get("saved_body_hex")
-        if win_sb_hex is not None and str(win_sb_hex).strip().lower() != detail_rec["saved_body_hex"]:
-            raise ValueError(
-                f"saved_body mismatch for doc_key={dk!r}: window={win_sb_hex!r}, details={detail_rec['saved_body_hex']!r}"
+            detail_rec = details_by_lk.get(lk_bytes)
+            if detail_rec is None:
+                raise ValueError(f"Streamed link_key={lk_hex} missing from authoritative details table.")
+
+            dk = str(detail_rec["doc_key"])
+            pair = (lk_bytes, dk)
+            if pair in seen_streamed_pairs:
+                raise ValueError(f"Duplicate streamed (link_key, doc_key) pair: ({lk_hex}, {dk!r}).")
+            seen_streamed_pairs.add(pair)
+
+            if win_sb_hex is not None and str(win_sb_hex).strip().lower() != detail_rec["saved_body_hex"]:
+                raise ValueError(
+                    f"saved_body mismatch for doc_key={dk!r}: window={win_sb_hex!r}, details={detail_rec['saved_body_hex']!r}"
+                )
+
+            tw_spec = str(win.get("text_window_spec") or DOCMETA_V7_STUDENT_TEXT_WINDOW_SPEC)
+            if tw_spec not in SUPPORTED_TEXT_WINDOW_SPECS:
+                raise ValueError(f"Unsupported text_window_spec {tw_spec!r} for doc_key={dk!r}.")
+
+            raw_ctx: dict[str, Any] = dict(release_ctx_by_lk.get(lk_hex, {}))
+            if detail_rec.get("saved_bytes") is not None and int(detail_rec["saved_bytes"]) > 0:
+                raw_ctx.setdefault("saved_bytes", int(detail_rec["saved_bytes"]))
+
+            page_count = detail_rec.get("page_count")
+            if not (page_count is not None and int(page_count) > 0):
+                page_count = rescue_pages.get(detail_rec["saved_body_hex"])
+            if not (page_count is not None and int(page_count) > 0):
+                declared_pages = win.get("declared_page_count")
+                if declared_pages is not None and int(declared_pages) > 0:
+                    page_count = int(declared_pages)
+            if page_count is not None and int(page_count) > 0:
+                raw_ctx.setdefault("page_count", int(page_count))
+
+            for field_name in ("congress_gov_doc_title", "source_link_text"):
+                val = detail_rec.get(field_name)
+                if isinstance(val, str) and val.strip() and field_name not in raw_ctx:
+                    raw_ctx[field_name] = val.strip()
+
+            if context_overrides_by_doc_key and dk in context_overrides_by_doc_key:
+                override_ctx = sanitize_channel2_context(context_overrides_by_doc_key[dk])
+                raw_ctx.update(override_ctx)
+
+            cleaned_doc, user_prompt, tw_sha256, ctx_sha256 = build_two_channel_prompt_and_hashes(
+                win.get("p12_text"),
+                context=raw_ctx or None,
+                filename_for_filter=str(win.get("filename") or ""),
             )
+            eff_sha_hex_dedup = str(detail_rec["effective_body_sha_hex"])
+            dedup_key = compute_dedup_key(eff_sha_hex_dedup, tw_sha256, ctx_sha256)
 
-        tw_spec = str(win.get("text_window_spec") or DOCMETA_V7_STUDENT_TEXT_WINDOW_SPEC)
-        if tw_spec not in SUPPORTED_TEXT_WINDOW_SPECS:
-            raise ValueError(f"Unsupported text_window_spec {tw_spec!r} for doc_key={dk!r}.")
-
-        # Assemble Channel-2 context strictly within DOCUMENT_CONTEXT_ALLOWED_FIELDS.
-        raw_ctx: dict[str, Any] = dict(release_ctx_by_lk.get(lk_hex, {}))
-        if detail_rec.get("saved_bytes") is not None and int(detail_rec["saved_bytes"]) > 0:
-            raw_ctx.setdefault("saved_bytes", int(detail_rec["saved_bytes"]))
-
-        page_count = detail_rec.get("page_count")
-        if not (page_count is not None and int(page_count) > 0):
-            page_count = rescue_pages.get(detail_rec["saved_body_hex"])
-        if not (page_count is not None and int(page_count) > 0):
-            declared_pages = win.get("declared_page_count")
-            if declared_pages is not None and int(declared_pages) > 0:
-                page_count = int(declared_pages)
-        if page_count is not None and int(page_count) > 0:
-            raw_ctx.setdefault("page_count", int(page_count))
-
-        for field_name in ("congress_gov_doc_title", "source_link_text"):
-            val = detail_rec.get(field_name)
-            if isinstance(val, str) and val.strip() and field_name not in raw_ctx:
-                raw_ctx[field_name] = val.strip()
-
-        if context_overrides_by_doc_key and dk in context_overrides_by_doc_key:
-            override_ctx = sanitize_channel2_context(context_overrides_by_doc_key[dk])
-            raw_ctx.update(override_ctx)
-
-        cleaned_doc, user_prompt, tw_sha256, ctx_sha256 = build_two_channel_prompt_and_hashes(
-            win.get("p12_text"),
-            context=raw_ctx or None,
-            filename_for_filter=str(win.get("filename") or ""),
-        )
-        eff_sha_hex_dedup = str(detail_rec["effective_body_sha_hex"])
-        dedup_key = compute_dedup_key(eff_sha_hex_dedup, tw_sha256, ctx_sha256)
-
-        is_det, det_status, det_reason = _deterministic_disposition(
-            win,
-            preextract_non_usable=preextract_non_usable,
-        )
-        det_core = (
-            _build_deterministic_core(
-                det_status,
-                reason=str(det_reason or "non_usable"),
-                text_status=str(win.get("text_status") or ""),
+            is_det, det_status, det_reason = _deterministic_disposition(
+                win,
+                preextract_non_usable=preextract_non_usable,
             )
-            if is_det and det_status is not None
-            else None
-        )
-        det_source = f"deterministic_v7:{det_reason}" if is_det else None
+            det_core = (
+                _build_deterministic_core(
+                    det_status,
+                    reason=str(det_reason or "non_usable"),
+                    text_status=str(win.get("text_status") or ""),
+                )
+                if is_det and det_status is not None
+                else None
+            )
+            det_source = f"deterministic_v7:{det_reason}" if is_det else None
 
-        yield {
-            "list_row": int(win["list_row"]) if win.get("list_row") is not None else detail_rec["list_row"],
-            "link_key": lk_bytes,
-            "link_key_hex": lk_hex,
-            "doc_key": dk,
-            "saved_body": detail_rec["saved_body"],
-            "saved_body_hex": detail_rec["saved_body_hex"],
-            "effective_body_sha": detail_rec["effective_body_sha"],
-            "effective_body_sha_hex_for_dedup": eff_sha_hex_dedup,
-            "effective_body_sha_hex": (
-                detail_rec["effective_body_sha"].hex() if detail_rec["effective_body_sha"] is not None else None
-            ),
-            "package_id": detail_rec["package_id"],
-            "text_window_spec": tw_spec,
-            "text_window_sha256": tw_sha256,
-            "context_sha256": ctx_sha256,
-            "dedup_key": dedup_key,
-            "cleaned_doc_text": cleaned_doc,
-            "user_prompt": user_prompt,
-            "text_status": str(win.get("text_status") or ""),
-            "window_source": str(win.get("window_source") or ""),
-            "p3_rescued": bool(win.get("p3_rescued", False)),
-            "is_deterministic": is_det,
-            "deterministic_docmeta_source": det_source,
-            "deterministic_core": det_core,
-        }
+            yield {
+                "list_row": int(win["list_row"]) if win.get("list_row") is not None else detail_rec["list_row"],
+                "link_key": lk_bytes,
+                "link_key_hex": lk_hex,
+                "doc_key": dk,
+                "saved_body": detail_rec["saved_body"],
+                "saved_body_hex": detail_rec["saved_body_hex"],
+                "effective_body_sha": detail_rec["effective_body_sha"],
+                "effective_body_sha_hex_for_dedup": eff_sha_hex_dedup,
+                "effective_body_sha_hex": (
+                    detail_rec["effective_body_sha"].hex() if detail_rec["effective_body_sha"] is not None else None
+                ),
+                "package_id": detail_rec["package_id"],
+                "text_window_spec": tw_spec,
+                "text_window_sha256": tw_sha256,
+                "context_sha256": ctx_sha256,
+                "dedup_key": dedup_key,
+                "cleaned_doc_text": cleaned_doc,
+                "user_prompt": user_prompt,
+                "text_status": str(win.get("text_status") or ""),
+                "window_source": str(win.get("window_source") or ""),
+                "p3_rescued": bool(win.get("p3_rescued", False)),
+                "is_deterministic": is_det,
+                "deterministic_docmeta_source": det_source,
+                "deterministic_core": det_core,
+            }
+    finally:
+        # Release large lookup structures immediately once window streaming completes.
+        details_by_lk.clear()
+        omitted_by_lk.clear()
+        release_ctx_by_lk.clear()
+        rescue_pages.clear()
+        seen_streamed_pairs.clear()
 
 
 def _load_jsonl_tolerant_tail(path: Path) -> tuple[list[dict[str, Any]], int]:
-    """Read an append-only JSONL file, ignoring only a crash-truncated trailing partial line."""
+    """Stream an append-only JSONL file in binary mode, ignoring only a crash-truncated trailing line."""
     rows: list[dict[str, Any]] = []
     truncated_tail = 0
-    raw_lines = path.read_text(encoding="utf-8").splitlines()
-    last_non_empty = -1
-    for idx, line in enumerate(raw_lines):
-        if line.strip():
-            last_non_empty = idx
-    for idx, line in enumerate(raw_lines):
-        if not line.strip():
-            continue
-        try:
-            obj = json.loads(line)
-        except json.JSONDecodeError as exc:
-            if idx == last_non_empty:
-                truncated_tail += 1
-                break
-            raise ValueError(f"Corrupt JSONL line {idx + 1} in {path}: {exc}") from exc
-        if not isinstance(obj, dict):
-            raise ValueError(f"Expected JSON object on line {idx + 1} in {path}.")
-        rows.append(obj)
+    pending_bad: tuple[int, Exception] | None = None
+    line_no = 0
+    with path.open("rb") as fh:
+        for raw_line in fh:
+            line_no += 1
+            if not raw_line.strip():
+                continue
+            if pending_bad is not None:
+                bad_no, bad_exc = pending_bad
+                raise ValueError(f"Corrupt JSONL line {bad_no} in {path}: {bad_exc}") from bad_exc
+            try:
+                text_line = raw_line.decode("utf-8")
+                obj = json.loads(text_line)
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                pending_bad = (line_no, exc)
+                continue
+            if not isinstance(obj, dict):
+                raise ValueError(f"Expected JSON object on line {line_no} in {path}.")
+            rows.append(obj)
+    if pending_bad is not None:
+        truncated_tail = 1
     return rows, truncated_tail
 
 
-def load_checkpoint_predictions(checkpoints_dir: str | Path) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
-    """Load completed `dedup_key -> prediction` records from append-only checkpoint shards."""
+def _load_checkpoint_state(
+    checkpoints_dir: str | Path,
+    *,
+    expected_codebook_version: str | None = None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, int]]:
+    """Load validated `shard_*.jsonl` records separately from unvalidated `raw_qwen3_stream.jsonl`."""
     ckpt_path = Path(checkpoints_dir)
     if not ckpt_path.exists():
-        return {}, {"shard_files": 0, "loaded_records": 0, "truncated_tail_lines": 0}
+        return (
+            {},
+            {},
+            {
+                "shard_files": 0,
+                "loaded_records": 0,
+                "raw_stream_candidates": 0,
+                "truncated_tail_lines": 0,
+            },
+        )
 
-    loaded: dict[str, dict[str, Any]] = {}
+    loaded_shards: dict[str, dict[str, Any]] = {}
     truncated_total = 0
     shard_files = sorted(ckpt_path.glob("shard_*.jsonl"))
     for sf in shard_files:
         rows, trunc = _load_jsonl_tolerant_tail(sf)
         truncated_total += trunc
         for rec in rows:
+            rec_cb = rec.get("codebook_version")
+            if expected_codebook_version is not None and rec_cb is not None and rec_cb != expected_codebook_version:
+                raise ValueError(
+                    f"Checkpoint shard {sf} has codebook_version={rec_cb!r}, expected {expected_codebook_version!r}."
+                )
             dkey = str(rec.get("dedup_key") or "").strip().lower()
             if _SHA256_HEX_RE.fullmatch(dkey) and isinstance(rec.get("core"), Mapping):
-                loaded[dkey] = rec
+                loaded_shards[dkey] = rec
 
+    raw_candidates: dict[str, dict[str, Any]] = {}
     raw_stream = ckpt_path / RAW_STREAM_CHECKPOINT_FILENAME
     if raw_stream.is_file():
         rows, trunc = _load_jsonl_tolerant_tail(raw_stream)
         truncated_total += trunc
         for rec in rows:
             dkey = str(rec.get("dedup_key") or rec.get("doc_key") or "").strip().lower()
-            if (
-                _SHA256_HEX_RE.fullmatch(dkey)
-                and dkey not in loaded
-                and rec.get("valid_json", True)
-                and rec.get("valid_schema", True)
-                and isinstance(rec.get("core"), Mapping)
-            ):
-                loaded[dkey] = {
-                    "dedup_key": dkey,
-                    "core": rec["core"],
-                    "specialist": rec.get("specialist"),
-                    "docmeta_source": rec.get("docmeta_source"),
-                    "recovered_from_raw_stream": True,
-                }
+            if _SHA256_HEX_RE.fullmatch(dkey) and dkey not in loaded_shards:
+                raw_candidates[dkey] = rec
 
-    return loaded, {
+    return loaded_shards, raw_candidates, {
         "shard_files": len(shard_files),
-        "loaded_records": len(loaded),
+        "loaded_records": len(loaded_shards),
+        "raw_stream_candidates": len(raw_candidates),
         "truncated_tail_lines": truncated_total,
     }
 
 
-def _shard_is_clean_for_append(path: Path, max_records_per_shard: int) -> bool:
+def load_checkpoint_predictions(
+    checkpoints_dir: str | Path,
+    *,
+    expected_codebook_version: str | None = None,
+) -> tuple[dict[str, dict[str, Any]], dict[str, int]]:
+    """Load completed `dedup_key -> prediction` records from append-only `shard_*.jsonl` checkpoints."""
+    loaded_shards, _, stats = _load_checkpoint_state(
+        checkpoints_dir,
+        expected_codebook_version=expected_codebook_version,
+    )
+    return loaded_shards, stats
+
+
+def _inspect_shard_for_append(path: Path, max_records_per_shard: int) -> tuple[bool, int]:
+    """Return `(is_clean_to_append, valid_line_count)` checking binary newline termination & UTF-8/JSON tail."""
+    size = path.stat().st_size
+    if size == 0:
+        return True, 0
     raw = path.read_bytes()
-    if not raw:
-        return True
     if not raw.endswith(b"\n"):
-        return False
-    lines = [ln for ln in raw.decode("utf-8", errors="replace").splitlines() if ln.strip()]
-    if len(lines) >= max_records_per_shard:
-        return False
+        return False, max_records_per_shard
+    non_empty_lines = [ln for ln in raw.splitlines() if ln.strip()]
+    if len(non_empty_lines) >= max_records_per_shard:
+        return False, len(non_empty_lines)
     try:
-        obj = json.loads(lines[-1])
-    except json.JSONDecodeError:
-        return False
-    return isinstance(obj, dict)
+        last_obj = json.loads(non_empty_lines[-1].decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return False, max_records_per_shard
+    if not isinstance(last_obj, dict):
+        return False, max_records_per_shard
+    return True, len(non_empty_lines)
 
 
 def _append_checkpoint_records(
@@ -939,22 +1108,34 @@ def _append_checkpoint_records(
     records: Sequence[Mapping[str, Any]],
     *,
     max_records_per_shard: int = _MAX_RECORDS_PER_SHARD,
-) -> Path | None:
+) -> list[Path]:
+    """Append records across rotated `shard_NNNNNN.jsonl` files bounded by `max_records_per_shard`."""
     if not records:
-        return None
+        return []
     ckpt_dir.mkdir(parents=True, exist_ok=True)
+    written_paths: list[Path] = []
     existing = sorted(ckpt_dir.glob("shard_*.jsonl"))
-    if existing and _shard_is_clean_for_append(existing[-1], max_records_per_shard):
-        target = existing[-1]
-    else:
-        target = ckpt_dir / f"shard_{len(existing):06d}.jsonl"
 
-    payload = "".join(json.dumps(dict(r), ensure_ascii=False, separators=(",", ":")) + "\n" for r in records)
-    with target.open("a", encoding="utf-8") as fh:
-        fh.write(payload)
-        fh.flush()
-        os.fsync(fh.fileno())
-    return target
+    idx = 0
+    total = len(records)
+    next_shard_num = len(existing)
+    if existing:
+        is_clean, cur_count = _inspect_shard_for_append(existing[-1], max_records_per_shard)
+        if is_clean and cur_count < max_records_per_shard:
+            take = min(total, max_records_per_shard - cur_count)
+            _append_jsonl_atomic(existing[-1], records[:take])
+            written_paths.append(existing[-1])
+            idx += take
+
+    while idx < total:
+        target = ckpt_dir / f"shard_{next_shard_num:06d}.jsonl"
+        next_shard_num += 1
+        chunk = records[idx : idx + max_records_per_shard]
+        _append_jsonl_atomic(target, chunk)
+        written_paths.append(target)
+        idx += len(chunk)
+
+    return written_paths
 
 
 def _invoke_infer_batch_fn(
@@ -962,6 +1143,7 @@ def _invoke_infer_batch_fn(
     batch: Sequence[Mapping[str, Any]],
     *,
     core_schema: Mapping[str, Any],
+    max_tokens: int,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     sig = inspect.signature(infer_batch_fn)
     params = sig.parameters
@@ -969,6 +1151,8 @@ def _invoke_infer_batch_fn(
     kwargs: dict[str, Any] = {}
     if accepts_var_kw or "core_schema" in params:
         kwargs["core_schema"] = core_schema
+    if accepts_var_kw or "max_tokens" in params:
+        kwargs["max_tokens"] = max_tokens
     raw_res = infer_batch_fn(batch, **kwargs)
     if isinstance(raw_res, tuple) and len(raw_res) == 2:
         items, stats = raw_res
@@ -982,10 +1166,10 @@ def _run_qwen3_runtime_infer(
     core_schema: Mapping[str, Any],
     lora_adapter: str | Path,
     model_dir: str = "4b",
-    max_tokens: int = 640,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
     batch_size: int = 8,
     chunk_size: int = 64,
-    raw_stream_jsonl: Path,
+    raw_stream_jsonl: Path | None,
     check_preflight: bool = True,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Lazily import `student_train` + `student_data` ONLY for live `--lora-adapter` sweeps."""
@@ -1047,6 +1231,7 @@ def plan_sweep(
     verify_file_sha256: bool = False,
     verify_row_hashes: bool = True,
     use_release_context: bool = True,
+    omit_null_saved_body: bool = False,
 ) -> dict[str, Any]:
     """Stream windows + join `details` + compute SHA-256 deduplication plan without running inference."""
     total_rows = 0
@@ -1057,6 +1242,7 @@ def plan_sweep(
     unique_dedup_keys: set[str] = set()
     context_populated = 0
     inferred_rows = 0
+    omissions: list[dict[str, str]] = []
 
     for row in _iter_streamed_sweep_rows(
         body_text_root=body_text_root,
@@ -1074,6 +1260,8 @@ def plan_sweep(
         verify_row_hashes=verify_row_hashes,
         preextract_non_usable=preextract_non_usable,
         use_release_context=use_release_context,
+        omit_null_saved_body=omit_null_saved_body,
+        omissions_collector=omissions,
     ):
         total_rows += 1
         text_statuses[row["text_status"]] += 1
@@ -1087,10 +1275,18 @@ def plan_sweep(
             inferred_rows += 1
             unique_dedup_keys.add(row["dedup_key"])
 
-    ckpt_stats = {"shard_files": 0, "loaded_records": 0, "truncated_tail_lines": 0}
+    ckpt_stats = {
+        "shard_files": 0,
+        "loaded_records": 0,
+        "raw_stream_candidates": 0,
+        "truncated_tail_lines": 0,
+    }
     completed_hits = 0
     if out_dir is not None:
-        ckpt_map, ckpt_stats = load_checkpoint_predictions(Path(out_dir) / CHECKPOINTS_DIRNAME)
+        ckpt_map, ckpt_stats = load_checkpoint_predictions(
+            Path(out_dir) / CHECKPOINTS_DIRNAME,
+            expected_codebook_version=codebook_version(),
+        )
         completed_hits = sum(1 for k in unique_dedup_keys if k in ckpt_map)
 
     return {
@@ -1098,6 +1294,7 @@ def plan_sweep(
         "codebook_version": codebook_version(),
         "text_window_spec": DOCMETA_V7_STUDENT_TEXT_WINDOW_SPEC,
         "total_rows": total_rows,
+        "omitted_null_saved_body_count": len(omissions),
         "deterministic_rows": deterministic_rows,
         "deterministic_breakdown": dict(sorted(deterministic_reasons.items())),
         "inferred_rows": inferred_rows,
@@ -1132,6 +1329,14 @@ def _row_to_manifest_entry(row: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _is_decode_failure(res: Mapping[str, Any]) -> bool:
+    return (
+        res.get("valid_json") is False
+        or res.get("valid_schema") is False
+        or res.get("finish_reason") == "length"
+    )
+
+
 def run_sweep(
     *,
     body_text_root: str | Path,
@@ -1150,9 +1355,10 @@ def run_sweep(
     run_name: str = "qwen35_4b_r2_sft",
     docmeta_source_prefix: str = "student_v7_3b",
     model_dir: str = "4b",
-    max_tokens: int = 640,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
     batch_size: int = 8,
     chunk_size: int = 64,
+    macro_batch_size: int = DEFAULT_MACRO_BATCH_SIZE,
     limit: int | None = None,
     resume: bool = False,
     dry_run: bool = False,
@@ -1162,21 +1368,36 @@ def run_sweep(
     verify_file_sha256: bool = False,
     verify_row_hashes: bool = True,
     use_release_context: bool = True,
+    omit_null_saved_body: bool = False,
+    quarantine_decode_failures: bool = False,
     system_prompt: str | None = None,
 ) -> dict[str, Any]:
-    """Execute the resumable CPU-orchestrated sweep with SHA-256 deduplication and checkpointing."""
+    """Execute the resumable CPU-orchestrated sweep with bounded macro-batches and SHA-256 deduplication."""
+    if batch_size <= 0:
+        raise ValueError(f"batch_size must be positive; got {batch_size}")
+    if max_tokens <= 0:
+        raise ValueError(f"max_tokens must be positive; got {max_tokens}")
     if chunk_size <= 0:
         raise ValueError(f"chunk_size must be positive; got {chunk_size}")
+    if macro_batch_size <= 0:
+        raise ValueError(f"macro_batch_size must be positive; got {macro_batch_size}")
     if not run_name or not run_name.strip():
         raise ValueError("run_name must be non-empty.")
-    if not dry_run and infer_batch_fn is None and not (lora_adapter and str(lora_adapter).strip()):
+    if not docmeta_source_prefix or not docmeta_source_prefix.strip():
+        raise ValueError("docmeta_source_prefix must be non-empty.")
+
+    has_adapter = bool(lora_adapter and str(lora_adapter).strip())
+    if not dry_run and infer_batch_fn is None and not has_adapter:
         raise ValueError("Either `infer_batch_fn`, `lora_adapter`, or `dry_run=True` must be supplied.")
+    if not dry_run and infer_batch_fn is None and has_adapter:
+        adapter_path = Path(str(lora_adapter)).expanduser()
+        if not adapter_path.exists():
+            raise FileNotFoundError(f"Missing --lora-adapter path: {adapter_path}")
 
     out_path = Path(out_dir).resolve()
     ckpt_dir = out_path / CHECKPOINTS_DIRNAME
-    has_existing_ckpt = (
-        ckpt_dir.is_dir()
-        and (any(ckpt_dir.glob("shard_*.jsonl")) or (ckpt_dir / RAW_STREAM_CHECKPOINT_FILENAME).is_file())
+    has_existing_ckpt = ckpt_dir.is_dir() and (
+        any(ckpt_dir.glob("shard_*.jsonl")) or (ckpt_dir / RAW_STREAM_CHECKPOINT_FILENAME).is_file()
     )
     if has_existing_ckpt and not resume and not dry_run:
         raise FileExistsError(
@@ -1184,6 +1405,7 @@ def run_sweep(
         )
 
     cb_ver = codebook_version()
+    default_source = f"{docmeta_source_prefix}:{run_name}"
     meta_path = out_path / SWEEP_META_FILENAME
     if resume and meta_path.is_file():
         prev_meta = json.loads(meta_path.read_text(encoding="utf-8"))
@@ -1191,207 +1413,440 @@ def run_sweep(
             raise ValueError(
                 f"Cannot resume across codebook_version change: checkpoint={prev_meta['codebook_version']} vs current={cb_ver}"
             )
+        if prev_meta.get("run_name") and prev_meta["run_name"] != run_name:
+            raise ValueError(
+                f"Cannot resume across run_name mismatch: checkpoint={prev_meta['run_name']!r} vs current={run_name!r}"
+            )
+        if prev_meta.get("docmeta_source_prefix") and prev_meta["docmeta_source_prefix"] != docmeta_source_prefix:
+            raise ValueError(
+                "Cannot resume across docmeta_source_prefix mismatch: "
+                f"checkpoint={prev_meta['docmeta_source_prefix']!r} vs current={docmeta_source_prefix!r}"
+            )
+        if prev_meta.get("text_window_spec") and prev_meta["text_window_spec"] != DOCMETA_V7_STUDENT_TEXT_WINDOW_SPEC:
+            raise ValueError(
+                f"Cannot resume across text_window_spec change: {prev_meta['text_window_spec']!r}"
+            )
 
-    completed_by_dedup, ckpt_load_stats = (
-        load_checkpoint_predictions(ckpt_dir)
-        if resume
-        else ({}, {"shard_files": 0, "loaded_records": 0, "truncated_tail_lines": 0})
-    )
+    if resume:
+        loaded_shards, raw_stream_candidates, ckpt_load_stats = _load_checkpoint_state(
+            ckpt_dir,
+            expected_codebook_version=cb_ver,
+        )
+        completed_shard_keys: set[str] = set(loaded_shards.keys())
+        loaded_shards.clear()
+    else:
+        completed_shard_keys = set()
+        raw_stream_candidates = {}
+        ckpt_load_stats = {
+            "shard_files": 0,
+            "loaded_records": 0,
+            "raw_stream_candidates": 0,
+            "truncated_tail_lines": 0,
+        }
 
-    manifest_rows: list[dict[str, Any]] = []
-    pending_by_dedup: dict[str, dict[str, Any]] = {}
-    unique_dedup_keys: set[str] = set()
+    core_schema = strict_json_schema(CoreEnvelopeExtraction)
+    newly_inferred = 0
+    retried_decode_count = 0
+    quarantined_decode_failure_count = 0
+    promoted_raw_stream_count = 0
+    rejected_raw_stream_count = 0
+    inference_stats_list: list[dict[str, Any]] = []
+    decode_failures_path = out_path / DECODE_FAILURES_FILENAME
+    raw_stream_path = ckpt_dir / RAW_STREAM_CHECKPOINT_FILENAME
+
+    if not dry_run:
+        out_path.mkdir(parents=True, exist_ok=True)
+        ckpt_dir.mkdir(parents=True, exist_ok=True)
+
+    def _correlate_results(
+        examples: Sequence[Mapping[str, Any]],
+        raw_results: Sequence[Mapping[str, Any]],
+    ) -> list[dict[str, Any]]:
+        by_dedup = {str(r["dedup_key"]): dict(r) for r in raw_results if r.get("dedup_key")}
+        by_doc_key = {str(r["doc_key"]): dict(r) for r in raw_results if r.get("doc_key")}
+        matched: list[dict[str, Any]] = []
+        for idx, ex in enumerate(examples):
+            dkey = str(ex["dedup_key"])
+            dk = str(ex["doc_key"])
+            res = by_dedup.get(dkey) or by_doc_key.get(dk)
+            if res is None and len(raw_results) == len(examples):
+                res = dict(raw_results[idx])
+            if res is None:
+                raise RuntimeError(f"Inference callback omitted output for doc_key={dk!r}, dedup_key={dkey}.")
+            matched.append(res)
+        return matched
+
+    def _infer_one_slice(
+        examples: Sequence[Mapping[str, Any]],
+        *,
+        effective_max_tokens: int,
+        stream_path: Path | None,
+    ) -> list[dict[str, Any]]:
+        if not examples:
+            return []
+        if infer_batch_fn is not None:
+            raw_results, batch_stats = _invoke_infer_batch_fn(
+                infer_batch_fn,
+                examples,
+                core_schema=core_schema,
+                max_tokens=effective_max_tokens,
+            )
+            if batch_stats:
+                inference_stats_list.append(batch_stats)
+            return _correlate_results(examples, raw_results)
+
+        raw_results, rt_stats = _run_qwen3_runtime_infer(
+            examples,
+            core_schema=core_schema,
+            lora_adapter=str(lora_adapter),
+            model_dir=model_dir,
+            max_tokens=effective_max_tokens,
+            batch_size=batch_size,
+            chunk_size=chunk_size,
+            raw_stream_jsonl=stream_path,
+            check_preflight=check_preflight,
+        )
+        if rt_stats:
+            inference_stats_list.append(rt_stats)
+        return _correlate_results(examples, raw_results)
+
+    def _build_ckpt_record(
+        ex: Mapping[str, Any],
+        res: Mapping[str, Any],
+        norm_core: dict[str, Any],
+        norm_spec: dict[str, Any] | None,
+    ) -> dict[str, Any]:
+        return {
+            "dedup_key": str(ex["dedup_key"]),
+            "effective_body_sha_hex": ex["effective_body_sha_hex"],
+            "text_window_sha256": ex["text_window_sha256"],
+            "context_sha256": ex["context_sha256"],
+            "rep_doc_key": str(ex["doc_key"]),
+            "docmeta_source": str(res.get("docmeta_source") or default_source),
+            "codebook_version": cb_ver,
+            "core": norm_core,
+            "specialist": norm_spec,
+        }
+
+    def _process_inferred_slice(
+        slice_examples: Sequence[dict[str, Any]],
+        pass1_results: Sequence[dict[str, Any]],
+    ) -> tuple[bool, bool]:
+        nonlocal newly_inferred, retried_decode_count, quarantined_decode_failure_count
+        valid_ckpt_recs: list[dict[str, Any]] = []
+        retry_examples: list[dict[str, Any]] = []
+        non_decode_errors: list[Exception] = []
+
+        for ex, res in zip(slice_examples, pass1_results):
+            if _is_decode_failure(res):
+                retry_examples.append(ex)
+                continue
+            core_raw = res.get("core") if "core" in res else res
+            spec_raw = res.get("specialist")
+            doc_txt = _extract_doc_text_from_prompt(str(ex["user_prompt"]))
+            try:
+                norm_core, norm_spec = _validate_and_normalize_prediction(
+                    core_raw=core_raw,
+                    specialist_raw=spec_raw,
+                    cleaned_doc_text=doc_txt,
+                )
+            except ValueError as exc:
+                non_decode_errors.append(exc)
+                continue
+            valid_ckpt_recs.append(_build_ckpt_record(ex, res, norm_core, norm_spec))
+
+        persistent_failures: list[dict[str, Any]] = []
+        if retry_examples:
+            retried_decode_count += len(retry_examples)
+            retry_max_tokens = max(max_tokens + 256, 1024)
+            retry_results = _infer_one_slice(
+                retry_examples,
+                effective_max_tokens=retry_max_tokens,
+                stream_path=None,
+            )
+            for ex, r_res in zip(retry_examples, retry_results):
+                if _is_decode_failure(r_res):
+                    persistent_failures.append(
+                        {
+                            "dedup_key": str(ex["dedup_key"]),
+                            "rep_doc_key": str(ex["doc_key"]),
+                            "effective_body_sha_hex": ex["effective_body_sha_hex"],
+                            "text_window_sha256": ex["text_window_sha256"],
+                            "context_sha256": ex["context_sha256"],
+                            "valid_json": r_res.get("valid_json"),
+                            "valid_schema": r_res.get("valid_schema"),
+                            "finish_reason": r_res.get("finish_reason"),
+                            "raw_text": r_res.get("raw_text"),
+                            "retry_max_tokens": retry_max_tokens,
+                            "error": "persistent_decode_failure",
+                        }
+                    )
+                    continue
+                core_raw = r_res.get("core") if "core" in r_res else r_res
+                spec_raw = r_res.get("specialist")
+                doc_txt = _extract_doc_text_from_prompt(str(ex["user_prompt"]))
+                try:
+                    norm_core, norm_spec = _validate_and_normalize_prediction(
+                        core_raw=core_raw,
+                        specialist_raw=spec_raw,
+                        cleaned_doc_text=doc_txt,
+                    )
+                except ValueError as exc:
+                    persistent_failures.append(
+                        {
+                            "dedup_key": str(ex["dedup_key"]),
+                            "rep_doc_key": str(ex["doc_key"]),
+                            "effective_body_sha_hex": ex["effective_body_sha_hex"],
+                            "text_window_sha256": ex["text_window_sha256"],
+                            "context_sha256": ex["context_sha256"],
+                            "valid_json": r_res.get("valid_json"),
+                            "valid_schema": r_res.get("valid_schema"),
+                            "finish_reason": r_res.get("finish_reason"),
+                            "raw_text": r_res.get("raw_text"),
+                            "retry_max_tokens": retry_max_tokens,
+                            "error": str(exc),
+                        }
+                    )
+                    continue
+                valid_ckpt_recs.append(_build_ckpt_record(ex, r_res, norm_core, norm_spec))
+
+        # Always flush valid items in this slice BEFORE failing or quarantining failures.
+        if valid_ckpt_recs:
+            _append_checkpoint_records(ckpt_dir, valid_ckpt_recs)
+            for rec in valid_ckpt_recs:
+                completed_shard_keys.add(str(rec["dedup_key"]))
+            newly_inferred += len(valid_ckpt_recs)
+
+        if persistent_failures:
+            _append_jsonl_atomic(decode_failures_path, persistent_failures)
+            quarantined_decode_failure_count += len(persistent_failures)
+            if not quarantine_decode_failures:
+                raise ValueError(
+                    f"Persistent decode failure(s) for {len(persistent_failures)} item(s); "
+                    f"logged to {decode_failures_path}."
+                )
+
+        if non_decode_errors:
+            raise non_decode_errors[0]
+
+        return (bool(persistent_failures), bool(non_decode_errors))
+
+    def _flush_macro_batch(macro_examples: list[dict[str, Any]]) -> None:
+        if not macro_examples:
+            return
+
+        if infer_batch_fn is not None:
+            # Validate, retry, and checkpoint each chunk_size slice so mid-macro crashes keep prior chunks.
+            for start in range(0, len(macro_examples), chunk_size):
+                chunk = macro_examples[start : start + chunk_size]
+                pass1_results = _infer_one_slice(
+                    chunk,
+                    effective_max_tokens=max_tokens,
+                    stream_path=None,
+                )
+                _process_inferred_slice(chunk, pass1_results)
+        else:
+            if raw_stream_path.is_file():
+                raw_stream_path.unlink(missing_ok=True)
+            pass1_results = _infer_one_slice(
+                macro_examples,
+                effective_max_tokens=max_tokens,
+                stream_path=raw_stream_path,
+            )
+            had_fail, had_err = _process_inferred_slice(macro_examples, pass1_results)
+            if raw_stream_path.is_file() and not had_fail and not had_err:
+                raw_stream_path.unlink(missing_ok=True)
+
+        macro_examples.clear()
+
+    total_rows = 0
+    seen_dedup_keys: set[str] = set()
+    macro_batch: list[dict[str, Any]] = []
+    promoted_buffer: list[dict[str, Any]] = []
     deterministic_rows = 0
     inferred_rows = 0
     reused_from_ckpt = 0
+    reused_unique_tuples = 0
+    pending_dry_run_tuples = 0
     text_statuses: Counter[str] = Counter()
     window_sources: Counter[str] = Counter()
+    omissions: list[dict[str, str]] = []
 
-    for row in _iter_streamed_sweep_rows(
-        body_text_root=body_text_root,
-        detail_parquet=detail_parquet,
-        details_parquet=details_parquet,
-        ocr_rescue_parquet=ocr_rescue_parquet,
-        handoff=handoff,
-        list_parquet=list_parquet,
-        links_parquet=links_parquet,
-        sources_parquet=sources_parquet,
-        meetings_parquet=meetings_parquet,
-        context_overrides_by_doc_key=context_overrides_by_doc_key,
-        limit=limit,
-        require_pointer=require_pointer,
-        verify_file_sha256=verify_file_sha256,
-        verify_row_hashes=verify_row_hashes,
-        preextract_non_usable=preextract_non_usable,
-        use_release_context=use_release_context,
-    ):
-        text_statuses[row["text_status"]] += 1
-        window_sources[row["window_source"]] += 1
-        manifest_rows.append(_row_to_manifest_entry(row))
-        if row["is_deterministic"]:
-            deterministic_rows += 1
-            continue
+    manifest_path = out_path / ROWS_MANIFEST_FILENAME
+    tmp_manifest_path: Path | None = None
+    manifest_fh = None
+    if not dry_run:
+        fd_m, tmp_m_name = tempfile.mkstemp(prefix=f".{ROWS_MANIFEST_FILENAME}.", suffix=".tmp", dir=str(out_path))
+        tmp_manifest_path = Path(tmp_m_name)
+        manifest_fh = os.fdopen(fd_m, "w", encoding="utf-8")
 
-        inferred_rows += 1
-        dkey = row["dedup_key"]
-        unique_dedup_keys.add(dkey)
-        if dkey in completed_by_dedup:
-            reused_from_ckpt += 1
-            continue
-        if dkey not in pending_by_dedup:
-            ex_dict: dict[str, Any] = {
-                "doc_key": row["doc_key"],
-                "dedup_key": dkey,
-                "effective_body_sha_hex": row["effective_body_sha_hex_for_dedup"],
-                "text_window_sha256": row["text_window_sha256"],
-                "context_sha256": row["context_sha256"],
-                "user_prompt": row["user_prompt"],
-                "cleaned_doc_text": row["cleaned_doc_text"],
+    try:
+        for row in _iter_streamed_sweep_rows(
+            body_text_root=body_text_root,
+            detail_parquet=detail_parquet,
+            details_parquet=details_parquet,
+            ocr_rescue_parquet=ocr_rescue_parquet,
+            handoff=handoff,
+            list_parquet=list_parquet,
+            links_parquet=links_parquet,
+            sources_parquet=sources_parquet,
+            meetings_parquet=meetings_parquet,
+            context_overrides_by_doc_key=context_overrides_by_doc_key,
+            limit=limit,
+            require_pointer=require_pointer,
+            verify_file_sha256=verify_file_sha256,
+            verify_row_hashes=verify_row_hashes,
+            preextract_non_usable=preextract_non_usable,
+            use_release_context=use_release_context,
+            omit_null_saved_body=omit_null_saved_body,
+            omissions_collector=omissions,
+        ):
+            total_rows += 1
+            text_statuses[row["text_status"]] += 1
+            window_sources[row["window_source"]] += 1
+            if manifest_fh is not None:
+                manifest_fh.write(json.dumps(_row_to_manifest_entry(row), ensure_ascii=False, separators=(",", ":")) + "\n")
+
+            if row["is_deterministic"]:
+                deterministic_rows += 1
+                continue
+
+            inferred_rows += 1
+            dkey = row["dedup_key"]
+            first_seen = dkey not in seen_dedup_keys
+            seen_dedup_keys.add(dkey)
+
+            if dkey in completed_shard_keys:
+                reused_from_ckpt += 1
+                if first_seen:
+                    reused_unique_tuples += 1
+                continue
+
+            if first_seen and dkey in raw_stream_candidates:
+                raw_rec = raw_stream_candidates.pop(dkey)
+                if not _is_decode_failure(raw_rec):
+                    try:
+                        norm_core, norm_spec = _validate_and_normalize_prediction(
+                            core_raw=raw_rec.get("core") if "core" in raw_rec else raw_rec,
+                            specialist_raw=raw_rec.get("specialist"),
+                            cleaned_doc_text=row["cleaned_doc_text"],
+                        )
+                    except ValueError:
+                        rejected_raw_stream_count += 1
+                    else:
+                        ckpt_rec = {
+                            "dedup_key": dkey,
+                            "effective_body_sha_hex": row["effective_body_sha_hex_for_dedup"],
+                            "text_window_sha256": row["text_window_sha256"],
+                            "context_sha256": row["context_sha256"],
+                            "rep_doc_key": row["doc_key"],
+                            "docmeta_source": str(raw_rec.get("docmeta_source") or default_source),
+                            "codebook_version": cb_ver,
+                            "core": norm_core,
+                            "specialist": norm_spec,
+                        }
+                        if not dry_run:
+                            promoted_buffer.append(ckpt_rec)
+                            if len(promoted_buffer) >= _MAX_RECORDS_PER_SHARD:
+                                _append_checkpoint_records(ckpt_dir, promoted_buffer)
+                                promoted_buffer.clear()
+                        completed_shard_keys.add(dkey)
+                        promoted_raw_stream_count += 1
+                        reused_from_ckpt += 1
+                        reused_unique_tuples += 1
+                        continue
+                else:
+                    rejected_raw_stream_count += 1
+
+            if first_seen:
+                if dry_run:
+                    pending_dry_run_tuples += 1
+                    continue
+                ex_dict: dict[str, Any] = {
+                    "doc_key": row["doc_key"],
+                    "dedup_key": dkey,
+                    "effective_body_sha_hex": row["effective_body_sha_hex_for_dedup"],
+                    "text_window_sha256": row["text_window_sha256"],
+                    "context_sha256": row["context_sha256"],
+                    "user_prompt": row["user_prompt"],
+                }
+                if system_prompt is not None:
+                    ex_dict["system_prompt"] = system_prompt
+                macro_batch.append(ex_dict)
+                if len(macro_batch) >= macro_batch_size:
+                    _flush_macro_batch(macro_batch)
+
+        if dry_run:
+            return {
+                "status": "dry_run",
+                "dry_run": True,
+                "run_name": run_name,
+                "codebook_version": cb_ver,
+                "text_window_spec": DOCMETA_V7_STUDENT_TEXT_WINDOW_SPEC,
+                "total_rows": total_rows,
+                "omitted_null_saved_body_count": len(omissions),
+                "deterministic_rows": deterministic_rows,
+                "inferred_rows": inferred_rows,
+                "unique_dedup_tuples": len(seen_dedup_keys),
+                "dedup_saved_rows": inferred_rows - len(seen_dedup_keys),
+                "reused_from_checkpoint_tuples": reused_unique_tuples,
+                "promoted_raw_stream_count": promoted_raw_stream_count,
+                "rejected_raw_stream_count": rejected_raw_stream_count,
+                "pending_infer_tuples": pending_dry_run_tuples,
+                "newly_inferred_tuples": 0,
+                "text_status_counts": dict(sorted(text_statuses.items())),
+                "window_source_counts": dict(sorted(window_sources.items())),
+                "checkpoint_state": ckpt_load_stats,
             }
-            if system_prompt is not None:
-                ex_dict["system_prompt"] = system_prompt
-            pending_by_dedup[dkey] = ex_dict
 
-    # Reconcile distinct tuples reused from checkpoint vs unique tuples.
-    reused_unique_tuples = sum(1 for k in unique_dedup_keys if k in completed_by_dedup)
-    pending_list = list(pending_by_dedup.values())
+        # Promote validated raw_qwen3_stream records into rotated shard_*.jsonl EVEN when pending == 0!
+        if promoted_buffer:
+            _append_checkpoint_records(ckpt_dir, promoted_buffer)
+            promoted_buffer.clear()
 
-    if dry_run:
-        return {
-            "status": "dry_run",
-            "dry_run": True,
-            "run_name": run_name,
-            "codebook_version": cb_ver,
-            "text_window_spec": DOCMETA_V7_STUDENT_TEXT_WINDOW_SPEC,
-            "total_rows": len(manifest_rows),
-            "deterministic_rows": deterministic_rows,
-            "inferred_rows": inferred_rows,
-            "unique_dedup_tuples": len(unique_dedup_keys),
-            "dedup_saved_rows": inferred_rows - len(unique_dedup_keys),
-            "reused_from_checkpoint_tuples": reused_unique_tuples,
-            "pending_infer_tuples": len(pending_list),
-            "newly_inferred_tuples": 0,
-            "text_status_counts": dict(sorted(text_statuses.items())),
-            "window_source_counts": dict(sorted(window_sources.items())),
-            "checkpoint_state": ckpt_load_stats,
-        }
+        if macro_batch:
+            _flush_macro_batch(macro_batch)
 
-    out_path.mkdir(parents=True, exist_ok=True)
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
+        if raw_stream_path.is_file() and not raw_stream_candidates:
+            raw_stream_path.unlink(missing_ok=True)
+        elif raw_stream_path.is_file() and raw_stream_candidates and limit is None:
+            # All valid records in the full stream were promoted; drop remaining unreferenced/invalid entries.
+            raw_stream_path.unlink(missing_ok=True)
+
+        assert manifest_fh is not None and tmp_manifest_path is not None
+        manifest_fh.flush()
+        os.fsync(manifest_fh.fileno())
+        manifest_fh.close()
+        manifest_fh = None
+        os.replace(tmp_manifest_path, manifest_path)
+        _fsync_dir(out_path)
+        tmp_manifest_path = None
+    except BaseException:
+        if manifest_fh is not None:
+            manifest_fh.close()
+        if tmp_manifest_path is not None and tmp_manifest_path.exists():
+            tmp_manifest_path.unlink(missing_ok=True)
+        raise
+
+    if omit_null_saved_body or omissions:
+        omissions_payload = "".join(
+            json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n" for entry in omissions
+        ).encode("utf-8")
+        _write_atomic_bytes(out_path / OMISSIONS_FILENAME, omissions_payload)
+
     _write_atomic_json(
         meta_path,
         {
             "run_name": run_name,
-            "docmeta_source": f"{docmeta_source_prefix}:{run_name}",
+            "docmeta_source_prefix": docmeta_source_prefix,
+            "docmeta_source": default_source,
             "codebook_version": cb_ver,
             "text_window_spec": DOCMETA_V7_STUDENT_TEXT_WINDOW_SPEC,
             "lora_adapter": str(lora_adapter) if lora_adapter else None,
+            "omit_null_saved_body": bool(omit_null_saved_body),
+            "omitted_null_saved_body_count": len(omissions),
         },
     )
-
-    core_schema = strict_json_schema(CoreEnvelopeExtraction)
-    newly_inferred = 0
-    inference_stats_list: list[dict[str, Any]] = []
-    default_source = f"{docmeta_source_prefix}:{run_name}"
-
-    def _record_chunk_results(
-        chunk_examples: Sequence[Mapping[str, Any]],
-        raw_results: Sequence[Mapping[str, Any]],
-    ) -> list[dict[str, Any]]:
-        by_dedup = {str(r["dedup_key"]): r for r in raw_results if r.get("dedup_key")}
-        by_doc_key = {str(r["doc_key"]): r for r in raw_results if r.get("doc_key")}
-        validated_records: list[dict[str, Any]] = []
-        for idx, ex in enumerate(chunk_examples):
-            dkey = str(ex["dedup_key"])
-            dk = str(ex["doc_key"])
-            res = by_dedup.get(dkey) or by_doc_key.get(dk)
-            if res is None and len(raw_results) == len(chunk_examples):
-                res = raw_results[idx]
-            if res is None:
-                raise RuntimeError(f"Inference callback omitted output for doc_key={dk!r}, dedup_key={dkey}.")
-            if res.get("valid_json") is False or res.get("valid_schema") is False:
-                raise ValueError(
-                    f"Inference returned invalid JSON/schema for doc_key={dk!r}, dedup_key={dkey}: "
-                    f"valid_json={res.get('valid_json')}, valid_schema={res.get('valid_schema')}"
-                )
-            core_raw = res.get("core") if "core" in res else res
-            spec_raw = res.get("specialist")
-            norm_core, norm_spec = _validate_and_normalize_prediction(
-                core_raw=core_raw,
-                specialist_raw=spec_raw,
-                cleaned_doc_text=str(ex["cleaned_doc_text"]),
-            )
-            ckpt_rec = {
-                "dedup_key": dkey,
-                "effective_body_sha_hex": ex["effective_body_sha_hex"],
-                "text_window_sha256": ex["text_window_sha256"],
-                "context_sha256": ex["context_sha256"],
-                "rep_doc_key": dk,
-                "docmeta_source": str(res.get("docmeta_source") or default_source),
-                "codebook_version": cb_ver,
-                "core": norm_core,
-                "specialist": norm_spec,
-            }
-            validated_records.append(ckpt_rec)
-            completed_by_dedup[dkey] = ckpt_rec
-        return validated_records
-
-    if pending_list:
-        if infer_batch_fn is not None:
-            for start in range(0, len(pending_list), chunk_size):
-                chunk = pending_list[start : start + chunk_size]
-                public_chunk = [
-                    {k: v for k, v in ex.items() if k != "cleaned_doc_text"}
-                    for ex in chunk
-                ]
-                raw_results, batch_stats = _invoke_infer_batch_fn(
-                    infer_batch_fn,
-                    public_chunk,
-                    core_schema=core_schema,
-                )
-                if batch_stats:
-                    inference_stats_list.append(batch_stats)
-                ckpt_recs = _record_chunk_results(chunk, raw_results)
-                _append_checkpoint_records(ckpt_dir, ckpt_recs)
-                newly_inferred += len(ckpt_recs)
-        else:
-            raw_stream_path = ckpt_dir / RAW_STREAM_CHECKPOINT_FILENAME
-            if raw_stream_path.is_file():
-                # Migrate any clean/crash-tolerant records into canonical shards first so
-                # `student_train.load_jsonl` never sees a truncated trailing line.
-                recovered = [
-                    rec
-                    for dkey, rec in completed_by_dedup.items()
-                    if rec.get("recovered_from_raw_stream")
-                ]
-                if recovered:
-                    _append_checkpoint_records(ckpt_dir, recovered)
-                raw_stream_path.unlink(missing_ok=True)
-            raw_results, rt_stats = _run_qwen3_runtime_infer(
-                pending_list,
-                core_schema=core_schema,
-                lora_adapter=str(lora_adapter),
-                model_dir=model_dir,
-                max_tokens=max_tokens,
-                batch_size=batch_size,
-                chunk_size=chunk_size,
-                raw_stream_jsonl=raw_stream_path,
-                check_preflight=check_preflight,
-            )
-            if rt_stats:
-                inference_stats_list.append(rt_stats)
-            for start in range(0, len(pending_list), chunk_size):
-                chunk = pending_list[start : start + chunk_size]
-                chunk_res = raw_results[start : start + chunk_size]
-                ckpt_recs = _record_chunk_results(chunk, chunk_res)
-                _append_checkpoint_records(ckpt_dir, ckpt_recs)
-                newly_inferred += len(ckpt_recs)
-
-    manifest_path = out_path / ROWS_MANIFEST_FILENAME
-    manifest_bytes = "".join(
-        json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n" for r in manifest_rows
-    ).encode("utf-8")
-    _write_atomic_bytes(manifest_path, manifest_bytes)
 
     summary = {
         "status": "completed",
@@ -1400,14 +1855,19 @@ def run_sweep(
         "docmeta_source": default_source,
         "codebook_version": cb_ver,
         "text_window_spec": DOCMETA_V7_STUDENT_TEXT_WINDOW_SPEC,
-        "total_rows": len(manifest_rows),
+        "total_rows": total_rows,
+        "omitted_null_saved_body_count": len(omissions),
         "deterministic_rows": deterministic_rows,
         "inferred_rows": inferred_rows,
-        "unique_dedup_tuples": len(unique_dedup_keys),
-        "dedup_saved_rows": inferred_rows - len(unique_dedup_keys),
+        "unique_dedup_tuples": len(seen_dedup_keys),
+        "dedup_saved_rows": inferred_rows - len(seen_dedup_keys),
         "reused_from_checkpoint_tuples": reused_unique_tuples,
         "reused_from_checkpoint_rows": reused_from_ckpt,
+        "promoted_raw_stream_count": promoted_raw_stream_count,
+        "rejected_raw_stream_count": rejected_raw_stream_count,
         "newly_inferred_tuples": newly_inferred,
+        "retried_decode_count": retried_decode_count,
+        "quarantined_decode_failure_count": quarantined_decode_failure_count,
         "text_status_counts": dict(sorted(text_statuses.items())),
         "window_source_counts": dict(sorted(window_sources.items())),
         "checkpoint_state": ckpt_load_stats,
@@ -1420,8 +1880,19 @@ def run_sweep(
     return summary
 
 
+def _iter_manifest_jsonl(path: Path) -> Iterator[dict[str, Any]]:
+    with path.open("r", encoding="utf-8") as fh:
+        for line_no, line in enumerate(fh, start=1):
+            if not line.strip():
+                continue
+            obj = json.loads(line)
+            if not isinstance(obj, dict):
+                raise ValueError(f"Expected JSON object on line {line_no} of {path}.")
+            yield obj
+
+
 def assemble_docmeta_v7_sidecar(
-    rows: Sequence[Mapping[str, Any]],
+    rows: Iterable[Mapping[str, Any]],
     predictions_by_dedup_key: Mapping[str, Mapping[str, Any]],
     *,
     out_dir: str | Path,
@@ -1466,6 +1937,7 @@ def assemble_docmeta_v7_sidecar(
             effective_body_sha=raw_eff,
             row_label=f"row[{idx}]",
         )
+        assert sb is not None
         pair = (lk, dk)
         if lk in seen_links:
             raise ValueError(f"Duplicate link_key in sidecar assembly: {lk.hex()}.")
@@ -1603,11 +2075,21 @@ def assemble_docmeta_v7_sidecar(
     croissant_path = out_path / CROISSANT_FILENAME
     dcat3_path = out_path / DCAT3_FILENAME
 
-    tmp_pq = Path(tempfile.mkstemp(prefix=f".{SIDECAR_FILENAME}.", suffix=".tmp", dir=str(out_path))[1])
-    tmp_cr = Path(tempfile.mkstemp(prefix=f".{CROISSANT_FILENAME}.", suffix=".tmp", dir=str(out_path))[1])
-    tmp_dc = Path(tempfile.mkstemp(prefix=f".{DCAT3_FILENAME}.", suffix=".tmp", dir=str(out_path))[1])
+    fd_pq, tmp_pq_name = tempfile.mkstemp(prefix=f".{SIDECAR_FILENAME}.", suffix=".tmp", dir=str(out_path))
+    os.close(fd_pq)
+    tmp_pq = Path(tmp_pq_name)
+
+    fd_cr, tmp_cr_name = tempfile.mkstemp(prefix=f".{CROISSANT_FILENAME}.", suffix=".tmp", dir=str(out_path))
+    tmp_cr = Path(tmp_cr_name)
+
+    fd_dc, tmp_dc_name = tempfile.mkstemp(prefix=f".{DCAT3_FILENAME}.", suffix=".tmp", dir=str(out_path))
+    tmp_dc = Path(tmp_dc_name)
+
     try:
         pq.write_table(table, tmp_pq, compression="zstd")
+        with tmp_pq.open("r+b") as pq_fh:
+            pq_fh.flush()
+            os.fsync(pq_fh.fileno())
         pq_sha = _sha256_file(tmp_pq)
         pq_size = tmp_pq.stat().st_size
 
@@ -1640,7 +2122,11 @@ def assemble_docmeta_v7_sidecar(
         if cr_errs:
             raise ValueError(f"Croissant manifest validation failed: {cr_errs}")
         cr_bytes = (json.dumps(croissant, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-        tmp_cr.write_bytes(cr_bytes)
+        with os.fdopen(fd_cr, "wb") as cr_fh:
+            fd_cr = -1
+            cr_fh.write(cr_bytes)
+            cr_fh.flush()
+            os.fsync(cr_fh.fileno())
         cr_sha = _sha256_bytes(cr_bytes)
 
         dcat3 = build_dcat3_catalog(
@@ -1661,12 +2147,23 @@ def assemble_docmeta_v7_sidecar(
         if dc_errs:
             raise ValueError(f"DCAT-3 catalog validation failed: {dc_errs}")
         dc_bytes = (json.dumps(dcat3, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
-        tmp_dc.write_bytes(dc_bytes)
+        with os.fdopen(fd_dc, "wb") as dc_fh:
+            fd_dc = -1
+            dc_fh.write(dc_bytes)
+            dc_fh.flush()
+            os.fsync(dc_fh.fileno())
 
         os.replace(tmp_pq, parquet_path)
         os.replace(tmp_cr, croissant_path)
         os.replace(tmp_dc, dcat3_path)
+        _fsync_dir(out_path)
     except BaseException:
+        for open_fd in (fd_cr, fd_dc):
+            if open_fd >= 0:
+                try:
+                    os.close(open_fd)
+                except OSError:
+                    pass
         for t in (tmp_pq, tmp_cr, tmp_dc):
             if t.exists():
                 t.unlink(missing_ok=True)
@@ -1712,28 +2209,48 @@ def assemble_from_sweep_dir(
     require_pointer: bool = True,
     verify_file_sha256: bool = False,
     verify_row_hashes: bool = True,
+    omit_null_saved_body: bool = False,
 ) -> dict[str, Any]:
     """Assemble `docmeta_v7.parquet`, Croissant, and DCAT-3 from a sweep directory's checkpoints."""
     out_path = Path(out_dir).resolve()
+    cb_ver = codebook_version()
     ckpt_dir = out_path / CHECKPOINTS_DIRNAME
-    preds_by_dedup, _ = load_checkpoint_predictions(ckpt_dir)
+    preds_by_dedup, _ = load_checkpoint_predictions(ckpt_dir, expected_codebook_version=cb_ver)
+
+    failures_path = out_path / DECODE_FAILURES_FILENAME
+    if failures_path.is_file():
+        failure_rows, _ = _load_jsonl_tolerant_tail(failures_path)
+        unresolved = [
+            f
+            for f in failure_rows
+            if str(f.get("dedup_key") or "").strip().lower() not in preds_by_dedup
+        ]
+        if unresolved:
+            raise ValueError(
+                f"Cannot assemble sidecar: {len(unresolved)} unresolved decode failure(s) remain in {failures_path}."
+            )
 
     meta_path = out_path / SWEEP_META_FILENAME
     default_source = f"{docmeta_source_prefix}:{run_name}"
+    omitted_count = 0
     if meta_path.is_file():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
         if meta.get("docmeta_source"):
             default_source = str(meta["docmeta_source"])
+        if meta.get("omitted_null_saved_body_count") is not None:
+            omitted_count = int(meta["omitted_null_saved_body_count"])
+
+    omissions_path = out_path / OMISSIONS_FILENAME
+    if omissions_path.is_file():
+        omitted_rows, _ = _load_jsonl_tolerant_tail(omissions_path)
+        omitted_count = max(omitted_count, len(omitted_rows))
 
     manifest_path = out_path / ROWS_MANIFEST_FILENAME
+    omissions_live: list[dict[str, str]] = []
     if manifest_path.is_file():
-        rows = [
-            json.loads(line)
-            for line in manifest_path.read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        ]
+        rows_iter: Iterable[Mapping[str, Any]] = _iter_manifest_jsonl(manifest_path)
     elif body_text_root is not None and detail_parquet is not None:
-        rows = [
+        rows_iter = (
             _row_to_manifest_entry(r)
             for r in _iter_streamed_sweep_rows(
                 body_text_root=body_text_root,
@@ -1750,15 +2267,17 @@ def assemble_from_sweep_dir(
                 verify_file_sha256=verify_file_sha256,
                 verify_row_hashes=verify_row_hashes,
                 preextract_non_usable=preextract_non_usable,
+                omit_null_saved_body=omit_null_saved_body,
+                omissions_collector=omissions_live,
             )
-        ]
+        )
     else:
         raise FileNotFoundError(
             f"Missing {manifest_path}; pass --body-text-root and --detail-parquet to stream rows for assembly."
         )
 
-    return assemble_docmeta_v7_sidecar(
-        rows,
+    summary = assemble_docmeta_v7_sidecar(
+        rows_iter,
         preds_by_dedup,
         out_dir=out_path,
         default_docmeta_source=default_source,
@@ -1766,6 +2285,11 @@ def assemble_from_sweep_dir(
         version=version,
         date_published=date_published,
     )
+    if omissions_live:
+        omitted_count = max(omitted_count, len(omissions_live))
+    summary["omitted_null_saved_body_count"] = omitted_count
+    _write_atomic_json(out_path / ASSEMBLE_SUMMARY_FILENAME, summary)
+    return summary
 
 
 def validate_sweep_outputs(
@@ -1815,15 +2339,20 @@ def validate_sweep_outputs(
                 if d0.get("sha256") != pq_sha:
                     errors.append(f"Croissant parquet sha256 mismatch: {d0.get('sha256')} != {pq_sha}")
                 expected_size = f"{pq_size} B"
-                if d0.get("contentSize") is not None and d0.get("contentSize") != expected_size:
+                if d0.get("contentSize") is None:
+                    errors.append("Croissant parquet distribution missing required contentSize.")
+                elif d0.get("contentSize") != expected_size:
                     errors.append(f"Croissant parquet contentSize mismatch: {d0.get('contentSize')} != {expected_size}")
             rs_list = cr_obj.get("recordSet") or []
+            rec_cnt = None
             if rs_list and isinstance(rs_list[0], Mapping):
                 data_entries = rs_list[0].get("data") or []
                 if data_entries and isinstance(data_entries[0], Mapping):
                     rec_cnt = data_entries[0].get("recordCount")
-                    if rec_cnt is not None and int(rec_cnt) != table.num_rows:
-                        errors.append(f"Croissant recordCount mismatch: {rec_cnt} != {table.num_rows}")
+            if rec_cnt is None:
+                errors.append("Croissant recordSet[0] missing required data[0].recordCount.")
+            elif int(rec_cnt) != table.num_rows:
+                errors.append(f"Croissant recordCount mismatch: {rec_cnt} != {table.num_rows}")
 
     if not dc_p.is_file():
         errors.append(f"Missing DCAT-3 catalog: {dc_p}")
@@ -1850,7 +2379,9 @@ def validate_sweep_outputs(
                     if chk != pq_sha:
                         errors.append(f"DCAT-3 parquet checksum mismatch: {chk} != {pq_sha}")
                     bs = pq_dc[0].get("dcat:byteSize")
-                    if bs is not None and int(bs) != pq_size:
+                    if bs is None:
+                        errors.append("DCAT-3 parquet distribution missing required dcat:byteSize.")
+                    elif int(bs) != pq_size:
                         errors.append(f"DCAT-3 parquet byteSize mismatch: {bs} != {pq_size}")
                 if cr_sha is not None:
                     cr_dc = [
@@ -1881,8 +2412,12 @@ __all__ = [
     "CHECKPOINTS_DIRNAME",
     "CROISSANT_FILENAME",
     "DCAT3_FILENAME",
+    "DECODE_FAILURES_FILENAME",
     "DEFAULT_BASE_URL",
     "DEFAULT_DATASET_VERSION",
+    "DEFAULT_MACRO_BATCH_SIZE",
+    "DEFAULT_MAX_TOKENS",
+    "OMISSIONS_FILENAME",
     "RAW_STREAM_CHECKPOINT_FILENAME",
     "ROWS_MANIFEST_FILENAME",
     "RUN_SUMMARY_FILENAME",

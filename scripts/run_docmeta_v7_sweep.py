@@ -19,6 +19,8 @@ import sys
 from congress_docmeta.v7.sweep import (
     DEFAULT_BASE_URL,
     DEFAULT_DATASET_VERSION,
+    DEFAULT_MACRO_BATCH_SIZE,
+    DEFAULT_MAX_TOKENS,
     assemble_from_sweep_dir,
     plan_sweep,
     run_sweep,
@@ -38,6 +40,7 @@ def _add_source_args(parser: argparse.ArgumentParser, *, required_sources: bool)
     parser.add_argument("--meetings-parquet", type=Path, default=None)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--preextract-non-usable", action="store_true")
+    parser.add_argument("--omit-null-saved-body", action="store_true")
     parser.add_argument("--no-require-pointer", action="store_true")
     parser.add_argument("--verify-file-sha256", action="store_true")
     parser.add_argument("--no-verify-row-hashes", action="store_true")
@@ -65,9 +68,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--run-name", type=str, default="qwen35_4b_r2_sft")
     p_run.add_argument("--lora-adapter", type=Path, default=None)
     p_run.add_argument("--model-dir", type=str, default="4b")
-    p_run.add_argument("--max-tokens", type=int, default=640)
+    p_run.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     p_run.add_argument("--batch-size", type=int, default=8)
     p_run.add_argument("--chunk-size", type=int, default=64)
+    p_run.add_argument("--macro-batch-size", type=int, default=DEFAULT_MACRO_BATCH_SIZE)
+    p_run.add_argument("--quarantine-decode-failures", action="store_true")
     p_run.add_argument("--resume", action="store_true")
     p_run.add_argument("--dry-run", action="store_true")
     p_run.add_argument("--skip-preflight", action="store_true")
@@ -107,6 +112,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 out_dir=args.out_dir if args.resume or args.out_dir is not None else None,
                 limit=args.limit,
                 preextract_non_usable=args.preextract_non_usable,
+                omit_null_saved_body=args.omit_null_saved_body,
                 require_pointer=not args.no_require_pointer,
                 verify_file_sha256=args.verify_file_sha256,
                 verify_row_hashes=not args.no_verify_row_hashes,
@@ -132,10 +138,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 max_tokens=args.max_tokens,
                 batch_size=args.batch_size,
                 chunk_size=args.chunk_size,
+                macro_batch_size=args.macro_batch_size,
                 limit=args.limit,
                 resume=args.resume,
                 dry_run=args.dry_run,
                 preextract_non_usable=args.preextract_non_usable,
+                omit_null_saved_body=args.omit_null_saved_body,
+                quarantine_decode_failures=args.quarantine_decode_failures,
                 check_preflight=not args.skip_preflight,
                 require_pointer=not args.no_require_pointer,
                 verify_file_sha256=args.verify_file_sha256,
@@ -148,6 +157,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     base_url=args.base_url,
                     version=args.version,
                     date_published=args.date_published,
+                    omit_null_saved_body=args.omit_null_saved_body,
                 )
                 res = {"run": res, "assemble": asm_res}
             print(json.dumps(res, indent=2))
@@ -171,6 +181,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 version=args.version,
                 date_published=args.date_published,
                 preextract_non_usable=args.preextract_non_usable,
+                omit_null_saved_body=args.omit_null_saved_body,
                 require_pointer=not args.no_require_pointer,
                 verify_file_sha256=args.verify_file_sha256,
                 verify_row_hashes=not args.no_verify_row_hashes,
