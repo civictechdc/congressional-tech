@@ -73,6 +73,40 @@ def test_daily_preflights_all_heads_without_creating_a_missing_table(tmp_path):
     assert not (tmp_path/'work/captures').exists()
 
 
+@pytest.mark.parametrize('url_required', [True, False], ids=['legacy-required', 'cutover-optional'])
+def test_target_schema_preflight_checks_nested_meeting_url_nullability(tmp_path, url_required):
+    from congress_api.lake import daily, meeting_records, tables
+    from docspec_client.client import NativeDatasets
+
+    assert meeting_records.DOCUMENT_REFERENCE_STRUCT.field('url').nullable
+    schema = tables.load_schema('meeting_records')
+    meetings = next(f for f in schema['fields'] if f['name'] == 'meetings')
+    references = next(f for f in meetings['type']['element']['fields'] if f['name'] == 'document_references')
+    url = next(f for f in references['type']['element']['fields'] if f['name'] == 'url')
+    assert url['id'] == 57
+    url['required'] = url_required
+    catalog = tmp_path / 'catalog'
+    ref = dict(namespace=['archive'], name='meeting_records')
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        tables.create_table(engine=engine, work=tmp_path / 'create', catalog_root=catalog, table=ref,
+                            schema=schema, location=tmp_path / 'lake', create_namespace=True)
+        heads = tables.resolve_tables(engine=engine, work=tmp_path / 'heads', catalog_root=catalog,
+                                      tables={'meeting_records': ref})
+        entry = daily.inspect_targets({}, engine=engine, catalog_root=None, work=tmp_path / 'inspect',
+                                      heads=heads)['target_schemas']['meeting_records']
+        assert entry['missing_fields'] == []
+        url_path = 'meetings[].document_references[].url'
+        if url_required:
+            assert entry['compatible'] is False
+            assert entry['incompatible_fields'] == {url_path: 'writer allows null, target requires a value'}
+            with pytest.raises(ValueError, match=r'before write: .*meetings\[\]\.document_references\[\]\.url'):
+                daily.verify_target_schemas(heads, engine=engine, work=tmp_path / 'verify')
+        else:
+            assert entry['compatible'] is True
+            assert entry['incompatible_fields'] == {}
+            daily.verify_target_schemas(heads, engine=engine, work=tmp_path / 'verify')
+
+
 def test_complete_receipt_identity_reads_the_final_native_pin_only(tmp_path):
     from congress_api.lake.daily import _complete_receipt_keys
     pin=dict(metadata_location='file:///fixed.metadata.json',table_uuid='a'*32,snapshot=7,schema_id=0)

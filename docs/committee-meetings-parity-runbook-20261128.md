@@ -7,6 +7,15 @@ against CT release `453351a3a57b…`, is a no-go for retirement. Leave
 
 ## Tier 2: replay metadata, not downloads
 
+**Hold merge.** Keep the Tier 2 PR unmerged until the live Iceberg cutover
+is coordinated. The nightly `archive-jobs.yml` publish job runs automatically
+after capture on `main`. Its current `model/jobs/publish-daily.json` points to
+`archive_r1b.meeting_records_mvp_20261105`, where field ID 57 is required.
+Before merging, bind the new target with optional field ID 57 in
+`publish-daily.json` and the reviewed backfill spec, or have the release
+operator set `vars.ARCHIVE_NIGHTLY_DISABLED=true` for the transition. Do not
+resume nightly publication or dispatch publish manually against the old target.
+
 The parser keeps the original collection and ordinal for each usable reference.
 A missing URL is null, even when the source supplied a description, name,
 format or document type. A supplied collection without downloadable addresses
@@ -14,8 +23,9 @@ still reports `collection_states.document_urls = 'empty'`. The public
 `meetings.document_references` serves these occurrences without a file link.
 Parquet and the Explorer MCP retain the full tuple. The current site reader
 also carries it, but the hearing page renders the primary label through
-`PublicLink`, which hides it for a null URL; verify or fix that presentation
-before treating the site as the consumer replacement.
+`PublicLink`, which hides it for a null URL. Follow up by rendering the label
+as plain text without a link and testing that presentation before treating the
+site as the consumer replacement.
 The existing history rule retains omitted **URLs**, not omitted URL-less
 metadata: an ordinal is only an identity within one read.
 
