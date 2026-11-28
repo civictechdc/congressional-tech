@@ -121,3 +121,34 @@ def test_archive_meeting_records_keep_document_attributes_and_same_url_reference
         dict(collection='witnessDocuments', ordinal=0, url=source_ref['url'],
              role='Witness Statement', format='PDF', description='Witness supplied', name='Submitted testimony'),
     ]
+
+
+@pytest.mark.parametrize(('collections', 'state', 'references'), [
+    ({}, 'absent', None),
+    ({'meetingDocuments': []}, 'empty', []),
+    (
+        {'meetingDocuments': [None, {}, 'not a document', {'name': '  '},
+                              {'documentType': 'Bill', 'name': '  A bill  '}],
+         'witnessDocuments': [{'url': '  ', 'description': 'Agenda entry'}, {'format': 'PDF'}]},
+        'empty',
+        [
+            dict(collection='meetingDocuments', ordinal=4, url=None,
+                 role='Bill', format=None, description=None, name='  A bill  '),
+            dict(collection='witnessDocuments', ordinal=0, url=None,
+                 role=None, format=None, description='Agenda entry', name=None),
+            dict(collection='witnessDocuments', ordinal=1, url=None,
+                 role=None, format='PDF', description=None, name=None),
+        ],
+    ),
+])
+def test_archive_meeting_document_metadata_is_independent_of_url_state(collections, state, references):
+    from congress_api.lake import meeting_records
+
+    record = meeting_records.build_meeting_record_row(
+        'a' * 64, 'congress_gov', {'eventId': '338792', **collections}, parser_version='test',
+    )
+    assert record['status'] == 'completed'
+    meeting = meeting_records.table([record]).to_pylist()[0]['meetings'][0]
+    assert meeting['document_references'] == references
+    assert meeting['document_urls'] == []
+    assert meeting['collection_states']['document_urls'] == state

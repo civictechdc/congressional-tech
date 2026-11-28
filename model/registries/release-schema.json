@@ -998,7 +998,7 @@
           "name": "document_references",
           "type": "list<struct<collection string, ordinal int32, url string, role string, format string, description string, name string, listing_status string, last_listed_on date32, unlisted_since date32, unlisted_by_record_sha string>>",
           "nullable": true,
-          "meaning": "Congress.gov document links in source collection order, plus earlier Congress.gov document links no longer listed on the current read (listing_status no_longer_listed). Null means the metadata is unavailable or unstated. An empty list means a supplied collection contained no links."
+          "meaning": "Congress.gov document references in source collection order, including metadata without a URL, plus earlier Congress.gov document links no longer listed on the current read (listing_status no_longer_listed). Null means the metadata is unavailable or unstated. An empty list means a supplied collection contained no usable references."
         },
         {
           "name": "unlisted_subjects",
@@ -1069,7 +1069,7 @@
         "meeting_type": "As stated, with House XML codes (HHRG, HMKP, HMTG) on House rows; congress_gov_meeting_type carries the shared label.",
         "document_references[].collection": "Source collection name, meetingDocuments or witnessDocuments. Witness documents are linked to this event without a witness identity claim.",
         "document_references[].ordinal": "Zero-based occurrence within its source collection. Different references to the same URL keep their own values.",
-        "document_references[].url": "Publisher link. Use the existing document address lookup to find saved copies.",
+        "document_references[].url": "Publisher link, null for a metadata-only reference. Only non-null links can resolve to saved copies through the document address lookup.",
         "document_references[].role": "Publisher documentType. Null when omitted.",
         "document_references[].format": "Publisher format, independent of the format of the saved body. Null when omitted.",
         "document_references[].listing_status": "listed when present on the current Congress.gov read; no_longer_listed when an earlier Congress.gov read of this meeting listed the URL and a later read omitted it (ct-960v).",
