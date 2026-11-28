@@ -129,13 +129,20 @@ PY
 
 status=$(printf '%s\n' "$result" | "$PYTHON_BIN" -c 'import json,sys; print(json.load(sys.stdin)["status"])')
 priority=user.info
+level=6
 rc=0
 if [ "$status" != "ok" ]; then
     priority=user.err
+    level=3
     rc=1
 fi
-printf '%s\n' "$result"
-if command -v "$LOGGER_BIN" >/dev/null 2>&1; then
-    "$LOGGER_BIN" -t spicyengine-healthcheck -p "$priority" -- "$result" || true
+if [ -n "${INVOCATION_ID:-}" ] && [ "${SPICYENGINE_HEALTHCHECK_LOGGER+set}" != set ]; then
+    # The service sends stdout to journald with SyslogLevelPrefix enabled.
+    printf '<%s>%s\n' "$level" "$result"
+else
+    printf '%s\n' "$result"
+    if command -v "$LOGGER_BIN" >/dev/null 2>&1; then
+        "$LOGGER_BIN" -t spicyengine-healthcheck -p "$priority" -- "$result" || true
+    fi
 fi
 exit "$rc"

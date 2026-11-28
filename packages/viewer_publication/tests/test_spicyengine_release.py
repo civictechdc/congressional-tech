@@ -775,20 +775,17 @@ def test_unified_passages_layout_validation_guard_and_post_attach_swap(tmp_path,
     assert recorded["recycle_db_if_swapped"] is True and recorded["swap_warn_gib"] == 1.5
 
 
-def test_deploy_install_preserves_search_env_and_healthcheck_reports_alerts(tmp_path):
-    import os
+def test_deploy_install_preserves_search_env(tmp_path):
     import subprocess
-    import sys
     from pathlib import Path
 
     deploy_dir = Path(__file__).resolve().parents[3] / "deploy" / "spicyengine"
     install_sh = deploy_dir / "install.sh"
-    healthcheck_sh = deploy_dir / "healthcheck.sh"
     default_env = deploy_dir / "search.env"
 
     # Both scripts must pass POSIX sh syntax checks.
     subprocess.run(["sh", "-n", str(install_sh)], check=True)
-    subprocess.run(["sh", "-n", str(healthcheck_sh)], check=True)
+    subprocess.run(["sh", "-n", str(deploy_dir / "healthcheck.sh")], check=True)
 
     # Extract and exercise sync_search_env from install.sh on an isolated temp search.env.
     script_text = install_sh.read_text(encoding="utf-8")
@@ -819,19 +816,43 @@ def test_deploy_install_preserves_search_env_and_healthcheck_reports_alerts(tmp_
     assert "SPICYENGINE_READY_QUERY=housing\n" in merged
     assert "# host override\n" in merged
 
-    # Exercise deploy/spicyengine/healthcheck.sh (strictly read-only) in both healthy and alert scenarios.
+
+@pytest.mark.parametrize(
+    ("invocation_id", "logger_override", "journal_stdout"),
+    [
+        pytest.param(None, None, False, id="cli"),
+        pytest.param("", None, False, id="empty-invocation-id"),
+        pytest.param("test-invocation", None, True, id="systemd"),
+        pytest.param("test-invocation", "override-logger", False, id="logger-override"),
+        pytest.param("test-invocation", "", False, id="empty-logger-override"),
+    ],
+)
+@pytest.mark.parametrize("alert", [False, True], ids=["ok", "alert"])
+def test_deploy_healthcheck_logging(tmp_path, invocation_id, logger_override, journal_stdout, alert):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    healthcheck_sh = Path(__file__).resolve().parents[3] / "deploy" / "spicyengine" / "healthcheck.sh"
     health_file = tmp_path / "health.json"
     health_file.write_text(json.dumps({
         "ok": True,
-        "serenedb": {"connected": True},
-        "index": {"ready": True, "documents": 10, "sections": 20, "release_id": "a" * 64, "searchType": "hybrid"},
+        "serenedb": {"connected": not alert},
+        "index": {"ready": not alert, "documents": 10, "sections": 20, "release_id": "a" * 64, "searchType": "hybrid"},
     }))
-    mem_ok = tmp_path / "meminfo_ok"
-    mem_ok.write_text("MemAvailable:   4096000 kB\nSwapTotal:      8388608 kB\nSwapFree:       7340032 kB\n")
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text(
+        "MemAvailable:   4096000 kB\nSwapTotal:      8388608 kB\n"
+        f"SwapFree:       {524288 if alert else 7340032} kB\n"
+    )
     journal_log = tmp_path / "journal_err.txt"
     journal_all = tmp_path / "journal_all.txt"
-    journal_log.write_text("-- No entries --\n")
-    journal_all.write_text('Nov 27 17:00:00 host spicyengine[1]: "POST /v1/search HTTP/1.1" 200 -\n')
+    journal_log.write_text("Nov 27 17:01:00 host spicyengine[1]: TimeoutError\n" if alert else "-- No entries --\n")
+    journal_all.write_text(
+        f'Nov 27 17:00:00 host spicyengine[1]: "POST /v1/search HTTP/1.1" {429 if alert else 200} -\n'
+        * (25 if alert else 1)
+    )
     logger_out = tmp_path / "logger.txt"
 
     fake_journalctl = tmp_path / "fake-journalctl"
@@ -839,45 +860,51 @@ def test_deploy_install_preserves_search_env_and_healthcheck_reports_alerts(tmp_
         f'#!/bin/sh\ncase "$*" in *" -p err "*) cat "{journal_log}" ;; *) cat "{journal_all}" ;; esac\n'
     )
     fake_journalctl.chmod(0o755)
-    fake_logger = tmp_path / "fake-logger"
-    fake_logger.write_text(f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{logger_out}"\n')
+    fake_logger = tmp_path / "logger"
+    fake_logger.write_text('#!/bin/sh\nprintf "%s\\n" "$0" "$@" >> "$HEALTHCHECK_TEST_LOG"\n')
     fake_logger.chmod(0o755)
+    (tmp_path / "override-logger").symlink_to(fake_logger.name)
 
-    base_env = os.environ | {
+    env = os.environ | {
+        "PATH": f"{tmp_path}{os.pathsep}{os.defpath}",
+        "HEALTHCHECK_TEST_LOG": str(logger_out),
         "SPICYENGINE_HEALTH_URL": health_file.as_uri(),
-        "SPICYENGINE_HEALTHCHECK_MEMINFO_PATH": str(mem_ok),
+        "SPICYENGINE_HEALTHCHECK_MEMINFO_PATH": str(meminfo),
         "SPICYENGINE_HEALTHCHECK_DISK_PATH": str(tmp_path),
-        "SPICYENGINE_HEALTHCHECK_MIN_DISK_FREE_GIB": "0",
+        "SPICYENGINE_HEALTHCHECK_MIN_DISK_FREE_GIB": "999999999" if alert else "0",
+        "SPICYENGINE_HEALTHCHECK_MIN_SWAP_FREE_MIB": "2048",
+        "SPICYENGINE_HEALTHCHECK_MAX_429_COUNT": "20",
         "SPICYENGINE_HEALTHCHECK_JOURNALCTL": str(fake_journalctl),
-        "SPICYENGINE_HEALTHCHECK_LOGGER": str(fake_logger),
         "SPICYENGINE_HEALTHCHECK_PYTHON": sys.executable,
     }
-    ok_proc = subprocess.run(["sh", str(healthcheck_sh)], env=base_env, capture_output=True, text=True, check=False)
-    assert ok_proc.returncode == 0, ok_proc.stderr
-    ok_data = json.loads(ok_proc.stdout)
-    assert ok_data["status"] == "ok" and ok_data["alerts"] == [] and ok_data["health_ok"] is True
-    assert ok_data["documents"] == 10 and ok_data["sections"] == 20 and ok_data["search_type"] == "hybrid"
-    assert "-p user.info" in logger_out.read_text(encoding="utf-8")
+    env.pop("INVOCATION_ID", None)
+    env.pop("SPICYENGINE_HEALTHCHECK_LOGGER", None)
+    if invocation_id is not None:
+        env["INVOCATION_ID"] = invocation_id
+    if logger_override is not None:
+        env["SPICYENGINE_HEALTHCHECK_LOGGER"] = str(tmp_path / logger_override) if logger_override else ""
 
-    # Trigger nested health degradation (serenedb/index not ready), err logs, 429 burst, low SwapFree, and low disk.
-    health_file.write_text(json.dumps({
-        "ok": True,
-        "serenedb": {"connected": False},
-        "index": {"ready": False, "documents": 0, "sections": 0},
-    }))
-    mem_low = tmp_path / "meminfo_low"
-    mem_low.write_text("MemAvailable:   1024000 kB\nSwapTotal:      8388608 kB\nSwapFree:        524288 kB\n")
-    journal_log.write_text("Nov 27 17:01:00 host spicyengine[1]: TimeoutError\n")
-    journal_all.write_text('Nov 27 17:01:00 host spicyengine[1]: "POST /v1/search HTTP/1.1" 429 -\n' * 25)
-    logger_out.write_text("")
-    alert_env = base_env | {
-        "SPICYENGINE_HEALTHCHECK_MEMINFO_PATH": str(mem_low),
-        "SPICYENGINE_HEALTHCHECK_MIN_DISK_FREE_GIB": "999999999",
-    }
-    bad_proc = subprocess.run(["sh", str(healthcheck_sh)], env=alert_env, capture_output=True, text=True, check=False)
-    assert bad_proc.returncode == 1
-    bad_data = json.loads(bad_proc.stdout)
-    assert bad_data["status"] == "alert"
-    alert_tags = {a.split(":")[0] for a in bad_data["alerts"]}
-    assert alert_tags == {"health_not_ok", "service_errors", "rate_limit_429_burst", "low_swap_free", "low_disk_free"}
-    assert "-p user.err" in logger_out.read_text(encoding="utf-8")
+    proc = subprocess.run(["sh", str(healthcheck_sh)], env=env, capture_output=True, text=True, check=False)
+    assert proc.returncode == int(alert), proc.stderr
+    message, = proc.stdout.splitlines()
+    if journal_stdout:
+        assert not logger_out.exists()
+        prefix = "<3>" if alert else "<6>"
+        assert message.startswith(prefix)
+        message = message.removeprefix(prefix)
+    else:
+        assert logger_out.read_text().splitlines() == [
+            str(tmp_path / (logger_override or "logger")),
+            "-t", "spicyengine-healthcheck", "-p", "user.err" if alert else "user.info", "--", message,
+        ]
+
+    data = json.loads(message)
+    assert data["event"] == "spicyengine_healthcheck"
+    assert data["status"] == ("alert" if alert else "ok")
+    assert data["health_ok"] is not alert
+    if alert:
+        alert_tags = {a.split(":")[0] for a in data["alerts"]}
+        assert alert_tags == {"health_not_ok", "service_errors", "rate_limit_429_burst", "low_swap_free", "low_disk_free"}
+    else:
+        assert data["alerts"] == []
+        assert data["documents"] == 10 and data["sections"] == 20 and data["search_type"] == "hybrid"
