@@ -11,17 +11,28 @@ WITH rows AS (
   unnest(r.appearances) AS a,unnest(range(0,cast(array_length(r.appearances) AS BIGINT))) AS ordinal
  FROM selected_appearance_records r
  WHERE r.status='completed' AND r.appearances IS NOT NULL AND coalesce(array_length(r.appearances),0)>0
-), words AS (
+), names AS (
  SELECT record_sha_hex,source,event_id,print_id,ordinal,a['witness_type'] AS witness_type,
-  array_except(string_to_array(trim(regexp_replace(regexp_replace(split_part(regexp_replace(
-    lower(coalesce(a['name'],a['name_key'],'')),'\([^)]*\)',' ','g'),',',1),'[^a-z \-]+','','g'),'[ \-]+',' ','g')),' '),
+  trim(split_part(regexp_replace(lower(coalesce(a['name'],a['name_key'],'')),'\([^)]*\)',' ','g'),',',1)) AS name
+ FROM rows
+), layouts AS (
+ -- MODS witness labels can carry a multiword rank (64287), a stray "Page" before a courtesy
+ -- title (56740), or "family Hon. given" (57457). Strip or reorder only these explicit
+ -- shapes before taking the first and last tokens; the published name remains verbatim.
+ SELECT * EXCLUDE(name),CASE WHEN source='mods' THEN regexp_replace(
+  regexp_replace(name,'^master\s+chief\s+|^page\s+((?:mr|mrs|ms|miss)[.]?\s+)','$1'),
+  '^([a-z-]+)\s+(?:hon[.]?|honorable)\s+([a-z-]+)$','$2 $1') ELSE name END AS name
+ FROM names
+), words AS (
+ SELECT record_sha_hex,source,event_id,print_id,ordinal,witness_type,
+  array_except(string_to_array(trim(regexp_replace(regexp_replace(name,'[^a-z \-]+','','g'),'[ \-]+',' ','g')),' '),
    make_array('','mr','mrs','ms','miss','mx','dr','hon','honorable','the','rev','reverend','sen','senator','rep','representative',
     'gen','general','lt','lieutenant','col','colonel','maj','major','adm','admiral','vadm','radm','ltg','mg','bg','vice','rear',
     'capt','captain','sgt','sergeant','brigadier','chief','ambassador','secretary','judge','governor','mayor','professor','prof',
     'commissioner','chairman','chairwoman','chair','ranking','member','congressman','congresswoman','delegate',
     'jr','sr','ii','iii','iv','phd','md','mph','jd','rn','mba','dvm','esq','cpa','edd','dds','mpa','mpp','msw','ret',
     'usa','usn','usaf','usmc','uscg','ussf')) AS t
- FROM rows
+ FROM layouts
 ), keyed AS (
  SELECT *,cast(cardinality(t) AS BIGINT) AS n FROM words
 ), parted AS (

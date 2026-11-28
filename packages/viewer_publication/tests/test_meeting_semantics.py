@@ -777,6 +777,25 @@ def test_a_print_stands_for_the_meeting_on_its_second_held_day(tmp_path):
     assert [(r['name'], r['occasion'], r['event_id']) for r in rows] == [('A', 'package:CHRG-a', None)]
 
 
+@pytest.mark.parametrize(('package', 'event', 'raw_name', 'official_name', 'second_name'), [
+    ('CHRG-119hhrg64287', 119212, 'Master Chief Phillip N. Waldron', 'Phillip Waldron', 'Kevin Lunday'),
+    ('CHRG-118hhrg56740', 116178, 'Page Ms. Elizabeth Horst', 'Elizabeth Horst', 'Michael Schiffer'),
+    ('CHRG-118hhrg57457', 116761, 'Sison Hon. Michele', 'Michele Sison', 'Jonathan Pratt'),
+])
+def test_print_roster_ignores_explicit_mods_name_layout(tmp_path, package, event, raw_name, official_name, second_name):
+    # Matching two witnesses is still required, even when the wrong sitting shares the title and day.
+    wrong = event + 1
+    _, links = resolve(
+        tmp_path,
+        [record('print', 'mods', [witness(raw_name), witness(second_name)], package_id=package),
+         record('own', 'congress_gov', [witness(official_name), witness(second_name)], event_id=event),
+         record('wrong', 'congress_gov', [witness('Unrelated Person'), witness(second_name)], event_id=wrong)],
+        [(package, event), (package, wrong)], {package: facts(named=[wrong])},
+        meetings=((event, DAY, TITLE), (wrong, DAY, TITLE)), print_links=True,
+    )
+    assert links == [dict(package_id=package, event_id=event)]
+
+
 def test_precedence_is_per_person_and_statements_stay_statements(tmp_path):
     # The meeting's own list outranks the print, person by person (nickname Bob for Robert); the print's
     # second-day witness and its letter for the record are published, the letter as a statement.
