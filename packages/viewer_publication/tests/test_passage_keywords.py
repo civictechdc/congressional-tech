@@ -201,6 +201,25 @@ def test_cli_builds_and_prints_manifest(tmp_path, monkeypatch, capsys):
     assert (output / "manifest.json").is_file()
 
 
+@pytest.mark.parametrize(("mode", "builder", "override", "expected"), [
+    ([], "ensure_keywords", [], "256MB"),
+    (["--stamp-manifest"], "stamp_keywords_manifest", [], "256MB"),
+    (["--build-unified", "--dimensions", "2"], "build_unified_passages", [], "768MB"),
+    (["--build-unified", "--dimensions", "2"], "build_unified_passages", ["--memory-limit", "256MB"], "256MB"),
+])
+def test_cli_passes_memory_limit(monkeypatch, mode, builder, override, expected):
+    def build(*args, memory_limit, **kwargs):
+        assert memory_limit == expected
+        return {}
+
+    monkeypatch.setattr(keywords, builder, build)
+    monkeypatch.setattr("sys.argv", [
+        "passage_keywords", "--serving", "serving", "--prepared", "prepared",
+        "--output", "output", "--release-id", "a" * 64, *mode, *override,
+    ])
+    keywords.main()
+
+
 def test_stamp_keywords_manifest_seeds_existing_dir_and_enables_hardlink_reuse(tmp_path, monkeypatch, capsys):
     prepared, serving = release_one(tmp_path)
     kw_dir = tmp_path / "r1" / "keywords"
@@ -230,6 +249,36 @@ def test_stamp_keywords_manifest_seeds_existing_dir_and_enables_hardlink_reuse(t
     assert reused["reused"] == 3
     for name, (ino, _) in before_stats.items():
         assert (next_dir / name).stat().st_ino == ino
+
+
+def test_unified_build_bounds_duckdb_routing(tmp_path, monkeypatch):
+    row_count = 4097
+    doc = document("a", "Title", "x" * row_count)
+    prepared = write_prepared(tmp_path / "prepared", {"archive-00": [doc]})
+    serving = write_serving(tmp_path / "serving", {
+        "archive-01": passages(doc, *(("body", i, i + 1) for i in range(row_count))),
+    })
+    build_unified = keywords._build_unified
+
+    def check_routing(db, files, located, pending, staging, work, delta_name, dimensions):
+        assert db.execute(
+            "SELECT current_setting('partitioned_write_flush_threshold'), "
+            "current_setting('partitioned_write_max_open_files')"
+        ).fetchone() == (32768, 300)
+        written = build_unified(db, files, located, pending, staging, work, delta_name, dimensions)
+        [route] = (work / "routes" / "part=archive-00").glob("*.parquet")
+        metadata = pq.read_metadata(route)
+        assert [metadata.row_group(i).num_rows for i in range(metadata.num_row_groups)] == [2048, 2048, 1]
+        return written
+
+    monkeypatch.setattr(keywords, "_build_unified", check_routing)
+    output = tmp_path / "unified"
+    manifest = keywords.build_unified_passages(
+        serving, prepared, output, release_id="a" * 64, dimensions=2,
+        expected_passages=row_count, expected_documents=1,
+    )
+    assert manifest["passages"] == row_count
+    assert pq.read_metadata(output / "archive-00.parquet").num_rows == row_count
 
 
 def test_unified_build_emits_float16_fsl_reuses_hardlinks_and_invalidates_changed_vectors(

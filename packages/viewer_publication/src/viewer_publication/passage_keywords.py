@@ -70,6 +70,8 @@ _FINGERPRINT = (f"count(*), coalesce(bit_xor(hash({_ROW})), 0), coalesce(sum(has
 _EMPTY = (0, 0, 0, 0, 0)
 _EMPTY_VEC = (0, 0)
 _BUFFER_ROWS = 4096
+_KEYWORD_MEMORY_LIMIT = "256MB"
+_UNIFIED_MEMORY_LIMIT = "768MB"
 
 
 def combine(a, b):
@@ -130,9 +132,13 @@ def _hex(value):
     return value.hex() if isinstance(value, (bytes, bytearray)) else value
 
 
-def _connect(work, memory_limit):
-    return duckdb.connect(config={"threads": 1, "memory_limit": memory_limit, "preserve_insertion_order": False,
-                                  "temp_directory": str(work)})
+def _connect(work, memory_limit, *, unified=False):
+    config = {"threads": 1, "memory_limit": memory_limit, "preserve_insertion_order": False,
+              "temp_directory": str(work)}
+    if unified:
+        # Flush wide vector batches sooner and keep all 256 archive partitions open.
+        config.update(partitioned_write_flush_threshold=32768, partitioned_write_max_open_files=300)
+    return duckdb.connect(config=config)
 
 
 def _text_identity(text_sha256, title):
@@ -445,11 +451,12 @@ def _build_unified(db, files, located, pending, staging, work, delta_name, dimen
         "source_id": [k[0] for k in pending], "member_key": [k[1] for k in pending],
         "part": [located[k].stem for k in pending]}))
     target = str(routes).replace("'", "''")
+    # Small row groups let each partition flush before the routing COPY finishes.
     db.execute(
         "COPY (SELECT p.part, s.source_id, s.member_key, "
         + ", ".join(f"s.{c}" for c in SPAN_COLUMNS)
         + ", s.vector FROM read_parquet(?) s JOIN pending_documents p USING (source_id, member_key)) "
-        f"TO '{target}' (FORMAT parquet, PARTITION_BY (part))", [[str(p) for p in files]])
+        f"TO '{target}' (FORMAT parquet, PARTITION_BY (part), ROW_GROUP_SIZE 2048)", [[str(p) for p in files]])
     db.unregister("pending_documents")
     shards = sorted({located[k] for k in pending})
     groups = [(delta_name, shards)] if delta_name else [(f"{s.stem}.parquet", [s]) for s in shards]
@@ -544,7 +551,7 @@ def _existing(output, release_id, serving_stamps, *, layout=None, dimensions=Non
 
 
 def stamp_keywords_manifest(serving, prepared, output, *, release_id, expected_passages=None,
-                            expected_documents=None, memory_limit="256MB"):
+                            expected_documents=None, memory_limit=_KEYWORD_MEMORY_LIMIT):
     """Verify an existing keyword Parquet directory and atomically seed ``manifest.json`` in place.
 
     Never rewrites existing Parquet files. Once stamped, subsequent ``ensure_keywords(..., previous=...)``
@@ -610,7 +617,7 @@ def stamp_keywords_manifest(serving, prepared, output, *, release_id, expected_p
 
 
 def build_unified_passages(serving, prepared, output, *, release_id, dimensions, previous=None,
-                           expected_passages=None, expected_documents=None, memory_limit="256MB"):
+                           expected_passages=None, expected_documents=None, memory_limit=_UNIFIED_MEMORY_LIMIT):
     """Build, verify, and atomically publish a ``layout="unified"`` passage Parquet directory.
 
     Each output file combines passage metadata, verbatim ``text``, and ``vector: fixed_size_list<float16>[D]``
@@ -643,7 +650,7 @@ def build_unified_passages(serving, prepared, output, *, release_id, dimensions,
     work.mkdir()
     try:
         located, identities, body_hashes = _documents(prepared)
-        with closing(_connect(work, memory_limit)) as db:
+        with closing(_connect(work, memory_limit, unified=True)) as db:
             per_document = _serving(db, files, located, body_hashes)
             per_doc_vectors = _serving_vectors(db, files, dimensions)
             total, total_vec = _EMPTY, _EMPTY_VEC
@@ -716,7 +723,7 @@ def build_unified_passages(serving, prepared, output, *, release_id, dimensions,
 
 
 def ensure_keywords(serving, prepared, output, *, release_id, previous=None, expected_passages=None,
-                    expected_documents=None, memory_limit="256MB"):
+                    expected_documents=None, memory_limit=_KEYWORD_MEMORY_LIMIT):
     """Build, verify and atomically publish ``output`` (``keyword_parquet`` = ``<output>/*.parquet``).
 
     ``serving`` holds the release's passage Parquet and ``prepared`` its prepared document shards.
@@ -801,7 +808,9 @@ def main():
     parser.add_argument("--previous", type=Path, help="Prior output directory to hard-link unchanged files from")
     parser.add_argument("--expected-passages", type=int, help="Require this exact total passage count")
     parser.add_argument("--expected-documents", type=int, help="Require this exact document count")
-    parser.add_argument("--memory-limit", default="256MB", help="DuckDB memory cap (default: 256MB)")
+    parser.add_argument("--memory-limit",
+                        help=f"DuckDB memory cap (default: {_UNIFIED_MEMORY_LIMIT} for --build-unified, "
+                             f"{_KEYWORD_MEMORY_LIMIT} otherwise)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--build-unified", action="store_true",
                       help="Build combined text + float16 vector Parquet for SpicyEngine layout='unified'")
@@ -809,23 +818,25 @@ def main():
                       help="Verify an existing keyword Parquet directory and seed manifest.json in place")
     parser.add_argument("--dimensions", type=int, help="Embedding dimensions (required with --build-unified)")
     args = parser.parse_args()
+    default_memory_limit = _UNIFIED_MEMORY_LIMIT if args.build_unified else _KEYWORD_MEMORY_LIMIT
+    memory_limit = args.memory_limit if args.memory_limit is not None else default_memory_limit
     if args.build_unified:
         if args.dimensions is None:
             parser.error("--build-unified requires --dimensions")
         manifest = build_unified_passages(
             args.serving, args.prepared, args.output, release_id=args.release_id, dimensions=args.dimensions,
             previous=args.previous, expected_passages=args.expected_passages,
-            expected_documents=args.expected_documents, memory_limit=args.memory_limit)
+            expected_documents=args.expected_documents, memory_limit=memory_limit)
     elif args.stamp_manifest:
         manifest = stamp_keywords_manifest(
             args.serving, args.prepared, args.output, release_id=args.release_id,
             expected_passages=args.expected_passages, expected_documents=args.expected_documents,
-            memory_limit=args.memory_limit)
+            memory_limit=memory_limit)
     else:
         manifest = ensure_keywords(
             args.serving, args.prepared, args.output, release_id=args.release_id, previous=args.previous,
             expected_passages=args.expected_passages, expected_documents=args.expected_documents,
-            memory_limit=args.memory_limit)
+            memory_limit=memory_limit)
     print(json.dumps(manifest, sort_keys=True))
 
 
