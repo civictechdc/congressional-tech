@@ -62,7 +62,7 @@ metadata: an ordinal is only an identity within one read.
 
 The machine-readable ledger is
 `.cache/archive-release/ikn9-tier3-dispatch-20261128.json` under the main CT
-checkout (SHA-256 `b8f2a35f0d40bce39bb8f74e7deaeea91833433b15ab78690c317a1c229ee664`).
+checkout (SHA-256 `d53c4790842ead1d2e5e9d01c0627ceb5eea91a844eecf9e540a25df07ce7034`).
 It records the comparison pin, later CT snapshot, body and receipt identities,
 exact URLs and fetch specs:
 
@@ -82,9 +82,13 @@ the reconciliation inputs. An operator must first bind the reviewed
 manifest to a direct-only runner in `archive-capture` under
 `raw-source-mirror`:
 
-- For documents, consume `documents.batches` exactly with the normal
-  scope checks, host pacing, direct Fetcher and ReceiptWriter (family
-  `documents`). No paid routes or retries that bypass a publisher refusal.
+- **Document capture is also blocked by scope:** a static check of
+  `model/registries/capture-scope.json` admits 0 of the 1,113 exact
+  `www.congress.gov` attachment URLs, even though the pinned URL state
+  says `eligible`. Keep the six batches blocked until a separate
+  owner-approved scope change is validated. Then use the exact batches,
+  normal scope checks, host pacing, direct Fetcher and ReceiptWriter
+  (family `documents`). Do not bypass scope or a publisher refusal.
 - For GovInfo and Congress.gov, extract `govinfo_mods.fetch_meetings_spec`
   and `congress_gov_meetings.priority_fetch_meetings_spec` (or the full
   `fetch_meetings_spec` after rechecking). For each spec run
