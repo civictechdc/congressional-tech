@@ -10,7 +10,7 @@
 --    statutory title, without vetoing nomination prints whose MODS lists only Congressional introducers.
 -- 3. Otherwise the title decides: half the shorter title's substantive words (3+ characters, not stop
 --    words) shared. "U.S. Cyber Diplomacy" shares only letters with "Assessing the U.S.-Qatar Relationship".
--- When a print agrees with several same-day meetings, a meeting that did not sit (a superseded duplicate
+-- When a print agrees with several same-day meetings in one chamber, a meeting that did not sit (a superseded duplicate
 -- such as 105066, re-entered as 105084) yields to one that did, and witness agreement beats title-only overlap.
 -- named records whether the print states this meeting's eventId (null when it states none).
 WITH prints_raw AS (
@@ -27,11 +27,11 @@ WITH prints_raw AS (
  )
  WHERE rn=1
 ), meetings AS (
- SELECT event_id,cast(meeting_date AS VARCHAR) AS day,coalesce(not_held,false) AS not_held,
+ SELECT event_id,chamber,cast(meeting_date AS VARCHAR) AS day,coalesce(not_held,false) AS not_held,
   array_distinct(array_except(string_to_array(trim(regexp_replace(regexp_replace(lower(coalesce(title,'')),'[^a-z0-9]+',' ','g'),'\b[a-z0-9]{1,2}\b',' ','g')),' '),make_array('','the','a','an','of','and','to','in','on','for','with','from','at','by','is','are','be','as','or','its','it','this','that','hearing','hearings','subcommittee','committee','house','us','part','examining','examine','review','oversight','markup','meeting','full'))) AS words
  FROM meetings_resolved WHERE meeting_date IS NOT NULL
 ), candidates AS (
- SELECT p.package_id,m.event_id,m.day,m.not_held,p.named_meetings,
+ SELECT p.package_id,m.event_id,m.chamber,m.day,m.not_held,p.named_meetings,
   least(cast(cardinality(p.words) AS BIGINT),cast(cardinality(m.words) AS BIGINT))>0
    AND 2*cast(cardinality(array_intersect(p.words,m.words)) AS BIGINT)>=least(cast(cardinality(p.words) AS BIGINT),cast(cardinality(m.words) AS BIGINT)) AS title_agrees,
   cast(cardinality(array_intersect(p.words,m.words)) AS DOUBLE)/cast(greatest(cast(1 AS BIGINT),least(cast(cardinality(p.words) AS BIGINT),cast(cardinality(m.words) AS BIGINT))) AS DOUBLE) AS title_score
@@ -58,11 +58,9 @@ WITH prints_raw AS (
   nullif(count(*) FILTER (WHERE kind='official'),0) AS mc_official_n,
   nullif(count(*) FILTER (WHERE kind='senate'),0) AS mc_senate_n
  FROM all_meeting_people GROUP BY event_id
-), shared_by_kind AS (
- -- Slim pairs only: people rows carry no titles, so the join stays small.
- SELECT f.package_id AS sbk_package_id,f.event_id AS sbk_event_id,
-  count(DISTINCT CASE WHEN f.kind='official' THEN concat(f.a_family,'|',coalesce(f.a_given,'')) END) AS shared_official_n,
-  count(DISTINCT CASE WHEN f.kind='senate' THEN concat(f.a_family,'|',coalesce(f.a_given,'')) END) AS shared_senate_n
+), matched_print_people AS (
+ -- Count each matching print name once per roster, even if several spellings match.
+ SELECT DISTINCT f.package_id,f.event_id,f.kind,f.a_family,f.a_given
  FROM person_given_matches gm RIGHT JOIN (
   SELECT c.package_id,c.event_id,b.kind,a.family AS a_family,a.given AS a_given,b.given AS b_given
   FROM candidates c
@@ -71,9 +69,13 @@ WITH prints_raw AS (
   JOIN person_same_family sf ON sf.left_family=a.family AND sf.right_family=b.family
  ) f ON gm.left_given=f.a_given AND gm.right_given=f.b_given
  WHERE f.a_given IS NULL OR f.b_given IS NULL OR gm.left_given IS NOT NULL
- GROUP BY f.package_id,f.event_id
+), shared_by_kind AS (
+ SELECT package_id AS sbk_package_id,event_id AS sbk_event_id,
+  count(*) FILTER (WHERE kind='official') AS shared_official_n,
+  count(*) FILTER (WHERE kind='senate') AS shared_senate_n
+ FROM matched_print_people GROUP BY package_id,event_id
 ), decided AS (
- SELECT c.package_id,c.event_id,c.day,c.not_held,c.named_meetings,
+ SELECT c.package_id,c.event_id,c.chamber,c.day,c.not_held,c.named_meetings,
   -- Half the shorter list, and at least two people when both lists have two: one shared family name is chance.
   CASE
    WHEN pc.pc_n IS NOT NULL AND mc.mc_official_n IS NOT NULL THEN 2*coalesce(sbk.shared_official_n,0)>=least(pc.pc_n,mc.mc_official_n) AND coalesce(sbk.shared_official_n,0)>=least(cast(2 AS BIGINT),pc.pc_n,mc.mc_official_n)
@@ -102,16 +104,17 @@ WITH prints_raw AS (
  -- Ordered windows (first_value), not unbounded aggregates over the partition (join audit).
  SELECT *,
   CASE WHEN basis='witnesses' THEN 1 ELSE 0 END AS basis_rank,
-  NOT first_value(not_held) OVER(PARTITION BY package_id,day ORDER BY not_held ASC,event_id ASC) AS some_sat
+  NOT first_value(not_held) OVER(PARTITION BY package_id,day,coalesce(chamber,'unknown') ORDER BY not_held ASC,event_id ASC) AS some_sat
  FROM decided WHERE agrees
 ), sat AS (
  SELECT *,
-  first_value(basis_rank) OVER(PARTITION BY package_id,day ORDER BY basis_rank DESC,score DESC,event_id ASC) AS best_basis,
-  first_value(score) OVER(PARTITION BY package_id,day ORDER BY basis_rank DESC,score DESC,event_id ASC) AS best_score
+  first_value(basis_rank) OVER best AS best_basis,
+  first_value(score) OVER best AS best_score
  FROM agreeing WHERE NOT (not_held AND some_sat)
+ WINDOW best AS (PARTITION BY package_id,day,coalesce(chamber,'unknown') ORDER BY basis_rank DESC,score DESC,event_id ASC)
 )
--- One print records one meeting a day: of several same-day meetings that agree (a hearing and a markup of
--- the same bills, 100692 and 100693), the best match keeps it; ties stay.
+-- The best match in each chamber keeps it; ties stay. A joint hearing can have a sitting on
+-- each side, unlike a same-chamber hearing and markup of the same bills (100692 and 100693).
 SELECT package_id,event_id,basis,
  CASE WHEN coalesce(cast(cardinality(named_meetings) AS BIGINT),0)>0 THEN array_has(named_meetings,event_id) END AS named
 FROM sat WHERE basis_rank=best_basis AND score=best_score

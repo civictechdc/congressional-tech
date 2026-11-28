@@ -364,6 +364,7 @@ def result(tmp_path_factory):
         dict(name='selected_appearance_records', sql="""SELECT 'completed' AS status,
             make_array(named_struct('name',name,'name_key',cast(NULL AS VARCHAR))) AS appearances
             FROM appearance_rows""", materialize=True),
+        dict(name='person_given_tokens', sql=sql('person-given-tokens'), materialize=True),
         dict(name='person_given_matches', sql=sql('person-given-matches'), materialize=True),
         dict(name='meetings_resolved', sql='SELECT event_id,cast(meeting_date AS DATE) AS meeting_date,title,committees FROM meetings_input',
              materialize=True),

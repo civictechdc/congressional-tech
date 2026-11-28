@@ -2032,6 +2032,7 @@ def test_ct_30fp_congress_gov_invalid_witness_items_and_sql_per_context_freshnes
                {"name": "person_nicknames", "sql": (ROOT / "model/sql/person-nicknames.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "appearance_people", "sql": (ROOT / "model/sql/appearance-people.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "person_same_family", "sql": (ROOT / "model/sql/person-same-family.sql").read_text(encoding="utf-8"), "materialize": True},
+               {"name": "person_given_tokens", "sql": (ROOT / "model/sql/person-given-tokens.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "person_given_matches", "sql": (ROOT / "model/sql/person-given-matches.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "senate_page_meeting_links", "sql": "SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS BIGINT) AS event_id WHERE false", "materialize": True},
                {"name": "appearance_capture_contexts", "sql": (ROOT / "model/sql/appearance-capture-contexts.sql").read_text(encoding="utf-8"), "materialize": True},
