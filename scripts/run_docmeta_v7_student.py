@@ -351,7 +351,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--split", default="sealed_temporal_2026")
     p_ev.add_argument("--lora-adapter", default=None)
     p_ev.add_argument("--model-dir", default="4b")
-    p_ev.add_argument("--max-tokens", type=int, default=640)
+    p_ev.add_argument("--max-tokens", type=int, default=1024)
     p_ev.add_argument("--batch-size", type=int, default=8)
     p_ev.add_argument("--chunk-size", type=int, default=64)
     p_ev.add_argument("--stratified-per-genre", type=int, default=0)

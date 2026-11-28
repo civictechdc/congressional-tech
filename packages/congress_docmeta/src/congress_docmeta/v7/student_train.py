@@ -308,14 +308,30 @@ def sanitize_decoded_core_grounding(
     return (out, raw_ungrounded_fields) if return_audit else out
 
 
-def bounded_core_decoding_schema(core_schema: Mapping[str, Any], *, max_topics: int = 6) -> dict[str, Any]:
-    """Copy `CoreEnvelopeExtraction` schema with `topics.maxItems` to prevent repetition loops."""
+def bounded_core_decoding_schema(
+    core_schema: Mapping[str, Any],
+    *,
+    max_topics: int = 6,
+    max_date_spans: int = 8,
+    max_committees: int = 8,
+    max_subcommittees: int = 6,
+    max_contains_genres: int = 6,
+) -> dict[str, Any]:
+    """Copy `CoreEnvelopeExtraction` schema with `maxItems` caps on all arrays to prevent loops."""
     sch = json.loads(json.dumps(dict(core_schema)))
     props = sch.get("properties")
     if isinstance(props, dict):
-        topics = props.get("topics")
-        if isinstance(topics, dict):
-            topics["maxItems"] = int(max_topics)
+        array_caps = {
+            "topics": int(max_topics),
+            "date_spans": int(max_date_spans),
+            "committees": int(max_committees),
+            "subcommittees": int(max_subcommittees),
+            "contains_genres": int(max_contains_genres),
+        }
+        for field_name, cap in array_caps.items():
+            node = props.get(field_name)
+            if isinstance(node, dict):
+                node["maxItems"] = cap
         gist = props.get("gist")
         if isinstance(gist, dict) and "maxLength" not in gist:
             gist["maxLength"] = 220
@@ -582,7 +598,7 @@ def run_qwen3_inference_batch(
     core_schema: Mapping[str, Any],
     lora_adapter: str | Path | None = None,
     model_dir: str = "4b",
-    max_tokens: int = 640,
+    max_tokens: int = 1024,
     batch_size: int = 8,
     chunk_size: int = 64,
     out_jsonl: str | Path | None = None,

@@ -292,10 +292,27 @@ def test_student_train_pure_helpers() -> None:
     assert _find_grounded_slice("May 15, 2026", "M a y 1 5") is None
 
     bounded = bounded_core_decoding_schema(
-        {"type": "object", "properties": {"topics": {"type": "array", "items": {"type": "string"}}}},
+        {
+            "type": "object",
+            "properties": {
+                "topics": {"type": "array", "items": {"type": "string"}},
+                "date_spans": {"type": "array", "items": {"type": "object"}},
+                "committees": {"type": "array", "items": {"type": "string"}},
+                "subcommittees": {"type": "array", "items": {"type": "string"}},
+                "contains_genres": {"type": "array", "items": {"type": "string"}},
+            },
+        },
         max_topics=6,
+        max_date_spans=8,
+        max_committees=8,
+        max_subcommittees=6,
+        max_contains_genres=6,
     )
     assert bounded["properties"]["topics"]["maxItems"] == 6
+    assert bounded["properties"]["date_spans"]["maxItems"] == 8
+    assert bounded["properties"]["committees"]["maxItems"] == 8
+    assert bounded["properties"]["subcommittees"]["maxItems"] == 6
+    assert bounded["properties"]["contains_genres"]["maxItems"] == 6
 
 
 def test_programmatic_evaluator_passes_and_flags_planted_failures() -> None:
@@ -417,6 +434,9 @@ def test_programmatic_evaluator_passes_and_flags_planted_failures() -> None:
     assert empty_rep.passed_ct_pqi5_gate is False
     assert empty_rep.schema_errors == 1
     assert empty_rep.sample_errors[0]["kind"] == "empty_core_payload"
+    # Missed <NONE> prediction penalizes that genre's recall/F1 without dividing Macro-F1 by 15
+    assert empty_rep.usable_genre_metrics["macro_f1"] == pytest.approx(13.0 / 14.0)
+    assert empty_rep.usable_genre_metrics["macro_f1_including_none"] == pytest.approx(13.0 / 15.0)
 
     # Counterfactual dataset builder produces adversarial -TTF-/-Wstate- traps sanitized against filename
     cf_dataset = build_counterfactual_slug_dataset(gold_records, split="sealed_temporal_2026", per_genre=1)

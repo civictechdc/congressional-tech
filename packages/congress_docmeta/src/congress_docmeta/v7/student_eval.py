@@ -320,6 +320,8 @@ def evaluate_student_predictions(
 
     genre_order = [g.value for g in PrimaryGenre]
     usable_metrics = compute_agreement_metrics(usable_true, usable_pred, labels=genre_order)
+    usable_metrics["macro_f1_including_none"] = usable_metrics["macro_f1"]
+    usable_metrics["macro_f1"] = sum(usable_metrics["per_class"][g]["f1"] for g in genre_order) / len(genre_order)
     all_docs_metrics = compute_agreement_metrics(all_true, all_pred)
     status_metrics = compute_agreement_metrics(status_true, status_pred)
     media_metrics = compute_agreement_metrics(media_true, media_pred)
