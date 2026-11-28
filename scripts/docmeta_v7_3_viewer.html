@@ -830,6 +830,116 @@
     .pane { height: auto; border-right: none; border-bottom: 1px solid var(--line); }
     .list-scroll { max-height: 360px; }
   }
+  /* PPI++ Anchor View */
+  .ppi-shell { display: flex; flex-direction: column; gap: 14px; }
+  .ppi-topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 12px 14px; background: var(--surface, #fff);
+    border: 1px solid var(--line); border-radius: 10px;
+  }
+  .ppi-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; color: var(--muted, #64748b); }
+  .ppi-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ppi-alert {
+    padding: 10px 14px; border-radius: 8px; font-size: 12.5px; line-height: 1.45;
+    border: 1px solid #f59e0b; background: #fffbeb; color: #92400e;
+  }
+  .ppi-kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(210px, 1fr)); gap: 12px;
+  }
+  .ppi-kpi-card {
+    background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .ppi-kpi-title {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+    color: var(--muted, #64748b);
+  }
+  .ppi-kpi-main { font-size: 21px; font-weight: 700; color: var(--ink, #0f172a); line-height: 1.15; }
+  .ppi-kpi-ci { font-size: 12px; color: var(--ink, #1e293b); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ppi-kpi-sub { font-size: 11.5px; color: var(--muted, #64748b); line-height: 1.4; }
+  .ppi-matrix-cell-danger { background: #fef2f2; color: #991b1b; font-weight: 700; }
+  .ppi-workspace {
+    display: grid; grid-template-columns: 320px 1fr; gap: 14px; align-items: start;
+  }
+  .ppi-queue-pane {
+    background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 10px;
+    overflow: hidden; display: flex; flex-direction: column; max-height: 78vh;
+  }
+  .ppi-queue-filters {
+    display: flex; gap: 6px; padding: 10px; border-bottom: 1px solid var(--line);
+    background: var(--bg, #f8fafc); flex-wrap: wrap;
+  }
+  .ppi-queue-list { overflow-y: auto; flex: 1; }
+  .ppi-queue-item {
+    width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--line);
+    background: transparent; padding: 9px 12px; cursor: pointer; display: flex;
+    flex-direction: column; gap: 4px; font-family: inherit;
+  }
+  .ppi-queue-item:hover { background: var(--bg, #f8fafc); }
+  .ppi-queue-item.selected { background: #eff6ff; box-shadow: inset 3px 0 0 #2563eb; }
+  .ppi-queue-row1 { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink, #0f172a); }
+  .ppi-queue-row2 { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 11px; color: var(--muted, #64748b); }
+  .ppi-detail-pane { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .ppi-card {
+    background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 10px; padding: 14px;
+  }
+  .ppi-verdict-bar {
+    display: flex; flex-direction: column; gap: 10px; padding: 12px 14px;
+    background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .ppi-btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .ppi-verdict-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ppi-notes-input {
+    flex: 1; min-width: 220px; padding: 6px 10px; border: 1px solid var(--line);
+    border-radius: 6px; font-size: 12.5px; font-family: inherit;
+  }
+  .ppi-compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .ppi-side-card {
+    background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; gap: 8px;
+  }
+  .ppi-kv-list { display: grid; grid-template-columns: 120px 1fr; gap: 5px 10px; font-size: 12px; }
+  .ppi-kv-key { color: var(--muted, #64748b); font-weight: 600; }
+  .ppi-kv-val { color: var(--ink, #0f172a); word-break: break-word; white-space: pre-wrap; }
+  .ppi-diff-cell {
+    background: #fef3c7; border: 1px solid #f59e0b; border-radius: 4px;
+    padding: 1px 5px; font-weight: 600; color: #92400e;
+  }
+  .ppi-source-pre {
+    margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--bg, #f8fafc); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word;
+    max-height: 380px; overflow-y: auto;
+  }
+  .tag.match, .tag.pass { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+  .tag.diff, .tag.warn { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+  .tag.fail { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+  @media (max-width: 1200px) {
+    .ppi-kpi-grid { grid-template-columns: repeat(2, minmax(210px, 1fr)); }
+    .ppi-compare-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 960px) {
+    .ppi-workspace { grid-template-columns: 1fr; }
+    .ppi-queue-pane { max-height: 320px; }
+  }
+  /* Safeguards & Escalation View */
+  .sg-shell { display: flex; flex-direction: column; gap: 14px; }
+  .sg-verdict-promote {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700;
+    font-size: 12px; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;
+  }
+  .sg-verdict-block {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 700;
+    font-size: 12px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;
+  }
+  .sg-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+  table.sg-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.sg-table th, table.sg-table td {
+    padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top;
+  }
+  table.sg-table th { background: var(--bg, #f8fafc); color: var(--muted, #64748b); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+  table.sg-table tr:last-child td { border-bottom: none; }
 </style>
 </head>
 <body>
@@ -843,6 +953,8 @@
       <button class="tab-btn active" data-tab="browse">Browse &amp; Inspect</button>
       <button class="tab-btn" data-tab="overview">Overview</button>
       <button class="tab-btn" data-tab="quarantined">Quarantined &amp; Deadlocks</button>
+      <button class="tab-btn" data-tab="ppi">PPI++ Anchor</button>
+      <button class="tab-btn" data-tab="safeguards">Safeguards &amp; Escalation</button>
     </nav>
     <div class="controls">
       <div class="search-wrap">
@@ -886,6 +998,14 @@
 
   <section id="view-quarantined" class="main-view">
     <div id="quarantined-content" class="scroll-page">Loading quarantined &amp; deadlock items...</div>
+  </section>
+
+  <section id="view-ppi" class="main-view">
+    <div id="ppi-content" class="scroll-page">Loading PPI++ Anchor...</div>
+  </section>
+
+  <section id="view-safeguards" class="main-view">
+    <div id="safeguards-content" class="scroll-page">Loading Safeguards &amp; Escalation...</div>
   </section>
 </div>
 
@@ -934,6 +1054,19 @@
     selectionSeq: 0,
     overviewLoaded: false,
     quarantinedLoaded: false,
+    ppiLoaded: false,
+    ppiData: null,
+    ppiSelectedKey: null,
+    ppiFilter: "all", // "all" | "unreviewed" | "diffs"
+    ppiDraft: { docKey: null, student_ok: null, gold_ok: null, notes: "" },
+    ppiSaving: false,
+    ppiStatusMsg: "",
+    ppiTextCache: {},
+    ppiSourceMode: "clean", // "clean" | "raw"
+    safeguardsLoaded: false,
+    safeguardsData: null,
+    safeguardsRate: 0.10,
+    safeguardsIncludeGold: false,
   };
 
   function el(tag, attrs, children) {
@@ -974,6 +1107,25 @@
     const res = await fetch(url);
     if (!res.ok) {
       throw new Error(`HTTP ${res.status} for ${url}`);
+    }
+    return res.json();
+  }
+
+  async function apiPost(url, body) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      let msg = `HTTP ${res.status} for ${url}`;
+      try {
+        const err = await res.json();
+        if (err && err.error) msg = err.error;
+      } catch (_e) {
+        // ignore non-JSON error body
+      }
+      throw new Error(msg);
     }
     return res.json();
   }
@@ -1785,6 +1937,942 @@
     }
   }
 
+  function ppiEl(tag, opts, children) {
+    const node = document.createElement(tag);
+    if (opts) {
+      if (opts.className) node.className = opts.className;
+      if (opts.text !== undefined && opts.text !== null) node.textContent = String(opts.text);
+      if (opts.type) node.type = opts.type;
+      if (opts.href) node.href = opts.href;
+      if (opts.target) node.target = opts.target;
+      if (opts.rel) node.rel = opts.rel;
+      if (opts.download !== undefined) node.download = opts.download;
+      if (opts.disabled !== undefined) node.disabled = Boolean(opts.disabled);
+      if (opts.value !== undefined) node.value = opts.value;
+      if (opts.placeholder) node.placeholder = opts.placeholder;
+      if (opts.title) node.title = opts.title;
+      if (opts.onClick) node.addEventListener("click", opts.onClick);
+      if (opts.onInput) node.addEventListener("input", opts.onInput);
+    }
+    if (children) {
+      const list = Array.isArray(children) ? children : [children];
+      for (const c of list) {
+        if (c === null || c === undefined || c === false) continue;
+        node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+      }
+    }
+    return node;
+  }
+
+  function ppiSafeLocalUrl(u) {
+    return typeof u === "string" && u.startsWith("/") ? u : null;
+  }
+
+  function ppiFmtPct(v) {
+    if (v === null || v === undefined || Number.isNaN(Number(v))) return "-";
+    return `${(Number(v) * 100).toFixed(1)}%`;
+  }
+
+  function ppiFmtSignedPct(v) {
+    if (v === null || v === undefined || Number.isNaN(Number(v))) return "-";
+    const n = Number(v) * 100;
+    return `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
+  }
+
+  function ppiFmtNum(v, digits = 2) {
+    if (v === null || v === undefined || Number.isNaN(Number(v))) return "-";
+    return Number(v).toFixed(digits);
+  }
+
+  function ppiFmtVal(v) {
+    if (v === null || v === undefined) return "(null)";
+    if (Array.isArray(v)) return v.length ? v.join(", ") : "(empty)";
+    if (typeof v === "object") return JSON.stringify(v, null, 2);
+    return String(v);
+  }
+
+  function ppiIsDiff(item, field) {
+    const diff = item && item.student_prediction && item.student_prediction.diff;
+    return Boolean(diff && Array.isArray(diff.diff_fields) && diff.diff_fields.includes(field));
+  }
+
+  function ppiIsUnreviewed(item) {
+    const r = (item && item.review) || {};
+    return r.student_ok === null || r.student_ok === undefined || r.gold_ok === null || r.gold_ok === undefined;
+  }
+
+  function ppiHasAutoDiff(item) {
+    const sp = item && item.student_prediction;
+    if (!sp || !sp.diff) return false;
+    return !sp.diff.exact_4tuple_match || (sp.diff.ungrounded_count || 0) > 0 || !sp.valid_schema;
+  }
+
+  function ppiFilteredItems(items) {
+    if (!Array.isArray(items)) return [];
+    if (state.ppiFilter === "unreviewed") return items.filter(ppiIsUnreviewed);
+    if (state.ppiFilter === "diffs") return items.filter(ppiHasAutoDiff);
+    return items;
+  }
+
+  function syncPpiDraft(item) {
+    if (!item) {
+      state.ppiDraft = { docKey: null, student_ok: null, gold_ok: null, notes: "" };
+      return;
+    }
+    const r = item.review || {};
+    state.ppiDraft = {
+      docKey: item.doc_key,
+      student_ok: r.student_ok === undefined ? null : r.student_ok,
+      gold_ok: r.gold_ok === undefined ? null : r.gold_ok,
+      notes: r.notes || "",
+    };
+  }
+
+  async function ensurePpiSourceText(docKey) {
+    if (!docKey || state.ppiTextCache[docKey]) return;
+    state.ppiTextCache[docKey] = { loading: true };
+    try {
+      const data = await apiGet(`/api/text/${encodeURIComponent(docKey)}`);
+      state.ppiTextCache[docKey] = { loading: false, data };
+    } catch (err) {
+      state.ppiTextCache[docKey] = { loading: false, error: err.message };
+    }
+    if (state.tab === "ppi" && state.ppiSelectedKey === docKey) {
+      renderPpiAnchor();
+    }
+  }
+
+  function selectPpiItem(docKey) {
+    const items = (state.ppiData && state.ppiData.items) || [];
+    const found = items.find((it) => it.doc_key === docKey) || items[0] || null;
+    state.ppiSelectedKey = found ? found.doc_key : null;
+    state.ppiStatusMsg = "";
+    syncPpiDraft(found);
+    renderPpiAnchor();
+    if (found) ensurePpiSourceText(found.doc_key);
+  }
+
+  async function savePpiReview(studentOk, goldOk, notes, advanceAfter) {
+    if (!state.ppiSelectedKey || state.ppiSaving) return;
+    const items = (state.ppiData && state.ppiData.items) || [];
+    const currentKey = state.ppiSelectedKey;
+    const filteredBefore = ppiFilteredItems(items);
+    const curIdx = filteredBefore.findIndex((it) => it.doc_key === currentKey);
+
+    state.ppiSaving = true;
+    state.ppiStatusMsg = "Saving review...";
+    renderPpiAnchor();
+    try {
+      const res = await apiPost("/api/ppi-anchor/review", {
+        doc_key: currentKey,
+        student_ok: studentOk,
+        gold_ok: goldOk,
+        notes: notes || "",
+      });
+      if (state.ppiData) {
+        state.ppiData.summary = res.summary;
+        const idx = state.ppiData.items.findIndex((it) => it.doc_key === currentKey);
+        if (idx >= 0 && res.item) state.ppiData.items[idx] = res.item;
+      }
+      state.ppiSaving = false;
+      state.ppiStatusMsg = "Saved.";
+      if (advanceAfter && state.ppiData) {
+        const updatedItems = state.ppiData.items || [];
+        const nextUnreviewed = updatedItems.find((it) => it.doc_key !== currentKey && ppiIsUnreviewed(it));
+        const nextInFiltered = curIdx >= 0 && curIdx + 1 < filteredBefore.length ? filteredBefore[curIdx + 1] : null;
+        const nextTarget = nextUnreviewed || nextInFiltered;
+        if (nextTarget) {
+          selectPpiItem(nextTarget.doc_key);
+          state.ppiStatusMsg = `Saved ${currentKey}.`;
+          renderPpiAnchor();
+          return;
+        }
+      }
+      const refreshed = state.ppiData && state.ppiData.items.find((it) => it.doc_key === currentKey);
+      syncPpiDraft(refreshed || null);
+      renderPpiAnchor();
+    } catch (err) {
+      state.ppiSaving = false;
+      state.ppiStatusMsg = `Save failed: ${err.message}`;
+      renderPpiAnchor();
+    }
+  }
+
+  async function loadPpiAnchor(force = false) {
+    if (state.ppiLoaded && !force && state.ppiData) {
+      renderPpiAnchor();
+      return;
+    }
+    const container = document.getElementById("ppi-content");
+    if (container && !state.ppiData) {
+      container.textContent = "Loading PPI++ Anchor...";
+    }
+    try {
+      const data = await apiGet("/api/ppi-anchor");
+      state.ppiData = data;
+      state.ppiLoaded = true;
+      const items = data.items || [];
+      if (!state.ppiSelectedKey || !items.some((it) => it.doc_key === state.ppiSelectedKey)) {
+        const firstPending = items.find(ppiIsUnreviewed) || items[0] || null;
+        state.ppiSelectedKey = firstPending ? firstPending.doc_key : null;
+      }
+      const activeItem = items.find((it) => it.doc_key === state.ppiSelectedKey) || null;
+      syncPpiDraft(activeItem);
+      renderPpiAnchor();
+      if (activeItem) ensurePpiSourceText(activeItem.doc_key);
+    } catch (err) {
+      if (container) container.textContent = `Error loading PPI++ Anchor: ${err.message}`;
+    }
+  }
+
+  function renderPpiMetricCard(title, ppiBundle, rawScore, rawLabel) {
+    const boot = ppiBundle && ppiBundle.bootstrap_t;
+    const asym = ppiBundle && ppiBundle.asymptotic;
+    const pills = [];
+    if (boot && boot.judge_misaligned) {
+      pills.push(ppiEl("span", { className: "tag fail", text: `Misaligned (λ=${ppiFmtNum(boot.lambda_hat)})` }));
+    } else if (boot) {
+      pills.push(ppiEl("span", { className: "tag match", text: `λ=${ppiFmtNum(boot.lambda_hat)}` }));
+    }
+    return ppiEl("div", { className: "ppi-kpi-card" }, [
+      ppiEl("div", { className: "ppi-kpi-title" }, [ppiEl("span", { text: title }), ...pills]),
+      ppiEl("div", { className: "ppi-kpi-main", text: boot ? ppiFmtPct(boot.theta_ppi) : ppiFmtPct(rawScore) }),
+      boot
+        ? ppiEl("div", {
+            className: "ppi-kpi-ci",
+            text: `bootstrap_t 95% CI [${ppiFmtPct(boot.ci_low)}, ${ppiFmtPct(boot.ci_high)}]`,
+          })
+        : ppiEl("div", { className: "ppi-kpi-ci", text: "Needs ≥ 2 human reviews for PPI++ CI" }),
+      ppiEl("div", {
+        className: "ppi-kpi-sub",
+        text: boot
+          ? `${rawLabel}: ${ppiFmtPct(rawScore)} | Bias: ${ppiFmtSignedPct(boot.judge_bias_estimate)} | n_eff ×${ppiFmtNum(boot.n_effective_multiplier, 1)}`
+          : `${rawLabel}: ${ppiFmtPct(rawScore)} (full split automated agreement)`,
+      }),
+      boot
+        ? ppiEl("div", {
+            className: "ppi-kpi-sub",
+            text: `Classical: ${ppiFmtPct(boot.theta_classical)} [${ppiFmtPct(boot.classical_ci_low)}, ${ppiFmtPct(boot.classical_ci_high)}] | Asym: [${ppiFmtPct(asym && asym.ci_low)}, ${ppiFmtPct(asym && asym.ci_high)}]`,
+          })
+        : null,
+    ]);
+  }
+
+  function renderPpiMatrixCard(summary) {
+    const m = (summary && summary.matrix_2x2) || {};
+    return ppiEl("div", { className: "ppi-kpi-card" }, [
+      ppiEl("div", { className: "ppi-kpi-title" }, [
+        ppiEl("span", { text: "2x2 Student vs Gold" }),
+        ppiEl("span", { className: "tag", text: `${m.total || 0} paired` }),
+      ]),
+      ppiEl("table", { className: "matrix" }, [
+        ppiEl("thead", null, [
+          ppiEl("tr", null, [
+            ppiEl("th", { text: "" }),
+            ppiEl("th", { text: "Gold Pass" }),
+            ppiEl("th", { text: "Gold Fail" }),
+          ]),
+        ]),
+        ppiEl("tbody", null, [
+          ppiEl("tr", null, [
+            ppiEl("th", { text: "Student Pass" }),
+            ppiEl("td", { text: String(m.both_ok || 0) }),
+            ppiEl("td", { text: String(m.student_ok_gold_wrong || 0) }),
+          ]),
+          ppiEl("tr", null, [
+            ppiEl("th", { text: "Student Fail" }),
+            ppiEl("td", { text: String(m.student_wrong_gold_ok || 0) }),
+            ppiEl("td", {
+              className: (m.both_wrong || 0) > 0 ? "ppi-matrix-cell-danger" : "",
+              text: `${m.both_wrong || 0} (blind)`,
+            }),
+          ]),
+        ]),
+      ]),
+    ]);
+  }
+
+  function renderPpiFieldSide(title, badgeText, badgeClass, payload, item, isStudent, spMeta) {
+    const fields = [
+      ["status", true],
+      ["media_format", true],
+      ["is_packet", true],
+      ["primary_genre", true],
+      ["specialist_family", false],
+      ["subkind", false],
+      ["verbatim_title", false],
+      ["doc_date", false],
+      ["chamber", false],
+      ["congress", false],
+      ["committees", false],
+      ["gist", false],
+      ["rationale", false],
+    ];
+    const headerRow = ppiEl("div", { className: "ppi-queue-row1" }, [
+      ppiEl("strong", { text: title }),
+      ppiEl("span", { className: `tag ${badgeClass}`, text: badgeText }),
+    ]);
+
+    if (!payload) {
+      return ppiEl("div", { className: "ppi-side-card" }, [
+        headerRow,
+        ppiEl("div", {
+          className: "ppi-kpi-sub",
+          text: isStudent ? "No student prediction matched this document." : "No gold payload found.",
+        }),
+      ]);
+    }
+
+    const kvRows = [];
+    for (const [k, isTuple] of fields) {
+      kvRows.push(ppiEl("div", { className: "ppi-kv-key", text: k }));
+      const diffHit = isTuple && ppiIsDiff(item, k);
+      kvRows.push(
+        ppiEl("div", { className: "ppi-kv-val" }, [
+          ppiEl("span", { className: diffHit ? "ppi-diff-cell" : "", text: ppiFmtVal(payload[k]) }),
+        ])
+      );
+    }
+
+    let extraNode = null;
+    if (isStudent && spMeta) {
+      const ungrounded = Array.isArray(spMeta.raw_ungrounded_fields) ? spMeta.raw_ungrounded_fields : [];
+      extraNode = ppiEl("div", { className: "ppi-kpi-sub" }, [
+        ppiEl("div", {
+          text: `valid_json=${spMeta.valid_json} | valid_schema=${spMeta.valid_schema} | finish=${spMeta.finish_reason || "-"} | elapsed=${spMeta.elapsed_sec ?? "-"}s`,
+        }),
+        ungrounded.length
+          ? ppiEl("div", {
+              className: "ppi-diff-cell",
+              text: `Ungrounded fields (${ungrounded.length}): ${ungrounded.join(", ")}`,
+            })
+          : null,
+      ]);
+    }
+
+    const specObj = isStudent ? spMeta && spMeta.specialist : payload.specialist_payload;
+    const specBlock =
+      specObj && Object.keys(specObj).length
+        ? ppiEl("details", null, [
+            ppiEl("summary", { className: "ppi-kpi-sub", text: isStudent ? "Student specialist JSON" : "Gold specialist_payload JSON" }),
+            ppiEl("pre", { className: "ppi-source-pre", text: JSON.stringify(specObj, null, 2) }),
+          ])
+        : null;
+
+    return ppiEl("div", { className: "ppi-side-card" }, [
+      headerRow,
+      extraNode,
+      ppiEl("div", { className: "ppi-kv-list" }, kvRows),
+      specBlock,
+    ]);
+  }
+
+  function renderPpiAnchor() {
+    const container = document.getElementById("ppi-content");
+    if (!container) return;
+    container.textContent = "";
+
+    const data = state.ppiData;
+    if (!data) {
+      container.textContent = "Loading PPI++ Anchor...";
+      return;
+    }
+
+    const summary = data.summary || {};
+    const items = data.items || [];
+    const filtered = ppiFilteredItems(items);
+    const selectedItem =
+      items.find((it) => it.doc_key === state.ppiSelectedKey) ||
+      filtered[0] ||
+      items[0] ||
+      null;
+    if (selectedItem && state.ppiDraft.docKey !== selectedItem.doc_key) {
+      syncPpiDraft(selectedItem);
+    }
+
+    const stBoot = summary.student_exact_4tuple_ppi && summary.student_exact_4tuple_ppi.bootstrap_t;
+    const genreBoot = summary.student_primary_genre_ppi && summary.student_primary_genre_ppi.bootstrap_t;
+    const goldBoot = summary.sealed_gold_ppi && summary.sealed_gold_ppi.bootstrap_t;
+    const anyMisaligned = Boolean(
+      (stBoot && stBoot.judge_misaligned) ||
+        (genreBoot && genreBoot.judge_misaligned) ||
+        (goldBoot && goldBoot.judge_misaligned)
+    );
+
+    const topbar = ppiEl("div", { className: "ppi-topbar" }, [
+      ppiEl("div", { className: "ppi-meta" }, [
+        ppiEl("strong", { text: `Split: ${data.split}` }),
+        ppiEl("span", { text: `Anchor: ${summary.anchor_in_split || 0} / ${summary.split_total || 0} docs` }),
+        ppiEl("span", { text: `Predictions matched: ${summary.predictions_matched_count || 0}` }),
+        ppiEl("span", { className: "tag", text: `Reviewed: ${summary.reviewed_both_count || 0} / ${summary.anchor_in_split || 0}` }),
+        ppiEl("span", { className: "tag diff", text: `Auto diffs: ${summary.anchor_auto_diffs || 0}` }),
+      ]),
+      ppiEl("div", { className: "ppi-actions" }, [
+        ppiEl("button", {
+          className: "btn btn-sm",
+          text: "Refresh",
+          onClick: () => loadPpiAnchor(true),
+        }),
+        ppiEl("a", {
+          className: "btn btn-sm primary",
+          href: `/api/ppi-anchor/export`,
+          download: `ppi_anchor_report_${data.split || "split"}.json`,
+          text: "Export Report JSON",
+        }),
+      ]),
+    ]);
+
+    const misalignedBanner = anyMisaligned
+      ? ppiEl("div", {
+          className: "ppi-alert",
+          text: "Misalignment Alert: One or more PPI++ estimators flagged low power-tuning λ (< 0.35), indicating automated agreement diverges from human ground-truth verdicts on reviewed anchor items. PPI++ down-weights the proxy and keeps confidence intervals conservative.",
+        })
+      : null;
+
+    const kpiGrid = ppiEl("div", { className: "ppi-kpi-grid" }, [
+      renderPpiMetricCard("Student Exact 4-Tuple", summary.student_exact_4tuple_ppi, summary.raw_student_exact_4tuple, "Raw Match"),
+      renderPpiMetricCard("Student Primary Genre", summary.student_primary_genre_ppi, summary.raw_student_primary_genre, "Raw Match"),
+      renderPpiMetricCard("Sealed 3-Family Gold", summary.sealed_gold_ppi, summary.raw_gold_3of3_rate, "3/3 Consensus"),
+      renderPpiMatrixCard(summary),
+    ]);
+
+    const unreviewedCount = items.filter(ppiIsUnreviewed).length;
+    const autoDiffCount = items.filter(ppiHasAutoDiff).length;
+
+    const queuePane = ppiEl("div", { className: "ppi-queue-pane" }, [
+      ppiEl("div", { className: "ppi-queue-filters" }, [
+        ppiEl("button", {
+          className: `btn btn-sm ${state.ppiFilter === "all" ? "primary" : ""}`,
+          text: `All (${items.length})`,
+          onClick: () => {
+            state.ppiFilter = "all";
+            renderPpiAnchor();
+          },
+        }),
+        ppiEl("button", {
+          className: `btn btn-sm ${state.ppiFilter === "unreviewed" ? "primary" : ""}`,
+          text: `Unreviewed (${unreviewedCount})`,
+          onClick: () => {
+            state.ppiFilter = "unreviewed";
+            renderPpiAnchor();
+          },
+        }),
+        ppiEl("button", {
+          className: `btn btn-sm ${state.ppiFilter === "diffs" ? "primary" : ""}`,
+          text: `Auto Diffs (${autoDiffCount})`,
+          onClick: () => {
+            state.ppiFilter = "diffs";
+            renderPpiAnchor();
+          },
+        }),
+      ]),
+      ppiEl(
+        "div",
+        { className: "ppi-queue-list" },
+        filtered.length
+          ? filtered.map((it) => {
+              const origIdx = items.findIndex((x) => x.doc_key === it.doc_key) + 1;
+              const rev = it.review || {};
+              const diff = it.student_prediction && it.student_prediction.diff;
+              const sLabel = rev.student_ok === true ? "S:Pass" : rev.student_ok === false ? "S:Fail" : "S:—";
+              const gLabel = rev.gold_ok === true ? "G:Pass" : rev.gold_ok === false ? "G:Fail" : "G:—";
+              return ppiEl("button", {
+                className: `ppi-queue-item ${selectedItem && selectedItem.doc_key === it.doc_key ? "selected" : ""}`,
+                onClick: () => selectPpiItem(it.doc_key),
+              }, [
+                ppiEl("div", { className: "ppi-queue-row1" }, [
+                  ppiEl("span", { text: `#${origIdx} ${it.filename || it.doc_key}` }),
+                  diff
+                    ? ppiEl("span", {
+                        className: `tag ${diff.exact_4tuple_match ? "match" : "diff"}`,
+                        text: diff.exact_4tuple_match ? "4T Match" : "Diff",
+                      })
+                    : ppiEl("span", { className: "tag", text: "No Pred" }),
+                ]),
+                ppiEl("div", { className: "ppi-queue-row2" }, [
+                  ppiEl("span", { text: it.stratum || it.verdict || "" }),
+                  ppiEl("span", {
+                    className: `tag ${rev.student_ok === true ? "pass" : rev.student_ok === false ? "fail" : ""}`,
+                    text: sLabel,
+                  }),
+                  ppiEl("span", {
+                    className: `tag ${rev.gold_ok === true ? "pass" : rev.gold_ok === false ? "fail" : ""}`,
+                    text: gLabel,
+                  }),
+                ]),
+              ]);
+            })
+          : [ppiEl("div", { className: "ppi-card", text: "No anchor items match this filter." })]
+      ),
+    ]);
+
+    let detailPane;
+    if (!selectedItem) {
+      detailPane = ppiEl("div", { className: "ppi-detail-pane" }, [
+        ppiEl("div", { className: "ppi-card", text: "Select an anchor document from the queue." }),
+      ]);
+    } else {
+      const rf = selectedItem.raw_file || {};
+      const viewerUrl = ppiSafeLocalUrl(rf.viewer_url);
+      const downloadUrl = ppiSafeLocalUrl(rf.download_url);
+      const sp = selectedItem.student_prediction;
+      const diff = sp && sp.diff;
+      const txtEntry = state.ppiTextCache[selectedItem.doc_key];
+
+      const headerCard = ppiEl("div", { className: "ppi-card" }, [
+        ppiEl("div", { className: "ppi-queue-row1" }, [
+          ppiEl("div", null, [
+            ppiEl("strong", { text: selectedItem.filename || selectedItem.doc_key }),
+            ppiEl("div", {
+              className: "ppi-kpi-sub",
+              text: `doc_key: ${selectedItem.doc_key} | stratum: ${selectedItem.stratum} | consensus: ${(selectedItem.consensus_families || []).join(", ") || "-"} | specialist_teacher: ${selectedItem.specialist_teacher || "-"}`,
+            }),
+          ]),
+          ppiEl("div", { className: "ppi-actions" }, [
+            viewerUrl
+              ? ppiEl("a", {
+                  className: "btn btn-sm",
+                  href: viewerUrl,
+                  target: "_blank",
+                  rel: "noopener noreferrer",
+                  text: `Open Raw Preview (${rf.preview_kind || "file"})`,
+                })
+              : null,
+            downloadUrl
+              ? ppiEl("a", {
+                  className: "btn btn-sm",
+                  href: downloadUrl,
+                  download: selectedItem.filename || selectedItem.doc_key,
+                  text: "Download Raw",
+                })
+              : null,
+          ]),
+        ]),
+        diff
+          ? ppiEl("div", { className: "ppi-meta", style: "" }, [
+              ppiEl("span", {
+                className: `tag ${diff.exact_4tuple_match ? "match" : "diff"}`,
+                text: diff.exact_4tuple_match
+                  ? "Exact 4-Tuple Match"
+                  : `Diff fields: ${(diff.diff_fields || []).join(", ")}`,
+              }),
+              ppiEl("span", {
+                className: `tag ${diff.genre_match ? "match" : "diff"}`,
+                text: `Genre: ${diff.genre_match ? "Match" : "Diff"}`,
+              }),
+              ppiEl("span", {
+                className: `tag ${diff.status_match ? "match" : "diff"}`,
+                text: `Status: ${diff.status_match ? "Match" : "Diff"}`,
+              }),
+            ])
+          : null,
+      ]);
+
+      const d = state.ppiDraft;
+      const rev = selectedItem.review || {};
+      const verdictBar = ppiEl("div", { className: "ppi-verdict-bar" }, [
+        ppiEl("div", { className: "ppi-queue-row1" }, [
+          ppiEl("strong", { text: "Owner Ground-Truth Verdict" }),
+          ppiEl("span", {
+            className: "ppi-kpi-sub",
+            text: state.ppiStatusMsg || (rev.reviewed_at ? `Last reviewed: ${rev.reviewed_at}` : "Not yet reviewed"),
+          }),
+        ]),
+        ppiEl("div", { className: "ppi-btn-row" }, [
+          ppiEl("button", {
+            className: "btn btn-sm primary",
+            disabled: state.ppiSaving,
+            text: "Both Pass",
+            onClick: () => savePpiReview(true, true, d.notes, true),
+          }),
+          ppiEl("button", {
+            className: "btn btn-sm",
+            disabled: state.ppiSaving,
+            text: "Student Pass / Gold Fail",
+            onClick: () => savePpiReview(true, false, d.notes, true),
+          }),
+          ppiEl("button", {
+            className: "btn btn-sm",
+            disabled: state.ppiSaving,
+            text: "Student Fail / Gold Pass",
+            onClick: () => savePpiReview(false, true, d.notes, true),
+          }),
+          ppiEl("button", {
+            className: "btn btn-sm",
+            disabled: state.ppiSaving,
+            text: "Both Fail",
+            onClick: () => savePpiReview(false, false, d.notes, true),
+          }),
+          ppiEl("button", {
+            className: "btn btn-sm",
+            disabled: state.ppiSaving,
+            text: "Clear",
+            onClick: () => savePpiReview(null, null, d.notes, false),
+          }),
+        ]),
+        ppiEl("div", { className: "ppi-verdict-controls" }, [
+          ppiEl("button", {
+            className: `btn btn-sm ${d.student_ok === true ? "primary" : ""}`,
+            text: `Student: ${d.student_ok === true ? "PASS" : d.student_ok === false ? "FAIL" : "Unreviewed"}`,
+            onClick: () => {
+              d.student_ok = d.student_ok === null ? true : d.student_ok === true ? false : null;
+              renderPpiAnchor();
+            },
+          }),
+          ppiEl("button", {
+            className: `btn btn-sm ${d.gold_ok === true ? "primary" : ""}`,
+            text: `Gold: ${d.gold_ok === true ? "PASS" : d.gold_ok === false ? "FAIL" : "Unreviewed"}`,
+            onClick: () => {
+              d.gold_ok = d.gold_ok === null ? true : d.gold_ok === true ? false : null;
+              renderPpiAnchor();
+            },
+          }),
+          ppiEl("input", {
+            className: "ppi-notes-input",
+            placeholder: "Optional audit notes (grounding, wrong genre, truncation, etc.)...",
+            value: d.notes || "",
+            onInput: (ev) => {
+              d.notes = ev.target.value;
+            },
+          }),
+          ppiEl("button", {
+            className: "btn btn-sm",
+            disabled: state.ppiSaving,
+            text: "Save",
+            onClick: () => savePpiReview(d.student_ok, d.gold_ok, d.notes, false),
+          }),
+          ppiEl("button", {
+            className: "btn btn-sm primary",
+            disabled: state.ppiSaving,
+            text: "Save & Next",
+            onClick: () => savePpiReview(d.student_ok, d.gold_ok, d.notes, true),
+          }),
+        ]),
+      ]);
+
+      const compareGrid = ppiEl("div", { className: "ppi-compare-grid" }, [
+        renderPpiFieldSide(
+          "Sealed 3-Family Gold",
+          selectedItem.verdict || "gold",
+          selectedItem.verdict === "3/3" ? "match" : "warn",
+          selectedItem.gold,
+          selectedItem,
+          false,
+          null
+        ),
+        renderPpiFieldSide(
+          "Student Prediction",
+          diff ? (diff.exact_4tuple_match ? "4T Match" : "4T Diff") : "None",
+          diff ? (diff.exact_4tuple_match ? "match" : "diff") : "",
+          sp ? sp.core : null,
+          selectedItem,
+          true,
+          sp
+        ),
+      ]);
+
+      let sourceBody = "Loading source text...";
+      if (txtEntry && txtEntry.error) {
+        sourceBody = `Error loading source text: ${txtEntry.error}`;
+      } else if (txtEntry && !txtEntry.loading && txtEntry.data) {
+        const cleanTxt = txtEntry.data.clean_text || "";
+        const rawTxt = txtEntry.data.raw_text || "";
+        sourceBody = state.ppiSourceMode === "raw" ? (rawTxt || cleanTxt || "(empty)") : (cleanTxt || rawTxt || "(empty)");
+      } else if (!txtEntry) {
+        ensurePpiSourceText(selectedItem.doc_key);
+      }
+
+      const sourceBox = ppiEl("div", { className: "ppi-card" }, [
+        ppiEl("div", { className: "ppi-queue-row1" }, [
+          ppiEl("strong", { text: `9K Clean Source Text (${sourceBody.length.toLocaleString()} chars)` }),
+          ppiEl("div", { className: "ppi-actions" }, [
+            ppiEl("button", {
+              className: `btn btn-sm ${state.ppiSourceMode === "clean" ? "primary" : ""}`,
+              text: "Clean Text",
+              onClick: () => {
+                state.ppiSourceMode = "clean";
+                renderPpiAnchor();
+              },
+            }),
+            ppiEl("button", {
+              className: `btn btn-sm ${state.ppiSourceMode === "raw" ? "primary" : ""}`,
+              text: "Raw Extract",
+              onClick: () => {
+                state.ppiSourceMode = "raw";
+                renderPpiAnchor();
+              },
+            }),
+          ]),
+        ]),
+        ppiEl("pre", { className: "ppi-source-pre", text: sourceBody }),
+      ]);
+
+      detailPane = ppiEl("div", { className: "ppi-detail-pane" }, [
+        headerCard,
+        verdictBar,
+        compareGrid,
+        sourceBox,
+      ]);
+    }
+
+    container.appendChild(
+      ppiEl("div", { className: "ppi-shell" }, [
+        topbar,
+        misalignedBanner,
+        kpiGrid,
+        ppiEl("div", { className: "ppi-workspace" }, [queuePane, detailPane]),
+      ])
+    );
+  }
+
+  async function loadSafeguards(force = false) {
+    if (state.safeguardsLoaded && !force && state.safeguardsData) {
+      renderSafeguards();
+      return;
+    }
+    const container = document.getElementById("safeguards-content");
+    if (container && !state.safeguardsData) {
+      container.textContent = "Loading Safeguards & Escalation...";
+    }
+    try {
+      const qs = new URLSearchParams({
+        target_rate: String(state.safeguardsRate),
+        include_gold_consensus: state.safeguardsIncludeGold ? "1" : "0",
+      });
+      const data = await apiGet(`/api/safeguards?${qs.toString()}`);
+      state.safeguardsData = data;
+      state.safeguardsLoaded = true;
+      renderSafeguards();
+    } catch (err) {
+      if (container) container.textContent = `Error loading Safeguards: ${err.message}`;
+    }
+  }
+
+  function fmtTupleMini(t) {
+    if (!t) return "-";
+    return [t.status || "-", t.media_format || "-", String(t.is_packet), t.primary_genre || "-"].join(" | ");
+  }
+
+  function renderSafeguards() {
+    const container = document.getElementById("safeguards-content");
+    if (!container) return;
+    container.textContent = "";
+
+    const data = state.safeguardsData;
+    if (!data) {
+      container.textContent = "Loading Safeguards & Escalation...";
+      return;
+    }
+
+    const gate = data.gate || {};
+    const routing = data.routing || {};
+    const rs = routing.summary || {};
+    const curve = routing.curve || {};
+    const ctok = (gate.length_profile && gate.length_profile.completion_tokens) || {};
+    const checks = Array.isArray(gate.checks) ? gate.checks : [];
+
+    const headerBar = ppiEl("div", { className: "ppi-topbar" }, [
+      ppiEl("div", { className: "ppi-meta" }, [
+        ppiEl("span", {
+          className: gate.passed ? "sg-verdict-promote" : "sg-verdict-block",
+          text: gate.verdict || "UNKNOWN",
+        }),
+        ppiEl("strong", { text: `Split: ${data.split || "-"}` }),
+        ppiEl("span", { text: `Matched: ${gate.matched_predictions || 0} / ${gate.total_gold_docs || 0}` }),
+        ppiEl("span", { text: `Blocking fails: ${(gate.blocking_failures || []).length}` }),
+        ppiEl("span", { text: `Warnings: ${(gate.warnings || []).length}` }),
+      ]),
+      ppiEl("div", { className: "ppi-actions" }, [
+        ppiEl("button", {
+          className: "btn btn-sm",
+          text: "Refresh",
+          onClick: () => loadSafeguards(true),
+        }),
+        ppiEl("a", {
+          className: "btn btn-sm primary",
+          href: `/api/safeguards/escalation-queue?target_rate=${encodeURIComponent(String(state.safeguardsRate))}&include_gold_consensus=${state.safeguardsIncludeGold ? "1" : "0"}`,
+          download: `escalation_queue_${data.split || "split"}.jsonl`,
+          text: "Download Escalation JSONL",
+        }),
+      ]),
+    ]);
+
+    const gm = gate.metrics || {};
+    const gateCard = ppiEl("div", { className: "ppi-card" }, [
+      ppiEl("div", { className: "ppi-queue-row1" }, [
+        ppiEl("strong", { text: "RLVR / SFT Reward-Hacking Pre-Promotion Gate" }),
+        ppiEl("span", {
+          className: "ppi-kpi-sub",
+          text: `exact_4tuple=${ppiFmtPct(gm.exact_4tuple_match_rate)} | ctok p50=${ctok.p50 ?? "-"} p95=${ctok.p95 ?? "-"} | genre_entropy_ratio=${ppiFmtNum(gm.genre_entropy_ratio)} | packet_excess=${ppiFmtNum(gm.packet_rate_excess, 4)}`,
+        }),
+      ]),
+      (gate.blocking_failures || []).length
+        ? ppiEl("div", {
+            className: "ppi-alert",
+            text: `Blocked: ${gate.blocking_failures.join(" | ")}`,
+          })
+        : null,
+      ppiEl("div", { className: "sg-table-wrap" }, [
+        ppiEl("table", { className: "sg-table" }, [
+          ppiEl("thead", null, [
+            ppiEl("tr", null, [
+              ppiEl("th", { text: "Category" }),
+              ppiEl("th", { text: "Check" }),
+              ppiEl("th", { text: "Status" }),
+              ppiEl("th", { text: "Severity" }),
+              ppiEl("th", { text: "Value" }),
+              ppiEl("th", { text: "Threshold" }),
+              ppiEl("th", { text: "Details" }),
+            ]),
+          ]),
+          ppiEl(
+            "tbody",
+            null,
+            checks.map((c) => {
+              const cls = c.status === "pass" ? "pass" : c.status === "warn" ? "warn" : "fail";
+              return ppiEl("tr", null, [
+                ppiEl("td", { text: c.category }),
+                ppiEl("td", { text: c.name }),
+                ppiEl("td", null, [ppiEl("span", { className: `tag ${cls}`, text: c.status })]),
+                ppiEl("td", { text: c.severity }),
+                ppiEl("td", { text: String(c.value ?? "-") }),
+                ppiEl("td", { text: String(c.threshold ?? "-") }),
+                ppiEl("td", { text: c.message || "" }),
+              ]);
+            })
+          ),
+        ]),
+      ]),
+    ]);
+
+    const rateControls = ppiEl("div", { className: "ppi-actions" }, [
+      ...[0.05, 0.10, 0.15, 0.20].map((r) =>
+        ppiEl("button", {
+          className: `btn btn-sm ${Math.abs(state.safeguardsRate - r) < 1e-4 ? "primary" : ""}`,
+          text: `${Math.round(r * 100)}% Budget`,
+          onClick: () => {
+            state.safeguardsRate = r;
+            loadSafeguards(true);
+          },
+        })
+      ),
+      ppiEl("button", {
+        className: `btn btn-sm ${state.safeguardsIncludeGold ? "primary" : ""}`,
+        text: `Gold 2/3 Consensus: ${state.safeguardsIncludeGold ? "ON (Eval)" : "OFF (Pure Student)"}`,
+        onClick: () => {
+          state.safeguardsIncludeGold = !state.safeguardsIncludeGold;
+          loadSafeguards(true);
+        },
+      }),
+    ]);
+
+    const routingKpis = ppiEl("div", { className: "ppi-kpi-grid" }, [
+      ppiEl("div", { className: "ppi-kpi-card" }, [
+        ppiEl("div", { className: "ppi-kpi-title", text: "Escalated Queue" }),
+        ppiEl("div", { className: "ppi-kpi-main", text: `${rs.escalated_count || 0} / ${rs.total_docs || 0}` }),
+        ppiEl("div", {
+          className: "ppi-kpi-sub",
+          text: `Rate: ${ppiFmtPct(rs.escalated_rate)} | Hard triggers: ${rs.hard_trigger_count || 0}`,
+        }),
+      ]),
+      ppiEl("div", { className: "ppi-kpi-card" }, [
+        ppiEl("div", { className: "ppi-kpi-title", text: "Routing Targets" }),
+        ppiEl("div", {
+          className: "ppi-kpi-main",
+          text: `${rs.fallback_model_count || 0} Model / ${rs.human_queue_count || 0} Human`,
+        }),
+        ppiEl("div", { className: "ppi-kpi-sub", text: "fallback_model vs human_queue" }),
+      ]),
+      ppiEl("div", { className: "ppi-kpi-card" }, [
+        ppiEl("div", { className: "ppi-kpi-title", text: "Kept Accuracy & Lift" }),
+        ppiEl("div", { className: "ppi-kpi-main", text: rs.kept_accuracy !== undefined ? ppiFmtPct(rs.kept_accuracy) : "-" }),
+        ppiEl("div", {
+          className: "ppi-kpi-sub",
+          text:
+            rs.kept_accuracy !== undefined
+              ? `Full: ${ppiFmtPct(rs.full_accuracy)} | Lift: ${rs.accuracy_lift_pp >= 0 ? "+" : ""}${rs.accuracy_lift_pp}pp`
+              : "No paired gold labels for lift calculation",
+        }),
+      ]),
+      ppiEl("div", { className: "ppi-kpi-card" }, [
+        ppiEl("div", { className: "ppi-kpi-title", text: "Error Capture & AURC" }),
+        ppiEl("div", { className: "ppi-kpi-main", text: rs.error_capture_rate !== undefined ? ppiFmtPct(rs.error_capture_rate) : "-" }),
+        ppiEl("div", {
+          className: "ppi-kpi-sub",
+          text:
+            curve && curve.aurc !== undefined
+              ? `AURC=${ppiFmtNum(curve.aurc, 4)} (Oracle=${ppiFmtNum(curve.aurc_oracle, 4)}, E-AURC=${ppiFmtNum(curve.e_aurc, 4)})`
+              : "-",
+        }),
+      ]),
+    ]);
+
+    const reasonPills = Object.entries(routing.reason_counts || {}).map(([k, v]) =>
+      ppiEl("span", { className: "tag warn", text: `${k}: ${v}` })
+    );
+
+    const escalatedRows = Array.isArray(routing.escalated) ? routing.escalated : [];
+    const routingCard = ppiEl("div", { className: "ppi-card" }, [
+      ppiEl("div", { className: "ppi-queue-row1" }, [
+        ppiEl("strong", { text: `Selective Uncertainty Escalation (showing top ${escalatedRows.length} of ${routing.escalated_total || escalatedRows.length})` }),
+        rateControls,
+      ]),
+      reasonPills.length ? ppiEl("div", { className: "ppi-queue-row2" }, reasonPills) : null,
+      routingKpis,
+      ppiEl("div", { className: "sg-table-wrap" }, [
+        ppiEl("table", { className: "sg-table" }, [
+          ppiEl("thead", null, [
+            ppiEl("tr", null, [
+              ppiEl("th", { text: "Doc" }),
+              ppiEl("th", { text: "Route" }),
+              ppiEl("th", { text: "Risk" }),
+              ppiEl("th", { text: "Reasons" }),
+              ppiEl("th", { text: "Student 4-Tuple" }),
+              ppiEl("th", { text: "Gold 4-Tuple" }),
+              ppiEl("th", { text: "Tok" }),
+              ppiEl("th", { text: "Raw" }),
+            ]),
+          ]),
+          ppiEl(
+            "tbody",
+            null,
+            escalatedRows.map((item) => {
+              const rfUrl = item.raw_file && ppiSafeLocalUrl(item.raw_file.viewer_url);
+              const isErr = item.exact_4tuple_match !== null && item.exact_4tuple_match !== undefined && Number(item.exact_4tuple_match) < 0.5;
+              return ppiEl("tr", null, [
+                ppiEl("td", { text: item.filename || item.doc_key }),
+                ppiEl("td", null, [
+                  ppiEl("span", {
+                    className: `tag ${item.route === "human_queue" ? "fail" : "warn"}`,
+                    text: item.route,
+                  }),
+                ]),
+                ppiEl("td", { text: ppiFmtNum(item.risk_score, 2) }),
+                ppiEl("td", { text: (item.reasons || []).join(", ") }),
+                ppiEl("td", { className: isErr ? "ppi-diff-cell" : "", text: fmtTupleMini(item.pred_tuple) }),
+                ppiEl("td", { text: fmtTupleMini(item.gold_tuple) }),
+                ppiEl("td", { text: String(item.completion_tokens ?? "-") }),
+                ppiEl("td", null, [
+                  rfUrl
+                    ? ppiEl("a", {
+                        className: "btn btn-sm",
+                        href: rfUrl,
+                        target: "_blank",
+                        rel: "noopener noreferrer",
+                        text: "Preview",
+                      })
+                    : ppiEl("span", { text: "-" }),
+                ]),
+              ]);
+            })
+          ),
+        ]),
+      ]),
+    ]);
+
+    container.appendChild(ppiEl("div", { className: "sg-shell" }, [headerBar, gateCard, routingCard]));
+  }
+
   function switchTab(tab) {
     state.tab = tab;
     document.querySelectorAll(".tab-btn").forEach((b) => {
@@ -1795,6 +2883,8 @@
     });
     if (tab === "overview") loadOverview();
     if (tab === "quarantined") loadQuarantined();
+    if (tab === "ppi") loadPpiAnchor(false);
+    if (tab === "safeguards") loadSafeguards(false);
   }
 
   function jumpRandom() {

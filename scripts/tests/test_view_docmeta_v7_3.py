@@ -523,3 +523,491 @@ def test_http_server_and_raw_proxy_endpoints(tmp_path: Path) -> None:
         r2_server.shutdown()
         r2_server.server_close()
         store.close()
+
+
+def _write_prediction_row(
+    *,
+    doc_key: str,
+    split: str,
+    status: str | None,
+    media_format: str | None,
+    is_packet: bool | None,
+    primary_genre: str | None,
+    raw_ungrounded_fields: list[str] | None = None,
+    valid_json: bool = True,
+    valid_schema: bool = True,
+) -> dict:
+    return {
+        "doc_key": doc_key,
+        "split": split,
+        "valid_json": valid_json,
+        "valid_schema": valid_schema,
+        "finish_reason": "stop",
+        "elapsed_sec": 0.42,
+        "prompt_tokens": 512,
+        "completion_tokens": 128,
+        "raw_ungrounded_fields": raw_ungrounded_fields or [],
+        "core": {
+            "status": status,
+            "media_format": media_format,
+            "is_packet": is_packet,
+            "primary_genre": primary_genre,
+            "specialist_family": None,
+            "subkind": None,
+            "verbatim_title": f"Student title for {doc_key}",
+            "doc_date": "2026-01-15",
+            "chamber": "house",
+            "congress": 119,
+            "committees": [],
+            "gist": f"Student gist for {doc_key}",
+            "rationale": "Synthetic prediction rationale",
+        },
+        "specialist": {},
+    }
+
+
+def test_ppi_anchor_store_and_http_endpoints(tmp_path: Path) -> None:
+    import json
+    from urllib.request import Request
+
+    import duckdb
+
+    parquet_path, candidates, rel_dir, _blobs = _write_fixture_corpus(tmp_path)
+
+    con = duckdb.connect()
+    try:
+        base_rows = con.execute(
+            """
+            SELECT doc_key, split, verdict, status, media_format, is_packet, primary_genre
+            FROM read_parquet(?)
+            ORDER BY doc_key
+            """,
+            [str(parquet_path)],
+        ).fetchall()
+    finally:
+        con.close()
+    row_by_key = {
+        r[0]: {
+            "split": r[1],
+            "verdict": r[2],
+            "status": r[3],
+            "media_format": r[4],
+            "is_packet": r[5],
+            "primary_genre": r[6],
+        }
+        for r in base_rows
+    }
+
+    # 1. Verify get_record("k2") / get_record("k3") prediction overlay directly on base fixture
+    base_pred_path = tmp_path / "base_predictions.jsonl"
+    base_preds = [
+        _write_prediction_row(
+            doc_key="k1",
+            split=row_by_key["k1"]["split"],
+            status=row_by_key["k1"]["status"],
+            media_format=row_by_key["k1"]["media_format"],
+            is_packet=row_by_key["k1"]["is_packet"],
+            primary_genre=row_by_key["k1"]["primary_genre"],
+        ),
+        _write_prediction_row(
+            doc_key="k2",
+            split=row_by_key["k2"]["split"],
+            status=row_by_key["k2"]["status"],
+            media_format=row_by_key["k2"]["media_format"],
+            is_packet=row_by_key["k2"]["is_packet"],
+            primary_genre="mismatched_genre",
+            raw_ungrounded_fields=["doc_date"],
+        ),
+        _write_prediction_row(
+            doc_key="k3",
+            split=row_by_key["k3"]["split"],
+            status="stub_or_blank",
+            media_format=None,
+            is_packet=None,
+            primary_genre=None,
+        ),
+    ]
+    base_pred_path.write_text("\n".join(json.dumps(r) for r in base_preds) + "\n", encoding="utf-8")
+
+    overlay_store = viewer.DocMetaCorpusStore(
+        parquet_path,
+        candidate_paths=candidates,
+        release_dir=rel_dir,
+        predictions_path=base_pred_path,
+        anchor_split="sealed_temporal_2026",
+        anchor_size=1,
+        anchor_file=tmp_path / "overlay_anchor.jsonl",
+    )
+    try:
+        rec_k2 = overlay_store.get_record("k2")
+        assert rec_k2 is not None
+        sp_k2 = rec_k2["student_prediction"]
+        assert sp_k2 is not None
+        assert sp_k2["diff"]["exact_4tuple_match"] == 0.0
+        assert "primary_genre" in sp_k2["diff"]["diff_fields"]
+        assert sp_k2["raw_ungrounded_fields"] == ["doc_date"]
+
+        rec_k3 = overlay_store.get_record("k3")
+        assert rec_k3 is not None
+        assert rec_k3["student_prediction"]["core"]["status"] == "stub_or_blank"
+        assert rec_k3["student_prediction"]["core"]["primary_genre"] is None
+    finally:
+        overlay_store.close()
+
+    # 2. Build an expanded corpus with 5 rows in sealed_temporal_2026 to exercise n=3 anchor + PPI++
+    ppi_parquet = tmp_path / "ppi_corpus.parquet"
+    con = duckdb.connect()
+    try:
+        con.execute(
+            f"""
+            COPY (
+                SELECT * FROM read_parquet('{str(parquet_path).replace("'", "''")}')
+                UNION ALL
+                SELECT * REPLACE ('p1' AS doc_key, 'sealed_temporal_2026' AS split, 'bill_text' AS primary_genre, '3/3' AS verdict)
+                FROM read_parquet('{str(parquet_path).replace("'", "''")}') WHERE doc_key = 'k2'
+                UNION ALL
+                SELECT * REPLACE ('p2' AS doc_key, 'sealed_temporal_2026' AS split, 'hearing_transcript' AS primary_genre, '2/3' AS verdict)
+                FROM read_parquet('{str(parquet_path).replace("'", "''")}') WHERE doc_key = 'k2'
+                UNION ALL
+                SELECT * REPLACE ('p3' AS doc_key, 'sealed_temporal_2026' AS split, 'committee_report' AS primary_genre, '3/3' AS verdict)
+                FROM read_parquet('{str(parquet_path).replace("'", "''")}') WHERE doc_key = 'k2'
+                UNION ALL
+                SELECT * REPLACE ('p4' AS doc_key, 'sealed_temporal_2026' AS split, 'hearing_transcript' AS primary_genre, '3/3' AS verdict)
+                FROM read_parquet('{str(parquet_path).replace("'", "''")}') WHERE doc_key = 'k2'
+            ) TO '{str(ppi_parquet).replace("'", "''")}' (FORMAT PARQUET)
+            """
+        )
+        sealed_rows = con.execute(
+            """
+            SELECT doc_key, split, status, media_format, is_packet, primary_genre
+            FROM read_parquet(?)
+            WHERE split = 'sealed_temporal_2026'
+            ORDER BY doc_key
+            """,
+            [str(ppi_parquet)],
+        ).fetchall()
+    finally:
+        con.close()
+
+    ppi_preds_path = tmp_path / "ppi_predictions.jsonl"
+    pred_lines = []
+    for doc_key, split, status, media_format, is_packet, primary_genre in sealed_rows:
+        pred_genre = "mismatched_genre" if doc_key in {"k2", "p2"} else primary_genre
+        pred_lines.append(
+            json.dumps(
+                _write_prediction_row(
+                    doc_key=doc_key,
+                    split=split,
+                    status=status,
+                    media_format=media_format,
+                    is_packet=is_packet,
+                    primary_genre=pred_genre,
+                )
+            )
+        )
+    ppi_preds_path.write_text("\n".join(pred_lines) + "\n", encoding="utf-8")
+
+    anchor_file = tmp_path / "anchor_reviews.jsonl"
+    store = viewer.DocMetaCorpusStore(
+        ppi_parquet,
+        candidate_paths=candidates,
+        release_dir=rel_dir,
+        predictions_path=ppi_preds_path,
+        anchor_split="sealed_temporal_2026",
+        anchor_size=3,
+        anchor_seed=42,
+        anchor_file=anchor_file,
+    )
+    server = viewer.ThreadingHTTPServer(("127.0.0.1", 0), viewer.make_handler(store, viewer.DEFAULT_HTML))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    try:
+        html_body = urlopen(f"{base}/").read().decode("utf-8")
+        assert "PPI++ Anchor" in html_body
+        assert "Inline Raw File" in html_body
+
+        anchor_payload = json.loads(urlopen(f"{base}/api/ppi-anchor").read().decode("utf-8"))
+        summary0 = anchor_payload["summary"]
+        items0 = anchor_payload["items"]
+        assert summary0["split_total"] == 5
+        assert summary0["anchor_in_split"] == 3
+        assert summary0["predictions_matched_count"] == 5
+        assert len(items0) == 3
+        assert summary0["student_exact_4tuple_ppi"] is None
+
+        # Post reviews for all 3 anchor docs: (T,T), (F,T), (F,F)
+        verdicts = [
+            (items0[0]["doc_key"], True, True, "clean match"),
+            (items0[1]["doc_key"], False, True, "student wrong"),
+            (items0[2]["doc_key"], False, False, "shared blind spot"),
+        ]
+        last_resp = None
+        for dk, s_ok, g_ok, notes in verdicts:
+            req = Request(
+                f"{base}/api/ppi-anchor/review",
+                data=json.dumps({"doc_key": dk, "student_ok": s_ok, "gold_ok": g_ok, "notes": notes}).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urlopen(req) as resp:
+                assert resp.status == 200
+                last_resp = json.loads(resp.read().decode("utf-8"))
+
+        assert last_resp is not None
+        summary1 = last_resp["summary"]
+        assert summary1["reviewed_student_count"] == 3
+        assert summary1["reviewed_gold_count"] == 3
+        assert summary1["reviewed_both_count"] == 3
+        assert summary1["matrix_2x2"] == {
+            "both_ok": 1,
+            "student_ok_gold_wrong": 0,
+            "student_wrong_gold_ok": 1,
+            "both_wrong": 1,
+            "total": 3,
+        }
+        assert summary1["student_exact_4tuple_ppi"]["bootstrap_t"]["n_labeled"] == 3
+        assert summary1["student_exact_4tuple_ppi"]["asymptotic"]["n_labeled"] == 3
+        assert summary1["student_primary_genre_ppi"] is not None
+        assert summary1["sealed_gold_ppi"] is not None
+
+        # Re-read GET /api/ppi-anchor verifies persistence
+        reloaded = json.loads(urlopen(f"{base}/api/ppi-anchor").read().decode("utf-8"))
+        assert reloaded["summary"]["reviewed_both_count"] == 3
+
+        # GET /api/ppi-anchor/export returns downloadable JSON report
+        with urlopen(f"{base}/api/ppi-anchor/export") as exp_resp:
+            assert exp_resp.status == 200
+            assert "ppi_anchor_report_sealed_temporal_2026.json" in exp_resp.headers["Content-Disposition"]
+            exp_data = json.loads(exp_resp.read().decode("utf-8"))
+        assert exp_data["summary"]["reviewed_both_count"] == 3
+        assert len(exp_data["items"]) == 3
+
+        # Error checks: invalid JSON -> 400, non-bool student_ok -> 400, unknown doc_key -> 404
+        bad_json_req = Request(
+            f"{base}/api/ppi-anchor/review",
+            data=b"{not-json",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(HTTPError) as exc_bad_json:
+            urlopen(bad_json_req)
+        assert exc_bad_json.value.code == 400
+
+        bad_bool_req = Request(
+            f"{base}/api/ppi-anchor/review",
+            data=json.dumps({"doc_key": items0[0]["doc_key"], "student_ok": "yes", "gold_ok": True}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(HTTPError) as exc_bad_bool:
+            urlopen(bad_bool_req)
+        assert exc_bad_bool.value.code == 400
+
+        missing_req = Request(
+            f"{base}/api/ppi-anchor/review",
+            data=json.dumps({"doc_key": "no-such-doc", "student_ok": True, "gold_ok": True}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with pytest.raises(HTTPError) as exc_missing:
+            urlopen(missing_req)
+        assert exc_missing.value.code == 404
+    finally:
+        server.shutdown()
+        server.server_close()
+        store.close()
+
+
+def test_discover_predictions_path_and_cli_ppi_report(tmp_path: Path, monkeypatch, capsys) -> None:
+    import json
+    import os
+    import sys
+
+    archive_root = tmp_path / "archive-release"
+    older = archive_root / "docmeta-v7-student-20261126" / "eval" / "m1" / "sealed_temporal_2026_predictions.jsonl"
+    newer = archive_root / "docmeta-v7-student-20261127" / "eval" / "m2" / "sealed_temporal_2026_predictions.jsonl"
+    empty_newest = archive_root / "docmeta-v7-student-20261128" / "eval" / "m3" / "sealed_temporal_2026_predictions.jsonl"
+    for p in (older, newer, empty_newest):
+        p.parent.mkdir(parents=True, exist_ok=True)
+    older.write_text('{"doc_key":"a"}\n', encoding="utf-8")
+    newer.write_text('{"doc_key":"b"}\n', encoding="utf-8")
+    empty_newest.write_text("", encoding="utf-8")
+
+    os.utime(older, (1000, 1000))
+    os.utime(newer, (2000, 2000))
+    os.utime(empty_newest, (3000, 3000))
+
+    discovered = viewer.discover_predictions_path("sealed_temporal_2026", archive_root=archive_root)
+    assert discovered == newer
+
+    parquet_path, candidates, rel_dir, _blobs = _write_fixture_corpus(tmp_path / "cli_fix")
+    pred_path = tmp_path / "cli_preds.jsonl"
+    pred_path.write_text(
+        json.dumps(
+            _write_prediction_row(
+                doc_key="k2",
+                split="sealed_temporal_2026",
+                status="usable",
+                media_format="html",
+                is_packet=False,
+                primary_genre="hearing_transcript",
+            )
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    anchor_file = tmp_path / "cli_anchor.jsonl"
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "view_docmeta_v7_3.py",
+            "--parquet",
+            str(parquet_path),
+            "--candidates",
+            str(candidates[0]),
+            "--release-dir",
+            str(rel_dir),
+            "--predictions",
+            str(pred_path),
+            "--anchor-split",
+            "sealed_temporal_2026",
+            "--anchor-size",
+            "1",
+            "--anchor-file",
+            str(anchor_file),
+            "--ppi-anchor-report",
+        ],
+    )
+    rc = viewer.main()
+    assert rc == 0
+    out = capsys.readouterr().out
+    assert "sealed_temporal_2026" in out
+    assert "PPI++" in out
+
+
+def test_safeguards_http_endpoints_and_cli_report(tmp_path: Path, monkeypatch, capsys) -> None:
+    import json
+    import sys
+
+    import duckdb
+
+    parquet_path, candidates, rel_dir, _blobs = _write_fixture_corpus(tmp_path)
+    ppi_parquet = tmp_path / "sg_corpus.parquet"
+    con = duckdb.connect()
+    try:
+        con.execute(
+            f"""
+            COPY (
+                SELECT * FROM read_parquet('{str(parquet_path).replace("'", "''")}')
+                UNION ALL
+                SELECT * REPLACE ('p1' AS doc_key, 'sealed_temporal_2026' AS split, 'bill_text' AS primary_genre, '3/3' AS verdict)
+                FROM read_parquet('{str(parquet_path).replace("'", "''")}') WHERE doc_key = 'k2'
+                UNION ALL
+                SELECT * REPLACE ('p2' AS doc_key, 'sealed_temporal_2026' AS split, 'hearing_transcript' AS primary_genre, '2/3' AS verdict)
+                FROM read_parquet('{str(parquet_path).replace("'", "''")}') WHERE doc_key = 'k2'
+                UNION ALL
+                SELECT * REPLACE ('p3' AS doc_key, 'sealed_temporal_2026' AS split, 'committee_report' AS primary_genre, '3/3' AS verdict)
+                FROM read_parquet('{str(parquet_path).replace("'", "''")}') WHERE doc_key = 'k2'
+                UNION ALL
+                SELECT * REPLACE ('p4' AS doc_key, 'sealed_temporal_2026' AS split, 'hearing_transcript' AS primary_genre, '3/3' AS verdict)
+                FROM read_parquet('{str(parquet_path).replace("'", "''")}') WHERE doc_key = 'k2'
+            ) TO '{str(ppi_parquet).replace("'", "''")}' (FORMAT PARQUET)
+            """
+        )
+        sealed_rows = con.execute(
+            """
+            SELECT doc_key, split, status, media_format, is_packet, primary_genre
+            FROM read_parquet(?)
+            WHERE split = 'sealed_temporal_2026'
+            ORDER BY doc_key
+            """,
+            [str(ppi_parquet)],
+        ).fetchall()
+    finally:
+        con.close()
+
+    pred_rows = []
+    for doc_key, split, status, media_format, is_packet, primary_genre in sealed_rows:
+        row = _write_prediction_row(
+            doc_key=doc_key,
+            split=split,
+            status=status,
+            media_format=media_format,
+            is_packet=is_packet,
+            primary_genre="mismatched_genre" if doc_key == "p2" else primary_genre,
+            valid_schema=(doc_key != "p2"),
+        )
+        pred_rows.append(row)
+    preds_path = tmp_path / "sg_preds.jsonl"
+    preds_path.write_text("\n".join(json.dumps(r) for r in pred_rows) + "\n", encoding="utf-8")
+
+    anchor_file = tmp_path / "sg_anchor.jsonl"
+    store = viewer.DocMetaCorpusStore(
+        ppi_parquet,
+        candidate_paths=candidates,
+        release_dir=rel_dir,
+        predictions_path=preds_path,
+        anchor_split="sealed_temporal_2026",
+        anchor_size=3,
+        anchor_file=anchor_file,
+    )
+    server = viewer.ThreadingHTTPServer(("127.0.0.1", 0), viewer.make_handler(store, viewer.DEFAULT_HTML))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{server.server_port}"
+    try:
+        html_body = urlopen(f"{base}/").read().decode("utf-8")
+        assert "Safeguards &amp; Escalation" in html_body or "Safeguards & Escalation" in html_body
+        assert "PPI++ Anchor" in html_body
+        assert "Inline Raw File" in html_body
+
+        sg = json.loads(urlopen(f"{base}/api/safeguards?target_rate=0.20&include_gold_consensus=0").read().decode("utf-8"))
+        assert sg["gate"]["verdict"] == "BLOCK"
+        assert sg["gate"]["matched_predictions"] == 5
+        assert sg["routing"]["summary"]["escalated_count"] == 1
+        assert sg["routing"]["escalated"][0]["doc_key"] == "p2"
+
+        with urlopen(f"{base}/api/safeguards/escalation-queue?target_rate=0.20") as qresp:
+            assert qresp.status == 200
+            assert "escalation_queue_sealed_temporal_2026.jsonl" in qresp.headers["Content-Disposition"]
+            lines = [json.loads(ln) for ln in qresp.read().decode("utf-8").splitlines() if ln.strip()]
+        assert len(lines) == 1
+        assert lines[0]["doc_key"] == "p2"
+    finally:
+        server.shutdown()
+        server.server_close()
+        store.close()
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "view_docmeta_v7_3.py",
+            "--parquet",
+            str(ppi_parquet),
+            "--candidates",
+            str(candidates[0]),
+            "--release-dir",
+            str(rel_dir),
+            "--predictions",
+            str(preds_path),
+            "--anchor-split",
+            "sealed_temporal_2026",
+            "--anchor-size",
+            "3",
+            "--anchor-file",
+            str(anchor_file),
+            "--safeguards-report",
+            "--fail-on-block",
+            "--escalation-rate",
+            "0.20",
+        ],
+    )
+    rc_cli = viewer.main()
+    assert rc_cli == 2
+    out_cli = capsys.readouterr().out
+    assert "Safeguards Report" in out_cli
+    assert "verdict=BLOCK" in out_cli
