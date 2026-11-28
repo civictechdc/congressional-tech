@@ -54,7 +54,12 @@ WHERE (NOT m.needs_agreement OR a.package_id IS NOT NULL)
    OR (m.chamber='senate' AND m.chamber_letter='s')
    OR (m.chamber_letter='j' AND (m.chamber='joint'
        OR (m.chamber IN ('house','senate') AND a.package_id IS NOT NULL)))
-   OR (((m.chamber='house' AND m.chamber_letter='s') OR (m.chamber='senate' AND m.chamber_letter='h'))
-       AND a.package_id IS NOT NULL AND (a.basis='witnesses'
-         OR (a.basis='title' AND regexp_like(coalesce(m.title,''),
-             '(?i)\b(?:joint\s+(?:house\s+and\s+senate|[\w\s,]{0,40}\bwith\s+(?:the\s+)?(?:u[.]?s[.]?\s+)?(?:house|senate))|house\s+and\s+senate\s+(?:vso\s+)?joint|hvac\s*/\s*svac\s+joint)\b')))))
+   OR (a.package_id IS NOT NULL
+       AND ((m.chamber='house' AND m.chamber_letter='s') OR (m.chamber='senate' AND m.chamber_letter='h'))
+       AND (a.basis='witnesses'
+         OR (a.basis='title' AND (
+           regexp_like(coalesce(m.title,''),'(?i)\b(?:joint\s+house\s+and\s+senate|house\s+and\s+senate\s+(?:vso\s+)?joint|hvac\s*/\s*svac\s+joint)\b')
+           OR (m.chamber='house' AND regexp_like(coalesce(m.title,''),
+               '(?i)\bjoint\s+[\w\s,]{0,40}\bwith\s+(?:the\s+)?(?:u[.]?s[.]?\s+)?senate\b'))
+           OR (m.chamber='senate' AND regexp_like(coalesce(m.title,''),
+               '(?i)\bjoint\s+[\w\s,]{0,40}\bwith\s+(?:the\s+)?(?:u[.]?s[.]?\s+)?house\b')))))))

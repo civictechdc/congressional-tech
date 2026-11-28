@@ -962,6 +962,29 @@ def test_joint_word_is_not_bicameral_title_evidence(tmp_path, proposal):
     assert found['transcript_links'] == found['print_links'] == []
 
 
+@pytest.mark.parametrize('proposal', ['jacket', 'metadata'])
+def test_same_chamber_joint_title_does_not_link_opposite_print(tmp_path, proposal):
+    house_print, senate_print = 'CHRG-114hhrg99997', 'CHRG-114shrg99996'
+    headline = 'Stopping the Money Flow: The War on Terror Finance'
+    house_title = (f'"{headline}:" A Joint Hearing with the House Committee on Foreign Affairs, '
+                   'Subcommittee on Terrorism, Nonproliferation, and Trade')
+    senate_title = 'A Joint Hearing with the U.S. Senate Committee on Veterans’ Affairs'
+    meetings = [
+        (105030, '2016-06-09', house_title, False, 'house', 'hsas26', 114),
+        (399996, '2016-06-10', senate_title, False, 'senate', 'ssva00', 114),
+    ]
+    prints = {
+        house_print: facts(held=['2016-06-10'], title=senate_title),
+        senate_print: facts(held=['2016-06-09'], title=headline),
+    }
+    proposed = [(house_print, 399996), (senate_print, 105030)]
+    found = resolve(tmp_path, [], proposed if proposal == 'metadata' else [], prints, meetings=meetings,
+                    jackets={105030: [99996], 399996: [99997]} if proposal == 'jacket' else {},
+                    print_links=True, details=True)
+    assert found['agreements'] == [dict(package_id=p, event_id=e, basis='title') for p, e in proposed]
+    assert found['transcript_links'] == found['print_links'] == []
+
+
 def test_wrong_chamber_title_only_proposals_do_not_link(tmp_path):
     meetings, links, prints, jackets = [], [], {}, {}
     for e in range(1, 24):

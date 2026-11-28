@@ -26,7 +26,7 @@ WITH edit_keys AS (
  FROM (SELECT given,p1 FROM person_given_tokens WHERE len=1) a JOIN person_given_tokens b ON a.p1=b.p1
  UNION ALL
  SELECT a.given,b.given,false AS strict,false AS full_match,true AS initial_match
- FROM person_given_tokens a JOIN (SELECT given,p1 FROM person_given_tokens WHERE len=1) b ON a.p1=b.p1
+ FROM (SELECT given,p1 FROM person_given_tokens WHERE len=1) b JOIN person_given_tokens a ON a.p1=b.p1
 )
 SELECT left_given,right_given,
  bool_or(strict) AS strict,
