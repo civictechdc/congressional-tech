@@ -6,23 +6,32 @@
 -- particle belongs to the family name only before it ("Carlos Del Toro" -> del toro, carlos); a two-word
 -- "Van Jackson" has no given name and the family "van jackson". Nicknames map one way to the formal name
 -- (Bob -> Robert, never Barbara -> Robert).
-WITH rows AS (
+WITH fold(accented,plain) AS (
+ VALUES ('áàâäãåāăąéèêëēėęěíìîïīįóòôöõøōőúùûüūůűñńçćčýÿšśžźżłđ','aaaaaaaaaeeeeeeeeiiiiiioooooooouuuuuuunncccyysszzzld')
+), rows AS (
  SELECT r.record_sha_hex,r.source,r.event_id,nullif(trim(r.package_id),'') AS print_id,
   unnest(r.appearances) AS a,unnest(range(0,cast(array_length(r.appearances) AS BIGINT))) AS ordinal
  FROM selected_appearance_records r
  WHERE r.status='completed' AND r.appearances IS NOT NULL AND coalesce(array_length(r.appearances),0)>0
 ), names AS (
  SELECT record_sha_hex,source,event_id,print_id,ordinal,a['witness_type'] AS witness_type,
-  trim(split_part(regexp_replace(lower(coalesce(a['name'],a['name_key'],'')),'\([^)]*\)',' ','g'),',',1)) AS name
- FROM rows
-), layouts AS (
- -- MODS witness labels can carry a multiword rank (64287), a stray "Page" before a courtesy
- -- title (56740), or "family Hon. given" (57457). Strip or reorder only these explicit
- -- shapes before taking the first and last tokens; the published name remains verbatim.
+  translate(trim(split_part(regexp_replace(lower(coalesce(a['name'],a['name_key'],'')),'\([^)]*\)',' ','g'),',',1)),f.accented,f.plain) AS name
+ FROM fold f CROSS JOIN rows
+), prefixes AS (
+ -- Strip explicit leading titles, a stray "Page" before a courtesy title (56740),
+ -- or reorder "family Hon. given" (57457). The published name remains verbatim.
  SELECT * EXCLUDE(name),CASE WHEN source='mods' THEN regexp_replace(
-  regexp_replace(name,'^master\s+chief\s+|^page\s+((?:mr|mrs|ms|miss)[.]?\s+)','$1'),
+  regexp_replace(name,'^master\s+chief\s+|^page\s+((?:mr|mrs|ms|miss)[.]?\s+)|^(?:(?:associate|acting|deputy)\s+administrator|(?:assistant|under|deputy)\s+secretary)\s+','$1'),
   '^([a-z-]+)\s+(?:hon[.]?|honorable)\s+([a-z-]+)$','$2 $1') ELSE name END AS name
  FROM names
+), layouts AS (
+ -- Require a complete name before an end title. Older MODS also interleave titles inside
+ -- a name ("Robert Associate Director of Water Hirsch"); do not trim those tails.
+ SELECT * EXCLUDE(name),
+  CASE WHEN source='mods' AND NOT regexp_like(name,'^(?:to|former)\s|\s+(?:associate|assistant|deputy|under)\s')
+   THEN regexp_replace(name,'^([a-z][a-z''-]+(?:\s+[a-z][.]?)*\s+[a-z][a-z''-]+[.]?)\s+(?:acting\s+)?(?:coordinator|administrator|director|secretary|commissioner)\s+(?:for|of)\s+.+$','$1')
+   ELSE name END AS name
+ FROM prefixes
 ), words AS (
  SELECT record_sha_hex,source,event_id,print_id,ordinal,witness_type,
   array_except(string_to_array(trim(regexp_replace(regexp_replace(name,'[^a-z \-]+','','g'),'[ \-]+',' ','g')),' '),
@@ -39,8 +48,10 @@ WITH rows AS (
  SELECT *,n>=2 AND t[n-1] IN ('del','de','della','van','von','la','le','di','da','du','st','mac','mc','dos','das') AS particle FROM keyed
 ), named AS (
  SELECT record_sha_hex,source,event_id,print_id,ordinal,witness_type,
-  CASE WHEN n=0 THEN NULL WHEN particle THEN concat(t[n-1],' ',t[n]) ELSE t[n] END AS family,
-  CASE WHEN particle AND n>=3 THEN t[1] WHEN NOT particle AND n>=2 THEN t[1] END AS given
+  CASE WHEN n=0 OR (n=1 AND length(t[1])=1) THEN NULL
+   WHEN particle THEN concat(t[n-1],' ',t[n]) ELSE t[n] END AS family,
+  CASE WHEN n>=CASE WHEN particle THEN 4 ELSE 3 END AND length(t[1])=1 AND length(t[2])>=2 THEN t[2]
+   WHEN (particle AND n>=3) OR (NOT particle AND n>=2) THEN t[1] END AS given
  FROM parted
 )
 SELECT n.record_sha_hex,n.source,n.event_id,n.print_id AS package_id,n.ordinal,
