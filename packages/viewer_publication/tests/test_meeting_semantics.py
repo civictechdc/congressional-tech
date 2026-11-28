@@ -316,10 +316,11 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
                                                      not_held=(m[3] if len(m) > 3 else False),
                                                      chamber=(m[4] if len(m) > 4 else 'house'),
                                                      committee_key=(m[5] if len(m) > 5 else 'hsif00'),
+                                                     congress=(m[6] if len(m) > 6 else 118),
                                                      transcript_jackets=(jackets or {}).get(m[0], []))
                                                 for m in meetings],
                    event_id='Int64', meeting_date='Utf8', title='Utf8', not_held='Boolean', chamber='Utf8',
-                   committee_key='Utf8', transcript_jackets=list_of('Int64')),
+                   committee_key='Utf8', congress='Int32', transcript_jackets=list_of('Int64')),
         json_input(tmp_path, 'meeting_sources', ms_rows, id='Utf8', kind='Utf8', source='Utf8', priority='Int32'),
         json_input(tmp_path, 'appearance_url_keys',
                    [dict(url=r['context_url'], url_key=r['context_url'], error=None) for r in records if r.get('context_url')],
@@ -335,11 +336,12 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
              dict(name='spicy_committees', sql="SELECT 'ssbk00' AS system_code,cast(NULL AS VARCHAR) AS parent_system_code,'https://www.banking.senate.gov/' AS website_url", materialize=True),
              dict(name='spicy_members', sql="SELECT cast(NULL AS VARCHAR) AS bioguide_id,cast(NULL AS VARCHAR) AS name_first,cast(NULL AS VARCHAR) AS name_nickname,cast(NULL AS VARCHAR) AS name_middle,cast(NULL AS VARCHAR) AS name_official_full WHERE false", materialize=True),
              dict(name='meetings_resolved', sql="""SELECT event_id,chamber,cast(meeting_date AS DATE) AS meeting_date,title,not_held,committee_key,
-                 cast(118 AS INT) AS congress,transcript_jackets,
+                 congress,transcript_jackets,
                  make_array(named_struct('system_code',committee_key,'role','primary')) AS committees FROM meetings_input""", materialize=True),
              dict(name='person_nicknames', sql=sql('person-nicknames'), materialize=True),
              dict(name='appearance_people', sql=sql('appearance-people'), materialize=True),
              dict(name='person_same_family', sql=sql('person-same-family'), materialize=True),
+             dict(name='person_given_tokens', sql=sql('person-given-tokens'), materialize=True),
              dict(name='person_given_matches', sql=sql('person-given-matches'), materialize=True),
              dict(name='captures', sql=CAPTURES + ''.join(
                  f" UNION ALL SELECT 'fetch' AS mode,cast(NULL AS BOOLEAN) AS complete,'failed' AS outcome,cast(NULL AS INT) AS http_status,"
@@ -391,6 +393,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
         queries.append(dict(name='print_links', sql='SELECT package_id,event_id FROM package_meeting_links ORDER BY package_id,event_id'))
     if jackets is not None and details:
         queries.append(dict(name='transcript_links', sql='SELECT package_id,event_id FROM meeting_transcript_links ORDER BY package_id,event_id'))
+        queries.append(dict(name='agreements', sql='SELECT package_id,event_id,basis FROM print_meeting_agreement ORDER BY package_id,event_id'))
     result = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[], queries=queries)
     if details:
         return result
@@ -863,7 +866,7 @@ def test_person_name_keys_and_non_strict_given_edits(tmp_path):
     ]
     steps = [dict(name='spicy_members', sql="SELECT cast(NULL AS VARCHAR) AS bioguide_id,cast(NULL AS VARCHAR) AS name_first,cast(NULL AS VARCHAR) AS name_nickname,cast(NULL AS VARCHAR) AS name_middle,cast(NULL AS VARCHAR) AS name_official_full WHERE false", materialize=True)]
     steps += [dict(name=n.replace('-', '_'), sql=sql(n), materialize=True)
-              for n in ('person-nicknames', 'appearance-people', 'person-given-matches')]
+              for n in ('person-nicknames', 'appearance-people', 'person-given-tokens', 'person-given-matches')]
     result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs, steps=steps,
                      outputs=[], queries=[
                          dict(name='keys', sql='SELECT source,ordinal,given,family FROM appearance_people ORDER BY source,ordinal'),
@@ -895,7 +898,7 @@ def test_joint_print_links_preserve_cohosts_but_require_independent_agreement(tm
         (1, DAY, joint_title), (2, DAY, joint_title), (3, DAY, 'Joint ' + joint_title, False, 'senate'),
         (4, DAY, joint_title, False, 'joint'), (5, DAY, joint_title), (6, DAY, joint_title, True),
         (7, DAY, s_title), (8, DAY, h_title), (9, DAY, s_title, False, 'senate'),
-        (10, DAY, 'A joint hearing on ' + h_title, False, 'senate'),
+        (10, DAY, 'A joint hearing with the House on ' + h_title, False, 'senate'),
         (11, DAY, 'Full Committee Markup'),
     ]
     prints = {joint: facts(named=[1], title=joint_title), s_print: facts(title=s_title), h_print: facts(title=h_title),
@@ -907,6 +910,58 @@ def test_joint_print_links_preserve_cohosts_but_require_independent_agreement(tm
     assert {(r['package_id'], r['event_id']) for r in found} == expected
 
 
+def test_bicameral_title_evidence_preserves_both_cohosts(tmp_path):
+    cases = [
+        ('CHRG-119hhrg60081', 119, 60081, '2025-04-08', 'Prosperity on Main Street: Keeping Taxes Low for Small Businesses',
+         (118110, 'Joint Hearing before the House and Senate: Prosperity on Main Street: Keeping Taxes Low for Small Businesses'),
+         (336804, 'A joint hearing with the House Committee on Small Business to examine prosperity on Main Street, focusing on keeping taxes low for small businesses.')),
+        ('CHRG-118shrg56303', 118, 56303, '2024-03-07', 'Legislative Presentation of Disabled American Veterans',
+         (116900, 'Legislative Presentation of Disabled American Veterans before the House and Senate VSO Joint Hearing'),
+         (335485, "A joint hearing with the House Committee on Veterans' Affairs to examine the legislative presentation of Disabled American Veterans.")),
+        ('CHRG-119shrg60494', 119, 60494, '2025-04-09', 'Financial Aggression: How the Chinese Communist Party Exploits American Retirees and Undermines National Security',
+         (118132, 'Joint Hearing with U.S. Senate Special Committee on Aging: Financial Aggression: How the Chinese Communist Party Exploits American Retirees and Undermines National Security'),
+         (336818, 'Joint hearings with the House Select Committee on the Strategic Competition to examine financial aggression, focusing on how the Chinese Communist Party exploits American retirees and undermines national security.')),
+        ('CHRG-118shrg99998', 118, 99998, DAY, 'Veterans Legislative Presentation',
+         (110098, 'HVAC / SVAC Joint Hearing: Veterans Legislative Presentation'),
+         (330098, 'Veterans Legislative Presentation')),
+    ]
+    meetings, prints, jackets, expected = [], {}, {}, set()
+    for package, congress, jacket, day, title, house, senate in cases:
+        prints[package] = facts(held=[day], title=title)
+        for chamber, committee, (event, event_title) in (('house', 'hsvr00', house), ('senate', 'ssva00', senate)):
+            meetings.append((event, day, event_title, False, chamber, committee, congress))
+            jackets[event] = [jacket]
+            expected.add((package, event))
+    found = resolve(tmp_path, [], [], prints, meetings=meetings, jackets=jackets, print_links=True, details=True)
+    assert {(r['package_id'], r['event_id'], r['basis']) for r in found['agreements']} == {
+        (p, e, 'title') for p, e in expected}
+    for name in ('transcript_links', 'print_links'):
+        assert {(r['package_id'], r['event_id']) for r in found[name]} == expected
+
+
+@pytest.mark.parametrize('proposal', ['jacket', 'metadata'])
+def test_joint_word_is_not_bicameral_title_evidence(tmp_path, proposal):
+    house_print = 'CHRG-118hhrg52399'
+    senate_print = 'CHRG-118shrg99999'
+    subcommittee = 'Joint Subcommittee field hearing on rural broadband'
+    meetings = [
+        (333920, '2023-03-29', 'Business meeting on accountability and assistance, and to provide for joint reports',
+         False, 'senate', 'ssga00'),
+        (116298, DAY, subcommittee, False, 'house'),
+    ]
+    prints = {
+        house_print: facts(held=['2023-03-29'], title='Oversight, Transparency, and Accountability of Ukraine Assistance'),
+        senate_print: facts(title=subcommittee),
+    }
+    proposed = [(house_print, 333920), (senate_print, 116298)]
+    found = resolve(tmp_path, [], proposed if proposal == 'metadata' else [], prints, meetings=meetings,
+                    jackets={333920: [52399], 116298: [99999]} if proposal == 'jacket' else {},
+                    print_links=True, details=True)
+    # Without an agreeing title these controls would never exercise the cross-chamber exception.
+    assert found['agreements'] == [dict(package_id=p, event_id=e, basis='title') for p, e in proposed]
+    assert found['transcript_links'] == found['print_links'] == []
+
+
 def test_wrong_chamber_title_only_proposals_do_not_link(tmp_path):
     meetings, links, prints, jackets = [], [], {}, {}
     for e in range(1, 24):
@@ -916,7 +971,7 @@ def test_wrong_chamber_title_only_proposals_do_not_link(tmp_path):
         p = f'CHRG-118{letter}hrg{900 + e}'
         meetings.append((e, DAY, title, False, room))
         # Exact titles agree; both jacket and doc proposals plus a raw eventId
-        # are still insufficient for a cross-chamber link absent joint or witnesses.
+        # are still insufficient for a cross-chamber link absent co-hosting or witnesses.
         prints[p] = facts(named=[e], title=title)
         links.append((p, e))
         jackets[e] = [900 + e]
@@ -959,6 +1014,7 @@ def test_a_package_mods_names_its_meeting_as_a_transcript_link(tmp_path):
              dict(name='appearance_people', sql="SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS VARCHAR) AS package_id,cast(NULL AS BIGINT) AS event_id,cast(NULL AS VARCHAR) AS source,"
                   "false AS statement,cast(NULL AS VARCHAR) AS family,cast(NULL AS VARCHAR) AS given,cast(NULL AS VARCHAR) AS given_canon WHERE false", materialize=True),
              dict(name='person_same_family', sql=sql('person-same-family'), materialize=True),
+             dict(name='person_given_tokens', sql=sql('person-given-tokens'), materialize=True),
              dict(name='person_given_matches', sql=sql('person-given-matches'), materialize=True),
              dict(name='senate_page_prelim_links', sql="SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS BIGINT) AS event_id,cast(NULL AS VARCHAR) AS banking_hearing_url WHERE false", materialize=True),
              dict(name='print_meeting_agreement', sql=sql('print-meeting-agreement'), materialize=True),
@@ -1586,6 +1642,7 @@ def test_senate_page_plan_is_linear_and_coverage_codes_and_generic_titles_hold(t
         dict(name='person_nicknames', sql=sql('person-nicknames'), materialize=True),
         dict(name='appearance_people', sql=sql('appearance-people'), materialize=True),
         dict(name='person_same_family', sql=sql('person-same-family'), materialize=True),
+        dict(name='person_given_tokens', sql=sql('person-given-tokens'), materialize=True),
         dict(name='person_given_matches', sql=sql('person-given-matches'), materialize=True),
         dict(name='senate_page_records', sql=sql('senate-page-records'), materialize=True),
         dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),

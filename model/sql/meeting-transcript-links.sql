@@ -1,6 +1,7 @@
 -- A meeting's jacket names a package; a package named anywhere we hold (annotations, document
 -- packages, appearance records or a capture address) links when its congress, chamber and jacket match.
 -- Joint prints and cross-chamber links need agreement for the specific co-host's sitting.
+-- A cross-chamber title match must name the co-hosts, not merely say "joint".
 -- Capture addresses are parsed per row and joined to the meetings' small jacket set before any
 -- DISTINCT (AGENTS.md candidate rule): DISTINCT over all captures exhausts the aggregate memory cap.
 WITH meeting_jackets AS (
@@ -54,4 +55,6 @@ WHERE (NOT m.needs_agreement OR a.package_id IS NOT NULL)
    OR (m.chamber_letter='j' AND (m.chamber='joint'
        OR (m.chamber IN ('house','senate') AND a.package_id IS NOT NULL)))
    OR (((m.chamber='house' AND m.chamber_letter='s') OR (m.chamber='senate' AND m.chamber_letter='h'))
-       AND a.package_id IS NOT NULL AND (a.basis='witnesses' OR m.title ILIKE '%joint%')))
+       AND a.package_id IS NOT NULL AND (a.basis='witnesses'
+         OR (a.basis='title' AND regexp_like(coalesce(m.title,''),
+             '(?i)\b(?:joint\s+(?:house\s+and\s+senate|[\w\s,]{0,40}\bwith\s+(?:the\s+)?(?:u[.]?s[.]?\s+)?(?:house|senate))|house\s+and\s+senate\s+(?:vso\s+)?joint|hvac\s*/\s*svac\s+joint)\b')))))
