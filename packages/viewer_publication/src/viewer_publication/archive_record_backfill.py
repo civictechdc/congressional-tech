@@ -1,4 +1,5 @@
 """Replay reviewed record changes into importable Parquet files."""
+from collections import defaultdict
 import gzip
 import json
 from pathlib import Path
@@ -8,12 +9,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from congress_api.lake import appearance_records, committee_records, meeting_records, playlist_records, transcript_headings
+from congress_api.lake.tables import load_schema
 from congress_api.lake._record_producer import _candidate_rel_paths
 from congress_api.retention.body_store import BodyStore, LocalAdapter, validate_key
 from congress_api.retention.provenance import file_pin
 from congress_api.retention.writer_identity import writer_identity
 from docspec_client.client import NativeDatasets
-from viewer_publication.archive_model_job import _local, _pin
+from viewer_publication.archive_model_job import _local, _pin, _selector
 from viewer_publication.archive_selective_records import SELECTION_SCHEMA, stage_selected_records
 from viewer_publication.producer_proof import BACKFILL, IMPORT, ROOT, _record_reasons, record, snapshot_reasons
 
@@ -32,13 +34,30 @@ MEETING_DOCUMENT_REFERENCES = {
     'house_xml': '684f3663274217a2c24a19a5a71887aa0f5f9f8c61dc5a590959e48ab84dd24b',
 }
 
+METADATA_PRIOR = dict(MEETING_DOCUMENT_REFERENCES,
+    house_xml='7bfc7b6a9dbf4e85ce17322a29f331e124c2717b73ce76a144c97d7ce53b2d5b')
+METADATA_CURRENT = {
+    'congress_gov': '26d7a3f3b9fcfa7faaea0224654d1a28b31f149930974b7aa13d36ea58b18b91',
+    'house_xml': '7fe735e592c40e453d60468bb3a51064324fceadf788ecdcc2a55d7915fde02d',
+}
+METADATA_SCOPE = {'congress_gov': 'replay reviewed additions and carry nonmatches',
+                  'house_xml': 'carry after identical reviewed controls'}
+# The exact five raw controls supporting the bounded House carry decision for #275.
+HOUSE_CONTROLS = {
+    'c90e782a00651261a9ac21ae8d30df88757b3b66ae99a5ff794f0dc8ca65336e',
+    '0036553f09ebf54760495c7ad4a75fbfebc317bf428916186eaef9e7ec4e4bee',
+    '004b9107f92562696ed712025fc14de3a5cced483b6923714bcdda571df7f447',
+    '005dff4c9b48c132187e3acf2522fa0334ec1f1def0d51d7fc9dc6b81273eea0',
+    '007965ef9fe3d53b5279cda4343c100d6641ab7aff9b63f633ca24e25e2b2feb',
+}
+
 
 def load_record_only(value, *, base):
     if set(value) != {'version', 'work', 'engine_config', 'record_only'} or type(value['version']) is not int or value['version'] != 1:
         raise ValueError('Record-only backfill requires version 1, work and a local engine config')
     job = value['record_only']
     fields = {'base_model', 'bases', 'raw_root', 'raw_mirror', 'max_work_items'}
-    optional = {'meeting_selection', 'capture_inputs', 'retained_committee', 'committee_composition', 'replay_sources'}
+    optional = {'meeting_metadata_review', 'meeting_selection', 'capture_inputs', 'retained_committee', 'committee_composition', 'replay_sources'}
     if not isinstance(job, dict) or not fields <= job.keys() or job.keys() - fields - optional:
         raise ValueError('Record-only backfill requires pinned bases, raw locations and a work limit')
     if not isinstance(job['bases'], dict) or job['bases'].keys() - RECORD_TABLES:
@@ -95,6 +114,10 @@ def load_record_only(value, *, base):
         capture_inputs={name: dict(item, capture=local_pin(item['capture'])) for name,item in captures.items()})
     if 'meeting_selection' in job:
         job['meeting_selection'] = local_pin(job['meeting_selection'])
+    if 'meeting_metadata_review' in job:
+        if 'meeting_selection' not in job:
+            raise ValueError('Meeting metadata review requires a pinned selection and base')
+        job['meeting_metadata_review'] = local_pin(job['meeting_metadata_review'])
     if retained is not None:
         job['retained_committee'] = retained
     if composition is not None:
@@ -175,6 +198,166 @@ def _meetings(base, versions, selection, **stage):
                 raise ValueError('Document-reference replay changed existing meeting values: ' + row['record_sha'].hex())
     output = meeting_records.table([replacements.get(_key(row), dict(row, parser_version=current[row['source']])) for row in rows])
     return output, dict(reused_rows=len(rows) - len(expected), appended=len(expected))
+
+
+def _meeting_writer_schema():
+    """Construct standard-offset fields with the IDs and nullability from the lake schema."""
+    primitives = {'fixed[32]': pa.binary(32), 'string': pa.string(), 'int': pa.int32(), 'boolean': pa.bool_()}
+
+    def field(name, identifier, required, spec):
+        if isinstance(spec, str):
+            typ = primitives[spec]
+        elif spec['type'] == 'list':
+            typ = pa.list_(field('element', spec['element-id'], spec['element-required'], spec['element']))
+        else:
+            typ = pa.struct(fields(spec))
+        return pa.field(name, typ, nullable=not required, metadata={'PARQUET:field_id': str(identifier)})
+
+    def fields(spec):
+        return [field(f['name'], f['id'], f['required'], f['type']) for f in spec['fields']]
+
+    schema = pa.schema(fields(load_schema('meeting_records')))
+    if not schema.equals(meeting_records.ARROW_SCHEMA):
+        raise ValueError('Meeting writer schema differs from the parser schema')
+    return schema
+
+
+def _metadata_selection(base, versions, decisions):
+    current = {_key(row) for row in _base_keys(base, versions, history=False)}
+    selected = {}
+    controls = set()
+    for item in decisions:
+        if not isinstance(item, dict) or set(item) != {'source', 'record_sha', 'status', 'additions'}:
+            raise ValueError('Invalid meeting metadata decision fields')
+        sha, source, status, additions = (item[k] for k in ('record_sha', 'source', 'status', 'additions'))
+        if not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{64}', sha):
+            raise ValueError('Invalid meeting metadata decision key')
+        key = bytes.fromhex(sha), source
+        if key not in current:
+            raise ValueError('Duplicate or extraneous meeting metadata decision')
+        current.remove(key)
+        if source == 'house_xml':
+            allowed = ('control', 'carry')
+        else:
+            allowed = ('selected', 'no-match', 'no-eligible-meetings')
+        if status not in allowed or not isinstance(additions, list) or bool(additions) != (status == 'selected'):
+            raise ValueError('Unsupported meeting metadata decision or additions')
+        if status in ('selected', 'control'):
+            selected[key] = additions
+        if status == 'control':
+            controls.add(sha)
+    if current or controls != HOUSE_CONTROLS:
+        raise ValueError('Incomplete meeting metadata decisions or different House controls')
+    return selected
+
+
+def _check_metadata_row(old, rebuilt, additions):
+    """Insert only the reviewed occurrences in their original positions, then compare the full row."""
+    grouped = defaultdict(list)
+    collections = ('meetingDocuments', 'witnessDocuments')
+    for occurrence in additions:
+        if not isinstance(occurrence, dict) or set(occurrence) != {
+                'index', 'event_id', 'collection', 'ordinal', 'url', 'role', 'format', 'name', 'description'}:
+            raise ValueError('Invalid reviewed meeting metadata occurrence')
+        index, ordinal = occurrence['index'], occurrence['ordinal']
+        metadata = [occurrence[k] for k in ('role', 'format', 'name', 'description')]
+        if (type(index) is not int or not 0 <= index < len(old['meetings'])
+                or old['meetings'][index]['event_id'] != occurrence['event_id']
+                or occurrence['url'] is not None or occurrence['collection'] not in collections
+                or type(ordinal) is not int or ordinal < 0
+                or any(v is not None and not isinstance(v, str) for v in metadata)
+                or not any(v and v.strip() for v in metadata)):
+            raise ValueError('Invalid reviewed event, position or URL-less metadata')
+        grouped[index].append({k: v for k, v in occurrence.items() if k not in ('index', 'event_id')})
+    meetings = list(old['meetings'])
+    for index, refs in grouped.items():
+        prior = meetings[index]['document_references']
+        if prior is None:
+            raise ValueError('Meeting metadata replay changed null reference collection')
+        def position(ref):
+            return collections.index(ref['collection']), ref['ordinal']
+        merged = sorted(prior + refs, key=position)
+        positions = [position(ref) for ref in merged]
+        if (prior != sorted(prior, key=position) or refs != sorted(refs, key=position)
+                or len(positions) != len(set(positions))):
+            raise ValueError('Meeting metadata references have conflicting or unordered positions')
+        meetings[index] = dict(meetings[index], document_references=merged)
+    if dict(old, meetings=meetings, parser_version=METADATA_CURRENT[old['source']]) != rebuilt:
+        raise ValueError('Meeting metadata replay differs from reviewed row: ' + old['record_sha'].hex())
+
+
+def _metadata_meetings(base, versions, selection, review, **stage):
+    if (versions != METADATA_PRIOR or meeting_records.current_versions() != METADATA_CURRENT
+            or review['previous'] != versions or review['replacement'] != METADATA_CURRENT
+            or review['transition'] != 'CT-275' or review['scope'] != METADATA_SCOPE):
+        raise ValueError('Unreviewed meeting metadata transition or carry scope')
+    selected = _metadata_selection(base, versions, review['decisions'])
+    inputs = pq.ParquetFile(selection)
+    if (len(selected) > stage['limit'] or inputs.metadata.num_rows != len(selected)
+            or not inputs.schema_arrow.equals(SELECTION_SCHEMA)):
+        raise ValueError('Meeting metadata selection differs from reviewed inputs or exceeds limit')
+    # Each physical row must submit exactly one work item to the two stage queries.
+    seen = set()
+    for row in inputs.read().to_pylist():
+        sha, receipt = row['record_sha'], row['receipt_key']
+        if receipt is None:
+            if (not isinstance(sha, str) or not re.fullmatch('[0-9a-f]{64}', sha)
+                    or row['stored_suffix'] not in ('', '.gz', None)
+                    or row['receipt_line'] is not None or row['source_url'] is not None):
+                raise ValueError('Invalid meeting metadata body selection')
+            locator = (bytes.fromhex(sha), row['source'])
+            if locator not in selected:
+                raise ValueError('Extraneous meeting metadata body selection')
+        else:
+            validate_key(receipt)
+            if (sha is not None or row['source'] is not None or row['stored_suffix'] is not None
+                    or row['receipt_line'] is None or row['receipt_line'] < 1):
+                raise ValueError('Invalid meeting metadata receipt selection')
+            locator = (receipt, row['receipt_line'])
+        if locator in seen:
+            raise ValueError('Duplicate meeting metadata selection')
+        seen.add(locator)
+    replay = _replay('meeting_records', selection, set(selected), METADATA_CURRENT, **stage)
+    replacements = {_key(row): row for row in replay.to_pylist()}
+    schema = _meeting_writer_schema()
+    batches = []
+    for batch in base.to_batches(max_chunksize=256):
+        rows = batch.to_pylist()
+        for index, row in enumerate(rows):
+            key = _key(row)
+            if key in selected:
+                _check_metadata_row(row, replacements[key], selected[key])
+                rows[index] = replacements[key]
+            else:
+                row['parser_version'] = METADATA_CURRENT[row['source']]
+        converted = pa.RecordBatch.from_pylist(rows, schema=schema)
+        if converted.to_pylist() != rows:
+            raise ValueError('Meeting metadata writer conversion changed row values')
+        batches.append(converted)
+    return pa.Table.from_batches(batches, schema=schema), dict(
+        reused_rows=base.num_rows-len(selected), appended=len(selected),
+        house_controls=sorted(HOUSE_CONTROLS), scope=METADATA_SCOPE)
+
+
+def _metadata_review(job, model):
+    from viewer_publication.archive_controller import _continuation_digest
+
+    # The operator binds these exact bytes to the prior source review. A sparse
+    # replay checks the selected records and cannot classify unselected raw bytes.
+    review = json.loads(_verified(job['meeting_metadata_review']).read_text())
+    for name in ('meeting_records', 'captures'):
+        selector = _selector(model[name], Path(job['base_model']['path']).parent)
+        if selector['kind'] != 'native_table' or selector['snapshot'] is None:
+            raise ValueError('Meeting metadata review requires immutable predecessor snapshots')
+    ledger = [{k: item[k] for k in ('key', 'sha256', 'size')} for item in model['unreadable_files']]
+    expected = dict(base_model=job['base_model'], base=job['bases']['meeting_records'],
+                    selection=job['meeting_selection'], base_selector=model['meeting_records'],
+                    captures=model['captures'], unreadable_set_sha256=_continuation_digest(ledger))
+    if (not isinstance(review, dict) or review.keys() != expected.keys() | {
+            'transition', 'scope', 'previous', 'replacement', 'decisions'}
+            or any(review[k] != v for k, v in expected.items()) or not isinstance(review['decisions'], list)):
+        raise ValueError('Meeting metadata review differs from the model, base, selection or decision ledger')
+    return review
 
 
 # Congress.gov appearance rows are built from inline receipt lines (_record_producer's inline candidates), not
@@ -389,14 +572,19 @@ def execute_record_only(spec, *, runtime_factory=None):
             else:
                 base = pq.read_table(bases[name])
                 versions = model['parser_versions'][name]
-                if name == 'meeting_records':
+                if name == 'meeting_records' and 'meeting_metadata_review' in job:
+                    review = _metadata_review(job, model)
+                    rows, counts = _metadata_meetings(base, versions, selection, review, **stage)
+                    counts['meeting_metadata_review'] = job['meeting_metadata_review']
+                elif name == 'meeting_records':
                     rows, counts = _meetings(base, versions, selection, **stage)
                 else:
                     rows, counts = _appearances(base, versions, job['replay_sources'], directory=directory, **stage)
                 lineage = dict(source=job['bases'][name], base_selector=model[name])
             output = directory / f'{name}.parquet'
             pq.write_table(rows, output, compression='zstd')
-            if not pq.read_table(output).equals(rows) or writer_identity(ROOT, BACKFILL) != writer:
+            if (not pq.read_table(output).equals(rows, check_metadata='meeting_metadata_review' in counts)
+                    or writer_identity(ROOT, BACKFILL) != writer):
                 raise ValueError(f'Record-only {name} output or writer identity changed')
             selector = dict(kind='parquet', path=str(output), **file_pin(output))
             producer_path = directory/'producer.json'
