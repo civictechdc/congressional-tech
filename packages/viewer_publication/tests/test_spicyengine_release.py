@@ -397,7 +397,10 @@ def _make_minimal_origin(tmp_path, *, title="Housing report"):
                document_date=date(2026, 11, 20), document_date_status="accepted", congress=119, chambers=["house"],
                committee_keys=[], document_kind=["report"], document_family=["legislative"],
                src_start=0, src_len=1)
-    pq.write_table(pa.Table.from_pylist([doc]), stage / "detail.parquet")
+    detail = pa.Table.from_pylist([doc])
+    detail = detail.set_column(detail.schema.get_field_index("committee_keys"), "committee_keys",
+                               pa.array([doc["committee_keys"]], type=pa.list_(pa.string())))
+    pq.write_table(detail, stage / "detail.parquet")
     pq.write_table(pa.Table.from_pylist([
         dict(ordinal=0, url="https://example.gov/a.pdf", listed_on="https://example.gov/hearing",
              link_text="Report", member_path=None, is_saved=True),
@@ -539,9 +542,9 @@ def test_passage_drop_guard_blocks_bare_publish_and_supports_override_and_attach
         "keyword_parquet": "/srv/spicyengine/input/passages/new-kw/*.parquet",
     }))
     work = release.update(root, origin=origin, engine="/bin/fake-spicyengine", passages_manifest=good_manifest)
-    assert [c[1] for c in calls] == ["publish", "attach-passages"]
+    assert [c[1] for c in calls] == ["status", "publish", "attach-passages"]
     stamped_path = work / "passages-attach.json"
-    assert calls[1][2] == str(stamped_path)
+    assert calls[-1][2] == str(stamped_path)
     stamped = json.loads(stamped_path.read_text())
     assert stamped["config_version"] == new_revision
     assert stamped["release_id"] == release_id
@@ -611,7 +614,7 @@ def test_keyword_passages_are_built_before_publish_and_never_silently_dropped(tm
     calls.clear()
     work = release.update(root, origin=origin, engine=engine, passages_manifest=vectors,
                           allow_drop_passage_keywords=True)
-    assert [c[1] for c in calls] == ["publish", "attach-passages"]
+    assert [c[1] for c in calls] == ["status", "publish", "attach-passages"]
     assert "keyword_parquet" not in json.loads((work / "passages-attach.json").read_text())
 
     # --ensure-keywords builds and verifies keywords/ before publishing, then attaches them.
@@ -683,15 +686,20 @@ def test_unified_passages_layout_validation_guard_and_post_attach_swap(tmp_path,
     with pytest.raises(ValueError, match="does not accept keyword_parquet"):
         release.load_passages_manifest(bad_combo, release_id=release_id, expected_documents=1)
 
+    fields = {"filters": ["committee_keys"], "dates": ["document_date"]}
+    bad_combo.write_text(json.dumps(base_manifest | {"passage_fields": fields}))
+    with pytest.raises(ValueError, match="must declare committee_keys and document_date on unified passages"):
+        release.load_passages_manifest(bad_combo, release_id=release_id, expected_documents=1)
+
     calls = []
+    live_passages = {"release_id": "0" * 64, "layout": "unified", "parquet": "/srv/old/unified/*.parquet", "passages": 9}
 
     def fake_run(args, **kwargs):
         calls.append(list(args))
         if args[1] == "status":
             return subprocess.CompletedProcess(args, 0, stderr="", stdout=json.dumps({
                 "revision": "b" * 64, "dataset": {"release_id": "0" * 64},
-                "passages": {"release_id": "0" * 64, "layout": "unified", "parquet": "/srv/old/unified/*.parquet",
-                             "passages": 9},
+                "passages": live_passages,
             }))
         if args[1] == "publish":
             return subprocess.CompletedProcess(args, 0, stderr="", stdout=json.dumps({"revision": "c" * 64}))
@@ -710,20 +718,21 @@ def test_unified_passages_layout_validation_guard_and_post_attach_swap(tmp_path,
                        ensure_keywords=True, unified_passages=True)
 
     already_unified = tmp_path / "already-unified.json"
-    already_unified.write_text(json.dumps(base_manifest | {"layout": "unified"}))
-    with pytest.raises(ValueError, match="already declares layout='unified'"):
+    already_unified.write_text(json.dumps(base_manifest | {"layout": "unified", "passage_fields": fields}))
+    with pytest.raises(ValueError, match="already declares passage_fields"):
         release.update(root, origin=origin, engine=engine, passages_manifest=already_unified, unified_passages=True)
 
-    # --unified-passages builds sibling unified/ Parquet before publish and emits layout="unified" attach manifest.
+    # Build field-enabled shards and stamp the attach manifest before attachment.
     calls.clear()
     swap_calls = []
     monkeypatch.setattr(release, "check_post_attach_swap", lambda **kwargs: swap_calls.append(kwargs))
     work = release.update(root, origin=origin, engine=engine, passages_manifest=vectors,
                           unified_passages=True, recycle_db_if_swapped=True, swap_warn_gib=1.5)
     assert [c[1] for c in calls] == ["status", "publish", "attach-passages"]
-    unified_dir = tmp_path / "embeddings" / "unified"
+    unified_dir = tmp_path / "embeddings" / "unified-v2"
     stamped = json.loads((work / "passages-attach.json").read_text())
     assert stamped["layout"] == "unified"
+    assert stamped["passage_fields"] == fields
     assert stamped["parquet"] == str(unified_dir / "*.parquet")
     assert stamped["config_version"] == "c" * 64
     assert "keyword_parquet" not in stamped
@@ -731,6 +740,41 @@ def test_unified_passages_layout_validation_guard_and_post_attach_swap(tmp_path,
     u_files = sorted(unified_dir.glob("*.parquet"))
     assert len(u_files) == 1
     assert pq.read_schema(u_files[0]).field("vector").type == pa.list_(pa.float16(), 2)
+
+    # Migrate a same-release verified legacy attachment in a separate directory.
+    legacy_dir = tmp_path / "retained" / "unified"
+    legacy_dir.mkdir(parents=True)
+    legacy_build = json.loads((unified_dir / "manifest.json").read_text())
+    for name in ("passage_fields", "schema_sha256", "prepared"):
+        del legacy_build[name]
+    for entry in legacy_build["files"]:
+        target = legacy_dir / entry["name"]
+        pq.write_table(pq.read_table(unified_dir / entry["name"]).drop(["committee_keys", "document_date"]), target)
+        s = target.stat()
+        entry["stamp"] = [s.st_ino, s.st_size, s.st_mtime_ns]
+    (legacy_dir / "manifest.json").write_text(json.dumps(legacy_build))
+    legacy_manifest = tmp_path / "legacy-attach.json"
+    legacy_manifest.write_text(json.dumps(base_manifest | {"layout": "unified", "parquet": str(legacy_dir / "*.parquet")}))
+    calls.clear()
+    release.update(root, origin=origin, engine=engine, passages_manifest=legacy_manifest, unified_passages=True)
+    assert [c[1] for c in calls] == ["publish", "attach-passages"]
+    migrated = json.loads((work / "passages-attach.json").read_text())
+    assert migrated["parquet"] == str(legacy_dir.parent / "unified-v2" / "*.parquet")
+    assert migrated["passage_fields"] == fields
+    assert (legacy_dir / "manifest.json").exists()
+
+    # Refuse a downgrade before publish, then permit deliberate reattachment of the previous layout.
+    calls.clear()
+    live_passages["passage_fields"] = fields
+    with pytest.raises(RuntimeError, match="Refusing to attach passages without filter fields"):
+        release.update(root, origin=origin, engine=engine, passages_manifest=legacy_manifest)
+    assert [c[1] for c in calls] == ["status"]
+    calls.clear()
+    release.update(root, origin=origin, engine=engine, passages_manifest=legacy_manifest, allow_drop_passage_fields=True)
+    assert [c[1] for c in calls] == ["publish", "attach-passages"]
+    restored = json.loads((work / "passages-attach.json").read_text())
+    assert restored["parquet"] == str(legacy_dir / "*.parquet")
+    assert "passage_fields" not in restored
 
     # Post-attach swap hygiene unit tests (low swap, high swap warn-only, high swap + recycle).
     monkeypatch.undo()
@@ -769,10 +813,12 @@ def test_unified_passages_layout_validation_guard_and_post_attach_swap(tmp_path,
         "spicyengine_release", "--root", str(root), "--engine", engine,
         "--passages-manifest", str(vectors), "--unified-passages",
         "--previous-unified", str(unified_dir), "--recycle-db-if-swapped", "--swap-warn-gib", "1.5",
+        "--allow-drop-passage-fields",
     ])
     release.main()
     assert recorded["unified_passages"] is True and recorded["previous_unified"] == unified_dir
     assert recorded["recycle_db_if_swapped"] is True and recorded["swap_warn_gib"] == 1.5
+    assert recorded["allow_drop_passage_fields"] is True
 
 
 def test_deploy_install_preserves_search_env(tmp_path):

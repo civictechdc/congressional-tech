@@ -452,7 +452,7 @@ def filter_vocabulary(committees):
 
 _COMPATIBLE_METADATA_KEYS = ("excerpt_key", "facet_labels", "facet_aliases", "facet_help")
 _PASSAGE_MANIFEST_REQUIRED = frozenset({"release_id", "model", "dimensions", "passages", "documents", "parquet"})
-_PASSAGE_MANIFEST_ALLOWED = _PASSAGE_MANIFEST_REQUIRED | {"config_version", "keyword_parquet", "layout"}
+_PASSAGE_MANIFEST_ALLOWED = _PASSAGE_MANIFEST_REQUIRED | {"config_version", "keyword_parquet", "layout", "passage_fields"}
 DEFAULT_SWAP_WARN_GIB = 2.0
 
 
@@ -571,6 +571,10 @@ def load_passages_manifest(path, *, release_id, expected_documents):
         raise ValueError("Passages manifest layout must be 'dual' or 'unified'")
     if layout == passage_keywords.LAYOUT_UNIFIED and "keyword_parquet" in raw:
         raise ValueError("Unified passage layout reads text from parquet and does not accept keyword_parquet")
+    if "passage_fields" in raw and (
+        layout != passage_keywords.LAYOUT_UNIFIED or raw["passage_fields"] != passage_keywords.PASSAGE_FIELDS
+    ):
+        raise ValueError("Congressional passage_fields must declare committee_keys and document_date on unified passages")
     for key in ("parquet", "keyword_parquet"):
         if key in raw and (not isinstance(raw[key], str) or not raw[key].startswith("/")):
             raise ValueError(f"Passages manifest {key} must be an absolute mounted path")
@@ -594,7 +598,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            staged=False, prefer_staged=False, expected_release_id=None,
            allow_drop_passages=False, passages_manifest=None,
            ensure_keywords=False, previous_keywords=None, allow_drop_passage_keywords=False,
-           unified_passages=False, previous_unified=None,
+           unified_passages=False, previous_unified=None, allow_drop_passage_fields=False,
            recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB):
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
@@ -672,23 +676,23 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                     expected_passages=validated_passages["passages"], expected_documents=ready["records"])
                 validated_passages = validated_passages | {"keyword_parquet": str(keywords / "*.parquet")}
             if validated_passages is not None and unified_passages:
-                if validated_passages.get("layout") == passage_keywords.LAYOUT_UNIFIED:
-                    raise ValueError(
-                        "Cannot use --unified-passages with a manifest that already declares layout='unified'"
-                    )
-                # Build combined text + float16 vector shards before publishing so live passages stay intact on error.
-                serving, unified = sibling_passage_directory(validated_passages, "unified")
-                if previous_unified is None:
+                if "passage_fields" in validated_passages:
+                    raise ValueError("The passages manifest already declares passage_fields")
+                legacy_unified = validated_passages.get("layout") == passage_keywords.LAYOUT_UNIFIED
+                serving, unified = sibling_passage_directory(validated_passages, passage_keywords.UNIFIED_DIRECTORY)
+                if not legacy_unified and previous_unified is None:
                     live_passages = (live() or {}).get("passages") or {}
                     if live_passages.get("layout") == passage_keywords.LAYOUT_UNIFIED and live_passages.get("parquet"):
                         previous_unified = Path(live_passages["parquet"]).parent
-                passage_keywords.build_unified_passages(
+                built = passage_keywords.build_unified_passages(
                     serving, work / "prepared", unified, release_id=release,
                     dimensions=validated_passages["dimensions"], previous=previous_unified,
-                    expected_passages=validated_passages["passages"], expected_documents=ready["records"])
+                    expected_passages=validated_passages["passages"], expected_documents=ready["records"],
+                    from_unified=legacy_unified)
                 validated_passages = {
                     k: v for k, v in validated_passages.items() if k != "keyword_parquet"
-                } | {"parquet": str(unified / "*.parquet"), "layout": passage_keywords.LAYOUT_UNIFIED}
+                } | {"parquet": str(unified / "*.parquet"), "layout": built["layout"],
+                     "passage_fields": built["passage_fields"]}
             if (validated_passages is not None and not has_passage_keywords(validated_passages)
                     and not allow_drop_passage_keywords):
                 live_passages = (live() or {}).get("passages")
@@ -699,6 +703,12 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                         f"by keyword from {source}. Pass --ensure-keywords or --unified-passages to preserve "
                         f"passage keyword ranking, or --allow-drop-passage-keywords to attach vectors only."
                     )
+            if (validated_passages is not None and not validated_passages.get("passage_fields")
+                    and not allow_drop_passage_fields and ((live() or {}).get("passages") or {}).get("passage_fields")):
+                raise RuntimeError(
+                    f"Refusing to attach passages without filter fields to {release[:12]}. "
+                    "Pass --unified-passages to preserve passage fields or --allow-drop-passage-fields for rollback."
+                )
             if validated_passages is None and not allow_drop_passages:
                 live_now = live()
                 if would_drop_passages(live_now, definition):
@@ -751,11 +761,13 @@ def main():
     parser.add_argument("--previous-keywords", type=Path,
                         help="Hard-link unchanged files from this keyword directory (default: the live one)")
     parser.add_argument("--unified-passages", action="store_true",
-                        help="Build combined text+float16-vector Parquet in sibling unified/ and attach layout='unified'")
+                        help="Build or migrate unified passages with filter fields in sibling unified-v2/")
     parser.add_argument("--previous-unified", type=Path,
                         help="Hard-link unchanged files from this unified directory (default: live unified dir)")
     parser.add_argument("--allow-drop-passage-keywords", action="store_true",
                         help="Permit attaching vector-only passages when live SpicyEngine ranks passages by keyword")
+    parser.add_argument("--allow-drop-passage-fields", action="store_true",
+                        help="Permit rollback to an attachment without passage filter fields")
     parser.add_argument("--recycle-db-if-swapped", action="store_true",
                         help="Restart spicyengine-db.service after attach-passages if swap usage exceeds --swap-warn-gib "
                              "(requires root/systemctl privileges)")
@@ -775,6 +787,7 @@ def main():
                  passages_manifest=args.passages_manifest, ensure_keywords=args.ensure_keywords,
                  previous_keywords=args.previous_keywords,
                  allow_drop_passage_keywords=args.allow_drop_passage_keywords,
+                 allow_drop_passage_fields=args.allow_drop_passage_fields,
                  unified_passages=args.unified_passages, previous_unified=args.previous_unified,
                  recycle_db_if_swapped=args.recycle_db_if_swapped, swap_warn_gib=args.swap_warn_gib))
 
