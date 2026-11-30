@@ -19,11 +19,12 @@ import duckdb
 import pyarrow.parquet as pq
 
 from congress_shared.custody import write_atomic_bytes
-from viewer_publication import passage_keywords
+from viewer_publication import hearing_editions, passage_keywords
 from viewer_publication.archive_format import release_identity
 
 ORIGIN = "https://congressional-data.spicygov.ai"
 RECIPE = "search-v3"
+HEARING_EDITIONS_RECIPE = "search-v4"
 STAGED_ARCHIVE_KEY = "viewer-publications/staged.json"
 STAGED_TEXT_KEY = "derived/body_text/staged.json"
 FIELDS = {
@@ -140,7 +141,8 @@ sources AS (
     LEFT JOIN meeting_ref_titles m ON m.url = s.url
     GROUP BY s.src_start
 )
-SELECT d.link_key, d.saved_body, d.saved_suffix, d.title AS archive_title, d.filename, d.package_id,
+SELECT d.file_row_number AS archive_list_row, d.link_key, d.saved_body, d.saved_suffix,
+           d.title AS archive_title, d.filename, d.package_id,
            substr(coalesce(lower(hex(d.saved_body)), lower(hex(d.link_key))), 1, 2) AS shard,
            d.format, d.document_date, d.document_date_status, d.congress, d.chambers, d.committee_keys,
            d.document_kind, d.document_family, s.publisher_url, s.link_text, s.usable_link_text,
@@ -156,7 +158,7 @@ SELECT d.link_key, d.saved_body, d.saved_suffix, d.title AS archive_title, d.fil
                 CASE WHEN d.saved_suffix IN ('', '.pdf') THEN ? || '/bodies/sha256/' ||
                     left(lower(hex(d.saved_body)),2) || '/' || lower(hex(d.saved_body)) || d.saved_suffix END)
            END AS pdf_url
-    FROM read_parquet(?) AS d
+    FROM read_parquet(?, file_row_number=true) AS d
     LEFT JOIN sources s ON s.src_start = CASE WHEN d.src_len > 0 THEN d.src_start END
     WHERE d.hidden IS NOT TRUE
       AND coalesce(d.format, '') <> 'zip'
@@ -166,18 +168,36 @@ PARTITION = """SELECT 'archive-documents'::VARCHAR AS source_id, lower(hex(d.lin
                 nullif(d.filename, ''), nullif(d.link_text, ''), nullif(d.package_id, ''),
                 lower(hex(d.link_key))) AS title,
        b.text AS body,
-       coalesce(d.publisher_url, 'https://congressional-data.spicygov.ai/bodies/sha256/' ||
+       coalesce({edition_url}d.publisher_url, 'https://congressional-data.spicygov.ai/bodies/sha256/' ||
                 left(lower(hex(d.saved_body)), 2) || '/' || lower(hex(d.saved_body)) || d.saved_suffix) AS source_url,
        CASE WHEN nullif(d.package_id,'') IS NULL THEN []::VARCHAR[] ELSE [d.package_id] END AS identifiers,
-       d.listed_on, d.pdf_url, d.document_date, d.document_date_status, d.congress, d.chambers, d.committee_keys,
+       d.listed_on, {pdf_url} AS pdf_url, d.document_date, d.document_date_status, d.congress, d.chambers, d.committee_keys,
        d.document_kind, d.document_family, d.format, d.filename, d.archive_title, d.member_path,
        lower(hex(d.saved_body)) AS saved_body_sha256, lower(hex(b.text_sha256)) AS text_sha256, b.page_offsets,
        CASE WHEN b.saved_body IS NULL THEN 'No text in this export'
             WHEN b.text IS NULL THEN 'Null exported text'
-            WHEN b.text = '' THEN 'Empty exported text' ELSE 'Selected text' END AS text_status
+            WHEN b.text = '' THEN 'Empty exported text' ELSE 'Selected text' END AS text_status{edition_fields}
       FROM (SELECT * FROM read_parquet(?)
             WHERE saved_body BETWEEN from_hex(?) AND from_hex(?)) AS b
-      RIGHT JOIN (SELECT * FROM documents WHERE shard=?) AS d ON b.saved_body=d.saved_body"""
+      RIGHT JOIN (SELECT * FROM documents WHERE shard=?) AS d ON b.saved_body=d.saved_body{edition_links}"""
+
+PARTITION_WITH_EDITIONS = PARTITION.format(
+    edition_url="e.source_url, ",
+    pdf_url="coalesce(CASE WHEN e.format = 'pdf' THEN e.source_url END, d.pdf_url)",
+    edition_fields=f""", e.result_group, e.edition_id, e.edition_label,
+        list_filter(a.record_aliases, key -> key <> lower(hex(d.link_key))) AS record_aliases,
+        CASE WHEN lower(hex(b.text_sha256)) = e.historical_text_sha
+               AND list_count(b.page_offsets) = len(b.page_offsets)
+               AND sha256(array_to_string(b.page_offsets, ',')) = e.historical_pages_sha
+             THEN CASE WHEN sha256(b.text) = e.historical_text_sha
+                       THEN ['{hearing_editions.HISTORICAL_VERSION}'] END
+        END AS citation_versions""",
+    edition_links="""
+      LEFT JOIN reviewed_edition_keys e ON e.link_key = d.link_key AND e.saved_body = d.saved_body
+          AND e.format = d.format AND e.package_id IS NOT DISTINCT FROM d.package_id
+      LEFT JOIN edition_aliases a ON e.format = 'html' AND a.list_row = d.archive_list_row""",
+)
+PARTITION = PARTITION.format(edition_url="", pdf_url="d.pdf_url", edition_fields="", edition_links="")
 
 
 def open_object(origin, key, offset=0):
@@ -310,14 +330,15 @@ def source_files(origin, work, pin, local):
     if text["detail"] != {k: entries["detail.parquet"][k] for k in ("sha256", "size")}:
         raise ValueError("Text export and archive detail pins disagree")
     names = ["detail.parquet", "sources.parquet"]
-    for optional in ("committees.parquet", "meetings.parquet"):
+    optional_names = ("committees.parquet", "meetings.parquet", "links.parquet")
+    for optional in optional_names:
         if optional in entries:
             names.append(optional)
     inputs = {name: (f"{prefix}/{name}", entries[name]["sha256"], entries[name]["size"]) for name in names}
     inputs["body_text.parquet"] = (text["key"], text["sha256"], text["bytes"])
     def locate(name):
-        if name in ("committees.parquet", "meetings.parquet") and name not in inputs:
-            return None  # Older archive releases can omit optional directory or meeting tables.
+        if name in optional_names and name not in inputs:
+            return None
         key, digest, size = inputs[name]
         target = work / "downloads" / name
         existing = local / name if local else None
@@ -344,12 +365,16 @@ def load_documents(db, locate, *, include_meetings=True):
     db.execute(DOCUMENTS, [locate("sources.parquet"), ORIGIN, locate("detail.parquet")])
 
 
-def prepare_documents(work, locate):
+def prepare_documents(work, locate, *, include_hearing_editions=False):
     body = None
     output = work / "prepared"
     output.mkdir(exist_ok=True)
     with closing(duckdb.connect(config={"threads": 1, "preserve_insertion_order": False})) as db:
         load_documents(db, locate, include_meetings=True)
+        partition = PARTITION
+        if include_hearing_editions:
+            hearing_editions.load(db, locate("links.parquet"))
+            partition = PARTITION_WITH_EDITIONS
         counts = dict(db.execute("SELECT shard, count(*) FROM documents GROUP BY shard").fetchall())
         total = sum(counts.values())
         if total != db.execute("SELECT count(DISTINCT link_key) FROM documents").fetchone()[0]:
@@ -365,7 +390,7 @@ def prepare_documents(work, locate):
             tmp = target.with_suffix(".partial")
             if body is None:
                 body = locate("body_text.parquet")
-            reader = db.execute(PARTITION, [body, shard + "00" * 31, shard + "ff" * 31, shard]).to_arrow_reader(8)
+            reader = db.execute(partition, [body, shard + "00" * 31, shard + "ff" * 31, shard]).to_arrow_reader(8)
             rows = 0
             with pq.ParquetWriter(tmp, reader.schema, compression="zstd", compression_level=3) as writer:
                 for batch in reader:
@@ -419,13 +444,13 @@ def committee_vocabulary(directory, prepared):
             "facet_aliases": {"committee_keys": aliases}}
 
 
-def prepare(origin, work, pin, local):
+def prepare(origin, work, pin, local, *, include_hearing_editions=False):
     ready = work / "prepared.json"
     result = json.loads(ready.read_text()) if ready.is_file() else {}
     if "committee_vocabulary" not in result:
         locate = source_files(origin, work, pin, local)
         if "records" not in result:
-            result["records"] = prepare_documents(work, locate)
+            result["records"] = prepare_documents(work, locate, include_hearing_editions=include_hearing_editions)
         result["committee_vocabulary"] = committee_vocabulary(locate("committees.parquet"), work / "prepared")
         save(ready, result)
     return result
@@ -599,7 +624,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            allow_drop_passages=False, passages_manifest=None,
            ensure_keywords=False, previous_keywords=None, allow_drop_passage_keywords=False,
            unified_passages=False, previous_unified=None, allow_drop_passage_fields=False,
-           recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB):
+           recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB, include_hearing_editions=False):
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
     if (ensure_keywords or unified_passages) and passages_manifest is None:
@@ -616,16 +641,21 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         release = pin["release_id"]
         version = Path(release) / pin["text"]["sha256"]
         legacy = root / "search-v1" / version
-        work = legacy if (legacy / "prepared.json").is_file() else root / RECIPE / version
+        if include_hearing_editions:
+            work = root / HEARING_EDITIONS_RECIPE / version
+        else:
+            work = legacy if (legacy / "prepared.json").is_file() else root / RECIPE / version
         work.mkdir(parents=True, exist_ok=True)
         if not (work / "pin.json").is_file():
             save(work / "pin.json", pin)
-        ready = prepare(origin, work, pin, local)
+        ready = prepare(origin, work, pin, local, include_hearing_editions=include_hearing_editions)
         definition = {"input": {"parquet": str(work / "serving" / "*.parquet")}, "text_storage": "source",
                       "excerpt_key": "text_sha256",
                       "label": f"Congressional archive · {release[:12]}", "release_id": release,
                       **filter_vocabulary(ready["committee_vocabulary"]),
                       "fields": FIELDS | {"listed_on": "listed_on", "pdf_url": "pdf_url"}}
+        if include_hearing_editions:
+            definition["fields"].update(hearing_editions.FIELDS)
         if work == legacy:
             # A completed v1 release keeps its index and immutable shards, including on restore.
             links = work / "source-links.parquet"
@@ -642,7 +672,8 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                 temporary.replace(links)
             definition.update(fields=FIELDS, source_links=str(links))
         # Once preparation commits, only the search partitions are needed locally.
-        for name in ("body_text.parquet", "detail.parquet", "sources.parquet", "committees.parquet", "meetings.parquet"):
+        for name in ("body_text.parquet", "detail.parquet", "sources.parquet", "committees.parquet",
+                     "meetings.parquet", "links.parquet"):
             (work / "downloads" / name).unlink(missing_ok=True)
         manifest = work / "dataset.json"
         if not manifest.exists() or json.loads(manifest.read_text()) != definition:
@@ -748,6 +779,8 @@ def main():
     parser.add_argument("--pin", type=Path, help="Replay a saved pin.json, including after the upstream pointer moves")
     parser.add_argument("--source-dir", type=Path, help="Reuse matching local detail, sources and body_text Parquet")
     parser.add_argument("--engine", help="Installed spicyengine executable; omit to prepare only")
+    parser.add_argument("--hearing-editions", action="store_true",
+                        help="Prepare reviewed hearing groups and aliases for a compatible SpicyEngine")
     parser.add_argument("--check-query", help="Search to verify before activating a new index")
     parser.add_argument("--staged", action="store_true", help="Resolve staged candidate pointers ahead of the live flip")
     parser.add_argument("--prefer-staged", action="store_true", help="Prefer active staged candidate pointers, else live")
@@ -789,6 +822,7 @@ def main():
                  allow_drop_passage_keywords=args.allow_drop_passage_keywords,
                  allow_drop_passage_fields=args.allow_drop_passage_fields,
                  unified_passages=args.unified_passages, previous_unified=args.previous_unified,
+                 include_hearing_editions=args.hearing_editions,
                  recycle_db_if_swapped=args.recycle_db_if_swapped, swap_warn_gib=args.swap_warn_gib))
 
 

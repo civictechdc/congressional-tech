@@ -7,7 +7,7 @@ from docspec_client.client import NativeDatasets
 
 def test_native_recovery_decisions_and_original_attachment(tmp_path):
     from viewer_publication.archive_model import registry_inputs
-    from viewer_publication.archive_provenance import current_steps,attachment_steps,body_review_steps
+    from viewer_publication.archive_provenance import RECOVERY_FIELDS,current_steps,attachment_steps,body_review_steps
     def capture(line,body,original,**changes):
         return dict(dict(receipt_key='receipt',receipt_line=line,capture_index=0,mode='retained_import',
             sha_hex=body*64,original_url=original,recovery_category='recovered_document',match_basis=None,
@@ -42,8 +42,7 @@ def test_native_recovery_decisions_and_original_attachment(tmp_path):
     inputs=registry_inputs(tmp_path/'registries')+[
         json_input(tmp_path,'raw_captures',rows,receipt_key='Utf8',receipt_line='Int32',capture_index='Int32',mode='Utf8',
             sha_hex='Utf8',original_url='Utf8',recovery_category='Utf8',match_basis='Utf8',recovered_url='Utf8',imported_at='Utf8',bytes='Int64'),
-        json_input(tmp_path,'recovery_decisions',decisions,id='Utf8',body_sha256='Utf8',original_url='Utf8',recovered_filename='Utf8',
-            recovered_url='Utf8',kind='Utf8',identity_note='Utf8',decided_at='Utf8',supersedes='Utf8',evidence_sha256='Utf8'),
+        json_input(tmp_path,'recovery_decisions',decisions,**RECOVERY_FIELDS),
         json_input(tmp_path,'review_records',reviews,id='Utf8',target='Utf8',verdict='Utf8',value_json='Utf8',decided_at='Utf8',supersedes='Utf8'),
         json_input(tmp_path,'source_files',[
             dict(source_id='real-a',body_sha='a'*64,filename='a.pdf',source_url='https://copy.test/a',is_real_file=True),

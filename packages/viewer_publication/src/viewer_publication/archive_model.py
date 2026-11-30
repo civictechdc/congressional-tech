@@ -3110,7 +3110,8 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT):
     """Continue one prepared plan through grouping and the shared native exporter."""
     from viewer_publication.archive_format import _execute,_settings,LIST_COLUMNS,DETAIL_COLUMNS,MEETING_DICTIONARY
     from viewer_publication.archive_annotations import annotation_steps
-    from viewer_publication.archive_provenance import RECOVERY_FILE_AGREEMENT,attachment_steps,body_review_steps,recovered_copy_steps,saved_recoveries_step
+    from viewer_publication.archive_provenance import (RECOVERY_FILE_AGREEMENT,attachment_steps,body_review_steps,
+        recovered_copy_steps,recovery_alias_steps,saved_recoveries_step)
     scratch=prepared['scratch'];evidence=prepared['evidence'];output=Path(output).resolve()
     inputs,captures_step=retained_captures(prepared['inputs']);capture_profile=prepared['capture_profile']
     parser_versions=prepared['parser_versions'];catalog_version=prepared['catalog_version']
@@ -3129,8 +3130,9 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT):
         dict(name='component_members',sql='SELECT l.component,f.* FROM source_labels l JOIN source_files f USING(source_id)',materialize=True)]
     steps += attachment_steps(root=root)+_sql_steps(['initial-document-link-keys'],root=root)
     from viewer_publication.archive_reviews import duplicate_steps,application_steps
-    steps += duplicate_steps(root=root)
-    steps += [dict(name='review_components',components=dict(sql='SELECT left_node,right_node FROM duplicate_component_edges',left='left_node',right='right_node',node_limit=10_000_000))]
+    steps += duplicate_steps(root=root)+recovery_alias_steps(root=root)
+    steps += [dict(name='review_components',components=dict(sql="""SELECT left_node,right_node FROM duplicate_component_edges
+        UNION ALL SELECT left_node,right_node FROM recovery_alias_edges""",left='left_node',right='right_node',node_limit=10_000_000))]
     steps += _sql_steps(['final-source-labels','final-recovery-attachments','document-link-keys'],root=root)
     steps += annotation_steps(catalog_version=catalog_version,root=root)
     steps += [dict(name='filename_conflicts',sql=FILENAME_CONFLICTS_SQL,materialize=True)]
