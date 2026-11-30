@@ -93,7 +93,7 @@ DOCUMENT_REFERENCE_STRUCT = pa.struct(
     [
         pa.field("collection", pa.string(), nullable=False),
         pa.field("ordinal", pa.int32(), nullable=False),
-        pa.field("url", pa.string(), nullable=False),
+        pa.field("url", pa.string(), nullable=True),
         pa.field("role", pa.string(), nullable=True),
         pa.field("format", pa.string(), nullable=True),
         pa.field("description", pa.string(), nullable=True),
@@ -538,22 +538,25 @@ def _convert_congress_meeting_dict(m: Mapping[str, Any]) -> dict[str, Any]:
             continue
         supplied_document_collection = True
         for ordinal, doc in enumerate(documents):
-            url = str(doc.get("url") or "").strip() if isinstance(doc, Mapping) else ""
-            if not url:
+            if not isinstance(doc, Mapping):
                 continue
-            if url not in document_urls:
+            url = str(doc.get("url") or "").strip()
+            metadata = {
+                name: doc.get(source) if isinstance(doc.get(source), str) else None
+                for name, source in (
+                    ("role", "documentType"), ("format", "format"),
+                    ("description", "description"), ("name", "name"),
+                )
+            }
+            if not url and not any(value and value.strip() for value in metadata.values()):
+                continue
+            if url and url not in document_urls:
                 document_urls.append(url)
             document_references.append({
                 "collection": key,
                 "ordinal": ordinal,
-                "url": url,
-                **{
-                    name: doc.get(source) if isinstance(doc.get(source), str) else None
-                    for name, source in (
-                        ("role", "documentType"), ("format", "format"),
-                        ("description", "description"), ("name", "name"),
-                    )
-                },
+                "url": url or None,
+                **metadata,
             })
 
     return {
@@ -579,7 +582,7 @@ def _convert_congress_meeting_dict(m: Mapping[str, Any]) -> dict[str, Any]:
             "subject_keys": "present" if subject_keys else ("empty" if m.get("relatedItems") is not None else "absent"),
             "transcript_jackets": "present" if jackets else ("empty" if m.get("hearingTranscript") is not None else "absent"),
             "videos": "present" if videos else ("empty" if m.get("videos") is not None else "absent"),
-            # Entries with no URL are agenda items ("A bill to ..."), not files.
+            # Metadata-only entries are references, not offers of files.
             "document_urls": "present" if document_urls else (
                 "empty" if ("meetingDocuments" in m or "witnessDocuments" in m) else "absent"),
         },

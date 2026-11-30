@@ -37,6 +37,7 @@ def run_state(tmp_path,change=None,queries=()):
           row(5,BASE+'error.html',body_hex='c'*64,record_role='error_response'),
           row(6,BASE+'redirect',url=BASE+'redirected.pdf'),
           row(7,'https://unknown-date.test/a'),
+          row(22,'https://api.govinfo.gov/collections/CHRG/2026-11-21T03:30:07Z',family='govinfo/collections'),
           row(8,BASE+'undated.pdf',retrieved_at=None),
           row(9,'https://docs.house.gov/meetings/AG/AG03/20200101/456/old.pdf'),
           row(10,BASE+'retained.pdf',mode='retained_import'),
@@ -169,6 +170,8 @@ def test_url_state_line_grain_bands_and_clean_scoped_queue(tmp_path):
     assert states[BASE+'undated.pdf']['next_attempt_at'] is None
     assert states['https://unknown-date.test/a']['next_attempt_at'].startswith('2026-11-27')
     assert states['https://docs.house.gov/meetings/AG/AG03/20200101/456/old.pdf']['next_attempt_at'].startswith('2027-11-20')
+    collections=states['https://api.govinfo.gov/collections/CHRG/2026-11-21T03:30:07Z']
+    assert collections['next_attempt_at'].startswith('2026-11-27')
     assert states[BASE+'tie.pdf']['last_status']==500 and states[BASE+'tie.pdf']['attempts']==2
     queued=[r for r in result['state'] if r['attempts']==0]
     assert [r['requested_url'] for r in queued]==[BASE+'caption.vtt?key=constant',BASE+'new.pdf?x=1']

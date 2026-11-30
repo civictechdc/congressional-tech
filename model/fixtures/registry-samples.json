@@ -8825,6 +8825,39 @@
       "source": "Source family helper and acquisition/refresh.py retained7/28/365day policy"
     },
     {
+      "id": "recheck-intervals:govinfo/collections-None",
+      "registry": "recheck-intervals",
+      "entry": "govinfo/collections-None",
+      "value": {
+        "family": "govinfo/collections",
+        "age": 0
+      },
+      "expected": 604800,
+      "source": "Capture-scope admission in 152dc929 and the retained GovInfo 7/28/365-day recheck bands"
+    },
+    {
+      "id": "recheck-intervals:govinfo/collections-31",
+      "registry": "recheck-intervals",
+      "entry": "govinfo/collections-31",
+      "value": {
+        "family": "govinfo/collections",
+        "age": 31
+      },
+      "expected": 2419200,
+      "source": "Capture-scope admission in 152dc929 and the retained GovInfo 7/28/365-day recheck bands"
+    },
+    {
+      "id": "recheck-intervals:govinfo/collections-731",
+      "registry": "recheck-intervals",
+      "entry": "govinfo/collections-731",
+      "value": {
+        "family": "govinfo/collections",
+        "age": 731
+      },
+      "expected": 31536000,
+      "source": "Capture-scope admission in 152dc929 and the retained GovInfo 7/28/365-day recheck bands"
+    },
+    {
       "id": "recheck-intervals:govinfo/mets-None",
       "registry": "recheck-intervals",
       "entry": "govinfo/mets-None",

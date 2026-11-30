@@ -352,8 +352,9 @@ export function HearingDetail({
       <ul className="archive-entity-list">
         {publisherDocuments.map((ref:any,i:number)=>{
           const refUnlisted=unlistedText(ref);
+          const label=ref.name||ref.description||ref.url;
           return <li key={`${ref.collection}-${ref.listing_status??'listed'}-${ref.ordinal}-${ref.url??i}`}>
-            <PublicLink url={ref.url}>{ref.name||ref.description||ref.url}</PublicLink>
+            {ref.url?<PublicLink url={ref.url}>{label}</PublicLink>:label&&<strong>{label}</strong>}
             <span className="archive-source-meta"> · {ref.collection==='witnessDocuments'?'Witness document':'Meeting document'}
               {ref.role&&` · ${ref.role}`}
               {ref.format&&` · Publisher format ${ref.format}`}

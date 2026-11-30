@@ -241,6 +241,34 @@ test('hearing evidence distinguishes the roster, record entries and publisher li
   }
 });
 
+test('hearing lists publisher documents with or without URLs',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const html=renderToStaticMarkup(React.createElement(HearingDetail,{meeting:{
+    event_id:100031,title:'A hearing',document_references:[
+      {collection:'meetingDocuments',ordinal:0,name:'Markup agenda',description:'Committee agenda',role:'Agenda',url:null},
+      {collection:'witnessDocuments',ordinal:0,description:'Written statement',format:'PDF',url:null},
+      {collection:'meetingDocuments',ordinal:1,name:'Published report',url:'https://www.congress.gov/example.pdf'},
+    ],
+  }}));
+  const dom=new JSDOM(html);
+  try{
+    const heading=[...dom.window.document.querySelectorAll('h3')]
+      .find(node=>node.textContent==='Documents listed by Congress.gov');
+    assert.ok(heading);
+    const [agenda,statement,report]=heading.nextElementSibling.children;
+    assert.equal(agenda.querySelector('strong')?.textContent,'Markup agenda');
+    assert.equal(agenda.querySelector('p')?.textContent,'Committee agenda');
+    assert.equal(agenda.querySelector('a'),null);
+    assert.equal(statement.querySelector('strong')?.textContent,'Written statement');
+    assert.match(statement.textContent,/Witness document · Publisher format PDF/);
+    assert.equal(statement.querySelector('a'),null);
+    assert.equal(report.querySelector('a')?.textContent,'Published report');
+    assert.equal(report.querySelector('a')?.href,'https://www.congress.gov/example.pdf');
+  }finally{
+    dom.window.close();
+  }
+});
+
 test('hearing captions keep separate saved bodies and label HLS as a download',()=>{
   const first='a'.repeat(64), second='b'.repeat(64);
   const html=renderToStaticMarkup(React.createElement(HearingDetail,{
