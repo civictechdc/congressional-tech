@@ -26,18 +26,42 @@ WITH hhrg_slugs AS (
  WHERE NOT EXISTS (SELECT 1 FROM document_witness_chrg_components c WHERE c.component=r.component)
   AND NOT EXISTS (SELECT 1 FROM document_witness_url_matches u WHERE u.component=r.component)
   AND regexp_like(n.filename,'(?i)^(?:[0-9a-f]{64}[.])?(?:HHRG|HMTG)-[0-9]+-[A-Z0-9]+-(?:Wstate|TTF|Bio)-[A-Za-z0-9''-]+-[0-9]{8}')
-), unambiguous_slug_witness AS (
- -- Count claims from every supported spelling, including a surname that
- -- equals another witness's surname plus initial.
- SELECT event_id,norm_slug,min(witness_key) AS witness_key
+), modern_family_claims AS (
+ -- The modern rule uses a surname alone only when it names one witness.
+ -- Retain the ambiguous surname as a claim so it also blocks the fallback.
+ SELECT event_id,norm_family AS norm_slug,
+  CASE WHEN min(witness_key)=max(witness_key) THEN min(witness_key) END AS witness_key
  FROM document_witness_meeting_witnesses
+ WHERE norm_family<>''
+ GROUP BY event_id,norm_family
+), modern_candidates AS (
+ SELECT event_id,norm_family_init AS norm_slug,witness_key
+ FROM document_witness_meeting_witnesses
+ WHERE norm_family_init<>''
+ UNION ALL
+ SELECT event_id,norm_slug,witness_key FROM modern_family_claims
+), historical_candidates AS (
+ SELECT event_id,witness_key,unnest(make_array(historical_family,historical_family_init)) AS norm_slug
+ FROM document_witness_meeting_witnesses
+), slug_claims AS (
+ SELECT event_id,norm_slug,0 AS priority,
+  CASE WHEN min(witness_key)=max(witness_key) THEN min(witness_key) END AS witness_key
+ FROM modern_candidates
  GROUP BY event_id,norm_slug
- HAVING min(witness_key)=max(witness_key)
+ UNION ALL
+ SELECT event_id,norm_slug,1 AS priority,
+  CASE WHEN min(witness_key)=max(witness_key) THEN min(witness_key) END AS witness_key
+ FROM historical_candidates
+ WHERE norm_slug<>''
+ GROUP BY event_id,norm_slug
+), component_claims AS (
+ SELECT h.component,c.witness_key,c.priority,min(c.priority) OVER(PARTITION BY h.component) AS preferred
+ FROM slug_claims c
+ JOIN hhrg_slugs h ON c.event_id=h.event_id AND c.norm_slug=h.norm_slug
 ), slug_matched_members AS (
- SELECT DISTINCT h.component,u.witness_key
- FROM hhrg_slugs h
- JOIN unambiguous_slug_witness u ON u.event_id=h.event_id AND u.norm_slug=h.norm_slug
- WHERE h.norm_slug<>''
+ SELECT DISTINCT component,witness_key
+ FROM component_claims
+ WHERE priority=preferred AND witness_key IS NOT NULL
 ), chrg_packages AS (
  SELECT DISTINCT component,package_id FROM document_packages WHERE regexp_like(package_id,'(?i)^CHRG-')
  UNION

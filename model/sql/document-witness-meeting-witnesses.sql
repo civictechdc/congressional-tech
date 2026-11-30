@@ -34,10 +34,8 @@ WITH roster_names AS (
   CASE WHEN particle THEN concat(t[n-1],t[n]) WHEN n>1 OR length(t[1])>1 THEN t[n] END AS historical_family,
   CASE WHEN (particle AND n>=3) OR (NOT particle AND n>=2) THEN substr(t[1],1,1) END AS historical_initial
  FROM parted
-), slugs AS (
- SELECT event_id,witness_key,unnest(make_array(
-  current_family,current_family||coalesce(current_initial,''),
-  historical_family,historical_family||coalesce(historical_initial,''))) AS norm_slug
- FROM names
 )
-SELECT DISTINCT event_id,witness_key,norm_slug FROM slugs WHERE norm_slug<>''
+SELECT DISTINCT event_id,witness_key,
+ current_family AS norm_family,current_family||coalesce(current_initial,'') AS norm_family_init,
+ historical_family,historical_family||coalesce(historical_initial,'') AS historical_family_init
+FROM names

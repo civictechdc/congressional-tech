@@ -1484,6 +1484,12 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                  record_sha_hex='66' * 32, ordinal=0, event_id=9002, name='Tracy Heg', document_urls=[]),
             dict(witness_key='wk_hoeg_other', occasion='meeting:9002', source='house_xml',
                  record_sha_hex='66' * 32, ordinal=1, event_id=9002, name='Tracy Høeg', document_urls=[]),
+            *(dict(witness_key=f'wk_{event}_{ordinal}', occasion=f'meeting:{event}', source='house_xml',
+                   record_sha_hex=digest * 32, ordinal=ordinal, event_id=event, name=name, document_urls=[])
+              for event, digest, names in [
+                  (9003, '77', ['Tracy Høeg', 'Thomas Hoeg']),
+                  (9004, '88', ['Tracy Høeg', 'Thomas Häeg']),
+              ] for ordinal, name in enumerate(names)),
             dict(witness_key='wk_direct', occasion='meeting:9001', source='house_xml',
                  record_sha_hex='11' * 32, ordinal=4, event_id=9001, name='Jen Doe',
                  document_urls=['https://docs.house.gov/direct.pdf']),
@@ -1511,6 +1517,12 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(record_sha_hex='11' * 32, source='house_xml', ordinal=5, statement=False),
             dict(record_sha_hex='66' * 32, source='house_xml', ordinal=0, statement=False, family='heg', given='tracy'),
             dict(record_sha_hex='66' * 32, source='house_xml', ordinal=1, statement=False, family='hoeg', given='tracy'),
+            *(dict(record_sha_hex=digest * 32, source='house_xml', ordinal=ordinal, statement=False,
+                   family=family, given=given)
+              for digest, family, given, ordinal in [
+                  ('77', 'hoeg', 'tracy', 0), ('77', 'hoeg', 'thomas', 1),
+                  ('88', 'hoeg', 'tracy', 0), ('88', 'haeg', 'thomas', 1),
+              ]),
         ], record_sha_hex='Utf8', source='Utf8', ordinal='Int64', statement='Boolean', family='Utf8', given='Utf8'),
         json_input(tmp_path, 'appearance_url_keys', [
             dict(url='https://docs.house.gov/direct.pdf', url_key='direct'),
@@ -1535,7 +1547,8 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             *(dict(component='comp_' + case, meeting_keys=[event]) for case, event in [
                 ('accents_omitted', '9001'), ('accents_folded', '9001'), ('initial', '9001'),
                 ('collision', '9002'), ('direct', '9001'), ('x', '9001'), ('reviewed', '9001'),
-                ('wrong_bytes', '9001'),
+                ('wrong_bytes', '9001'), ('modern_collision', '9003'), ('historic_collision', '9004'),
+                ('modern_and_historic', '9001'),
             ]),
         ], component='Utf8', meeting_keys=list_of('Utf8')),
         json_input(tmp_path, 'document_members', [
@@ -1546,7 +1559,10 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(component='comp_changed_url', source_id='src_changed_url'),
             *(dict(component='comp_' + case, source_id='src_' + case) for case in [
                 'accents_omitted', 'accents_folded', 'initial', 'collision', 'x', 'direct', 'reviewed', 'wrong_bytes',
+                'modern_collision', 'historic_collision',
             ]),
+            dict(component='comp_modern_and_historic', source_id='src_accents_folded'),
+            dict(component='comp_modern_and_historic', source_id='src_initial'),
         ], component='Utf8', source_id='Utf8'),
         json_input(tmp_path, 'source_files', [
             dict(source_id='src_hmtg', body_sha='aa' * 32, source_url='https://docs.house.gov/1.pdf',
@@ -1566,7 +1582,7 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                    filename=f'HMTG-118-AG00-Bio-{slug}-20230510.pdf')
               for case, slug in [
                   ('accents_omitted', 'HegT'), ('accents_folded', 'HoegT'), ('initial', 'VernuccioF'),
-                  ('collision', 'HegT'), ('x', 'X'),
+                  ('collision', 'HegT'), ('x', 'X'), ('modern_collision', 'HoegT'), ('historic_collision', 'HegT'),
               ]),
         ], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8'),
     ]
@@ -1578,11 +1594,13 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
         dict(component='comp_accents_folded', witness_keys=['wk_hoeg'], witness_name='Tracy Beth Høeg'),
         dict(component='comp_accents_omitted', witness_keys=['wk_hoeg'], witness_name='Tracy Beth Høeg'),
         dict(component='comp_banking', witness_keys=['wk_powell'], witness_name='Jerome H. Powell'),
+        dict(component='comp_collision', witness_keys=['wk_heg'], witness_name='Tracy Heg'),
         dict(component='comp_direct', witness_keys=['wk_direct'], witness_name='Jen Doe'),
         dict(component='comp_hmtg',
              witness_keys=['wk_house_smith'],
              witness_name='Dr. Jane Smith'),
         dict(component='comp_initial', witness_keys=['wk_vernuccio'], witness_name='F. Vincent Vernuccio'),
+        dict(component='comp_modern_and_historic', witness_keys=['wk_hoeg'], witness_name='Tracy Beth Høeg'),
         dict(component='comp_reviewed', witness_keys=['wk_x'], witness_name='. X'),
         dict(component='comp_sha_hhrg',
              witness_keys=['wk_house_doe'],
