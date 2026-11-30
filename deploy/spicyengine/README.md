@@ -36,10 +36,15 @@ When live SpicyEngine also indexes `keyword_parquet` or uses `layout="unified"`,
 `--ensure-keywords` (which builds and verifies the sibling `keywords/` directory
 before publishing, hard-linking unchanged shards from the live keyword directory
 or `--previous-keywords /path/to/keywords` and writing `keyword_parquet` into
-`passages-attach.json`), `--unified-passages` (which builds and verifies a
-single combined text + `float16` vector dataset in sibling `unified/` with
-`layout="unified"`, reusing unchanged shards from `--previous-unified` or the
-live unified directory), or explicitly pass `--allow-drop-passage-keywords`.
+`passages-attach.json`), `--unified-passages` (which builds and verifies text,
+`float16` vectors, committee keys, and document dates in sibling `unified-v2/`,
+reusing unchanged shards from `--previous-unified` or the live unified
+directory), or explicitly pass `--allow-drop-passage-keywords`.
+To add the fields to a retained unified build, pass its attachment manifest and
+`--unified-passages`. The build uses the retained `unified/manifest.json`,
+the files it verifies, and the matching prepared documents. For a deliberate
+rollback that reattaches the previous layout, pass its original attachment
+manifest and `--allow-drop-passage-fields`.
 After `attach-passages`, `spicyengine-update` inspects `/proc/meminfo` and logs
 a structured stderr warning if swap usage exceeds `--swap-warn-gib` (default
 `2.0` GiB); pass `--recycle-db-if-swapped` (requires root/systemctl privileges)
@@ -47,8 +52,10 @@ to restart `spicyengine-db.service` and `spicyengine.service` automatically when
 swap exceeds that threshold.
 The passage builder can also be run standalone via
 `python -m viewer_publication.passage_keywords --serving <dir> --prepared <dir> --output <dir> --release-id <sha>`
-(add `--build-unified --dimensions 512` for unified Parquet or `--stamp-manifest`
-to verify an existing `keywords/` directory and seed `manifest.json` in place).
+(add `--build-unified --dimensions 512` for unified Parquet, also pass
+`--from-unified` when `--serving` is a verified legacy unified directory, or
+use `--stamp-manifest` to verify an existing `keywords/` directory and seed its
+`manifest.json` in place).
 For incremental Apple Silicon EmbeddingGemma 2 delta encoding and serving overlay
 assembly, use `python -m viewer_publication.passage_delta_encode` (`source-delta`,
 `encode-delta`, `prepare-serving`, `verify-parity`).

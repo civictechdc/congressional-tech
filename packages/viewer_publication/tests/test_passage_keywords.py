@@ -3,6 +3,9 @@ import hashlib
 import json
 import os
 from bisect import bisect_right
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from threading import Barrier
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -13,9 +16,10 @@ from viewer_publication import passage_keywords as keywords
 SOURCE = "archive-documents"
 
 
-def document(key, title, body, offsets=None):
-    return dict(source_id=SOURCE, member_key=key, title=title, body=body,
-                text_sha256=hashlib.sha256(body.encode()).hexdigest(), page_offsets=offsets)
+def document(key, title, body, offsets=None, *, source_id=SOURCE, committee_keys=None, document_date=None):
+    return dict(source_id=source_id, member_key=key, title=title, body=body,
+                text_sha256=hashlib.sha256(body.encode()).hexdigest(), page_offsets=offsets,
+                committee_keys=committee_keys, document_date=document_date)
 
 
 def passages(doc, *spans):
@@ -27,7 +31,7 @@ def passages(doc, *spans):
         if field == "body" and doc["page_offsets"]:
             page = bisect_right(doc["page_offsets"], start)
             page_at = start - doc["page_offsets"][page - 1]
-        rows.append(dict(source_id=SOURCE, member_key=doc["member_key"], source_field=field,
+        rows.append(dict(source_id=doc["source_id"], member_key=doc["member_key"], source_field=field,
                          text_sha256=doc["text_sha256"] if field == "body" else None,
                          char_start=start, char_end=end, excerpt=text[:5], page=page, page_at=page_at,
                          vector=[0.5, 0.25]))
@@ -37,7 +41,11 @@ def passages(doc, *spans):
 def write_prepared(directory, parts):
     directory.mkdir(parents=True)
     for name, docs in parts.items():
-        pq.write_table(pa.Table.from_pylist(docs), directory / f"{name}.parquet")
+        table = pa.Table.from_pylist(docs)
+        for field, dtype in [("committee_keys", pa.list_(pa.string())), ("document_date", pa.date32())]:
+            index = table.schema.get_field_index(field)
+            table = table.set_column(index, field, pa.array([doc[field] for doc in docs], type=dtype))
+        pq.write_table(table, directory / f"{name}.parquet")
     return directory
 
 
@@ -52,8 +60,9 @@ def keyword_rows(directory):
     return pq.read_table(sorted(directory.glob("*.parquet"))).to_pylist()
 
 
-A = document("a", "Alpha hearing", "Alpha testimony about rural broadband access", [0, 20])
-B = document("b", "Bravo report", "Bravo findings on appropriations")
+A = document("a", "Alpha hearing", "Alpha testimony about rural broadband access", [0, 20],
+             committee_keys=["ssap00", "hsap00"], document_date=date(2024, 2, 29))
+B = document("b", "Bravo report", "Bravo findings on appropriations", committee_keys=[])
 C = document("c", "Café résumé", "Témoignage sur l'accès à Internet en zone rurale")
 D = document("d", "Delta memo", "Delta memo on the farm bill")
 
@@ -260,12 +269,12 @@ def test_unified_build_bounds_duckdb_routing(tmp_path, monkeypatch):
     })
     build_unified = keywords._build_unified
 
-    def check_routing(db, files, located, pending, staging, work, delta_name, dimensions):
+    def check_routing(db, files, located, pending, staging, work, delta_name, dimensions, document_fields):
         assert db.execute(
             "SELECT current_setting('partitioned_write_flush_threshold'), "
             "current_setting('partitioned_write_max_open_files')"
         ).fetchone() == (32768, 300)
-        written = build_unified(db, files, located, pending, staging, work, delta_name, dimensions)
+        written = build_unified(db, files, located, pending, staging, work, delta_name, dimensions, document_fields)
         [route] = (work / "routes" / "part=archive-00").glob("*.parquet")
         metadata = pq.read_metadata(route)
         assert [metadata.row_group(i).num_rows for i in range(metadata.num_row_groups)] == [2048, 2048, 1]
@@ -290,6 +299,7 @@ def test_unified_build_emits_float16_fsl_reuses_hardlinks_and_invalidates_change
         serving, prepared, first, release_id="a" * 64, dimensions=2, expected_passages=7, expected_documents=4
     )
     assert manifest["layout"] == "unified" and manifest["dimensions"] == 2
+    assert manifest["passage_fields"] == {"filters": ["committee_keys"], "dates": ["document_date"]}
     assert manifest["passages"] == 7 and manifest["documents"] == 4 and manifest["reused"] == 0
     expected_schema = keywords.unified_schema(2)
     assert expected_schema.field("vector").type == pa.list_(pa.float16(), 2)
@@ -299,6 +309,11 @@ def test_unified_build_emits_float16_fsl_reuses_hardlinks_and_invalidates_change
     rows = keyword_rows(first)
     assert len(rows) == 7
     assert all(len(r["vector"]) == 2 and r["vector"] == [0.5, 0.25] for r in rows)
+    documents = {d["member_key"]: d for d in (A, B, C, D)}
+    for row in rows:
+        doc = documents[row["member_key"]]
+        assert row["committee_keys"] == doc["committee_keys"]
+        assert row["document_date"] == doc["document_date"]
     # Idempotent rerun on unchanged serving files.
     assert keywords.build_unified_passages(serving, prepared, first, release_id="a" * 64, dimensions=2) == manifest
 
@@ -350,3 +365,137 @@ def test_unified_build_emits_float16_fsl_reuses_hardlinks_and_invalidates_change
     keywords.main()
     cli_manifest = json.loads(capsys.readouterr().out)
     assert cli_manifest["layout"] == "unified" and cli_manifest["reused"] == 3
+
+
+@pytest.mark.parametrize("correction", [
+    {"committee_keys": ["hsap00", "hsju00"]},
+    {"document_date": date(2024, 3, 1)},
+])
+def test_unified_metadata_only_release_rebuilds_affected_shard(tmp_path, correction):
+    prepared, serving = release_one(tmp_path)
+    first = tmp_path / "r1" / "unified-v2"
+    original = keywords.build_unified_passages(serving, prepared, first, release_id="a" * 64, dimensions=2)
+    corrected = A | correction
+    prepared2 = write_prepared(tmp_path / "r2" / "prepared", {
+        "archive-00": [corrected, B], "archive-01": [C], "archive-02": [D]})
+
+    with pytest.raises(ValueError, match="already exists for different inputs"):
+        keywords.build_unified_passages(serving, prepared2, first, release_id="a" * 64, dimensions=2)
+
+    second = tmp_path / "r2" / "unified-v2"
+    result = keywords.build_unified_passages(
+        serving, prepared2, second, release_id="b" * 64, dimensions=2, previous=first)
+    assert result["reused"] == 2
+    assert result["fingerprint"] == original["fingerprint"]
+    assert result["serving_vector_fingerprint"] == original["serving_vector_fingerprint"]
+    for name in ("archive-01.parquet", "archive-02.parquet"):
+        assert (second / name).stat().st_ino == (first / name).stat().st_ino
+    delta = pq.read_table(second / "delta-bbbbbbbbbbbb.parquet")
+    old = pq.read_table(first / "archive-00.parquet")
+    old_columns = [*keywords.KEYWORD_SCHEMA.names, "vector"]
+    order = [(name, "ascending") for name in ("source_id", "member_key", "source_field", "char_start", "char_end")]
+    assert delta.select(old_columns).sort_by(order).equals(old.select(old_columns).sort_by(order))
+    assert all(row["committee_keys"] == corrected["committee_keys"] and row["document_date"] == corrected["document_date"]
+               for row in delta.to_pylist() if row["member_key"] == "a")
+
+
+def test_unified_fields_join_uses_both_identity_columns_and_rejects_bad_written_values(tmp_path, monkeypatch):
+    other = document("a", "Other source", "Other document with reused member key", source_id="other",
+                     committee_keys=[], document_date=date(2026, 10, 1))
+    prepared = write_prepared(tmp_path / "prepared", {"p1": [A], "p2": [other]})
+    serving = write_serving(tmp_path / "serving", {
+        "spans": passages(A, ("body", 0, 10)) + passages(other, ("body", 0, 10))})
+    output = tmp_path / "unified-v2"
+    keywords.build_unified_passages(serving, prepared, output, release_id="a" * 64, dimensions=2)
+    assert {row["source_id"]: row["committee_keys"] for row in keyword_rows(output)} == {
+        SOURCE: ["ssap00", "hsap00"], "other": []}
+
+    write = keywords._UnifiedWriter.write
+
+    def wrong_date(writer, rows, vectors):
+        write(writer, [row | {"document_date": None} for row in rows], vectors)
+
+    monkeypatch.setattr(keywords._UnifiedWriter, "write", wrong_date)
+    invalid = tmp_path / "invalid"
+    with pytest.raises(ValueError, match="passage fields differ from the prepared document"):
+        keywords.build_unified_passages(serving, prepared, invalid, release_id="a" * 64, dimensions=2)
+    assert not invalid.exists()
+
+    duplicate = write_prepared(tmp_path / "duplicate", {"p1": [A, A], "p2": [other]})
+    with pytest.raises(ValueError, match="Duplicate prepared document"):
+        keywords.build_unified_passages(serving, duplicate, invalid, release_id="a" * 64, dimensions=2)
+    with pytest.raises(ValueError, match="passage documents are not in the prepared release"):
+        single = write_prepared(tmp_path / "single", {"p1": [A]})
+        keywords.build_unified_passages(serving, single, invalid, release_id="a" * 64, dimensions=2)
+
+
+def test_migrate_verified_legacy_unified_preserves_passages_and_vector_bits(tmp_path, monkeypatch, capsys):
+    prepared, serving = release_one(tmp_path)
+    new = tmp_path / "r1" / "first"
+    legacy = tmp_path / "r1" / "unified"
+    legacy.mkdir()
+    release = "a" * 64
+    manifest = keywords.build_unified_passages(serving, prepared, new, release_id=release, dimensions=2)
+    legacy_columns = [*keywords.KEYWORD_SCHEMA.names, "vector"]
+    for field in ("schema_sha256", "passage_fields", "prepared"):
+        del manifest[field]
+    for entry in manifest["files"]:
+        old_file = legacy / entry["name"]
+        pq.write_table(pq.read_table(new / entry["name"]).select(legacy_columns), old_file)
+        old_file.chmod(0o444)
+        entry["stamp"] = keywords._stamp(old_file)
+        del entry["passage_fields_digest"]
+    (legacy / keywords.MANIFEST).write_text(json.dumps(manifest))
+
+    output = tmp_path / "r1" / "unified-v2"
+    monkeypatch.setattr("sys.argv", [
+        "passage_keywords", "--build-unified", "--from-unified", "--dimensions", "2",
+        "--serving", str(legacy), "--prepared", str(prepared), "--output", str(output), "--release-id", release,
+    ])
+    keywords.main()
+    migrated = json.loads(capsys.readouterr().out)
+    assert migrated["passage_fields"] == keywords.PASSAGE_FIELDS
+    assert migrated["fingerprint"] == manifest["fingerprint"]
+    for entry in manifest["files"]:
+        before = pq.read_table(legacy / entry["name"])
+        after = pq.read_table(output / entry["name"])
+        assert after.select(legacy_columns).equals(before)
+        assert after["vector"].combine_chunks().values.buffers()[1].to_pybytes() == (
+            before["vector"].combine_chunks().values.buffers()[1].to_pybytes())
+        assert after.equals(pq.read_table(new / entry["name"]))
+    assert keywords.build_unified_passages(
+        legacy, prepared, output, release_id=release, dimensions=2, from_unified=True) == migrated
+
+    # Mismatched prepared text and a broken custody stamp each leave the old release intact.
+    retitled = write_prepared(tmp_path / "retitled", {
+        "archive-00": [A | {"title": "Retitled"}, B], "archive-01": [C], "archive-02": [D]})
+    invalid = tmp_path / "invalid"
+    with pytest.raises(ValueError, match="differs from the verified legacy release"):
+        keywords.build_unified_passages(legacy, retitled, invalid, release_id=release, dimensions=2, from_unified=True)
+    path = legacy / manifest["files"][0]["name"]
+    os.utime(path, ns=(path.stat().st_atime_ns, path.stat().st_mtime_ns + 1_000_000))
+    with pytest.raises(ValueError, match="fails its custody stamp"):
+        keywords.build_unified_passages(legacy, prepared, invalid, release_id=release, dimensions=2, from_unified=True)
+    assert not invalid.exists()
+    assert output.is_dir() and legacy.is_dir()
+
+
+def test_concurrent_unified_builds_commit_one_verified_output(tmp_path, monkeypatch):
+    prepared, serving = release_one(tmp_path)
+    output = tmp_path / "r1" / "unified-v2"
+    assemble = keywords._assemble_unified
+    ready = Barrier(2)
+
+    def assemble_together(*args, **kwargs):
+        ready.wait(timeout=10)
+        return assemble(*args, **kwargs)
+
+    def build():
+        return keywords.build_unified_passages(serving, prepared, output, release_id="a" * 64, dimensions=2)
+
+    monkeypatch.setattr(keywords, "_assemble_unified", assemble_together)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        first, second = [executor.submit(build) for _ in range(2)]
+        assert first.result() == second.result() == json.loads((output / "manifest.json").read_text())
+    assert len(keyword_rows(output)) == 7
+    assert sorted(p.name for p in output.parent.iterdir()) == ["prepared", "serving", "unified-v2"]

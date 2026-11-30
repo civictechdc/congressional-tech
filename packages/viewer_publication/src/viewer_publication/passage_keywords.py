@@ -21,6 +21,7 @@ import json
 import os
 import shutil
 import stat
+import tempfile
 from bisect import bisect_right
 from contextlib import closing
 from pathlib import Path
@@ -35,6 +36,8 @@ MANIFEST = "manifest.json"
 LAYOUT_DUAL = "dual"
 LAYOUT_UNIFIED = "unified"
 LAYOUTS = (LAYOUT_DUAL, LAYOUT_UNIFIED)
+UNIFIED_DIRECTORY = "unified-v2"
+PASSAGE_FIELDS = {"filters": ["committee_keys"], "dates": ["document_date"]}
 # The same bounds SpicyEngine applies when it validates attached passages.
 MAX_CHARS = 16000
 MAX_EXCERPT_CHARS = 2000
@@ -50,13 +53,20 @@ KEYWORD_SCHEMA = pa.schema([
     ("excerpt", pa.string()),
     ("text", pa.string()),
 ])
+_PASSAGE_FIELD_SCHEMA = pa.schema([
+    ("committee_keys", pa.list_(pa.string())),
+    ("document_date", pa.date32()),
+])
+_UNIFIED_TEXT_SCHEMA = pa.schema([*KEYWORD_SCHEMA, *_PASSAGE_FIELD_SCHEMA])
 
 
 def unified_schema(dimensions):
     """Exact Arrow schema for SpicyEngine ``layout="unified"`` passage Parquet."""
     if type(dimensions) is not int or not 1 <= dimensions <= 1024:
         raise ValueError("Unified passage dimensions must be an integer between 1 and 1024")
-    return pa.schema([*KEYWORD_SCHEMA, ("vector", pa.list_(pa.float16(), dimensions))])
+    return pa.schema([*_UNIFIED_TEXT_SCHEMA, ("vector", pa.list_(pa.float16(), dimensions))])
+
+
 DOC_COLUMNS = ["source_id", "member_key", "title", "body", "text_sha256", "page_offsets"]
 SPAN_COLUMNS = ["source_field", "text_sha256", "char_start", "char_end", "excerpt", "page", "page_at"]
 # Explicit casts keep the fingerprint identical for serving and keyword files whatever integer width
@@ -152,6 +162,15 @@ def _text_digest(keys, identities):
     return digest.hexdigest()
 
 
+def _passage_fields_digest(keys, document_fields):
+    digest = hashlib.blake2b(digest_size=16)
+    for key in sorted(keys):
+        committees, date = document_fields[key]
+        value = [*key, committees, date.isoformat() if date is not None else None]
+        digest.update(json.dumps(value, separators=(",", ":")).encode() + b"\n")
+    return digest.hexdigest()
+
+
 def _fsync_dir(path):
     descriptor = os.open(path, os.O_RDONLY)
     try:
@@ -160,23 +179,35 @@ def _fsync_dir(path):
         os.close(descriptor)
 
 
-def _documents(prepared):
-    """Map each prepared document to its shard, text identity, and body text SHA-256."""
+def _documents(prepared, *, include_passage_fields=False):
+    """Read each prepared document identity and the fields needed to verify reuse."""
     parts = sorted(Path(prepared).glob("*.parquet"))
     if not parts:
         raise ValueError(f"No prepared document shards in {prepared}")
-    located, identities, body_hashes = {}, {}, {}
+    located, identities, body_hashes, document_fields = {}, {}, {}, {}
+    columns = ["source_id", "member_key", "text_sha256", "title"]
+    if include_passage_fields:
+        columns += _PASSAGE_FIELD_SCHEMA.names
     for part in parts:
-        table = pq.read_table(part, columns=["source_id", "member_key", "text_sha256", "title"])
-        for source_id, key, text_sha256, title in zip(*(table[c].to_pylist() for c in table.column_names),
-                                                       strict=True):
+        if include_passage_fields:
+            schema = pq.read_schema(part)
+            for field in _PASSAGE_FIELD_SCHEMA:
+                if field.name not in schema.names or schema.field(field.name).type != field.type:
+                    raise ValueError(f"Prepared shard {part.name} must carry {field.name} as {field.type}")
+        table = pq.read_table(part, columns=columns)
+        for source_id, key, text_sha256, title, *fields in zip(*(table[c].to_pylist() for c in columns),
+                                                              strict=True):
             identity = (source_id, key)
+            if not source_id or not key:
+                raise ValueError(f"Prepared shard {part.name} has a missing document identity")
             if identity in located:
-                raise ValueError(f"Prepared document {key} appears in more than one shard")
+                raise ValueError(f"Duplicate prepared document {identity}")
             located[identity] = part
             identities[identity] = _text_identity(text_sha256, title)
             body_hashes[identity] = _hex(text_sha256)
-    return located, identities, body_hashes
+            if include_passage_fields:
+                document_fields[identity] = tuple(fields)
+    return located, identities, body_hashes, document_fields
 
 
 def _serving(db, files, located, body_hashes):
@@ -402,7 +433,7 @@ class _UnifiedWriter:
 
     def flush(self):
         if self.row_buffer:
-            base = pa.Table.from_pylist(self.row_buffer, schema=KEYWORD_SCHEMA)
+            base = pa.Table.from_pylist(self.row_buffer, schema=_UNIFIED_TEXT_SCHEMA)
             packed = _pack_float16_vectors(pa.chunked_array(self.vec_chunks), self.dimensions)
             table = base.append_column(self.schema.field("vector"), packed)
             self.writer.write_table(table)
@@ -420,7 +451,7 @@ class _UnifiedWriter:
         os.replace(partial, self.path)
 
 
-def _fill_unified(writer, shard, routes):
+def _fill_unified(writer, shard, routes, document_fields):
     """Append unified keyword + vector rows of one prepared shard's routed documents."""
     routed = pq.read_table(sorted((routes / f"part={shard.stem}").glob("*.parquet")),
                            columns=["source_id", "member_key", *SPAN_COLUMNS, "vector"])
@@ -438,13 +469,14 @@ def _fill_unified(writer, shard, routes):
             document_spans = spans.pop(doc_key, None)
             if document_spans is not None:
                 doc_indices = positions.pop(doc_key)
-                rows = list(_keyword_rows(document, document_spans))
+                fields = dict(zip(_PASSAGE_FIELD_SCHEMA.names, document_fields[doc_key], strict=True))
+                rows = [row | fields for row in _keyword_rows(document, document_spans)]
                 writer.write(rows, vec_col.take(pa.array(doc_indices, type=pa.int64())))
     if spans:
         raise ValueError(f"{len(spans)} routed documents are missing from {shard.name}")
 
 
-def _build_unified(db, files, located, pending, staging, work, delta_name, dimensions):
+def _build_unified(db, files, located, pending, staging, work, delta_name, dimensions, document_fields):
     """Route pending documents' passages + vectors by prepared shard, then write unified shards."""
     routes = work / "routes"
     db.register("pending_documents", pa.table({
@@ -465,7 +497,7 @@ def _build_unified(db, files, located, pending, staging, work, delta_name, dimen
         writer = _UnifiedWriter(staging / name, dimensions)
         try:
             for shard in members:
-                _fill_unified(writer, shard, routes)
+                _fill_unified(writer, shard, routes, document_fields)
         except BaseException:
             writer.writer.close()
             raise
@@ -474,7 +506,7 @@ def _build_unified(db, files, located, pending, staging, work, delta_name, dimen
     return written
 
 
-def _verify_unified(db, path, dimensions, *, expect_vector_fp=None):
+def _verify_unified(db, path, dimensions, identities, document_fields):
     """Read a written unified file back and verify schema, metadata, text, and float16 vectors."""
     expected_schema = unified_schema(dimensions)
     if not pq.read_schema(path).equals(expected_schema):
@@ -499,22 +531,32 @@ def _verify_unified(db, path, dimensions, *, expect_vector_fp=None):
             f"{path.name}: {duplicates} duplicate, {invalid} invalid, {mismatched} text-mismatched, "
             f"and {bad_vectors} bad-vector rows"
         )
-    for batch in pq.ParquetFile(path).iter_batches(batch_size=_BUFFER_ROWS, columns=["vector"]):
-        _pack_float16_vectors(batch.column(0), dimensions)
-    if expect_vector_fp is not None and vec_fp != expect_vector_fp:
-        raise ValueError(f"Unified vector fingerprint mismatch in {path.name}")
-    table = pq.read_table(path, columns=["source_id", "member_key"])
-    return fingerprint, vec_fp, set(zip(table["source_id"].to_pylist(), table["member_key"].to_pylist(), strict=True))
+    keys = set()
+    fields = ["source_id", "member_key", *_PASSAGE_FIELD_SCHEMA.names]
+    for batch in pq.ParquetFile(path).iter_batches(batch_size=_BUFFER_ROWS, columns=[*fields, "vector"]):
+        _pack_float16_vectors(batch.column("vector"), dimensions)
+        for source_id, key, *values in zip(*(batch.column(c).to_pylist() for c in fields), strict=True):
+            identity = (source_id, key)
+            if document_fields.get(identity) != tuple(values):
+                raise ValueError(f"{path.name}: passage fields differ from the prepared document {identity}")
+            keys.add(identity)
+    return dict(
+        name=path.name, rows=fingerprint[0], documents=len(keys),
+        fingerprint=list(fingerprint), text_digest=_text_digest(keys, identities),
+        passage_fields_digest=_passage_fields_digest(keys, document_fields),
+        vector_fingerprint=list(vec_fp), stamp=_stamp(path)), keys
 
 
-def _reusable_unified(previous, per_document, identities, per_doc_vectors, dimensions):
+def _reusable_unified(previous, per_document, identities, per_doc_vectors, schema, schema_sha256,
+                      document_fields):
     """Yield previous unified files whose stamp, permissions, coordinates, texts, and vectors all match."""
     path = Path(previous) / MANIFEST
     if not path.is_file():
         return
     manifest = json.loads(path.read_text(encoding="utf-8"))
     if (manifest.get("format") != FORMAT or manifest.get("layout") != LAYOUT_UNIFIED
-            or manifest.get("dimensions") != dimensions or manifest.get("duckdb") != duckdb.__version__):
+            or manifest.get("schema_sha256") != schema_sha256
+            or manifest.get("duckdb") != duckdb.__version__):
         return
     for entry in manifest["files"]:
         source = Path(previous) / entry["name"]
@@ -522,6 +564,8 @@ def _reusable_unified(previous, per_document, identities, per_doc_vectors, dimen
             continue
         source_stat = source.stat()
         if not (source_stat.st_mode & stat.S_IROTH) or _stamp(source) != entry["stamp"]:
+            continue
+        if not pq.read_schema(source).equals(schema):
             continue
         table = pq.read_table(source, columns=["source_id", "member_key"])
         keys = set(zip(table["source_id"].to_pylist(), table["member_key"].to_pylist(), strict=True))
@@ -533,16 +577,18 @@ def _reusable_unified(previous, per_document, identities, per_doc_vectors, dimen
             vec_fp = _combine_vec(vec_fp, per_doc_vectors[key])
         if (list(fingerprint) == entry["fingerprint"]
                 and _text_digest(keys, identities) == entry["text_digest"]
+                and _passage_fields_digest(keys, document_fields) == entry.get("passage_fields_digest")
                 and list(vec_fp) == entry.get("serving_vector_fingerprint")):
             yield source, entry, keys
 
 
-def _existing(output, release_id, serving_stamps, *, layout=None, dimensions=None):
+def _existing(output, release_id, serving_stamps, *, layout=None, dimensions=None, unified_inputs=None):
     """Return a completed build of the same inputs; refuse any other directory at ``output``."""
     manifest = json.loads((output / MANIFEST).read_text(encoding="utf-8")) if (output / MANIFEST).is_file() else {}
     if (manifest.get("format") == FORMAT and manifest.get("release_id") == release_id
             and (layout is None or manifest.get("layout", LAYOUT_DUAL) == layout)
             and (dimensions is None or manifest.get("dimensions") == dimensions)
+            and all(manifest.get(key) == value for key, value in (unified_inputs or {}).items())
             and manifest.get("serving") == serving_stamps
             and {p.name for p in output.glob("*.parquet")} == {f["name"] for f in manifest["files"]}
             and all(_stamp(output / f["name"]) == f["stamp"] for f in manifest["files"])):
@@ -572,7 +618,7 @@ def stamp_keywords_manifest(serving, prepared, output, *, release_id, expected_p
     work = output.parent / f".{output.name}.stamp-{os.getpid()}"
     work.mkdir()
     try:
-        located, identities, body_hashes = _documents(prepared)
+        located, identities, body_hashes, _ = _documents(prepared)
         with closing(_connect(work, memory_limit)) as db:
             per_document = _serving(db, serving_files, located, body_hashes)
             total = _EMPTY
@@ -616,110 +662,195 @@ def stamp_keywords_manifest(serving, prepared, output, *, release_id, expected_p
         shutil.rmtree(work, ignore_errors=True)
 
 
-def build_unified_passages(serving, prepared, output, *, release_id, dimensions, previous=None,
-                           expected_passages=None, expected_documents=None, memory_limit=_UNIFIED_MEMORY_LIMIT):
-    """Build, verify, and atomically publish a ``layout="unified"`` passage Parquet directory.
+def _check_unified_counts(passages, documents, expected_passages, expected_documents):
+    if expected_passages is not None and passages != expected_passages:
+        raise ValueError(f"Serving holds {passages} passages, not the declared {expected_passages}")
+    if expected_documents is not None and documents != expected_documents:
+        raise ValueError(f"Serving covers {documents} documents, not the declared {expected_documents}")
 
-    Each output file combines passage metadata, verbatim ``text``, and ``vector: fixed_size_list<float16>[D]``
-    matching SpicyEngine's unified passage index contract. Unchanged shards from ``previous`` are reused
-    via hard link when their custody stamp, coordinates, document texts, and serving vectors all match.
-    """
-    serving, prepared, output = Path(serving), Path(prepared), Path(output)
-    unified_schema(dimensions)
-    files = sorted(serving.glob("*.parquet"))
-    if not files:
-        raise ValueError(f"No passage Parquet files in {serving}")
-    serving_stamps = [[p.name, *_stamp(p)] for p in files]
-    if output.exists():
-        return _existing(output, release_id, serving_stamps, layout=LAYOUT_UNIFIED, dimensions=dimensions)
+
+def _assemble_unified(db, files, located, identities, body_hashes, document_fields, staging, work,
+                      release_id, dimensions, previous, expected_passages, expected_documents,
+                      schema, schema_sha256):
     serving_is_fp16 = True
     for p in files:
-        schema = pq.read_schema(p)
-        if "vector" not in schema.names:
+        serving_schema = pq.read_schema(p)
+        if "vector" not in serving_schema.names:
             raise ValueError(f"Serving file {p.name} lacks required vector column")
-        vec_type = schema.field("vector").type
+        vec_type = serving_schema.field("vector").type
         if not (pa.types.is_list(vec_type) or pa.types.is_fixed_size_list(vec_type)):
             raise ValueError(f"Serving file {p.name} vector column must be a list or fixed-size list")
         if not pa.types.is_float16(vec_type.value_type):
             serving_is_fp16 = False
-    for stale in [*output.parent.glob(f".{output.name}.tmp-*"), *output.parent.glob(f".{output.name}.work-*")]:
-        shutil.rmtree(stale)
-    staging = output.parent / f".{output.name}.tmp-{os.getpid()}"
-    work = output.parent / f".{output.name}.work-{os.getpid()}"
-    staging.mkdir(mode=0o755)
-    work.mkdir()
-    try:
-        located, identities, body_hashes = _documents(prepared)
+    per_document = _serving(db, files, located, body_hashes)
+    per_doc_vectors = _serving_vectors(db, files, dimensions)
+    total, total_vec = _EMPTY, _EMPTY_VEC
+    for doc_key, fingerprint in per_document.items():
+        total = combine(total, fingerprint)
+        total_vec = _combine_vec(total_vec, per_doc_vectors[doc_key])
+    _check_unified_counts(total[0], len(per_document), expected_passages, expected_documents)
+
+    entries, covered, combined, combined_vec = [], set(), _EMPTY, _EMPTY_VEC
+    for source, entry, keys in (
+        _reusable_unified(previous, per_document, identities, per_doc_vectors, schema, schema_sha256, document_fields)
+        if previous else ()
+    ):
+        if keys & covered:
+            continue
+        try:
+            os.link(source, staging / entry["name"])
+        except OSError:
+            continue
+        covered |= keys
+        combined = combine(combined, tuple(entry["fingerprint"]))
+        combined_vec = _combine_vec(combined_vec, tuple(entry["serving_vector_fingerprint"]))
+        entries.append(entry | {"reused_from": str(source)})
+    pending = sorted(per_document.keys() - covered)
+    if pending:
+        name = None
+        if entries:
+            taken = {e["name"] for e in entries}
+            name = next(n for n in (f"delta-{release_id[:12]}{s}.parquet" for s in ("", *range(1, 1000)))
+                        if n not in taken)
+        for path in _build_unified(db, files, located, pending, staging, work, name, dimensions, document_fields):
+            entry, keys = _verify_unified(db, path, dimensions, identities, document_fields)
+            if keys & covered:
+                raise ValueError(f"{path.name} repeats documents held by another unified file")
+            expected_file_vec_fp = _EMPTY_VEC
+            for doc_key in keys:
+                expected_file_vec_fp = _combine_vec(expected_file_vec_fp, per_doc_vectors[doc_key])
+            if serving_is_fp16 and tuple(entry["vector_fingerprint"]) != expected_file_vec_fp:
+                raise ValueError(f"Unified vector fingerprint mismatch in {path.name}")
+            entry["serving_vector_fingerprint"] = list(expected_file_vec_fp)
+            covered |= keys
+            combined = combine(combined, tuple(entry["fingerprint"]))
+            combined_vec = _combine_vec(combined_vec, expected_file_vec_fp)
+            entries.append(entry)
+    if combined != total or combined_vec != total_vec or covered != per_document.keys():
+        raise ValueError("Unified passages differ from the serving passages")
+    return entries, total, total_vec
+
+
+def _write_migrated_shard(source, target, schema, document_fields):
+    """Copy the retained passage and vector arrays, adding only the prepared fields."""
+    reader = pq.ParquetFile(source)
+    legacy_schema = pa.schema([*KEYWORD_SCHEMA, schema.field("vector")])
+    if not reader.schema_arrow.equals(legacy_schema):
+        raise ValueError(f"Unexpected legacy unified passage schema in {source.name}")
+    with pq.ParquetWriter(target, schema, compression="zstd", compression_level=2,
+                          use_dictionary=["source_id", "member_key", "source_field"]) as writer:
+        for batch in reader.iter_batches(batch_size=_BUFFER_ROWS):
+            keys = zip(batch.column("source_id").to_pylist(), batch.column("member_key").to_pylist(), strict=True)
+            values = []
+            for key in keys:
+                if key not in document_fields:
+                    raise ValueError(f"Legacy passage document {key} is missing from the prepared release")
+                values.append(document_fields[key])
+            fields = [pa.array(column, type=field.type)
+                      for column, field in zip(zip(*values, strict=True), _PASSAGE_FIELD_SCHEMA, strict=True)]
+            writer.write_batch(pa.RecordBatch.from_arrays(
+                [*batch.columns[:-1], *fields, batch.column("vector")], schema=schema))
+    with target.open("rb") as stream:
+        os.fsync(stream.fileno())
+    os.chmod(target, 0o444)
+
+
+def _migrate_unified(db, files, staging, schema, legacy, identities, document_fields):
+    """Reverify retained legacy files against their build manifest and the prepared release."""
+    old_files = {entry["name"]: entry for entry in legacy["files"]}
+    if old_files.keys() != {path.name for path in files} or len(old_files) != len(legacy["files"]):
+        raise ValueError("Legacy unified files differ from their build manifest")
+    entries, covered, combined, combined_vec = [], set(), _EMPTY, _EMPTY_VEC
+    for source in files:
+        old = old_files[source.name]
+        if source.is_symlink() or _stamp(source) != old["stamp"]:
+            raise ValueError(f"Legacy unified file {source.name} fails its custody stamp")
+        target = staging / source.name
+        _write_migrated_shard(source, target, schema, document_fields)
+        entry, keys = _verify_unified(db, target, legacy["dimensions"], identities, document_fields)
+        if _stamp(source) != old["stamp"] or any(entry[key] != old.get(key) for key in (
+            "rows", "documents", "fingerprint", "text_digest", "vector_fingerprint"
+        )):
+            raise ValueError(f"Migrated unified file {source.name} differs from the verified legacy release")
+        if keys & covered:
+            raise ValueError(f"{source.name} repeats documents held by another unified file")
+        covered |= keys
+        combined = combine(combined, tuple(entry["fingerprint"]))
+        combined_vec = _combine_vec(combined_vec, tuple(entry["vector_fingerprint"]))
+        entry["serving_vector_fingerprint"] = entry["vector_fingerprint"]
+        entries.append(entry)
+    if (list(combined) != legacy["fingerprint"] or combined[0] != legacy["passages"]
+            or covered != document_fields.keys() or len(covered) != legacy["documents"]):
+        raise ValueError("Migrated unified passages differ from the prepared or legacy release")
+    return entries, combined, combined_vec
+
+
+def build_unified_passages(serving, prepared, output, *, release_id, dimensions, previous=None,
+                           expected_passages=None, expected_documents=None, memory_limit=_UNIFIED_MEMORY_LIMIT,
+                           from_unified=False):
+    """Build immutable unified passages from serving vectors or a verified legacy unified build."""
+    serving, prepared, output = Path(serving), Path(prepared), Path(output)
+    schema = unified_schema(dimensions)
+    schema_sha256 = hashlib.sha256(schema.serialize().to_pybytes()).hexdigest()
+    files = sorted(serving.glob("*.parquet"))
+    if not files:
+        raise ValueError(f"No passage Parquet files in {serving}")
+    serving_stamps = [[p.name, *_stamp(p)] for p in files]
+    unified_inputs = dict(
+        schema_sha256=schema_sha256, passage_fields=PASSAGE_FIELDS,
+        prepared=[[p.name, *_stamp(p)] for p in sorted(prepared.glob("*.parquet"))])
+    legacy = None
+    if from_unified:
+        legacy_path = serving / MANIFEST
+        if not legacy_path.is_file():
+            raise ValueError(f"Legacy unified input requires its verified build manifest at {legacy_path}")
+        legacy_bytes = legacy_path.read_bytes()
+        legacy = json.loads(legacy_bytes)
+        if (not isinstance(legacy, dict) or legacy.get("format") != FORMAT or legacy.get("layout") != LAYOUT_UNIFIED
+                or "passage_fields" in legacy or legacy.get("release_id") != release_id
+                or legacy.get("dimensions") != dimensions or legacy.get("duckdb") != duckdb.__version__):
+            raise ValueError("Legacy unified build manifest differs from the target release, layout, or runtime")
+        _check_unified_counts(legacy["passages"], legacy["documents"], expected_passages, expected_documents)
+        unified_inputs["legacy_manifest"] = hashlib.sha256(legacy_bytes).hexdigest()
+    if output.exists():
+        manifest = _existing(output, release_id, serving_stamps, layout=LAYOUT_UNIFIED, dimensions=dimensions,
+                             unified_inputs=unified_inputs)
+        _check_unified_counts(manifest["passages"], manifest["documents"], expected_passages, expected_documents)
+        return manifest
+    with (tempfile.TemporaryDirectory(prefix=f".{output.name}.tmp-", dir=output.parent) as stage_dir,
+          tempfile.TemporaryDirectory(prefix=f".{output.name}.work-", dir=output.parent) as work_dir):
+        staging, work = Path(stage_dir), Path(work_dir)
+        located, identities, body_hashes, document_fields = _documents(prepared, include_passage_fields=True)
         with closing(_connect(work, memory_limit, unified=True)) as db:
-            per_document = _serving(db, files, located, body_hashes)
-            per_doc_vectors = _serving_vectors(db, files, dimensions)
-            total, total_vec = _EMPTY, _EMPTY_VEC
-            for doc_key, fingerprint in per_document.items():
-                total = combine(total, fingerprint)
-                total_vec = _combine_vec(total_vec, per_doc_vectors[doc_key])
-            if expected_passages is not None and total[0] != expected_passages:
-                raise ValueError(f"Serving holds {total[0]} passages, not the declared {expected_passages}")
-            if expected_documents is not None and len(per_document) != expected_documents:
-                raise ValueError(f"Serving covers {len(per_document)} documents, not the declared {expected_documents}")
-            entries, covered, combined, combined_vec = [], set(), _EMPTY, _EMPTY_VEC
-            for source, entry, keys in (
-                _reusable_unified(previous, per_document, identities, per_doc_vectors, dimensions)
-                if previous else ()
-            ):
-                if keys & covered:
-                    continue
-                try:
-                    os.link(source, staging / entry["name"])
-                except OSError:
-                    continue
-                covered |= keys
-                combined = combine(combined, tuple(entry["fingerprint"]))
-                combined_vec = _combine_vec(combined_vec, tuple(entry["serving_vector_fingerprint"]))
-                entries.append(entry | {"reused_from": str(source)})
-            pending = sorted(per_document.keys() - covered)
-            if pending:
-                name = None
-                if entries:
-                    taken = {e["name"] for e in entries}
-                    name = next(n for n in (f"delta-{release_id[:12]}{s}.parquet" for s in ("", *range(1, 1000)))
-                                if n not in taken)
-                for path in _build_unified(db, files, located, pending, staging, work, name, dimensions):
-                    table_keys = pq.read_table(path, columns=["source_id", "member_key"])
-                    file_keys = set(zip(table_keys["source_id"].to_pylist(), table_keys["member_key"].to_pylist(),
-                                        strict=True))
-                    expected_file_vec_fp = _EMPTY_VEC
-                    for doc_key in file_keys:
-                        expected_file_vec_fp = _combine_vec(expected_file_vec_fp, per_doc_vectors[doc_key])
-                    fingerprint, written_vec_fp, keys = _verify_unified(
-                        db, path, dimensions, expect_vector_fp=expected_file_vec_fp if serving_is_fp16 else None)
-                    if keys & covered:
-                        raise ValueError(f"{path.name} repeats documents held by another unified file")
-                    covered |= keys
-                    combined = combine(combined, fingerprint)
-                    combined_vec = _combine_vec(combined_vec, expected_file_vec_fp)
-                    entries.append(dict(
-                        name=path.name, rows=fingerprint[0], documents=len(keys),
-                        fingerprint=list(fingerprint), text_digest=_text_digest(keys, identities),
-                        serving_vector_fingerprint=list(expected_file_vec_fp),
-                        vector_fingerprint=list(written_vec_fp), stamp=_stamp(path)))
-        if combined != total or combined_vec != total_vec or covered != per_document.keys():
-            raise ValueError("Unified passages differ from the serving passages")
+            if legacy is not None:
+                entries, total, total_vec = _migrate_unified(
+                    db, files, staging, schema, legacy, identities, document_fields)
+            else:
+                entries, total, total_vec = _assemble_unified(
+                    db, files, located, identities, body_hashes, document_fields, staging, work,
+                    release_id, dimensions, previous, expected_passages, expected_documents, schema, schema_sha256)
         manifest = dict(
             format=FORMAT, layout=LAYOUT_UNIFIED, release_id=release_id, dimensions=dimensions,
-            duckdb=duckdb.__version__, passages=total[0], documents=len(per_document),
+            duckdb=duckdb.__version__, passages=total[0], documents=len(document_fields),
             fingerprint=list(total), serving_vector_fingerprint=list(total_vec),
             serving=serving_stamps, reused=sum("reused_from" in e for e in entries),
-            files=sorted(entries, key=lambda e: e["name"]))
-        (staging / MANIFEST).write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        os.chmod(staging / MANIFEST, 0o444)
+            files=sorted(entries, key=lambda e: e["name"]), **unified_inputs)
+        with (staging / MANIFEST).open("w", encoding="utf-8") as stream:
+            stream.write(json.dumps(manifest, indent=1, sort_keys=True) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        (staging / MANIFEST).chmod(0o444)
         os.chmod(staging, 0o755)
         _fsync_dir(staging)
-        os.rename(staging, output)
+        try:
+            os.rename(staging, output)
+        except OSError:
+            if not output.exists():
+                raise
+            return _existing(output, release_id, serving_stamps, layout=LAYOUT_UNIFIED, dimensions=dimensions,
+                             unified_inputs=unified_inputs)
         _fsync_dir(output.parent)
         return manifest
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
-        shutil.rmtree(staging, ignore_errors=True)
 
 
 def ensure_keywords(serving, prepared, output, *, release_id, previous=None, expected_passages=None,
@@ -744,7 +875,7 @@ def ensure_keywords(serving, prepared, output, *, release_id, previous=None, exp
     staging.mkdir(mode=0o755)
     work.mkdir()
     try:
-        located, identities, body_hashes = _documents(prepared)
+        located, identities, body_hashes, _ = _documents(prepared)
         with closing(_connect(work, memory_limit)) as db:
             per_document = _serving(db, files, located, body_hashes)
             total = _EMPTY
@@ -817,7 +948,11 @@ def main():
     mode.add_argument("--stamp-manifest", action="store_true",
                       help="Verify an existing keyword Parquet directory and seed manifest.json in place")
     parser.add_argument("--dimensions", type=int, help="Embedding dimensions (required with --build-unified)")
+    parser.add_argument("--from-unified", action="store_true",
+                        help="Build from the verified legacy unified directory given by --serving")
     args = parser.parse_args()
+    if args.from_unified and not args.build_unified:
+        parser.error("--from-unified requires --build-unified")
     default_memory_limit = _UNIFIED_MEMORY_LIMIT if args.build_unified else _KEYWORD_MEMORY_LIMIT
     memory_limit = args.memory_limit if args.memory_limit is not None else default_memory_limit
     if args.build_unified:
@@ -826,7 +961,7 @@ def main():
         manifest = build_unified_passages(
             args.serving, args.prepared, args.output, release_id=args.release_id, dimensions=args.dimensions,
             previous=args.previous, expected_passages=args.expected_passages,
-            expected_documents=args.expected_documents, memory_limit=memory_limit)
+            expected_documents=args.expected_documents, memory_limit=memory_limit, from_unified=args.from_unified)
     elif args.stamp_manifest:
         manifest = stamp_keywords_manifest(
             args.serving, args.prepared, args.output, release_id=args.release_id,
