@@ -1,0 +1,1649 @@
+{
+ "version": 1,
+ "base_release_id": "efd7973e200f05a15c5f9d732d343a3b2bab1ac88915d15b7053cba096d8943c",
+ "candidate_release_id": "84032d7ce1cfdffc2b3ed0b859e9774986e296a2a32c5f49dea620a2aa6709ff",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "The release adds meeting document references without download URLs, preserves source-backed witness links and hearing prints, and carries historical person URLs to their reviewed successors.",
+    "decision": "ct-mao7"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "capture_profile.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "The archive now records the DocSpec engine revision selected by PR #267. Only engine_revision differs in the capture profile.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "committees.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "The gate compared the table by key and value. The rebuilt Parquet bytes changed under the updated engine without a logical row difference.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed chambers|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed committee_keys|value differs on matched key",
+   "count": 41,
+   "disposition": "explained",
+   "cause": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date_source|value differs on matched key",
+   "count": 56,
+   "disposition": "explained",
+   "cause": "Linked hearing dates replace the content-based date source for 55 printed hearings. The remaining print, CHRG-117shrg46668, gains an accepted hearing date of 2022-05-11.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date_status|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed meeting_keys|value differs on matched key",
+   "count": 74,
+   "disposition": "explained",
+   "cause": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Document titles follow source labels and witness assignments. The GovInfo print for CHRG-119hhrg64202 now labels the publication as parts I and II. The repaired H\u00f8eg biography keeps its title and original PDF.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed witness_keys|value differs on matched key",
+   "count": 310,
+   "disposition": "explained",
+   "cause": "The 310 changes from the public release cover 262 printed hearing documents, 43 first-time House document links, and five Clerk files for hearing 108260. The five now use the GovInfo key for the same J. Christopher Smith appearance. The 501 empty witness lists and three incomplete joint witness lists in the held build return to their published values.",
+   "tickets": [
+    "ct-mao7",
+    "ct-5obc",
+    "ct-6l9j",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed chambers|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed committee_keys|value differs on matched key",
+   "count": 41,
+   "disposition": "explained",
+   "cause": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed document_date|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed document_date_status|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed meeting_keys|value differs on matched key",
+   "count": 74,
+   "disposition": "explained",
+   "cause": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed title|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Document titles follow source labels and witness assignments. The GovInfo print for CHRG-119hhrg64202 now labels the publication as parts I and II. The repaired H\u00f8eg biography keeps its title and original PDF.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed witness_keys|value differs on matched key",
+   "count": 310,
+   "disposition": "explained",
+   "cause": "The 310 changes from the public release cover 262 printed hearing documents, 43 first-time House document links, and five Clerk files for hearing 108260. The five now use the GovInfo key for the same J. Christopher Smith appearance. The 501 empty witness lists and three incomplete joint witness lists in the held build return to their published values.",
+   "tickets": [
+    "ct-mao7",
+    "ct-5obc",
+    "ct-6l9j",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "The archive recalculates coverage from document references and availability, witness appearances, printed hearings, recordings, and caption resources. The changed coverage fields report each aspect\u2019s current count, status, sources, or reason.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 378,
+   "disposition": "explained",
+   "cause": "The archive recalculates coverage from document references and availability, witness appearances, printed hearings, recordings, and caption resources. The changed coverage fields report each aspect\u2019s current count, status, sources, or reason.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 84,
+   "disposition": "explained",
+   "cause": "The archive recalculates coverage from document references and availability, witness appearances, printed hearings, recordings, and caption resources. The changed coverage fields report each aspect\u2019s current count, status, sources, or reason.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 70,
+   "disposition": "explained",
+   "cause": "The archive recalculates coverage from document references and availability, witness appearances, printed hearings, recordings, and caption resources. The changed coverage fields report each aspect\u2019s current count, status, sources, or reason.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_detail_observation|value differs on matched key",
+   "count": 18047,
+   "disposition": "explained",
+   "cause": "The 42,295-row import changes the Congress.gov parser citation. Across all matched meetings, 54 observations also differ beyond that citation as source evidence advances.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed document_references|value differs on matched key",
+   "count": 2459,
+   "disposition": "explained",
+   "cause": "The reviewed meeting parser retains labeled Congress.gov document entries that have no download URL. The full comparison checks every previously published reference URL for each hearing and the additional links from updated sources.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 74,
+   "disposition": "explained",
+   "cause": "The hearing print comparison checks the sitting against the print date, roster and chamber. Print links and publisher observations determine the transcript and outcome fields. Seventy-three matched hearings gain held evidence from a print. Event 105528 changes from held to unknown because CHRG-115hhrg26395 links to the more specific record of the same sitting, event 105538, which remains held. The review covers all thirteen previously removed package and hearing pairs.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 92,
+   "disposition": "explained",
+   "cause": "The hearing print comparison checks the sitting against the print date, roster and chamber. Print links and publisher observations determine the transcript and outcome fields. Seventy-three matched hearings gain held evidence from a print. Event 105528 changes from held to unknown because CHRG-115hhrg26395 links to the more specific record of the same sitting, event 105538, which remains held. The review covers all thirteen previously removed package and hearing pairs.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 92,
+   "disposition": "explained",
+   "cause": "The hearing print comparison checks the sitting against the print date, roster and chamber. Print links and publisher observations determine the transcript and outcome fields. Seventy-three matched hearings gain held evidence from a print. Event 105528 changes from held to unknown because CHRG-115hhrg26395 links to the more specific record of the same sitting, event 105538, which remains held. The review covers all thirteen previously removed package and hearing pairs.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 92,
+   "disposition": "explained",
+   "cause": "The hearing print comparison checks the sitting against the print date, roster and chamber. Print links and publisher observations determine the transcript and outcome fields. Seventy-three matched hearings gain held evidence from a print. Event 105528 changes from held to unknown because CHRG-115hhrg26395 links to the more specific record of the same sitting, event 105538, which remains held. The review covers all thirteen previously removed package and hearing pairs.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+   "count": 46,
+   "disposition": "explained",
+   "cause": "Updated Congress.gov source observations carry the status, meeting date, source record and observation time from the selected snapshots. The exported observations report what the publisher stated.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed transcripts|value differs on matched key",
+   "count": 85,
+   "disposition": "explained",
+   "cause": "The hearing print comparison checks the sitting against the print date, roster and chamber. Print links and publisher observations determine the transcript and outcome fields. Seventy-three matched hearings gain held evidence from a print. Event 105528 changes from held to unknown because CHRG-115hhrg26395 links to the more specific record of the same sitting, event 105538, which remains held. The review covers all thirteen previously removed package and hearing pairs.",
+   "tickets": [
+    "ct-mao7",
+    "ct-ywzw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "organization_ids.parquet|added keys|no evidence given",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "Newly present witness appearances supply local organization keys derived from the text and the corresponding bag identifiers. Other new appearances increase counts on existing organizations.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|added keys|no evidence given",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "Newly present witness appearances supply local organization keys derived from the text and the corresponding bag identifiers. Other new appearances increase counts on existing organizations.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 21,
+   "disposition": "explained",
+   "cause": "Newly present witness appearances supply local organization keys derived from the text and the corresponding bag identifiers. Other new appearances increase counts on existing organizations.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed string_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Two newly present witness appearances in CHRG-119hhrg64559 add source strings to the existing State Department record. The strings name the Bureau of Western Hemisphere Affairs and the Bureau of International Narcotics and Law Enforcement Affairs.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|added keys|no evidence given",
+   "count": 81,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 113,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed credentials|value differs on matched key",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed grouping_basis|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The single affected public profile is Cheryl Mason (c858dce4ed8892b9). Her supported person decision makes reviewed the grouping basis, replacing the earlier name and organization match.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 108,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 25,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organization|value differs on matched key",
+   "count": 11,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 23,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 17,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed ranks|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 116,
+   "disposition": "explained",
+   "cause": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|added keys|no evidence given",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "The video source refresh supplies additional recording IDs with publisher links or event IDs stated by the video. Print agreement updates the hearing list of existing package matches.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed meeting_links|value differs on matched key",
+   "count": 31,
+   "disposition": "explained",
+   "cause": "The video source refresh supplies additional recording IDs with publisher links or event IDs stated by the video. Print agreement updates the hearing list of existing package matches.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|with event_ids; source not traced",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "The video source refresh supplies additional recording IDs with publisher links or event IDs stated by the video. Print agreement updates the hearing list of existing package matches.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "The meetings schema describes nullable document-reference URLs and the labels supplied by Congress.gov. The other 34 file descriptions compare equal.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "The gate compared the table by key and value. The rebuilt Parquet bytes changed under the updated engine without a logical row difference.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 233,
+   "disposition": "explained",
+   "cause": "New Congress.gov and GovInfo URLs have a recorded retrieval outcome in the selected lake snapshot.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 444,
+   "disposition": "explained",
+   "cause": "The selected capture inputs add newly discovered GovInfo and Senate URLs to the queue. These entries have no retrieval attempt yet.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 120,
+   "disposition": "explained",
+   "cause": "Later capture attempts advance the attempt count and update the last-attempt, successful retrieval time or outcome on the same requested URL.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 120,
+   "disposition": "explained",
+   "cause": "Later capture attempts advance the attempt count and update the last-attempt, successful retrieval time or outcome on the same requested URL.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 120,
+   "disposition": "explained",
+   "cause": "Later capture attempts advance the attempt count and update the last-attempt, successful retrieval time or outcome on the same requested URL.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "Later capture attempts advance the attempt count and update the last-attempt, successful retrieval time or outcome on the same requested URL.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 231,
+   "disposition": "explained",
+   "cause": "Recheck timing follows new retrieval attempts and updated associated meeting dates. The review separates rows with a later attempt from rows whose date alone changes.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 111,
+   "disposition": "explained",
+   "cause": "Recheck timing follows new retrieval attempts and updated associated meeting dates. The review separates rows with a later attempt from rows whose date alone changes.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|added keys|no evidence given",
+   "count": 15,
+   "disposition": "explained",
+   "cause": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed record_sha|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed source_description|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed stated_event_ids|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed title|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 32,
+   "disposition": "explained",
+   "cause": "New witness appearances with organization information add witness-to-organization rows. The accepted affiliation rows carry the retained raw text and evidence.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed evidence|value differs on matched key",
+   "count": 32,
+   "disposition": "explained",
+   "cause": "Commit c278d19c selects a stable RefSpec citation when multiple registry aliases name the same organization. These rows retain the same organization, raw text, keys, matching method and score.",
+   "tickets": [
+    "ct-mao7"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|added keys|no evidence given",
+   "count": 32,
+   "disposition": "explained",
+   "cause": "The archive gains occurrence rows from newly present MODS and Congress.gov source records. The unverified addition group covers MODS rows. The gate separately traces Congress.gov updates.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed event_id|value differs on matched key",
+   "count": 166,
+   "disposition": "explained",
+   "cause": "Print-to-sitting changes move package witnesses between package and event contexts. On the same sitting, revised name handling and source precedence change which retained occurrence represents the witness. Exact reviewed source pairs identify people whose abbreviated names appear in the House and Congress.gov rosters.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed match_basis|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The House testimony for hearing 117818 identifies Rep. Emanuel Cleaver II (C001061). The MODS appearance spelled Emmanuel Cleaver now resolves to that member, and its appearance classification follows the member match.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed matched_bioguide_id|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The House testimony for hearing 117818 identifies Rep. Emanuel Cleaver II (C001061). The MODS appearance spelled Emmanuel Cleaver now resolves to that member, and its appearance classification follows the member match.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed occasion|value differs on matched key",
+   "count": 166,
+   "disposition": "explained",
+   "cause": "Print-to-sitting changes move package witnesses between package and event contexts. On the same sitting, revised name handling and source precedence change which retained occurrence represents the witness. Exact reviewed source pairs identify people whose abbreviated names appear in the House and Congress.gov rosters.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed person_key|value differs on matched key",
+   "count": 113,
+   "disposition": "explained",
+   "cause": "Print-to-sitting changes move package witnesses between package and event contexts. On the same sitting, revised name handling and source precedence change which retained occurrence represents the witness. Exact reviewed source pairs identify people whose abbreviated names appear in the House and Congress.gov rosters.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed record_sha|value differs on matched key",
+   "count": 17,
+   "disposition": "explained",
+   "cause": "The selected witness rows cite their current captured source version. Source updates preserve occurrence keys when they update retained roster details.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed superseded_by|value differs on matched key",
+   "count": 362,
+   "disposition": "explained",
+   "cause": "Print-to-sitting changes move package witnesses between package and event contexts. On the same sitting, revised name handling and source precedence change which retained occurrence represents the witness. Exact reviewed source pairs identify people whose abbreviated names appear in the House and Congress.gov rosters.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed witness_type|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The House testimony for hearing 117818 identifies Rep. Emanuel Cleaver II (C001061). The MODS appearance spelled Emmanuel Cleaver now resolves to that member, and its appearance classification follows the member match.",
+   "tickets": [
+    "ct-mao7",
+    "ct-jk3h"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf.json",
+     "sha256": "3467bef878ce49e66adc6446d16c1277dbbee4678b0e5ccd001c8ebc6e183599",
+     "size": 18624
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/efd7973e200f-84032d7ce1cf-source-review.json",
+     "sha256": "8632012146034713103fb97d852826d29c752f784a308931ce1084fa0022ab12",
+     "size": 113194
+    }
+   ]
+  }
+ ]
+}

@@ -18,6 +18,8 @@ WITH people AS (
 ), family_pairs AS (
  SELECT
   a.witness_key,
+  a.occasion,
+  a.record_sha_hex AS source_record_sha,
   a.given AS a_given,
   b.given AS b_given,
   a.given IS NULL AS open_given,
@@ -44,10 +46,13 @@ WITH people AS (
  JOIN person_same_family sf ON sf.left_family=a.family AND sf.right_family=b.family
  WHERE (a.statement OR NOT b.statement)
 ), matched_pairs AS (
- SELECT witness_key,open_given,higher,higher_person_key,is_listed,priority,record_sha_hex,ordinal
- FROM family_pairs
- WHERE a_given IS NULL OR b_given IS NULL
- UNION ALL
+ SELECT fp.witness_key,fp.open_given,fp.higher,fp.higher_person_key,fp.is_listed,fp.priority,fp.record_sha_hex,fp.ordinal
+ FROM witness_precedence_decisions d
+ RIGHT JOIN family_pairs fp ON fp.witness_key=d.witness_key AND fp.higher=d.canonical_witness_key
+  AND fp.occasion='meeting:'||cast(d.event_id AS VARCHAR)
+  AND fp.source_record_sha=d.record_sha AND fp.record_sha_hex=d.canonical_record_sha
+ WHERE fp.a_given IS NULL OR fp.b_given IS NULL OR d.witness_key IS NOT NULL
+UNION ALL
  SELECT fp.witness_key,fp.open_given,fp.higher,fp.higher_person_key,fp.is_listed,fp.priority,fp.record_sha_hex,fp.ordinal
  FROM family_pairs fp
  JOIN person_given_matches gm ON gm.left_given=fp.a_given AND gm.right_given=fp.b_given

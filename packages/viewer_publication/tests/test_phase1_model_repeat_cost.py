@@ -157,7 +157,6 @@ SEMI_ANTI_MARK_BUILD_TRACKED = {
     'duplicate_component_edges': 2,
     'source_annotation_facts': 1,
     'filename_conflicts': 1,
-    'document_witness_url_matches': 1,
     'document_witness_raw_matches': 2,
     'url_state_queue_links': 1,
     'url_state_invariants_step': 1,

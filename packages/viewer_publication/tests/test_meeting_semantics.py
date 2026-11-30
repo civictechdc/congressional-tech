@@ -322,6 +322,9 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
                    event_id='Int64', meeting_date='Utf8', title='Utf8', not_held='Boolean', chamber='Utf8',
                    committee_key='Utf8', congress='Int32', transcript_jackets=list_of('Int64')),
         json_input(tmp_path, 'meeting_sources', ms_rows, id='Utf8', kind='Utf8', source='Utf8', priority='Int32'),
+        json_input(tmp_path, 'witness_precedence_decisions', [], event_id='Int64',
+                   witness_key='Utf8', canonical_witness_key='Utf8', record_sha='Utf8',
+                   canonical_record_sha='Utf8', evidence='Utf8'),
         json_input(tmp_path, 'appearance_url_keys',
                    [dict(url=r['context_url'], url_key=r['context_url'], error=None) for r in records if r.get('context_url')],
                    url='Utf8', url_key='Utf8', error='Utf8'),
@@ -429,6 +432,62 @@ def test_letters_left_from_abbreviations_do_not_make_titles_agree(tmp_path):
     got = resolve(tmp_path, [record('a', 'mods', [witness('A')], package_id='CHRG-a')], [('CHRG-a', 9001)],
                   {'CHRG-a': facts(title='ASSESSING THE U.S.-QATAR RELATIONSHIP')}, meetings=((9001, DAY, 'U.S. Cyber Diplomacy'),))
     assert got == {'A': ('package:CHRG-a', None)}
+
+
+def test_house_print_accepts_recorded_initial_and_rank_only_for_agreeing_rosters(tmp_path):
+    package = 'CHRG-118hhrg00001'
+    records = [
+        record('print', 'mods', [witness('J. Russell George'), witness('Master Chief Heath B. Jones')], package_id=package),
+        record('right', 'congress_gov', [witness('J. George'), witness('Master Chief Heath Jones')], event_id=9001),
+        record('wrong_title', 'congress_gov', [witness('J. George'), witness('Master Chief Heath Jones')], event_id=9002),
+        record('wrong_roster', 'congress_gov', [witness('J. Sandra George'), witness('Master Chief Heath Jones')], event_id=9003),
+        record('wrong_date', 'congress_gov', [witness('J. George'), witness('Master Chief Heath Jones')], event_id=9004),
+    ]
+    result = resolve(
+        tmp_path, records, [(package, event) for event in (9001, 9002, 9003, 9004)], {package: facts()},
+        meetings=((9001, DAY, TITLE), (9002, DAY, 'Nuclear waste storage and licensing'),
+                  (9003, DAY, TITLE), (9004, '2021-04-29', TITLE)),
+        jackets={}, details=True, print_links=True,
+    )
+    assert result['agreements'] == [dict(package_id=package, event_id=9001, basis='witnesses')]
+    assert result['print_links'] == [dict(package_id=package, event_id=9001)]
+
+
+def test_house_print_prefers_primary_roster_agreement_to_a_duplicate_with_initials(tmp_path):
+    package = 'CHRG-118hhrg00002'
+    records = [
+        record('print', 'mods', [witness('J. David Cox Sr.'), witness('Nina E. Brooks')], package_id=package),
+        record('duplicate', 'congress_gov', [witness('J. Cox'), witness('Nina Brooks')], event_id=9001),
+        record('right', 'congress_gov', [witness('J. David Cox'), witness('Nina Brooks')], event_id=9002),
+    ]
+    result = resolve(
+        tmp_path, records, [(package, 9001), (package, 9002)], {package: facts(named=[9001])},
+        meetings=((9001, DAY, TITLE), (9002, DAY, TITLE)), jackets={}, details=True, print_links=True,
+    )
+    assert result['agreements'] == [dict(package_id=package, event_id=9002, basis='witnesses')]
+    assert result['print_links'] == [dict(package_id=package, event_id=9002)]
+
+
+def test_house_print_keeps_reviewed_committee_transcript_occurrence(tmp_path):
+    package = 'CHRG-115hhrg29369'
+    day = '2017-02-16'
+    title = 'The Use of Official Time for Union Activities at the Department of Veterans Affairs'
+    panel = ['J. David Cox Sr.', 'Cindy Brown Barnes', 'Kimberly Perkins McLeod', 'Trey Kovacs']
+    abbreviated = ['J. Cox, Sr.', 'Cindy Barnes', 'Kimberly McLeod', 'Trey Kovacs']
+    records = [
+        record('print', 'mods', [witness(name) for name in panel], package_id=package),
+        record('clerk_pdf', 'congress_gov', [witness(name) for name in abbreviated], event_id=105539),
+        record('same_sitting', 'congress_gov', [witness(name) for name in panel], event_id=105583),
+        record('unreviewed', 'congress_gov', [witness(name) for name in abbreviated], event_id=105584),
+    ]
+    result = resolve(
+        tmp_path, records, [(package, 105583), (package, 105584)],
+        {package: facts(named=[105539, 105584], held=[day], title=title)},
+        meetings=((105539, day, title), (105583, day, title), (105584, day, title)),
+        jackets={}, details=True, print_links=True,
+    )
+    assert result['print_links'] == [dict(package_id=package, event_id=105539),
+                                     dict(package_id=package, event_id=105583)]
 
 
 def test_an_eventid_on_a_print_held_another_day_is_not_accepted(tmp_path):
@@ -779,7 +838,7 @@ def test_a_same_day_print_tie_keeps_both_print_links_and_one_package_witness(tmp
 
 
 def test_a_wrong_eventid_never_vetoes_the_same_witnesses(tmp_path):
-    # 29369: GovInfo states another meeting's eventId on the print of this one.
+    # A GovInfo eventId may name a different event and must never veto an otherwise proven match.
     got = resolve(tmp_path, [OWN_LIST, record('a', 'mods', [witness(n) for n in PANEL], package_id='CHRG-a')],
                   [('CHRG-a', 9001)], {'CHRG-a': facts(named=[9555], title='PENDING LEGISLATION')}, full=True)
     assert {occasion for occasion, _ in got.values()} == {'meeting:9001'}
@@ -1035,7 +1094,7 @@ def test_a_package_mods_names_its_meeting_as_a_transcript_link(tmp_path):
              dict(name='captures', sql=CAPTURES, materialize=True),
              dict(name='person_nicknames', sql=sql('person-nicknames'), materialize=True),
              dict(name='appearance_people', sql="SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS VARCHAR) AS package_id,cast(NULL AS BIGINT) AS event_id,cast(NULL AS VARCHAR) AS source,"
-                  "false AS statement,cast(NULL AS VARCHAR) AS family,cast(NULL AS VARCHAR) AS given,cast(NULL AS VARCHAR) AS given_canon WHERE false", materialize=True),
+                  "false AS statement,cast(NULL AS VARCHAR) AS family,cast(NULL AS VARCHAR) AS given,cast(NULL AS VARCHAR) AS given_canon,cast(NULL AS VARCHAR) AS roster_given WHERE false", materialize=True),
              dict(name='person_same_family', sql=sql('person-same-family'), materialize=True),
              dict(name='person_given_tokens', sql=sql('person-given-tokens'), materialize=True),
              dict(name='person_given_matches', sql=sql('person-given-matches'), materialize=True),
@@ -1441,8 +1500,30 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(witness_key='wk_powell', occasion='meeting:327161', source='senate_page',
                  record_sha_hex='44' * 32, ordinal=0, event_id=327161, name='Jerome H. Powell',
                  page_url=banking.replace('/hearings/', '/'), document_urls=[banking + '/testimony']),
+            dict(witness_key='wk_hoeg', occasion='meeting:9001', source='house_xml',
+                 record_sha_hex='11' * 32, source_locator='house_xml:witness[3]', ordinal=2, event_id=9001,
+                 name='Tracy Beth Høeg', document_urls=[]),
+            dict(witness_key='wk_vernuccio', occasion='meeting:9001', source='house_xml',
+                 record_sha_hex='11' * 32, ordinal=3, event_id=9001, name='F. Vincent Vernuccio', document_urls=[]),
+            dict(witness_key='wk_heg', occasion='meeting:9002', source='house_xml',
+                 record_sha_hex='66' * 32, ordinal=0, event_id=9002, name='Tracy Heg', document_urls=[]),
+            dict(witness_key='wk_hoeg_other', occasion='meeting:9002', source='house_xml',
+                 record_sha_hex='66' * 32, ordinal=1, event_id=9002, name='Tracy Høeg', document_urls=[]),
+            *(dict(witness_key=f'wk_{event}_{ordinal}', occasion=f'meeting:{event}', source='house_xml',
+                   record_sha_hex=digest * 32, ordinal=ordinal, event_id=event, name=name, document_urls=[])
+              for event, digest, names in [
+                  (9003, '77', ['Tracy Høeg', 'Thomas Hoeg']),
+                  (9004, '88', ['Tracy Høeg', 'Thomas Häeg']),
+              ] for ordinal, name in enumerate(names)),
+            dict(witness_key='wk_direct', occasion='meeting:9001', source='house_xml',
+                 record_sha_hex='11' * 32, ordinal=4, event_id=9001, name='Jen Doe',
+                 document_urls=['https://docs.house.gov/direct.pdf']),
+            dict(witness_key='wk_x', occasion='meeting:9001', source='house_xml',
+                 record_sha_hex='11' * 32, source_locator='house_xml:witness[6]', ordinal=5, event_id=9001,
+                 name='. X', document_urls=[]),
         ], witness_key='Utf8', occasion='Utf8', source='Utf8', record_sha_hex='Utf8',
-           ordinal='Int64', event_id='Int64', package_id='Utf8', name='Utf8', page_url='Utf8', document_urls=list_of('Utf8')),
+           source_locator='Utf8', ordinal='Int64', event_id='Int64', package_id='Utf8', name='Utf8', name_key='Utf8', page_url='Utf8',
+           document_urls=list_of('Utf8')),
         json_input(tmp_path, 'senate_page_meeting_links', [
             dict(record_sha_hex='44' * 32, event_id=327161, banking_hearing_url=banking),
         ], record_sha_hex='Utf8', event_id='Int64', banking_hearing_url='Utf8'),
@@ -1455,18 +1536,45 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(record_sha_hex='22' * 32, source='congress_gov', ordinal=0, statement=False, family='smith', given='jane'),
             dict(record_sha_hex='33' * 32, source='mods', ordinal=0, statement=False, family='smith', given='jane'),
             dict(record_sha_hex='11' * 32, source='house_xml', ordinal=1, statement=False, family='doe', given='robert'),
+            dict(record_sha_hex='11' * 32, source='house_xml', ordinal=2, statement=False, family='hoeg', given='tracy'),
+            dict(record_sha_hex='11' * 32, source='house_xml', ordinal=3, statement=False, family='vernuccio', given='vincent'),
+            dict(record_sha_hex='11' * 32, source='house_xml', ordinal=4, statement=False, family='doe', given='jen'),
+            dict(record_sha_hex='11' * 32, source='house_xml', ordinal=5, statement=False),
+            dict(record_sha_hex='66' * 32, source='house_xml', ordinal=0, statement=False, family='heg', given='tracy'),
+            dict(record_sha_hex='66' * 32, source='house_xml', ordinal=1, statement=False, family='hoeg', given='tracy'),
+            *(dict(record_sha_hex=digest * 32, source='house_xml', ordinal=ordinal, statement=False,
+                   family=family, given=given)
+              for digest, family, given, ordinal in [
+                  ('77', 'hoeg', 'tracy', 0), ('77', 'hoeg', 'thomas', 1),
+                  ('88', 'hoeg', 'tracy', 0), ('88', 'haeg', 'thomas', 1),
+              ]),
         ], record_sha_hex='Utf8', source='Utf8', ordinal='Int64', statement='Boolean', family='Utf8', given='Utf8'),
-        json_input(tmp_path, 'appearance_url_keys', [], url='Utf8', url_key='Utf8', error='Utf8'),
+        json_input(tmp_path, 'appearance_url_keys', [
+            dict(url='https://docs.house.gov/direct.pdf', url_key='direct'),
+        ], url='Utf8', url_key='Utf8', error='Utf8'),
+        json_input(tmp_path, 'document_witness_attributions', [
+            dict(event_id=9001, url='https://docs.house.gov/direct.pdf', body_sha='55' * 32, source='house_xml',
+                 record_sha='11' * 32, source_locator='house_xml:witness[3]', evidence='Reviewed copy with same address'),
+            dict(event_id=9001, url='https://docs.house.gov/reviewed.pdf', body_sha='66' * 32, source='house_xml',
+                 record_sha='11' * 32, source_locator='house_xml:witness[6]', evidence='House witness roster'),
+        ], **REGISTRIES['document_witness_attributions']),
         json_input(tmp_path, 'document_packages', [], component='Utf8', package_id='Utf8'),
         json_input(tmp_path, 'source_annotations', [], source_id='Utf8', package_id='Utf8', meeting_keys=list_of('Utf8')),
         json_input(tmp_path, 'source_filename_readings', [], source_id='Utf8', status='Utf8', package_id='Utf8'),
-        json_input(tmp_path, 'copy_url_keys', [], source_id='Utf8', url_key='Utf8'),
+        json_input(tmp_path, 'copy_url_keys', [dict(source_id='src_direct', url_key='direct')],
+                   source_id='Utf8', url_key='Utf8'),
         json_input(tmp_path, 'saved_recoveries', [], id='Utf8', component='Utf8', original_url='Utf8'),
         json_input(tmp_path, 'recovery_original_keys', [], recovery_id='Utf8', url_key='Utf8'),
         json_input(tmp_path, 'effective_filenames', [], input_id='Utf8', filename='Utf8'),
         json_input(tmp_path, 'document_metadata', [
             dict(component='comp_hmtg', meeting_keys=['9001']),
             dict(component='comp_sha_hhrg', meeting_keys=['9001']),
+            *(dict(component='comp_' + case, meeting_keys=[event]) for case, event in [
+                ('accents_omitted', '9001'), ('accents_folded', '9001'), ('initial', '9001'),
+                ('collision', '9002'), ('direct', '9001'), ('x', '9001'), ('reviewed', '9001'),
+                ('wrong_bytes', '9001'), ('modern_collision', '9003'), ('historic_collision', '9004'),
+                ('modern_and_historic', '9001'),
+            ]),
         ], component='Utf8', meeting_keys=list_of('Utf8')),
         json_input(tmp_path, 'document_members', [
             dict(component='comp_hmtg', source_id='src_hmtg'),
@@ -1474,6 +1582,12 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(component='comp_banking', source_id='src_banking'),
             dict(component='comp_changed_body', source_id='src_changed_body'),
             dict(component='comp_changed_url', source_id='src_changed_url'),
+            *(dict(component='comp_' + case, source_id='src_' + case) for case in [
+                'accents_omitted', 'accents_folded', 'initial', 'collision', 'x', 'direct', 'reviewed', 'wrong_bytes',
+                'modern_collision', 'historic_collision',
+            ]),
+            dict(component='comp_modern_and_historic', source_id='src_accents_folded'),
+            dict(component='comp_modern_and_historic', source_id='src_initial'),
         ], component='Utf8', source_id='Utf8'),
         json_input(tmp_path, 'source_files', [
             dict(source_id='src_hmtg', body_sha='aa' * 32, source_url='https://docs.house.gov/1.pdf',
@@ -1483,6 +1597,18 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(source_id='src_banking', body_sha='44' * 32, source_url=banking, filename='hearing.htm'),
             dict(source_id='src_changed_body', body_sha='55' * 32, source_url=banking, filename='hearing.htm'),
             dict(source_id='src_changed_url', body_sha='44' * 32, source_url=banking + '/other', filename='hearing.htm'),
+            dict(source_id='src_direct', body_sha='55' * 32, source_url='https://docs.house.gov/direct.pdf',
+                 filename='HMTG-118-AG00-Bio-HegT-20230510.pdf'),
+            dict(source_id='src_reviewed', body_sha='66' * 32, source_url='https://docs.house.gov/reviewed.pdf',
+                 filename='HMTG-118-AG00-Wstate-X-20230510.pdf'),
+            dict(source_id='src_wrong_bytes', body_sha='67' * 32, source_url='https://docs.house.gov/reviewed.pdf',
+                 filename='HMTG-118-AG00-Wstate-X-20230510.pdf'),
+            *(dict(source_id='src_' + case, source_url=f'https://docs.house.gov/{case}.pdf',
+                   filename=f'HMTG-118-AG00-Bio-{slug}-20230510.pdf')
+              for case, slug in [
+                  ('accents_omitted', 'HegT'), ('accents_folded', 'HoegT'), ('initial', 'VernuccioF'),
+                  ('collision', 'HegT'), ('x', 'X'), ('modern_collision', 'HoegT'), ('historic_collision', 'HegT'),
+              ]),
         ], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8'),
     ]
     steps = witness_key_steps(root=ROOT)
@@ -1490,10 +1616,17 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
         dict(name='dwk', sql='SELECT component, witness_keys, witness_name FROM document_witness_keys ORDER BY component')
     ])['dwk']
     assert res == [
+        dict(component='comp_accents_folded', witness_keys=['wk_hoeg'], witness_name='Tracy Beth Høeg'),
+        dict(component='comp_accents_omitted', witness_keys=['wk_hoeg'], witness_name='Tracy Beth Høeg'),
         dict(component='comp_banking', witness_keys=['wk_powell'], witness_name='Jerome H. Powell'),
+        dict(component='comp_collision', witness_keys=['wk_heg'], witness_name='Tracy Heg'),
+        dict(component='comp_direct', witness_keys=['wk_direct'], witness_name='Jen Doe'),
         dict(component='comp_hmtg',
              witness_keys=['wk_house_smith'],
              witness_name='Dr. Jane Smith'),
+        dict(component='comp_initial', witness_keys=['wk_vernuccio'], witness_name='F. Vincent Vernuccio'),
+        dict(component='comp_modern_and_historic', witness_keys=['wk_hoeg', 'wk_vernuccio'], witness_name=None),
+        dict(component='comp_reviewed', witness_keys=['wk_x'], witness_name='. X'),
         dict(component='comp_sha_hhrg',
              witness_keys=['wk_house_doe'],
              witness_name='Hon. Robert Doe'),

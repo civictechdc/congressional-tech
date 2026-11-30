@@ -1,0 +1,38 @@
+[
+  {
+    "event_id": 116254,
+    "url": "https://www.congress.gov/118/meeting/house/116254/witnesses/HHRG-118-GO00-Wstate-X-20230719.pdf",
+    "body_sha": "99e603dad780f9fb52d35f6c374cf8eee4f1c73e59b89f88a633916a1dc49fcd",
+    "source": "congress_gov",
+    "record_sha": "d04448cdf9a2b47fbf83d47f6b237b1dc835da56f2f545790fa866c04f3ec978",
+    "source_locator": "congress_gov:witness[2]",
+    "evidence": "ct-6l9j. The House Clerk lists this statement under . X in https://docs.house.gov/meetings/GO/GO00/20230719/116254/HHRG-118-GO00-WList-20230719.xml. The Clerk PDF and House Oversight's Whistleblower X PDF both match the saved bytes."
+  },
+  {
+    "event_id": 117006,
+    "url": "https://www.congress.gov/118/meeting/house/117006/witnesses/HHRG-118-HA00-Wstate-MangualR-20240321-U1.pdf",
+    "body_sha": "064a1af6057b412036177a0e015cd5b0390ebc5d994f80dba4d171dd4a6765e6",
+    "source": "congress_gov",
+    "record_sha": "f470d1fcf765fdc8259a2429e6c091368b44639f7a6e8eec276745181ef41000",
+    "source_locator": "congress_gov:witness[3]",
+    "evidence": "ct-6l9j. The House Clerk lists this final statement under Raphael Mangual in https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-WList-20240321.xml. The Clerk PDF matches the saved bytes."
+  },
+  {
+    "event_id": 117006,
+    "url": "https://www.congress.gov/118/meeting/house/117006/witnesses/HHRG-118-HA00-TTF-MangualR-20240321.pdf",
+    "body_sha": "3d35bd28eeec96ea7344f696ed70637ae8d67445c6b7f5edbec77d440d4c70ee",
+    "source": "congress_gov",
+    "record_sha": "f470d1fcf765fdc8259a2429e6c091368b44639f7a6e8eec276745181ef41000",
+    "source_locator": "congress_gov:witness[3]",
+    "evidence": "ct-6l9j. The House Clerk lists this disclosure under Raphael Mangual in https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-WList-20240321.xml. The Clerk PDF matches the saved bytes."
+  },
+  {
+    "event_id": 117006,
+    "url": "https://www.congress.gov/118/meeting/house/117006/witnesses/HHRG-118-HA00-Bio-MangualR-20240321.pdf",
+    "body_sha": "f082a938ff2d4fa1b81b71dae00dcd8413a6e6dd3d9227a0e56bed815f0562ec",
+    "source": "congress_gov",
+    "record_sha": "f470d1fcf765fdc8259a2429e6c091368b44639f7a6e8eec276745181ef41000",
+    "source_locator": "congress_gov:witness[3]",
+    "evidence": "ct-6l9j. The House Clerk lists this biography under Raphael Mangual in https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-WList-20240321.xml. The Clerk PDF matches the saved bytes."
+  }
+]
