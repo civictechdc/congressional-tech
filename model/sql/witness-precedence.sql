@@ -47,6 +47,10 @@ WITH people AS (
  SELECT witness_key,open_given,higher,higher_person_key,is_listed,priority,record_sha_hex,ordinal
  FROM family_pairs
  WHERE a_given IS NULL OR b_given IS NULL
+  -- Congress.gov abbreviates E. Scott Rigell to E. Rigell in meeting 104961. The same-event
+  -- House XML names him and supplies Bioguide R000589. The May 17, 2016 Daily Digest confirms
+  -- Rigell testified: https://www.govinfo.gov/content/pkg/CREC-2016-05-17/pdf/CREC-2016-05-17-dailydigest.pdf
+  OR (witness_key='d507265209a9b8e6' AND higher='eb81cd4284b9589e')
  UNION ALL
  SELECT fp.witness_key,fp.open_given,fp.higher,fp.higher_person_key,fp.is_listed,fp.priority,fp.record_sha_hex,fp.ordinal
  FROM family_pairs fp
