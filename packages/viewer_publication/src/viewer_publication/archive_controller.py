@@ -444,7 +444,8 @@ def run_publish(model_spec,*,client,engine,bucket,work,receipt_keys,provenance,r
             base_rec=dict(release_id=pointer['release_id'],link_history=list(link_history),
                 prior_links=file_pin(prior))
             for name in ('prior_witnesses','base_witness_key_map','prior_people','base_person_aliases',
-                         'prior_organizations','prior_organization_redirects','prior_witness_organizations'):
+                         'prior_organizations','prior_organization_redirects','prior_witness_organizations',
+                         'prior_org_registry_matches'):
                 sibling=Path(prior).with_name(f'{name}.parquet')
                 if sibling.is_file():
                     base_rec[name]=file_pin(sibling)

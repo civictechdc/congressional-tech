@@ -503,7 +503,8 @@ def execute(spec,*,prior_links=None,base_retired=None,verified_files=None):
     else:
         ledger=dict(prior_links=str(prior_links),base_retired=str(base_retired))
         for name in ('prior_witnesses','base_witness_key_map','prior_people','base_person_aliases',
-                     'prior_organizations','prior_organization_redirects','prior_witness_organizations'):
+                     'prior_organizations','prior_organization_redirects','prior_witness_organizations',
+                     'prior_org_registry_matches'):
             sibling=Path(prior_links).with_name(f'{name}.parquet')
             if sibling.is_file():
                 ledger[name]=str(sibling)

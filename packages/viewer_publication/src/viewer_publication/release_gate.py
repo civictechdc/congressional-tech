@@ -91,6 +91,9 @@ PRIOR_WITNESS_ORGANIZATIONS = pa.schema([
     ('witness_key', pa.string()), ('field', pa.string()), ('org_id', pa.string()),
     ('bag_key', pa.string()), ('string_key', pa.string()), ('raw_text', pa.string()),
 ])
+PRIOR_ORG_REGISTRY_MATCHES = pa.schema([
+    ('string_key', pa.string()), ('org_id', pa.string()), ('method', pa.string()), ('evidence', pa.string()),
+])
 
 
 def _sha(value, what):
@@ -225,6 +228,8 @@ def prior_links(base_dir, history_dirs, out_dir):
                        PRIOR_ORGANIZATION_REDIRECTS)
     _write_prior_table(base_dir / 'witness_organizations.parquet', out_dir / 'prior_witness_organizations.parquet',
                        PRIOR_WITNESS_ORGANIZATIONS)
+    _write_prior_table(base_dir / 'witness_organizations.parquet', out_dir / 'prior_org_registry_matches.parquet',
+                       PRIOR_ORG_REGISTRY_MATCHES)
     return prior, retired
 
 

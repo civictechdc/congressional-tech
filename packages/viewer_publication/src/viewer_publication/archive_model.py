@@ -1662,11 +1662,13 @@ ORG_ORGANIZATIONS_FIELDS=dict(org_id='Utf8',display_name='Utf8',kind='Utf8',
 ORG_REDIRECTS_FIELDS=dict(old_org_id='Utf8',org_id='Utf8',event='Utf8',release='Utf8')
 ORG_WITNESS_ORGS_FIELDS=dict(witness_key='Utf8',field='Utf8',org_id='Utf8',
     bag_key='Utf8',string_key='Utf8',raw_text='Utf8')
+ORG_PRIOR_REGISTRY_MATCH_FIELDS=dict(string_key='Utf8',org_id='Utf8',method='Utf8',evidence='Utf8')
 
 
 def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,release_label='current',refspec=None,root=ROOT):
     """Prepare native engine inputs for organization entity resolution (ct-6him, ct-w34j, ct-39u8)."""
     from congress_api.retention.provenance import field
+    import pyarrow.parquet as pq
     from viewer_publication.refspec_inputs import refspec_model_inputs
     work=Path(scratch)/'org_entities'
     work.mkdir(parents=True,exist_ok=True)
@@ -1704,10 +1706,14 @@ def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,rel
             'prior_organization_redirects':prior_dir/'organization_redirects.parquet',
             'prior_witness_organizations':prior_dir/'witness_organizations.parquet',
         }
+        witnesses=prior_map['prior_witness_organizations']
+        if witnesses.is_file() and set(ORG_PRIOR_REGISTRY_MATCH_FIELDS) <= set(pq.read_schema(witnesses).names):
+            prior_map['prior_org_registry_matches']=witnesses
     for name,fields in [
         ('prior_organizations',ORG_ORGANIZATIONS_FIELDS),
         ('prior_organization_redirects',ORG_REDIRECTS_FIELDS),
         ('prior_witness_organizations',ORG_WITNESS_ORGS_FIELDS),
+        ('prior_org_registry_matches',ORG_PRIOR_REGISTRY_MATCH_FIELDS),
     ]:
         source=prior_map.get(name)
         if isinstance(source,dict):
@@ -2953,7 +2959,8 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
             prior_parent=Path(prior_links).parent
             siblings={
                 name:prior_parent/f'{name}.parquet'
-                for name in ('prior_organizations','prior_organization_redirects','prior_witness_organizations')
+                for name in ('prior_organizations','prior_organization_redirects','prior_witness_organizations',
+                             'prior_org_registry_matches')
                 if (prior_parent/f'{name}.parquet').is_file()
             }
             if siblings:

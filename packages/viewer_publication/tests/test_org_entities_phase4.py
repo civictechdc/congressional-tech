@@ -355,8 +355,15 @@ def test_org_phase4_controller_job_and_ledger_plumbing(tmp_path):
     assert (base_dir / 'organizations.parquet').is_file()
     assert (base_dir / 'organization_redirects.parquet').is_file()
     assert (base_dir / 'witness_organizations.parquet').is_file()
-    for pname in ('prior_organizations.parquet', 'prior_organization_redirects.parquet', 'prior_witness_organizations.parquet'):
-        assert Path(prior_l).with_name(pname).is_file()
+    org_priors = {
+        'prior_organizations', 'prior_organization_redirects', 'prior_witness_organizations',
+        'prior_org_registry_matches',
+    }
+    for name in org_priors:
+        assert Path(prior_l).with_name(f'{name}.parquet').is_file()
+    prior_evidence = pq.read_table(Path(prior_l).with_name('prior_org_registry_matches.parquet'))
+    published = pq.read_table(base_dir / 'witness_organizations.parquet')
+    assert prior_evidence.to_pylist() == published.select(prior_evidence.column_names).to_pylist()
 
     # Check prepare_model_inputs (archive_controller path) discovers sibling org priors from prior_links.
     with archive_model_job.model_arguments(spec1, allow_existing_output=True) as args1:
@@ -372,8 +379,10 @@ def test_org_phase4_controller_job_and_ledger_plumbing(tmp_path):
             include_org_entities=True,
             publish_org_entities=True,
         )
-        prior_input = next(i for i in prep['inputs'] if i['name'] == 'prior_organizations')
-        assert Path(prior_input['path']) == Path(prior_l).with_name('prior_organizations.parquet').resolve()
+        prior_inputs = {i['name']: i for i in prep['inputs'] if i['name'] in org_priors}
+        assert {name: Path(item['path']) for name, item in prior_inputs.items()} == {
+            name: Path(prior_l).with_name(f'{name}.parquet').resolve() for name in org_priors
+        }
 
     # Release 2 via archive_model_job with --ledger-base equivalent and org_decision_files provenance!
     w_orgs1 = {r['raw_text']: r for r in pq.read_table(out1 / 'witness_organizations.parquet').to_pylist()}
@@ -384,7 +393,7 @@ def test_org_phase4_controller_job_and_ledger_plumbing(tmp_path):
     spec2 = _job_spec('r2', org_decisions=[dict(key='provenance/org_decisions/job.jsonl', path=str(dec_path), **file_pin(dec_path))])
     prior2, retired2 = archive_model_job.ledger_files(spec2, base=out1)
     res2 = archive_model_job.execute(spec2, prior_links=prior2, base_retired=retired2)
-    assert {'prior_organizations', 'prior_organization_redirects', 'prior_witness_organizations'} <= set(res2['ledger'])
+    assert org_priors <= set(res2['ledger'])
     out2 = Path(res2['output'])
     redirects2 = pq.read_table(out2 / 'organization_redirects.parquet').to_pylist()
     assert len(redirects2) == 2
@@ -397,4 +406,5 @@ def test_org_phase4_controller_job_and_ledger_plumbing(tmp_path):
         (legacy_base / fname).write_bytes((out1 / fname).read_bytes())
     leg_prior, _ = prior_links(legacy_base, [], tmp_path / 'legacy_ledger')
     assert pq.read_table(Path(leg_prior).with_name('prior_organizations.parquet')).num_rows == 0
+    assert pq.read_table(Path(leg_prior).with_name('prior_org_registry_matches.parquet')).num_rows == 0
 
