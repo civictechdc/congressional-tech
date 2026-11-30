@@ -26,23 +26,11 @@ WITH hhrg_slugs AS (
  WHERE NOT EXISTS (SELECT 1 FROM document_witness_chrg_components c WHERE c.component=r.component)
   AND NOT EXISTS (SELECT 1 FROM document_witness_url_matches u WHERE u.component=r.component)
   AND regexp_like(n.filename,'(?i)^(?:[0-9a-f]{64}[.])?(?:HHRG|HMTG)-[0-9]+-[A-Z0-9]+-(?:Wstate|TTF|Bio)-[A-Za-z0-9''-]+-[0-9]{8}')
-), unique_family_per_event AS (
- SELECT event_id,norm_family
- FROM document_witness_meeting_witnesses
- GROUP BY event_id,norm_family
- HAVING min(witness_key)=max(witness_key)
-), witness_slug_candidates AS (
- SELECT event_id,witness_key,norm_family_init AS norm_slug
- FROM document_witness_meeting_witnesses
- WHERE norm_family_init<>''
- UNION
- SELECT w.event_id,w.witness_key,w.norm_family AS norm_slug
- FROM document_witness_meeting_witnesses w
- JOIN unique_family_per_event u ON u.event_id=w.event_id AND u.norm_family=w.norm_family
- WHERE w.norm_family<>''
 ), unambiguous_slug_witness AS (
+ -- Count claims from every supported spelling, including a surname that
+ -- equals another witness's surname plus initial.
  SELECT event_id,norm_slug,min(witness_key) AS witness_key
- FROM witness_slug_candidates
+ FROM document_witness_meeting_witnesses
  GROUP BY event_id,norm_slug
  HAVING min(witness_key)=max(witness_key)
 ), slug_matched_members AS (
