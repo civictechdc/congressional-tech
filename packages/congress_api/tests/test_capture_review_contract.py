@@ -218,8 +218,9 @@ def test_missing_capture_inspection_stays_on_the_existing_sniff_work_list(tmp_pa
     fixture = tmp_path/'d2'; fixture.mkdir()
     args, digest = setup(fixture, body=PDF, copies=1, body_format=None)
     captures = pq.read_table(args['captures'])
+    # setup() already writes both columns; replace them, so the file holds each name once.
     for name in ('sniffed_format', 'sniff_version'):
-        captures = captures.append_column(name,
+        captures = captures.set_column(captures.schema.get_field_index(name), name,
             pa.array([line['captures'][0][name]], type=pa.string()))
     pq.write_table(captures, args['captures'])
     args['local_root'] = root

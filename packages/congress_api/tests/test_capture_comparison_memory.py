@@ -17,11 +17,16 @@ from docspec_client.models import DocSpecFailure
 #   - 2 threads: 176 MiB 2/5, 178 MiB 4/5, 180 MiB 3/5, 184 MiB 5/5 (smallest reliable pass)
 #   - 4 threads: 192 MiB 1/5, 220 MiB 4/5, 224 MiB 3/5, 228 MiB 5/5 (each sort/aggregate
 #     partition reserves spill memory independently)
+# Re-measured 2026-11-30 at 2 threads for the DataFusion 56 engine b90e0919 (docspec-rs PR #2),
+# same limits, local darwin-arm64: 194 MiB 2/5, 196 MiB 5/5, 198 MiB 5/5, 200 MiB 4/5,
+# 202 MiB 10/10, 204 MiB 10/10 (hosted Linux: needs 196). The DataFusion 55 engine 6e520c2
+# passed from 180 MiB on the same machine. The rise is DataFusion 56's grouped aggregate
+# keeping a merge workspace for spill replay (MergeMemoryPool) in step "paired".
 # Do not raise these bounds to make an engine change pass without measuring and recording
 # before/after memory needs.
-MEASURED_ON = '2026-11-12'
-MEASURED_ENGINE_REVISION = 'ae12bbd404902bc8fe22a4bdfa357a23fef9e319'
-MEASURED_MIN_8192_MIB = {2: 184, 4: 228}
+MEASURED = {2: ('b90e0919ce582fa17047086f4b74e83c25d8f779', '2026-11-30'),
+            4: ('ae12bbd404902bc8fe22a4bdfa357a23fef9e319', '2026-11-12')}
+MEASURED_MIN_8192_MIB = {2: 196, 4: 228}
 HEADROOM_8192_MIB = {2: 8, 4: 28}
 BOUND_8192_MIB = {threads: MEASURED_MIN_8192_MIB[threads] + HEADROOM_8192_MIB[threads]
                   for threads in MEASURED_MIN_8192_MIB}
@@ -78,11 +83,12 @@ def assert_within_memory_bound(run_at_mib, *, threads=2, count=8192):
                 if not _is_spill_exhaustion(probe_error):
                     raise
                 lo = candidate
+        revision, measured_on = MEASURED.get(threads, MEASURED[2])
         min_note = (
             f'measured min {MEASURED_MIN_8192_MIB[threads]} MiB + {HEADROOM_8192_MIB[threads]} MiB headroom '
-            f'on {MEASURED_ENGINE_REVISION[:7]} ({MEASURED_ON})'
+            f'on {revision[:7]} ({measured_on})'
             if count == 8192 and threads in MEASURED_MIN_8192_MIB
-            else f'pinned {MEASURED_ENGINE_REVISION[:7]} ({MEASURED_ON})'
+            else f'pinned {revision[:7]} ({measured_on})'
         )
         if hi is None:
             raise AssertionError(
@@ -199,12 +205,12 @@ def test_spill_bound_failure_reports_measured_need_vs_bound():
 
     def fake_probe(mib):
         calls.append(mib)
-        if mib < 212:
+        if mib < 224:
             result = subprocess.CompletedProcess(
                 ['docspec'], 1, '', 'Resources exhausted: Failed to reserve memory for sort during spill')
             raise DocSpecFailure(['docspec'], result)
 
-    with pytest.raises(AssertionError, match=r'needs 212 MiB, bound 192 MiB'):
+    with pytest.raises(AssertionError, match=r'needs 224 MiB, bound 204 MiB'):
         assert_within_memory_bound(fake_probe, threads=2, count=8192)
-    assert calls[0] == 192
-    assert BOUND_8192_MIB == {2: 192, 4: 256}
+    assert calls[0] == 204
+    assert BOUND_8192_MIB == {2: 204, 4: 256}

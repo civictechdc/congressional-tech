@@ -207,6 +207,18 @@ SEMI_ANTI_MARK_BUILD_TRACKED_DF55 = {
     'coverage': 4,
 }
 
+# DataFusion 56 (docspec-rs b90e091) reads the materialized feed rows and the profile
+# inputs fewer times. retired_links_export's two `JOIN document_prints d` feed only
+# min/max of the left side, so 56 plans them as LeftSemi joins on the same keys and
+# the same 323,087-row left input that 55's Inner joins built on: relabelled, not new.
+REPEAT_COST_TRACKED_DF56 = {**REPEAT_COST_TRACKED_DF55, 'link_inputs': 11_590_257,
+                            'profile_completeness': 20_082_114}
+SEMI_ANTI_MARK_BUILD_TRACKED_DF56 = {**SEMI_ANTI_MARK_BUILD_TRACKED_DF55, 'retired_links_export': 14,
+                                     'link_inputs': 7, 'profile_completeness': 16}
+# source_annotation_publisher runs its kinds regex join once under DataFusion 56.
+REGEX_REPEAT_TRACKED_DF56 = {name: runs for name, runs in REGEX_REPEAT_TRACKED.items()
+                             if name != 'source_annotation_publisher'}
+
 # New offenders the lint must catch, and ones it must let through.
 PLANTED = {
     'planted_cte_read_three_times': """WITH targets AS (
@@ -481,6 +493,11 @@ def uses_datafusion_55_lake_planner(explains):
     return False
 
 
+def uses_datafusion_56_lake_planner(explains):
+    # datafusion-iceberg 73fc3bbc, built on DataFusion 56, names its provider in the scan.
+    return 'provider=lazy' in explains['captures']['physical_plan']
+
+
 def refused(explains):
     """Statements whose physical plan the engine refused, with its reason."""
     return {name: rows['physical_plan_error'] for name, rows in explains.items() if 'physical_plan_error' in rows}
@@ -534,27 +551,38 @@ def test_views_are_planned_inside_their_readers(planned):
 def test_tracked_repeat_costs_match_their_recorded_scores(explained):
     job, explains = explained
     plans = {name: rows['logical_plan'] for name, rows in model_plans(explains).items()}
-    expected = REPEAT_COST_TRACKED_DF55 if uses_datafusion_55_lake_planner(explains) else REPEAT_COST_TRACKED
+    expected = (REPEAT_COST_TRACKED_DF56 if uses_datafusion_56_lake_planner(explains)
+                else REPEAT_COST_TRACKED_DF55 if uses_datafusion_55_lake_planner(explains)
+                else REPEAT_COST_TRACKED)
     flagged, _regex = offenders(job, plans)
     current = {name: score for name, (score, _repeated) in flagged.items()}
     assert current == expected, 'a fixed reader leaves the list; a changed one records its new score'
 
 
-def test_feed_link_selection_reuses_materialized_feed_rows(planned):
-    job, plans = planned
+def test_feed_link_selection_reuses_materialized_feed_rows(explained):
+    job, explains = explained
+    plans = {name: rows['logical_plan'] for name, rows in explains.items()}
     feed = next(step for step in job['steps'] if step['name'] == 'house_floor_feed_readings')
     assert feed.get('materialize') is True
     # The feed anti-join and union add retained-table scans, not two more
     # expansions of the selected_readings compatibility branches.
-    assert scans(plans['link_inputs']) == scans(plans['pinned_readings']) + collections.Counter({
+    current = scans(plans['link_inputs'])
+    expected = scans(plans['pinned_readings']) + collections.Counter({
         'house_floor_feed_readings': 2, 'page_contexts': 1,
     })
+    if uses_datafusion_56_lake_planner(explains):
+        # DataFusion 56 reads readings 7 times here, not 11: nothing beyond the feed scans.
+        assert not current - expected and current['house_floor_feed_readings'] == 2, current
+    else:
+        assert current == expected
 
 
-def test_regex_joins_run_once_outside_the_tracked_readers(planned):
-    job, plans = planned
+def test_regex_joins_run_once_outside_the_tracked_readers(explained):
+    job, explains = explained
+    plans = {name: rows['logical_plan'] for name, rows in explains.items()}
     _flagged, regex = offenders(job, model_plans(plans))
-    assert {name: max(joins.values()) for name, joins in regex.items()} == REGEX_REPEAT_TRACKED, regex
+    expected = REGEX_REPEAT_TRACKED_DF56 if uses_datafusion_56_lake_planner(explains) else REGEX_REPEAT_TRACKED
+    assert {name: max(joins.values()) for name, joins in regex.items()} == expected, regex
 
 
 def test_document_witness_keys_no_longer_reruns_its_matches(planned):
@@ -615,7 +643,8 @@ def test_only_tracked_readers_build_a_semi_anti_or_mark_join_on_a_large_left_rel
         for name, plan in plans.items()
         if (builds := large_semi_anti_mark_builds(job, plan))
     }
-    expected = (SEMI_ANTI_MARK_BUILD_TRACKED_DF55 if uses_datafusion_55_lake_planner(explains)
+    expected = (SEMI_ANTI_MARK_BUILD_TRACKED_DF56 if uses_datafusion_56_lake_planner(explains)
+                else SEMI_ANTI_MARK_BUILD_TRACKED_DF55 if uses_datafusion_55_lake_planner(explains)
                 else SEMI_ANTI_MARK_BUILD_TRACKED)
     assert current == expected, 'semi/anti/mark joins with large left inputs are tracked'
     for name in current:
