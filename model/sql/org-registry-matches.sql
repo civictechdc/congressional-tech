@@ -77,7 +77,7 @@ prior_matches AS (
   JOIN prior_org_registry_matches m ON o.org_id = m.org_id
   WHERE m.method = 'registry' AND m.evidence LIKE 'refspec:%'
   GROUP BY m.string_key, o.anchor
-  HAVING count(DISTINCT m.evidence) = 1
+  HAVING min(m.evidence) = max(m.evidence)
 ),
 ranked_matches AS (
   SELECT
