@@ -1625,7 +1625,7 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
              witness_keys=['wk_house_smith'],
              witness_name='Dr. Jane Smith'),
         dict(component='comp_initial', witness_keys=['wk_vernuccio'], witness_name='F. Vincent Vernuccio'),
-        dict(component='comp_modern_and_historic', witness_keys=['wk_hoeg'], witness_name='Tracy Beth Høeg'),
+        dict(component='comp_modern_and_historic', witness_keys=['wk_hoeg', 'wk_vernuccio'], witness_name=None),
         dict(component='comp_reviewed', witness_keys=['wk_x'], witness_name='. X'),
         dict(component='comp_sha_hhrg',
              witness_keys=['wk_house_doe'],
