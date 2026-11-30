@@ -1442,7 +1442,8 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                  record_sha_hex='44' * 32, ordinal=0, event_id=327161, name='Jerome H. Powell',
                  page_url=banking.replace('/hearings/', '/'), document_urls=[banking + '/testimony']),
             dict(witness_key='wk_hoeg', occasion='meeting:9001', source='house_xml',
-                 record_sha_hex='11' * 32, ordinal=2, event_id=9001, name='Tracy Beth Høeg', document_urls=[]),
+                 record_sha_hex='11' * 32, source_locator='house_xml:witness[3]', ordinal=2, event_id=9001,
+                 name='Tracy Beth Høeg', document_urls=[]),
             dict(witness_key='wk_vernuccio', occasion='meeting:9001', source='house_xml',
                  record_sha_hex='11' * 32, ordinal=3, event_id=9001, name='F. Vincent Vernuccio', document_urls=[]),
             dict(witness_key='wk_heg', occasion='meeting:9002', source='house_xml',
@@ -1453,9 +1454,10 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                  record_sha_hex='11' * 32, ordinal=4, event_id=9001, name='Jen Doe',
                  document_urls=['https://docs.house.gov/direct.pdf']),
             dict(witness_key='wk_x', occasion='meeting:9001', source='house_xml',
-                 record_sha_hex='11' * 32, ordinal=5, event_id=9001, name='. X', document_urls=[]),
+                 record_sha_hex='11' * 32, source_locator='house_xml:witness[6]', ordinal=5, event_id=9001,
+                 name='. X', document_urls=[]),
         ], witness_key='Utf8', occasion='Utf8', source='Utf8', record_sha_hex='Utf8',
-           ordinal='Int64', event_id='Int64', package_id='Utf8', name='Utf8', name_key='Utf8', page_url='Utf8',
+           source_locator='Utf8', ordinal='Int64', event_id='Int64', package_id='Utf8', name='Utf8', name_key='Utf8', page_url='Utf8',
            document_urls=list_of('Utf8')),
         json_input(tmp_path, 'senate_page_meeting_links', [
             dict(record_sha_hex='44' * 32, event_id=327161, banking_hearing_url=banking),
@@ -1479,6 +1481,12 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
         json_input(tmp_path, 'appearance_url_keys', [
             dict(url='https://docs.house.gov/direct.pdf', url_key='direct'),
         ], url='Utf8', url_key='Utf8', error='Utf8'),
+        json_input(tmp_path, 'document_witness_attributions', [
+            dict(event_id=9001, url='https://docs.house.gov/direct.pdf', body_sha='55' * 32, source='house_xml',
+                 record_sha='11' * 32, source_locator='house_xml:witness[3]', evidence='Reviewed copy with same address'),
+            dict(event_id=9001, url='https://docs.house.gov/reviewed.pdf', body_sha='66' * 32, source='house_xml',
+                 record_sha='11' * 32, source_locator='house_xml:witness[6]', evidence='House witness roster'),
+        ], **REGISTRIES['document_witness_attributions']),
         json_input(tmp_path, 'document_packages', [], component='Utf8', package_id='Utf8'),
         json_input(tmp_path, 'source_annotations', [], source_id='Utf8', package_id='Utf8', meeting_keys=list_of('Utf8')),
         json_input(tmp_path, 'source_filename_readings', [], source_id='Utf8', status='Utf8', package_id='Utf8'),
@@ -1492,7 +1500,8 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(component='comp_sha_hhrg', meeting_keys=['9001']),
             *(dict(component='comp_' + case, meeting_keys=[event]) for case, event in [
                 ('accents_omitted', '9001'), ('accents_folded', '9001'), ('initial', '9001'),
-                ('collision', '9002'), ('direct', '9001'), ('x', '9001'),
+                ('collision', '9002'), ('direct', '9001'), ('x', '9001'), ('reviewed', '9001'),
+                ('wrong_bytes', '9001'),
             ]),
         ], component='Utf8', meeting_keys=list_of('Utf8')),
         json_input(tmp_path, 'document_members', [
@@ -1502,7 +1511,7 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(component='comp_changed_body', source_id='src_changed_body'),
             dict(component='comp_changed_url', source_id='src_changed_url'),
             *(dict(component='comp_' + case, source_id='src_' + case) for case in [
-                'accents_omitted', 'accents_folded', 'initial', 'collision', 'direct', 'x',
+                'accents_omitted', 'accents_folded', 'initial', 'collision', 'x', 'direct', 'reviewed', 'wrong_bytes',
             ]),
         ], component='Utf8', source_id='Utf8'),
         json_input(tmp_path, 'source_files', [
@@ -1513,11 +1522,17 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(source_id='src_banking', body_sha='44' * 32, source_url=banking, filename='hearing.htm'),
             dict(source_id='src_changed_body', body_sha='55' * 32, source_url=banking, filename='hearing.htm'),
             dict(source_id='src_changed_url', body_sha='44' * 32, source_url=banking + '/other', filename='hearing.htm'),
+            dict(source_id='src_direct', body_sha='55' * 32, source_url='https://docs.house.gov/direct.pdf',
+                 filename='HMTG-118-AG00-Bio-HegT-20230510.pdf'),
+            dict(source_id='src_reviewed', body_sha='66' * 32, source_url='https://docs.house.gov/reviewed.pdf',
+                 filename='HMTG-118-AG00-Wstate-X-20230510.pdf'),
+            dict(source_id='src_wrong_bytes', body_sha='67' * 32, source_url='https://docs.house.gov/reviewed.pdf',
+                 filename='HMTG-118-AG00-Wstate-X-20230510.pdf'),
             *(dict(source_id='src_' + case, source_url=f'https://docs.house.gov/{case}.pdf',
                    filename=f'HMTG-118-AG00-Bio-{slug}-20230510.pdf')
               for case, slug in [
                   ('accents_omitted', 'HegT'), ('accents_folded', 'HoegT'), ('initial', 'VernuccioF'),
-                  ('collision', 'HegT'), ('direct', 'HegT'), ('x', 'X'),
+                  ('collision', 'HegT'), ('x', 'X'),
               ]),
         ], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8'),
     ]
@@ -1534,6 +1549,7 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
              witness_keys=['wk_house_smith'],
              witness_name='Dr. Jane Smith'),
         dict(component='comp_initial', witness_keys=['wk_vernuccio'], witness_name='F. Vincent Vernuccio'),
+        dict(component='comp_reviewed', witness_keys=['wk_x'], witness_name='. X'),
         dict(component='comp_sha_hhrg',
              witness_keys=['wk_house_doe'],
              witness_name='Hon. Robert Doe'),

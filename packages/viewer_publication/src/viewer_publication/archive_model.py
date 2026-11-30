@@ -29,6 +29,8 @@ REGISTRIES={
     'capture_scope':dict(family='Utf8',patterns=list_of('Utf8'),exclusions=list_of('Utf8')),
     'meeting_sources':dict(id='Utf8',kind='Utf8',source='Utf8',priority='Int64'),
     'appearance_observation_exclusions':dict(source='Utf8',receipt_key='Utf8',receipt_line='Int64',capture_index='Int64',run_id='Utf8',reason='Utf8',evidence='Utf8'),
+    'document_witness_attributions':dict(event_id='Int64',url='Utf8',body_sha='Utf8',source='Utf8',
+        record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
     'meeting_status_conflicts':dict(event_id='Int64',held_date='Utf8',publisher_status='Utf8',evidence='Utf8'),
     'bill_package_evidence':dict(id='Utf8',package_id='Utf8',pdf_sha='Utf8',source_urls=list_of('Utf8'),
         package_disposition='Utf8',rejected_package_ids=list_of('Utf8'),excluded_measure_keys=list_of('Utf8'),
@@ -567,6 +569,16 @@ def _validate_title_overrides(rows):
         keys.add(key)
 
 
+def _validate_document_witness_attributions(rows):
+    def invalid(row):
+        return (type(row.get('event_id')) is not int or row['event_id'] <= 0
+                or re.fullmatch(r'https://[^/]+/[^\s]+',str(row.get('url'))) is None
+                or re.fullmatch('[0-9a-f]{64}',str(row.get('record_sha'))) is None
+                or not all(isinstance(row.get(field),str) and row[field].strip()
+                           for field in ('source','source_locator','evidence')))
+    _refuse_ambiguous_reviews(rows,'document witness attribution','body_sha','url',invalid)
+
+
 def _validate_historical_witness_keys(rows):
     seen=set()
     for row in rows:
@@ -602,6 +614,7 @@ def _validate_unusable_downloads(rows):
 REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'bill_package_evidence':_validate_bill_evidence,'saved_name_decisions':_validate_saved_name_decisions,
     'recovered_file_roles':_validate_recovered_file_roles,'title_overrides':_validate_title_overrides,
+    'document_witness_attributions':_validate_document_witness_attributions,
     'historical_witness_keys':_validate_historical_witness_keys,'person_decisions':_validate_person_decisions}
 
 
