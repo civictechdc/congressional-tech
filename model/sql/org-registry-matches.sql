@@ -71,26 +71,38 @@ matched_segments AS (
      OR c.raw_acronym_candidate = k.raw_acronym
      OR regexp_replace(c.raw_acronym_candidate, '\.', '', 'g') = k.raw_acronym
 ),
+prior_matches AS (
+  SELECT m.string_key, o.anchor, substr(min(m.evidence), 9) AS evidence_id
+  FROM prior_organizations o
+  JOIN prior_org_registry_matches m ON o.org_id = m.org_id
+  WHERE m.method = 'registry' AND m.evidence LIKE 'refspec:%'
+  GROUP BY m.string_key, o.anchor
+  HAVING count(DISTINCT m.evidence) = 1
+),
 ranked_matches AS (
   SELECT
-    string_key,
-    bag_key,
-    anchor,
-    fr_id,
-    fr_resource,
-    fr_relation,
-    evidence_id,
-    canonical_name,
-    parent_fr_iri,
-    key_kind,
-    raw_seg AS matched_segment,
+    m.string_key,
+    m.bag_key,
+    m.anchor,
+    m.fr_id,
+    m.fr_resource,
+    m.fr_relation,
+    m.evidence_id,
+    m.canonical_name,
+    m.parent_fr_iri,
+    m.key_kind,
+    m.raw_seg AS matched_segment,
     'registry' AS method,
     1.0 AS score,
     row_number() OVER (
-      PARTITION BY string_key
-      ORDER BY rel_rank ASC, key_priority ASC, form_rank ASC, coalesce(fr_id, 999999999) ASC, anchor ASC, evidence_id ASC
+      PARTITION BY m.string_key
+      -- Keep the published evidence on a tie between still-eligible candidates.
+      ORDER BY m.rel_rank ASC, m.key_priority ASC, m.form_rank ASC, coalesce(m.fr_id, 999999999) ASC,
+        m.anchor ASC, (p.evidence_id IS NULL) ASC, m.evidence_id ASC
     ) AS rn
-  FROM matched_segments
+  FROM prior_matches p
+  RIGHT JOIN matched_segments m
+    ON p.string_key = m.string_key AND p.anchor = m.anchor AND p.evidence_id = m.evidence_id
 )
 SELECT
   string_key,
