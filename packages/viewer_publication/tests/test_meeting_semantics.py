@@ -431,6 +431,40 @@ def test_letters_left_from_abbreviations_do_not_make_titles_agree(tmp_path):
     assert got == {'A': ('package:CHRG-a', None)}
 
 
+def test_house_print_accepts_recorded_initial_and_rank_only_for_agreeing_rosters(tmp_path):
+    package = 'CHRG-118hhrg00001'
+    records = [
+        record('print', 'mods', [witness('J. Russell George'), witness('Master Chief Heath B. Jones')], package_id=package),
+        record('right', 'congress_gov', [witness('J. George'), witness('Master Chief Heath Jones')], event_id=9001),
+        record('wrong_title', 'congress_gov', [witness('J. George'), witness('Master Chief Heath Jones')], event_id=9002),
+        record('wrong_roster', 'congress_gov', [witness('J. Sandra George'), witness('Master Chief Heath Jones')], event_id=9003),
+        record('wrong_date', 'congress_gov', [witness('J. George'), witness('Master Chief Heath Jones')], event_id=9004),
+    ]
+    result = resolve(
+        tmp_path, records, [(package, event) for event in (9001, 9002, 9003, 9004)], {package: facts()},
+        meetings=((9001, DAY, TITLE), (9002, DAY, 'Nuclear waste storage and licensing'),
+                  (9003, DAY, TITLE), (9004, '2021-04-29', TITLE)),
+        jackets={}, details=True, print_links=True,
+    )
+    assert result['agreements'] == [dict(package_id=package, event_id=9001, basis='witnesses')]
+    assert result['print_links'] == [dict(package_id=package, event_id=9001)]
+
+
+def test_house_print_prefers_primary_roster_agreement_to_a_duplicate_with_initials(tmp_path):
+    package = 'CHRG-118hhrg00002'
+    records = [
+        record('print', 'mods', [witness('J. David Cox Sr.'), witness('Nina E. Brooks')], package_id=package),
+        record('duplicate', 'congress_gov', [witness('J. Cox'), witness('Nina Brooks')], event_id=9001),
+        record('right', 'congress_gov', [witness('J. David Cox'), witness('Nina Brooks')], event_id=9002),
+    ]
+    result = resolve(
+        tmp_path, records, [(package, 9001), (package, 9002)], {package: facts(named=[9001])},
+        meetings=((9001, DAY, TITLE), (9002, DAY, TITLE)), jackets={}, details=True, print_links=True,
+    )
+    assert result['agreements'] == [dict(package_id=package, event_id=9002, basis='witnesses')]
+    assert result['print_links'] == [dict(package_id=package, event_id=9002)]
+
+
 def test_an_eventid_on_a_print_held_another_day_is_not_accepted(tmp_path):
     # 330128: GPO put the meeting's eventId on another day's print.
     got = resolve(tmp_path, [record('a', 'mods', [witness('A')], package_id='CHRG-a')], [('CHRG-a', 9001)],
@@ -1035,7 +1069,7 @@ def test_a_package_mods_names_its_meeting_as_a_transcript_link(tmp_path):
              dict(name='captures', sql=CAPTURES, materialize=True),
              dict(name='person_nicknames', sql=sql('person-nicknames'), materialize=True),
              dict(name='appearance_people', sql="SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS VARCHAR) AS package_id,cast(NULL AS BIGINT) AS event_id,cast(NULL AS VARCHAR) AS source,"
-                  "false AS statement,cast(NULL AS VARCHAR) AS family,cast(NULL AS VARCHAR) AS given,cast(NULL AS VARCHAR) AS given_canon WHERE false", materialize=True),
+                  "false AS statement,cast(NULL AS VARCHAR) AS family,cast(NULL AS VARCHAR) AS given,cast(NULL AS VARCHAR) AS given_canon,cast(NULL AS VARCHAR) AS roster_given WHERE false", materialize=True),
              dict(name='person_same_family', sql=sql('person-same-family'), materialize=True),
              dict(name='person_given_tokens', sql=sql('person-given-tokens'), materialize=True),
              dict(name='person_given_matches', sql=sql('person-given-matches'), materialize=True),

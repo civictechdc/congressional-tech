@@ -20,7 +20,8 @@ WITH fold(accented,plain) AS (
 ), prefixes AS (
  -- Strip explicit leading titles, a stray "Page" before a courtesy title (56740),
  -- or reorder "family Hon. given" (57457). The published name remains verbatim.
- SELECT * EXCLUDE(name),CASE WHEN source='mods' THEN regexp_replace(
+ SELECT * EXCLUDE(name),regexp_like(name,'^master\s+chief\s+') AS master_chief,
+  CASE WHEN source='mods' THEN regexp_replace(
   regexp_replace(name,'^master\s+chief\s+|^page\s+((?:mr|mrs|ms|miss)[.]?\s+)|^(?:(?:associate|acting|deputy)\s+administrator|(?:assistant|under|deputy)\s+secretary)\s+','$1'),
   '^([a-z-]+)\s+(?:hon[.]?|honorable)\s+([a-z-]+)$','$2 $1') ELSE name END AS name
  FROM names
@@ -33,7 +34,7 @@ WITH fold(accented,plain) AS (
    ELSE name END AS name
  FROM prefixes
 ), words AS (
- SELECT record_sha_hex,source,event_id,print_id,ordinal,witness_type,
+ SELECT record_sha_hex,source,event_id,print_id,ordinal,witness_type,master_chief,
   array_except(string_to_array(trim(regexp_replace(regexp_replace(name,'[^a-z \-]+','','g'),'[ \-]+',' ','g')),' '),
    make_array('','mr','mrs','ms','miss','mx','dr','hon','honorable','the','rev','reverend','sen','senator','rep','representative',
     'gen','general','lt','lieutenant','col','colonel','maj','major','adm','admiral','vadm','radm','ltg','mg','bg','vice','rear',
@@ -48,6 +49,9 @@ WITH fold(accented,plain) AS (
  SELECT *,n>=2 AND t[n-1] IN ('del','de','della','van','von','la','le','di','da','du','st','mac','mc','dos','das') AS particle FROM keyed
 ), named AS (
  SELECT record_sha_hex,source,event_id,print_id,ordinal,witness_type,
+  -- Preserve the published initial and the given name after Master Chief for print roster checks.
+  CASE WHEN length(t[1])=1 THEN t[1]
+   WHEN master_chief AND t[1]='master' AND n>=3 THEN t[2] END AS roster_given,
   CASE WHEN n=0 OR (n=1 AND length(t[1])=1) THEN NULL
    WHEN particle THEN concat(t[n-1],' ',t[n]) ELSE t[n] END AS family,
   CASE WHEN n>=CASE WHEN particle THEN 4 ELSE 3 END AND length(t[1])=1 AND length(t[2])>=2 THEN t[2]
@@ -56,5 +60,6 @@ WITH fold(accented,plain) AS (
 )
 SELECT n.record_sha_hex,n.source,n.event_id,n.print_id AS package_id,n.ordinal,
  coalesce(n.witness_type IN ('statement_for_record','member_statement','record_material'),false) AS statement,
- n.family,n.given,coalesce(k.formal,n.given) AS given_canon
+ n.family,n.given,coalesce(k.formal,n.given) AS given_canon,
+ CASE WHEN n.roster_given<>n.given THEN n.roster_given END AS roster_given
 FROM person_nicknames k RIGHT JOIN named n ON k.nick=n.given
