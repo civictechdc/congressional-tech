@@ -1,1 +1,32 @@
-[]
+[
+  {
+    "decision_id": "ct-jk3h-cambone",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "36d7a1645dde0d46",
+    "target_key": "b19b3de0ea14e1d6",
+    "candidate_digest": "23b6e2e77df19b6c750532833fbeffaf4144bd3783a230179a8061fc96060852",
+    "evidence": "2366c28e6fd12cda in release efd7973e200f split into 41983f673c80e567 and b19b3de0ea14e1d6 in 00d7c26a9293. The House repository roster for 106523 and Cambone’s signed statement for 106528 identify Stephen A. Cambone as the Texas A&M University System associate vice chancellor at the same October 24, 2017 joint hearing. https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=106523 https://www.congress.gov/115/meeting/house/106528/witnesses/HHRG-115-HM08-Wstate-CamboneS-20171024.pdf"
+  },
+  {
+    "decision_id": "ct-jk3h-beales",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "fb1ebb20b8f9e477",
+    "target_key": "3ed5be3eb6251573",
+    "candidate_digest": "8546de23f7e21e993ffbff7e221560abf59f983e2cd7c6e0567ef76e48339eb3",
+    "evidence": "d53c0f017fd2ef21 in release efd7973e200f split into cb2e7539f46c9ed2 and 3ed5be3eb6251573 in 00d7c26a9293. The 2018 hearing print and 2024 House transcript identify J. Howard Beales III as a professor and later emeritus professor in the same George Washington School of Business department. In both hearings he introduces himself as Howard Beales and dates his FTC bureau directorship to 2001–2004. https://www.govinfo.gov/content/pkg/CHRG-115hhrg34638/html/CHRG-115hhrg34638.htm https://www.congress.gov/118/meeting/house/117663/documents/HHRG-118-IF17-Transcript-20240919-U1.pdf"
+  },
+  {
+    "decision_id": "ct-jk3h-mason",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "d58ee7a69b437248",
+    "target_key": "c858dce4ed8892b9",
+    "candidate_digest": "1ee419f69cd2c85ce8dbb2efc38c4fe0dae48d3b53166fda035317a582a1b33b",
+    "evidence": "ffc90991adc9e679 in release efd7973e200f split into efaf057239d468fa and c858dce4ed8892b9 in 00d7c26a9293. The January and March 2018 House hearing prints identify Cheryl L. Mason as chair of the Board of Veterans’ Appeals. The official Department of Veterans Affairs biography dates her chairmanship to 2017–2022 and her inspector general confirmation to 2025. https://www.govinfo.gov/content/pkg/CHRG-115hhrg35374/pdf/CHRG-115hhrg35374.pdf https://www.govinfo.gov/content/pkg/CHRG-115jhrg35389/pdf/CHRG-115jhrg35389.pdf https://www.vaoig.gov/about-us/Inspector-General"
+  }
+]
