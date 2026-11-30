@@ -1,0 +1,274 @@
+[
+  {
+    "event_id": 104422,
+    "witness_key": "6d04c30b5f518a49",
+    "canonical_witness_key": "16008a4bcf42772d",
+    "record_sha": "3814e65bf8e35ffea6c74494a1dce0c2cacb6c838419ac9bb5f22cb52a2d15b8",
+    "canonical_record_sha": "82958865802548d14d5b63f334457919a5d42c942a37ca4878f06fe78654d61c",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[2] names J. Burgess, and house_xml:panel[1]/witness[2] names J. Marc Burgess. The hearing biography names J. Marc Burgess and dates his appointment as DAV National Adjutant."
+  },
+  {
+    "event_id": 104961,
+    "witness_key": "24bfd2801bb1ecef",
+    "canonical_witness_key": "f3355bbc2dae2a6b",
+    "record_sha": "e546b83e8a3eb036afbfaff09eb3ccf3d8589d579c11ace667af088744345346",
+    "canonical_record_sha": "74050f4082b4d500d8f820e37c74448e4efd1af7f84a9ba019125c1c4fec35af",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[8] names H. Griffith, and house_xml:panel[3]/witness[18] names H. Morgan Griffith. The House XML supplies Bioguide G000568 for the listed Member of Congress."
+  },
+  {
+    "event_id": 104961,
+    "witness_key": "d507265209a9b8e6",
+    "canonical_witness_key": "eb81cd4284b9589e",
+    "record_sha": "e546b83e8a3eb036afbfaff09eb3ccf3d8589d579c11ace667af088744345346",
+    "canonical_record_sha": "74050f4082b4d500d8f820e37c74448e4efd1af7f84a9ba019125c1c4fec35af",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[4] names E. Rigell, and house_xml:panel[3]/witness[14] names E. Scott Rigell. The House witness roster names the member and gives the Bioguide ID. The May 17, 2016 Daily Digest confirms the member testified at this hearing. https://www.govinfo.gov/content/pkg/CREC-2016-05-17/pdf/CREC-2016-05-17-dailydigest.pdf"
+  },
+  {
+    "event_id": 105150,
+    "witness_key": "7b7f3865739a20f1",
+    "canonical_witness_key": "24b68d89d283fca2",
+    "record_sha": "f1e6de2bc94886659a09cd31d4246829499c78d05d8d22bb2a64f96129c64917",
+    "canonical_record_sha": "97d1010a62457e77f4bb377ac6a9f9297b9eaf90843a85f1136254b492dcd375",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names F. Redburn, and house_xml:panel[1]/witness[3] names F. Stevens Redburn. Both rosters give the same position (Professorial Lecturer) and organization (George Washington University)."
+  },
+  {
+    "event_id": 105239,
+    "witness_key": "b7f668c5798ebb69",
+    "canonical_witness_key": "88e1d2ccd4084997",
+    "record_sha": "07db1b95b55ae048e2b829edee64c86b5d478162581ccb3ecb10a92d5ef62313",
+    "canonical_record_sha": "7179ade12d5b176f47bfd83f0854ab774e056eaf3eed185e1dc3447d2261f36d",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[4] names K. Conaway, and house_xml:panel[2]/witness[1] names K. Michael Conaway. The House XML supplies Bioguide C001062 for the listed Member of Congress."
+  },
+  {
+    "event_id": 105577,
+    "witness_key": "29860821e04b155f",
+    "canonical_witness_key": "0a760f04035cf3f1",
+    "record_sha": "56b57cd890f5a752126d1eca2985a14f64ce6f4a6e1a22342405164672c7d32b",
+    "canonical_record_sha": "3fe12429f476d0797945e056d3dd3b3bbb947efe0ee41127fd8e98de248b4c7f",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names J. Burgess, and house_xml:panel[1]/witness[5] names J. Marc Burgess. Both rosters give the same position (National Adjutant) and organization (Disabled American Veterans)."
+  },
+  {
+    "event_id": 105747,
+    "witness_key": "1f391cec6f99ac93",
+    "canonical_witness_key": "728a05ecb7e0ffad",
+    "record_sha": "94bb255dbe0289aafb97b298d26f90fbc538e53b6e75a9490e9e2867cb4d087a",
+    "canonical_record_sha": "1b92fb38b68bfb75d3fa2e038f497404fdb8d2abeffddef09f5293bda22078b7",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names L. Rice, and house_xml:panel[1]/witness[2] names L. Scott Rice. Both rosters give the same position (Director) and organization (U.S. Air National Guard)."
+  },
+  {
+    "event_id": 105897,
+    "witness_key": "ea85d93dbae51f75",
+    "canonical_witness_key": "cf698d309594b84f",
+    "record_sha": "bdb576fed1841bc9a5b9a28599c72d1499d1e1075290ddf9fa6d34280d8e0343",
+    "canonical_record_sha": "a06f43c14587b65a933a7b3431820fcfb5a474119524630442a1a412a94a57e0",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[1] names J. George, and house_xml:panel[1]/witness[1] names J. Russell George. The prepared statement names J. Russell George as Treasury Inspector General for Tax Administration."
+  },
+  {
+    "event_id": 106548,
+    "witness_key": "9e88447f5f7678d9",
+    "canonical_witness_key": "083b161be2a4258c",
+    "record_sha": "e7ef7d3d432ca5917898567983b95737fa06c8dbb86db77d496b30f86fc19f4b",
+    "canonical_record_sha": "ed71118607ae0393de743213100981e03f4e369415882baa3cf640389dcc1b96",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names J. Hill, and house_xml:panel[2]/witness[1] names J. French Hill. The House XML supplies Bioguide H001072 for the listed Member of Congress."
+  },
+  {
+    "event_id": 106904,
+    "witness_key": "1fca0aea685fd7a3",
+    "canonical_witness_key": "5bca35a0e1960c7a",
+    "record_sha": "1932e873114d1de36f943110428224d6321c59b410e1a22dca732b5985c5b41d",
+    "canonical_record_sha": "68d2600a1a38cd81304da3abdc3f958fdfdb433e43fb65648ce4073c3796713b",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[7] names K. Conaway, and house_xml:panel[1]/witness[7] names K. Michael Conaway. The House XML supplies Bioguide C001062 for the listed Member of Congress."
+  },
+  {
+    "event_id": 106907,
+    "witness_key": "20f11e5d9f7313a7",
+    "canonical_witness_key": "a4f0f73d3ee6ffac",
+    "record_sha": "2d8e0bd8c0efde7b320a96cfd28b1ab6d8d5a298c47ad2629347ac086c70255f",
+    "canonical_record_sha": "3ccf8763ad3b058bdb263b0bfcdd34a8afd36c133bfd44e0a7ac27e5a22ded20",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[1] names J. Hill, and house_xml:panel[1]/witness[2] names J. Gary Hill. Both rosters give the same position (President) and organization (J. Gary Hill LLC)."
+  },
+  {
+    "event_id": 106957,
+    "witness_key": "b1da3ae376bfe13e",
+    "canonical_witness_key": "246f9bc1d727d60a",
+    "record_sha": "41df592da27b3cd7d2429f9c34b0734a50a987960b90bfdcc2f41863e7f9be05",
+    "canonical_record_sha": "dab04e98f7fc04464a7a5f763698784e113eff3f0cb9fa3e39ffbb5f7b85263e",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[2] names J. Cox, and house_xml:panel[2]/witness[1] names J. David Cox. Both rosters give the same position (National President) and organization (American Federation of Government Employees.)."
+  },
+  {
+    "event_id": 108147,
+    "witness_key": "4cc9a82eaf90a87b",
+    "canonical_witness_key": "996d9018aa0ca070",
+    "record_sha": "ff6348908141aa69437d38d2493be0715a884f6d0606a40fc6dc51a59c1f8585",
+    "canonical_record_sha": "67e78d8247641268f9f90d1b8e516b7aa2fe1587f3d050ed98f2c85689d9f651",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names J. Hill, and house_xml:panel[1]/witness[3] names J. French Hill. The House XML supplies Bioguide H001072 for the listed Member of Congress."
+  },
+  {
+    "event_id": 108927,
+    "witness_key": "fc4645306b570b11",
+    "canonical_witness_key": "db3303627ac2a51b",
+    "record_sha": "0721ef71b086dadf148500f24b1b3ee228fcec501430ac1f79ebafd174bd5999",
+    "canonical_record_sha": "fb971dd62f92bcc19726404f746d1abf2d96367c6bafb54f5921c89172b3e3e1",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[8] names J. Burgess, and house_xml:panel[1]/witness[5] names J. Marc Burgess. Both rosters give the same position (National Adjutant) and organization (Disabled American Veterans)."
+  },
+  {
+    "event_id": 109354,
+    "witness_key": "62f952a1386f3454",
+    "canonical_witness_key": "595dd33d2453d2ef",
+    "record_sha": "ea44c8b3da5106921f0206a87f1724d0eb0f7bd6ae157163f029f3259f8ebc81",
+    "canonical_record_sha": "ef6ea895941c602a07081b24d4c285810dcd87b8299d0f68c45fc254a62e26df",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[6] names P. Smith, and house_xml:panel[2]/witness[1] names P. Daniel Smith. Both rosters give the same position (Deputy Director) and organization (The National Park Service, U.S. Department of the Interior)."
+  },
+  {
+    "event_id": 109791,
+    "witness_key": "542c4f1d8a6e755d",
+    "canonical_witness_key": "3d388a1ddfda630b",
+    "record_sha": "ddbbfdf710a76e48c99ecfb341b9967b46ccb78f866d9f691b99846edfa60cf5",
+    "canonical_record_sha": "072219f33f21d859ce32e5349c62fe1c3fadaa5a57057c063ad4e61331b89ddd",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[7] names W. Allen, and house_xml:panel[2]/witness[3] names W. Ron Allen. Both rosters give the same position (Chairman of the Board) and organization (The Self-Governance Communication & Education Tribal Consortium)."
+  },
+  {
+    "event_id": 109894,
+    "witness_key": "e860635a436cabd0",
+    "canonical_witness_key": "65cfac2f1c14b2c8",
+    "record_sha": "0481766b94c99235f42c04d1d9b0f3e420eb056b8d7c4a5e75c84c0d524fad7c",
+    "canonical_record_sha": "9fb0e43e744a6ddf0ccdc1b411e55631a24c0500b0009e717f6db1bab8cf19f0",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[1] names B. Wilson, and house_xml:panel[1]/witness[1] names B. Edwin Wilson. Both rosters give the same position (Deputy Assistant Secretary of Defense for Cyber Policy) and organization (U.S. Department of Defense)."
+  },
+  {
+    "event_id": 109961,
+    "witness_key": "ded80e3976ff6cdf",
+    "canonical_witness_key": "573a6b6879a3187f",
+    "record_sha": "093c8d971a7cf5658331004a277df9c43678ab0a471d8a67282e4d5ebc8fd043",
+    "canonical_record_sha": "4dc29849895658353fe207b4fc1d7cd02a2d9257d8d64b8e606ff21866ef8374",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[2] names G. Hoagland, and house_xml:panel[2]/witness[2] names G. William Hoagland. Both rosters give the same position (Senior Vice President) and organization (Bipartisan Policy Center)."
+  },
+  {
+    "event_id": 110291,
+    "witness_key": "0246a5f377d78cd1",
+    "canonical_witness_key": "1b420967f9430a2d",
+    "record_sha": "da3728a55703da166cec1f04a752e2795806e3ef762005072bd6c7989d19686a",
+    "canonical_record_sha": "2b750152efdde90f49968cc7a5121259a7a98730732aa949c4cb5682668c5f4e",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[2] names C. Evans, and house_xml:panel[1]/witness[2] names C. Lawrence Evans. The official witness announcement and biography name C. Lawrence Evans at this hearing."
+  },
+  {
+    "event_id": 110565,
+    "witness_key": "ddeaa495beb14673",
+    "canonical_witness_key": "273c5664dcefbfda",
+    "record_sha": "40dde4ea30b54a512785460a01d2635700513bd740434fd4bba0c42517705e07",
+    "canonical_record_sha": "bce66384ebe039c04dfe43b5666b85f870d23ddf8afe797311c4ff89e510c538",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names L. Reif, and house_xml:panel[1]/witness[3] names L. Rafael Reif. Both rosters give the same position (President) and organization (Massachusetts Institute of Technoligy (MIT))."
+  },
+  {
+    "event_id": 110820,
+    "witness_key": "33f8e656a432ca59",
+    "canonical_witness_key": "67c8d7bab84875a1",
+    "record_sha": "3d84bedce987417a64fae66f8e27eaf3a996050dff45d3d0f4b8dc2531489b4c",
+    "canonical_record_sha": "6a248086aa2ddc54a2c8fd399726d9f2d2f0dc521cfbc2ad895b3f0f7d6a0e8d",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[16] names H. Griffith, and house_xml:panel[1]/witness[6] names H. Morgan Griffith. The House XML supplies Bioguide G000568 for the listed Member of Congress."
+  },
+  {
+    "event_id": 112577,
+    "witness_key": "4e6703ccc4adb333",
+    "canonical_witness_key": "818e5865785d94a6",
+    "record_sha": "bf677984cc80209d52356b588affa9b5be6795ba2d42c8bf76483f235cde47da",
+    "canonical_record_sha": "933ae0ce3fac0da3346c2513ab9accbc6f4e6ed91e4bf8a768f88cb892af164d",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[4] names J. Hill, and house_xml:panel[1]/witness[4] names J. French Hill. The House XML supplies Bioguide H001072 for the listed Member of Congress."
+  },
+  {
+    "event_id": 112619,
+    "witness_key": "34b5239bdb550480",
+    "canonical_witness_key": "efed4c7e1c661544",
+    "record_sha": "eca30c201b3a80673fc5cf2a6cff6b145cddab333b0a2f020b4e4b5cfde571fb",
+    "canonical_record_sha": "404fea41e2e0b54e6f769ce2623e3b737523c1350316586898358f6ffa393c0e",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[1] names A. McEachin, and house_xml:panel[1]/witness[1] names A. Donald McEachin. The House XML supplies Bioguide M001200 for the listed Member of Congress."
+  },
+  {
+    "event_id": 112765,
+    "witness_key": "83c8de14602593a7",
+    "canonical_witness_key": "ca4d3396d92bcfcc",
+    "record_sha": "76c86504903e6a37dd444be8f9287ff84fe8c1b3a026102c26209d903be4d8fd",
+    "canonical_record_sha": "cc252744efc88b602fe413b5ffa4a639dbcd89b5f9920c260c79535d7827c1d3",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[21] names A. McEachin, and house_xml:panel[1]/witness[6] names A. Donald McEachin. The House XML supplies Bioguide M001200 for the listed Member of Congress."
+  },
+  {
+    "event_id": 114007,
+    "witness_key": "244f969b17d4e0a6",
+    "canonical_witness_key": "9dd6e06ca8e7a3d7",
+    "record_sha": "af1e9927c1b27d5dd01293bdbe9d6a7e3b1fd20814bcccb858e3f91e95879243",
+    "canonical_record_sha": "b8370c43247167ac7ab8d4ce7cfdd1f4e4d2904990dafa1738d3c3f59d57c662",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[1] names J. Blanton, and house_xml:panel[1]/witness[1] names J. Brett Blanton. Both rosters give the same position (Architect of the Capitol) and organization (United States Capitol)."
+  },
+  {
+    "event_id": 114442,
+    "witness_key": "a2193cac95106512",
+    "canonical_witness_key": "70017a2b25c6ea80",
+    "record_sha": "442b7bbde312e1413bc9a62bcd79ffd98f806e61b9e56db832799cb873e98801",
+    "canonical_record_sha": "4212d69a7fe24735ff8a10bd1492ffd8447ec0db5c54c9324568f9b8c7f6567f",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[12] names J. Robinson, and house_xml:panel[2]/witness[5] names J. Roy Robinson. Both rosters give the same position (President) and organization (National Guard Association of the United States)."
+  },
+  {
+    "event_id": 117761,
+    "witness_key": "635bff7bd7b9b2a7",
+    "canonical_witness_key": "3aae1445993f06a8",
+    "record_sha": "d1c6efba5f3894c3183adb130236effe754ec7354ab7d5756f7b5c11fc7c88b6",
+    "canonical_record_sha": "e6524f0ac40f4d0c72a6f316f2bca66dcc03663124686bc8568bfc9bd5c9144a",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[6] names W. Steube, and house_xml:panel[1]/witness[6] names W. Gregory Steube. The House XML supplies Bioguide S001214 for the listed Member of Congress."
+  },
+  {
+    "event_id": 118774,
+    "witness_key": "c4c7bb9b0ac03029",
+    "canonical_witness_key": "8a849b42a92aa15d",
+    "record_sha": "6eaf4616715349c75ecf782f84c0aafe7a2a049c33772ebb4e6d6ddd8f824306",
+    "canonical_record_sha": "7b0fbda420a6c4f358e789ae327c862ae82cee0cf608df5a32458c54f756317f",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[4] names R. Ellis, and house_xml:panel[1]/witness[2] names R. Evan Ellis. Both rosters give the same position (Senior Non-Resident Associate) and organization (Center for Strategic and International Studies)."
+  },
+  {
+    "event_id": 118958,
+    "witness_key": "2622f00941d8a04e",
+    "canonical_witness_key": "beffe4ec875d26d7",
+    "record_sha": "a13ae84971787122308717a44f867a35674af3f6ea963dc7b8beabcff95e46f0",
+    "canonical_record_sha": "c0ba93b1b385e8c89eee5ccc172811b92d32f9f2f639afe313652c48b69a59e7",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[1] names S. Kapur, and house_xml:panel[1]/witness[1] names S. Paul Kapur. Both rosters give the same position (Assistant Secretary, Bureau of South and Central Asian Affairs) and organization (U.S. Department of State)."
+  },
+  {
+    "event_id": 119089,
+    "witness_key": "3ea41cb45829710c",
+    "canonical_witness_key": "d6ad38457866bc96",
+    "record_sha": "c356149c419c5f887d8769cb8f3f5ddbbe6741d116ff8e114376db4fffed277b",
+    "canonical_record_sha": "3d4a3eb9edcd96ce50c9e507faa7adc8a82088ca6b28ffbebf57974883a60f37",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[5] names J. Hill, and house_xml:panel[1]/witness[7] names J. French Hill. The House XML supplies Bioguide H001072 for the listed Member of Congress."
+  },
+  {
+    "event_id": 119225,
+    "witness_key": "540396f6eb105cb4",
+    "canonical_witness_key": "d64090d439d42003",
+    "record_sha": "203c019ced4017e36fb8d861c80d39f4734fbaae6adc7286bd30bdcf2be7f3e3",
+    "canonical_record_sha": "7d5b1459b05680a73472cd0a28fc809df1c92faa8d290fb3045f25cd3eb3d03e",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names B. Saltzman, and house_xml:panel[1]/witness[3] names B. Chance Saltzman. Both rosters give the same position (Chief of Space Operations) and organization (United States Space Force)."
+  },
+  {
+    "event_id": 119312,
+    "witness_key": "62586e8ac6bc4a67",
+    "canonical_witness_key": "a3b3841879a402ec",
+    "record_sha": "2723b80f33046d0ed7c3f2f9cdc6b7be3b1825e24216342c52563d651cb2c989",
+    "canonical_record_sha": "c4f6eadc16f2305a6e30973f3e5b5725552d5574a85c91e36a123ebbc46426bd",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names B. Saltzman, and house_xml:panel[1]/witness[3] names B. Chance Saltzman. Both rosters give the same position (Chief of Space Operations) and organization (United States Space Force)."
+  },
+  {
+    "event_id": 119452,
+    "witness_key": "8dd39342aeabcd97",
+    "canonical_witness_key": "0f701cfe9f5a5629",
+    "record_sha": "ec57c8ff71d16b8792e0836d6ca33e87fa0a0bb97c54e3ccaa9e447477b73c1e",
+    "canonical_record_sha": "42df74bd1886dc17a75daf9e19fcdc9f0887f70d25007ee321d919e99024c369",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[2] names F. Weiland, and house_xml:panel[1]/witness[1] names F. Cartwright Weiland. Both rosters give the same position (Assistant Secretary, Bureau of International Narcotics and Law Enforcement) and organization (U.S. Department of State)."
+  },
+  {
+    "event_id": 119507,
+    "witness_key": "ddffac6b7a6d4de0",
+    "canonical_witness_key": "a63f9a2df17f96ca",
+    "record_sha": "ed18f32aa944f9780e9e13d15426efac646ae834f5baf0b407f13a01cdb98e78",
+    "canonical_record_sha": "4caf45053b904e8c67f8de381a0fad82d0bc95bf79b87cd130e0de31e94d9dfa",
+    "evidence": "Same House hearing, with one stated person of this surname in each roster. congress_gov:witness[3] names J. Hill, and house_xml:panel[1]/witness[1] names J. French Hill. The House XML supplies Bioguide H001072 for the listed Member of Congress."
+  }
+]

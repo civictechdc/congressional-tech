@@ -40,6 +40,8 @@ REGISTRIES={
     'recording_sources':dict(id='Utf8',kind='Utf8',provider='Utf8',pattern='Utf8',key_template='Utf8',format='Utf8',default_language='Utf8',default_production='Utf8'),
     'congressional_commissions':dict(id='Utf8',name='Utf8',pattern='Utf8',created_by='Utf8',members_serve='Utf8',citation_status='Utf8'),
     'historical_witness_keys':dict(old_key='Utf8',status='Utf8',basis='Utf8',occasion='Utf8',source='Utf8',record_sha='Utf8',source_locator='Utf8',target_occasion='Utf8',evidence='Utf8'),
+    'witness_precedence_decisions':dict(event_id='Int64',witness_key='Utf8',canonical_witness_key='Utf8',
+        record_sha='Utf8',canonical_record_sha='Utf8',evidence='Utf8'),
     'person_decisions':dict(decision_id='Utf8',policy_version='Utf8',action='Utf8',kind='Utf8',witness_key='Utf8',target_key='Utf8',candidate_digest='Utf8',evidence='Utf8'),
 }
 
@@ -595,6 +597,23 @@ def _validate_historical_witness_keys(rows):
         seen.add(key)
 
 
+def _validate_witness_precedence_decisions(rows):
+    seen = set()
+    for row in rows:
+        key = row.get('witness_key')
+        target = row.get('canonical_witness_key')
+        event_id = row.get('event_id')
+        evidence = row.get('evidence')
+        if (type(event_id) is not int or event_id < 1 or key == target
+                or any(not isinstance(value, str) or not re.fullmatch('[0-9a-f]{16}', value)
+                       for value in (key, target))
+                or any(not re.fullmatch('[0-9a-f]{64}', str(row.get(field)))
+                       for field in ('record_sha', 'canonical_record_sha'))
+                or not isinstance(evidence, str) or not evidence.strip() or key in seen):
+            raise ValueError('Invalid or duplicate reviewed witness precedence: '+str(key))
+        seen.add(key)
+
+
 def _validate_person_decisions(rows):
     seen=set()
     for row in rows:
@@ -615,7 +634,8 @@ REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'bill_package_evidence':_validate_bill_evidence,'saved_name_decisions':_validate_saved_name_decisions,
     'recovered_file_roles':_validate_recovered_file_roles,'title_overrides':_validate_title_overrides,
     'document_witness_attributions':_validate_document_witness_attributions,
-    'historical_witness_keys':_validate_historical_witness_keys,'person_decisions':_validate_person_decisions}
+    'historical_witness_keys':_validate_historical_witness_keys,
+    'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_decisions}
 
 
 def grouping_steps(*,node_limit=10_000_000,root=ROOT,review_edges=False,recovered_copies=False):
