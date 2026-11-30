@@ -92,7 +92,7 @@ def _root(tmp_path, name, roles, equivalents=()):
     return root
 
 
-def _stage(tmp_path, lines, decided):
+def _stage(tmp_path, lines, decided, *, decision_bases=None):
     """Model inputs from receipt lines and (original, content, kind, copy_url) recovery decisions."""
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     raw = tmp_path / 'raw'
@@ -103,8 +103,10 @@ def _stage(tmp_path, lines, decided):
     pin = tmp_path / 'pin.json'
     pin.write_text(json.dumps(dict(path=str(receipt), size=len(encoded), sha256=hashlib.sha256(encoded).hexdigest(), producer='fixture creation')))
     decisions = tmp_path / 'recoveries.jsonl'
+    decision_bases = decision_bases or {}
     decisions.write_text(''.join(json.dumps(dict(id=f'decision-{i}', body_sha256=hashlib.sha256(content).hexdigest(), original_url=original,
         recovered_filename=None, recovered_url=copy_url, kind=kind, identity_note=None, decided_at='2026-10-27T15:46:39Z', supersedes=None,
+        match_basis=decision_bases.get(original), evidence_sha256='e' * 64 if original in decision_bases else None,
         recovery_record_version=2)) + '\n' for i, (original, content, kind, copy_url) in enumerate(decided)))
     recovery_files = [dict(key='provenance/recoveries/fixture.jsonl', path=str(decisions))]
     captures = stage_captures([dict(key=receipt.relative_to(raw).as_posix(), path=str(receipt), qualification=str(pin))],
@@ -156,6 +158,53 @@ def _release(tmp_path):
 
 def _url_key(url):
     return hashlib.sha256(('url:' + url).encode()).digest()[:8]
+
+
+def test_explicit_recovery_aliases_require_one_matching_document(tmp_path):
+    recovered = 'recovered_document'
+    verified = 'verified_archive_capture'
+    accepted = 'user_accepted_url_variant'
+    base = 'https://committee.example/'
+    target, alias = base + 'Hearing.pdf', base + 'hearing.pdf'
+    different_body, different_url = base + 'other-body.pdf', base + 'other-url.pdf'
+    other_copy = base + 'another-copy.pdf'
+    without_decision, conflicting_decision = base + 'without-decision.pdf', base + 'conflict.pdf'
+    ambiguous = base + 'ambiguous.pdf'
+    first_anchor, second_anchor = base + 'first.pdf', base + 'second.pdf'
+    ambiguous_alias = base + 'alias.pdf'
+    pdf = b'%PDF-1.7\nVerified hearing transcript A\n%%EOF\n'
+    other = pdf.replace(b'transcript A', b'transcript B')
+    duplicate = b'%PDF-1.7\nSame bytes under two independent verified links\n%%EOF\n'
+    rows = [
+        (target, pdf, recovered, target),
+        (alias, pdf, recovered, target),
+        (different_body, other, recovered, target),
+        (different_url, pdf, recovered, other_copy),
+        (without_decision, pdf, recovered, target),
+        (conflicting_decision, pdf, recovered, target),
+        (first_anchor, duplicate, recovered, ambiguous),
+        (second_anchor, duplicate, recovered, ambiguous),
+        (ambiguous_alias, duplicate, recovered, ambiguous),
+    ]
+    bases = {target: verified, alias: accepted, different_body: accepted, different_url: accepted,
+             conflicting_decision: accepted, first_anchor: verified, second_anchor: verified, ambiguous_alias: accepted}
+    raw = tmp_path / 'raw'
+    lines = [_recovered(raw, *row) for row in rows]
+    decisions = [row for row in rows if row[0] in bases and row[0] != conflicting_decision]
+    decisions.append((conflicting_decision, pdf, recovered, other_copy))
+    staged = _stage(tmp_path, lines, decisions, decision_bases=bases)
+    files, _ = _release_from(tmp_path, staged)
+    links = {entry['link_key']: entry['list_row'] for entry in files['links']}
+    members = {url: links[_url_key(url)] for url, *_ in rows}
+    row = members[target]
+    assert row == members[alias]
+    assert len(set(members.values())) == len(rows) - 1
+    assert files['detail'][row]['saved_body'] == hashlib.sha256(pdf).digest()
+    assert [r['recovered_url'] for r in files['recoveries'] if r['list_row'] == row] == [target, target]
+    assert files['detail'][row]['rec_len'] == 2
+
+    rerun, _ = _release_from(tmp_path, staged, name='rerun-release', scratch='rerun-model')
+    assert rerun == files
 
 
 def test_withholding_a_file_preserves_document_addresses_and_usable_recoveries(tmp_path):

@@ -627,6 +627,11 @@ recovered copy := (owner, 2026-11-02) an original link whose recovered copy (dis
                   If both members of a verified pair become real files, their body nodes join
                   while both qualify for the same original link.
                   The link's key reaches a row that also holds its first recovered copy.
+recovery alias := (ct-w0v2) a recovery-only document with an accepted URL variant
+                  joins the single recovery-only document whose verified copy matches
+                  the exact recovered URL, byte count and SHA-256. Competing copies
+                  and ambiguous matches stay separate. Both original link keys and
+                  recovery receipts follow the joined document.
 listed         := components with at least one real file or at least one recovery
 
 saved-file order := (format preference, unlisted formats after listed by name;

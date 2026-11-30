@@ -6,7 +6,7 @@ from congress_api.retention.provenance import field,json_input
 ROOT=Path(__file__).parents[4]
 RECOVERY_FIELDS={name:'Utf8' for name in ('id','body_sha256','original_url','recovered_filename',
     'recovered_url','kind','identity_note','decided_at','supersedes','target_requirement',
-    'acceptance_status','acceptance_policy','qualification_sha256','evidence_sha256')}
+    'acceptance_status','acceptance_policy','qualification_sha256','evidence_sha256','match_basis')}
 RECOVERY_FIELDS['recovery_record_version']='Int32'
 REVIEW_FIELDS={name:'Utf8' for name in ('id','target','verdict','note','reviewer','decided_at','supersedes')}
 
@@ -39,7 +39,8 @@ def provenance_inputs(work,*,recovery_files=(),review_files=()):
 
 
 # Single owner of DM 7.5 recovery display order and container-ZIP exclusion, shared by
-# model/sql/provenance-recovered-copy-links.sql and model/sql/saved-recoveries.sql (ct-jcnd).
+# model/sql/provenance-recovered-copy-links.sql, provenance-recovery-alias-edges.sql,
+# and model/sql/saved-recoveries.sql (ct-jcnd).
 NON_ARCHIVE_RECOVERY_FILTER_SQL=(
     "r.body_sha NOT IN (SELECT lower(encode(sha256,'hex')) FROM archive_bodies)\n"
     "  AND NOT EXISTS (SELECT 1 FROM good_archive_containers z"
@@ -92,6 +93,11 @@ def attachment_steps(*,root=ROOT):
     """
     return _steps(['recovery-copy-components','recovery-original-components','recovery-attachments',
                    'recovery-attachment-diagnostics'],root)
+
+
+def recovery_alias_edges_step(*,root=ROOT):
+    """Join recovery-only components when accepted alias evidence names one verified copy."""
+    return _steps(['recovery-alias-edges'],root)[0]
 
 
 def recovered_copy_steps(*,root=ROOT):
