@@ -38,7 +38,8 @@ JOIN appearance_records_resolved w ON w.event_id=a.event_id AND w.source=a.sourc
 GROUP BY m.component
 HAVING min(w.witness_key)=max(w.witness_key)
 ), preferred_matches AS (
- SELECT *,min(priority) OVER(PARTITION BY component) AS preferred
+ SELECT *,first_value(priority) OVER(PARTITION BY component ORDER BY priority
+  ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS preferred
  FROM source_matches
 )
 SELECT DISTINCT m.component,m.witness_key

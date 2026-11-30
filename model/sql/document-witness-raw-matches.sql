@@ -57,7 +57,8 @@ WITH hhrg_slugs AS (
 ), component_claims AS (
  -- Several Clerk filenames can serve the same joint statement. Rank spellings for each filename.
  SELECT h.component,c.witness_key,c.priority,
-  min(c.priority) OVER(PARTITION BY h.component,h.norm_slug) AS preferred
+  first_value(c.priority) OVER(PARTITION BY h.component,h.norm_slug ORDER BY c.priority
+   ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS preferred
  FROM slug_claims c
  JOIN hhrg_slugs h ON c.event_id=h.event_id AND c.norm_slug=h.norm_slug
 ), slug_matched_members AS (
