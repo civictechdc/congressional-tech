@@ -1469,10 +1469,12 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
             dict(record_sha_hex='22' * 32, source='congress_gov', ordinal=0, statement=False, family='smith', given='jane'),
             dict(record_sha_hex='33' * 32, source='mods', ordinal=0, statement=False, family='smith', given='jane'),
             dict(record_sha_hex='11' * 32, source='house_xml', ordinal=1, statement=False, family='doe', given='robert'),
-            *(dict(record_sha_hex='11' * 32, source='house_xml', ordinal=ordinal, statement=False)
-              for ordinal in range(2, 6)),
-            *(dict(record_sha_hex='66' * 32, source='house_xml', ordinal=ordinal, statement=False)
-              for ordinal in range(2)),
+            dict(record_sha_hex='11' * 32, source='house_xml', ordinal=2, statement=False, family='hoeg', given='tracy'),
+            dict(record_sha_hex='11' * 32, source='house_xml', ordinal=3, statement=False, family='vernuccio', given='vincent'),
+            dict(record_sha_hex='11' * 32, source='house_xml', ordinal=4, statement=False, family='doe', given='jen'),
+            dict(record_sha_hex='11' * 32, source='house_xml', ordinal=5, statement=False),
+            dict(record_sha_hex='66' * 32, source='house_xml', ordinal=0, statement=False, family='heg', given='tracy'),
+            dict(record_sha_hex='66' * 32, source='house_xml', ordinal=1, statement=False, family='hoeg', given='tracy'),
         ], record_sha_hex='Utf8', source='Utf8', ordinal='Int64', statement='Boolean', family='Utf8', given='Utf8'),
         json_input(tmp_path, 'appearance_url_keys', [
             dict(url='https://docs.house.gov/direct.pdf', url_key='direct'),
