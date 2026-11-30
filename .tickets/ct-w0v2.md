@@ -1,6 +1,6 @@
 ---
 id: ct-w0v2
-status: in_progress
+status: closed
 deps: []
 links: [ct-l8qt]
 created: 2026-11-30T17:19:14Z
@@ -25,3 +25,7 @@ Exercise the grouping rule without a manual duplicate review in the fixture. The
 **2026-11-30T17:29:23Z**
 
 Implemented an archive model rule for active, explicitly accepted URL variants. It groups recovery-only records through one evidenced matching recovery URL, byte count, and SHA-256. The bounded native build without a manual duplicate review retained all nine link keys, both Veterans Affairs recoveries and their receipt locations, and separate rows for the GovInfo PDF and the two different-body Krish variants. Both scoped reruns produced identical Parquet digests. Evidence: /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/ct-l8qt-20261130/ct-w0v2-evidence.json. Integration and publication approval remain pending.
+
+**2026-11-30T17:46:35Z**
+
+Accepted the local automatic grouping rule at 2724f155 and the combined producer at b30cd39d. The no-review native replay grouped both Veterans Affairs HTML keys and preserved both recovery decisions and receipt locations. The GovInfo PDF and the different-byte Krish records remained separate. Competing anchors and conflicting URL evidence stayed separate in the focused regression. The native rerun preserved all nine keys and produced identical Parquet digests. See /Users/mikewolfd/Work/congressional-tech/.cache/archive-release/ct-l8qt-20261130/ct-w0v2-evidence.json.

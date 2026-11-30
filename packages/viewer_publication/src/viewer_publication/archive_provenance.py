@@ -39,7 +39,7 @@ def provenance_inputs(work,*,recovery_files=(),review_files=()):
 
 
 # Single owner of DM 7.5 recovery display order and container-ZIP exclusion, shared by
-# model/sql/provenance-recovered-copy-links.sql, provenance-recovery-alias-edges.sql,
+# model/sql/provenance-recovered-copy-links.sql, provenance-recovery-alias-candidates.sql,
 # and model/sql/saved-recoveries.sql (ct-jcnd).
 NON_ARCHIVE_RECOVERY_FILTER_SQL=(
     "r.body_sha NOT IN (SELECT lower(encode(sha256,'hex')) FROM archive_bodies)\n"
@@ -95,9 +95,9 @@ def attachment_steps(*,root=ROOT):
                    'recovery-attachment-diagnostics'],root)
 
 
-def recovery_alias_edges_step(*,root=ROOT):
+def recovery_alias_steps(*,root=ROOT):
     """Join recovery-only components when accepted alias evidence names one verified copy."""
-    return _steps(['recovery-alias-edges'],root)[0]
+    return _steps(['recovery-alias-candidates','recovery-alias-edges'],root)
 
 
 def recovered_copy_steps(*,root=ROOT):
