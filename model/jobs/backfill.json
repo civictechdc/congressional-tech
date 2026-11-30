@@ -23,7 +23,7 @@
       ]
     },
     "meeting_records": {
-      "name": "meeting_records_mvp_20261105",
+      "name": "meeting_records_metadata_current_20261130",
       "namespace": [
         "archive_r1b"
       ]
@@ -71,9 +71,9 @@
       "size": 2135
     },
     "meeting_records": {
-      "path": "producers/meeting_records-mvp-20261105.json",
-      "sha256": "60a469e8ca88073249bebd52f39f3c4ba1a87be8100fc55af8bfe0f140070ecc",
-      "size": 3346
+      "path": "producers/meeting_records_metadata_current_20261130.json",
+      "size": 4093,
+      "sha256": "5d2c1097e694449a580af6478f6fa45ef981cd9509b7f2c4c93522afc376853c"
     },
     "playlist_records": {
       "path": "producers/playlist_records-mvp-20261105.json",
