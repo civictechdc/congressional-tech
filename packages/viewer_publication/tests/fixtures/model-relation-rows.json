@@ -92,6 +92,7 @@
     "document_rendition_titles": 35637,
     "document_version_keys": 15347,
     "document_versions": 15334,
+    "document_witness_attributions": 4,
     "document_witness_chrg_components": 37629,
     "document_witness_keys": 127899,
     "document_witness_meeting_witnesses": 55920,
@@ -367,6 +368,7 @@
     "witness_people": 171778,
     "witness_person_facts": 172439,
     "witness_precedence": 37001,
+    "witness_precedence_decisions": 34,
     "witness_transcript_entries": 17516,
     "witness_transcript_facts": 1109,
     "witness_transcript_rows": 3464,
@@ -375,11 +377,13 @@
     "youtube_cache_bodies": 52
   },
   "overlaid_registries": [
+    "document_witness_attributions",
     "historical_witness_keys",
     "person_decisions",
     "recovered_file_roles",
     "title_overrides",
     "title_rules",
-    "unusable_downloads"
+    "unusable_downloads",
+    "witness_precedence_decisions"
   ]
 }
