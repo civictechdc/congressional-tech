@@ -451,6 +451,7 @@ def test_house_print_accepts_recorded_initial_and_rank_only_for_agreeing_rosters
     )
     assert result['agreements'] == [dict(package_id=package, event_id=9001, basis='witnesses')]
     assert result['print_links'] == [dict(package_id=package, event_id=9001)]
+    assert result['transcript_links'] == [dict(package_id=package, event_id=9001)]
 
 
 def test_house_print_prefers_primary_roster_agreement_to_a_duplicate_with_initials(tmp_path):
@@ -466,6 +467,7 @@ def test_house_print_prefers_primary_roster_agreement_to_a_duplicate_with_initia
     )
     assert result['agreements'] == [dict(package_id=package, event_id=9002, basis='witnesses')]
     assert result['print_links'] == [dict(package_id=package, event_id=9002)]
+    assert result['transcript_links'] == [dict(package_id=package, event_id=9002)]
 
 
 def test_house_print_keeps_reviewed_committee_transcript_occurrence(tmp_path):
@@ -965,8 +967,24 @@ def test_joint_print_links_preserve_cohosts_but_require_independent_agreement(tm
     jackets = {e: [101] for e in (1, 2, 3, 4, 5, 6)} | {7: [102], 8: [103], 9: [102], 11: [104]}
     # An exact document link must use the same chamber guard as jacket and named proposals.
     expected = {(joint, e) for e in (1, 2, 3, 4)} | {(s_print, 7), (s_print, 9), (h_print, 8), (h_print, 10)}
-    _, found = resolve(tmp_path, records, [(h_print, 10)], prints, meetings=meetings, jackets=jackets, print_links=True)
-    assert {(r['package_id'], r['event_id']) for r in found} == expected
+    found = resolve(tmp_path, records, [(h_print, 10)], prints, meetings=meetings,
+                    jackets=jackets, print_links=True, details=True)
+    assert {(r['package_id'], r['event_id']) for r in found['print_links']} == expected
+    assert {r['event_id'] for r in found['transcript_links'] if r['package_id'] == joint} == {1, 2, 3, 4}
+
+
+def test_jacket_keeps_a_same_chamber_print_named_only_in_a_capture(tmp_path):
+    house_print = 'CHRG-118hhrg105'
+    joint_print = 'CHRG-118jhrg105'
+    captures = [dict(mode='fetch', family='govinfo/hearings', complete=True, outcome='stored',
+                     http_status=200, url=f'https://www.govinfo.gov/content/pkg/{p}/pdf/{p}.pdf')
+                for p in (house_print, joint_print)]
+    found = resolve(tmp_path, [], [], {}, capture_rows=captures, jackets={9001: [105]},
+                    print_links=True, details=True)
+    expected = [dict(package_id=house_print, event_id=9001)]
+    assert found['agreements'] == []
+    assert found['transcript_links'] == expected
+    assert found['print_links'] == []
 
 
 def test_bicameral_title_evidence_preserves_both_cohosts(tmp_path):

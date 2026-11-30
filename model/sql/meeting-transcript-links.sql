@@ -48,13 +48,14 @@ WITH meeting_jackets AS (
 SELECT DISTINCT m.package_id,m.event_id,m.meeting_date,m.chamber
 FROM print_meeting_agreement a
 RIGHT JOIN candidates m ON a.package_id=m.package_id AND a.event_id=m.event_id
-WHERE (NOT m.needs_agreement OR a.package_id IS NOT NULL)
+-- Use a non-key column to distinguish an absent agreement after the outer join.
+WHERE (NOT m.needs_agreement OR a.basis IS NOT NULL)
  AND (m.chamber IS NULL OR m.chamber_letter IS NULL
    OR (m.chamber='house' AND m.chamber_letter='h')
    OR (m.chamber='senate' AND m.chamber_letter='s')
    OR (m.chamber_letter='j' AND (m.chamber='joint'
-       OR (m.chamber IN ('house','senate') AND a.package_id IS NOT NULL)))
-   OR (a.package_id IS NOT NULL
+       OR (m.chamber IN ('house','senate') AND a.basis IS NOT NULL)))
+   OR (a.basis IS NOT NULL
        AND ((m.chamber='house' AND m.chamber_letter='s') OR (m.chamber='senate' AND m.chamber_letter='h'))
        AND (a.basis='witnesses'
          OR (a.basis='title' AND (
