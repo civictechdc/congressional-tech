@@ -152,7 +152,7 @@
                   "fields": [
                     {"id": 55, "name": "collection", "required": true, "type": "string"},
                     {"id": 56, "name": "ordinal", "required": true, "type": "int"},
-                    {"id": 57, "name": "url", "required": true, "type": "string"},
+                    {"id": 57, "name": "url", "required": false, "type": "string"},
                     {"id": 58, "name": "role", "required": false, "type": "string"},
                     {"id": 59, "name": "format", "required": false, "type": "string"},
                     {"id": 60, "name": "description", "required": false, "type": "string"},

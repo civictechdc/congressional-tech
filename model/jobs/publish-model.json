@@ -23,10 +23,10 @@
   },
   "meeting_records": {
     "kind": "native_table",
-    "metadata_location": "s3://congressional-tech-raw/__r2_data_catalog/ct-archive-v2/archive_r1b/meeting_records_mvp_20261105/metadata/00006-01a1d198-d91f-77f2-b46c-c7d1b558a488.gz.metadata.json",
+    "metadata_location": "s3://congressional-tech-raw/__r2_data_catalog/ct-archive-v2/archive_r1b/meeting_records_metadata_current_20261130/metadata/00001-01a22d19-d392-7d22-8b0b-a49be680edfa.gz.metadata.json",
     "schema_id": 0,
-    "snapshot": 9087938519056721929,
-    "table_uuid": "01a1adb0-549d-7611-b73c-43123b27949b"
+    "snapshot": 2705778484217614640,
+    "table_uuid": "01a22d19-2f6b-7dd2-9428-7f3a041f36b3"
   },
   "appearance_records": {
     "kind": "native_table",
@@ -74,8 +74,8 @@
     "house_floor_feed": "b08fb4d8577bb72a97a0b6624eac8d1d21cee01a2db42184e8f7d38c80423a8f",
     "json": "f8d98b4305d8b85bdb6323b91ca56c9c01e0ffd3234ed89d9d90afadc37cae93",
     "meeting_records": {
-      "congress_gov": "325702c1794f246323ed30d7430650355121dd4891a7cea62b44a34a8ae5084d",
-      "house_xml": "7bfc7b6a9dbf4e85ce17322a29f331e124c2717b73ce76a144c97d7ce53b2d5b"
+      "congress_gov": "26d7a3f3b9fcfa7faaea0224654d1a28b31f149930974b7aa13d36ea58b18b91",
+      "house_xml": "7fe735e592c40e453d60468bb3a51064324fceadf788ecdcc2a55d7915fde02d"
     },
     "playlist_records": {
       "hls": "53e6d0904cbc43c20c215505d012fdd054a5eb262d842478dfbdd6891ee4a557"

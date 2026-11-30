@@ -45,9 +45,6 @@ _REVIEWED_PRODUCER_VERSIONS = {
     # appearance_records.senate_page
     "25959da2bd10f2ad22f265beaa7c82a85b3a8671027d3f437210cef70adad666":
         "4456507ba7600802801882568674a27c75000a3fe9dc151f8cd8a5fbb534b5c5",
-    # meeting_records.congress_gov
-    "d3ffb805e7de5cf81e785b401dbd35d43579287644c4edb2c15cd9ebbcede3e6":
-        "325702c1794f246323ed30d7430650355121dd4891a7cea62b44a34a8ae5084d",
     # playlist_records.hls
     "8a66fe42927b6e1d5586a2532ab8d58164890369226e30aa7214456343d05135":
         "53e6d0904cbc43c20c215505d012fdd054a5eb262d842478dfbdd6891ee4a557",

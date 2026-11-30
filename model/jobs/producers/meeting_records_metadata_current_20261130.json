@@ -1,0 +1,81 @@
+{
+ "commit": "d353976b806c766a00e69e241f2d79bf9202dfb1",
+ "input": "meeting_records",
+ "job": "packages/viewer_publication/src/viewer_publication/archive_import_job.py",
+ "lockfile_digest": "21fbb074b2743343aa31e3101577ffdcfcd7e3e37e2cdea3eade276663c0baff",
+ "origin": {
+  "pin": {
+   "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/producer.json",
+   "sha256": "917d139afa1c2133d816e2d84ea09f35924824c51021a9cc11368604d4ebf294",
+   "size": 2729
+  },
+  "record": {
+   "appended": 4929,
+   "base_model": {
+    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/base-model.json",
+    "sha256": "f87e3ae461e739f6bbedd2513ce050c4a4ebe13f136e69338af059d9dba5a1b3",
+    "size": 17762
+   },
+   "base_selector": {
+    "kind": "native_table",
+    "metadata_location": "s3://congressional-tech-raw/__r2_data_catalog/ct-archive-v2/archive_r1b/meeting_records_mvp_20261105/metadata/00028-01a22a90-9ccd-7b53-85b2-ad5292c17307.gz.metadata.json",
+    "schema_id": 0,
+    "snapshot": 843319328403315244,
+    "table_uuid": "01a1adb0-549d-7611-b73c-43123b27949b"
+   },
+   "commit": "60faceb72f0dff0ade7e449718c80700fced7875",
+   "house_controls": [
+    "0036553f09ebf54760495c7ad4a75fbfebc317bf428916186eaef9e7ec4e4bee",
+    "004b9107f92562696ed712025fc14de3a5cced483b6923714bcdda571df7f447",
+    "005dff4c9b48c132187e3acf2522fa0334ec1f1def0d51d7fc9dc6b81273eea0",
+    "007965ef9fe3d53b5279cda4343c100d6641ab7aff9b63f633ca24e25e2b2feb",
+    "c90e782a00651261a9ac21ae8d30df88757b3b66ae99a5ff794f0dc8ca65336e"
+   ],
+   "input": "meeting_records",
+   "job": "packages/viewer_publication/src/viewer_publication/archive_backfill_job.py",
+   "lockfile_digest": "21fbb074b2743343aa31e3101577ffdcfcd7e3e37e2cdea3eade276663c0baff",
+   "meeting_metadata_review": {
+    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/review.json",
+    "sha256": "309978eb70af4bdea0da278ff52e6bedcea8bcdbc521ff13e10a53b690e1b46e",
+    "size": 10628373
+   },
+   "recorded": "with production",
+   "reused_rows": 37366,
+   "scope": {
+    "congress_gov": "replay reviewed additions and carry nonmatches",
+    "house_xml": "carry after identical reviewed controls"
+   },
+   "selection": {
+    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/committee-selective-replay/selection.parquet",
+    "sha256": "bbdd9dbbe7e89dbc6eb10c30ae18621f6b46e2a5be25cf6abc826285f648b250",
+    "size": 196944
+   },
+   "selector": {
+    "kind": "parquet",
+    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/meeting_records.parquet",
+    "sha256": "a096ff471abc253552ee2ba5e35602a0124c9fe066945500723937f5dedc7528",
+    "size": 18713409
+   },
+   "source": {
+    "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/active-predecessor.parquet",
+    "sha256": "72f9f20ecbeec1c2c038bc33a4ca6a4fa3fc9a464f13dcacc78359605a0b3dac",
+    "size": 18590759
+   },
+   "version": 1
+  }
+ },
+ "selector": {
+  "kind": "native_table",
+  "metadata_location": "s3://congressional-tech-raw/__r2_data_catalog/ct-archive-v2/archive_r1b/meeting_records_metadata_current_20261130/metadata/00001-01a22d19-d392-7d22-8b0b-a49be680edfa.gz.metadata.json",
+  "schema_id": 0,
+  "snapshot": 2705778484217614640,
+  "table_uuid": "01a22d19-2f6b-7dd2-9428-7f3a041f36b3"
+ },
+ "source": {
+  "path": "/Users/mikewolfd/Documents/Codex/2026-11-29/you/work/ct-cli-nightly-nov29/selected-meeting-release-review/nov30-candidate-roIhtn/writer-output/meeting_records/meeting_records.parquet",
+  "sha256": "a096ff471abc253552ee2ba5e35602a0124c9fe066945500723937f5dedc7528",
+  "size": 18713409
+ },
+ "verified": "EXCEPT ALL both ways against the source file",
+ "version": 1
+}

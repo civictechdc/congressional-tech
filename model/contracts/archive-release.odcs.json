@@ -3310,7 +3310,7 @@
                 "name": "url",
                 "logicalType": "string",
                 "physicalType": "Utf8",
-                "description": "Publisher link. Use the existing document address lookup to find saved copies."
+                "description": "Publisher link, null for a metadata-only reference. Only non-null links can resolve to saved copies through the document address lookup."
               },
               {
                 "name": "role",
@@ -3370,7 +3370,7 @@
             "description": "One document reference stated in the meeting record."
           },
           "required": false,
-          "description": "Congress.gov document links in source collection order, plus earlier Congress.gov document links no longer listed on the current read (listing_status no_longer_listed). Null means the metadata is unavailable or unstated. An empty list means a supplied collection contained no links."
+          "description": "Congress.gov document references in source collection order, including metadata without a URL, plus earlier Congress.gov document links no longer listed on the current read (listing_status no_longer_listed). Null means the metadata is unavailable or unstated. An empty list means a supplied collection contained no usable references."
         },
         {
           "name": "unlisted_subjects",

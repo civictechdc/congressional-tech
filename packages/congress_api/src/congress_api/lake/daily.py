@@ -951,48 +951,57 @@ def produce_html_metadata(*, engine, raw_store, producer_records, catalog_root, 
     return dict(report, pins=final, unreadable=unreadable_snapshot.rows())
 
 
-def _arrow_field_paths(dtype, prefix=''):
-    out = set()
+def _arrow_field_nullability(dtype, prefix=''):
+    out = {}
     if pa.types.is_struct(dtype):
         for f in dtype:
             path = f'{prefix}.{f.name}' if prefix else f.name
-            out.add(path)
-            out.update(_arrow_field_paths(f.type, path))
+            out[path] = f.nullable
+            out.update(_arrow_field_nullability(f.type, path))
     elif pa.types.is_list(dtype) or pa.types.is_large_list(dtype):
-        out.update(_arrow_field_paths(dtype.value_type, f'{prefix}[]'))
+        out.update(_arrow_field_nullability(dtype.value_type, f'{prefix}[]'))
     return out
 
 
-def _iceberg_field_paths(schema_obj, prefix=''):
-    out = set()
+def _arrow_field_paths(dtype, prefix=''):
+    return set(_arrow_field_nullability(dtype, prefix))
+
+
+def _iceberg_field_nullability(schema_obj, prefix=''):
+    out = {}
     if isinstance(schema_obj, dict) and schema_obj.get('type') == 'struct':
         for f in schema_obj.get('fields', ()):
             name = f['name']
             path = f'{prefix}.{name}' if prefix else name
-            out.add(path)
-            if isinstance(f.get('type'), dict):
-                out.update(_iceberg_field_paths(f['type'], path))
+            out[path] = not f['required']
+            out.update(_iceberg_field_nullability(f['type'], path))
     elif isinstance(schema_obj, dict) and schema_obj.get('type') == 'list':
-        element = schema_obj.get('element')
-        if isinstance(element, dict):
-            out.update(_iceberg_field_paths(element, f'{prefix}[]'))
+        out.update(_iceberg_field_nullability(schema_obj['element'], f'{prefix}[]'))
     return out
 
 
-def writer_field_paths(name):
-    paths = _iceberg_field_paths(tables.load_schema(name))
-    arrow_modules = {
-        'filename_readings': (filenames, 'SCHEMA'),
-        'meeting_records': (meeting_records, 'ARROW_SCHEMA'),
-        'appearance_records': (appearance_records, 'ARROW_SCHEMA'),
-        'committee_records': (committee_records, 'ARROW_SCHEMA'),
-        'playlist_records': (playlist_records, 'ARROW_SCHEMA'),
-        'video_records': (video_records, 'ARROW_SCHEMA'),
+def _iceberg_field_paths(schema_obj, prefix=''):
+    return set(_iceberg_field_nullability(schema_obj, prefix))
+
+
+def _writer_field_nullability(name):
+    declared = _iceberg_field_nullability(tables.load_schema(name))
+    records = {
+        'meeting_records': meeting_records,
+        'appearance_records': appearance_records,
+        **DAILY_CAPTURE_RECORDS,
     }
-    if name in arrow_modules:
-        mod, attr = arrow_modules[name]
-        paths |= _arrow_field_paths(pa.struct(getattr(mod, attr)))
-    return paths
+    if name in records:
+        declared.update(_arrow_field_nullability(pa.struct(records[name].ARROW_SCHEMA)))
+    elif name == 'filename_readings':
+        # The native filename writer uses the lake contract; SCHEMA describes
+        # the projection but doesn't distinguish required fields from optional ones.
+        declared = _arrow_field_nullability(pa.struct(filenames.SCHEMA)) | declared
+    return declared
+
+
+def writer_field_paths(name):
+    return set(_writer_field_nullability(name))
 
 
 def _sql_lit(value):
@@ -1083,15 +1092,20 @@ def inspect_targets(tables_spec, *, engine, catalog_root, work, heads=None, incl
     for name, head in heads.items():
         actual = pq.read_schema(schema_dir / f'{name}.parquet')
         present_by_table[name] = set(actual.names)
-        actual_paths = _arrow_field_paths(pa.struct(actual))
-        expected_paths = writer_field_paths(name)
-        missing = sorted(expected_paths - actual_paths)
+        target = _arrow_field_nullability(pa.struct(actual))
+        writer = _writer_field_nullability(name)
+        missing = sorted(writer.keys() - target.keys())
+        incompatible = {
+            path: 'writer allows null, target requires a value'
+            for path in sorted(writer.keys() & target.keys()) if writer[path] and not target[path]
+        }
         schemas_out[name] = dict(
             schema_id=head['schema_id'],
             snapshot=head['snapshot'],
             columns=[dict(name=f.name, type=str(f.type), nullable=bool(f.nullable)) for f in actual],
-            compatible=not missing,
+            compatible=not missing and not incompatible,
             missing_fields=missing,
+            incompatible_fields=incompatible,
         )
     counts_out = {}
     if include_counts:
@@ -1111,12 +1125,15 @@ def inspect_targets(tables_spec, *, engine, catalog_root, work, heads=None, incl
 
 
 def verify_target_schemas(heads, *, engine, work):
-    """Refuse before any producer-record write or body fetch if a target table lacks writer fields."""
+    """Refuse incompatible target table schemas before any producer-record write or body fetch."""
     schemas = inspect_targets({}, engine=engine, catalog_root=None, work=work, heads=heads)['target_schemas']
-    incompatible = {name: entry['missing_fields'] for name, entry in schemas.items() if not entry['compatible']}
-    if incompatible:
-        details = '; '.join(f'{name} missing {fields}' for name, fields in sorted(incompatible.items()))
-        raise ValueError(f'Target lake table schema mismatch before write: {details}')
+    details = []
+    for name, entry in sorted(schemas.items()):
+        if entry['missing_fields']:
+            details.append(f'{name} missing {entry["missing_fields"]}')
+        details.extend(f'{name}.{path}: {reason}' for path, reason in entry['incompatible_fields'].items())
+    if details:
+        raise ValueError('Target lake table schema mismatch before write: ' + '; '.join(details))
 
 
 def produce_daily(spec,*,engine,raw_store,producer_records=None,verified_heads=None):

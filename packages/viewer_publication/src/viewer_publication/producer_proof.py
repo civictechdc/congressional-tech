@@ -143,6 +143,7 @@ def versions_at(commit, *, root=ROOT, cache={}):
     """
     import subprocess
     import sys
+    import sysconfig
     import tarfile
     import tempfile
     from io import BytesIO
@@ -153,8 +154,11 @@ def versions_at(commit, *, root=ROOT, cache={}):
     with tempfile.TemporaryDirectory(prefix='producer-versions-') as directory:
         with tarfile.open(fileobj=BytesIO(archive)) as tar:
             tar.extractall(directory, filter='data')
-        src = os.pathsep.join(str(Path(directory) / path) for path in
-                             ('packages/congress_api/src', 'packages/house-naming/src'))
+        # Load workspace packages from the archive. Keep installed dependencies available
+        # without processing editable-install .pth files pointing at a live checkout.
+        sources = sorted((Path(directory) / 'packages').glob('*/src'))
+        libraries = dict.fromkeys(sysconfig.get_path(key) for key in ('purelib', 'platlib'))
+        src = os.pathsep.join([*map(str, sources), *libraries])
         env = dict(os.environ, PYTHONPATH=src)
         pinned = _poppler_pin_at(commit, root)
         if pinned:
@@ -168,7 +172,7 @@ def versions_at(commit, *, root=ROOT, cache={}):
                                   + (f'exec "{real}" "$@"\n' if real else 'exit 127\n'))
                 script.chmod(0o755)
             env['PATH'] = os.pathsep.join([str(shims), env.get('PATH', '')])
-        result = subprocess.run([sys.executable, '-c', VERSIONS_AT_COMMIT], cwd=directory, capture_output=True, text=True,
+        result = subprocess.run([sys.executable, '-S', '-c', VERSIONS_AT_COMMIT], cwd=directory, capture_output=True, text=True,
                                 env=env)
         if result.returncode:
             raise ValueError(f'producer proof: versions could not be computed at {commit[:12]}: {result.stderr.strip()[-300:]}')

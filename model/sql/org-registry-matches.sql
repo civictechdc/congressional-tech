@@ -88,7 +88,7 @@ ranked_matches AS (
     1.0 AS score,
     row_number() OVER (
       PARTITION BY string_key
-      ORDER BY rel_rank ASC, key_priority ASC, form_rank ASC, coalesce(fr_id, 999999999) ASC, anchor ASC
+      ORDER BY rel_rank ASC, key_priority ASC, form_rank ASC, coalesce(fr_id, 999999999) ASC, anchor ASC, evidence_id ASC
     ) AS rn
   FROM matched_segments
 )

@@ -2,13 +2,13 @@
   "version": 1,
   "model_spec": {
     "path": "publish-model.json",
-    "sha256": "71fb194596877b9815c7dad2bccb95182d8a670dc2dcd7617dd794bf63e387a7",
-    "size": 6820
+    "size": 6833,
+    "sha256": "d0b6e8669a59e4f0b432281545d9443bd8a6d7a2bc88d1080b65264426b355e1"
   },
   "daily": {
     "path": "publish-daily.json",
-    "sha256": "c170d6a2d96a67db35efefa97d1071b872f3440340379b971f060df3c44f1ecd",
-    "size": 5003
+    "size": 5016,
+    "sha256": "9913c4464721c30b68bc02d2d0de726bbee35b13763c11359761adab14c24ff3"
   },
   "bucket": "congressional-tech-raw",
   "work": "../../output/archive-publish",
@@ -47,9 +47,9 @@
       "size": 2135
     },
     "meeting_records": {
-      "path": "producers/meeting_records-mvp-20261105.json",
-      "sha256": "60a469e8ca88073249bebd52f39f3c4ba1a87be8100fc55af8bfe0f140070ecc",
-      "size": 3346
+      "path": "producers/meeting_records_metadata_current_20261130.json",
+      "size": 4093,
+      "sha256": "5d2c1097e694449a580af6478f6fa45ef981cd9509b7f2c4c93522afc376853c"
     },
     "playlist_records": {
       "path": "producers/playlist_records-mvp-20261105.json",
