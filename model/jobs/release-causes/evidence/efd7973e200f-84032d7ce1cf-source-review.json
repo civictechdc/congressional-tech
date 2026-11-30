@@ -1,0 +1,1785 @@
+{
+ "base_release": "efd7973e200f05a15c5f9d732d343a3b2bab1ac88915d15b7053cba096d8943c",
+ "candidate_release": "84032d7ce1cfdffc2b3ed0b859e9774986e296a2a32c5f49dea620a2aa6709ff",
+ "model_commit": "d643d2bdea5259e41df4cf7d06208d05d563e44f",
+ "stopped_run": "https://github.com/civictechdc/congressional-tech/actions/runs/46466407647",
+ "approved_rows": 42295,
+ "model_checks": {
+  "release_id": "84032d7ce1cfdffc2b3ed0b859e9774986e296a2a32c5f49dea620a2aa6709ff",
+  "snapshot": 2705778484217614640,
+  "counters": {
+   "invariants": 7,
+   "model_invariants": 36,
+   "url_state_invariants": 9,
+   "profile_completeness": 14,
+   "entity_profile_completeness": 6,
+   "relationship_invariants": 250
+  }
+ },
+ "document_link_cohorts": [
+  {
+   "kind": "changed",
+   "n": 271,
+   "equals_published": 4,
+   "equals_stopped": 258,
+   "empty": 0
+  },
+  {
+   "kind": "gained",
+   "n": 43,
+   "equals_published": 0,
+   "equals_stopped": 43,
+   "empty": 0
+  },
+  {
+   "kind": "lost",
+   "n": 501,
+   "equals_published": 501,
+   "equals_stopped": 0,
+   "empty": 0
+  },
+  {
+   "kind": "unchanged",
+   "n": 320120,
+   "equals_published": 320120,
+   "equals_stopped": 320120,
+   "empty": 203699
+  }
+ ],
+ "biography": [
+  {
+   "key": "89479ad01d66de3a",
+   "filename": "HMTG-118-IF02-Bio-HegT-20230607.pdf",
+   "base_title": "Biography - Tracy Beth Høeg",
+   "repaired_title": "Biography - Tracy Beth Høeg",
+   "original": [
+    "34be1c83424e4f77"
+   ],
+   "stopped": [],
+   "repaired": [
+    "34be1c83424e4f77"
+   ],
+   "original_meetings": [
+    "116080"
+   ],
+   "repaired_meetings": [
+    "116080"
+   ],
+   "same_body": true,
+   "kind": "lost"
+  }
+ ],
+ "four_source_attributions": [
+  {
+   "link_key": "064a1af6057b4120",
+   "event_id": 117006,
+   "filename": "HHRG-118-HA00-Wstate-MangualR-20240321-U1.pdf",
+   "expected_rebuilt_witness_keys": [
+    "db2b1ec1ac5b1cfa"
+   ],
+   "saved_body_sha256": "064a1af6057b412036177a0e015cd5b0390ebc5d994f80dba4d171dd4a6765e6",
+   "source": {
+    "pdf_url": "https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-Wstate-MangualR-20240321-U1.pdf",
+    "witness_list_url": "https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-WList-20240321.xml",
+    "witness_list_sha256": "1caa12fbad23f49fae646000b0995b063959d10847df5e1ded972a659fedabfc",
+    "name": "Raphael Mangual",
+    "position": "Nick Ohnell Fellow",
+    "organization": "The Manhattan Institute",
+    "document_type": "WS",
+    "url": "http://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-Wstate-MangualR-20240321-U1.pdf"
+   }
+  },
+  {
+   "link_key": "3d35bd28eeec96ea",
+   "event_id": 117006,
+   "filename": "HHRG-118-HA00-TTF-MangualR-20240321.pdf",
+   "expected_rebuilt_witness_keys": [
+    "db2b1ec1ac5b1cfa"
+   ],
+   "saved_body_sha256": "3d35bd28eeec96ea7344f696ed70637ae8d67445c6b7f5edbec77d440d4c70ee",
+   "source": {
+    "pdf_url": "https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-TTF-MangualR-20240321.pdf",
+    "witness_list_url": "https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-WList-20240321.xml",
+    "witness_list_sha256": "1caa12fbad23f49fae646000b0995b063959d10847df5e1ded972a659fedabfc",
+    "name": "Raphael Mangual",
+    "position": "Nick Ohnell Fellow",
+    "organization": "The Manhattan Institute",
+    "document_type": "WT",
+    "url": "http://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-TTF-MangualR-20240321.pdf"
+   }
+  },
+  {
+   "link_key": "99e603dad780f9fb",
+   "event_id": 116254,
+   "filename": "HHRG-118-GO00-Wstate-X-20230719.pdf",
+   "expected_rebuilt_witness_keys": [
+    "322c52460de79794"
+   ],
+   "saved_body_sha256": "99e603dad780f9fb52d35f6c374cf8eee4f1c73e59b89f88a633916a1dc49fcd",
+   "source": {
+    "pdf_url": "https://docs.house.gov/meetings/GO/GO00/20230719/116254/HHRG-118-GO00-Wstate-X-20230719.pdf",
+    "witness_list_url": "https://docs.house.gov/meetings/GO/GO00/20230719/116254/HHRG-118-GO00-WList-20230719.xml",
+    "witness_list_sha256": "112363174978147ba2b2083fb4bfc0e4d28b9bd5376cae97ebdcbb4d76c60f5d",
+    "name": ". X",
+    "position": "Special Agent",
+    "organization": "Internal Revenue Service Criminal Investigation",
+    "document_type": "WS",
+    "url": "http://docs.house.gov/meetings/GO/GO00/20230719/116254/HHRG-118-GO00-Wstate-X-20230719.pdf"
+   }
+  },
+  {
+   "link_key": "f082a938ff2d4fa1",
+   "event_id": 117006,
+   "filename": "HHRG-118-HA00-Bio-MangualR-20240321.pdf",
+   "expected_rebuilt_witness_keys": [
+    "db2b1ec1ac5b1cfa"
+   ],
+   "saved_body_sha256": "f082a938ff2d4fa1b81b71dae00dcd8413a6e6dd3d9227a0e56bed815f0562ec",
+   "source": {
+    "pdf_url": "https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-Bio-MangualR-20240321.pdf",
+    "witness_list_url": "https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-WList-20240321.xml",
+    "witness_list_sha256": "1caa12fbad23f49fae646000b0995b063959d10847df5e1ded972a659fedabfc",
+    "name": "Raphael Mangual",
+    "position": "Nick Ohnell Fellow",
+    "organization": "The Manhattan Institute",
+    "document_type": "WB",
+    "url": "http://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-Bio-MangualR-20240321.pdf"
+   }
+  }
+ ],
+ "print_checks": [
+  {
+   "event": 103702,
+   "package": "CHRG-114hhrg95658",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-114hhrg95658/mods.xml",
+   "date": "2015-06-25",
+   "matched_events": [
+    103702
+   ]
+  },
+  {
+   "event": 105528,
+   "package": "CHRG-115hhrg26395",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg26395/mods.xml",
+   "date": "2017-02-02",
+   "matched_events": [
+    105538
+   ]
+  },
+  {
+   "event": 105539,
+   "package": "CHRG-115hhrg29369",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg29369/mods.xml",
+   "date": "2017-02-16",
+   "matched_events": [
+    105539,
+    105583
+   ]
+  },
+  {
+   "event": 105879,
+   "package": "CHRG-115hhrg25310",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg25310/mods.xml",
+   "date": "2017-04-27",
+   "matched_events": [
+    105879
+   ]
+  },
+  {
+   "event": 106471,
+   "package": "CHRG-115hhrg27063",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg27063/mods.xml",
+   "date": "2017-10-05",
+   "matched_events": [
+    106471
+   ]
+  },
+  {
+   "event": 106528,
+   "package": "CHRG-115hhrg28821",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg28821/mods.xml",
+   "date": "2017-10-24",
+   "matched_events": [
+    106523
+   ]
+  },
+  {
+   "event": 108182,
+   "package": "CHRG-115hhrg29814",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg29814/mods.xml",
+   "date": "2018-04-18",
+   "matched_events": [
+    108182
+   ]
+  },
+  {
+   "event": 109612,
+   "package": "CHRG-116hhrg37871",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-116hhrg37871/mods.xml",
+   "date": "2019-06-11",
+   "matched_events": [
+    109612
+   ]
+  },
+  {
+   "event": 109783,
+   "package": "CHRG-116hhrg40698",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-116hhrg40698/mods.xml",
+   "date": "2019-07-16",
+   "matched_events": [
+    109783
+   ]
+  },
+  {
+   "event": 115645,
+   "package": "CHRG-118hhrg58897",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg58897/mods.xml",
+   "date": "2023-04-18",
+   "matched_events": [
+    115645
+   ]
+  },
+  {
+   "event": 116972,
+   "package": "CHRG-118hhrg56929",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg56929/mods.xml",
+   "date": "2024-05-23",
+   "matched_events": [
+    116972
+   ]
+  },
+  {
+   "event": 117595,
+   "package": "CHRG-118hhrg58132",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg58132/mods.xml",
+   "date": "2024-09-25",
+   "matched_events": [
+    117595
+   ]
+  },
+  {
+   "event": 118165,
+   "package": "CHRG-119hhrg60196",
+   "source": "https://www.govinfo.gov/metadata/pkg/CHRG-119hhrg60196/mods.xml",
+   "date": "2025-04-29",
+   "matched_events": [
+    118165
+   ]
+  }
+ ],
+ "matched_committee_transcripts": [
+  {
+   "event_id": 105539,
+   "package_id": "CHRG-115hhrg29369",
+   "text_equal": true,
+   "proceedings_time": [
+    "met, pursuant to notice, at 12:37 p.m., in Room 2154, Rayburn House Office Building, Hon. Mark Meadows [Chairman of the Subcommittee on Government Operations] pres",
+    "met, pursuant to notice, at 12:37 p.m., in Room 2154, Rayburn House Office Building, Hon. Mark Meadows [Chairman of the Subcommittee on Government Operations] pres"
+   ],
+   "pdf_digest": [
+    "a8345868d74904c5cd68b7ce77abdb26e13bbc545fd45820c554ee25bc764d34",
+    "263f50e8ada6a7c923919be8234b11a5e932e37a0f67b16d9c97ba9495e86ab5"
+   ],
+   "normalized_text_digest": [
+    "b361b753a81823627aa8ddda7851948c0c4b7cc8c45b349939d0fadb16be6924",
+    "b361b753a81823627aa8ddda7851948c0c4b7cc8c45b349939d0fadb16be6924"
+   ]
+  },
+  {
+   "event_id": 106528,
+   "package_id": "CHRG-115hhrg28821",
+   "text_equal": true,
+   "proceedings_time": [
+    "met, pursuant to notice, at 2:06 p.m., in room 210, Rayburn House Visitors Center, Hon. John Ratcliffe [Chairman of the Cybersecurity and Infrastructure subcommit",
+    "met, pursuant to notice, at 2:06 p.m., in room 210, Rayburn House Visitors Center, Hon. John Ratcliffe [Chairman of the Cybersecurity and Infrastructure subcommit"
+   ],
+   "pdf_digest": [
+    "d38ac64242a4b69193167501060932c86d29099f12d3fb0cbf1331f771b621c2",
+    "622eb26177cc67159d953cd0471cba936066324676a6344223e79915d87bdf0c"
+   ],
+   "normalized_text_digest": [
+    "0c395e5ec4478007924759a97bfc9b0cc8bf9640e93df761825a9d76efe532b3",
+    "0c395e5ec4478007924759a97bfc9b0cc8bf9640e93df761825a9d76efe532b3"
+   ]
+  }
+ ],
+ "retired_person_urls": [
+  {
+   "decision": "ct-jk3h-cambone",
+   "target": "b19b3de0ea14e1d6",
+   "sources": "2366c28e6fd12cda in release efd7973e200f split into 41983f673c80e567 and b19b3de0ea14e1d6 in 00d7c26a9293. The House repository roster for 106523 and Cambone’s prepared statement for 106528 identify Stephen A. Cambone as the Texas A&M University System associate vice chancellor at the same October 24, 2017 joint hearing. https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=106523 https://www.congress.gov/115/meeting/house/106528/witnesses/HHRG-115-HM08-Wstate-CamboneS-20171024.pdf"
+  },
+  {
+   "decision": "ct-jk3h-beales",
+   "target": "3ed5be3eb6251573",
+   "sources": "d53c0f017fd2ef21 in release efd7973e200f split into cb2e7539f46c9ed2 and 3ed5be3eb6251573 in 00d7c26a9293. The 2018 hearing print and 2024 House transcript identify J. Howard Beales III as a professor and later emeritus professor in the same George Washington School of Business department. In both hearings he introduces himself as Howard Beales and dates his FTC bureau directorship to 2001–2004. https://www.govinfo.gov/content/pkg/CHRG-115hhrg34638/html/CHRG-115hhrg34638.htm https://www.congress.gov/118/meeting/house/117663/documents/HHRG-118-IF17-Transcript-20240919-U1.pdf"
+  },
+  {
+   "decision": "ct-jk3h-mason",
+   "target": "c858dce4ed8892b9",
+   "sources": "ffc90991adc9e679 in release efd7973e200f split into efaf057239d468fa and c858dce4ed8892b9 in 00d7c26a9293. The January and March 2018 House hearing prints identify Cheryl L. Mason as chair of the Board of Veterans’ Appeals. The official Department of Veterans Affairs biography dates her chairmanship to 2017–2022 and her inspector general confirmation to 2025. https://www.govinfo.gov/content/pkg/CHRG-115hhrg35374/pdf/CHRG-115hhrg35374.pdf https://www.govinfo.gov/content/pkg/CHRG-115jhrg35389/pdf/CHRG-115jhrg35389.pdf https://www.vaoig.gov/about-us/Inspector-General"
+  }
+ ],
+ "initial_only_appearance_decisions": [
+  {
+   "event_id": 110291,
+   "abbreviated_key": "0246a5f377d78cd1",
+   "expanded_key": "1b420967f9430a2d",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing official announcement, biography, or testimony"
+  },
+  {
+   "event_id": 105747,
+   "abbreviated_key": "1f391cec6f99ac93",
+   "expanded_key": "728a05ecb7e0ffad",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 106904,
+   "abbreviated_key": "1fca0aea685fd7a3",
+   "expanded_key": "5bca35a0e1960c7a",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 106907,
+   "abbreviated_key": "20f11e5d9f7313a7",
+   "expanded_key": "a4f0f73d3ee6ffac",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 114007,
+   "abbreviated_key": "244f969b17d4e0a6",
+   "expanded_key": "9dd6e06ca8e7a3d7",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 104961,
+   "abbreviated_key": "24bfd2801bb1ecef",
+   "expanded_key": "f3355bbc2dae2a6b",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 118958,
+   "abbreviated_key": "2622f00941d8a04e",
+   "expanded_key": "beffe4ec875d26d7",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 105577,
+   "abbreviated_key": "29860821e04b155f",
+   "expanded_key": "0a760f04035cf3f1",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 110820,
+   "abbreviated_key": "33f8e656a432ca59",
+   "expanded_key": "67c8d7bab84875a1",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 112619,
+   "abbreviated_key": "34b5239bdb550480",
+   "expanded_key": "efed4c7e1c661544",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 119089,
+   "abbreviated_key": "3ea41cb45829710c",
+   "expanded_key": "d6ad38457866bc96",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 108147,
+   "abbreviated_key": "4cc9a82eaf90a87b",
+   "expanded_key": "996d9018aa0ca070",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 112577,
+   "abbreviated_key": "4e6703ccc4adb333",
+   "expanded_key": "818e5865785d94a6",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 119225,
+   "abbreviated_key": "540396f6eb105cb4",
+   "expanded_key": "d64090d439d42003",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 109791,
+   "abbreviated_key": "542c4f1d8a6e755d",
+   "expanded_key": "3d388a1ddfda630b",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 119312,
+   "abbreviated_key": "62586e8ac6bc4a67",
+   "expanded_key": "a3b3841879a402ec",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 109354,
+   "abbreviated_key": "62f952a1386f3454",
+   "expanded_key": "595dd33d2453d2ef",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 117761,
+   "abbreviated_key": "635bff7bd7b9b2a7",
+   "expanded_key": "3aae1445993f06a8",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 104422,
+   "abbreviated_key": "6d04c30b5f518a49",
+   "expanded_key": "16008a4bcf42772d",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing official announcement, biography, or testimony"
+  },
+  {
+   "event_id": 105150,
+   "abbreviated_key": "7b7f3865739a20f1",
+   "expanded_key": "24b68d89d283fca2",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 112765,
+   "abbreviated_key": "83c8de14602593a7",
+   "expanded_key": "ca4d3396d92bcfcc",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 119313,
+   "abbreviated_key": "8d23a6149d0a68af",
+   "expanded_key": "c904dce2ec344c6f",
+   "reader_judgment": "probable same person",
+   "source_availability": "House XML and archive witness excerpt",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 119452,
+   "abbreviated_key": "8dd39342aeabcd97",
+   "expanded_key": "0f701cfe9f5a5629",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 106548,
+   "abbreviated_key": "9e88447f5f7678d9",
+   "expanded_key": "083b161be2a4258c",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 114442,
+   "abbreviated_key": "a2193cac95106512",
+   "expanded_key": "70017a2b25c6ea80",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 106957,
+   "abbreviated_key": "b1da3ae376bfe13e",
+   "expanded_key": "246f9bc1d727d60a",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 105239,
+   "abbreviated_key": "b7f668c5798ebb69",
+   "expanded_key": "88e1d2ccd4084997",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 118774,
+   "abbreviated_key": "c4c7bb9b0ac03029",
+   "expanded_key": "8a849b42a92aa15d",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 119506,
+   "abbreviated_key": "c5fbaef3f181efee",
+   "expanded_key": "4dff4e41d8b4c2c2",
+   "reader_judgment": "probable same person",
+   "source_availability": "House XML and archive witness excerpt",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 110347,
+   "abbreviated_key": "d147fd17ee26c286",
+   "expanded_key": "ef113536e83032f6",
+   "reader_judgment": "probable same person",
+   "source_availability": "House XML and archive witness excerpt",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 104961,
+   "abbreviated_key": "d507265209a9b8e6",
+   "expanded_key": "eb81cd4284b9589e",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 110565,
+   "abbreviated_key": "ddeaa495beb14673",
+   "expanded_key": "273c5664dcefbfda",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 119507,
+   "abbreviated_key": "ddffac6b7a6d4de0",
+   "expanded_key": "a63f9a2df17f96ca",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing entered Member; House XML publisher Bioguide"
+  },
+  {
+   "event_id": 109961,
+   "abbreviated_key": "ded80e3976ff6cdf",
+   "expanded_key": "573a6b6879a3187f",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 109894,
+   "abbreviated_key": "e860635a436cabd0",
+   "expanded_key": "65cfac2f1c14b2c8",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  },
+  {
+   "event_id": 105897,
+   "abbreviated_key": "ea85d93dbae51f75",
+   "expanded_key": "cf698d309594b84f",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing official announcement, biography, or testimony"
+  },
+  {
+   "event_id": 108927,
+   "abbreviated_key": "fc4645306b570b11",
+   "expanded_key": "db3303627ac2a51b",
+   "reader_judgment": "same person supported",
+   "source_availability": "both exact rosters",
+   "confirmed_by": "same-hearing sole surname with matching position and organization"
+  }
+ ],
+ "document_acceptance": {
+  "cohorts": [
+   {
+    "category": "lost",
+    "documents": 501,
+    "changed_from_held": 501,
+    "agrees_public": 501
+   },
+   {
+    "category": "new",
+    "documents": 43,
+    "changed_from_held": 0,
+    "agrees_public": 0
+   },
+   {
+    "category": "nonempty_change",
+    "documents": 271,
+    "changed_from_held": 13,
+    "agrees_public": 4
+   },
+   {
+    "category": "same",
+    "documents": 320120,
+    "changed_from_held": 0,
+    "agrees_public": 320120
+   }
+  ],
+  "rebuilt_artifact_sha256": {
+   "detail": "150a9c90ea03a675a06921c923c4a69bc19983c62fe4822f348e3b915a3e6c8e",
+   "sources": "69fb5b86fe6ec39b16c3896e0412e65931e1936597f2d6ffe6443d2dc903814b",
+   "links": "350f23e2fb91bada5d8f8e8ee0363820ff339a08402eb359d6670a535e7a5042",
+   "witnesses": "b50da82a37a7a4c8b766070d7bfdd196ae52cd6fb3c7c1d209f792e4dee8b3b4",
+   "meetings": "7be6462b7827dc3b35eec65c9e72d3933569f3fbe1f15a2ff6b97166814d5117"
+  },
+  "rebuilt_aliases_identical": true,
+  "rebuilt_sources_identical": true,
+  "biography": [
+   "89479ad01d66de3a",
+   "Biography - Tracy Beth Høeg",
+   "label_witness",
+   [
+    "34be1c83424e4f77"
+   ],
+   "89479ad01d66de3ade8e835fff66731a2deb3e686aefc59d0b584f6316edcc1c",
+   164935
+  ],
+  "rebuilt_release_id": "84032d7ce1cfdffc2b3ed0b859e9774986e296a2a32c5f49dea620a2aa6709ff",
+  "rebuilt_manifest_sha256": "ec85e12655f7ae7862c714fca340489b39bb7dfc9e08a1bcf923c7f20b16466e",
+  "artifact_hashes_match_manifest": true
+ },
+ "historical_profile_checks": {
+  "retired_public_urls": 173,
+  "unchanged_redirects": 168,
+  "restored_direct": [
+   "3b56ac87f3607c35",
+   "5d57c7001b8f6fff",
+   "d30263bae7361976"
+  ],
+  "carried_older_aliases": 70,
+  "reviewed_member_ids": [
+   "C001062",
+   "G000568",
+   "H001072",
+   "M001200",
+   "R000589",
+   "S001214"
+  ]
+ },
+ "reviewed_joint_statements": [
+  {
+   "link_key": "49eaa59d5d5badf7",
+   "event": 110502,
+   "roster_url": "https://docs.house.gov/meetings/GO/GO00/20200212/110502/HHRG-116-GO00-WList-20200212.xml",
+   "roster_sha256": "eea1a8f358323a21d814202db86d6fb396c28e39bcb1c0aa665fc7b827d539f8",
+   "document_sha256": "49eaa59d5d5badf75ca485f970cc60ed5196597985436574aadbd8d9b9b50d94",
+   "held_witnesses": [
+    "a0df18d90a6100a2"
+   ],
+   "public_witnesses": [
+    {
+     "key": "52ebccec6178f812",
+     "name": "J. Christopher Mihm",
+     "organization": "Strategic Issues",
+     "position": "Managing Director"
+    },
+    {
+     "key": "a0df18d90a6100a2",
+     "name": "Nick Marinos",
+     "organization": "Information Technology and Cybersecurity",
+     "position": "Director"
+    }
+   ],
+   "clerk_files": [
+    {
+     "name": "J. Christopher Mihm",
+     "url": "https://docs.house.gov/meetings/GO/GO00/20200212/110502/HHRG-116-GO00-Wstate-MihmJ-20200212.pdf",
+     "status": 200,
+     "type": "WS",
+     "sha256": "49eaa59d5d5badf75ca485f970cc60ed5196597985436574aadbd8d9b9b50d94",
+     "saved_body_matches": true
+    },
+    {
+     "name": "Nick Marinos",
+     "url": "https://docs.house.gov/meetings/GO/GO00/20200212/110502/HHRG-116-GO00-Wstate-MarinosN-20200212.pdf",
+     "status": 200,
+     "type": "WS",
+     "sha256": "49eaa59d5d5badf75ca485f970cc60ed5196597985436574aadbd8d9b9b50d94",
+     "saved_body_matches": true
+    }
+   ]
+  },
+  {
+   "link_key": "19de326671bb852a",
+   "event": 112741,
+   "roster_url": "https://docs.house.gov/meetings/AS/AS28/20210608/112741/HHRG-117-AS28-WList-20210608.xml",
+   "roster_sha256": "cdb687d9a1133acd90a779646160260e889be63a6106d78bb74c6184daab28be",
+   "document_sha256": "19de326671bb852a3f1382864b47ba94e79e904ff38462113db1f789c5a00e29",
+   "held_witnesses": [
+    "1af3757aac7185cd",
+    "c95ad90aae0674a3"
+   ],
+   "public_witnesses": [
+    {
+     "key": "171d1eef7cb8edf0",
+     "name": "S. Clinton Hinote",
+     "organization": "Strategy, Integration and Requirements",
+     "position": "Deputy Chief of Staff"
+    },
+    {
+     "key": "1af3757aac7185cd",
+     "name": "Darlene Costello",
+     "organization": "Acquisition, Technology and Logistics",
+     "position": "Acting Assistant Secretary of the Air Force"
+    },
+    {
+     "key": "c95ad90aae0674a3",
+     "name": "David Nahom",
+     "organization": "Plans and Programs",
+     "position": "Deputy Chief of Staff"
+    }
+   ],
+   "clerk_files": [
+    {
+     "name": "Darlene Costello",
+     "url": "https://docs.house.gov/meetings/AS/AS28/20210608/112741/HHRG-117-AS28-Wstate-CostelloD-20210608.pdf",
+     "status": 200,
+     "type": "WS",
+     "sha256": "19de326671bb852a3f1382864b47ba94e79e904ff38462113db1f789c5a00e29",
+     "saved_body_matches": true
+    },
+    {
+     "name": "David S. Nahom",
+     "url": "https://docs.house.gov/meetings/AS/AS28/20210608/112741/HHRG-117-AS28-Wstate-NahomD-20210608.pdf",
+     "status": 200,
+     "type": "WS",
+     "sha256": "19de326671bb852a3f1382864b47ba94e79e904ff38462113db1f789c5a00e29",
+     "saved_body_matches": true
+    },
+    {
+     "name": "S. Clinton Hinote",
+     "url": "https://docs.house.gov/meetings/AS/AS28/20210608/112741/HHRG-117-AS28-Bio-HinoteS-20210608.pdf",
+     "status": 200,
+     "type": "WB",
+     "sha256": "19de326671bb852a3f1382864b47ba94e79e904ff38462113db1f789c5a00e29",
+     "saved_body_matches": true
+    },
+    {
+     "name": "S. Clinton Hinote",
+     "url": "https://docs.house.gov/meetings/AS/AS28/20210608/112741/HHRG-117-AS28-Bio-HinoteS-20210608.pdf",
+     "status": 200,
+     "type": "WB",
+     "sha256": "19de326671bb852a3f1382864b47ba94e79e904ff38462113db1f789c5a00e29",
+     "saved_body_matches": true
+    }
+   ]
+  },
+  {
+   "link_key": "957b5fbd597c5b00",
+   "event": 117929,
+   "roster_url": "https://docs.house.gov/meetings/IF/IF02/20250226/117929/HHRG-119-IF02-WList-20250226.xml",
+   "roster_sha256": "718057f6fb034b850f8edd9a277e015b737255e7a6c25fe7573f8e53817ec485",
+   "document_sha256": "957b5fbd597c5b009fd85561d65467c539668e5efa075ec177e7b15d7df4355d",
+   "held_witnesses": [
+    "f9470969901844c3"
+   ],
+   "public_witnesses": [
+    {
+     "key": "498f10435db7a5b2",
+     "name": "J. Alfredo Gomez",
+     "organization": "U.S. Government Accountability Office",
+     "position": "Director, Natural Resources and Environment Team"
+    },
+    {
+     "key": "f9470969901844c3",
+     "name": "Frank Rusco",
+     "organization": "U.S. Government Accountability Office",
+     "position": "Director, Natural Resources and Environment Team"
+    }
+   ],
+   "clerk_files": [
+    {
+     "name": "J. Alfredo Gomez",
+     "url": "https://docs.house.gov/meetings/IF/IF02/20250226/117929/HHRG-119-IF02-Wstate-GomezJ-20250226.pdf",
+     "status": 200,
+     "type": "WS",
+     "sha256": "957b5fbd597c5b009fd85561d65467c539668e5efa075ec177e7b15d7df4355d",
+     "saved_body_matches": true
+    },
+    {
+     "name": "Frank Rusco",
+     "url": "https://docs.house.gov/meetings/IF/IF02/20250226/117929/HHRG-119-IF02-Wstate-RuscoF-20250226.pdf",
+     "status": 200,
+     "type": "WS",
+     "sha256": "957b5fbd597c5b009fd85561d65467c539668e5efa075ec177e7b15d7df4355d",
+     "saved_body_matches": true
+    }
+   ]
+  }
+ ],
+ "print_link_delta": [
+  {
+   "direction": "added",
+   "event_id": 103702,
+   "title": "IRS:  TIGTA Update Part II",
+   "meeting_date": "2015-06-25",
+   "package_id": "CHRG-114hhrg95658"
+  },
+  {
+   "direction": "added",
+   "event_id": 105539,
+   "title": "“The Use of Official Time for Union Activities at the Department of Veterans Affairs”",
+   "meeting_date": "2017-02-16",
+   "package_id": "CHRG-115hhrg29369"
+  },
+  {
+   "direction": "added",
+   "event_id": 105879,
+   "title": "Building a 21st Century Infrastructure for America: Mitigating Damage and Recovering Quickly from Disasters",
+   "meeting_date": "2017-04-27",
+   "package_id": "CHRG-115hhrg25310"
+  },
+  {
+   "direction": "added",
+   "event_id": 106471,
+   "title": "The Rohingya Crisis: U.S. Response to the Tragedy in Burma",
+   "meeting_date": "2017-10-05",
+   "package_id": "CHRG-115hhrg27063"
+  },
+  {
+   "direction": "added",
+   "event_id": 108182,
+   "title": "U.S. Policy Toward a Turbulent Middle East",
+   "meeting_date": "2018-04-18",
+   "package_id": "CHRG-115hhrg29814"
+  },
+  {
+   "direction": "added",
+   "event_id": 109612,
+   "title": "Federal Protective Service:  Ensuring the Mission Is Not Lost in Transition",
+   "meeting_date": "2019-06-11",
+   "package_id": "CHRG-116hhrg37871"
+  },
+  {
+   "direction": "added",
+   "event_id": 109783,
+   "title": "“Oversight of the Federal Transit Administration’s Implementation of the Capital Investment Grant Program.”",
+   "meeting_date": "2019-07-16",
+   "package_id": "CHRG-116hhrg40698"
+  },
+  {
+   "direction": "added",
+   "event_id": 115645,
+   "title": "Review of the President’s Fiscal Year 2024 Budget Request for the Coast Guard",
+   "meeting_date": "2023-04-18",
+   "package_id": "CHRG-118hhrg58897"
+  },
+  {
+   "direction": "added",
+   "event_id": 116972,
+   "title": "\"Review of Fiscal Year 2025 Maritime Transportation Budget Requests, Pt. 2: The Coast Guard\"",
+   "meeting_date": "2024-05-23",
+   "package_id": "CHRG-118hhrg56929"
+  },
+  {
+   "direction": "added",
+   "event_id": 117595,
+   "title": "\"Always Ready: A Day in the Life of a U.S. Coast Guard Sentinel\"",
+   "meeting_date": "2024-09-25",
+   "package_id": "CHRG-118hhrg58132"
+  },
+  {
+   "direction": "added",
+   "event_id": 118165,
+   "title": "“Securing the Skies: Addressing Unauthorized Drone Activity Over U.S. Military Installations”",
+   "meeting_date": "2025-04-29",
+   "package_id": "CHRG-119hhrg60196"
+  }
+ ],
+ "meetings": {
+  "shared_events": 18775,
+  "new_events": [
+   338910,
+   338911
+  ],
+  "retired_events": [],
+  "counts": {
+   "document_references": 2464,
+   "congress_gov_detail_observation": 18056,
+   "publisher_status_observations": 55,
+   "detail_observation_change_beyond_pin": 54,
+   "transcripts": 85,
+   "outcome": 74,
+   "hearing_gains_distinct_reference_url": 5
+  },
+  "outcome_changes": [
+   {
+    "old": "unknown",
+    "new": "held",
+    "basis": "printed_hearing",
+    "count": 73
+   },
+   {
+    "old": "held",
+    "new": "unknown",
+    "basis": "no_outcome_evidence",
+    "count": 1
+   }
+  ]
+ },
+ "source_comparisons": {
+  "new_witnesses_by_source": [
+   {
+    "source": "congress_gov",
+    "n": 13
+   },
+   {
+    "source": "mods",
+    "n": 32
+   }
+  ],
+  "witness_appearance_changes": [
+   {
+    "source": "mods",
+    "previously_unattached": false,
+    "now_unattached": true,
+    "n": 42
+   },
+   {
+    "source": "mods",
+    "previously_unattached": true,
+    "now_unattached": false,
+    "n": 124
+   }
+  ],
+  "bioguide_changes": [
+   {
+    "name": "Emmanuel Cleaver",
+    "source": "mods",
+    "event_id": 117818,
+    "before_value": null,
+    "after_value": "C001061",
+    "match_basis": "name_state"
+   }
+  ],
+  "witness_type_changes": [
+   {
+    "name": "Emmanuel Cleaver",
+    "source": "mods",
+    "event_id": 117818,
+    "package_id": "CHRG-119hhrg59657",
+    "before_value": null,
+    "after_value": "member_appearance"
+   }
+  ],
+  "title_changes": [
+   {
+    "filename": "CHRG-119hhrg64202.pdf",
+    "before_value": "FUNDING LAPSE AND SECURITY GAPS: ASSESSING THE HARMFUL IMPACTS OF THE DHS SHUTDOWN ON AMERICANS, PART I",
+    "after_value": "FUNDING LAPSE AND SECURITY GAPS: ASSESSING THE HARMFUL IMPACTS OF THE DHS SHUTDOWN ON AMERICANS, PARTS I & II",
+    "before_source": "mods_title",
+    "after_source": "mods_title"
+   }
+  ],
+  "new_recording_basis": [
+   {
+    "basis": "publisher_link",
+    "subject_kind": "event",
+    "n": 2
+   },
+   {
+    "basis": "video_states_event_id",
+    "subject_kind": "event",
+    "n": 4
+   }
+  ],
+  "new_videos": [
+   {
+    "video_key": "youtube:1HO54A6MsC0",
+    "title": "A Climate of Bias: How Environmental Activists Influence the Judiciary",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:7ctjrDa00Lw",
+    "title": "Our Epstein investigation is just getting started.",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:8BmZ6jGFxrw",
+    "title": "Examining the Delivery of the Brand-New Air Traffic Control System (BNATCS)",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:8cj0m1DNvEQ",
+    "title": "What we don't know will shock the country.",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:D7fznuJBZMo",
+    "title": "The PRO Act: Less Freedom, Fewer Choices",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:GYPgHBeI-Cw",
+    "title": "Thankful for our public lands.",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:GpSo2YzAtWw",
+    "title": "Defend, Detect, Disclose: Responding to AI-Enabled Cyber Incidents",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:HGZRnxDL-5c",
+    "title": "Briefing—Saving Lives on the Frontlines:Ukraine's Military Medical Needs and Innovations",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:JYOlteJOp_I",
+    "title": "Senate HELP Hearing (12/2/26) - Confirmation hearing for EEOC Member Nomination",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:ODAr5Jnnpo0",
+    "title": "Trump's monument to corruption.",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:a8XD1QdsRts",
+    "title": "The Future of Financial Services: Opportunities, Challenges, and the Path Forward (EventID=119616)",
+    "stated_event_ids": [
+     119616
+    ]
+   },
+   {
+    "video_key": "youtube:lBDLR_GHUc0",
+    "title": "Democratic Hearing on the Consumer Financial Protection Bureau (EventID=119453)",
+    "stated_event_ids": [
+     119453
+    ]
+   },
+   {
+    "video_key": "youtube:tGnDqzprtVA",
+    "title": "Trump ordered the NVIDIA board to reinstate Jensen Huang",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:wwHP6Fl-cO8",
+    "title": "Adoption of New Technologies for Maritime Domain Awareness",
+    "stated_event_ids": []
+   },
+   {
+    "video_key": "youtube:zLcOcs9GK28",
+    "title": "“The PRO Act: Less Freedom, Fewer Choices”",
+    "stated_event_ids": [
+     119622
+    ]
+   }
+  ],
+  "changed_video_content": [
+   {
+    "video_key": "youtube:Mu2G22gz6gU",
+    "before_value": "Oversight of Prudential Regulators (EventID=xxxxxx)",
+    "after_value": "Oversight of Prudential Regulators (EventID=119615)",
+    "previous_event_ids": [],
+    "stated_event_ids": [
+     119615
+    ]
+   }
+  ],
+  "added_url_state": [
+   {
+    "host": "api.congress.gov",
+    "last_outcome": "stored",
+    "n": 4
+   },
+   {
+    "host": "api.congress.gov",
+    "last_outcome": "unchanged",
+    "n": 7
+   },
+   {
+    "host": "api.govinfo.gov",
+    "last_outcome": "stored",
+    "n": 2
+   },
+   {
+    "host": "api.govinfo.gov",
+    "last_outcome": "unchanged",
+    "n": 1
+   },
+   {
+    "host": "www.govinfo.gov",
+    "last_outcome": "stored",
+    "n": 204
+   },
+   {
+    "host": "www.govinfo.gov",
+    "last_outcome": "unchanged",
+    "n": 15
+   },
+   {
+    "host": "www.govinfo.gov",
+    "last_outcome": null,
+    "n": 443
+   },
+   {
+    "host": "www.senate.gov",
+    "last_outcome": null,
+    "n": 1
+   }
+  ],
+  "url_rechecks": [
+   {
+    "later_attempt": false,
+    "more_attempts": false,
+    "changed_date": true,
+    "n": 111
+   },
+   {
+    "later_attempt": true,
+    "more_attempts": true,
+    "changed_date": false,
+    "n": 120
+   }
+  ],
+  "matched_organization_evidence": [
+   {
+    "before_value": "refspec:alias:air-force-global-strike-command",
+    "after_value": "refspec:alias:air-force",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:air-force-reserve",
+    "after_value": "refspec:alias:air-force",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:air-national-guard",
+    "after_value": "refspec:alias:air-force",
+    "same_org": true,
+    "n": 2
+   },
+   {
+    "before_value": "refspec:alias:army-materiel-command",
+    "after_value": "refspec:alias:army",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:army-reserve",
+    "after_value": "refspec:alias:army",
+    "same_org": true,
+    "n": 2
+   },
+   {
+    "before_value": "refspec:alias:army-space-and-missile-defense-command",
+    "after_value": "refspec:alias:army",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:headquarters-air-force",
+    "after_value": "refspec:alias:air-national-guard",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:installation-management-command",
+    "after_value": "refspec:alias:army",
+    "same_org": true,
+    "n": 2
+   },
+   {
+    "before_value": "refspec:alias:marine-corps",
+    "after_value": "refspec:alias:headquarters-marine-corps",
+    "same_org": true,
+    "n": 12
+   },
+   {
+    "before_value": "refspec:alias:national-counterterrorism-center",
+    "after_value": "refspec:alias:director-of-national-intelligence",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:office-of-chief-of-naval-operations",
+    "after_value": "refspec:alias:navy",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:usmc",
+    "after_value": "refspec:alias:2nd-marine-division",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:usmc",
+    "after_value": "refspec:alias:marine-corps",
+    "same_org": true,
+    "n": 4
+   },
+   {
+    "before_value": "refspec:alias:veterans-benefits-administration",
+    "after_value": "refspec:alias:national-cemetery-administration",
+    "same_org": true,
+    "n": 1
+   },
+   {
+    "before_value": "refspec:alias:veterans-health-administration",
+    "after_value": "refspec:alias:veterans-benefits-administration",
+    "same_org": true,
+    "n": 1
+   }
+  ],
+  "new_organizations": [
+   {
+    "org_id": "3b77ddb19566b50c",
+    "display_name": "Center for the Creator Economy at Syracuse University",
+    "appearance_count": 1
+   },
+   {
+    "org_id": "83e22fbb8150d1a5",
+    "display_name": "Columbia Center for Law and the Economy; and Senior Fellow, Berkeley Center for Consumer Law & Economic Justice",
+    "appearance_count": 1
+   },
+   {
+    "org_id": "57333f637456acf2",
+    "display_name": "DM Operations Inc.",
+    "appearance_count": 1
+   },
+   {
+    "org_id": "ab8ffedcb12ee0f7",
+    "display_name": "Immigration and Homeland Security, Center for Renewing America",
+    "appearance_count": 1
+   },
+   {
+    "org_id": "2036a4fa9342122d",
+    "display_name": "Orbit Media",
+    "appearance_count": 1
+   },
+   {
+    "org_id": "2b4ff4790b23c899",
+    "display_name": "the Alabama Rural Water Association and the National Rural Water Association",
+    "appearance_count": 1
+   }
+  ],
+  "new_organization_identifiers": [
+   {
+    "scheme": "bag",
+    "n": 6
+   }
+  ],
+  "new_hearings": [
+   {
+    "event_id": 338910,
+    "meeting_date": "2026-12-01",
+    "title": "Business meeting to consider the nominations of Mark Aesch, of Florida, to be Federal Transit Administrator, Hugo Dante, Jr., of Alabama, to be Director, Office of Financial Research, and Rebekah Jurata, of California, to be an Assistant Secretary, both of the Department of the Treasury, and Kristin N. Johnson, of Michigan, and Steven Levine, of Maryland, both to be a Member of the Securities and Exchange Commission."
+   },
+   {
+    "event_id": 338911,
+    "meeting_date": "2026-12-03",
+    "title": "Hearings to examine the nominations of Lieutenant General Patrick D. Frank, USA, to be general and Commander, United States Northern Command/Commander, North American Aerospace Defense Command, and Lieutenant General David N. Miller, Jr., USSF, to be general and Commander, United States Space Command, both of the Department of Defense."
+   }
+  ]
+ },
+ "release_group_reconciliation": [
+  {
+   "group": "capture_profile.json|changed file without a comparison|unexplained",
+   "old": 0,
+   "new": 0,
+   "explanation": "The archive now records the DocSpec engine revision selected by PR #267. Only engine_revision differs in the capture profile."
+  },
+  {
+   "group": "committees.parquet|changed bytes, no key or value difference found|unexplained",
+   "old": 0,
+   "new": 0,
+   "explanation": "The gate compared the table by key and value. The rebuilt Parquet bytes changed under the updated engine without a logical row difference."
+  },
+  {
+   "group": "detail.parquet|changed chambers|value differs on matched key",
+   "old": 8,
+   "new": 8,
+   "explanation": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail."
+  },
+  {
+   "group": "detail.parquet|changed committee_keys|value differs on matched key",
+   "old": 45,
+   "new": 41,
+   "explanation": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail."
+  },
+  {
+   "group": "detail.parquet|changed document_date_source|value differs on matched key",
+   "old": 62,
+   "new": 56,
+   "explanation": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date."
+  },
+  {
+   "group": "detail.parquet|changed document_date_status|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date."
+  },
+  {
+   "group": "detail.parquet|changed document_date|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date."
+  },
+  {
+   "group": "detail.parquet|changed meeting_keys|value differs on matched key",
+   "old": 81,
+   "new": 74,
+   "explanation": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail."
+  },
+  {
+   "group": "detail.parquet|changed title_source|value differs on matched key",
+   "old": 1,
+   "new": null,
+   "explanation": "No longer fails on rebuilt candidate."
+  },
+  {
+   "group": "detail.parquet|changed title|value differs on matched key",
+   "old": 2,
+   "new": 1,
+   "explanation": "Document titles follow source labels and witness assignments. The GovInfo print for CHRG-119hhrg64202 now labels the publication as parts I and II. The repaired Høeg biography keeps its title and original PDF."
+  },
+  {
+   "group": "detail.parquet|changed witness_keys|value differs on matched key",
+   "old": 815,
+   "new": 310,
+   "explanation": "Document attribution follows verified direct House links, unambiguous House filenames and the hearing prints admitted by the repaired roster comparison. The full release comparison checked lost, gained, changed and previously stable witness memberships."
+  },
+  {
+   "group": "list.parquet|changed chambers|value differs on matched key",
+   "old": 8,
+   "new": 8,
+   "explanation": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail."
+  },
+  {
+   "group": "list.parquet|changed committee_keys|value differs on matched key",
+   "old": 45,
+   "new": 41,
+   "explanation": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail."
+  },
+  {
+   "group": "list.parquet|changed document_date_status|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date."
+  },
+  {
+   "group": "list.parquet|changed document_date|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "Admitted hearing links supply a meeting date where the document otherwise relied on its contents or had no accepted date. The detail and listing publish the same derived date."
+  },
+  {
+   "group": "list.parquet|changed meeting_keys|value differs on matched key",
+   "old": 81,
+   "new": 74,
+   "explanation": "Print and meeting evidence changes which hearings the document belongs to. Committee and chamber facets follow those hearings; the same assignments are exported in the listing and detail."
+  },
+  {
+   "group": "list.parquet|changed title|value differs on matched key",
+   "old": 2,
+   "new": 1,
+   "explanation": "Document titles follow source labels and witness assignments. The GovInfo print for CHRG-119hhrg64202 now labels the publication as parts I and II. The repaired Høeg biography keeps its title and original PDF."
+  },
+  {
+   "group": "list.parquet|changed witness_keys|value differs on matched key",
+   "old": 815,
+   "new": 310,
+   "explanation": "Document attribution follows verified direct House links, unambiguous House filenames and the hearing prints admitted by the repaired roster comparison. The full release comparison checked lost, gained, changed and previously stable witness memberships."
+  },
+  {
+   "group": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "old": 7,
+   "new": 7,
+   "explanation": "Coverage is recalculated from the selected witnesses, printed hearings and recordings. Changes to roster attachment and video-to-event evidence update the aspect count, basis, state and reason together."
+  },
+  {
+   "group": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "old": 409,
+   "new": 378,
+   "explanation": "Coverage is recalculated from the selected witnesses, printed hearings and recordings. Changes to roster attachment and video-to-event evidence update the aspect count, basis, state and reason together."
+  },
+  {
+   "group": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "old": 98,
+   "new": 84,
+   "explanation": "Coverage is recalculated from the selected witnesses, printed hearings and recordings. Changes to roster attachment and video-to-event evidence update the aspect count, basis, state and reason together."
+  },
+  {
+   "group": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "old": 83,
+   "new": 70,
+   "explanation": "Coverage is recalculated from the selected witnesses, printed hearings and recordings. Changes to roster attachment and video-to-event evidence update the aspect count, basis, state and reason together."
+  },
+  {
+   "group": "meetings.parquet|changed congress_gov_detail_observation|value differs on matched key",
+   "old": 18047,
+   "new": 18047,
+   "explanation": "The 42,295-row import changes the Congress.gov parser citation. Across all matched meetings, 54 observations also differ beyond that citation as source evidence advances."
+  },
+  {
+   "group": "meetings.parquet|changed document_references|value differs on matched key",
+   "old": 2459,
+   "new": 2459,
+   "explanation": "The reviewed meeting parser retains labeled Congress.gov document entries that have no download URL. The full comparison checks every previously published reference URL for each hearing and the additional links from updated sources."
+  },
+  {
+   "group": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "old": 103,
+   "new": 92,
+   "explanation": "The hearing print comparison checks the specific sitting against the print date, roster and chamber. Accepted print links feed both the transcript list and the held outcome, basis, citation and explanation. The review covers all 13 previously removed package and hearing pairs."
+  },
+  {
+   "group": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "old": 103,
+   "new": 92,
+   "explanation": "The hearing print comparison checks the specific sitting against the print date, roster and chamber. Accepted print links feed both the transcript list and the held outcome, basis, citation and explanation. The review covers all 13 previously removed package and hearing pairs."
+  },
+  {
+   "group": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "old": 103,
+   "new": 92,
+   "explanation": "The hearing print comparison checks the specific sitting against the print date, roster and chamber. Accepted print links feed both the transcript list and the held outcome, basis, citation and explanation. The review covers all 13 previously removed package and hearing pairs."
+  },
+  {
+   "group": "meetings.parquet|changed outcome|value differs on matched key",
+   "old": 84,
+   "new": 74,
+   "explanation": "The hearing print comparison checks the specific sitting against the print date, roster and chamber. Accepted print links feed both the transcript list and the held outcome, basis, citation and explanation. The review covers all 13 previously removed package and hearing pairs."
+  },
+  {
+   "group": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+   "old": 46,
+   "new": 46,
+   "explanation": "Updated Congress.gov source observations carry the status, meeting date, source record and observation time from the selected snapshots. The exported observations report what the publisher stated."
+  },
+  {
+   "group": "meetings.parquet|changed transcripts|value differs on matched key",
+   "old": 96,
+   "new": 85,
+   "explanation": "The hearing print comparison checks the specific sitting against the print date, roster and chamber. Accepted print links feed both the transcript list and the held outcome, basis, citation and explanation. The review covers all 13 previously removed package and hearing pairs."
+  },
+  {
+   "group": "organization_ids.parquet|added keys|no evidence given",
+   "old": 6,
+   "new": 6,
+   "explanation": "Newly present witness appearances supply local organization keys derived from the text and the corresponding bag identifiers. Other new appearances increase counts on existing organizations."
+  },
+  {
+   "group": "organizations.parquet|added keys|no evidence given",
+   "old": 6,
+   "new": 6,
+   "explanation": "Newly present witness appearances supply local organization keys derived from the text and the corresponding bag identifiers. Other new appearances increase counts on existing organizations."
+  },
+  {
+   "group": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "old": 21,
+   "new": 21,
+   "explanation": "Newly present witness appearances supply local organization keys derived from the text and the corresponding bag identifiers. Other new appearances increase counts on existing organizations."
+  },
+  {
+   "group": "organizations.parquet|changed string_keys|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "Newly present witness appearances supply local organization keys derived from the text and the corresponding bag identifiers. Other new appearances increase counts on existing organizations."
+  },
+  {
+   "group": "people.parquet|added keys|no evidence given",
+   "old": 106,
+   "new": 81,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed appearance_count|value differs on matched key",
+   "old": 122,
+   "new": 113,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed credentials|value differs on matched key",
+   "old": 6,
+   "new": 6,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed first_seen_date|value differs on matched key",
+   "old": 8,
+   "new": 8,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed grouping_basis|value differs on matched key",
+   "old": null,
+   "new": 1,
+   "explanation": "The single affected public profile is Cheryl Mason (c858dce4ed8892b9). Her supported person decision makes reviewed the grouping basis, replacing the earlier name and organization match."
+  },
+  {
+   "group": "people.parquet|changed hearing_count|value differs on matched key",
+   "old": 113,
+   "new": 108,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed last_seen_date|value differs on matched key",
+   "old": 28,
+   "new": 25,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed name_variants|value differs on matched key",
+   "old": 8,
+   "new": 5,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed name|value differs on matched key",
+   "old": 5,
+   "new": 4,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed organizations|value differs on matched key",
+   "old": 23,
+   "new": 23,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed organization|value differs on matched key",
+   "old": 11,
+   "new": 11,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed positions|value differs on matched key",
+   "old": 18,
+   "new": 17,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed ranks|value differs on matched key",
+   "old": 3,
+   "new": 2,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|changed rank|value differs on matched key",
+   "old": 1,
+   "new": null,
+   "explanation": "No longer fails on rebuilt candidate."
+  },
+  {
+   "group": "people.parquet|changed witness_keys|value differs on matched key",
+   "old": 126,
+   "new": 116,
+   "explanation": "Revised source precedence and name matching regroup existing appearances and expose previously superseded witnesses. Newly present appearances also contribute profiles. Profile fields and counts summarize those memberships. Historical links are checked against the alias table and the current target profiles, including the three reviewed identity decisions."
+  },
+  {
+   "group": "people.parquet|removed keys|person_aliases states the key ambiguous",
+   "old": -3,
+   "new": null,
+   "explanation": "No longer fails on rebuilt candidate."
+  },
+  {
+   "group": "recording_matches.parquet|added keys|no evidence given",
+   "old": 4,
+   "new": 4,
+   "explanation": "The video source refresh supplies additional recording IDs with publisher links or event IDs stated by the video. Print agreement updates the hearing list of existing package matches."
+  },
+  {
+   "group": "recording_matches.parquet|changed meeting_links|value differs on matched key",
+   "old": 32,
+   "new": 31,
+   "explanation": "The video source refresh supplies additional recording IDs with publisher links or event IDs stated by the video. Print agreement updates the hearing list of existing package matches."
+  },
+  {
+   "group": "recordings.parquet|added keys|with event_ids; source not traced",
+   "old": 4,
+   "new": 4,
+   "explanation": "The video source refresh supplies additional recording IDs with publisher links or event IDs stated by the video. Print agreement updates the hearing list of existing package matches."
+  },
+  {
+   "group": "schema.json|changed file without a comparison|unexplained",
+   "old": 0,
+   "new": 0,
+   "explanation": "The meetings schema describes nullable document-reference URLs and the labels supplied by Congress.gov. The other 34 file descriptions compare equal."
+  },
+  {
+   "group": "sources.parquet|changed bytes, no key or value difference found|unexplained",
+   "old": 0,
+   "new": 0,
+   "explanation": "The gate compared the table by key and value. The rebuilt Parquet bytes changed under the updated engine without a logical row difference."
+  },
+  {
+   "group": "url_state.parquet|added URLs|new attempts",
+   "old": 233,
+   "new": 233,
+   "explanation": "New Congress.gov and GovInfo URLs have a recorded retrieval outcome in the selected lake snapshot."
+  },
+  {
+   "group": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "old": 444,
+   "new": 444,
+   "explanation": "The selected capture inputs add newly discovered GovInfo and Senate URLs to the queue. These entries have no retrieval attempt yet."
+  },
+  {
+   "group": "url_state.parquet|changed attempts|value differs on matched key",
+   "old": 120,
+   "new": 120,
+   "explanation": "Later capture attempts advance the attempt count and update the last-attempt, successful retrieval time or outcome on the same requested URL."
+  },
+  {
+   "group": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "old": 120,
+   "new": 120,
+   "explanation": "Later capture attempts advance the attempt count and update the last-attempt, successful retrieval time or outcome on the same requested URL."
+  },
+  {
+   "group": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "old": 120,
+   "new": 120,
+   "explanation": "Later capture attempts advance the attempt count and update the last-attempt, successful retrieval time or outcome on the same requested URL."
+  },
+  {
+   "group": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "old": 4,
+   "new": 4,
+   "explanation": "Later capture attempts advance the attempt count and update the last-attempt, successful retrieval time or outcome on the same requested URL."
+  },
+  {
+   "group": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "old": 243,
+   "new": 231,
+   "explanation": "Recheck timing follows new retrieval attempts and updated associated meeting dates. The review separates rows with a later attempt from rows whose date alone changes."
+  },
+  {
+   "group": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "old": 123,
+   "new": 111,
+   "explanation": "Recheck timing follows new retrieval attempts and updated associated meeting dates. The review separates rows with a later attempt from rows whose date alone changes."
+  },
+  {
+   "group": "videos.parquet|added keys|no evidence given",
+   "old": 15,
+   "new": 15,
+   "explanation": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree."
+  },
+  {
+   "group": "videos.parquet|changed record_sha|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree."
+  },
+  {
+   "group": "videos.parquet|changed source_description|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree."
+  },
+  {
+   "group": "videos.parquet|changed stated_event_ids|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree."
+  },
+  {
+   "group": "videos.parquet|changed title|value differs on matched key",
+   "old": 1,
+   "new": 1,
+   "explanation": "The selected video snapshots add videos and refresh their source citations. The changed Financial Services video replaces its placeholder with event 119615; the updated name, description and parsed event now agree."
+  },
+  {
+   "group": "witness_organizations.parquet|added keys|no evidence given",
+   "old": 32,
+   "new": 32,
+   "explanation": "New witness appearances with organization information add witness-to-organization rows. The accepted affiliation rows carry the retained raw text and evidence."
+  },
+  {
+   "group": "witness_organizations.parquet|changed evidence|value differs on matched key",
+   "old": 32,
+   "new": 32,
+   "explanation": "Commit c278d19c selects a stable RefSpec citation when multiple registry aliases name the same organization. These rows retain the same organization, raw text, keys, matching method and score."
+  },
+  {
+   "group": "witnesses.parquet|added keys|no evidence given",
+   "old": 32,
+   "new": 32,
+   "explanation": "The archive gains occurrence rows from newly present MODS and Congress.gov source records. The unverified addition group covers MODS rows. The gate separately traces Congress.gov updates."
+  },
+  {
+   "group": "witnesses.parquet|changed event_id|value differs on matched key",
+   "old": 193,
+   "new": 166,
+   "explanation": "Print-to-sitting changes move package witnesses between package and event contexts. On the same sitting, revised name handling and source precedence change which retained occurrence represents the witness. Exact reviewed source pairs identify people whose abbreviated names appear in the House and Congress.gov rosters."
+  },
+  {
+   "group": "witnesses.parquet|changed match_basis|value differs on matched key",
+   "old": 2,
+   "new": 1,
+   "explanation": "The House testimony for hearing 117818 identifies Rep. Emanuel Cleaver II (C001061). The MODS appearance spelled Emmanuel Cleaver now resolves to that member, and its appearance classification follows the member match."
+  },
+  {
+   "group": "witnesses.parquet|changed matched_bioguide_id|value differs on matched key",
+   "old": 2,
+   "new": 1,
+   "explanation": "The House testimony for hearing 117818 identifies Rep. Emanuel Cleaver II (C001061). The MODS appearance spelled Emmanuel Cleaver now resolves to that member, and its appearance classification follows the member match."
+  },
+  {
+   "group": "witnesses.parquet|changed occasion|value differs on matched key",
+   "old": 193,
+   "new": 166,
+   "explanation": "Print-to-sitting changes move package witnesses between package and event contexts. On the same sitting, revised name handling and source precedence change which retained occurrence represents the witness. Exact reviewed source pairs identify people whose abbreviated names appear in the House and Congress.gov rosters."
+  },
+  {
+   "group": "witnesses.parquet|changed person_key|value differs on matched key",
+   "old": 152,
+   "new": 113,
+   "explanation": "Print-to-sitting changes move package witnesses between package and event contexts. On the same sitting, revised name handling and source precedence change which retained occurrence represents the witness. Exact reviewed source pairs identify people whose abbreviated names appear in the House and Congress.gov rosters."
+  },
+  {
+   "group": "witnesses.parquet|changed record_sha|value differs on matched key",
+   "old": 17,
+   "new": 17,
+   "explanation": "The selected witness rows cite their current captured source version. Source updates preserve occurrence keys when they update retained roster details."
+  },
+  {
+   "group": "witnesses.parquet|changed superseded_by|value differs on matched key",
+   "old": 411,
+   "new": 362,
+   "explanation": "Print-to-sitting changes move package witnesses between package and event contexts. On the same sitting, revised name handling and source precedence change which retained occurrence represents the witness. Exact reviewed source pairs identify people whose abbreviated names appear in the House and Congress.gov rosters."
+  },
+  {
+   "group": "witnesses.parquet|changed witness_type|value differs on matched key",
+   "old": 2,
+   "new": 1,
+   "explanation": "The House testimony for hearing 117818 identifies Rep. Emanuel Cleaver II (C001061). The MODS appearance spelled Emmanuel Cleaver now resolves to that member, and its appearance classification follows the member match."
+  }
+ ]
+}

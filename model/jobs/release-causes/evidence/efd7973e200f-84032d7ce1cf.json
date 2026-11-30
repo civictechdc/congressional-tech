@@ -1,0 +1,479 @@
+{
+ "version": 1,
+ "base_release_id": "efd7973e200f05a15c5f9d732d343a3b2bab1ac88915d15b7053cba096d8943c",
+ "candidate_release_id": "84032d7ce1cfdffc2b3ed0b859e9774986e296a2a32c5f49dea620a2aa6709ff",
+ "stopped_for": [
+  "comparison: no recorded cause for capture_profile.json|changed file without a comparison|unexplained (0)",
+  "comparison: no recorded cause for committees.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for detail.parquet|changed chambers|value differs on matched key (8)",
+  "comparison: no recorded cause for detail.parquet|changed committee_keys|value differs on matched key (41)",
+  "comparison: no recorded cause for detail.parquet|changed document_date_source|value differs on matched key (56)",
+  "comparison: no recorded cause for detail.parquet|changed document_date_status|value differs on matched key (1)",
+  "comparison: no recorded cause for detail.parquet|changed document_date|value differs on matched key (1)",
+  "comparison: no recorded cause for detail.parquet|changed meeting_keys|value differs on matched key (74)",
+  "comparison: no recorded cause for detail.parquet|changed title|value differs on matched key (1)",
+  "comparison: no recorded cause for detail.parquet|changed witness_keys|value differs on matched key (310)",
+  "comparison: no recorded cause for list.parquet|changed chambers|value differs on matched key (8)",
+  "comparison: no recorded cause for list.parquet|changed committee_keys|value differs on matched key (41)",
+  "comparison: no recorded cause for list.parquet|changed document_date_status|value differs on matched key (1)",
+  "comparison: no recorded cause for list.parquet|changed document_date|value differs on matched key (1)",
+  "comparison: no recorded cause for list.parquet|changed meeting_keys|value differs on matched key (74)",
+  "comparison: no recorded cause for list.parquet|changed title|value differs on matched key (1)",
+  "comparison: no recorded cause for list.parquet|changed witness_keys|value differs on matched key (310)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed basis|value differs on matched key (7)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed count|value differs on matched key (378)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed reason|value differs on matched key (84)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed state|value differs on matched key (70)",
+  "comparison: no recorded cause for meetings.parquet|changed congress_gov_detail_observation|value differs on matched key (18047)",
+  "comparison: no recorded cause for meetings.parquet|changed document_references|value differs on matched key (2459)",
+  "comparison: no recorded cause for meetings.parquet|changed outcome_basis|value differs on matched key (92)",
+  "comparison: no recorded cause for meetings.parquet|changed outcome_reason|value differs on matched key (92)",
+  "comparison: no recorded cause for meetings.parquet|changed outcome_source_reference|value differs on matched key (92)",
+  "comparison: no recorded cause for meetings.parquet|changed outcome|value differs on matched key (74)",
+  "comparison: no recorded cause for meetings.parquet|changed publisher_status_observations|value differs on matched key (46)",
+  "comparison: no recorded cause for meetings.parquet|changed transcripts|value differs on matched key (85)",
+  "comparison: no recorded cause for organization_ids.parquet|added keys|no evidence given (6)",
+  "comparison: no recorded cause for organizations.parquet|added keys|no evidence given (6)",
+  "comparison: no recorded cause for organizations.parquet|changed appearance_count|value differs on matched key (21)",
+  "comparison: no recorded cause for organizations.parquet|changed string_keys|value differs on matched key (1)",
+  "comparison: no recorded cause for people.parquet|added keys|no evidence given (81)",
+  "comparison: no recorded cause for people.parquet|changed appearance_count|value differs on matched key (113)",
+  "comparison: no recorded cause for people.parquet|changed credentials|value differs on matched key (6)",
+  "comparison: no recorded cause for people.parquet|changed first_seen_date|value differs on matched key (8)",
+  "comparison: no recorded cause for people.parquet|changed grouping_basis|value differs on matched key (1)",
+  "comparison: no recorded cause for people.parquet|changed hearing_count|value differs on matched key (108)",
+  "comparison: no recorded cause for people.parquet|changed last_seen_date|value differs on matched key (25)",
+  "comparison: no recorded cause for people.parquet|changed name_variants|value differs on matched key (5)",
+  "comparison: no recorded cause for people.parquet|changed name|value differs on matched key (4)",
+  "comparison: no recorded cause for people.parquet|changed organizations|value differs on matched key (23)",
+  "comparison: no recorded cause for people.parquet|changed organization|value differs on matched key (11)",
+  "comparison: no recorded cause for people.parquet|changed positions|value differs on matched key (17)",
+  "comparison: no recorded cause for people.parquet|changed ranks|value differs on matched key (2)",
+  "comparison: no recorded cause for people.parquet|changed witness_keys|value differs on matched key (116)",
+  "comparison: no recorded cause for recording_matches.parquet|added keys|no evidence given (4)",
+  "comparison: no recorded cause for recording_matches.parquet|changed meeting_links|value differs on matched key (31)",
+  "comparison: no recorded cause for recordings.parquet|added keys|with event_ids; source not traced (4)",
+  "comparison: no recorded cause for schema.json|changed file without a comparison|unexplained (0)",
+  "comparison: no recorded cause for sources.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for url_state.parquet|added URLs|new attempts (233)",
+  "comparison: no recorded cause for url_state.parquet|added URLs|queued link with no attempts yet (444)",
+  "comparison: no recorded cause for url_state.parquet|changed attempts|value differs on matched key (120)",
+  "comparison: no recorded cause for url_state.parquet|changed last_attempt|value differs on matched key (120)",
+  "comparison: no recorded cause for url_state.parquet|changed last_good_at|value differs on matched key (120)",
+  "comparison: no recorded cause for url_state.parquet|changed last_outcome|value differs on matched key (4)",
+  "comparison: no recorded cause for url_state.parquet|changed next_attempt_at|value differs on matched key (231)",
+  "comparison: no recorded cause for url_state.parquet|changed recheck_meeting_date|value differs on matched key (111)",
+  "comparison: no recorded cause for videos.parquet|added keys|no evidence given (15)",
+  "comparison: no recorded cause for videos.parquet|changed record_sha|value differs on matched key (1)",
+  "comparison: no recorded cause for videos.parquet|changed source_description|value differs on matched key (1)",
+  "comparison: no recorded cause for videos.parquet|changed stated_event_ids|value differs on matched key (1)",
+  "comparison: no recorded cause for videos.parquet|changed title|value differs on matched key (1)",
+  "comparison: no recorded cause for witness_organizations.parquet|added keys|no evidence given (32)",
+  "comparison: no recorded cause for witness_organizations.parquet|changed evidence|value differs on matched key (32)",
+  "comparison: no recorded cause for witnesses.parquet|added keys|no evidence given (32)",
+  "comparison: no recorded cause for witnesses.parquet|changed event_id|value differs on matched key (166)",
+  "comparison: no recorded cause for witnesses.parquet|changed match_basis|value differs on matched key (1)",
+  "comparison: no recorded cause for witnesses.parquet|changed matched_bioguide_id|value differs on matched key (1)",
+  "comparison: no recorded cause for witnesses.parquet|changed occasion|value differs on matched key (166)",
+  "comparison: no recorded cause for witnesses.parquet|changed person_key|value differs on matched key (113)",
+  "comparison: no recorded cause for witnesses.parquet|changed record_sha|value differs on matched key (17)",
+  "comparison: no recorded cause for witnesses.parquet|changed superseded_by|value differs on matched key (362)",
+  "comparison: no recorded cause for witnesses.parquet|changed witness_type|value differs on matched key (1)"
+ ],
+ "failing_groups": [
+  {
+   "id": "capture_profile.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "committees.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "detail.parquet|changed chambers|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed committee_keys|value differs on matched key",
+   "count": 41,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed document_date|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed document_date_source|value differs on matched key",
+   "count": 56,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed document_date_status|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed meeting_keys|value differs on matched key",
+   "count": 74,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed title|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed witness_keys|value differs on matched key",
+   "count": 310,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed chambers|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed committee_keys|value differs on matched key",
+   "count": 41,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed document_date|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed document_date_status|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed meeting_keys|value differs on matched key",
+   "count": 74,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed title|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed witness_keys|value differs on matched key",
+   "count": 310,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 7,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 378,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 84,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 70,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_detail_observation|value differs on matched key",
+   "count": 18047,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed document_references|value differs on matched key",
+   "count": 2459,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 74,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 92,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 92,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 92,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+   "count": 46,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed transcripts|value differs on matched key",
+   "count": 85,
+   "status": "unverified"
+  },
+  {
+   "id": "organization_ids.parquet|added keys|no evidence given",
+   "count": 6,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|added keys|no evidence given",
+   "count": 6,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 21,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed string_keys|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|added keys|no evidence given",
+   "count": 81,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 113,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed credentials|value differs on matched key",
+   "count": 6,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed grouping_basis|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 108,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 25,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed name|value differs on matched key",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 5,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed organization|value differs on matched key",
+   "count": 11,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 23,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 17,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed ranks|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 116,
+   "status": "unverified"
+  },
+  {
+   "id": "recording_matches.parquet|added keys|no evidence given",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "recording_matches.parquet|changed meeting_links|value differs on matched key",
+   "count": 31,
+   "status": "unverified"
+  },
+  {
+   "id": "recordings.parquet|added keys|with event_ids; source not traced",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "sources.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 233,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 444,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 120,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 120,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 120,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 231,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 111,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|added keys|no evidence given",
+   "count": 15,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed record_sha|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed source_description|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed stated_event_ids|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed title|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 32,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed evidence|value differs on matched key",
+   "count": 32,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|added keys|no evidence given",
+   "count": 32,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed event_id|value differs on matched key",
+   "count": 166,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed match_basis|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed matched_bioguide_id|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed occasion|value differs on matched key",
+   "count": 166,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed person_key|value differs on matched key",
+   "count": 113,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed record_sha|value differs on matched key",
+   "count": 17,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed superseded_by|value differs on matched key",
+   "count": 362,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed witness_type|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  }
+ ],
+ "link_rule": {
+  "missing": 0,
+  "dangling": 0,
+  "published_and_retired": 0,
+  "changed": 0,
+  "changed_answers": [],
+  "lookup_changed": 0,
+  "lookup_changed_answers": [],
+  "address_changed": 0,
+  "address_changed_answers": [],
+  "demoted": 0,
+  "demoted_answers": [],
+  "ok": true
+ }
+}

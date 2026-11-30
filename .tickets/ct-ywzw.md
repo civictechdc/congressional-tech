@@ -1,6 +1,6 @@
 ---
 id: ct-ywzw
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-11-30T17:43:02Z
@@ -17,3 +17,13 @@ The stopped candidate removes thirteen prior event-to-print links and changes el
 
 Account for each of the thirteen pairs against committee or GovInfo sources. Restore supported links, preserve intentional refusals and duplicate handling, and verify the outcomes and affected witness associations in the rebuilt candidate.
 
+
+## Notes
+
+**2026-11-30T17:55:26Z**
+
+Focused native replay of 283 same-day hearing rows and 835 witnesses supports restoring eleven of thirteen old print links. The two remaining prints are present on the same sitting’s counterpart. The complete House and GovInfo transcript texts support 105539. Combined release readback pending.
+
+**2026-11-30T18:34:36Z**
+
+Release 84032d7c rebuilt successfully from the 42,295-row snapshot and private hash-verified inputs. All 322 counters passed. Independent document and print readbacks verified the expected source rows and saved bytes on the exact release.
