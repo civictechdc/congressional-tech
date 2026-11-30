@@ -15,7 +15,14 @@
 -- When a print agrees with several same-day meetings in one chamber, a meeting that did not sit (a superseded duplicate
 -- such as 105066, re-entered as 105084) yields to one that did, and witness agreement beats title-only overlap.
 -- named records whether the print states this meeting's eventId (null when it states none).
-WITH prints_raw AS (
+WITH reviewed_print_occurrences(package_id,event_id,day,reviewed) AS (
+ -- The Clerk's 105539 transcript and GovInfo's print have identical proceedings text, including
+ -- the 12:37 p.m. start in room 2154. GovInfo also names 105539. Both records describe the sitting
+ -- also listed as 105583. Keep the direct Clerk attribution when the fuller roster ranks 105583 first.
+ -- https://docs.house.gov/meetings/VR/VR10/20170216/105539/HHRG-115-VR10-Transcript-20170216.pdf
+ -- https://www.govinfo.gov/content/pkg/CHRG-115hhrg29369/pdf/CHRG-115hhrg29369.pdf
+ VALUES ('CHRG-115hhrg29369',cast(105539 AS BIGINT),'2017-02-16',true)
+), prints_raw AS (
  SELECT package_id,unnest(held_dates) AS day,named_meetings,
   array_distinct(array_except(string_to_array(trim(regexp_replace(regexp_replace(lower(coalesce(title,'')),'[^a-z0-9]+',' ','g'),'\b[a-z0-9]{1,2}\b',' ','g')),' '),make_array('','the','a','an','of','and','to','in','on','for','with','from','at','by','is','are','be','as','or','its','it','this','that','hearing','hearings','subcommittee','committee','house','us','part','examining','examine','review','oversight','markup','meeting','full'))) AS words
  FROM package_mods_facts
@@ -124,7 +131,7 @@ WITH prints_raw AS (
  FROM comparing
 ), agreeing AS (
  -- Ordered windows (first_value), not unbounded aggregates over the partition (join audit).
- SELECT package_id,event_id,chamber,day,not_held,named_meetings,basis_rank,
+ SELECT package_id,event_id,chamber,day,not_held,named_meetings,basis_rank,title_agrees,
   CASE WHEN basis_rank>0 THEN 'witnesses' ELSE 'title' END AS basis,
   CASE
    WHEN basis_rank=2 AND official_n IS NOT NULL THEN cast(shared_official_n AS DOUBLE)/cast(official_n AS DOUBLE)
@@ -143,6 +150,10 @@ WITH prints_raw AS (
 )
 -- The best match in each chamber keeps it; ties stay. A joint hearing can have a sitting on
 -- each side, unlike a same-chamber hearing and markup of the same bills (100692 and 100693).
-SELECT package_id,event_id,basis,
- CASE WHEN coalesce(cast(cardinality(named_meetings) AS BIGINT),0)>0 THEN array_has(named_meetings,event_id) END AS named
-FROM sat WHERE basis_rank=best_basis AND score=best_score
+SELECT s.package_id,s.event_id,s.basis,
+ CASE WHEN coalesce(cast(cardinality(s.named_meetings) AS BIGINT),0)>0 THEN array_has(s.named_meetings,s.event_id) END AS named
+FROM reviewed_print_occurrences r
+RIGHT JOIN sat s ON r.package_id=s.package_id AND r.event_id=s.event_id AND r.day=s.day
+WHERE (s.basis_rank=s.best_basis AND s.score=s.best_score)
+ OR (r.reviewed AND NOT s.not_held AND s.basis='witnesses' AND s.title_agrees
+    AND array_has(s.named_meetings,s.event_id))

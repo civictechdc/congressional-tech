@@ -465,6 +465,28 @@ def test_house_print_prefers_primary_roster_agreement_to_a_duplicate_with_initia
     assert result['print_links'] == [dict(package_id=package, event_id=9002)]
 
 
+def test_house_print_keeps_reviewed_committee_transcript_occurrence(tmp_path):
+    package = 'CHRG-115hhrg29369'
+    day = '2017-02-16'
+    title = 'The Use of Official Time for Union Activities at the Department of Veterans Affairs'
+    panel = ['J. David Cox Sr.', 'Cindy Brown Barnes', 'Kimberly Perkins McLeod', 'Trey Kovacs']
+    abbreviated = ['J. Cox, Sr.', 'Cindy Barnes', 'Kimberly McLeod', 'Trey Kovacs']
+    records = [
+        record('print', 'mods', [witness(name) for name in panel], package_id=package),
+        record('clerk_pdf', 'congress_gov', [witness(name) for name in abbreviated], event_id=105539),
+        record('same_sitting', 'congress_gov', [witness(name) for name in panel], event_id=105583),
+        record('unreviewed', 'congress_gov', [witness(name) for name in abbreviated], event_id=105584),
+    ]
+    result = resolve(
+        tmp_path, records, [(package, 105583), (package, 105584)],
+        {package: facts(named=[105539, 105584], held=[day], title=title)},
+        meetings=((105539, day, title), (105583, day, title), (105584, day, title)),
+        jackets={}, details=True, print_links=True,
+    )
+    assert result['print_links'] == [dict(package_id=package, event_id=105539),
+                                     dict(package_id=package, event_id=105583)]
+
+
 def test_an_eventid_on_a_print_held_another_day_is_not_accepted(tmp_path):
     # 330128: GPO put the meeting's eventId on another day's print.
     got = resolve(tmp_path, [record('a', 'mods', [witness('A')], package_id='CHRG-a')], [('CHRG-a', 9001)],
@@ -813,7 +835,7 @@ def test_a_same_day_print_tie_keeps_both_print_links_and_one_package_witness(tmp
 
 
 def test_a_wrong_eventid_never_vetoes_the_same_witnesses(tmp_path):
-    # 29369: GovInfo states another meeting's eventId on the print of this one.
+    # A GovInfo eventId may name a different event and must never veto an otherwise proven match.
     got = resolve(tmp_path, [OWN_LIST, record('a', 'mods', [witness(n) for n in PANEL], package_id='CHRG-a')],
                   [('CHRG-a', 9001)], {'CHRG-a': facts(named=[9555], title='PENDING LEGISLATION')}, full=True)
     assert {occasion for occasion, _ in got.values()} == {'meeting:9001'}
