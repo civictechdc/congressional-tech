@@ -7,6 +7,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from viewer_publication import hearing_editions
 from viewer_publication import spicyengine_release as release
 from viewer_publication.archive_format import release_identity
 
@@ -118,6 +119,97 @@ def test_publication_replay(tmp_path, monkeypatch, committee_directory):
         raise AssertionError("Pinned replay reopened upstream data")
     monkeypatch.setattr(release, "open_object", unexpected)
     assert release.update(root, origin=origin, saved=work / "pin.json") == old
+
+
+@pytest.mark.parametrize("merged", [False, True])
+@pytest.mark.parametrize("citation_input", ["match", "changed_page_map", "changed_body_with_old_digest"])
+def test_reviewed_hearing_editions(tmp_path, monkeypatch, merged, citation_input):
+    html_key, alias = hearing_editions.HTML_KEYS
+    pdf_key = hearing_editions.PDF_KEY
+    html_body, pdf_body = map(bytes.fromhex, [hearing_editions.HTML_BODY, hearing_editions.PDF_BODY])
+    unrelated_key, unresolved_key = "912385d77f54eb8a", "0011223344556677"
+    base = dict(title="Legislative Hearing on H.R. 198 and Draft Legislation",
+                filename="transcript", hidden=False, saved_suffix=".gz",
+                document_date=date(2011, 7, 25), document_date_status="accepted", congress=112,
+                chambers=["house"], committee_keys=["hsvr00"], document_kind=["published-hearing"],
+                document_family=["transcript"], src_start=0, src_len=0)
+
+    def doc(key, digest, format, package_id=None):
+        return base | dict(link_key=bytes.fromhex(key), saved_body=digest, format=format, package_id=package_id)
+
+    docs = [
+        doc(html_key, html_body, "html"),
+        doc(pdf_key, pdf_body, "pdf", hearing_editions.PACKAGE_ID),
+        doc(unrelated_key, b"z" * 32, "pdf", "CHRG-112hhrg67184"),
+        doc(unresolved_key, html_body, "html"),
+    ]
+    if not merged:
+        docs.append(doc(alias, html_body, "html"))
+    links = [dict(link_key=item["link_key"], list_row=i) for i, item in enumerate(docs)]
+    if merged:
+        links.append(dict(link_key=bytes.fromhex(alias), list_row=0))
+    pq.write_table(pa.Table.from_pylist(docs), tmp_path / "detail.parquet")
+    pq.write_table(pa.Table.from_pylist(links), tmp_path / "links.parquet")
+    pq.write_table(pa.Table.from_pylist([
+        dict(ordinal=0, url="https://example.gov/unused", listed_on="https://example.gov/",
+             link_text="archive", member_path="entry.htm", is_saved=True)
+    ]), tmp_path / "sources.parquet")
+    html_text, pdf_text = "committee testimony", "printed testimony"
+    html_text_sha, pdf_text_sha = (sha256(text.encode()).digest() for text in (html_text, pdf_text))
+    monkeypatch.setattr(hearing_editions, "HISTORICAL_CITATIONS", {
+        html_key: (html_text_sha.hex(), sha256(b"0").hexdigest()),
+        pdf_key: (pdf_text_sha.hex(), sha256(b"0,8").hexdigest()),
+    })
+    html_pages, pdf_pages = [0], [0, 8]
+    if citation_input == "changed_page_map":
+        html_pages, pdf_pages = None, [0, 9]
+    if citation_input == "changed_body_with_old_digest":
+        html_text += " changed"
+        pdf_text += " changed"
+    unrelated_text = "other hearing testimony"
+    pq.write_table(pa.Table.from_pylist([
+        dict(saved_body=html_body, text=html_text, page_offsets=html_pages, text_sha256=html_text_sha),
+        dict(saved_body=pdf_body, text=pdf_text, page_offsets=pdf_pages, text_sha256=pdf_text_sha),
+        dict(saved_body=b"z" * 32, text=unrelated_text, page_offsets=[0],
+             text_sha256=sha256(unrelated_text.encode()).digest()),
+    ]), tmp_path / "body_text.parquet")
+
+    pin = {"release_id": "a" * 64, "text": {"sha256": "b" * 64}}
+    monkeypatch.setattr(release, "resolve", lambda *args, **kwargs: pin)
+    monkeypatch.setattr(release, "source_files", lambda *args: lambda name: (
+        str(tmp_path / name) if (tmp_path / name).exists() else None))
+    work = release.update(tmp_path / "search", include_hearing_editions=True)
+    assert work.parent.parent.name == "search-v4"
+    config = json.loads((work / "dataset.json").read_text())
+    assert hearing_editions.FIELDS.items() <= config["fields"].items()
+    assert release.update(tmp_path / "search", include_hearing_editions=True) == work
+
+    rows = {row["member_key"]: row for row in pq.read_table(work / "prepared").to_pylist()}
+    assert len(rows) == len(docs)
+    pdf, html = rows[pdf_key], rows[html_key]
+    assert pdf["result_group"] == html["result_group"] == hearing_editions.RESULT_GROUP
+    assert pdf["edition_id"] != html["edition_id"]
+    assert (pdf["edition_label"], html["edition_label"]) == ("GovInfo PDF", "Committee HTML")
+    assert pdf["source_url"] == pdf["pdf_url"] == hearing_editions.PDF_URL
+    assert html["source_url"] == hearing_editions.ARCHIVE_RECORD + html_key
+    assert (pdf["body"], pdf["page_offsets"]) == (pdf_text, pdf_pages)
+    assert (html["body"], html["page_offsets"]) == (html_text, html_pages)
+    expected_versions = [hearing_editions.HISTORICAL_VERSION] if citation_input == "match" else None
+    assert pdf["citation_versions"] == html["citation_versions"] == expected_versions
+    assert html["record_aliases"] == ([alias] if merged else [])
+    assert (alias in rows) is not merged
+    if not merged:
+        assert rows[alias]["edition_id"] == html["edition_id"]
+        assert rows[alias]["source_url"] == hearing_editions.ARCHIVE_RECORD + alias
+        assert rows[alias]["record_aliases"] == []
+        assert rows[alias]["citation_versions"] is None
+    for key in (unrelated_key, unresolved_key):
+        assert rows[key]["body"]
+        assert all(rows[key][role] is None for role in hearing_editions.FIELDS)
+
+    legacy = release.update(tmp_path / "search")
+    assert legacy.parent.parent.name == "search-v3"
+    assert not hearing_editions.FIELDS.keys() & pq.read_table(legacy / "prepared").schema.names
 
 
 def test_document_filter_help_covers_classification_families():
