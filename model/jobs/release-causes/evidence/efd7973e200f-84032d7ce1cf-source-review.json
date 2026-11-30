@@ -1781,5 +1781,826 @@
    "new": 1,
    "explanation": "The House testimony for hearing 117818 identifies Rep. Emanuel Cleaver II (C001061). The MODS appearance spelled Emmanuel Cleaver now resolves to that member, and its appearance classification follows the member match."
   }
- ]
+ ],
+ "document_witness_list_delta": {
+  "published_to_rebuilt": {
+   "changed_document_witness_lists": 310,
+   "printed_hearing_documents": {
+    "pdf": 259,
+    "html": 3
+   },
+   "first_time_house_document_links": 43,
+   "smith_hearing_108260_documents": 5
+  },
+  "held_to_rebuilt": {
+   "published_lists_restored": 501,
+   "published_joint_lists_restored": 3,
+   "printed_hearing_document_witness_lists_changed": 10,
+   "source_specific_print_witness_keys_substituted": 14
+  },
+  "smith_hearing_source_evidence": {
+   "name": "smith-source.json",
+   "sha256": "2550ab32e2dadd6e17f38f2a71ad4186235d029b83e8d822808b00308fa9cf8f",
+   "size": 3607,
+   "record": {
+    "event_id": 108260,
+    "wlist_url": "https://docs.house.gov/meetings/IF/IF02/20180508/108260/HHRG-115-IF02-WList-20180508.xml",
+    "wlist_sha256": "2d0e861839edd7b402a10b6595fb542004134a1bfac50e277e8801039996a520",
+    "cases": [
+     {
+      "link_key": "61b6668fa1aa0670",
+      "filename": "HHRG-115-IF02-TTF-SmithJ-20180508.pdf",
+      "label": "WT",
+      "url": "https://docs.house.gov/meetings/IF/IF02/20180508/108260/HHRG-115-IF02-TTF-SmithJ-20180508.pdf",
+      "archived_sha256": "61b6668fa1aa0670d9e48fdb0d4ce35848b4f754385979eaab7705a359fafa61",
+      "archived_bytes": 122387,
+      "public_witness_keys": [
+       "f04f267854671da0"
+      ],
+      "held_witness_keys": [
+       "66019a07f6f6e792"
+      ]
+     },
+     {
+      "link_key": "5a52c484977fcf5f",
+      "filename": "HHRG-115-IF02-Wstate-SmithJ-20180508-SD001.pdf",
+      "label": "WD",
+      "url": "https://docs.house.gov/meetings/IF/IF02/20180508/108260/HHRG-115-IF02-Wstate-SmithJ-20180508-SD001.pdf",
+      "archived_sha256": "5a52c484977fcf5fe23d729a5e93677ee941edc501fd90993520d86c7f0786c2",
+      "archived_bytes": 535944,
+      "public_witness_keys": [
+       "f04f267854671da0"
+      ],
+      "held_witness_keys": [
+       "66019a07f6f6e792"
+      ]
+     },
+     {
+      "link_key": "38298dfb80998872",
+      "filename": "HHRG-115-IF02-Wstate-SmithJ-20180508-SD004.pdf",
+      "label": "WD",
+      "url": "https://docs.house.gov/meetings/IF/IF02/20180508/108260/HHRG-115-IF02-Wstate-SmithJ-20180508-SD004.pdf",
+      "archived_sha256": "38298dfb80998872c440c8796caac309c599e8141fd5c2df5e219bada4b5c57a",
+      "archived_bytes": 1023115,
+      "public_witness_keys": [
+       "f04f267854671da0"
+      ],
+      "held_witness_keys": [
+       "66019a07f6f6e792"
+      ]
+     },
+     {
+      "link_key": "6816f6ceb7145514",
+      "filename": "HHRG-115-IF02-Wstate-SmithJ-20180508-SD005.pdf",
+      "label": "WD",
+      "url": "https://docs.house.gov/meetings/IF/IF02/20180508/108260/HHRG-115-IF02-Wstate-SmithJ-20180508-SD005.pdf",
+      "archived_sha256": "6816f6ceb7145514a2ebfd3f5f639c887ef3ef1afd759f55cd2f3f99ab6f9285",
+      "archived_bytes": 178666,
+      "public_witness_keys": [
+       "f04f267854671da0"
+      ],
+      "held_witness_keys": [
+       "66019a07f6f6e792"
+      ]
+     },
+     {
+      "link_key": "7840f1c20b14ee85",
+      "filename": "HHRG-115-IF02-Wstate-SmithJ-20180508.pdf",
+      "label": "WS",
+      "url": "https://docs.house.gov/meetings/IF/IF02/20180508/108260/HHRG-115-IF02-Wstate-SmithJ-20180508.pdf",
+      "archived_sha256": "7840f1c20b14ee855a77027ead9e9766547da40352e75bbcdd90f206a7769b77",
+      "archived_bytes": 123742,
+      "public_witness_keys": [
+       "f04f267854671da0"
+      ],
+      "held_witness_keys": [
+       "66019a07f6f6e792"
+      ]
+     }
+    ],
+    "appearances": [
+     {
+      "witness_key": "66019a07f6f6e792",
+      "name": "James Christopher Smith",
+      "record_sha": "8f75126092db8d815e718db86d3538b292ca5ce7abeb5c0c2a17a71d6c836d52",
+      "source_locator": "mods:witness[5]",
+      "source": "mods",
+      "organization": "H.D. Smith, LLC",
+      "position": "Former President and Chief Executive Officer",
+      "person_key": "ff1a706a625c33bb"
+     },
+     {
+      "witness_key": "f04f267854671da0",
+      "name": "J. Christopher Smith",
+      "record_sha": "b15db375b26767b432bab0758ccf40115c1cdb08e98518093dae41b3fc919bc7",
+      "source_locator": "congress_gov:witness[5]",
+      "source": "congress_gov",
+      "organization": "H.D. Smith Wholesale Drug Company",
+      "position": "Former President and CEO",
+      "person_key": "a4a07d05411f8e52"
+     }
+    ]
+   }
+  },
+  "printed_hearing_source_evidence": {
+   "name": "print-attributions.json",
+   "sha256": "4bd529621af7f69825974f0a9a64b0686beddfe273df8e85af7ae12cfe729895",
+   "size": 39816,
+   "record": {
+    "packages": 10,
+    "witness_substitutions": 14,
+    "by_document": [
+     {
+      "package": "CHRG-115hhrg29814",
+      "key": "242c9cc473a85d7b",
+      "held_meetings": [],
+      "rebuilt_meetings": [
+       "108182"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg29814/mods.xml",
+      "pdf_sha256": "242c9cc473a85d7b431698ed03177e38f3c88b397696e64f007956ddcfc5ef45",
+      "mods_sha256": "7737f569dd70cab671e2aa80c470fbbe43e8f1e3f2aec3b3ddf775563b37bc2f",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=108182",
+      "clerk_response_sha256": "98be99e576aa507dec7e2339279d84d769cbae9b07451af966905ffe41ee67d0",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "92ef4e8edb1bb3ad",
+         "name": "David M. Satterfield",
+         "source": "mods",
+         "record_sha": "7737f569dd70cab671e2aa80c470fbbe43e8f1e3f2aec3b3ddf775563b37bc2f",
+         "source_locator": "mods:witness[1]",
+         "occasion": "package:CHRG-115hhrg29814",
+         "event_id": null,
+         "package_id": "CHRG-115hhrg29814",
+         "position": "Acting Assistant Secretary",
+         "organization": "Bureau of Near Eastern Affairs, U.S. Department of State",
+         "person_key": "ae71f595db32eb45",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "51c46f6f6f9de0ea",
+         "name": "David Satterfield",
+         "source": "congress_gov",
+         "record_sha": "9f81c9fe23038d676087d4b031bfc751eec97e769656478be375940acdcd3002",
+         "source_locator": "congress_gov:witness[1]",
+         "occasion": "meeting:108182",
+         "event_id": 108182,
+         "package_id": null,
+         "position": "Acting Assistant Secretary, Bureau of Near Eastern Affairs",
+         "organization": "U.S. Department of State",
+         "person_key": "280e394e2ea9e0c4",
+         "superseded_by": null
+        },
+        "print_records": [
+         "The Honorable David M. Satterfield, Acting Assistant Secretary, Bureau of Near Eastern Affairs, U.S. Department of State"
+        ],
+        "clerk_records": [
+         "The Honorable David M. Satterfield Acting Assistant Secretary, Bureau of Near Eastern Affairs, U.S. Department of State"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     },
+     {
+      "package": "CHRG-115hhrg29369",
+      "key": "263f50e8ada6a7c9",
+      "held_meetings": [
+       "105583"
+      ],
+      "rebuilt_meetings": [
+       "105539",
+       "105583"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg29369/mods.xml",
+      "pdf_sha256": "263f50e8ada6a7c923919be8234b11a5e932e37a0f67b16d9c97ba9495e86ab5",
+      "mods_sha256": "c267d77a0e714b9f9e9022ab0792a5d9b99bc6fe9336fd6c0858fbce30fc70e6",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=105583",
+      "clerk_response_sha256": "ea10096b2601ad7ca9a94da08c9f7cc61a0b39d4525c88edfe5e7101eeaf6522",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "366799115225f2e9",
+         "name": "Kim McLeod",
+         "source": "congress_gov",
+         "record_sha": "5beb1f5cb3043cef677d39d637913f8a34972aea3c6bd0b878f1c499bfeac403",
+         "source_locator": "congress_gov:witness[2]",
+         "occasion": "meeting:105583",
+         "event_id": 105583,
+         "package_id": null,
+         "position": "Acting Executive Director- Labor Relations",
+         "organization": "U.S. Department of Veterans Affairs",
+         "person_key": "f30af55717c208ff",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "28f2b2e5c4964ef3",
+         "name": "Kimberly Perkins McLeod",
+         "source": "mods",
+         "record_sha": "c267d77a0e714b9f9e9022ab0792a5d9b99bc6fe9336fd6c0858fbce30fc70e6",
+         "source_locator": "mods:witness[2]",
+         "occasion": "package:CHRG-115hhrg29369",
+         "event_id": null,
+         "package_id": "CHRG-115hhrg29369",
+         "position": "Acting Executive Director",
+         "organization": "Labor Management Relations, U.S. Department of Veterans Affairs",
+         "person_key": "3b56ac87f3607c35",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Ms. Kimberly Perkins McLeod, Acting Executive Director, Labor Management Relations, U.S. Department of Veterans Affairs"
+        ],
+        "clerk_records": [
+         "Joint Hearing: “The Use of Official Time for Union Activities at the Department of Veterans Affairs” Committee on Veterans' AffairsSubcommittee on Government Operations (Committee on Oversight and Government Reform) Thursday, February 16, 2017 (2:00 PM) 2154 RHOB Washington, D.C. SUBCOMITTEE JOINT HEARING with COMMITTEE ON VETERANS’ AFFAIRS SUBCOMMITTEE ON ECONOMIC OPPORTUNITY Witnesses Ms. Cindy Brown Barnes Director, Education, Workforce and Income Security Issues, U.S. Government Accountability Office Added 03/15/2017 at 10:04 AM Brown Barnes Statement [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Biography [PDF] Added 03/15/2017 at 10:04 AM Mr. J. David Cox National President, American Federation of Government Employees Added 03/15/2017 at 10:04 AM Cox Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Cox Biography [PDF] Added 03/15/2017 at 10:04 AM Mr. Trey Kovacs Policy Analyst, Competitive Enterprise Institute Added 03/15/2017 at 10:04 AM Kovacs Statement [PDF] Added 03/15/2017 at 10:04 AM Kovacs Biography [PDF] Added 03/15/2017 at 10:04 AM Ms. Kim McLeod Acting Executive Director- Labor Relations, U.S. Department of Veterans Affairs Added 03/15/2017 at 10:04 AM McLeod Statement [PDF] Added 03/15/2017 at 10:04 AM McLeod Biography [PDF] Added 03/15/2017 at 10:04 AM Hearing Record 2017-02-16 The Use of Official Time for Union Activities at the Department of Veterans Affairs [PDF] Added 11/27/2018 at 03:13 PM First Published: February 9, 2017 at 04:53 PM Last Updated: November 27, 2018 at 03:13 PM",
+         "Ms. Kim McLeod Acting Executive Director- Labor Relations, U.S. Department of Veterans Affairs",
+         "Ms. Kim McLeod Acting Executive Director- Labor Relations, U.S. Department of Veterans Affairs Added 03/15/2017 at 10:04 AM McLeod Statement [PDF] Added 03/15/2017 at 10:04 AM McLeod Biography [PDF] Added 03/15/2017 at 10:04 AM"
+        ]
+       },
+       {
+        "held": {
+         "witness_key": "300be2e96c2ffc50",
+         "name": "Cindy Brown Barnes",
+         "source": "congress_gov",
+         "record_sha": "5beb1f5cb3043cef677d39d637913f8a34972aea3c6bd0b878f1c499bfeac403",
+         "source_locator": "congress_gov:witness[1]",
+         "occasion": "meeting:105583",
+         "event_id": 105583,
+         "package_id": null,
+         "position": "Director, Education, Workforce and Income Security Issues",
+         "organization": "U.S. Government Accountability Office",
+         "person_key": "eeb0ff4b3bab63c6",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "3f12c7e792a68ba8",
+         "name": "Cindy Brown Barnes",
+         "source": "mods",
+         "record_sha": "c267d77a0e714b9f9e9022ab0792a5d9b99bc6fe9336fd6c0858fbce30fc70e6",
+         "source_locator": "mods:witness[1]",
+         "occasion": "package:CHRG-115hhrg29369",
+         "event_id": null,
+         "package_id": "CHRG-115hhrg29369",
+         "position": "Director",
+         "organization": "Education, Workforce and Income Security, U.S. Government Accountability Office",
+         "person_key": "5d57c7001b8f6fff",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Ms. Cindy Brown Barnes, Director, Education, Workforce and Income Security , U.S. Government Accountability Office"
+        ],
+        "clerk_records": [
+         "Joint Hearing: “The Use of Official Time for Union Activities at the Department of Veterans Affairs” Committee on Veterans' AffairsSubcommittee on Government Operations (Committee on Oversight and Government Reform) Thursday, February 16, 2017 (2:00 PM) 2154 RHOB Washington, D.C. SUBCOMITTEE JOINT HEARING with COMMITTEE ON VETERANS’ AFFAIRS SUBCOMMITTEE ON ECONOMIC OPPORTUNITY Witnesses Ms. Cindy Brown Barnes Director, Education, Workforce and Income Security Issues, U.S. Government Accountability Office Added 03/15/2017 at 10:04 AM Brown Barnes Statement [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Biography [PDF] Added 03/15/2017 at 10:04 AM Mr. J. David Cox National President, American Federation of Government Employees Added 03/15/2017 at 10:04 AM Cox Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Cox Biography [PDF] Added 03/15/2017 at 10:04 AM Mr. Trey Kovacs Policy Analyst, Competitive Enterprise Institute Added 03/15/2017 at 10:04 AM Kovacs Statement [PDF] Added 03/15/2017 at 10:04 AM Kovacs Biography [PDF] Added 03/15/2017 at 10:04 AM Ms. Kim McLeod Acting Executive Director- Labor Relations, U.S. Department of Veterans Affairs Added 03/15/2017 at 10:04 AM McLeod Statement [PDF] Added 03/15/2017 at 10:04 AM McLeod Biography [PDF] Added 03/15/2017 at 10:04 AM Hearing Record 2017-02-16 The Use of Official Time for Union Activities at the Department of Veterans Affairs [PDF] Added 11/27/2018 at 03:13 PM First Published: February 9, 2017 at 04:53 PM Last Updated: November 27, 2018 at 03:13 PM",
+         "Ms. Cindy Brown Barnes Director, Education, Workforce and Income Security Issues, U.S. Government Accountability Office",
+         "Ms. Cindy Brown Barnes Director, Education, Workforce and Income Security Issues, U.S. Government Accountability Office Added 03/15/2017 at 10:04 AM Brown Barnes Statement [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Biography [PDF] Added 03/15/2017 at 10:04 AM"
+        ]
+       },
+       {
+        "held": {
+         "witness_key": "1728f4ea597756a2",
+         "name": "J. David Cox",
+         "source": "congress_gov",
+         "record_sha": "5beb1f5cb3043cef677d39d637913f8a34972aea3c6bd0b878f1c499bfeac403",
+         "source_locator": "congress_gov:witness[3]",
+         "occasion": "meeting:105583",
+         "event_id": 105583,
+         "package_id": null,
+         "position": "National President",
+         "organization": "American Federation of Government Employees",
+         "person_key": "07bcd3f3b5ab4907",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "84367a8b6c02b98b",
+         "name": "J. David Cox Sr.",
+         "source": "mods",
+         "record_sha": "c267d77a0e714b9f9e9022ab0792a5d9b99bc6fe9336fd6c0858fbce30fc70e6",
+         "source_locator": "mods:witness[3]",
+         "occasion": "package:CHRG-115hhrg29369",
+         "event_id": null,
+         "package_id": "CHRG-115hhrg29369",
+         "position": "National President",
+         "organization": "American Federation of Government Employees, AFL-CIO",
+         "person_key": "a904577eddc3d9fa",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Mr. J. David Cox, Sr., National President, American Federation of Government Employees, AFL-CIO"
+        ],
+        "clerk_records": [
+         "Joint Hearing: “The Use of Official Time for Union Activities at the Department of Veterans Affairs” Committee on Veterans' AffairsSubcommittee on Government Operations (Committee on Oversight and Government Reform) Thursday, February 16, 2017 (2:00 PM) 2154 RHOB Washington, D.C. SUBCOMITTEE JOINT HEARING with COMMITTEE ON VETERANS’ AFFAIRS SUBCOMMITTEE ON ECONOMIC OPPORTUNITY Witnesses Ms. Cindy Brown Barnes Director, Education, Workforce and Income Security Issues, U.S. Government Accountability Office Added 03/15/2017 at 10:04 AM Brown Barnes Statement [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Biography [PDF] Added 03/15/2017 at 10:04 AM Mr. J. David Cox National President, American Federation of Government Employees Added 03/15/2017 at 10:04 AM Cox Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Cox Biography [PDF] Added 03/15/2017 at 10:04 AM Mr. Trey Kovacs Policy Analyst, Competitive Enterprise Institute Added 03/15/2017 at 10:04 AM Kovacs Statement [PDF] Added 03/15/2017 at 10:04 AM Kovacs Biography [PDF] Added 03/15/2017 at 10:04 AM Ms. Kim McLeod Acting Executive Director- Labor Relations, U.S. Department of Veterans Affairs Added 03/15/2017 at 10:04 AM McLeod Statement [PDF] Added 03/15/2017 at 10:04 AM McLeod Biography [PDF] Added 03/15/2017 at 10:04 AM Hearing Record 2017-02-16 The Use of Official Time for Union Activities at the Department of Veterans Affairs [PDF] Added 11/27/2018 at 03:13 PM First Published: February 9, 2017 at 04:53 PM Last Updated: November 27, 2018 at 03:13 PM",
+         "Mr. J. David Cox National President, American Federation of Government Employees",
+         "Mr. J. David Cox National President, American Federation of Government Employees Added 03/15/2017 at 10:04 AM Cox Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Cox Biography [PDF] Added 03/15/2017 at 10:04 AM"
+        ]
+       },
+       {
+        "held": {
+         "witness_key": "faa95384bc1045e6",
+         "name": "Trey Kovacs",
+         "source": "congress_gov",
+         "record_sha": "5beb1f5cb3043cef677d39d637913f8a34972aea3c6bd0b878f1c499bfeac403",
+         "source_locator": "congress_gov:witness[4]",
+         "occasion": "meeting:105583",
+         "event_id": 105583,
+         "package_id": null,
+         "position": "Policy Analyst",
+         "organization": "Competitive Enterprise Institute",
+         "person_key": "bb5e2d85c68bcd60",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "ab361c7445620fe9",
+         "name": "Trey Kovacs",
+         "source": "mods",
+         "record_sha": "c267d77a0e714b9f9e9022ab0792a5d9b99bc6fe9336fd6c0858fbce30fc70e6",
+         "source_locator": "mods:witness[4]",
+         "occasion": "package:CHRG-115hhrg29369",
+         "event_id": null,
+         "package_id": "CHRG-115hhrg29369",
+         "position": "Policy Analyst",
+         "organization": "Competitive Enterprise Institute",
+         "person_key": "bb5e2d85c68bcd60",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Mr. Trey Kovacs, Policy Analyst, Competitive Enterprise Institute"
+        ],
+        "clerk_records": [
+         "Joint Hearing: “The Use of Official Time for Union Activities at the Department of Veterans Affairs” Committee on Veterans' AffairsSubcommittee on Government Operations (Committee on Oversight and Government Reform) Thursday, February 16, 2017 (2:00 PM) 2154 RHOB Washington, D.C. SUBCOMITTEE JOINT HEARING with COMMITTEE ON VETERANS’ AFFAIRS SUBCOMMITTEE ON ECONOMIC OPPORTUNITY Witnesses Ms. Cindy Brown Barnes Director, Education, Workforce and Income Security Issues, U.S. Government Accountability Office Added 03/15/2017 at 10:04 AM Brown Barnes Statement [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Brown Barnes Biography [PDF] Added 03/15/2017 at 10:04 AM Mr. J. David Cox National President, American Federation of Government Employees Added 03/15/2017 at 10:04 AM Cox Truth in Testimony [PDF] Added 03/15/2017 at 10:04 AM Cox Biography [PDF] Added 03/15/2017 at 10:04 AM Mr. Trey Kovacs Policy Analyst, Competitive Enterprise Institute Added 03/15/2017 at 10:04 AM Kovacs Statement [PDF] Added 03/15/2017 at 10:04 AM Kovacs Biography [PDF] Added 03/15/2017 at 10:04 AM Ms. Kim McLeod Acting Executive Director- Labor Relations, U.S. Department of Veterans Affairs Added 03/15/2017 at 10:04 AM McLeod Statement [PDF] Added 03/15/2017 at 10:04 AM McLeod Biography [PDF] Added 03/15/2017 at 10:04 AM Hearing Record 2017-02-16 The Use of Official Time for Union Activities at the Department of Veterans Affairs [PDF] Added 11/27/2018 at 03:13 PM First Published: February 9, 2017 at 04:53 PM Last Updated: November 27, 2018 at 03:13 PM",
+         "Mr. Trey Kovacs Policy Analyst, Competitive Enterprise Institute",
+         "Mr. Trey Kovacs Policy Analyst, Competitive Enterprise Institute Added 03/15/2017 at 10:04 AM Kovacs Statement [PDF] Added 03/15/2017 at 10:04 AM Kovacs Biography [PDF] Added 03/15/2017 at 10:04 AM"
+        ]
+       }
+      ],
+      "reason": "same sitting retains four print-scoped witnesses"
+     },
+     {
+      "package": "CHRG-115hhrg27063",
+      "key": "5e5edbcf322cb60d",
+      "held_meetings": [],
+      "rebuilt_meetings": [
+       "106471"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg27063/mods.xml",
+      "pdf_sha256": "5e5edbcf322cb60d926c537ba8f8eb14abeae22702bdaf0e0a6b4363d4d6c098",
+      "mods_sha256": "cf67d37d1352f7b9fbed23bf362681861ba8df01f48a476b02a1aea1cc35a4ec",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=106471",
+      "clerk_response_sha256": "3eea2401a504332f83a85bc45867c5cd4c0f076b8d9d8af15fdff04d5b7e11da",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "d6df1b4dd99bd774",
+         "name": "Mark C. Storella",
+         "source": "mods",
+         "record_sha": "cf67d37d1352f7b9fbed23bf362681861ba8df01f48a476b02a1aea1cc35a4ec",
+         "source_locator": "mods:witness[2]",
+         "occasion": "package:CHRG-115hhrg27063",
+         "event_id": null,
+         "package_id": "CHRG-115hhrg27063",
+         "position": "Deputy Assistant Secretary",
+         "organization": "Bureau of Population, Refugees, and Migration, U.S. Department of State",
+         "person_key": "dd32ddee8e53df12",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "9368455850b60bb6",
+         "name": "Mark Storella",
+         "source": "congress_gov",
+         "record_sha": "6bb6782f3ebff7f6ffcea543091a4c756f8bacb9805b198f4a13edb01f1b8732",
+         "source_locator": "congress_gov:witness[2]",
+         "occasion": "meeting:106471",
+         "event_id": 106471,
+         "package_id": null,
+         "position": "Deputy Assistant Secretary, Bureau of Population, Refugees, and Migration",
+         "organization": "U.S. Department of State",
+         "person_key": "3f9aee24c877200f",
+         "superseded_by": null
+        },
+        "print_records": [
+         "The Honorable Mark C. Storella, Deputy Assistant Secretary, Bureau of Population, Refugees, and Migration, U.S. Department of State"
+        ],
+        "clerk_records": [
+         "The Honorable Mark C. Storella Deputy Assistant Secretary, Bureau of Population, Refugees, and Migration, U.S. Department of State"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     },
+     {
+      "package": "CHRG-118hhrg58132",
+      "key": "64388fdcc5ee1091",
+      "held_meetings": [
+       "117595"
+      ],
+      "rebuilt_meetings": [
+       "117595"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg58132/mods.xml",
+      "pdf_sha256": "64388fdcc5ee1091138436687f887ccdaf59122fa2023b88ede7636ba7b4da12",
+      "mods_sha256": "6046896ebd1b38eb71357b028d83f538d75384aac8e9f88622b01e2625793eaa",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=117595",
+      "clerk_response_sha256": "277b84ffc4fb7416d6a9b737b832d7784c563ef3be7b2e37abc39aea1801021a",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "c59173196ff01b1c",
+         "name": "Thomas G. Allan Jr.",
+         "source": "mods",
+         "record_sha": "6046896ebd1b38eb71357b028d83f538d75384aac8e9f88622b01e2625793eaa",
+         "source_locator": "mods:witness[1]",
+         "occasion": "package:CHRG-118hhrg58132",
+         "event_id": null,
+         "package_id": "CHRG-118hhrg58132",
+         "position": "Deputy Commandant for Mission Support",
+         "organization": "U.S. Coast Guard",
+         "person_key": "a85a483f2f56a5bd",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "b841b276a57c8689",
+         "name": "Thomas Allan, Jr.",
+         "source": "congress_gov",
+         "record_sha": "493ca5fdc0d597bf3d388ecabd5a7f90330509c6a9c35daf90ce2b7bccf1ebf5",
+         "source_locator": "congress_gov:witness[2]",
+         "occasion": "meeting:117595",
+         "event_id": 117595,
+         "package_id": null,
+         "position": "Deputy Commandant for Mission Support",
+         "organization": "United States Coast Guard",
+         "person_key": "9d6f5b454fa88fac",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Vice Admiral Thomas G. Allan, Jr., Deputy Commandant for Mission Support, U.S. Coast Guard,"
+        ],
+        "clerk_records": [
+         "Vice Admiral Thomas Allan, Jr. Deputy Commandant for Mission Support, United States Coast Guard"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     },
+     {
+      "package": "CHRG-114hhrg95658",
+      "key": "7e5e732becd4ecdd",
+      "held_meetings": [],
+      "rebuilt_meetings": [
+       "103702"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-114hhrg95658/mods.xml",
+      "pdf_sha256": "7e5e732becd4ecddf28ad327ff25b42f479e8abd4275fb59c0ef603fb7fc2aec",
+      "mods_sha256": "f64647561acec0dc5f19a93b2decac82aa731fa092e3d72d5d115b1257a04f7d",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=103702",
+      "clerk_response_sha256": "053cc0945d454d245c3d0674d98fe13d2bd4c5b3e9952ae30967c00834682525",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "95013562d3f4f00e",
+         "name": "Tim Camus",
+         "source": "mods",
+         "record_sha": "f64647561acec0dc5f19a93b2decac82aa731fa092e3d72d5d115b1257a04f7d",
+         "source_locator": "mods:witness[2]",
+         "occasion": "package:CHRG-114hhrg95658",
+         "event_id": null,
+         "package_id": "CHRG-114hhrg95658",
+         "position": "Deputy Inspector General for Investigations",
+         "organization": "Treasury Inspector General for Tax Administration",
+         "person_key": "6771b819dc77d06c",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "12d9a02d8251518e",
+         "name": "Tim Camus",
+         "source": "congress_gov",
+         "record_sha": "b6d5fcdaadbc4cf2381c4a73a544467cb4a39deb809a23ebfdb136a4baa47dba",
+         "source_locator": "congress_gov:witness[2]",
+         "occasion": "meeting:103702",
+         "event_id": 103702,
+         "package_id": null,
+         "position": "Deputy Inspector General for Investigations",
+         "organization": "Treasury Inspector General for Tax Administration",
+         "person_key": "6771b819dc77d06c",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Mr. Tim Camus, Deputy Inspector General for Investigations, Treasury Inspector General for Tax Administration"
+        ],
+        "clerk_records": [
+         "Mr. Tim Camus Deputy Inspector General for Investigations, Treasury Inspector General for Tax Administration",
+         "Mr. Tim Camus Deputy Inspector General for Investigations, Treasury Inspector General for Tax Administration Added 06/25/2015 at 02:15 PM Witness Biography [PDF] Added 06/25/2015 at 02:15 PM"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     },
+     {
+      "package": "CHRG-118hhrg58897",
+      "key": "9061bac94ef6ff2f",
+      "held_meetings": [
+       "115645"
+      ],
+      "rebuilt_meetings": [
+       "115645"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg58897/mods.xml",
+      "pdf_sha256": "9061bac94ef6ff2fd0c64121763b0d49f9262d0947fb4b308b00d2115ce2f241",
+      "mods_sha256": "752ff07d197c0c8b4d81b2027e792cb3e6073a9f4c7ae2684b8870f2599a7ccc",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=115645",
+      "clerk_response_sha256": "85c060ffcb3808701220b27c66ff54e1136ded4d1a64bcf6ed2a0e9c63d2c185",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "0eacf8828958a884",
+         "name": "Linda L. Fagan",
+         "source": "mods",
+         "record_sha": "752ff07d197c0c8b4d81b2027e792cb3e6073a9f4c7ae2684b8870f2599a7ccc",
+         "source_locator": "mods:witness[1]",
+         "occasion": "package:CHRG-118hhrg58897",
+         "event_id": null,
+         "package_id": "CHRG-118hhrg58897",
+         "position": "Commandant",
+         "organization": "U.S. Coast Guard, oral statement",
+         "person_key": "3b8458605d2bfab5",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "a3352319d526ad50",
+         "name": "Linda Fagan",
+         "source": "congress_gov",
+         "record_sha": "b6f8ea6c2be95e86d3850a3392440be30b38a39978a1559db7d6a8a80eec7321",
+         "source_locator": "congress_gov:witness[2]",
+         "occasion": "meeting:115645",
+         "event_id": 115645,
+         "package_id": null,
+         "position": "Commandant",
+         "organization": "United States Coast Guard",
+         "person_key": "290346ccf906977a",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Admiral Linda L. Fagan, Commandant, U.S. Coast Guard, oral statement"
+        ],
+        "clerk_records": [
+         "Hearing: Review of the President’s Fiscal Year 2024 Budget Request for the Coast Guard Subcommittee on Coast Guard and Maritime Transportation (Committee on Transportation and Infrastructure) Tuesday, April 18, 2023 (2:00 PM) 2253 RHOB Washington, D.C. The hearing will be held in 2253 Rayburn House Office Building and online. Public access is available via the Committee's website and social media channels. Witnesses Admiral Linda L. Fagan Commandant, United States Coast Guard Added 04/14/2023 at 03:20 PM Witness Statement [PDF] Added 04/18/2023 at 02:17 PM Witness Biography [PDF] Added 04/18/2023 at 02:17 PM Master Chief Heath B. Jones Master Chief Petty Officer of the Coast Guard, United States Coast Guard Added 04/14/2023 at 03:20 PM Witness Biography [PDF] Added 04/18/2023 at 02:17 PM Support Documents Hearing Notice [PDF] Summary of Subject Matter [PDF] Added 04/18/2023 at 02:17 PM Hearing Record Hearing: Witness List [PDF] Added 04/14/2023 at 03:20 PM Hearing Transcript [PDF] Added 03/12/2025 at 05:02 PM First Published: April 11, 2023 at 01:50 PM Last Updated: March 12, 2025 at 05:02 PM",
+         "Admiral Linda L. Fagan Commandant, United States Coast Guard",
+         "Admiral Linda L. Fagan Commandant, United States Coast Guard Added 04/14/2023 at 03:20 PM Witness Statement [PDF] Added 04/18/2023 at 02:17 PM Witness Biography [PDF] Added 04/18/2023 at 02:17 PM"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     },
+     {
+      "package": "CHRG-119hhrg60196",
+      "key": "cd0dfce5c7db3502",
+      "held_meetings": [
+       "118165"
+      ],
+      "rebuilt_meetings": [
+       "118165"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-119hhrg60196/mods.xml",
+      "pdf_sha256": "cd0dfce5c7db3502973e059c7aaaf863974ccd2fb11237dce2089e81bc23e5d1",
+      "mods_sha256": "ae0aab15d547c6a3bde1ff654d500bf4ad664822f7d89fec5230606e98dc717a",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=118165",
+      "clerk_response_sha256": "97e75f8dd1c08833cadcc0dccaa8878a720caedcca83eaa986abb9920b92444e",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "536f2823b0f46a5d",
+         "name": "Paul Spedero Jr.",
+         "source": "mods",
+         "record_sha": "ae0aab15d547c6a3bde1ff654d500bf4ad664822f7d89fec5230606e98dc717a",
+         "source_locator": "mods:witness[1]",
+         "occasion": "package:CHRG-119hhrg60196",
+         "event_id": null,
+         "package_id": "CHRG-119hhrg60196",
+         "position": "Vice Director for Operations",
+         "organization": "J3, Joint Chiefs of Staff (JCS), U.S. Department of Defense (DoD)",
+         "person_key": "5a925a8792232735",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "202d6fe052edb3e9",
+         "name": "Paul Spedero, Jr.",
+         "source": "congress_gov",
+         "record_sha": "6c7e9da4b38007f6f6f61b8f8ef98ae5a24ddcb4ee503697bb8b43fc3cd657d1",
+         "source_locator": "congress_gov:witness[2]",
+         "occasion": "meeting:118165",
+         "event_id": 118165,
+         "package_id": null,
+         "position": "Vice Director for Operations, J3 / Joint Chiefs of Staff (JCS)",
+         "organization": "U.S. Department of Defense",
+         "person_key": "3e6c94ca5ca470a8",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Rear Admiral Paul Spedero, Jr., Vice Director for Operations, J3, Joint Chiefs of Staff (JCS), U.S. Department of Defense (DoD)"
+        ],
+        "clerk_records": [
+         "Rear Admiral Lower Half Paul Spedero, Jr. Vice Director for Operations, J3 / Joint Chiefs of Staff (JCS), U.S. Department of Defense",
+         "Rear Admiral Lower Half Paul Spedero, Jr. Vice Director for Operations, J3 / Joint Chiefs of Staff (JCS), U.S. Department of Defense Added 04/24/2025 at 03:32 PM Witness Statement [PDF] Added 04/29/2025 at 10:37 AM Truth in Testimony [PDF] Added 04/29/2025 at 10:37 AM Bio [PDF] Added 04/29/2025 at 10:37 AM"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     },
+     {
+      "package": "CHRG-118hhrg56929",
+      "key": "cd437283cbcc5620",
+      "held_meetings": [
+       "116972"
+      ],
+      "rebuilt_meetings": [
+       "116972"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg56929/mods.xml",
+      "pdf_sha256": "cd437283cbcc5620f2405784b669ccb116a937273e43564d7413f4eec1253360",
+      "mods_sha256": "6d18e7bde448f8453cb7745b48434ae2fb05c98e9d9072a7c90e0b7bf01d8ea7",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=116972",
+      "clerk_response_sha256": "bd6574c93fca4797d15d5b8a1636943eab83430a8b2a8cceba3863b8dc360004",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "febbaea275c0072f",
+         "name": "Linda L. Fagan",
+         "source": "mods",
+         "record_sha": "6d18e7bde448f8453cb7745b48434ae2fb05c98e9d9072a7c90e0b7bf01d8ea7",
+         "source_locator": "mods:witness[1]",
+         "occasion": "package:CHRG-118hhrg56929",
+         "event_id": null,
+         "package_id": "CHRG-118hhrg56929",
+         "position": "Commandant",
+         "organization": "U.S. Coast Guard, oral statement",
+         "person_key": "3b8458605d2bfab5",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "94d1072eafb67b79",
+         "name": "Linda Fagan",
+         "source": "congress_gov",
+         "record_sha": "9b3047a57bd195b385f6fa4516d4e5c9a1f50c2a06d1b51de196d40ac36aeccf",
+         "source_locator": "congress_gov:witness[1]",
+         "occasion": "meeting:116972",
+         "event_id": 116972,
+         "package_id": null,
+         "position": "Commandant",
+         "organization": "United States Coast Guard",
+         "person_key": "290346ccf906977a",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Admiral Linda L. Fagan, Commandant, U.S. Coast Guard, oral statement"
+        ],
+        "clerk_records": [
+         "Admiral Linda L. Fagan Commandant, United States Coast Guard",
+         "Admiral Linda L. Fagan Commandant, United States Coast Guard Added 05/21/2024 at 10:28 AM Witness Testimony [PDF] Added 05/23/2024 at 10:37 AM Witness Truth in Testimony [PDF] Added 05/23/2024 at 10:37 AM Witness Bio [PDF] Added 05/23/2024 at 10:37 AM"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     },
+     {
+      "package": "CHRG-116hhrg37871",
+      "key": "cf342d1abcdf3edc",
+      "held_meetings": [],
+      "rebuilt_meetings": [
+       "109612"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-116hhrg37871/mods.xml",
+      "pdf_sha256": "cf342d1abcdf3edc55beed5ac9eaf98254f705b964bad209fdd7f7563c83ee2c",
+      "mods_sha256": "2e3c4dc3a60df1bc7934e27fb3bd97b47953d055465a77a0381cb477810aa191",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=109612",
+      "clerk_response_sha256": "421170bd5a9d1535c22e53e542807c9fb09bf9a9a2ea3e625690f2ebf520b4ac",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "89d42be1dbc7b93e",
+         "name": "Lori Rectanus",
+         "source": "mods",
+         "record_sha": "2e3c4dc3a60df1bc7934e27fb3bd97b47953d055465a77a0381cb477810aa191",
+         "source_locator": "mods:witness[2]",
+         "occasion": "package:CHRG-116hhrg37871",
+         "event_id": null,
+         "package_id": "CHRG-116hhrg37871",
+         "position": "Director",
+         "organization": "Physical Infrastructure Team, Government Accountability Office:",
+         "person_key": "a66169a5499d7cb0",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "e5d1c366525f26d1",
+         "name": "Lori Rectanus",
+         "source": "congress_gov",
+         "record_sha": "0e73f6bdc097a225e28a9ee62890225dc1c3779ab1430ca360ef5f7a1c7d01be",
+         "source_locator": "congress_gov:witness[2]",
+         "occasion": "meeting:109612",
+         "event_id": 109612,
+         "package_id": null,
+         "position": "Director, Physical Infrastructure Team",
+         "organization": "U.S. Government Accountability Office",
+         "person_key": "4cb5209ae30b82cc",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Ms. Lori Rectanus, Director, Physical Infrastructure Team, Government Accountability Office:"
+        ],
+        "clerk_records": [
+         "Ms. Lori Rectanus Director, Physical Infrastructure Team, U.S. Government Accountability Office",
+         "Ms. Lori Rectanus Director, Physical Infrastructure Team, U.S. Government Accountability Office Added 06/10/2019 at 09:26 AM Witness Statement [PDF] Added 06/11/2019 at 02:25 PM"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     },
+     {
+      "package": "CHRG-115hhrg25310",
+      "key": "f02fd79047ac3562",
+      "held_meetings": [],
+      "rebuilt_meetings": [
+       "105879"
+      ],
+      "print_url": "https://www.govinfo.gov/metadata/pkg/CHRG-115hhrg25310/mods.xml",
+      "pdf_sha256": "f02fd79047ac3562bfc509bad856238270d7888b2db3d843a6f3f64e29cee851",
+      "mods_sha256": "019936fae18781bb450175002605fae739522de8b4d3cc06756e9bbaefaf43e8",
+      "clerk_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=105879",
+      "clerk_response_sha256": "56cce178b1a0d3ba1ad191df9303286cec116ccdb32353625b703daa637c302b",
+      "witness_substitutions": [
+       {
+        "held": {
+         "witness_key": "5e3a69b35ec47ece",
+         "name": "Andrew Phelps",
+         "source": "mods",
+         "record_sha": "019936fae18781bb450175002605fae739522de8b4d3cc06756e9bbaefaf43e8",
+         "source_locator": "mods:witness[3]",
+         "occasion": "package:CHRG-115hhrg25310",
+         "event_id": null,
+         "package_id": "CHRG-115hhrg25310",
+         "position": "Director",
+         "organization": "Oregon Military Department, Oregon Office of Emergency Management: Testimony",
+         "person_key": "95a764b4b3296acb",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "d973669987ce25f4",
+         "name": "Andrew Phelps",
+         "source": "congress_gov",
+         "record_sha": "0ca30d6cdfc0e852bf3cbb6fb26d21da78129897a0a8ddb928621e23df572df8",
+         "source_locator": "congress_gov:witness[5]",
+         "occasion": "meeting:105879",
+         "event_id": 105879,
+         "package_id": null,
+         "position": "Director",
+         "organization": "Oregon Office of Emergency Management",
+         "person_key": "5e09841772846619",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Andrew Phelps, Director, Oregon Military Department, Oregon Office of Emergency Management: Testimony"
+        ],
+        "clerk_records": [
+         "Mr. Andrew Phelps Director, Oregon Office of Emergency Management"
+        ]
+       },
+       {
+        "held": {
+         "witness_key": "ee3fbf7998e13301",
+         "name": "Mark Berven",
+         "source": "mods",
+         "record_sha": "019936fae18781bb450175002605fae739522de8b4d3cc06756e9bbaefaf43e8",
+         "source_locator": "mods:witness[5]",
+         "occasion": "package:CHRG-115hhrg25310",
+         "event_id": null,
+         "package_id": "CHRG-115hhrg25310",
+         "position": "President and Chief Operating Officer",
+         "organization": "Property and Casualty Operations, Nationwide Mutual Insurance Company",
+         "person_key": "9fc7270ab80b9a7d",
+         "superseded_by": null
+        },
+        "rebuilt": {
+         "witness_key": "beb89b6affca103a",
+         "name": "Mark Berven",
+         "source": "congress_gov",
+         "record_sha": "0ca30d6cdfc0e852bf3cbb6fb26d21da78129897a0a8ddb928621e23df572df8",
+         "source_locator": "congress_gov:witness[2]",
+         "occasion": "meeting:105879",
+         "event_id": 105879,
+         "package_id": null,
+         "position": "President and Chief Operating Officeer",
+         "organization": "Nationwide Property and Casualty Operations",
+         "person_key": "3ce4b0ea4b9713b3",
+         "superseded_by": null
+        },
+        "print_records": [
+         "Mark Berven, President and Chief Operating Officer, Property and Casualty Operations, Nationwide Mutual Insurance Company, on behalf of the BuildStrong Coalition: Testimony"
+        ],
+        "clerk_records": [
+         "Mr. Mark Berven President and Chief Operating Officeer, Nationwide Property and Casualty Operations, on behalf of Build Strong Coalition"
+        ]
+       }
+      ],
+      "reason": "restored print agreement selects the matching hearing witness"
+     }
+    ]
+   }
+  }
+ }
 }
