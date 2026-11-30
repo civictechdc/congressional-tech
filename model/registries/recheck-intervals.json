@@ -168,6 +168,30 @@
     "sample_id": "recheck-intervals:external/wayback-None"
   },
   {
+    "id": "govinfo/collections-31",
+    "family": "govinfo/collections",
+    "min_age_days": 31,
+    "max_age_days": 731,
+    "interval_seconds": 2419200,
+    "sample_id": "recheck-intervals:govinfo/collections-31"
+  },
+  {
+    "id": "govinfo/collections-731",
+    "family": "govinfo/collections",
+    "min_age_days": 731,
+    "max_age_days": null,
+    "interval_seconds": 31536000,
+    "sample_id": "recheck-intervals:govinfo/collections-731"
+  },
+  {
+    "id": "govinfo/collections-None",
+    "family": "govinfo/collections",
+    "min_age_days": null,
+    "max_age_days": 31,
+    "interval_seconds": 604800,
+    "sample_id": "recheck-intervals:govinfo/collections-None"
+  },
+  {
     "id": "govinfo/mets-31",
     "family": "govinfo/mets",
     "min_age_days": 31,

@@ -369,6 +369,37 @@ def test_refspec_agency_linking_succession_parent_and_false_positive_guards(tmp_
         assert pq.read_table(res['outputs'][fname]).to_pylist() == pq.read_table(res2['outputs'][fname]).to_pylist()
 
 
+@pytest.mark.parametrize('reverse', [False, True], ids=['forward', 'reverse'])
+def test_refspec_registry_evidence_breaks_only_equal_ranks(tmp_path: pathlib.Path, reverse: bool):
+    """Same-agency aliases choose stable evidence while stronger match criteria keep precedence."""
+    aliases = [
+        ('air force', 'alias:air-force', 3),
+        ('headquarters air force', 'alias:headquarters-air-force', 3),
+        ('regional air force', 'alias:aa-regional-air-force', 4),
+    ]
+    if reverse:
+        aliases.reverse()
+    common = dict(anchor='fr_agency:13', fr_id=13, fr_resource='urn:agency:13', fr_relation='parent',
+                  canonical_name='Air Force', parent_fr_iri='urn:agency:1', key_kind='alias', raw_acronym='')
+    keys = [dict(common, match_key=name, evidence_id=evidence, key_priority=priority)
+            for name, evidence, priority in aliases]
+    segments = [dict(string_key='str-1', bag_key='bag-1', raw_seg=name, norm_key=name, raw_acronym_candidate='')
+                for name, _, _ in aliases]
+    inputs = []
+    for name, rows in [('org_registry_keys', keys), ('org_registry_segments', segments)]:
+        path = tmp_path / f'{name}.parquet'
+        pq.write_table(pa.Table.from_pylist(rows), path)
+        inputs.append(dict(name=name, path=str(path), kind='parquet'))
+
+    sql = (ROOT / 'model' / 'sql' / 'org-registry-matches.sql').read_text()
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result = provenance.run_job(
+            tmp_path, engine, inputs=inputs, steps=[], outputs=[],
+            queries=[dict(name='selected', sql=f'SELECT anchor,evidence_id FROM ({sql})')],
+        )
+    assert result['selected'] == [dict(anchor='fr_agency:13', evidence_id='alias:air-force')]
+
+
 def test_org_decisions_rejects_agency_alias_rows(tmp_path: pathlib.Path):
     """AC #5: org_decisions holds zero agency alias rows; provenance validator and engine invariants refuse them."""
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])

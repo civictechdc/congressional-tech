@@ -1121,7 +1121,8 @@ def test_d4_candidate_queries_and_native_iceberg_commits(tmp_path: Path):
     m_row = meeting_records.build_meeting_record_row(
         sha_cm.hex(),
         "congress_gov",
-        {"eventId": "118555", "congress": 118, "chamber": "House", "title": "Oversight"},
+        {"eventId": "118555", "congress": 118, "chamber": "House", "title": "Oversight",
+         "meetingDocuments": [{"documentType": "Bill", "name": "A bill to amend the Act"}]},
     )
     a_row = appearance_records.build_appearance_record_row(
         sha_mods_context.hex(),

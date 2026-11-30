@@ -338,6 +338,10 @@ def test_phase2_entities_meetings_witnesses_recordings_and_spicy_projections(tmp
                 meeting_date='2023-05-09',
                 meeting_type='Hearing',
                 status='Scheduled',
+                document_references=[
+                    dict(collection='meetingDocuments',ordinal=0,url=None,
+                         role=None,format=None,description=None,name='Earlier agenda entry'),
+                ],
                 sittings=[],
                 committees=[dict(system_code='HSAG00', role='host')],
                 subject_keys=['118-hr-9999'],
@@ -371,6 +375,10 @@ def test_phase2_entities_meetings_witnesses_recordings_and_spicy_projections(tmp
                     dict(collection='witnessDocuments',ordinal=1,
                          url='https://www.congress.gov/112/meeting/house/100031/documents/CHRG-112hhrg72212.pdf',
                          role='Witness Statement',format=None,description='Witness supplied',name=None),
+                    dict(collection='witnessDocuments',ordinal=2,url=None,
+                         role='Hearing Record',format=None,description='File not linked',name=None),
+                    dict(collection='witnessDocuments',ordinal=3,url=None,
+                         role='Bill',format=None,description=None,name='Agenda entry'),
                 ],
                 videos=[
                     dict(title='YouTube Stream', url='https://youtu.be/dQw4w9WgXcQ', video_key=None),
