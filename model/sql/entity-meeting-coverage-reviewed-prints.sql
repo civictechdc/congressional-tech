@@ -1,3 +1,6 @@
+WITH base_meeting_coverage AS (
+{{base_meeting_coverage}}
+)
 , reviewed_prints(event_id,meeting_day,package_id,body_sha) AS (
  -- These proceedings name witnesses for these sittings. The first two use compilation titles in
  -- MODS, and 80849's cover and MODS give June 25 while the proceedings record July 25.

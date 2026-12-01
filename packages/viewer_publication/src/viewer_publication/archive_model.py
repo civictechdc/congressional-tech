@@ -1030,7 +1030,7 @@ def witness_key_steps(*,root=ROOT):
 def meeting_coverage_sql(base_sql,*,root=ROOT):
     """Retain coverage from a reviewed sitting when its exact print is held."""
     review_sql=(Path(root)/'model/sql/entity-meeting-coverage-reviewed-prints.sql').read_text()
-    return f"WITH base_meeting_coverage AS (\n{base_sql}\n)\n{review_sql}"
+    return review_sql.replace('{{base_meeting_coverage}}',base_sql)
 
 
 def explorer_settled_sql(table):
