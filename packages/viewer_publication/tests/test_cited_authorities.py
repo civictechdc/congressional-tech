@@ -167,6 +167,10 @@ def test_old_pointer_cannot_silently_lose_truncated_body_evidence():
     ("cfr_section:12-5511(c)(3)", "Unsupported cited reference"),
     ("usc_section:12-1070.41(b)", "Unsupported cited reference"),
     ("cfr_section:12-1070.41(d)", "Include the base citation 'cfr_section:12-1070.41'"),
+    ("statutes_at_large:37-736,737", "Unsupported cited reference"),
+    ("federal_register_cite:81-78701-78703", "Unsupported cited reference"),
+    ("federal_register_cite:2016-27171", "Unsupported cited reference"),
+    ("statutes_at_large:37-736/chapter141", "Unsupported cited reference"),
 ])
 def test_invalid_coverage_fails_before_the_archive_is_opened(tmp_path, monkeypatch, selector, error):
     def unexpected_resolve(*args, **kwargs):
@@ -287,5 +291,31 @@ def test_cfr_coverage_keeps_paragraphs_and_part_only_readings_distinct(tmp_path)
         assert all(text[entry["span_start"]:entry["span_end"]] == entry["matched_text"]
                    and entry["matched_text"].endswith(key[-3:])
                    for entry, key in zip(section_entries, paragraphs, strict=True))
+    finally:
+        generation.close()
+
+
+def test_printed_page_coverage_keeps_compound_and_lookalike_words_separate(tmp_path):
+    statute = "statutes_at_large:37-736"
+    register = "federal_register_cite:81-78701"
+    selectors = citations.coverage([statute, register])
+    text = (
+        "See 37 Stat. 736, chapter 141 and 81 Fed. Reg. 78701. "
+        "Contrast 37 Stat. 736, 737 and 81 FR 78701–78703. "
+        "See 37 CFR 736, 81 CFR 78701, or FR Doc. 2016-27171."
+    )
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+    )
+    try:
+        status, error, entries = generation.find(text, "saved", sha256(text.encode()).hexdigest(), None, pdf=False)
+        assert (status, error) == ("completed", None)
+        assert [(e["cited_reference"], e["matched_text"], e.get("refusal")) for e in entries] == [
+            (statute, "37 Stat. 736", None),
+            (register, "81 Fed. Reg. 78701", None),
+            (None, "37 Stat. 736, 737", "page_list_or_range"),
+            (None, "81 FR 78701–78703", "page_list_or_range"),
+        ]
+        assert all(text[e["span_start"]:e["span_end"]] == e["matched_text"] and e["page"] is None for e in entries)
     finally:
         generation.close()

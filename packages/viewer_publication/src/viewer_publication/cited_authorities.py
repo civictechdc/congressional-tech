@@ -46,6 +46,10 @@ def selector_base(selector):
     elif kind == "cfr_section":
         title, _, section = key.partition("-")
         printed = f"{title} CFR {section}"
+    elif kind in {"statutes_at_large", "federal_register_cite"}:
+        volume, _, page = key.partition("-")
+        publication = "Stat." if kind == "statutes_at_large" else "FR"
+        printed = f"{volume} {publication} {page}"
     elif kind == "bill_number":
         congress, _, measure = key.partition("-")
         label, _, number = measure.partition("-")

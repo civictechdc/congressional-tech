@@ -128,3 +128,13 @@ one selector per qualified paragraph, such as
 `--citation-reference 'cfr_section:12-1070.41(b)'`. The shared reader
 validates the section and paragraph. Each covered paragraph opens its own
 quotation. A part-only reference stays in the ledger with its refusal.
+
+### Add private printed-page selectors
+
+Use `--citation-reference statutes_at_large:37-736` for a Statutes at Large
+page or `--citation-reference federal_register_cite:81-78701` for a
+Federal Register page. The typed selector identifies the printed
+coordinate. The opened source retains any chapter printed in context.
+Publisher package identifiers and catalog labels stay in their source
+fields. A page list or range is retained as an unresolved reading in the
+ledger with the wording and span the shared reader returned.

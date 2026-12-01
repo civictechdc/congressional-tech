@@ -41,15 +41,19 @@ def install(checkout):
 
     _, read_batch = batch_reader(coverage([
         "usc_section:12-5511", "bill_number:117-hr-2438", "public_law:111-public-148", "cfr_section:12-1070.41",
+        "statutes_at_large:37-736", "federal_register_cite:81-78701",
     ]))
     _, citations = read_batch(
-        "12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; 12 CFR 1070.41(b)."
+        "12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; 12 CFR 1070.41(b); "
+        "37 Stat. 736, chapter 141; 81 Fed. Reg. 78701."
     )
     if tuple((c.kind, c.target_key) for c in citations) != (
         ("usc_section", "12-5511(c)(3)"),
         ("bill_number", "117-hr-2438"),
         ("public_law", "111-public-148"),
         ("cfr_section", "12-1070.41(b)"),
+        ("statutes_at_large", "37-736"),
+        ("federal_register_cite", "81-78701"),
     ):
         raise RuntimeError("Installed citation reader did not reproduce the pinned legislative rules")
     if law_key_from_package_id("PLAW-111publ148") != "111-public-148":
