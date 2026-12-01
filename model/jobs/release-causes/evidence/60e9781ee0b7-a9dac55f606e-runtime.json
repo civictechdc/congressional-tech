@@ -1,0 +1,765 @@
+{
+  "version": 1,
+  "base_release_id": "60e9781ee0b7b2df09a269e55311e2657696f82f129c57dd8d5edfa9e91aced7",
+  "candidate_release_id": "a9dac55f606e34e8080be58c46b164394c43cfa77f50dbf9a4af4502ab2c58ec",
+  "base_manifest": {
+    "sha256": "18ba4e923f21952fa23debfab36436f5d33c14ac1d3602b267663fa3aff29baa",
+    "size": 916820
+  },
+  "candidate_manifest": {
+    "sha256": "40274ae3a213157c805bb752e57556503aba83ebd0f3b6e3ab9ffb9c3ed23ece",
+    "size": 916820
+  },
+  "qualified_source_commit": "a15b6e2d76941e98f0cefce415811ff4f0d13632",
+  "merged_source_commit": "b6e9103b267ba626665de1d182211bba0f09e4e3",
+  "qualification": {
+    "qualified_output": {
+      "sha256": "58f823408f97f6f178230d705cead2569f880c0c0a85d1baf3d69deab615db90",
+      "size": 4506
+    },
+    "checks": {
+      "invariants": 7,
+      "model_invariants": 36,
+      "url_state_invariants": 9,
+      "profile_completeness": 14,
+      "entity_profile_completeness": 6,
+      "relationship_invariants": 250
+    },
+    "watchdog_exit_code": 0,
+    "watchdog_process_group_empty": true,
+    "measurement": {
+      "sha256": "49c35dcb0cae503c36733d0574323c1d10b3106317158b3d916c74cd34d7545e",
+      "size": 903
+    }
+  },
+  "previous_runtime": {
+    "version": 1,
+    "platform": "linux-amd64",
+    "source_revision": "6e520c2c9941e802b4eda978d22fe8785c69c91e",
+    "bucket": "congressional-tech-runtime",
+    "key": "runtime/docspec/6e520c2c9941e802b4eda978d22fe8785c69c91e/linux-amd64/aa52ccc78f206da51b58dfbed14851599ddb7c529f25ee7bf2c1f4c3a6973c7a/docspec",
+    "bytes": 226228144,
+    "sha256": "aa52ccc78f206da51b58dfbed14851599ddb7c529f25ee7bf2c1f4c3a6973c7a",
+    "build_features": [
+      "remote"
+    ],
+    "required_capabilities": [
+      "request-deadline",
+      "owned-stdin-eof"
+    ]
+  },
+  "selected_runtime": {
+    "version": 1,
+    "platform": "linux-amd64",
+    "source_revision": "2ea8f2de00d056c541279fd993e1f72297404002",
+    "bucket": "congressional-tech-runtime",
+    "key": "runtime/docspec/2ea8f2de00d056c541279fd993e1f72297404002/linux-amd64/a5487792adb2d16806632f8df3c8fff41999153ab761a29eb66265917f9b485a/docspec",
+    "bytes": 237752984,
+    "sha256": "a5487792adb2d16806632f8df3c8fff41999153ab761a29eb66265917f9b485a",
+    "build_features": [
+      "remote"
+    ],
+    "required_capabilities": [
+      "request-deadline",
+      "owned-stdin-eof"
+    ]
+  },
+  "evidence_identities": {
+    "comparison_report": {
+      "sha256": "10a22c7fe969745a575d847472c122a2944636e58b3f2f731e3ae0995021d15c",
+      "size": 22374
+    },
+    "corrected_old_engine_proof": {
+      "sha256": "a3c073f9cee204fd75d1a2ace154ce0b8b99a0b099c5a5c756b1172dee8818c5",
+      "size": 5139
+    },
+    "exact_export_comparison": {
+      "sha256": "f56658ae1805c81490da500852c503231541cfdf23784419587ad416cfb393f0",
+      "size": 6202
+    },
+    "arrow_schema_delta": {
+      "sha256": "34fd018bdda05cd4c1f64728cd9e462a2f88a051392c5689c36c928afe9b4792",
+      "size": 2523
+    },
+    "binary_descriptors": {
+      "sha256": "d783c56c6db8c8321ec47b72f7e138fde8989b751c46844a5ad3fcc5a19dfcb2",
+      "size": 1230
+    },
+    "native_model_result": {
+      "sha256": "1d4989be237746fd6bb7fa0490a319d33409189683ca93b90e20a861d17e8029",
+      "size": 12381267
+    },
+    "native_model_job": {
+      "sha256": "f8d9e36b65580033d643870bf901f8a09331b43c1a0eac7af7bfc66f16f60c93",
+      "size": 954900
+    },
+    "retained_coverage_statement_sha256": "2fffb16e7a784abea3d05959012d54bcefdcc960f275e9c7842d4f2ff768611f",
+    "merged_assembly_verified_against_frozen_statement": true
+  },
+  "cross_engine_comparison": {
+    "intermediate_release": "682422a324116eabdc0fe869fc5d1bb000edb37a040d7226e332810aa68fcc86",
+    "intermediate_manifest": {
+      "sha256": "911160f2fe24a1b8c0fa555664bd001bf1f0f55313421ae4d1485e68c825483e",
+      "size": 1502936
+    },
+    "checked_files": 38,
+    "files": {
+      "bill_actions.parquet": {
+        "base": {
+          "sha256": "c077e3bf92df14c339236c31756297fbb9e8c14bc15fbe4c68e74eadf8f0930c",
+          "size": 9348584,
+          "rows": 933856
+        },
+        "candidate": {
+          "sha256": "54cfa0d7aecc03ae7493fc7eeb00291c5906b43b8a5cd487137a2ced595330cb",
+          "size": 9348554,
+          "rows": 933856
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 15,
+          "candidate_row_groups": 15,
+          "base_footer_bytes": 25808,
+          "candidate_footer_bytes": 25778,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "caption_resources.parquet": {
+        "base": {
+          "sha256": "45069a4fb4d0e70e77ef2f79b53a1824b3223f64cfc56eef0aac98449d926ae3",
+          "size": 12122985,
+          "rows": 454524
+        },
+        "candidate": {
+          "sha256": "0f099abab59aafd1d9cb742274e8f3b56dd322ada6bcc5856df2e0cbfa4d8b70",
+          "size": 12123048,
+          "rows": 454524
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 7,
+          "candidate_row_groups": 7,
+          "base_footer_bytes": 10121,
+          "candidate_footer_bytes": 10184,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "physical_field_ids": [
+          {
+            "field": "declared_uri",
+            "old": null,
+            "new": "8"
+          }
+        ],
+        "parquet_field_id_collisions": {
+          "base": {},
+          "candidate": {}
+        }
+      },
+      "channels.parquet": {
+        "base": {
+          "sha256": "84920c15945a491b55b6a97005eba89a41e5b3c430336427567bfd1458120d01",
+          "size": 11800,
+          "rows": 119
+        },
+        "candidate": {
+          "sha256": "60a698ebd5233ebe89d58c335279e1365f624b5ea00bb9037b145b7d9067c281",
+          "size": 11799,
+          "rows": 119
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 2476,
+          "candidate_footer_bytes": 2475,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "committee_records.parquet": {
+        "base": {
+          "sha256": "75b89006be9ae1696408046875145844eb1709729978c8b1073cac1bda35eb1a",
+          "size": 1628180,
+          "rows": 21110
+        },
+        "candidate": {
+          "sha256": "3e37be87eacbb3de9a38633219bfb5e928fdcf73cb8e47bbe7096ddd3f6bd324",
+          "size": 1628179,
+          "rows": 21110
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 3647,
+          "candidate_footer_bytes": 3646,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "committees.parquet": {
+        "base": {
+          "sha256": "031ee7e8eede7d20f18df034b9bca7de9d4fdfb5070083d0c137b89adcdfa15c",
+          "size": 33069,
+          "rows": 819
+        },
+        "candidate": {
+          "sha256": "fdf726083723b0b09972ea91413d032e44057c9a4522b8430b7837bb36021e60",
+          "size": 33059,
+          "rows": 819
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 2332,
+          "candidate_footer_bytes": 2325,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "physical_nullability": {
+          "field": "is_current",
+          "old_nullable": true,
+          "new_nullable": false,
+          "old_null_rows": 0,
+          "new_null_rows": 0,
+          "arrow_type": "bool"
+        }
+      },
+      "detail.parquet": {
+        "base": {
+          "sha256": "9889c8a5de63aa3c8e9f43c219a86ed7eab2a35196d9a48f8a0b145a38d4a1e4",
+          "size": 41183098,
+          "rows": 320927
+        },
+        "candidate": {
+          "sha256": "1dbad787676a4004c0cfb1f3e7f21b3217a8c8772dd599c040ccc47fa0ad29cf",
+          "size": 41632247,
+          "rows": 320927
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 5,
+          "candidate_row_groups": 5,
+          "base_footer_bytes": 49824,
+          "candidate_footer_bytes": 49868,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "positioned_row_difference": {
+          "removed": 0,
+          "added": 0
+        },
+        "physical_field_ids": [
+          {
+            "field": "removed_on",
+            "old": null,
+            "new": "31"
+          }
+        ],
+        "parquet_field_id_collisions": {
+          "base": {},
+          "candidate": {}
+        }
+      },
+      "list.parquet": {
+        "base": {
+          "sha256": "3c2da60175c52789e2b4a9a559fe5c0233eac4953b988d20159ed0d92cffeb7e",
+          "size": 6929899,
+          "rows": 320927
+        },
+        "candidate": {
+          "sha256": "01deedf711a059f71a2fe455b305071f2e2b3eb3b336b15ac90365135371487a",
+          "size": 6929889,
+          "rows": 320927
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 5,
+          "candidate_row_groups": 5,
+          "base_footer_bytes": 14406,
+          "candidate_footer_bytes": 14396,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "positioned_row_difference": {
+          "removed": 0,
+          "added": 0
+        }
+      },
+      "meetings.parquet": {
+        "base": {
+          "sha256": "6d333bf1faca8e73dc103709536177915aca2cfc757afea79a17d109789b2e9e",
+          "size": 8744862,
+          "rows": 18777
+        },
+        "candidate": {
+          "sha256": "10545b2a7750cddde76b63d1bd062468ddcc4a1c25a541c868f9cb43cce842a8",
+          "size": 8741828,
+          "rows": 18777
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 24867,
+          "candidate_footer_bytes": 24836,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "physical_nullability": {
+          "field": "congress_gov_detail_observation",
+          "old_nullable": true,
+          "new_nullable": false,
+          "old_null_rows": 0,
+          "new_null_rows": 0,
+          "arrow_type": "struct<state: string, coverage: string, successful_read: struct<source_url: string, retrieved_at: timestamp[us, tz=+00:00], receipt_key: string, receipt_line: int32, capture_index: int32, body_sha256: string, meeting_parser_version: string, proof_parser_version: string>, latest_attempt: struct<evidence: struct<source_url: string, retrieved_at: timestamp[us, tz=+00:00], receipt_key: string, receipt_line: int32, capture_index: int32, body_sha256: string, meeting_parser_version: string, proof_parser_version: string>, state: string, outcome: string, http_status: int32>, listing: struct<source_url: string, retrieved_at: timestamp[us, tz=+00:00], receipt_key: string, receipt_line: int32, capture_index: int32, body_sha256: string, meeting_parser_version: string, proof_parser_version: string>, has_undated_attempt: bool>"
+        }
+      },
+      "member_votes.parquet": {
+        "base": {
+          "sha256": "1723b937e596626996128c2e65a3449b900c489de2e55ecb68799f5b5511abd5",
+          "size": 15647305,
+          "rows": 10569345
+        },
+        "candidate": {
+          "sha256": "bd374711abbb699a38d4f05453650184b341dc416c71ff75a93fab6479d45de9",
+          "size": 15647143,
+          "rows": 10569345
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 81,
+          "candidate_row_groups": 81,
+          "base_footer_bytes": 135414,
+          "candidate_footer_bytes": 135252,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "members.parquet": {
+        "base": {
+          "sha256": "810447a3592a8083fee9833e7da17301fce95fe47e513cb77c61b7feb61e57f2",
+          "size": 458667,
+          "rows": 12770
+        },
+        "candidate": {
+          "sha256": "083b6ff01dd796ccd90bc6433adae157e0dc9919d909452be2d23fa212338c6e",
+          "size": 457378,
+          "rows": 12770
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 3168,
+          "candidate_footer_bytes": 3162,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "physical_nullability": {
+          "field": "cross_ids",
+          "old_nullable": true,
+          "new_nullable": false,
+          "old_null_rows": 0,
+          "new_null_rows": 0,
+          "arrow_type": "struct<lis: string, opensecrets: string, govtrack: string, icpsr: string, wikidata: string, fec: list<item: string>>"
+        }
+      },
+      "organizations.parquet": {
+        "base": {
+          "sha256": "6036ad15dbda224b7202d9ca06a1aed832a939ad6440e359c1483f4c62c21e56",
+          "size": 2865954,
+          "rows": 50415
+        },
+        "candidate": {
+          "sha256": "1dabc95f1d5d256e7a87234623c9d79d28e31b0f1eed620a88aabd54a6610370",
+          "size": 2865953,
+          "rows": 50415
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 2697,
+          "candidate_footer_bytes": 2696,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "people.parquet": {
+        "base": {
+          "sha256": "7acd668ef804c1146c7c98d20093682fde36cd04f61beebd0f124eee46f9d81c",
+          "size": 7685979,
+          "rows": 102352
+        },
+        "candidate": {
+          "sha256": "c339d90e55953a9db0283fd8474d0df36b875f5fe906453cefdcda0a0b578820",
+          "size": 7685973,
+          "rows": 102352
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 2,
+          "candidate_row_groups": 2,
+          "base_footer_bytes": 6073,
+          "candidate_footer_bytes": 6067,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "person_aliases.parquet": {
+        "base": {
+          "sha256": "bea776363aae9eb6c83467738e0667346d3d0842dcd37c5747cee3b4a9d66880",
+          "size": 7411,
+          "rows": 245
+        },
+        "candidate": {
+          "sha256": "096e4f058acc8e4f0e5fbe1a7284c531223ec0c169ba54ebaf6e320a2d6024ce",
+          "size": 7410,
+          "rows": 245
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 1736,
+          "candidate_footer_bytes": 1735,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "recording_matches.parquet": {
+        "base": {
+          "sha256": "a773de7e7421be63d871032f5892f53fde88581785fd50f9c9b4e3d240351e5e",
+          "size": 3504029,
+          "rows": 43149
+        },
+        "candidate": {
+          "sha256": "778ed2e6793d8ff9a7f794953ae20657945e70754f130a5e94c299cff963ee90",
+          "size": 3503960,
+          "rows": 43149
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 4416,
+          "candidate_footer_bytes": 4347,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "physical_field_ids": [
+          {
+            "field": "subject_id",
+            "old": "8",
+            "new": null
+          }
+        ],
+        "parquet_field_id_collisions": {
+          "base": {
+            "8": [
+              "subject_id",
+              "event_id"
+            ]
+          },
+          "candidate": {}
+        }
+      },
+      "recordings.parquet": {
+        "base": {
+          "sha256": "67b3ed15e13a4176d2ca4936a1a064dfd194754c61248b1c9c50ed90486b63fd",
+          "size": 184377,
+          "rows": 17619
+        },
+        "candidate": {
+          "sha256": "6502065bb9f56b3681fb50b93de31f19e84d7a7791b74995e03ff65f501d46a6",
+          "size": 184376,
+          "rows": 17619
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 2129,
+          "candidate_footer_bytes": 2128,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "recoveries.parquet": {
+        "base": {
+          "sha256": "a5a65eff3c13cf7d98e9645594e730cb2c0b2af4e39f912e5126947508bb515d",
+          "size": 621360,
+          "rows": 12529
+        },
+        "candidate": {
+          "sha256": "7ffdd13717ff5049164d940679eba11314b20718449772b88d5db8d3ca739501",
+          "size": 621357,
+          "rows": 12529
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 2389,
+          "candidate_footer_bytes": 2386,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "positioned_row_difference": {
+          "removed": 0,
+          "added": 0
+        }
+      },
+      "roll_call_votes.parquet": {
+        "base": {
+          "sha256": "cf8395231edaec99e80187c068f5f39312e717afba1755c210847d2f2025efb4",
+          "size": 1621108,
+          "rows": 30738
+        },
+        "candidate": {
+          "sha256": "a2c70756c7453355c9a8790d689fa9087a85ec337a77cfe52630b02d3ccfc43e",
+          "size": 1621106,
+          "rows": 30738
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 14053,
+          "candidate_footer_bytes": 14051,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "sources.parquet": {
+        "base": {
+          "sha256": "aeeb840a810a54c3369aa998020a07e9f9984ab021f7dbc9ede9de97a1e94c10",
+          "size": 9381248,
+          "rows": 584195
+        },
+        "candidate": {
+          "sha256": "58a608ba75b4c761c2d89f8f8fb992482025901da55b0400423fa9a91c5af227",
+          "size": 9379366,
+          "rows": 584195
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 9,
+          "candidate_row_groups": 9,
+          "base_footer_bytes": 12376,
+          "candidate_footer_bytes": 12285,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "positioned_row_difference": {
+          "removed": 0,
+          "added": 0
+        },
+        "physical_nullability": {
+          "field": "is_saved",
+          "old_nullable": true,
+          "new_nullable": false,
+          "old_null_rows": 0,
+          "new_null_rows": 0,
+          "arrow_type": "bool"
+        }
+      },
+      "url_state.parquet": {
+        "base": {
+          "sha256": "2230fa1bb77936843ebd526a7eb62a20ad6e18cb203204696c79fe7c7470e114",
+          "size": 20601694,
+          "rows": 1231861
+        },
+        "candidate": {
+          "sha256": "19c6623194d2aba8fa0621abe7e52ad3d118de3a9010579584bb5848bee5d5f2",
+          "size": 20601715,
+          "rows": 1231861
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 19,
+          "candidate_row_groups": 19,
+          "base_footer_bytes": 27134,
+          "candidate_footer_bytes": 27155,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "physical_field_ids": [
+          {
+            "field": "last_attempt",
+            "old": null,
+            "new": "19"
+          }
+        ],
+        "parquet_field_id_collisions": {
+          "base": {},
+          "candidate": {}
+        }
+      },
+      "urls.parquet": {
+        "base": {
+          "sha256": "6b13a03db931d7a2b5b73dd30d34284cccb67663ffdef26ae2c8c1a7ec9f2d01",
+          "size": 5915104,
+          "rows": 655578
+        },
+        "candidate": {
+          "sha256": "7a7f3dd9799e4334f51786065492e0cd712bd6d779b92718efc075c9f79d4326",
+          "size": 5915103,
+          "rows": 655578
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 1,
+          "candidate_row_groups": 1,
+          "base_footer_bytes": 616,
+          "candidate_footer_bytes": 615,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        },
+        "positioned_row_difference": {
+          "removed": 0,
+          "added": 0
+        }
+      },
+      "videos.parquet": {
+        "base": {
+          "sha256": "407337cd964b48fbc1647865bc32520be8ad76fefac64c12c0c5090f8cccb79c",
+          "size": 8678710,
+          "rows": 67567
+        },
+        "candidate": {
+          "sha256": "4ba64bd55d340bde50ac9b3950e89dc8fe3c2c16d8434835045dd8d234cd8551",
+          "size": 8678708,
+          "rows": 67567
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 2,
+          "candidate_row_groups": 2,
+          "base_footer_bytes": 5862,
+          "candidate_footer_bytes": 5860,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "witness_key_map.parquet": {
+        "base": {
+          "sha256": "2742dba429c63e5625435c62d26e060c1cc1761feca6812f5ff18cd2b0a06309",
+          "size": 2943000,
+          "rows": 155878
+        },
+        "candidate": {
+          "sha256": "d0db2944cd406198de95d6af0d32b2b7f65e12ade7b37b52700a8e1db14bea8b",
+          "size": 2942997,
+          "rows": 155878
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 3,
+          "candidate_row_groups": 3,
+          "base_footer_bytes": 3112,
+          "candidate_footer_bytes": 3109,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "witness_organizations.parquet": {
+        "base": {
+          "sha256": "17049144f6568adc46ba60c3f009b3e77ef1b21c80a77994fc457db032668dd3",
+          "size": 8104347,
+          "rows": 154873
+        },
+        "candidate": {
+          "sha256": "d02775db2276f5515ab3a0e4c133ab40c43ef5783fff0bb02cfb5a60f53f8632",
+          "size": 8104290,
+          "rows": 154873
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 3,
+          "candidate_row_groups": 3,
+          "base_footer_bytes": 4151,
+          "candidate_footer_bytes": 4094,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      },
+      "witnesses.parquet": {
+        "base": {
+          "sha256": "b50da82a37a7a4c8b766070d7bfdd196ae52cd6fb3c7c1d209f792e4dee8b3b4",
+          "size": 10073077,
+          "rows": 176486
+        },
+        "candidate": {
+          "sha256": "d7b0a7526a037751beaefd4020eaacd4c19df7c8ac95ef75b5a572c74eb1f315",
+          "size": 10073071,
+          "rows": 176486
+        },
+        "added_rows": 0,
+        "removed_rows": 0,
+        "file_encoding": {
+          "base_row_groups": 3,
+          "candidate_row_groups": 3,
+          "base_footer_bytes": 13327,
+          "candidate_footer_bytes": 13321,
+          "base_created_by": "docspec archive release v1",
+          "candidate_created_by": "docspec archive release v1"
+        }
+      }
+    }
+  },
+  "capture_profile": {
+    "base": {
+      "sha256": "ed53f69ea56e9f2d7eeb642c39bc088839d604666f1611451d6aaa1685434a03",
+      "size": 6963,
+      "rows": 0
+    },
+    "candidate": {
+      "sha256": "f22fcbdccaddb85e8438a8a6da3c5793458ff35e33d66045f1c48dd1454b409c",
+      "size": 6963,
+      "rows": 0
+    },
+    "only_changed_field": "engine_revision",
+    "before": "6e520c2c9941e802b4eda978d22fe8785c69c91e",
+    "after": "2ea8f2de00d056c541279fd993e1f72297404002"
+  },
+  "files_compared_with_row_positions": [
+    "detail.parquet",
+    "list.parquet",
+    "recoveries.parquet",
+    "sources.parquet",
+    "urls.parquet"
+  ],
+  "public_schema_validation": {
+    "declared_schema_sha256": "cc74db67c7245ed5e146e10b3e14a568141641d991ea7e949d9cef6dda5a8a11",
+    "declared_schema_bytes_match": true,
+    "all_candidate_parquet_fields_validated": true
+  }
+}
