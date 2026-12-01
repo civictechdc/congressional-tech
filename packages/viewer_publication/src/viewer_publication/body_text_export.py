@@ -24,7 +24,7 @@ import re
 
 from congress_api.lake import readings, body_text_selection
 from congress_api.lake.tables import table_input
-from congress_api.retention.provenance import durable_json, run_job, json_input, active_unreadable_where
+from congress_api.retention.provenance import durable_json, run_job, json_input, parquet_output, active_unreadable_where
 
 ROOT = Path(__file__).resolve().parents[4]
 DEFINITION = ROOT / 'model/jobs/body-text-export.json'
@@ -57,17 +57,13 @@ def json_bytes_sql(x):
     return f'(octet_length({x})+2+{count(QUOTED)}+{count(SHORT_ESCAPES)}+5*{count(LONG_ESCAPES)})'
 
 
-def export_steps(versions, *, max_json_bytes, selection=None, incremental_versions=None, with_readings=False):
-    """Saved bodies, then narrow chosen keys, then the text rows with any cut applied."""
-    bound = int(max_json_bytes)
-    # Worst case six bytes per character (a \\u00XX escape), so this prefix always fits.
-    floor_chars = (bound - 2) // 6
-    proportional = f'cast(floor(character_length(text)*{bound - 2}/json_bytes) AS BIGINT)'
-    cut = f'substr(text,1,{proportional})'
+def choose_steps(versions, *, selection=None, incremental_versions=None, with_readings=False):
+    """Select the single `(body_sha, parser, parser_version)` key per saved body without reading `text`."""
     selected = selection or body_text_selection.load(None, versions)
     return [
         dict(name='selected_body_text', sql=body_text_selection.selected_sql(
-            'body_text', selected, incremental_versions=incremental_versions,
+            'body_text', selected, columns=('body_sha', 'parser', 'parser_version'),
+            incremental_versions=incremental_versions,
             settled_table='readings' if with_readings else None)),
         dict(name='release_saved', materialize=True,
              sql='SELECT DISTINCT saved_body FROM detail WHERE saved_body IS NOT NULL'),
@@ -75,14 +71,26 @@ def export_steps(versions, *, max_json_bytes, selection=None, incremental_versio
             RIGHT ANTI JOIN release_saved s ON decode(e.body_sha256,'hex')=s.saved_body'''),
         dict(name='excluded_saved', materialize=True, sql='''SELECT s.saved_body,e.source_role
             FROM body_text_exclusions e JOIN release_saved s ON decode(e.body_sha256,'hex')=s.saved_body'''),
-        dict(name='text_keys', materialize=True, sql='''SELECT b.body_sha,b.parser FROM saved s RIGHT SEMI JOIN
-            (SELECT body_sha,parser FROM selected_body_text) b ON s.saved_body=b.body_sha'''),
+        dict(name='text_keys', materialize=True, sql='''SELECT b.body_sha,b.parser,b.parser_version FROM saved s
+            RIGHT SEMI JOIN (SELECT body_sha,parser,parser_version FROM selected_body_text) b
+            ON s.saved_body=b.body_sha'''),
         # A body has one sniffed format, so one parser; min() keeps the export single-row anyway.
-        dict(name='chosen', materialize=True, sql='''SELECT body_sha,min(parser) AS parser,count(*) AS parsers
-            FROM text_keys GROUP BY body_sha'''),
+        dict(name='chosen', materialize=True, sql='''SELECT body_sha,min(parser) AS parser,
+            min(parser_version) AS parser_version,count(*) AS parsers FROM text_keys GROUP BY body_sha'''),
+    ]
+
+
+def read_steps(*, max_json_bytes):
+    """Stream `body_text` against materialized `chosen.parquet`, then apply JSON byte bounds."""
+    bound = int(max_json_bytes)
+    # Worst case six bytes per character (a \\u00XX escape), so this prefix always fits.
+    floor_chars = (bound - 2) // 6
+    proportional = f'cast(floor(character_length(text)*{bound - 2}/json_bytes) AS BIGINT)'
+    cut = f'substr(text,1,{proportional})'
+    return [
         dict(name='measured', sql=f'''SELECT t.body_sha,t.parser,t.text,t.page_offsets,t.ocr_pages,t.text_sha256,
-            {json_bytes_sql('t.text')} AS json_bytes FROM chosen c RIGHT SEMI JOIN
-            selected_body_text t ON c.body_sha=t.body_sha AND c.parser=t.parser'''),
+            {json_bytes_sql('t.text')} AS json_bytes FROM chosen c RIGHT SEMI JOIN body_text t
+            ON c.body_sha=t.body_sha AND c.parser=t.parser AND c.parser_version=t.parser_version'''),
         dict(name='exported', materialize=True, sql=f'''SELECT body_sha AS saved_body,parser,page_offsets,
             cardinality(ocr_pages) AS ocr_page_count,json_bytes>{bound} AS truncated,json_bytes,
             CASE WHEN json_bytes<={bound} THEN text
@@ -95,18 +103,13 @@ def export_steps(versions, *, max_json_bytes, selection=None, incremental_versio
     ]
 
 
-def coverage_queries(versions, *, with_readings, with_unreadable):
+def choose_queries(*, with_readings, with_unreadable):
     queries = [
         dict(name='saved', sql='SELECT count(*) AS n FROM release_saved'),
         dict(name='eligible_saved', sql='SELECT count(*) AS n FROM saved'),
         dict(name='excluded_saved', sql='''SELECT source_role,count(*) AS n FROM excluded_saved
             GROUP BY source_role ORDER BY source_role'''),
-        dict(name='rows', sql='''SELECT parser,count(*) AS rows,coalesce(sum(ocr_page_count),0) AS ocr_pages,
-            count(*) FILTER (WHERE ocr_page_count>0) AS ocr_bodies,count(*) FILTER (WHERE truncated) AS truncated,
-            max(json_bytes) AS max_json_bytes FROM exported GROUP BY parser ORDER BY parser'''),
         dict(name='parser_conflicts', sql='SELECT count(*) AS n FROM chosen WHERE parsers>1'),
-        dict(name='truncated', sql="SELECT lower(encode(saved_body,'hex')) AS sha256 FROM exported "
-                                  "WHERE truncated ORDER BY saved_body"),
     ]
     if with_readings:
         queries.append(dict(name='readings', sql='''SELECT r.parser,r.status,count(*) AS n FROM release_saved s RIGHT SEMI JOIN
@@ -117,6 +120,16 @@ def coverage_queries(versions, *, with_readings, with_unreadable):
             (SELECT decode(body_sha256,'hex') AS body_sha,parser FROM selected_body_unreadable) u
             ON s.saved_body=u.body_sha GROUP BY u.parser ORDER BY u.parser'''))
     return queries
+
+
+def export_queries():
+    return [
+        dict(name='rows', sql='''SELECT parser,count(*) AS rows,coalesce(sum(ocr_page_count),0) AS ocr_pages,
+            count(*) FILTER (WHERE ocr_page_count>0) AS ocr_bodies,count(*) FILTER (WHERE truncated) AS truncated,
+            max(json_bytes) AS max_json_bytes FROM exported GROUP BY parser ORDER BY parser'''),
+        dict(name='truncated', sql="SELECT lower(encode(saved_body,'hex')) AS sha256 FROM exported "
+                                  "WHERE truncated ORDER BY saved_body"),
+    ]
 
 
 def file_facts(path):
@@ -158,12 +171,14 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     versions = accepted['versions']
     work = Path(work).resolve()
     work.mkdir(parents=True, exist_ok=False)
-    inputs = [table_input('body_text', body_text), dict(name='detail', kind='parquet', path=str(Path(detail).resolve())),
-              body_text_selection.selection_input(work, accepted),
-              body_text_selection.publication_exclusions_input(work, accepted)]
+    choices_input = body_text_selection.selection_input(work, accepted)
+    exclusions_input = body_text_selection.publication_exclusions_input(work, accepted)
+    body_text_input = table_input('body_text', body_text)
+    choose_inputs = [body_text_input, dict(name='detail', kind='parquet', path=str(Path(detail).resolve())),
+                     choices_input, exclusions_input]
     selection_steps = []
     if readings_table is not None:
-        inputs.append(table_input('readings', readings_table))
+        choose_inputs.append(table_input('readings', readings_table))
         selection_steps.append(dict(name='selected_body_readings', materialize=True,
                                     sql=body_text_selection.selected_sql('readings', accepted,
                                         columns=('body_sha', 'parser', 'parser_version', 'status'),
@@ -171,29 +186,40 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     schema = dict(id='Utf8', body_sha256='Utf8', parser='Utf8', parser_version='Utf8',
                   reason='Utf8', supersedes='Utf8')
     if unreadable_files:
-        inputs.append(dict(name='unreadable', kind='json_lines', files=list(unreadable_files),
-                           schema=dict(fields=[field(k, v) for k, v in schema.items()], metadata={})))
+        choose_inputs.append(dict(name='unreadable', kind='json_lines', files=list(unreadable_files),
+                                  schema=dict(fields=[field(k, v) for k, v in schema.items()], metadata={})))
     else:
-        inputs.append(json_input(work, 'unreadable', [], **schema))
+        choose_inputs.append(json_input(work, 'unreadable', [], **schema))
     selection_steps += [
         dict(name='active_body_unreadable', sql=f'SELECT u.* FROM unreadable u WHERE {active_unreadable_where()}'),
         dict(name='selected_body_unreadable', materialize=True, sql=body_text_selection.selected_sql(
             'active_body_unreadable', accepted, body="decode(r.body_sha256,'hex')",
             incremental_versions=incremental_versions))]
+    # Job 1 resolves the selected `(body_sha, parser, parser_version)` keys into a small Parquet
+    # input so Job 2 builds hash tables only on narrow keys and streams wide `body_text` rows.
+    choose_counts = run_job(work / 'choose-job', engine, inputs=choose_inputs,
+        steps=selection_steps + choose_steps(versions, selection=accepted,
+                                             incremental_versions=incremental_versions,
+                                             with_readings=readings_table is not None),
+        outputs=[parquet_output(work, 'chosen', 'SELECT body_sha,parser,parser_version FROM chosen', ('body_sha',))],
+        queries=choose_queries(with_readings=readings_table is not None, with_unreadable=bool(unreadable_files))
+                + body_text_selection.validation_queries(accepted))
+    body_text_selection.validate_counts(choose_counts)
+    if choose_counts['parser_conflicts'][0]['n']:
+        raise ValueError('A saved body has body text under more than one parser')
     settings = dict(definition['settings'], order_by=[dict(field=k) for k in definition['settings']['order_by']],
                     dictionary_columns=[], delta_columns=[], key_column=None)
     output = work / 'export.parquet'
-    counts = run_job(work / 'job', engine, inputs=inputs,
-        steps=selection_steps + export_steps(versions, max_json_bytes=definition['max_text_json_bytes'],
-                                             selection=accepted, incremental_versions=incremental_versions,
-                                             with_readings=readings_table is not None),
+    export_inputs = [body_text_input, dict(name='chosen', kind='parquet', path=str(work / 'chosen.parquet')),
+                     choices_input]
+    text_checks = [q for q in body_text_selection.validation_queries(accepted, text_table='body_text')
+                   if q['name'] == 'invalid_selected_text']
+    export_counts = run_job(work / 'job', engine, inputs=export_inputs,
+        steps=read_steps(max_json_bytes=definition['max_text_json_bytes']),
         outputs=[dict(name='export.parquet', path=str(output), sql='SELECT * FROM exported', settings=settings)],
-        queries=coverage_queries(versions, with_readings=readings_table is not None,
-                                 with_unreadable=bool(unreadable_files))
-                + body_text_selection.validation_queries(accepted, text_table='body_text'))
-    body_text_selection.validate_counts(counts)
-    if counts['parser_conflicts'][0]['n']:
-        raise ValueError('A saved body has body text under more than one parser')
+        queries=export_queries() + text_checks)
+    body_text_selection.validate_counts(export_counts)
+    counts = {**choose_counts, **export_counts}
     facts = file_facts(output)
     detail_facts = file_facts(detail)
     digest, size = facts['sha256'], facts['size']

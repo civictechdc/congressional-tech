@@ -379,3 +379,87 @@ def test_warc_override_composes_into_export_while_excluding_error_envelopes(tmp_
     assert exported[warc_good_sha] == 'Unwrapped WARC testimony.\nPage two.'
 
 
+def _hash_join_build_children(plan: str) -> list[list[str]]:
+    """Return the indented left (build) subtree lines for every `HashJoinExec` in ``plan``."""
+    lines = plan.splitlines()
+    builds = []
+    for i, line in enumerate(lines):
+        if 'HashJoinExec:' not in line:
+            continue
+        first = lines[i + 1]
+        indent = len(first) - len(first.lstrip())
+        build = [first]
+        for following in lines[i + 2:]:
+            if len(following) - len(following.lstrip()) <= indent:
+                break
+            build.append(following)
+        builds.append(build)
+    return builds
+
+
+def test_df56_export_and_choice_checks_build_on_narrow_parquet_inputs(tmp_path):
+    """Under DataFusion 56 + BODY_TEXT_ENGINE_LIMITS, wide `body_text` must stream rather than build."""
+    from congress_api.lake import body_text_selection
+    from congress_api.retention.provenance import run_job
+    from viewer_publication import body_text_publish
+
+    n = 3000
+    bt_path = tmp_path / 'body_text_big.parquet'
+    shas = [(i.to_bytes(4, 'big') + b'\x00' * 28) for i in range(n)]
+    pq.write_table(pa.table({
+        'body_sha': pa.array(shas, type=pa.binary(32)),
+        'parser': pa.array(['pdf_text'] * n, type=pa.string()),
+        'parser_version': pa.array([VERSIONS['pdf_text']] * n, type=pa.string()),
+        'text': pa.array([os.urandom(1500).hex() for _ in range(n)], type=pa.string()),
+        'page_offsets': pa.array([[0]] * n, type=pa.list_(pa.int32())),
+        'ocr_pages': pa.array([[]] * n, type=pa.list_(pa.int32())),
+        'text_sha256': pa.array([b'\x02' * 32] * n, type=pa.binary(32)),
+    }), bt_path)
+    chosen_path = tmp_path / 'chosen.parquet'
+    pq.write_table(pa.table({
+        'body_sha': pa.array(shas, type=pa.binary(32)),
+        'parser': pa.array(['pdf_text'] * n, type=pa.string()),
+        'parser_version': pa.array([VERSIONS['pdf_text']] * n, type=pa.string()),
+    }), chosen_path)
+    accepted = dict(versions=VERSIONS, overrides=[dict(
+        body_sha256=shas[0].hex(), parser='pdf_text', parser_version=VERSIONS['pdf_text'],
+        status='completed', text_sha256=(b'\x02' * 32).hex())], excluded_bodies=[], identity=None)
+    choices_dir = tmp_path / 'choices'
+    choices_dir.mkdir()
+    choices_input = body_text_selection.selection_input(choices_dir, accepted)
+    limits_path = tmp_path / 'limits.json'
+    limits_path.write_text(json.dumps(body_text_publish.BODY_TEXT_ENGINE_LIMITS))
+
+    steps = export.read_steps(max_json_bytes=1 << 20)
+    exported_sql = next(step['sql'] for step in steps if step['name'] == 'exported')
+    text_check_sql = next(
+        q['sql'] for q in body_text_selection.validation_queries(accepted, text_table='body_text')
+        if q['name'] == 'invalid_selected_text'
+    )
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']).with_limits(limits_path) as engine:
+        report = run_job(
+            tmp_path / 'explain-job',
+            engine,
+            inputs=[
+                dict(name='body_text', kind='parquet', path=str(bt_path)),
+                dict(name='chosen', kind='parquet', path=str(chosen_path)),
+                choices_input,
+            ],
+            steps=[step for step in steps if step['name'] != 'exported'],
+            outputs=[],
+            queries=[
+                dict(name='exported_plan', sql='EXPLAIN ' + exported_sql),
+                dict(name='choice_plan', sql='EXPLAIN ' + text_check_sql),
+            ],
+        )
+
+    for qname, expected_build in (('exported_plan', 'chosen.parquet'), ('choice_plan', 'body_text_choices.parquet')):
+        plan = next(row['plan'] for row in report[qname] if row['plan_type'] == 'physical_plan')
+        builds = _hash_join_build_children(plan)
+        assert builds, plan
+        for build in builds:
+            text_block = '\n'.join(build)
+            assert expected_build in text_block, text_block
+            assert 'body_text_big.parquet' not in text_block, text_block
+
+
