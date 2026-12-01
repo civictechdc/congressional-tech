@@ -1,0 +1,261 @@
+"""Prepare source-bound citation evidence from the selected Engine text."""
+
+import json
+import re
+import sqlite3
+from bisect import bisect_right
+from hashlib import sha256
+from importlib.metadata import version
+from pathlib import Path
+
+import pyarrow as pa
+
+KIND = "executive_order"
+PILOT_NUMBER = "13747"
+REFERENCE = f"{KIND}:{PILOT_NUMBER}"
+FIELDS = {"citation_occurrences": "citation_occurrences"}
+SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def reader():
+    import spicy_docs_citations
+
+    package = version("spicy-docs-citations")
+    rule_sha256 = sha256(Path(spicy_docs_citations.__file__).read_bytes()).hexdigest()
+    return f"{package}@sha256:{rule_sha256}", spicy_docs_citations.find_executive_order_citations
+
+
+def dumps(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def truncated_bodies(text_pin):
+    """A legacy pointer is sufficient only when it proves no rows were cut."""
+    summary = text_pin.get("coverage", {})
+    count = summary.get("truncated")
+    digests = text_pin.get("truncated_body_sha256", [])
+    if type(count) is not int or count < 0 or not isinstance(digests, list) or count != len(digests):
+        raise ValueError("Citation preparation requires exact truncated-body evidence from the text export")
+    if any(not isinstance(key, str) or not SHA256.fullmatch(key) for key in digests) or len(set(digests)) != count:
+        raise ValueError("Invalid truncated body SHA-256")
+    return frozenset(digests)
+
+
+def pinned_xml(paths):
+    """Map explicitly retained originals to their immutable archive identities."""
+    originals = {}
+    for path in paths:
+        raw = Path(path).read_bytes()
+        digest = sha256(raw).hexdigest()
+        originals[digest] = raw
+    return originals
+
+
+def xml_evidence(raw, package_id, member_key, digest, source_url, selected_text, selected_digest):
+    """Keep publisher XML positions distinct from selected search-text ranges."""
+    from lxml import etree
+    from spicy_docs.interpretation.native_legal_references import interpret_native_reference
+    from spicy_docs.schemas.native_reference_rows import shape_legislative_reference
+    from spicy_docs.sources.congress.native_references import scan_bill_references
+
+    observations = []
+    scan_bill_references(raw, on_reference=observations.append)
+    root = etree.fromstring(raw, parser=etree.XMLParser(no_network=True, resolve_entities=False))
+    roles = []
+    for i, observation in enumerate(observations):
+        row = shape_legislative_reference(
+            observation, occurrence_index=i, source_family="bill",
+            source_record_key=package_id or member_key, edition=None,
+            input_sha256=f"sha256:{digest}", source_locator=source_url,
+        )
+        reading = interpret_native_reference(row)
+        node, = root.xpath(observation.element.source_xpath)
+        quote = "".join(node.itertext()).strip()
+        start = selected_text.find(quote) if selected_text and quote else -1
+        end = start + len(quote)
+        selected_span = None
+        if start >= 0 and selected_text.find(quote, start + 1) == -1:
+            selected_span = {"text_sha256": selected_digest, "span_start": start, "span_end": end,
+                             "matched_text": quote, "offset_unit": "unicode_code_points"}
+        roles.append(row | {"status": reading.status, "target_candidates": list(reading.candidates),
+                            "publisher_text": quote, "selected_span": selected_span})
+    return roles
+
+
+def scan(text, read):
+    """Cache text-only results and bind them to source editions at export time."""
+    if text.isascii() and PILOT_NUMBER not in text:
+        return []
+    matches = []
+    for match in read(text):
+        if match.number != PILOT_NUMBER or not match.target_resolved:
+            continue
+        start, end, quote = match.span_start, match.span_end, match.matched_text
+        if not (0 <= start < end <= len(text)) or text[start:end] != quote:
+            raise ValueError("Citation reader returned a range that does not match its quotation")
+        matches.append((start, end, quote))
+    return sorted(set(matches))
+
+
+def location(text, digest, page_offsets, match, *, pdf):
+    start, end, quote = match
+    entry = dict(cited_reference=REFERENCE, source_field="body", text_sha256=digest,
+                 matched_text=quote, span_start=start, span_end=end, page=None,
+                 page_byte_start=None, page_byte_end=None)
+    if pdf and page_offsets and page_offsets[0] == 0 and None not in page_offsets:
+        absolute = len(text[:start].encode("utf-8"))
+        page = bisect_right(page_offsets, absolute)
+        end_byte = absolute + len(quote.encode("utf-8"))
+        if page and (page == len(page_offsets) or end_byte <= page_offsets[page]):
+            page_start = page_offsets[page - 1]
+            entry.update(page=page, page_byte_start=absolute-page_start, page_byte_end=end_byte-page_start)
+    return entry
+
+
+class CitationGeneration:
+    """Build the published fields and a queryable per-member reading receipt."""
+
+    def __init__(self, work, cache, text_pin, originals, *, read=None, reader_version=None):
+        self.reader_version, self.read = reader() if read is None else (reader_version, read)
+        self.truncated = truncated_bodies(text_pin)
+        self.originals = originals
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(work / "citation-evidence.sqlite")
+        self.db.execute("ATTACH DATABASE ? AS cache", (str(cache),))
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS cache.reads (
+                reader_version TEXT, text_sha256 TEXT, occurrences TEXT NOT NULL,
+                PRIMARY KEY (reader_version, text_sha256)
+            ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS members (
+                member_key TEXT PRIMARY KEY, shard TEXT NOT NULL, source_id TEXT NOT NULL,
+                edition_id TEXT NOT NULL, package_id TEXT, member_path TEXT, source_url TEXT,
+                saved_body_sha256 TEXT, text_sha256 TEXT, status TEXT NOT NULL, error TEXT,
+                reader_version TEXT NOT NULL, occurrences TEXT NOT NULL,
+                xml_status TEXT, xml_roles TEXT
+            ) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS member_shard ON members(shard);
+            CREATE VIEW IF NOT EXISTS occurrences AS
+                SELECT source_id, member_key, edition_id, package_id, member_path, source_url,
+                       saved_body_sha256, text_sha256, reader_version, status,
+                       json_extract(value,'$.cited_reference') AS cited_reference,
+                       json_extract(value,'$.matched_text') AS matched_text,
+                       'unicode_code_points' AS offset_unit,
+                       json_extract(value,'$.span_start') AS span_start,
+                       json_extract(value,'$.span_end') AS span_end,
+                       json_extract(value,'$.page') AS page,
+                       json_extract(value,'$.page_byte_start') AS page_byte_start,
+                       json_extract(value,'$.page_byte_end') AS page_byte_end
+                FROM members, json_each(members.occurrences);
+            CREATE VIEW IF NOT EXISTS native_xml_roles AS
+                SELECT source_id, member_key, edition_id, package_id, member_path, source_url,
+                       saved_body_sha256, text_sha256, xml_status, value AS evidence
+                FROM members, json_each(members.xml_roles);
+        """)
+
+    def close(self):
+        self.db.close()
+
+    def retained(self, shard, expected):
+        count = self.db.execute(
+            "SELECT count(*) FROM members WHERE shard=? AND status <> 'failed'", (shard,)
+        ).fetchone()[0]
+        return count == expected
+
+    def begin_shard(self, shard):
+        self.db.execute("DELETE FROM members WHERE shard=?", (shard,))
+
+    def commit_shard(self, shard):
+        failed = self.db.execute("SELECT 1 FROM members WHERE shard=? AND status='failed' LIMIT 1",
+                                 (shard,)).fetchone()
+        self.db.commit()
+        return failed is None
+
+    def schema(self, schema):
+        return schema.append(pa.field("cited_reference", pa.list_(pa.string()))).append(
+            pa.field("citation_occurrences", pa.string()))
+
+    def add_batch(self, batch, shard, schema):
+        columns = ("source_id", "member_key", "body", "source_url", "identifiers", "format", "member_path",
+                   "saved_body_sha256", "text_sha256", "page_offsets", "edition_id")
+        fields = zip(*(batch.column(key) for key in columns), strict=True)
+        facets, occurrences = [], []
+        for values in fields:
+            source, key, text, url, ids, fmt, path, saved, digest, pages, edition = [v.as_py() for v in values]
+            package_id = ids[0] if ids else None
+            status, error, entries = self.find(text, saved, digest, pages, pdf=fmt == "pdf")
+            xml_status, roles = None, None
+            if fmt == "xml":
+                original = self.originals.get(saved)
+                xml_status = "missing"
+                if original is not None:
+                    try:
+                        aligned_text = text if status == "completed" else None
+                        roles = dumps(xml_evidence(original, package_id, key, saved, url, aligned_text, digest))
+                    except (ValueError, LookupError) as exc:
+                        xml_status = "failed"
+                        status, error = "failed", f"Original XML: {type(exc).__name__}: {exc}"
+                    else:
+                        xml_status = "completed"
+            encoded = dumps(entries)
+            self.db.execute("INSERT INTO members VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+                key, shard, source, edition or key, package_id, path, url, saved, digest, status,
+                error, self.reader_version, encoded, xml_status, roles,
+            ))
+            facets.append([REFERENCE] if entries else [])
+            occurrences.append(encoded)
+        return pa.RecordBatch.from_arrays(
+            [*batch.columns, pa.array(facets, type=pa.list_(pa.string())), pa.array(occurrences, type=pa.string())],
+            schema=schema,
+        )
+
+    def find(self, text, saved, digest, pages, *, pdf):
+        if text is None:
+            return "missing", None, []
+        if not digest or sha256(text.encode("utf-8")).hexdigest() != digest:
+            return "failed", "Selected text digest did not match", []
+        found = self.db.execute("SELECT occurrences FROM cache.reads WHERE reader_version=? AND text_sha256=?",
+                                (self.reader_version, digest)).fetchone()
+        if found is None:
+            try:
+                matches = scan(text, self.read)
+            except Exception as exc:
+                return "failed", f"{type(exc).__name__}: {exc}", []
+            self.db.execute("INSERT INTO cache.reads VALUES (?, ?, ?)", (self.reader_version, digest, dumps(matches)))
+        else:
+            matches = json.loads(found[0])
+        partial = saved in self.truncated
+        entries = [
+            location(text, digest, pages, match, pdf=pdf)
+            for match in matches if not partial or match[1] < len(text)
+        ]
+        return ("partial" if partial else "completed"), None, entries
+
+    def summary(self, expected):
+        counts = dict(self.db.execute("SELECT status, count(*) FROM members GROUP BY status"))
+        if counts.get("failed"):
+            raise ValueError(f"{counts['failed']} citation reads failed; inspect citation-evidence.sqlite and retry")
+        if sum(counts.values()) != expected:
+            raise ValueError("Citation read receipts do not cover the prepared archive members")
+        read_xml = self.db.execute("SELECT DISTINCT saved_body_sha256 FROM members WHERE xml_status='completed'")
+        unused = set(self.originals) - {digest for digest, in read_xml}
+        if unused:
+            raise ValueError(f"Citation XML originals did not match selected archive members: {sorted(unused)}")
+        return {
+            "reader_version": self.reader_version,
+            "cited_reference": REFERENCE,
+            "offset_unit": "unicode_code_points",
+            "pdf_page_offset_unit": "utf8_bytes",
+            "reads": counts,
+            "completed_zero": self.db.execute(
+                "SELECT count(*) FROM members WHERE status='completed' AND occurrences='[]'"
+            ).fetchone()[0],
+            "occurrences": self.db.execute("SELECT count(*) FROM occurrences").fetchone()[0],
+            "members_with_occurrences": self.db.execute(
+                "SELECT count(*) FROM members WHERE occurrences <> '[]'"
+            ).fetchone()[0],
+            "xml_original_sha256": sorted(self.originals),
+            "xml_reads": dict(self.db.execute(
+                "SELECT xml_status, count(*) FROM members WHERE xml_status IS NOT NULL GROUP BY xml_status"
+            )),
+        }

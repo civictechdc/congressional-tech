@@ -105,6 +105,8 @@ def coverage_queries(versions, *, with_readings, with_unreadable):
             count(*) FILTER (WHERE ocr_page_count>0) AS ocr_bodies,count(*) FILTER (WHERE truncated) AS truncated,
             max(json_bytes) AS max_json_bytes FROM exported GROUP BY parser ORDER BY parser'''),
         dict(name='parser_conflicts', sql='SELECT count(*) AS n FROM chosen WHERE parsers>1'),
+        dict(name='truncated', sql="SELECT lower(encode(saved_body,'hex')) AS sha256 FROM exported "
+                                  "WHERE truncated ORDER BY saved_body"),
     ]
     if with_readings:
         queries.append(dict(name='readings', sql='''SELECT r.parser,r.status,count(*) AS n FROM release_saved s RIGHT SEMI JOIN
@@ -202,6 +204,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
         body_text=body_text if isinstance(body_text, dict) else None, release_id=release_id,
         detail=dict(sha256=detail_facts['sha256'], size=detail_facts['size']),
         parser_versions=dict(sorted(versions.items())),
+        **({'truncated_body_sha256': [r['sha256'] for r in counts['truncated']]} if counts['truncated'] else {}),
         selection=accepted['identity'],
         **({'incremental_versions': dict(sorted(incremental_versions.items()))} if incremental_versions else {}),
         coverage=dict(saved_bodies=counts['saved'][0]['n'],

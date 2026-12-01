@@ -1,0 +1,10 @@
+{
+  "byte_size": 2926,
+  "package": "spicy-docs-citations",
+  "reader_source_sha256": "19cb66318f1c1d634a31506f6f8d0cfafcf1077ca61e21a5db4989ee96244903",
+  "source_commit": "1e818ae9d9a881ed62f5a453570808921915ddc3",
+  "source_path": "src/spicy_docs_citations/__init__.py",
+  "source_repository": "https://github.com/mikewolfd/spicy-docs",
+  "version": "0.1.0",
+  "wheel_sha256": "e26d3336e8c7db28d80634caf6016f98de4d2e8e7eaeedd1c2582479f72a4458"
+}
