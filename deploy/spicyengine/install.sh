@@ -20,8 +20,11 @@ if [ ! -f "$target/installed" ]; then
         cp -R "$checkout/packages/$package/src/$package" "$target/"
     done
     PYTHONPATH="$target" "$runtime/bin/python" -m viewer_publication.spicyengine_release --help >/dev/null
-    touch "$target/installed"
 fi
+# Verify the real reader in the same runtime the updater uses before either
+# recording this installation or changing the active producer checkout.
+PYTHONPATH="$target" "$runtime/bin/python" "$assets/install-citation-reader.py" "$checkout"
+touch "$target/installed"
 sync_search_env() {
     src=$1
     dst=$2
