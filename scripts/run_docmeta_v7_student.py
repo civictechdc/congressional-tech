@@ -312,8 +312,13 @@ def _cmd_eval(args: argparse.Namespace) -> int:
     cf_stats: dict[str, Any] | None = None
     if args.run_counterfactual:
         cf_examples = st.load_jsonl(prep_dir / "counterfactual_slug_sealed.jsonl")
-        if args.limit > 0 and args.limit < len(cf_examples):
-            cf_examples = cf_examples[: args.limit]
+        if args.stratified_per_genre > 0 or args.limit > 0:
+            selected_keys = {str(e["doc_key"]) for e in examples}
+            matched_cf = [e for e in cf_examples if str(e["doc_key"]) in selected_keys]
+            if matched_cf:
+                cf_examples = matched_cf
+            elif args.limit > 0 and args.limit < len(cf_examples):
+                cf_examples = cf_examples[: args.limit]
         _, cf_stats = st.run_qwen3_inference_batch(
             cf_examples,
             core_schema=schemas["core"],

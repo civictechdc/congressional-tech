@@ -92,7 +92,8 @@ def _is_single_genre_qfr_packet(ex: Mapping[str, Any]) -> bool:
     tgt = _extract_target_payload(ex)
     pg = tgt.get("primary_genre") or ex.get("primary_genre")
     is_pkt = bool(tgt.get("is_packet", ex.get("is_packet", False)))
-    cg = [str(g) for g in (tgt.get("contains_genres") or ex.get("contains_genres") or ()) if g]
+    cg_raw = tgt["contains_genres"] if "contains_genres" in tgt else ex.get("contains_genres")
+    cg = [str(g) for g in (cg_raw or ()) if g]
     return pg == "qfr_correspondence" and is_pkt and len(set(cg)) <= 1
 
 
@@ -104,7 +105,8 @@ def _classify_round3_boundary_tags(ex: Mapping[str, Any]) -> list[str]:
     pg = tgt.get("primary_genre") or ex.get("primary_genre")
     mf = tgt.get("media_format") or ex.get("media_format")
     is_pkt = bool(tgt.get("is_packet", ex.get("is_packet", False)))
-    cg = [str(g) for g in (tgt.get("contains_genres") or ex.get("contains_genres") or ()) if g]
+    cg_raw = tgt["contains_genres"] if "contains_genres" in tgt else ex.get("contains_genres")
+    cg = [str(g) for g in (cg_raw or ()) if g]
     prompt_l = str(ex.get("user_prompt") or "").lower()
 
     tags: list[str] = []
@@ -425,12 +427,47 @@ def _update_string_schema_branch(prop_node: dict[str, Any], updates: Mapping[str
     """Apply JSON Schema string constraints onto `anyOf`'s string branch or a direct string node."""
     any_of = prop_node.get("anyOf")
     if isinstance(any_of, list):
+        for key in updates:
+            prop_node.pop(key, None)
         for branch in any_of:
             if isinstance(branch, dict) and branch.get("type") == "string":
                 branch.update(updates)
-                return
+        return
     if prop_node.get("type") == "string":
         prop_node.update(updates)
+
+
+def _tighten_schema_node(node: Any, *, max_span_quote_chars: int) -> None:
+    """Recursively enforce `additionalProperties: False` on objects and cap any inlined SpanRef quotes."""
+    if not isinstance(node, dict):
+        return
+    props = node.get("properties")
+    if node.get("type") == "object" or isinstance(props, dict):
+        if "additionalProperties" not in node:
+            node["additionalProperties"] = False
+        if isinstance(props, dict):
+            if "quote" in props and ("start" in props or "end" in props):
+                quote_node = props.get("quote")
+                if isinstance(quote_node, dict):
+                    _update_string_schema_branch(quote_node, {"maxLength": int(max_span_quote_chars)})
+            for child in props.values():
+                _tighten_schema_node(child, max_span_quote_chars=max_span_quote_chars)
+    items = node.get("items")
+    if isinstance(items, dict):
+        _tighten_schema_node(items, max_span_quote_chars=max_span_quote_chars)
+    elif isinstance(items, list):
+        for item_node in items:
+            _tighten_schema_node(item_node, max_span_quote_chars=max_span_quote_chars)
+    for branch_key in ("anyOf", "oneOf", "allOf"):
+        branches = node.get(branch_key)
+        if isinstance(branches, list):
+            for branch in branches:
+                _tighten_schema_node(branch, max_span_quote_chars=max_span_quote_chars)
+    for defs_key in ("$defs", "definitions"):
+        defs_map = node.get(defs_key)
+        if isinstance(defs_map, dict):
+            for def_node in defs_map.values():
+                _tighten_schema_node(def_node, max_span_quote_chars=max_span_quote_chars)
 
 
 def bounded_core_decoding_schema(
@@ -445,6 +482,9 @@ def bounded_core_decoding_schema(
     max_title_chars: int = 320,
     max_span_quote_chars: int = 320,
     max_gist_chars: int = 220,
+    max_subkind_chars: int = 96,
+    max_topic_chars: int = 96,
+    max_committee_chars: int = 160,
 ) -> dict[str, Any]:
     """Copy `CoreEnvelopeExtraction` schema with hardened array, string, and date pattern constraints."""
     sch = json.loads(json.dumps(dict(core_schema)))
@@ -457,31 +497,29 @@ def bounded_core_decoding_schema(
             "subcommittees": int(max_subcommittees),
             "contains_genres": int(max_contains_genres),
         }
+        array_item_caps = {
+            "topics": int(max_topic_chars),
+            "committees": int(max_committee_chars),
+            "subcommittees": int(max_committee_chars),
+        }
         for field_name, cap in array_caps.items():
             node = props.get(field_name)
             if isinstance(node, dict):
                 node["maxItems"] = cap
-        rationale = props.get("rationale")
-        if isinstance(rationale, dict):
-            rationale["maxLength"] = int(max_rationale_chars)
-        doc_date = props.get("doc_date")
-        if isinstance(doc_date, dict):
-            _update_string_schema_branch(doc_date, {"pattern": ISO_DATE_JSON_SCHEMA_PATTERN})
-        verbatim_title = props.get("verbatim_title")
-        if isinstance(verbatim_title, dict):
-            _update_string_schema_branch(verbatim_title, {"maxLength": int(max_title_chars)})
-        gist = props.get("gist")
-        if isinstance(gist, dict):
-            if isinstance(gist.get("anyOf"), list):
-                gist.pop("maxLength", None)
-            _update_string_schema_branch(gist, {"maxLength": int(max_gist_chars)})
-    defs = sch.get("$defs")
-    if isinstance(defs, dict):
-        span_ref = defs.get("SpanRef")
-        if isinstance(span_ref, dict):
-            span_props = span_ref.get("properties")
-            if isinstance(span_props, dict) and isinstance(span_props.get("quote"), dict):
-                span_props["quote"]["maxLength"] = int(max_span_quote_chars)
+                item_cap = array_item_caps.get(field_name)
+                if item_cap is not None and isinstance(node.get("items"), dict):
+                    _update_string_schema_branch(node["items"], {"maxLength": item_cap})
+        if isinstance(props.get("rationale"), dict):
+            _update_string_schema_branch(props["rationale"], {"maxLength": int(max_rationale_chars)})
+        if isinstance(props.get("doc_date"), dict):
+            _update_string_schema_branch(props["doc_date"], {"pattern": ISO_DATE_JSON_SCHEMA_PATTERN})
+        if isinstance(props.get("verbatim_title"), dict):
+            _update_string_schema_branch(props["verbatim_title"], {"maxLength": int(max_title_chars)})
+        if isinstance(props.get("gist"), dict):
+            _update_string_schema_branch(props["gist"], {"maxLength": int(max_gist_chars)})
+        if isinstance(props.get("subkind"), dict):
+            _update_string_schema_branch(props["subkind"], {"maxLength": int(max_subkind_chars)})
+    _tighten_schema_node(sch, max_span_quote_chars=max_span_quote_chars)
     return sch
 
 
@@ -755,6 +793,36 @@ def run_qwen3_inference_batch(
     check_preflight: bool = True,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Run batched schema-constrained `FastQwen3Engine` inference with `enable_thinking=False`."""
+    eff_kv_i8 = kv_i8 if kv_i8 is not None else ("bf16" if rolling else "auto")
+    out_path = Path(out_jsonl) if out_jsonl is not None else None
+    done_by_key: dict[str, dict[str, Any]] = {}
+    if out_path is not None and out_path.is_file():
+        for prev in load_jsonl(out_path):
+            done_by_key[str(prev["doc_key"])] = prev
+
+    pending = [dict(ex) for ex in examples if str(ex["doc_key"]) not in done_by_key]
+    results: list[dict[str, Any]] = list(done_by_key.values())
+    if not pending:
+        cached_vj = sum(1 for r in results if bool(r.get("valid_json", False)))
+        cached_vs = sum(1 for r in results if bool(r.get("valid_schema", False)))
+        return results, {
+            "model": f"Qwen3.5-4B-OptiQ-4bit{'+LoRA' if lora_adapter else ''}",
+            "total_docs": len(results),
+            "newly_inferred_docs": 0,
+            "rolling": bool(rolling),
+            "kv_i8": eff_kv_i8,
+            "retried_docs": 0,
+            "retry_recovered_docs": 0,
+            "valid_json_rate": round(cached_vj / float(len(results)), 4) if results else 1.0,
+            "valid_schema_rate": round(cached_vs / float(len(results)), 4) if results else 1.0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "wall_sec": 0.0,
+            "docs_per_sec": None,
+            "decode_tok_s": None,
+            "peak_mem_gb": 0.0,
+        }
+
     if check_preflight:
         pre = check_local_gpu_preflight()
         if not pre["ok"]:
@@ -763,7 +831,6 @@ def run_qwen3_inference_batch(
     import mlx.core as mx
     from fast_qwen3 import FastQwen3Engine
 
-    eff_kv_i8 = kv_i8 if kv_i8 is not None else ("bf16" if rolling else "auto")
     mx.reset_peak_memory()
     engine = FastQwen3Engine(
         model_dir=model_dir,
@@ -775,14 +842,6 @@ def run_qwen3_inference_batch(
         warmup=True,
     )
 
-    out_path = Path(out_jsonl) if out_jsonl is not None else None
-    done_by_key: dict[str, dict[str, Any]] = {}
-    if out_path is not None and out_path.is_file():
-        for prev in load_jsonl(out_path):
-            done_by_key[str(prev["doc_key"])] = prev
-
-    pending = [dict(ex) for ex in examples if str(ex["doc_key"]) not in done_by_key]
-    results: list[dict[str, Any]] = list(done_by_key.values())
     t0 = time.perf_counter()
     total_prompt_tok = 0
     total_comp_tok = 0
@@ -813,32 +872,54 @@ def run_qwen3_inference_batch(
             per_doc_sec = chunk_elapsed / max(1, len(chunk))
             new_rows: list[dict[str, Any]] = []
             for ex, item in zip(chunk, res.items):
+                total_prompt_tok += int(item.prompt_tokens)
+                total_comp_tok += int(item.completion_tokens)
+                doc_elapsed = per_doc_sec
                 retried_flag = False
+                retry_error: str | None = None
                 if retry_on_invalid and (
                     not bool(item.valid_schema) or str(item.finish_reason or "") == "length"
                 ):
-                    retry_res = engine.generate_batch(
-                        [str(ex["user_prompt"])],
-                        system_prompt=sys_p,
-                        json_schema=dec_schema,
-                        max_tokens=max(int(max_tokens), 1024),
-                        temperature=0.15,
-                        seed=42,
-                        enable_thinking=False,
-                        batch_size=1,
-                        rolling=False,
-                    )
                     retried_docs += 1
                     retried_flag = True
-                    if retry_res.items:
-                        retry_item = retry_res.items[0]
-                        if bool(retry_item.valid_schema) or (
-                            bool(retry_item.valid_json) and not bool(item.valid_json)
-                        ):
-                            item = retry_item
-                            retry_recovered_docs += 1
-                total_prompt_tok += int(item.prompt_tokens)
-                total_comp_tok += int(item.completion_tokens)
+                    ex_sys = str(ex["system_prompt"])
+                    t_retry = time.perf_counter()
+                    try:
+                        retry_res = engine.generate_batch(
+                            [str(ex["user_prompt"])],
+                            system_prompt=ex_sys,
+                            json_schema=dec_schema,
+                            max_tokens=max(int(max_tokens), 1024),
+                            temperature=0.15,
+                            seed=42,
+                            enable_thinking=False,
+                            batch_size=1,
+                            rolling=False,
+                        )
+                    except Exception as exc:
+                        retry_error = f"{type(exc).__name__}: {exc}"
+                        doc_elapsed += time.perf_counter() - t_retry
+                    else:
+                        retry_elapsed = float((getattr(retry_res, "stats", None) or {}).get("elapsed_sec") or (time.perf_counter() - t_retry))
+                        doc_elapsed += retry_elapsed
+                        if retry_res.items:
+                            retry_item = retry_res.items[0]
+                            total_prompt_tok += int(retry_item.prompt_tokens)
+                            total_comp_tok += int(retry_item.completion_tokens)
+                            orig_valid = bool(item.valid_schema)
+                            orig_len = str(item.finish_reason or "") == "length"
+                            retry_valid = bool(retry_item.valid_schema)
+                            retry_len = str(retry_item.finish_reason or "") == "length"
+                            improved = (
+                                (not orig_valid and (retry_valid or (bool(retry_item.valid_json) and not bool(item.valid_json))))
+                                or (orig_valid and orig_len and retry_valid and not retry_len)
+                            )
+                            recovered = retry_valid and not retry_len and (not orig_valid or orig_len)
+                            if improved:
+                                item = retry_item
+                            if recovered:
+                                retry_recovered_docs += 1
+
                 valid_json_n += int(bool(item.valid_json))
                 valid_schema_n += int(bool(item.valid_schema))
                 parsed_obj = item.parsed
@@ -863,10 +944,12 @@ def run_qwen3_inference_batch(
                     "finish_reason": item.finish_reason,
                     "prompt_tokens": int(item.prompt_tokens),
                     "completion_tokens": int(item.completion_tokens),
-                    "elapsed_sec": round(per_doc_sec, 4),
+                    "elapsed_sec": round(doc_elapsed, 4),
                 }
                 if retried_flag:
                     rec["retried"] = True
+                if retry_error is not None:
+                    rec["retry_error"] = retry_error
                 new_rows.append(rec)
                 results.append(rec)
             if out_path is not None and new_rows:
@@ -881,6 +964,8 @@ def run_qwen3_inference_batch(
             close_fn()
 
     wall = time.perf_counter() - t0
+    all_valid_json = sum(1 for r in results if bool(r.get("valid_json", False)))
+    all_valid_schema = sum(1 for r in results if bool(r.get("valid_schema", False)))
     stats = {
         "model": f"Qwen3.5-4B-OptiQ-4bit{'+LoRA' if lora_adapter else ''}",
         "total_docs": len(results),
@@ -889,12 +974,14 @@ def run_qwen3_inference_batch(
         "kv_i8": eff_kv_i8,
         "retried_docs": retried_docs,
         "retry_recovered_docs": retry_recovered_docs,
-        "valid_json_rate": round(valid_json_n / max(1, len(pending)), 4) if pending else 1.0,
-        "valid_schema_rate": round(valid_schema_n / max(1, len(pending)), 4) if pending else 1.0,
+        "valid_json_rate": round(all_valid_json / float(len(results)), 4) if results else 1.0,
+        "valid_schema_rate": round(all_valid_schema / float(len(results)), 4) if results else 1.0,
+        "newly_inferred_valid_json_rate": round(valid_json_n / float(len(pending)), 4),
+        "newly_inferred_valid_schema_rate": round(valid_schema_n / float(len(pending)), 4),
         "prompt_tokens": total_prompt_tok,
         "completion_tokens": total_comp_tok,
         "wall_sec": round(wall, 3),
-        "docs_per_sec": round(len(pending) / wall, 3) if wall > 0 and pending else None,
+        "docs_per_sec": round(len(pending) / wall, 3) if wall > 0 else None,
         "decode_tok_s": round(total_comp_tok / wall, 2) if wall > 0 and total_comp_tok > 0 else None,
         "peak_mem_gb": round(peak_gb, 3),
     }

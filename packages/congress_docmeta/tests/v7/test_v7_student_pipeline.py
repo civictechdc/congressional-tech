@@ -569,6 +569,24 @@ def test_round3_prompt_and_boundary_upsampling() -> None:
 
     parsed_ev_rolling = cli_mod.build_parser().parse_args(["eval", "--rolling"])
     assert parsed_ev_rolling.rolling is True
+    parsed_ev_default = cli_mod.build_parser().parse_args(["eval"])
+    assert parsed_ev_default.rolling is False
+    assert parsed_ev_default.max_tokens == 1024
+    assert parsed_ev_default.batch_size == 8
+
+    parsed_r3_cold = cli_mod.build_parser().parse_args(["train", "--focus-round3-boundaries"])
+    hp_r3_cold = cli_mod._resolve_train_hparams(parsed_r3_cold)
+    assert hp_r3_cold["lr"] == pytest.approx(1.5e-4)
+    assert hp_r3_cold["warmup_ratio"] == pytest.approx(0.06)
+    assert hp_r3_cold["max_prompt_tokens"] == 2048
+
+    parsed_r3_override = cli_mod.build_parser().parse_args(
+        ["train", "--focus-round3-boundaries", "--max-prompt-tokens", "1792"]
+    )
+    assert cli_mod._resolve_train_hparams(parsed_r3_override)["max_prompt_tokens"] == 1792
+
+    parsed_hard = cli_mod.build_parser().parse_args(["train", "--focus-hard-genres"])
+    assert cli_mod._resolve_train_hparams(parsed_hard)["max_prompt_tokens"] == 1536
 
 
 def test_hardened_decoding_schema_and_eval_retry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -673,3 +691,149 @@ def test_hardened_decoding_schema_and_eval_retry(tmp_path: Path, monkeypatch: py
     assert stats["valid_schema_rate"] == pytest.approx(1.0)
     assert rows[0]["retried"] is True
     assert rows[0]["core"]["primary_genre"] == valid_payload["primary_genre"]
+
+    # Also validate strict_json_schema(CoreEnvelopeExtraction) and item/subkind/SpanRef caps.
+    from congress_docmeta.v7.models import strict_json_schema
+
+    strict_hardened = bounded_core_decoding_schema(strict_json_schema(CoreEnvelopeExtraction))
+    jsonschema.Draft202012Validator.check_schema(strict_hardened)
+    sprops = strict_hardened["properties"]
+    assert sprops["topics"]["items"]["maxLength"] == 96
+    assert sprops["committees"]["items"]["maxLength"] == 160
+    assert sprops["subcommittees"]["items"]["maxLength"] == 160
+    sk_branches = [b for b in sprops["subkind"]["anyOf"] if isinstance(b, dict) and b.get("type") == "string"]
+    assert sk_branches[0]["maxLength"] == 96
+
+    # Re-running against populated out_jsonl or empty examples skips GPU load cleanly.
+    init_before = len(init_kwargs)
+    rows_cached, stats_cached = run_qwen3_inference_batch(
+        [example],
+        core_schema=strict_json_schema(CoreEnvelopeExtraction),
+        out_jsonl=tmp_path / "preds.jsonl",
+        check_preflight=True,
+    )
+    assert len(init_kwargs) == init_before
+    assert stats_cached["newly_inferred_docs"] == 0
+    assert stats_cached["valid_schema_rate"] == pytest.approx(1.0)
+    assert len(rows_cached) == 1
+
+    rows_empty, stats_empty = run_qwen3_inference_batch(
+        [],
+        core_schema=strict_json_schema(CoreEnvelopeExtraction),
+        check_preflight=True,
+    )
+    assert len(init_kwargs) == init_before
+    assert rows_empty == []
+    assert stats_empty["total_docs"] == 0
+
+    # Default rolling=False -> kv_i8="auto", retry failure preserves original text, retry exception does not abort.
+    mode = {"case": "valid_only"}
+    calls.clear()
+    init_kwargs.clear()
+
+    class _EdgeFakeEngine:
+        def __init__(self, **kwargs: object) -> None:
+            init_kwargs.append(dict(kwargs))
+
+        def generate_batch(self, prompts: list[str], **kwargs: object) -> object:
+            calls.append({"prompts": list(prompts), **dict(kwargs)})
+            if mode["case"] == "valid_only":
+                return SimpleNamespace(
+                    items=[
+                        SimpleNamespace(
+                            parsed=dict(valid_payload),
+                            text=json.dumps(valid_payload),
+                            valid_json=True,
+                            valid_schema=True,
+                            finish_reason="stop",
+                            prompt_tokens=90,
+                            completion_tokens=60,
+                        )
+                    ],
+                    stats={"elapsed_sec": 0.1},
+                )
+            if mode["case"] == "retry_fails":
+                if len(calls) == 1:
+                    return SimpleNamespace(
+                        items=[
+                            SimpleNamespace(
+                                parsed={"partial": True},
+                                text='{"partial": true}',
+                                valid_json=True,
+                                valid_schema=False,
+                                finish_reason="stop",
+                                prompt_tokens=100,
+                                completion_tokens=40,
+                            )
+                        ],
+                        stats={"elapsed_sec": 0.1},
+                    )
+                return SimpleNamespace(
+                    items=[
+                        SimpleNamespace(
+                            parsed=None,
+                            text='{"broken',
+                            valid_json=False,
+                            valid_schema=False,
+                            finish_reason="length",
+                            prompt_tokens=100,
+                            completion_tokens=200,
+                        )
+                    ],
+                    stats={"elapsed_sec": 0.2},
+                )
+            if len(calls) == 1:
+                return SimpleNamespace(
+                    items=[
+                        SimpleNamespace(
+                            parsed=None,
+                            text='{"broken',
+                            valid_json=False,
+                            valid_schema=False,
+                            finish_reason="length",
+                            prompt_tokens=100,
+                            completion_tokens=200,
+                        )
+                    ],
+                    stats={"elapsed_sec": 0.1},
+                )
+            raise ValueError("Empty constrained token mask")
+
+        def close(self) -> None:
+            return None
+
+    fake_fq3.FastQwen3Engine = _EdgeFakeEngine  # type: ignore[attr-defined]
+
+    rows_v, stats_v = run_qwen3_inference_batch(
+        [example],
+        core_schema=CoreEnvelopeExtraction.model_json_schema(),
+        check_preflight=False,
+    )
+    assert init_kwargs[-1]["kv_i8"] == "auto"
+    assert calls[-1]["rolling"] is False
+    assert stats_v["retried_docs"] == 0
+    assert "retried" not in rows_v[0]
+
+    calls.clear()
+    mode["case"] = "retry_fails"
+    rows_f, stats_f = run_qwen3_inference_batch(
+        [example],
+        core_schema=CoreEnvelopeExtraction.model_json_schema(),
+        check_preflight=False,
+    )
+    assert stats_f["retried_docs"] == 1
+    assert stats_f["retry_recovered_docs"] == 0
+    assert rows_f[0]["raw_text"] == '{"partial": true}'
+    assert rows_f[0]["valid_json"] is True
+    assert rows_f[0]["valid_schema"] is False
+
+    calls.clear()
+    mode["case"] = "retry_raises"
+    rows_exc, stats_exc = run_qwen3_inference_batch(
+        [example],
+        core_schema=CoreEnvelopeExtraction.model_json_schema(),
+        check_preflight=False,
+    )
+    assert stats_exc["retried_docs"] == 1
+    assert stats_exc["retry_recovered_docs"] == 0
+    assert "ValueError: Empty constrained token mask" in rows_exc[0]["retry_error"]
