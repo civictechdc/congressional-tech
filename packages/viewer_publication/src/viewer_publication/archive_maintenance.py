@@ -99,6 +99,10 @@ def _time(value):
     return value
 
 
+def _now():
+    return datetime.now(timezone.utc)
+
+
 def _pointer(store):
     value,etag=store.pointer()
     if not isinstance(value,dict) or not isinstance(etag,str) or not etag.strip():
@@ -539,7 +543,7 @@ def plan(spec,*,storage_factory=None,now=None):
         if key in spec:
             result[key]=spec[key]
     client=ReadOnlyClient(_connect(spec,storage_factory,retries={'total_max_attempts':1}))
-    releases=_retain_releases(spec,client,now=_time(now or datetime.now(timezone.utc)))
+    releases=_retain_releases(spec,client,now=_time(now or _now()))
     result['releases']={key:releases[key] for key in ('pointer','pointer_etag','kept_releases','retained_releases','stale_external_pins',
         'delete_releases','delete_keys','delete_bytes','spicy_generations','ignored_legacy_objects')}
     result['releases']['kept_input_digests']=sorted(record['input_digest'] for record in releases['kept_inputs'])
@@ -613,8 +617,45 @@ def _prepare_raw_verification_inputs(raw_cfg,*,client,bucket,work):
     return captures,receipts,previous
 
 
-def execute(spec,*,runtime_factory=None,storage_factory=None,now=None,execute=True):
+def prune_releases(spec,*,storage_factory=None,now=None,execute=False):
+    """Prune expired unpinned derived releases using metadata only.
+
+    Reads only the live release pointer, external release pins, the release
+    inventory listing, and the kept input records. Never downloads receipts/,
+    provenance/verification/, release assets, or raw bodies, and never starts
+    the native engine.
+    """
+    if isinstance(spec,(str,Path)):spec=load_spec(spec)
+    if spec.get('status')=='blocked':return dict(spec)
+    work=Path(spec['work'])
+    if work.exists() or work.is_symlink():
+        raise ValueError('Maintenance work directory must be fresh')
+    current_time=_time(now or _now())
+    client=_connect(spec,storage_factory,retries={'total_max_attempts':1})
+    reader=ReadOnlyClient(client)
+    releases=_retain_releases(spec,client if execute else reader,now=current_time,execute=execute)
+    work.mkdir(parents=True,exist_ok=True)
+    result=dict(
+        status='executed' if execute else 'dry_run',
+        mode='prune_only',
+        executed=bool(execute),
+        bucket=spec['bucket'],
+        catalog_root=spec['catalog_root'],
+        work=spec['work'],
+        engine_config=None,
+        engine_runtime=None,
+        releases=releases,
+        raw_verification=None,
+        lake_maintenance=dict(decisions={},rebuilt={},purged=[]),
+    )
+    (work/'maintenance-report.json').write_text(json.dumps(result,sort_keys=True)+'\n',encoding='utf-8')
+    return result
+
+
+def execute(spec,*,runtime_factory=None,storage_factory=None,now=None,execute=True,prune_only=False):
     """Stage verification and retention decisions, applying changes only in execute mode."""
+    if prune_only:
+        return prune_releases(spec,storage_factory=storage_factory,now=now,execute=execute)
     if isinstance(spec,(str,Path)):spec=load_spec(spec)
     if spec.get('status')=='blocked':return dict(spec)
     work=Path(spec['work'])
@@ -629,7 +670,7 @@ def execute(spec,*,runtime_factory=None,storage_factory=None,now=None,execute=Tr
     import sys
     from docspec_client.client import NativeDatasets,runtime_record
     runtime_factory=runtime_factory or NativeDatasets.from_config
-    current_time=_time(now or datetime.now(timezone.utc))
+    current_time=_time(now or _now())
     need_engine=bool(spec.get('raw_verification') or spec.get('lake_maintenance') or (execute and spec.get('producer_chains')))
     engine_config,choice=_engine_config(spec,need_engine=need_engine)
     ran=None
@@ -733,13 +774,18 @@ def main(argv=None):
     mode.add_argument('--plan',action='store_true',help='List retained releases and deletion keys')
     mode.add_argument('--dry-run',action='store_true',help='Stage raw verification and retention reports locally')
     mode.add_argument('--execute',action='store_true',help='Apply verification and maintenance changes')
+    parser.add_argument('--prune-only',action='store_true',
+                        help='Prune only expired unpinned R2 releases from metadata without raw verification or native runtime')
     args=parser.parse_args(argv)
     try:
         spec=load_spec(args.spec)
         if spec.get('status')=='blocked':
             print(json.dumps(spec,sort_keys=True))
             return 2
-        result=execute(spec,execute=args.execute) if args.execute or args.dry_run else plan(spec)
+        if args.prune_only:
+            result=prune_releases(spec,execute=args.execute) if args.execute or args.dry_run else plan(spec)
+        else:
+            result=execute(spec,execute=args.execute) if args.execute or args.dry_run else plan(spec)
     except (ValueError,OSError,RuntimeError) as error:
         parser.error(str(error))
     print(json.dumps(result,sort_keys=True))

@@ -287,6 +287,7 @@ def test_warc_and_arc_payloads_promote_while_envelopes_stay_traceable(tmp_path):
         engine=engine,
         output=release_dir,
         scratch=model_dir,
+        emit_debug_evidence=True,
     )
 
     # All six admission invariant suites pass with zero violations.

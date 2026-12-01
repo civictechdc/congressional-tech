@@ -20,6 +20,7 @@ LIVE_OPERATION_PEAKS = {
     'publish-resume': 8 * 2**30,
     'backfill': 10 * 2**30,
     'maintenance': 10 * 2**30,
+    'maintenance-prune': 1 * 2**30,
 }
 # A budget measured at one revision stays valid for a descendant that leaves
 # these untouched: the engine, its limits and the job bindings. Dependency lockfile

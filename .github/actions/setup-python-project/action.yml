@@ -1,6 +1,9 @@
 name: Set up the Python workspace
 description: Install native PDF tools and the locked eight-member Python environment.
 inputs:
+  poppler:
+    description: Install the pinned Poppler native tools and verify dev.py prerequisites (set false when only the Python venv is needed).
+    default: "true"
   tesseract:
     description: Also build the libtesseract release test-suites.toml pins, for the opt-in OCR regressions.
     default: "false"
@@ -20,6 +23,7 @@ runs:
     # release (ubuntu-24.04): RUNNER_OS alone cannot tell 24.04 from 26.04.
     - name: Read the Poppler pin
       id: poppler
+      if: inputs.poppler == 'true'
       shell: bash
       run: |
         version=$(python -c 'import tomllib; print(tomllib.load(open("test-suites.toml", "rb"))["environment"]["poppler"]["version"])')
@@ -29,11 +33,13 @@ runs:
         echo "key=poppler-$version-$RUNNER_OS-$os_release-$RUNNER_ARCH-${{ hashFiles('.github/scripts/install-poppler.sh') }}" >> "$GITHUB_OUTPUT"
     - name: Restore the pinned Poppler build
       id: poppler-cache
+      if: inputs.poppler == 'true'
       uses: actions/cache/restore@v6
       with:
         path: ${{ steps.poppler.outputs.prefix }}
         key: ${{ steps.poppler.outputs.key }}
     - name: Install PDF and process tools
+      if: inputs.poppler == 'true'
       shell: bash
       env:
         POPPLER_PREFIX: ${{ steps.poppler.outputs.prefix }}
@@ -51,7 +57,7 @@ runs:
         echo "$POPPLER_PREFIX/bin" >> "$GITHUB_PATH"
     # Saved at once, not in a post step: a later failing test must not discard the build.
     - name: Save the pinned Poppler build
-      if: steps.poppler-cache.outputs.cache-hit != 'true'
+      if: inputs.poppler == 'true' && steps.poppler-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@v6
       continue-on-error: true  # Parallel shards race for the same key; one save suffices.
       with:
@@ -80,9 +86,13 @@ runs:
       if: inputs.tesseract == 'true'
       shell: bash
       env:
+        POPPLER_ENABLED: ${{ inputs.poppler }}
         TESSERACT_PREFIX: ${{ steps.tesseract.outputs.prefix }}
         TESSERACT_CACHED: ${{ steps.tesseract-cache.outputs.cache-hit }}
       run: |
+        if [ "$POPPLER_ENABLED" != true ]; then
+          sudo apt-get update
+        fi
         packages=libleptonica-dev
         if [ "$TESSERACT_CACHED" != true ]; then
           packages="$packages autoconf automake libtool pkg-config"
@@ -109,6 +119,7 @@ runs:
         uv sync --locked
         echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
     - name: Prepare historical baseline and check prerequisites
+      if: inputs.poppler == 'true'
       shell: bash
       run: |
         python scripts/dev.py prepare-baseline

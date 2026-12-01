@@ -310,3 +310,52 @@ def test_serialized_qualification_integrity_bindings_and_completion(tmp_path):
 def test_invalid_resource_configuration_is_rejected(limits):
     with pytest.raises(ValueError):
         q.QualificationConfig(**limits)
+
+
+def test_identity_caches_tool_probes_and_tracks_path_and_cache_clear(tmp_path, monkeypatch):
+    q._identity.cache_clear()
+    calls = []
+    original_run = q.subprocess.run
+
+    def counted_run(cmd, *args, **kwargs):
+        if len(cmd) == 2 and cmd[1] == '-v':
+            calls.append(cmd[0])
+        return original_run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(q.subprocess, 'run', counted_run)
+    first = q._identity()
+    assert len(calls) == 2  # one pdfinfo -v and one pdftoppm -v
+    second = q._identity()
+    assert second == first
+    assert len(calls) == 2  # repeated calls do not re-fork
+
+    # Mutating a returned dict must not corrupt the cached identity.
+    first['pdfinfo']['version'] = 'tampered'
+    assert q._identity()['pdfinfo']['version'] == second['pdfinfo']['version']
+
+    # Changing PATH reflects immediately without stale tool paths.
+    monkeypatch.setenv('PATH', '/nonexistent')
+    missing = q._identity()
+    assert missing['pdfinfo'] == {'path': None, 'version': 'missing'}
+    assert missing['pdftoppm'] == {'path': None, 'version': 'missing'}
+
+    # Custom binary dir on PATH probes the custom executable accurately.
+    fake_bin = tmp_path / 'bin'
+    fake_bin.mkdir()
+    for tool in ('pdfinfo', 'pdftoppm'):
+        exe = fake_bin / tool
+        exe.write_text(f'#!/bin/sh\necho "{tool} version 99.0.0" >&2\n')
+        exe.chmod(0o755)
+    monkeypatch.setenv('PATH', str(fake_bin))
+    custom = q._identity()
+    assert custom['pdfinfo']['version'] == 'pdfinfo version 99.0.0'
+    assert custom['pdftoppm']['version'] == 'pdftoppm version 99.0.0'
+    assert len(calls) == 4
+    assert q._identity() == custom
+    assert len(calls) == 4
+
+    # Explicit cache_clear forces a re-probe.
+    q._identity.cache_clear()
+    assert q._identity() == custom
+    assert len(calls) == 6
+    q._identity.cache_clear()

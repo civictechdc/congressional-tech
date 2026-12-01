@@ -20,6 +20,7 @@ source_sha256 = "6792cb7c69205007ad87d2e936cecc5b3a31fac29ab54ffc3175fdb6b2a6ce3
 version = "5.5.4"
 source_sha256 = "a8dbf8b8c8ee427ff6ad1d99116502feaf59440af1adb893caf60a6576826cf4"
 eng_fast_sha256 = "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+tests = ["packages/congress_api/tests/test_pdf_opt_in.py"]
 
 [environment.native.pdfinfo]
 arguments = ["-v"]

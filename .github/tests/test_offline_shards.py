@@ -112,10 +112,21 @@ def test_offline_and_publish_jobs_alone_build_the_declared_tesseract():
     from congress_api.lake.reading_versions import PDF_TESSERACT_SELECTIVE_RECOVERY_DECLARATION as declared
     pin = tomllib.loads((ROOT / 'test-suites.toml').read_text())['environment']['tesseract']
     assert f"libtesseract {pin['version']} " in declared and pin['eng_fast_sha256'] in declared
-    for wf_name, job_name in (('validate-explorer.yml', 'offline'), ('archive-jobs.yml', 'publish')):
-        steps = workflow(wf_name)['jobs'][job_name]['steps']
-        python = next(s for s in steps if s.get('uses') == './.github/actions/setup-python-project')
-        assert python['with']['tesseract'] == 'true'
+    assert pin['tests'] == ['packages/congress_api/tests/test_pdf_opt_in.py']
+    # Offline shards compute dynamically which shard carries Tesseract tests (1/6 today; 5/6 skip Tesseract).
+    offline_steps = workflow('validate-explorer.yml')['jobs']['offline']['steps']
+    probe = next(s for s in offline_steps if s.get('id') == 'shard-tools')
+    assert 'shard-needs-tesseract --shard ${{ matrix.shard }}/6' in probe['run']
+    offline_python = next(s for s in offline_steps if s.get('uses') == './.github/actions/setup-python-project')
+    assert offline_steps.index(probe) < offline_steps.index(offline_python)
+    assert offline_python['with']['tesseract'] == '${{ steps.shard-tools.outputs.tesseract }}'
+    config = dev.declaration()
+    shard_flags = [dev.shard_needs_tesseract(config, (i, 6)) for i in range(1, 7)]
+    assert shard_flags.count(True) == 1 and shard_flags.count(False) == 5
+    # Publish unconditionally enables Tesseract.
+    publish_steps = workflow('archive-jobs.yml')['jobs']['publish']['steps']
+    publish_python = next(s for s in publish_steps if s.get('uses') == './.github/actions/setup-python-project')
+    assert publish_python['with']['tesseract'] == 'true'
     for wf_name, job_name in (
         ('archive-jobs.yml', 'backfill'),
         ('archive-jobs.yml', 'maintenance'),
@@ -126,8 +137,21 @@ def test_offline_and_publish_jobs_alone_build_the_declared_tesseract():
         assert python.get('with', {}).get('tesseract', 'false') == 'false'
     action = yaml.load((ROOT / '.github/actions/setup-python-project/action.yml').read_text(), Loader=yaml.BaseLoader)
     assert action['inputs']['tesseract']['default'] == 'false'
+    assert action['inputs']['poppler']['default'] == 'true'
     built = [s for s in action['runs']['steps'] if 'tesseract' in s.get('name', '').lower()]
     assert len(built) == 4 and all(s['if'].startswith("inputs.tesseract == 'true'") for s in built)
+
+
+def test_validate_caches_cargo_for_source_fetch():
+    steps = workflow('validate-explorer.yml')['jobs']['validate']['steps']
+    restore = next(i for i, s in enumerate(steps) if s.get('id') == 'cargo-cache')
+    build = next(i for i, s in enumerate(steps) if 'packages/source-fetch/Cargo.toml' in s.get('run', ''))
+    save = next(i for i, s in enumerate(steps) if s.get('uses') == 'actions/cache/save@v6'
+                and 'packages/source-fetch/target' in s.get('with', {}).get('path', ''))
+    assert restore < build < save
+    assert steps[restore]['uses'] == 'actions/cache/restore@v6'
+    assert steps[restore]['with']['path'] == steps[save]['with']['path']
+    assert steps[restore]['with']['key'] == steps[save]['with']['key']
 
 
 def test_required_validate_fails_if_any_offline_job_failed_or_was_cancelled():

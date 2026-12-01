@@ -43,12 +43,14 @@ jobs:
       (github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20  # longest 4.9 (Nov 2026); a Poppler cache miss builds it from source
+    timeout-minutes: 15  # Poppler/doctor skipped (not used by Astro build or browser archive contract)
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
       - uses: ./.github/actions/setup-python-project
+        with:
+          poppler: "false"
       - uses: ./.github/actions/setup-node-project
       - name: Verify the archive readers
         working-directory: apps/site

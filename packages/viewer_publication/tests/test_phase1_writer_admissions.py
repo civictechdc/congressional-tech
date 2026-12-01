@@ -55,7 +55,7 @@ def test_metadata_only_writer_caption_never_becomes_a_public_source(tmp_path):
     arguments=model_inputs(tmp_path)
     assert pq.ParquetFile(arguments['readings']).metadata.num_rows==0
     prepared=prepare_model_inputs(**arguments,scratch=tmp_path/'model')
-    build_prepared_release(prepared,engine=arguments['engine'],output=tmp_path/'release')
+    build_prepared_release(prepared,engine=arguments['engine'],output=tmp_path/'release',emit_debug_evidence=True)
     # Only the full job retains captures as a step. The prepared plan, which the admission job runs, keeps its own binding.
     job=json.loads((tmp_path/'model/job.json').read_text())
     assert job['steps'][0]['name']=='captures' and 'captures' not in {item['name'] for item in job['inputs']}

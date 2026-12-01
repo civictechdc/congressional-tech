@@ -140,7 +140,6 @@ OUTER_BUILD_TRACKED = {
     'retired_links_export': 12,                # 408K rows by prior_links, 6 cols
     'meetings_export': 9,                      # 341K rows by ordered, 31 cols
     'source_annotation_pages': 2,              # 334K rows by page_facts, 5 cols
-    'source_members.parquet': 1,               # export; 323K rows by ordered, 6 cols
     'model_invariants': 2,                     # query; 323K rows by ordered, 2 cols
     'blank_filename_reasons': 1,               # query; 323K rows by ordered, 2 cols
     'meeting_detail_evidence': 2,              # 217K rows by congress_gov_routes, 16 cols

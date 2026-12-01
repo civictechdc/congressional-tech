@@ -522,7 +522,7 @@ def require_end_to_end(runner=None):
 
 
 def execute(spec,*,runtime_factory=None,storage_factory=None,process_runner=None,end_to_end_runner=None,
-            stage_only=False,pre_flip_sync=None):
+            stage_only=False,pre_flip_sync=None,emit_debug_evidence=False):
     """Refuse local problems, qualify a remote runtime, then connect the SDK."""
     spec['_model_identity'].require(spec['model_spec']['path'])
     acceptance=None
@@ -690,7 +690,8 @@ def execute(spec,*,runtime_factory=None,storage_factory=None,process_runner=None
                     measured_release_id=measured_release_id,comparison_acceptance=acceptance,resume=resume,
                     release_causes=causes,link_history=spec.get('link_history',[]),
                     first_release=spec.get('first_release',False),automatic_causes=spec.get('automatic_causes',False),
-                    carried_html_metadata=carried_html_metadata,stage_only=stage_only,pre_flip_sync=pre_flip_sync,**options)
+                    carried_html_metadata=carried_html_metadata,stage_only=stage_only,pre_flip_sync=pre_flip_sync,
+                    emit_debug_evidence=emit_debug_evidence,**options)
             result=(publish_kept_candidate(publish,work=spec['work'],model=selected_model,engine=engine)
                     if spec.get('_keep_candidate') else publish(spec.get('resume',False)))
             spec['_model_identity'].require(spec['model_spec']['path']);require_configuration()
@@ -872,6 +873,8 @@ def main(argv=None):
     parser.add_argument('--keep-candidate',action='store_true',
         help='Resume a candidate an earlier hosted run left in the work directories when it is this run\'s; otherwise delete it and build fresh')
     parser.add_argument('--stage-only',action='store_true',help='Upload and canary the release without flipping the live manifest pointer')
+    parser.add_argument('--emit-debug-evidence',action='store_true',
+        help='Emit diagnostic Parquet files under archive-model/evidence/ in addition to recording_video_links.parquet')
     parser.add_argument('--spicyengine-origin',default=os.environ.get('SPICYENGINE_ORIGIN'))
     parser.add_argument('--spicyengine-sync-url',default=os.environ.get('SPICYENGINE_SYNC_URL'))
     parser.add_argument('--spicyengine-sync-timeout',type=float,default=float(os.environ.get('SPICYENGINE_SYNC_TIMEOUT', '1200')))
@@ -883,6 +886,8 @@ def main(argv=None):
         parser.error('--keep-candidate requires --execute without --nightly-work')
     if args.stage_only and not args.execute:
         parser.error('--stage-only requires --execute')
+    if args.emit_debug_evidence and not args.execute:
+        parser.error('--emit-debug-evidence requires --execute')
     stage_only = args.stage_only or (args.execute and os.environ.get('ARCHIVE_STAGE_ONLY') == 'true')
     from viewer_publication.archive_controller import PublicationInputsChanged,_save_continuation
     try:
@@ -914,8 +919,11 @@ def main(argv=None):
             )
             print(json.dumps(result, sort_keys=True))
             return 0
+        exec_kwargs = dict(emit_debug_evidence=True) if args.emit_debug_evidence else {}
+        if stage_only:
+            exec_kwargs['stage_only'] = True
         result = (
-            (execute(spec, stage_only=True) if stage_only else execute(spec))
+            execute(spec, **exec_kwargs)
             if args.execute
             else dict(status='planned', executed=False, model_spec=spec['model_spec'], bucket=spec['bucket'],
                       work=spec['work'], public_origin=spec['public_origin'], targets=spec['targets'],

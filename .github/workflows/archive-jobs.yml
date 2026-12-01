@@ -3,9 +3,13 @@ name: Archive publish, backfill and maintenance
 # Nightly publication runs automatically in GitHub Actions when "Capture archive sources"
 # completes on main (serialized by raw-source-mirror; pause via vars.ARCHIVE_NIGHTLY_DISABLED == 'true'),
 # and via workflow_dispatch.
-# The weekly maintenance schedule is off until the hosted job has a measured disk budget for
-# `maintenance` (ct-fskn): every scheduled run was refused before doing any work.
+# The weekly Sunday schedule runs metadata-only R2 release pruning (`--prune-only`), which reads
+# only the live pointer, external release pins, and kept release input records without downloading
+# receipts/ or provenance/verification/ or starting the native engine. Full maintenance remains
+# available on demand via workflow_dispatch (`maintenance_mode: full`).
 on:
+  schedule:
+    - cron: '17 7 * * 0'
   workflow_run:
     workflows: ["Capture archive sources"]
     types: [completed]
@@ -18,6 +22,12 @@ on:
         options: [publish, backfill, maintenance]
         default: publish
         required: true
+      maintenance_mode:
+        description: Maintenance scope when operation is maintenance
+        type: choice
+        options: [prune-only, full]
+        default: prune-only
+        required: false
 
 permissions:
   contents: read
@@ -313,15 +323,26 @@ jobs:
           persist-credentials: false
           fetch-depth: 0  # maintenance full producer-chain walk checks commit reachability
       - uses: ./.github/actions/setup-python-project
+        with:
+          poppler: ${{ (github.event_name == 'workflow_dispatch' && inputs.maintenance_mode == 'full') && 'true' || 'false' }}
       - name: Admit the maintenance binding before runtime or storage access
         run: .venv/bin/python -I .github/scripts/run-archive-job.py maintenance --check-binding
       - name: Install and verify the pinned maintenance runtime
+        if: github.event_name == 'workflow_dispatch' && inputs.maintenance_mode == 'full'
         env:
           DOCSPEC_RUNTIME_ARTIFACT: ${{ vars.DOCSPEC_RUNTIME_ARTIFACT }}
           DOCSPEC_ENGINE_CREDENTIALS: ${{ secrets.DOCSPEC_ENGINE_CREDENTIALS }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: .venv/bin/python -I .github/scripts/setup-native-runtime.py --directory "$RUNNER_TEMP/docspec-runtime" --output "$RUNNER_TEMP/native-runtime-check.json" --github-env "$GITHUB_ENV" --host-limits .github/docspec-maintenance-limits.json
+      - name: Prune expired unpinned R2 releases (metadata-only)
+        if: github.event_name == 'schedule' || inputs.maintenance_mode != 'full'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: .venv/bin/python -I .github/scripts/run-archive-job.py maintenance --prune-only
       - name: Run raw checks, retained receipt evidence and catalog maintenance
+        if: github.event_name == 'workflow_dispatch' && inputs.maintenance_mode == 'full'
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           DOCSPEC_RUNTIME_ARTIFACT: ${{ vars.DOCSPEC_RUNTIME_ARTIFACT }}
@@ -329,3 +350,14 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: .venv/bin/python -I .github/scripts/run-archive-job.py maintenance
+      - name: Retain maintenance run evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: archive-maintenance-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: ignore
+          path: |
+            output/archive-maintenance/maintenance-report.json
+            ${{ runner.temp }}/*-disk-admission.json
+            ${{ runner.temp }}/*-watchdog.json
+            ${{ runner.temp }}/*-watchdog.timeline.jsonl

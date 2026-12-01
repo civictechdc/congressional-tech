@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import fcntl
+import functools
 import hashlib
 import importlib.metadata
 import importlib.util
@@ -79,19 +80,28 @@ def _hash(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+@functools.cache
+def _probe_tool_version(resolved_path: str) -> str:
+    try:
+        result = subprocess.run([resolved_path, '-v'], capture_output=True, timeout=5)
+        return (result.stdout + result.stderr).decode('utf-8', 'replace').splitlines()[0]
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return 'unavailable'
+
+
 def _tool_version(name):
     path = shutil.which(name)
     if not path:
         return {'path': None, 'version': 'missing'}
-    try:
-        result = subprocess.run([path, '-v'], capture_output=True, timeout=5)
-        version = (result.stdout + result.stderr).decode('utf-8', 'replace').splitlines()[0]
-    except (OSError, subprocess.SubprocessError, IndexError):
-        version = 'unavailable'
-    return {'path': str(Path(path).resolve()), 'version': version}
+    resolved = str(Path(path).resolve())
+    return {'path': resolved, 'version': _probe_tool_version(resolved)}
 
 
-def _identity():
+_tool_version.cache_clear = _probe_tool_version.cache_clear
+
+
+@functools.cache
+def _cached_identity(path_env: str | None):
     try:
         pypdf = importlib.metadata.version('pypdf')
     except importlib.metadata.PackageNotFoundError:
@@ -100,10 +110,42 @@ def _identity():
         lxml = importlib.metadata.version('lxml')
     except importlib.metadata.PackageNotFoundError:
         lxml = 'missing'
-    return {'version': VERSION, 'implementation_sha256': _hash(Path(__file__).read_bytes()),
-            'classifier_sha256': _hash(Path(__file__).with_name('html.py').read_bytes()),
-            'python': sys.version, 'platform': sys.platform, 'pypdf': pypdf, 'lxml': lxml,
-            'pdfinfo': _tool_version('pdfinfo'), 'pdftoppm': _tool_version('pdftoppm')}
+    return (
+        VERSION,
+        _hash(Path(__file__).read_bytes()),
+        _hash(Path(__file__).with_name('html.py').read_bytes()),
+        sys.version,
+        sys.platform,
+        pypdf,
+        lxml,
+        tuple(_tool_version('pdfinfo').items()),
+        tuple(_tool_version('pdftoppm').items()),
+    )
+
+
+def _identity():
+    version, impl_sha, clf_sha, python_ver, plat, pypdf, lxml, pdfinfo, pdftoppm = _cached_identity(
+        os.environ.get('PATH')
+    )
+    return {
+        'version': version,
+        'implementation_sha256': impl_sha,
+        'classifier_sha256': clf_sha,
+        'python': python_ver,
+        'platform': plat,
+        'pypdf': pypdf,
+        'lxml': lxml,
+        'pdfinfo': dict(pdfinfo),
+        'pdftoppm': dict(pdftoppm),
+    }
+
+
+def _clear_identity_cache():
+    _cached_identity.cache_clear()
+    _probe_tool_version.cache_clear()
+
+
+_identity.cache_clear = _clear_identity_cache
 
 
 def _finish(value):

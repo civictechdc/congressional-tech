@@ -105,7 +105,7 @@ def _release(tmp_path, capture_cases=None, transform_names=None):
         pq.write_table(pa.Table.from_pylist(reading_rows, schema=table.schema), names['readings'])
     build_release(captures=captures, readings=pages['readings'], filename_readings=names['readings'],
         parser_versions={p: readings.current_version(p) for p in ['sniff', 'html', 'xml', 'json']}, catalog_version=names['catalog_version'],
-        engine=engine, output=tmp_path / 'release', scratch=tmp_path / 'model')
+        engine=engine, output=tmp_path / 'release', scratch=tmp_path / 'model', emit_debug_evidence=True)
     details = pq.read_table(tmp_path / 'release/detail.parquet').to_pylist()
     by_body = {d['saved_body']: d for d in details}
     rows = [by_body[hashlib.sha256(content).digest()] for _, _, content in result_cases]

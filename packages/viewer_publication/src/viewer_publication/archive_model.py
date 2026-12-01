@@ -3111,7 +3111,8 @@ def build_release(*,captures,readings,filename_readings,parser_versions,catalog_
                   historical_recording_matcher=None,pdf_cover_evidence=None,body_qualifications=None,prior_links=None,base_retired=None,base_release_id=None,
                   carried_html_metadata=0,include_org_entities=False,publish_org_entities=False,
                   include_wikidata_links=False,org_decision_files=(),
-                  prior_org_release=None,org_release_label='current',refspec=None,root=ROOT,registry=None):
+                  prior_org_release=None,org_release_label='current',refspec=None,root=ROOT,registry=None,
+                  emit_debug_evidence=False):
     """Prepare inputs once and run the document model's maintained full job."""
     prepared=prepare_model_inputs(captures=captures,readings=readings,filename_readings=filename_readings,
         parser_versions=parser_versions,catalog_version=catalog_version,engine=engine,scratch=scratch,
@@ -3127,7 +3128,7 @@ def build_release(*,captures,readings,filename_readings,parser_versions,catalog_
         publish_org_entities=publish_org_entities,include_wikidata_links=include_wikidata_links,
         org_decision_files=org_decision_files,
         prior_org_release=prior_org_release,org_release_label=org_release_label,refspec=refspec,root=root,registry=registry)
-    return build_prepared_release(prepared,engine=engine,output=output,root=root)
+    return build_prepared_release(prepared,engine=engine,output=output,root=root,emit_debug_evidence=emit_debug_evidence)
 
 
 #: The lake table's binding in the full model job, whose first step `captures` retains it
@@ -3152,7 +3153,29 @@ def retained_captures(inputs):
         dict(name='captures',sql='SELECT * FROM '+CAPTURES_INPUT,materialize=True))
 
 
-def build_prepared_release(prepared,*,engine,output,root=ROOT):
+DEBUG_EVIDENCE_FILES=(
+    'document_rows.parquet',
+    'source_members.parquet',
+    'filename_conflicts.parquet',
+    'capture_evidence.parquet',
+    'record_roles.parquet',
+    'capture_sources.parquet',
+    'page_facts.parquet',
+    'valid_rendition_members.parquet',
+    'publisher_links.parquet',
+    'current_recoveries.parquet',
+    'source_filename_readings.parquet',
+    'source_annotation_publisher.parquet',
+    'source_annotations.parquet',
+    'document_bill_decisions.parquet',
+    'rendition_members.parquet',
+    'edition_bodies.parquet',
+    'fingerprint_candidates.parquet',
+    'fingerprints.parquet',
+)
+
+
+def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidence=False):
     """Continue one prepared plan through grouping and the shared native exporter."""
     from viewer_publication.archive_format import _execute,_settings,LIST_COLUMNS,DETAIL_COLUMNS,MEETING_DICTIONARY
     from viewer_publication.archive_annotations import annotation_steps
@@ -3420,12 +3443,12 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT):
         ('url_variants','SELECT * FROM url_variants',['variant_url','canonical_url'],[]),
         ('retired_links',(Path(root)/'model/sql/retired-links.sql').read_text(),['link_key'],[]),
         ('corrections',(Path(root)/'model/sql/corrections.sql').read_text(),['original_url','rejected_body'],[])]
-    extra=[dict(name='document_rows.parquet',path=str(evidence/'document_rows.parquet'),sql='SELECT list_row,doc_key AS document_id,'+','.join(LIST_COLUMNS+DETAIL_COLUMNS)+' FROM details',settings=_settings('whole',['list_row'],footer_limit=4 << 20)),
-        dict(name='source_members.parquet',path=str(evidence/'source_members.parquet'),sql="""SELECT DISTINCT o.doc_key AS document_id,o.list_row,
-        m.source_id,CASE WHEN m.body_sha IS NOT NULL THEN 'bodies/sha256/'||substr(m.body_sha,1,2)||'/'||m.body_sha||'.gz' END AS body_key,
-        m.filename AS effective_filename,m.source_url,c.member_path
-        FROM document_members m JOIN document_identities d ON m.component=d.component JOIN ordered o ON d.document_id=o.doc_key
-        LEFT JOIN capture_source_contexts c ON m.source_id=c.source_id""",settings=_settings('whole',['document_id','source_id','member_path'],footer_limit=4 << 20))]
+    # recording_video_links.parquet (~0.6 MiB) is read by release gates and kept-candidate resume
+    # (recording_pages.verified_export, KEPT_EVIDENCE). The other 18 diagnostic Parquets (~1.4 GiB)
+    # are opt-in via --emit-debug-evidence.
+    extra=[dict(name='recording_video_links.parquet',path=str(evidence/'recording_video_links.parquet'),
+        sql='SELECT * FROM recording_video_links',
+        settings=_settings('whole',['page_body','extracted_key'],footer_limit=4 << 20))]
     org_diagnostics=[]
     org_meta_queries=[]
     if prepared.get('include_org_entities'):
@@ -3443,28 +3466,36 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT):
         else:
             extra += org_entity_outputs(org_dir)
         org_meta_queries,org_diagnostics=org_entity_queries()
-    causes={
-        'capture_evidence':['receipt_key','receipt_line','capture_index'],
-        'record_roles':['receipt_key','receipt_line','capture_index'],
-        'capture_sources':['source_id','receipt_key','receipt_line','capture_index'],
-        'page_facts':['body_sha'],
-        'valid_rendition_members':['group_kind','group_id','source_id','body_sha'],
-        'publisher_links':['source_id','page_body','context','link_index','split_position','target_member_path'],
-        'recording_video_links':['page_body','extracted_key'],
-        'current_recoveries':['id','original_url','recovered_filename'],
-        'source_filename_readings':['source_id'],
-        'source_annotation_publisher':['source_id'],
-        'source_annotations':['source_id'],
-        'document_bill_decisions':['component','id'],
-        'rendition_members':['group_kind','group_id','source_id','body_sha'],
-        'edition_bodies':['body_sha'],
-        'fingerprint_candidates':['body_sha'],
-        'fingerprints':['body_sha']}
-    extra.append(dict(name='filename_conflicts.parquet',path=str(evidence/'filename_conflicts.parquet'),
-        sql='SELECT * FROM filename_conflicts ORDER BY field,source_id,other_url,other_name',
-        settings=_settings('whole',['field','source_id','other_url','other_name'],footer_limit=4 << 20)))
-    extra += [dict(name=name+'.parquet',path=str(evidence/(name+'.parquet')),
-        sql=("SELECT r.*,r.body_sha AS body_sha256,d.decided_at,d.recovered_url,d.identity_note FROM current_recoveries r LEFT JOIN remaining_recovery_decisions d ON r.decision_id=d.id" if name=='current_recoveries' else 'SELECT * FROM '+name),settings=_settings('whole',keys,footer_limit=4 << 20)) for name,keys in causes.items()]
+    if emit_debug_evidence:
+        extra += [
+            dict(name='document_rows.parquet',path=str(evidence/'document_rows.parquet'),sql='SELECT list_row,doc_key AS document_id,'+','.join(LIST_COLUMNS+DETAIL_COLUMNS)+' FROM details',settings=_settings('whole',['list_row'],footer_limit=4 << 20)),
+            dict(name='source_members.parquet',path=str(evidence/'source_members.parquet'),sql="""SELECT DISTINCT o.doc_key AS document_id,o.list_row,
+        m.source_id,CASE WHEN m.body_sha IS NOT NULL THEN 'bodies/sha256/'||substr(m.body_sha,1,2)||'/'||m.body_sha||'.gz' END AS body_key,
+        m.filename AS effective_filename,m.source_url,c.member_path
+        FROM document_members m JOIN document_identities d ON m.component=d.component JOIN ordered o ON d.document_id=o.doc_key
+        LEFT JOIN capture_source_contexts c ON m.source_id=c.source_id""",settings=_settings('whole',['document_id','source_id','member_path'],footer_limit=4 << 20)),
+            dict(name='filename_conflicts.parquet',path=str(evidence/'filename_conflicts.parquet'),
+                sql='SELECT * FROM filename_conflicts ORDER BY field,source_id,other_url,other_name',
+                settings=_settings('whole',['field','source_id','other_url','other_name'],footer_limit=4 << 20)),
+        ]
+        causes={
+            'capture_evidence':['receipt_key','receipt_line','capture_index'],
+            'record_roles':['receipt_key','receipt_line','capture_index'],
+            'capture_sources':['source_id','receipt_key','receipt_line','capture_index'],
+            'page_facts':['body_sha'],
+            'valid_rendition_members':['group_kind','group_id','source_id','body_sha'],
+            'publisher_links':['source_id','page_body','context','link_index','split_position','target_member_path'],
+            'current_recoveries':['id','original_url','recovered_filename'],
+            'source_filename_readings':['source_id'],
+            'source_annotation_publisher':['source_id'],
+            'source_annotations':['source_id'],
+            'document_bill_decisions':['component','id'],
+            'rendition_members':['group_kind','group_id','source_id','body_sha'],
+            'edition_bodies':['body_sha'],
+            'fingerprint_candidates':['body_sha'],
+            'fingerprints':['body_sha']}
+        extra += [dict(name=name+'.parquet',path=str(evidence/(name+'.parquet')),
+            sql=("SELECT r.*,r.body_sha AS body_sha256,d.decided_at,d.recovered_url,d.identity_note FROM current_recoveries r LEFT JOIN remaining_recovery_decisions d ON r.decision_id=d.id" if name=='current_recoveries' else 'SELECT * FROM '+name),settings=_settings('whole',keys,footer_limit=4 << 20)) for name,keys in causes.items()]
     prefix_checks=','.join(sql+' AS '+name for name,sql in evidence_checks().items())
     entity_invariant_sql=''
     meta_queries=[input_receipts_query(),probe_selectors_query(root=root),

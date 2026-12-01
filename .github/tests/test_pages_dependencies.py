@@ -17,7 +17,8 @@ def test_pages_uses_declared_locked_environments_and_checks_built_reader():
     triggers = workflow['on']['push']['paths']
     assert any(fnmatch('apps/site/src/components/explorer/reader/archive.ts', path) for path in triggers)
     steps = workflow['jobs']['build']['steps']
-    assert any(step.get('uses') == './.github/actions/setup-python-project' for step in steps)
+    python_setup = next(step for step in steps if step.get('uses') == './.github/actions/setup-python-project')
+    assert python_setup['with']['poppler'] == 'false'
     shared = './.github/actions/setup-node-project'
     assert any(step.get('uses') == shared for step in steps)
     action = yaml.load((ROOT / '.github/actions/setup-node-project/action.yml').read_text(), Loader=yaml.BaseLoader)

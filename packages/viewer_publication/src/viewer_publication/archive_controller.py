@@ -217,7 +217,7 @@ def run_publish(model_spec,*,client,engine,bucket,work,receipt_keys,provenance,r
                 resume=False,release_causes=None,link_history=(),first_release=False,automatic_causes=False,
                 daily_summary_sha256=None,check_current_daily=None,receipt_client=None,engine_runtime=None,
                 unprofiled_inputs=None,
-                carried_html_metadata=0,stage_only=False,pre_flip_sync=None):
+                carried_html_metadata=0,stage_only=False,pre_flip_sync=None,emit_debug_evidence=False):
     """Prepare once, admit before a skip, otherwise export once and publish.
 
     SQL, graphs, grouping and file writing use the maintained native model.
@@ -380,7 +380,7 @@ def run_publish(model_spec,*,client,engine,bucket,work,receipt_keys,provenance,r
                 _save_continuation(intent_path,dict(version=1,identity=identity,identity_parts=parts,profile=profile,
                     entity_digests=entity_digests,admitted_names=admitted_names,pointer=pointer,pointer_etag=etag,stage=stage,
                     **daily_pin,**ran),seal=bool(daily_pin))
-                manifest=build_prepared_release(prepared,engine=engine,output=stage['output'])
+                manifest=build_prepared_release(prepared,engine=engine,output=stage['output'],emit_debug_evidence=emit_debug_evidence)
                 if model_spec.get('text_index'):
                     from viewer_publication.archive_text_index import finish_text_index
                     manifest=finish_text_index(model_spec,stage['output'])
