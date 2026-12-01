@@ -385,8 +385,18 @@ def _execute(inputs, steps, *, output, scratch, engine, origin, auxiliary=None, 
         raise
     write_atomic_bytes(scratch/'result.json',json.dumps(result,ensure_ascii=False,separators=(',',':')).encode(),fsync_dir=True)
     reports = {query['name']: query['data'] for query in result['queries']}
-    if any(reports['invariants'][0].values()) or any(any(row.values()) for query in diagnostics for row in reports[query['name']]):
-        raise ValueError('Release key invariant failed; native results retained in scratch')
+    invariant_reports = ('invariants', *(query['name'] for query in diagnostics))
+    failed_checks = sorted({
+        f'{report}.{check}'
+        for report in invariant_reports
+        for row in reports[report]
+        for check, value in row.items()
+        if value
+    })
+    if failed_checks:
+        failure_report = json.dumps({'failed_checks': failed_checks}, separators=(',', ':'))
+        write_atomic_bytes(scratch/'invariant-failures.json', failure_report.encode(), fsync_dir=True)
+        raise ValueError(f"Release key invariant failed ({', '.join(failed_checks)}); native results retained in scratch")
     schema_files = {item['name']: item for item in schema['files']}
     coverage = {row['file']: {key: value for key, value in row.items() if key != 'file'} for row in reports['coverage']}
     if 'bill_source_updates' in reports and 'bills.parquet' in coverage:
