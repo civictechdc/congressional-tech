@@ -180,6 +180,11 @@ def _resolve_train_hparams(args: argparse.Namespace) -> dict[str, Any]:
     resolved_warmup = (
         float(args.warmup_ratio) if args.warmup_ratio is not None else (0.15 if warm_r3 else 0.06)
     )
+    resolved_max_prompt_tokens = (
+        int(args.max_prompt_tokens)
+        if args.max_prompt_tokens is not None
+        else (2048 if args.focus_round3_boundaries else 1536)
+    )
     return {
         "overrides": overrides,
         "boundary_targets": boundary_targets,
@@ -187,6 +192,7 @@ def _resolve_train_hparams(args: argparse.Namespace) -> dict[str, Any]:
         "interleave_buckets": interleave_buckets,
         "lr": resolved_lr,
         "warmup_ratio": resolved_warmup,
+        "max_prompt_tokens": resolved_max_prompt_tokens,
     }
 
 
@@ -224,6 +230,7 @@ def _cmd_train(args: argparse.Namespace) -> int:
                 "interleave_buckets": hp["interleave_buckets"],
                 "resolved_lr": hp["lr"],
                 "resolved_warmup_ratio": hp["warmup_ratio"],
+                "resolved_max_prompt_tokens": hp["max_prompt_tokens"],
             }
         ),
         flush=True,
@@ -233,7 +240,7 @@ def _cmd_train(args: argparse.Namespace) -> int:
         rank=args.rank,
         lora_alpha=args.lora_alpha,
         lora_start_layer=args.lora_start_layer,
-        max_prompt_tokens=args.max_prompt_tokens,
+        max_prompt_tokens=hp["max_prompt_tokens"],
         epochs=args.epochs,
         max_steps=args.max_steps,
         grad_accum_steps=args.grad_accum_steps,
@@ -296,6 +303,7 @@ def _cmd_eval(args: argparse.Namespace) -> int:
         max_tokens=args.max_tokens,
         batch_size=args.batch_size,
         chunk_size=args.chunk_size,
+        rolling=bool(args.rolling),
         out_jsonl=eval_dir / f"{split_name}_predictions.jsonl",
         check_preflight=not args.skip_preflight,
     )
@@ -314,6 +322,7 @@ def _cmd_eval(args: argparse.Namespace) -> int:
             max_tokens=args.max_tokens,
             batch_size=args.batch_size,
             chunk_size=args.chunk_size,
+            rolling=bool(args.rolling),
             out_jsonl=eval_dir / "counterfactual_predictions.jsonl",
             check_preflight=not args.skip_preflight,
         )
@@ -402,7 +411,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_tr.add_argument("--rank", type=int, default=16)
     p_tr.add_argument("--lora-alpha", type=float, default=32.0)
     p_tr.add_argument("--lora-start-layer", type=int, default=16)
-    p_tr.add_argument("--max-prompt-tokens", type=int, default=1536)
+    p_tr.add_argument("--max-prompt-tokens", type=int, default=None)
     p_tr.add_argument("--epochs", type=int, default=1)
     p_tr.add_argument("--max-steps", type=int, default=0)
     p_tr.add_argument("--grad-accum-steps", type=int, default=8)
@@ -430,6 +439,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_ev.add_argument("--max-tokens", type=int, default=1024)
     p_ev.add_argument("--batch-size", type=int, default=8)
     p_ev.add_argument("--chunk-size", type=int, default=64)
+    p_ev.add_argument("--rolling", action="store_true")
     p_ev.add_argument("--stratified-per-genre", type=int, default=0)
     p_ev.add_argument("--max-non-usable", type=int, default=4)
     p_ev.add_argument("--limit", type=int, default=0)

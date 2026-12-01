@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import sys
+from types import ModuleType, SimpleNamespace
 
+import jsonschema
 import pytest
 
 from congress_docmeta.v7.models import (
@@ -34,12 +36,14 @@ from congress_docmeta.v7.student_eval import (
     evaluate_student_predictions,
 )
 from congress_docmeta.v7.student_train import (
+    ISO_DATE_JSON_SCHEMA_PATTERN,
     PRIMARY_GENRES_14,
     _classify_round3_boundary_tags,
     _find_grounded_slice,
     bounded_core_decoding_schema,
     build_genre_balanced_sft_schedule,
     normalize_predicted_core_payload,
+    run_qwen3_inference_batch,
     sanitize_decoded_core_grounding,
     select_r2_lora_stems,
     truncate_prompt_keeping_head_tail,
@@ -560,3 +564,112 @@ def test_round3_prompt_and_boundary_upsampling() -> None:
     assert hp_warm["lr"] == pytest.approx(2.5e-5)
     assert hp_warm["warmup_ratio"] == pytest.approx(0.15)
     assert hp_warm["interleave_buckets"] is True
+    assert hp_warm["max_prompt_tokens"] == 2048
+    assert hp_default["max_prompt_tokens"] == 1536
+
+    parsed_ev_rolling = cli_mod.build_parser().parse_args(["eval", "--rolling"])
+    assert parsed_ev_rolling.rolling is True
+
+
+def test_hardened_decoding_schema_and_eval_retry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    hardened = bounded_core_decoding_schema(CoreEnvelopeExtraction.model_json_schema())
+    jsonschema.Draft202012Validator.check_schema(hardened)
+
+    props = hardened["properties"]
+    assert props["rationale"]["maxLength"] == 280
+    assert props["date_spans"]["maxItems"] == 6
+    assert hardened["$defs"]["SpanRef"]["properties"]["quote"]["maxLength"] == 320
+    assert "maxLength" not in props["gist"]
+    gist_branches = [b for b in props["gist"]["anyOf"] if isinstance(b, dict) and b.get("type") == "string"]
+    assert gist_branches[0]["maxLength"] == 220
+    vt_branches = [b for b in props["verbatim_title"]["anyOf"] if isinstance(b, dict) and b.get("type") == "string"]
+    assert vt_branches[0]["maxLength"] == 320
+    date_branches = [b for b in props["doc_date"]["anyOf"] if isinstance(b, dict) and b.get("type") == "string"]
+    assert date_branches[0]["pattern"] == ISO_DATE_JSON_SCHEMA_PATTERN
+
+    txt = "March 18, 2026 Hearing on Oversight"
+    valid_payload = _sample_core_payload(doc_text=txt, title=txt, date_quote="March 18, 2026")
+    validator = jsonschema.Draft202012Validator(hardened)
+    for ok_date in ("2026", "2026-05", "2026-05-14", None):
+        cand = {**valid_payload, "doc_date": ok_date}
+        validator.validate(cand)
+    for bad_date in ("2026-05-XX", "2026-XX-XX"):
+        with pytest.raises(jsonschema.ValidationError):
+            validator.validate({**valid_payload, "doc_date": bad_date})
+
+    # Verify single-item decode retry and rolling/kv_i8 wiring in run_qwen3_inference_batch.
+    calls: list[dict[str, object]] = []
+    init_kwargs: list[dict[str, object]] = []
+
+    class _FakeEngine:
+        def __init__(self, **kwargs: object) -> None:
+            init_kwargs.append(dict(kwargs))
+
+        def generate_batch(self, prompts: list[str], **kwargs: object) -> object:
+            calls.append({"prompts": list(prompts), **dict(kwargs)})
+            if len(calls) == 1:
+                items = [
+                    SimpleNamespace(
+                        parsed=None,
+                        text='{"rationale":"loop',
+                        valid_json=False,
+                        valid_schema=False,
+                        finish_reason="length",
+                        prompt_tokens=120,
+                        completion_tokens=255,
+                    )
+                ]
+            else:
+                items = [
+                    SimpleNamespace(
+                        parsed=dict(valid_payload),
+                        text=json.dumps(valid_payload),
+                        valid_json=True,
+                        valid_schema=True,
+                        finish_reason="stop",
+                        prompt_tokens=120,
+                        completion_tokens=95,
+                    )
+                ]
+            return SimpleNamespace(items=items, stats={"elapsed_sec": 0.25})
+
+        def close(self) -> None:
+            return None
+
+    fake_mlx = ModuleType("mlx")
+    fake_mlx_core = ModuleType("mlx.core")
+    fake_mlx_core.reset_peak_memory = lambda: None  # type: ignore[attr-defined]
+    fake_mlx_core.get_peak_memory = lambda: 2 * (1 << 30)  # type: ignore[attr-defined]
+    fake_mlx_core.clear_cache = lambda: None  # type: ignore[attr-defined]
+    fake_mlx.core = fake_mlx_core  # type: ignore[attr-defined]
+
+    fake_fq3 = ModuleType("fast_qwen3")
+    fake_fq3.FastQwen3Engine = _FakeEngine  # type: ignore[attr-defined]
+
+    monkeypatch.setitem(sys.modules, "mlx", fake_mlx)
+    monkeypatch.setitem(sys.modules, "mlx.core", fake_mlx_core)
+    monkeypatch.setitem(sys.modules, "fast_qwen3", fake_fq3)
+
+    example = {
+        "doc_key": "dk_retry_1",
+        "split": "dev_iter",
+        "system_prompt": COMPACT_STAGE1_SYSTEM_PROMPT,
+        "user_prompt": f"<<<DOC_TEXT>>>\n{txt}\n<<<END_DOC_TEXT>>>",
+    }
+    rows, stats = run_qwen3_inference_batch(
+        [example],
+        core_schema=CoreEnvelopeExtraction.model_json_schema(),
+        rolling=True,
+        out_jsonl=tmp_path / "preds.jsonl",
+        check_preflight=False,
+    )
+    assert init_kwargs[0]["kv_i8"] == "bf16"
+    assert calls[0]["rolling"] is True
+    assert calls[1]["rolling"] is False
+    assert calls[1]["batch_size"] == 1
+    assert calls[1]["temperature"] == pytest.approx(0.15)
+    assert stats["retried_docs"] == 1
+    assert stats["retry_recovered_docs"] == 1
+    assert stats["valid_schema_rate"] == pytest.approx(1.0)
+    assert rows[0]["retried"] is True
+    assert rows[0]["core"]["primary_genre"] == valid_payload["primary_genre"]
