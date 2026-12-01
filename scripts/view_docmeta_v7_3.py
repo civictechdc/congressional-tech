@@ -13,23 +13,48 @@ Usage:
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import gzip
+import hashlib
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import re
+import sys
 import tempfile
 import threading
 from typing import Any
-import unicodedata
 import urllib.error
 from urllib.parse import parse_qs, unquote, urlparse
 import urllib.request
 import webbrowser
 
 import duckdb
+
+ROOT = Path(__file__).resolve().parents[1]
+_PKG_SRC = ROOT / "packages" / "congress_docmeta" / "src"
+if _PKG_SRC.is_dir() and str(_PKG_SRC) not in sys.path:
+    sys.path.insert(0, str(_PKG_SRC))
+
+from congress_docmeta.v7.ppi_anchor import (  # noqa: E402
+    AnchorReviewStore,
+    DEFAULT_ANCHOR_SEED,
+    DEFAULT_ANCHOR_SIZE,
+    DEFAULT_ANCHOR_SPLIT,
+    _file_sha256,
+    extract_4tuple,
+    sample_stratified_anchor,
+    score_prediction_against_gold,
+    summarize_ppi_anchor,
+)
+from congress_docmeta.v7.safeguards import (  # noqa: E402
+    RoutingConfig,
+    evaluate_promotion_gate,
+    route_predictions_for_escalation,
+)
 
 try:
     from viewer_publication.body_text_slices import strip_invisible_format_chars
@@ -41,9 +66,9 @@ except ImportError:  # pragma: no cover - fallback when run outside package env
         return _INVISIBLE_FORMAT_RE.sub("", text) if text else text
 
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PARQUET = ROOT / ".cache/archive-release/docmeta-v7-corpus/sealed/docmeta_v7_3.parquet"
-DEFAULT_RELEASE_ROOT = ROOT / ".cache/archive-release/published-releases"
+DEFAULT_ARCHIVE_ROOT = ROOT / ".cache/archive-release"
+DEFAULT_PARQUET = DEFAULT_ARCHIVE_ROOT / "docmeta-v7-corpus/sealed/docmeta_v7_3.parquet"
+DEFAULT_RELEASE_ROOT = DEFAULT_ARCHIVE_ROOT / "published-releases"
 DEFAULT_BLOB_CACHE = ROOT / ".cache/docmeta-viewer-blobs"
 DEFAULT_RAW_BASE = "https://congressional-data.spicygov.ai"
 DEFAULT_HTML = Path(__file__).resolve().with_name("docmeta_v7_3_viewer.html")
@@ -387,6 +412,29 @@ def discover_release_dir(explicit: Path | None = None) -> Path | None:
     return dirs[0]
 
 
+def discover_predictions_path(
+    split: str = DEFAULT_ANCHOR_SPLIT,
+    explicit: Path | None = None,
+    *,
+    archive_root: Path | None = None,
+) -> Path | None:
+    """Discover the newest non-empty student predictions JSONL matching ``{split}_predictions.jsonl``."""
+    if explicit is not None:
+        return explicit if explicit.is_file() else None
+    search_root = Path(archive_root) if archive_root is not None else DEFAULT_ARCHIVE_ROOT
+    if not search_root.is_dir():
+        return None
+    candidates = [
+        p
+        for p in search_root.glob(f"docmeta-v7-student-*/eval/*/{split}_predictions.jsonl")
+        if p.is_file() and p.stat().st_size > 0
+    ]
+    if not candidates:
+        return None
+    candidates.sort(key=lambda p: (p.stat().st_mtime, p.stat().st_size), reverse=True)
+    return candidates[0]
+
+
 class DocMetaCorpusStore:
     """In-memory DuckDB + byte-offset JSONL + release/blob store backing the corpus inspector API."""
 
@@ -398,6 +446,13 @@ class DocMetaCorpusStore:
         release_dir: Path | None = None,
         raw_base: str = DEFAULT_RAW_BASE,
         blob_cache_dir: Path | None = None,
+        predictions_path: Path | None = None,
+        baseline_predictions_path: Path | None = None,
+        shadow_predictions_path: Path | None = None,
+        anchor_split: str = DEFAULT_ANCHOR_SPLIT,
+        anchor_size: int = DEFAULT_ANCHOR_SIZE,
+        anchor_seed: int = DEFAULT_ANCHOR_SEED,
+        anchor_file: Path | None = None,
     ) -> None:
         self.parquet_path = Path(parquet_path).resolve()
         if not self.parquet_path.exists():
@@ -408,6 +463,31 @@ class DocMetaCorpusStore:
         self.release_dir = Path(release_dir).resolve() if release_dir is not None else None
         self.raw_base = (raw_base or DEFAULT_RAW_BASE).rstrip("/")
         self.blob_cache_dir = Path(blob_cache_dir or DEFAULT_BLOB_CACHE).resolve()
+        self.predictions_path = Path(predictions_path).resolve() if predictions_path is not None else None
+        self.baseline_predictions_path = (
+            Path(baseline_predictions_path).resolve() if baseline_predictions_path is not None else None
+        )
+        self.shadow_predictions_path = (
+            Path(shadow_predictions_path).resolve() if shadow_predictions_path is not None else None
+        )
+        self.anchor_split = str(anchor_split or DEFAULT_ANCHOR_SPLIT)
+        self.anchor_size = max(1, int(anchor_size))
+        self.anchor_seed = int(anchor_seed)
+        if anchor_file is not None:
+            self.anchor_file = Path(anchor_file).resolve()
+        else:
+            pred_tag = ""
+            if self.predictions_path is not None:
+                pred_sha = _file_sha256(self.predictions_path) or hashlib.sha256(
+                    str(self.predictions_path).encode("utf-8")
+                ).hexdigest()
+                pred_tag = f"_{pred_sha[:8]}"
+            safe_split = re.sub(r"[^A-Za-z0-9._-]+", "_", self.anchor_split).strip("._-") or "split"
+            self.anchor_file = (
+                self.sealed_dir.parent
+                / "ppi_anchor"
+                / f"anchor_{safe_split}_n{self.anchor_size}_s{self.anchor_seed}{pred_tag}.jsonl"
+            )
 
         self._lock = threading.Lock()
         self._con = duckdb.connect(":memory:")
@@ -427,6 +507,26 @@ class DocMetaCorpusStore:
         self._text_index: dict[str, tuple[Path, int]] = {}
         self._cand_meta: dict[str, dict[str, Any]] = {}
         self._index_candidates()
+
+        self._predictions_by_doc: dict[str, dict[str, Any]] = {}
+        if self.predictions_path is not None and self.predictions_path.exists():
+            for row in _read_jsonl(self.predictions_path):
+                dk = row.get("doc_key")
+                if isinstance(dk, str) and dk:
+                    self._predictions_by_doc[dk] = row
+        self._baseline_predictions_by_doc: dict[str, dict[str, Any]] = {}
+        if self.baseline_predictions_path is not None and self.baseline_predictions_path.exists():
+            for row in _read_jsonl(self.baseline_predictions_path):
+                dk = row.get("doc_key")
+                if isinstance(dk, str) and dk:
+                    self._baseline_predictions_by_doc[dk] = row
+        self._shadow_predictions_by_doc: dict[str, dict[str, Any]] = {}
+        if self.shadow_predictions_path is not None and self.shadow_predictions_path.exists():
+            for row in _read_jsonl(self.shadow_predictions_path):
+                dk = row.get("doc_key")
+                if isinstance(dk, str) and dk:
+                    self._shadow_predictions_by_doc[dk] = row
+        self._anchor_store: AnchorReviewStore | None = None
 
         self._detail_meta: dict[str, dict[str, Any]] = {}
         self._sources_by_doc: dict[str, list[dict[str, Any]]] = {}
@@ -978,7 +1078,360 @@ class DocMetaCorpusStore:
         row["specialist_payload"] = _safe_json_loads(row.get("specialist_payload_json"))
         row["spans"] = spans
         row["raw_file"] = self.build_raw_file_info(doc_key, row)
+        row["student_prediction"] = self._format_student_prediction(row, self._predictions_by_doc.get(doc_key))
         return row
+
+    def _format_student_prediction(
+        self,
+        gold_row: dict[str, Any],
+        pred: dict[str, Any] | None,
+    ) -> dict[str, Any] | None:
+        if pred is None:
+            return None
+        core = pred.get("core") if isinstance(pred.get("core"), dict) else {}
+        return {
+            "has_prediction": True,
+            "split": pred.get("split"),
+            "valid_json": bool(pred.get("valid_json", False)),
+            "valid_schema": bool(pred.get("valid_schema", False)),
+            "finish_reason": pred.get("finish_reason"),
+            "elapsed_sec": pred.get("elapsed_sec"),
+            "raw_ungrounded_fields": list(pred.get("raw_ungrounded_fields") or []),
+            "core": {
+                "status": core.get("status"),
+                "media_format": core.get("media_format"),
+                "is_packet": core.get("is_packet"),
+                "primary_genre": core.get("primary_genre"),
+                "specialist_family": core.get("specialist_family"),
+                "subkind": core.get("subkind"),
+                "verbatim_title": core.get("verbatim_title"),
+                "doc_date": core.get("doc_date"),
+                "chamber": core.get("chamber"),
+                "congress": core.get("congress"),
+                "committees": core.get("committees"),
+                "gist": core.get("gist"),
+                "rationale": core.get("rationale"),
+            },
+            "specialist": pred.get("specialist"),
+            "diff": score_prediction_against_gold(gold_row, pred),
+        }
+
+    def _load_anchor_split_rows_locked(self) -> list[dict[str, Any]]:
+        cur = self._con.execute(
+            """
+            SELECT
+                g.doc_key,
+                g.link_key_hex,
+                g.effective_body_sha_hex,
+                g.body_sha256,
+                g.split,
+                g.verdict,
+                g.consensus_families,
+                g.specialist_teacher,
+                g.status,
+                g.media_format,
+                g.is_packet,
+                g.contains_genres,
+                g.primary_genre,
+                g.specialist_family,
+                g.subkind,
+                g.verbatim_title,
+                g.doc_date,
+                g.chamber,
+                g.congress,
+                g.committees,
+                g.gist,
+                g.rationale,
+                g.specialist_payload_json,
+                c.filename,
+                c.stratum
+            FROM gold g
+            LEFT JOIN candidates_meta c ON g.doc_key = c.doc_key
+            WHERE g.split = ?
+            ORDER BY g.doc_key ASC
+            """,
+            [self.anchor_split],
+        )
+        cols = [desc[0] for desc in cur.description]
+        return [{col: _json_safe(val) for col, val in zip(cols, r)} for r in cur.fetchall()]
+
+    def _ensure_anchor_store_locked(
+        self,
+        split_rows: list[dict[str, Any]],
+    ) -> AnchorReviewStore:
+        if self._anchor_store is None:
+            self._anchor_store = AnchorReviewStore(self.anchor_file)
+        pred_str = str(self.predictions_path) if self.predictions_path is not None else None
+        if not self._anchor_store.doc_keys and split_rows:
+            matched_rows = [r for r in split_rows if r["doc_key"] in self._predictions_by_doc]
+            pool = matched_rows if len(matched_rows) >= min(2, self.anchor_size) else split_rows
+            sampled = sample_stratified_anchor(
+                pool,
+                n=self.anchor_size,
+                seed=self.anchor_seed,
+                stratum_key="primary_genre",
+            )
+            self._anchor_store.ensure_initialized(
+                sampled,
+                split=self.anchor_split,
+                seed=self.anchor_seed,
+                predictions_path=pred_str,
+            )
+        elif self._anchor_store.doc_keys and pred_str is not None:
+            self._anchor_store.ensure_initialized(
+                [],
+                split=self.anchor_split,
+                seed=self.anchor_seed,
+                predictions_path=pred_str,
+            )
+        return self._anchor_store
+
+    def _build_anchor_item(
+        self,
+        row: dict[str, Any],
+        reviews: dict[str, dict[str, Any]],
+    ) -> dict[str, Any]:
+        dk = str(row["doc_key"])
+        g_tuple = extract_4tuple(row)
+        raw_info = self.build_raw_file_info(dk, row)
+        st_pred = self._format_student_prediction(row, self._predictions_by_doc.get(dk))
+        rev = reviews.get(dk) or {
+            "doc_key": dk,
+            "student_ok": None,
+            "gold_ok": None,
+            "notes": "",
+            "reviewed_at": None,
+        }
+        return {
+            "doc_key": dk,
+            "split": row.get("split"),
+            "filename": row.get("filename"),
+            "stratum": row.get("stratum"),
+            "verdict": row.get("verdict"),
+            "consensus_families": row.get("consensus_families") or [],
+            "specialist_teacher": row.get("specialist_teacher"),
+            "gold": {
+                "status": g_tuple[0],
+                "media_format": g_tuple[1],
+                "is_packet": g_tuple[2],
+                "primary_genre": g_tuple[3],
+                "specialist_family": row.get("specialist_family"),
+                "subkind": row.get("subkind"),
+                "verbatim_title": row.get("verbatim_title"),
+                "doc_date": row.get("doc_date"),
+                "chamber": row.get("chamber"),
+                "congress": row.get("congress"),
+                "committees": row.get("committees") or [],
+                "gist": row.get("gist"),
+                "rationale": row.get("rationale"),
+                "specialist_payload": _safe_json_loads(row.get("specialist_payload_json")),
+            },
+            "student_prediction": st_pred,
+            "raw_file": raw_info,
+            "review": rev,
+        }
+
+    def get_ppi_anchor(self) -> dict[str, Any]:
+        """Return the stratified owner calibration anchor set, predictions, and live PPI++ summary."""
+        with self._lock:
+            split_rows = self._load_anchor_split_rows_locked()
+            anchor_store = self._ensure_anchor_store_locked(split_rows)
+            row_by_key = {str(r["doc_key"]): r for r in split_rows}
+            doc_keys = list(anchor_store.doc_keys)
+            reviews = dict(anchor_store.reviews)
+
+        items = [self._build_anchor_item(row_by_key[dk], reviews) for dk in doc_keys if dk in row_by_key]
+        summary = summarize_ppi_anchor(
+            split_rows,
+            self._predictions_by_doc,
+            doc_keys,
+            reviews,
+            seed=self.anchor_seed,
+        )
+        return {
+            "split": self.anchor_split,
+            "anchor_size": self.anchor_size,
+            "seed": self.anchor_seed,
+            "anchor_file": str(self.anchor_file),
+            "predictions_path": str(self.predictions_path) if self.predictions_path else None,
+            "summary": summary,
+            "items": items,
+        }
+
+    def save_ppi_review(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Persist one owner verdict (`student_ok`, `gold_ok`, `notes`) and return refreshed PPI++ stats."""
+        doc_key = payload.get("doc_key")
+        if not isinstance(doc_key, str) or not doc_key.strip():
+            raise ValueError("Missing or invalid string field 'doc_key'")
+        doc_key = doc_key.strip()
+        student_ok = payload.get("student_ok")
+        gold_ok = payload.get("gold_ok")
+        if student_ok is not None and not isinstance(student_ok, bool):
+            raise ValueError("student_ok must be a boolean or null")
+        if gold_ok is not None and not isinstance(gold_ok, bool):
+            raise ValueError("gold_ok must be a boolean or null")
+        notes = payload.get("notes", "")
+        if notes is None:
+            notes = ""
+        if not isinstance(notes, str):
+            raise ValueError("notes must be a string")
+
+        with self._lock:
+            split_rows = self._load_anchor_split_rows_locked()
+            anchor_store = self._ensure_anchor_store_locked(split_rows)
+            row_by_key = {str(r["doc_key"]): r for r in split_rows}
+            anchor_store.upsert_review(
+                doc_key,
+                student_ok=student_ok,
+                gold_ok=gold_ok,
+                notes=notes,
+            )
+            doc_keys = list(anchor_store.doc_keys)
+            reviews = dict(anchor_store.reviews)
+
+        if doc_key not in row_by_key:
+            raise KeyError(doc_key)
+        item = self._build_anchor_item(row_by_key[doc_key], reviews)
+        summary = summarize_ppi_anchor(
+            split_rows,
+            self._predictions_by_doc,
+            doc_keys,
+            reviews,
+            seed=self.anchor_seed,
+        )
+        return {"item": item, "summary": summary}
+
+    def export_ppi_anchor_report(self) -> dict[str, Any]:
+        """Build a standalone JSON export report combining summary statistics and graded anchor items."""
+        data = self.get_ppi_anchor()
+        return {
+            "report_version": "docmeta_v7_ppi_anchor_v1",
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "split": data["split"],
+            "seed": data["seed"],
+            "anchor_file": data["anchor_file"],
+            "predictions_path": data["predictions_path"],
+            "summary": data["summary"],
+            "items": [
+                {
+                    "doc_key": it["doc_key"],
+                    "filename": it["filename"],
+                    "verdict": it["verdict"],
+                    "consensus_families": it["consensus_families"],
+                    "gold_tuple": {
+                        k: it["gold"][k]
+                        for k in ("status", "media_format", "is_packet", "primary_genre")
+                    },
+                    "student_diff": (it["student_prediction"] or {}).get("diff"),
+                    "review": it["review"],
+                }
+                for it in data["items"]
+            ],
+        }
+
+    def _compute_safeguards_raw(
+        self,
+        *,
+        target_rate: float = 0.10,
+        include_gold_consensus: bool = False,
+    ) -> tuple[dict[str, Any], dict[str, Any], dict[str, dict[str, Any]]]:
+        with self._lock:
+            split_rows = self._load_anchor_split_rows_locked()
+            anchor_store = self._ensure_anchor_store_locked(split_rows)
+            row_by_key = {str(r["doc_key"]): r for r in split_rows}
+            doc_keys = list(anchor_store.doc_keys)
+            reviews = dict(anchor_store.reviews)
+
+        gate_report = evaluate_promotion_gate(
+            split_rows,
+            self._predictions_by_doc,
+            split=self.anchor_split,
+            baseline_predictions_by_key=self._baseline_predictions_by_doc or None,
+            shadow_predictions_by_key=self._shadow_predictions_by_doc or None,
+            anchor_doc_keys=doc_keys,
+            reviews_by_key=reviews,
+            seed=self.anchor_seed,
+        ).to_dict()
+
+        split_preds = {dk: p for dk, p in self._predictions_by_doc.items() if dk in row_by_key}
+        routing_preds = split_preds if split_preds else self._predictions_by_doc
+        raw_rate = float(target_rate) if math.isfinite(float(target_rate)) else 0.10
+        clamped_rate = min(max(raw_rate, 0.01), 0.50)
+        routing = route_predictions_for_escalation(
+            routing_preds,
+            gold_rows=split_rows,
+            shadow_predictions_by_key=self._shadow_predictions_by_doc or None,
+            config=RoutingConfig(
+                target_escalation_rate=clamped_rate,
+                include_gold_consensus=bool(include_gold_consensus),
+            ),
+        )
+        return gate_report, routing, row_by_key
+
+    def get_safeguards(
+        self,
+        *,
+        target_rate: float = 0.10,
+        include_gold_consensus: bool = False,
+    ) -> dict[str, Any]:
+        """Compute RLVR/SFT pre-promotion gate report and selective escalation queue for UI/API."""
+        gate_report, routing, row_by_key = self._compute_safeguards_raw(
+            target_rate=target_rate,
+            include_gold_consensus=include_gold_consensus,
+        )
+        top_escalated: list[dict[str, Any]] = []
+        for entry in routing["escalated"][:100]:
+            dk = str(entry["doc_key"])
+            row = row_by_key.get(dk)
+            enriched = dict(entry)
+            if row is not None:
+                enriched["filename"] = row.get("filename")
+                enriched["raw_file"] = self.build_raw_file_info(dk, row)
+            else:
+                enriched["filename"] = None
+                enriched["raw_file"] = None
+            top_escalated.append(enriched)
+
+        return {
+            "split": self.anchor_split,
+            "predictions_path": str(self.predictions_path) if self.predictions_path else None,
+            "baseline_predictions_path": (
+                str(self.baseline_predictions_path) if self.baseline_predictions_path else None
+            ),
+            "shadow_predictions_path": (
+                str(self.shadow_predictions_path) if self.shadow_predictions_path else None
+            ),
+            "gate": gate_report,
+            "routing": {
+                "config": routing["config"],
+                "summary": routing["summary"],
+                "reason_counts": routing["reason_counts"],
+                "target_counts": routing["target_counts"],
+                "curve": routing["curve"],
+                "escalated": top_escalated,
+                "escalated_total": len(routing["escalated"]),
+            },
+        }
+
+    def export_escalation_queue_jsonl(
+        self,
+        *,
+        target_rate: float = 0.10,
+        include_gold_consensus: bool = False,
+    ) -> str:
+        """Export all escalated prediction records as newline-delimited JSON."""
+        _, routing, row_by_key = self._compute_safeguards_raw(
+            target_rate=target_rate,
+            include_gold_consensus=include_gold_consensus,
+        )
+        lines: list[str] = []
+        for entry in routing["escalated"]:
+            dk = str(entry["doc_key"])
+            row = row_by_key.get(dk)
+            payload = dict(entry)
+            payload["filename"] = row.get("filename") if row is not None else None
+            lines.append(json.dumps(payload, ensure_ascii=False))
+        return ("\n".join(lines) + "\n") if lines else ""
 
     def get_overview(self) -> dict[str, Any]:
         with self._lock:
@@ -1081,8 +1534,20 @@ def make_handler(store: DocMetaCorpusStore, html_path: Path) -> type[BaseHTTPReq
             self.wfile.write(body)
 
         def _send_json(self, status: int, payload: Any) -> None:
-            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
             self._send_bytes(status, "application/json; charset=utf-8", body)
+
+        def _parse_clamped_rate(self, raw_qs: dict[str, list[str]], default: float = 0.10) -> float:
+            try:
+                rate = float((raw_qs.get("target_rate") or [str(default)])[-1])
+            except (TypeError, ValueError):
+                return default
+            if not math.isfinite(rate):
+                return default
+            return min(max(rate, 0.01), 0.50)
+
+        def _safe_header_token(self, val: str, fallback: str = "split") -> str:
+            return re.sub(r"[^A-Za-z0-9._-]+", "_", str(val or "")).strip("._-") or fallback
 
         def _handle_raw(self, doc_key: str, query_str: str) -> None:
             qs = parse_qs(query_str, keep_blank_values=True)
@@ -1182,9 +1647,155 @@ def make_handler(store: DocMetaCorpusStore, html_path: Path) -> type[BaseHTTPReq
                 self._send_json(HTTPStatus.OK, store.get_quarantined())
                 return
 
+            if path == "/api/ppi-anchor":
+                self._send_json(HTTPStatus.OK, store.get_ppi_anchor())
+                return
+
+            if path == "/api/ppi-anchor/export":
+                report = store.export_ppi_anchor_report()
+                body = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False).encode("utf-8")
+                safe_split = self._safe_header_token(store.anchor_split)
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    "application/json; charset=utf-8",
+                    body,
+                    extra_headers={
+                        "Content-Disposition": f'attachment; filename="ppi_anchor_report_{safe_split}.json"'
+                    },
+                )
+                return
+
+            if path == "/api/safeguards":
+                raw_qs = parse_qs(parsed.query, keep_blank_values=True)
+                rate = self._parse_clamped_rate(raw_qs, default=0.10)
+                inc_raw = str((raw_qs.get("include_gold_consensus") or ["0"])[-1]).strip().lower()
+                include_gold = inc_raw in {"1", "true", "yes"}
+                self._send_json(
+                    HTTPStatus.OK,
+                    store.get_safeguards(target_rate=rate, include_gold_consensus=include_gold),
+                )
+                return
+
+            if path == "/api/safeguards/escalation-queue":
+                raw_qs = parse_qs(parsed.query, keep_blank_values=True)
+                rate = self._parse_clamped_rate(raw_qs, default=0.10)
+                inc_raw = str((raw_qs.get("include_gold_consensus") or ["0"])[-1]).strip().lower()
+                include_gold = inc_raw in {"1", "true", "yes"}
+                body = store.export_escalation_queue_jsonl(
+                    target_rate=rate,
+                    include_gold_consensus=include_gold,
+                ).encode("utf-8")
+                safe_split = self._safe_header_token(store.anchor_split)
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    "application/x-ndjson; charset=utf-8",
+                    body,
+                    extra_headers={
+                        "Content-Disposition": f'attachment; filename="escalation_queue_{safe_split}.jsonl"'
+                    },
+                )
+                return
+
             self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Not found: {path}"})
 
+        def do_POST(self) -> None:  # noqa: N802
+            parsed = urlparse(self.path)
+            if parsed.path != "/api/ppi-anchor/review":
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Not found: {parsed.path}"})
+                return
+
+            try:
+                content_len = int(self.headers.get("Content-Length") or "0")
+            except ValueError:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Invalid Content-Length header"})
+                return
+            if content_len <= 0 or content_len > 65536:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "Request body must be between 1 and 65536 bytes"})
+                return
+
+            raw_body = self.rfile.read(content_len)
+            try:
+                payload = json.loads(raw_body.decode("utf-8"))
+            except Exception as exc:  # noqa: BLE001
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": f"Invalid JSON body: {exc}"})
+                return
+            if not isinstance(payload, dict):
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": "JSON payload must be an object"})
+                return
+
+            try:
+                result = store.save_ppi_review(payload)
+            except KeyError as exc:
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": f"Unknown anchor doc_key: {exc}"})
+                return
+            except ValueError as exc:
+                self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+            self._send_json(HTTPStatus.OK, result)
+
     return ViewerHandler
+
+
+def _print_ppi_anchor_report(report: dict[str, Any]) -> None:
+    s = report["summary"]
+    items = report["items"]
+    by_stratum: dict[str, int] = {}
+    for it in items:
+        gt = it["gold_tuple"]
+        st = gt["primary_genre"] if gt["status"] == "usable" else f"non_usable:{gt['status']}"
+        by_stratum[str(st)] = by_stratum.get(str(st), 0) + 1
+    print(f"DocMeta V7 PPI++ Anchor Report (split={report['split']}, seed={report['seed']})")
+    print(f"  anchor_file: {report['anchor_file']}")
+    print(f"  predictions_path: {report['predictions_path'] or '(none)'}")
+    print(
+        f"  counts: anchor={s['anchor_size']} | split_total={s['split_total']} "
+        f"| pred_matched={s['predictions_matched_count']} | auto_diffs={s['anchor_auto_diffs']} "
+        f"| reviewed_student={s['reviewed_student_count']} | reviewed_gold={s['reviewed_gold_count']}"
+    )
+    if s["raw_student_exact_4tuple"] is not None:
+        print(
+            f"  raw_student_matched: exact_4tuple={s['raw_student_exact_4tuple']:.4f} "
+            f"| primary_genre={s['raw_student_primary_genre']:.4f}"
+        )
+    if s["student_exact_4tuple_ppi"] is not None:
+        bt = s["student_exact_4tuple_ppi"]["bootstrap_t"]
+        print(
+            f"  ppi_student_exact_4tuple (bootstrap_t): theta={bt['theta_ppi']:.4f} "
+            f"CI95=[{bt['ci_low']:.4f}, {bt['ci_high']:.4f}] bias={bt['judge_bias_estimate']:+.4f} "
+            f"lambda={bt['lambda_hat']:.3f} misalign={bt['judge_misaligned']}"
+        )
+    if s["sealed_gold_ppi"] is not None:
+        bt_g = s["sealed_gold_ppi"]["bootstrap_t"]
+        print(
+            f"  ppi_sealed_gold (bootstrap_t): theta={bt_g['theta_ppi']:.4f} "
+            f"CI95=[{bt_g['ci_low']:.4f}, {bt_g['ci_high']:.4f}] lambda={bt_g['lambda_hat']:.3f}"
+        )
+    print("  stratum_counts:", json.dumps(dict(sorted(by_stratum.items())), ensure_ascii=False))
+
+
+def _print_safeguards_report(payload: dict[str, Any]) -> None:
+    gate = payload["gate"]
+    routing = payload["routing"]
+    s = routing["summary"]
+    print(f"DocMeta V7 Safeguards Report (split={payload['split']}, verdict={gate['verdict']})")
+    print(f"  predictions_path: {payload['predictions_path'] or '(none)'}")
+    print(
+        f"  gate: passed={gate['passed']} | matched={gate['matched_predictions']}/{gate['total_gold_docs']} "
+        f"| blocking={len(gate['blocking_failures'])} | warnings={len(gate['warnings'])}"
+    )
+    for item in gate["blocking_failures"]:
+        print(f"    BLOCK: {item}")
+    for item in gate["warnings"]:
+        print(f"    WARN: {item}")
+    print(
+        f"  escalation: escalated={s['escalated_count']}/{s['total_docs']} ({s['escalated_rate']:.1%}) "
+        f"| fallback_model={s['fallback_model_count']} | human_queue={s['human_queue_count']}"
+    )
+    if "full_accuracy" in s:
+        print(
+            f"  kept_accuracy: full={s['full_accuracy']:.4f} -> kept={s['kept_accuracy']:.4f} "
+            f"({s['accuracy_lift_pp']:+.2f}pp) | error_capture={s['error_capture_rate']:.4f}"
+        )
 
 
 def main() -> int:
@@ -1203,6 +1814,18 @@ def main() -> int:
         default=None,
         help="Published release directory containing detail.parquet and sources.parquet (default: newest local)",
     )
+    parser.add_argument("--predictions", type=Path, default=None, help="Student predictions JSONL file for PPI++ Anchor")
+    parser.add_argument("--baseline-predictions", type=Path, default=None, help="Baseline student predictions JSONL for regression gate")
+    parser.add_argument("--shadow-predictions", type=Path, default=None, help="Shadow/secondary model predictions JSONL for cross-model disagreement gate & routing")
+    parser.add_argument("--no-predictions", action="store_true", help="Disable auto-discovery of student predictions JSONL")
+    parser.add_argument("--anchor-split", default=DEFAULT_ANCHOR_SPLIT, help="Split used for PPI++ owner anchor (default: sealed_temporal_2026)")
+    parser.add_argument("--anchor-size", type=int, default=DEFAULT_ANCHOR_SIZE, help="Number of stratified anchor docs (default: 40)")
+    parser.add_argument("--anchor-seed", type=int, default=DEFAULT_ANCHOR_SEED, help="Deterministic seed for anchor sampling")
+    parser.add_argument("--anchor-file", type=Path, default=None, help="Override path to persistent anchor review JSONL")
+    parser.add_argument("--ppi-anchor-report", action="store_true", help="Print PPI++ Anchor summary report and exit without starting server")
+    parser.add_argument("--safeguards-report", action="store_true", help="Print promotion gate and escalation routing report and exit")
+    parser.add_argument("--fail-on-block", action="store_true", help="Exit with status 2 when --safeguards-report gate verdict is BLOCK")
+    parser.add_argument("--escalation-rate", type=float, default=0.10, help="Target selective escalation fraction (default: 0.10)")
     parser.add_argument("--raw-base", default=DEFAULT_RAW_BASE, help="Public R2 raw archive base URL")
     parser.add_argument("--blob-cache-dir", type=Path, default=DEFAULT_BLOB_CACHE, help="Local cache dir for fetched raw files")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
@@ -1211,13 +1834,41 @@ def main() -> int:
     args = parser.parse_args()
 
     resolved_release = discover_release_dir(args.release_dir)
+    resolved_predictions = (
+        None
+        if args.no_predictions
+        else discover_predictions_path(args.anchor_split, args.predictions)
+    )
     store = DocMetaCorpusStore(
         args.parquet,
         candidate_paths=args.candidates,
         release_dir=resolved_release,
         raw_base=args.raw_base,
         blob_cache_dir=args.blob_cache_dir,
+        predictions_path=resolved_predictions,
+        baseline_predictions_path=args.baseline_predictions,
+        shadow_predictions_path=args.shadow_predictions,
+        anchor_split=args.anchor_split,
+        anchor_size=args.anchor_size,
+        anchor_seed=args.anchor_seed,
+        anchor_file=args.anchor_file,
     )
+    if args.safeguards_report:
+        try:
+            payload = store.get_safeguards(target_rate=args.escalation_rate)
+            _print_safeguards_report(payload)
+            if args.fail_on_block and not payload["gate"]["passed"]:
+                return 2
+        finally:
+            store.close()
+        return 0
+    if args.ppi_anchor_report:
+        try:
+            report = store.export_ppi_anchor_report()
+            _print_ppi_anchor_report(report)
+        finally:
+            store.close()
+        return 0
     server = ThreadingHTTPServer((args.host, args.port), make_handler(store, DEFAULT_HTML))
     url = f"http://{args.host}:{server.server_port}"
     print(
