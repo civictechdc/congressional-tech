@@ -438,6 +438,7 @@ def test_publish_retains_only_named_run_evidence_on_success_or_failure():
         ],
         'output/archive-daily/daily-summary.json',
         'output/archive-release/manifest.json',
+        '${{ runner.temp }}/cited-search-pin.json',
         '${{ runner.temp }}/*-disk-admission.json',
         '${{ runner.temp }}/*-watchdog.json',
         '${{ runner.temp }}/*-watchdog.timeline.jsonl',
@@ -448,6 +449,17 @@ def test_publish_retains_only_named_run_evidence_on_success_or_failure():
     assert steps.index(evidence)<steps.index(summary_step)<len(steps)-1
     assert 'release-gate-summary.md' in summary_step['run'] and 'GITHUB_STEP_SUMMARY' in summary_step['run']
     assert 'if [ -f "$summary" ]; then' in summary_step['run']
+
+
+def test_cited_search_handoff_is_opt_in_and_runs_after_text_staging():
+    steps=workflow('archive-jobs.yml')['jobs']['publish']['steps']
+    pin=next(step for step in steps if '--write-input-pin' in step.get('run',''))
+    text=next(step for step in steps if 'viewer_publication.body_text_publish' in step.get('run',''))
+    commit=next(step for step in steps if '--commit-staged' in step.get('run',''))
+    assert steps.index(text)<steps.index(pin)<steps.index(commit)
+    assert pin['if']=="vars.ARCHIVE_CITED_SEARCH_HANDOFF == 'true'"
+    assert '--prefer-staged --release-id "$release" --write-input-pin' in pin['run']
+    assert '--engine' not in pin['run']
 
 
 def test_publish_ends_by_checking_the_hosted_mcp_against_the_pointer():
