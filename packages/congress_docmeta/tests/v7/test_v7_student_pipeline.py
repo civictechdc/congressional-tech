@@ -24,6 +24,7 @@ from congress_docmeta.v7.release_contract import (
     reanchor_payload_for_clean_text,
 )
 from congress_docmeta.v7.student_data import (
+    COMPACT_STAGE1_SYSTEM_PROMPT,
     build_counterfactual_slug_dataset,
     build_sft_dataset,
     prepare_unified_window_row,
@@ -34,6 +35,7 @@ from congress_docmeta.v7.student_eval import (
 )
 from congress_docmeta.v7.student_train import (
     PRIMARY_GENRES_14,
+    _classify_round3_boundary_tags,
     _find_grounded_slice,
     bounded_core_decoding_schema,
     build_genre_balanced_sft_schedule,
@@ -448,3 +450,113 @@ def test_programmatic_evaluator_passes_and_flags_planted_failures() -> None:
     repo_root = Path(__file__).resolve().parents[4]
     assert (repo_root / "scripts" / "run_docmeta_v7_student.py").is_file()
     assert sys.version_info >= (3, 11)
+
+
+def test_round3_prompt_and_boundary_upsampling() -> None:
+    import importlib.util
+
+    assert "Information Required From Nongovernmental Witnesses" in COMPACT_STAGE1_SYSTEM_PROMPT
+    assert "QUESTIONNAIRE FOR JUDICIAL" in COMPACT_STAGE1_SYSTEM_PROMPT
+    assert "is_packet=true" in COMPACT_STAGE1_SYSTEM_PROMPT
+    assert "qfr_correspondence" in COMPACT_STAGE1_SYSTEM_PROMPT
+
+    examples = []
+    for i in range(6):
+        examples.append(
+            {
+                "doc_key": f"sjq_{i}",
+                "task": "stage1_core",
+                "status": "usable",
+                "primary_genre": "witness_biography",
+                "user_prompt": "<<<DOC_TEXT>>>\nCOMMITTEE ON THE JUDICIARY\nQUESTIONNAIRE FOR JUDICIAL NOMINEES\n<<<END_DOC_TEXT>>>",
+                "target_json": json.dumps({"status": "usable", "primary_genre": "witness_biography", "is_packet": False, "contains_genres": []}),
+            }
+        )
+    for i in range(6):
+        examples.append(
+            {
+                "doc_key": f"pkt_{i}",
+                "task": "stage1_core",
+                "status": "usable",
+                "primary_genre": "witness_testimony",
+                "user_prompt": "<<<DOC_TEXT>>>\nTestimony plus disclosure form\n<<<END_DOC_TEXT>>>",
+                "target_json": json.dumps({"status": "usable", "primary_genre": "witness_testimony", "is_packet": True, "contains_genres": ["witness_testimony", "truth_in_testimony"]}),
+            }
+        )
+    for i in range(6):
+        examples.append(
+            {
+                "doc_key": f"qfr_{i}",
+                "task": "stage1_core",
+                "status": "usable",
+                "primary_genre": "qfr_correspondence",
+                "user_prompt": "<<<DOC_TEXT>>>\nAdditional Questions for the Record\n<<<END_DOC_TEXT>>>",
+                "target_json": json.dumps({"status": "usable", "primary_genre": "qfr_correspondence", "is_packet": False, "contains_genres": []}),
+            }
+        )
+    examples.append(
+        {
+            "doc_key": "qfr_noisy_pkt",
+            "task": "stage1_core",
+            "status": "usable",
+            "primary_genre": "qfr_correspondence",
+            "user_prompt": "<<<DOC_TEXT>>>\nAdditional Questions for the Record\n<<<END_DOC_TEXT>>>",
+            "target_json": json.dumps({"status": "usable", "primary_genre": "qfr_correspondence", "is_packet": True, "contains_genres": ["qfr_correspondence"]}),
+        }
+    )
+
+    # Default preserves old behavior
+    base_sched = build_genre_balanced_sft_schedule(
+        examples, seed=42, target_per_genre=6, max_per_genre=10, non_usable_target_each=2
+    )
+    assert any(x["doc_key"] == "qfr_noisy_pkt" for x in base_sched)
+
+    # Round-3 schedule upsamples target boundaries, strips single-genre QFR packets, and interleaves buckets
+    r3_sched = build_genre_balanced_sft_schedule(
+        examples,
+        seed=42,
+        target_per_genre=6,
+        max_per_genre=10,
+        non_usable_target_each=2,
+        boundary_upsample_targets={
+            "sjq_nominee_questionnaire": 18,
+            "multi_genre_packet": 15,
+            "qfr_single_doc": 14,
+        },
+        exclude_single_genre_qfr_packets=True,
+        interleave_buckets=True,
+    )
+    assert not any(x["doc_key"] == "qfr_noisy_pkt" for x in r3_sched)
+    assert sum(1 for x in r3_sched if "sjq_nominee_questionnaire" in _classify_round3_boundary_tags(x)) == 18
+    assert sum(1 for x in r3_sched if "multi_genre_packet" in _classify_round3_boundary_tags(x)) == 15
+    assert sum(1 for x in r3_sched if "qfr_single_doc" in _classify_round3_boundary_tags(x)) == 14
+    # Interleaving guarantees all 3 genres present inside the first 6 samples
+    first_genres = {x["primary_genre"] for x in r3_sched[:6]}
+    assert first_genres == {"witness_biography", "witness_testimony", "qfr_correspondence"}
+
+    wp_ex = {
+        "task": "stage1_core",
+        "user_prompt": "<<<DOC_TEXT>>>Statement<<<END_DOC_TEXT>>>",
+        "target_json": json.dumps({"status": "usable", "media_format": "web_page", "primary_genre": "member_statement", "is_packet": False, "contains_genres": []}),
+    }
+    assert "web_page_format" in _classify_round3_boundary_tags(wp_ex)
+
+    cli_path = Path(__file__).resolve().parents[4] / "scripts" / "run_docmeta_v7_student.py"
+    spec = importlib.util.spec_from_file_location("run_docmeta_v7_student_test", cli_path)
+    assert spec is not None and spec.loader is not None
+    cli_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli_mod)
+    parsed_default = cli_mod.build_parser().parse_args(["train"])
+    hp_default = cli_mod._resolve_train_hparams(parsed_default)
+    assert hp_default["lr"] == pytest.approx(1.5e-4)
+    assert hp_default["warmup_ratio"] == pytest.approx(0.06)
+    assert hp_default["interleave_buckets"] is False
+
+    parsed_warm = cli_mod.build_parser().parse_args(
+        ["train", "--focus-round3-boundaries", "--init-adapter", "/tmp/fake_adapter"]
+    )
+    assert parsed_warm.focus_round3_boundaries is True
+    hp_warm = cli_mod._resolve_train_hparams(parsed_warm)
+    assert hp_warm["lr"] == pytest.approx(2.5e-5)
+    assert hp_warm["warmup_ratio"] == pytest.approx(0.15)
+    assert hp_warm["interleave_buckets"] is True

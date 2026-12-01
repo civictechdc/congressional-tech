@@ -142,15 +142,31 @@ def _cmd_baseline_a4(args: argparse.Namespace) -> int:
     return 0
 
 
-def _cmd_train(args: argparse.Namespace) -> int:
-    st = _load_student_train()
-    work_root = Path(args.work_root)
-    prep_dir = work_root / "prepared"
-    adapter_dir = Path(args.out_dir) if args.out_dir else (work_root / "adapters" / args.run_name)
-
-    train_rows = st.load_jsonl(prep_dir / "sft_train.jsonl")
+def _resolve_train_hparams(args: argparse.Namespace) -> dict[str, Any]:
     overrides = None
-    if args.focus_hard_genres:
+    boundary_targets = None
+    exclude_single_qfr = False
+    interleave_buckets = False
+    if args.focus_round3_boundaries:
+        overrides = {
+            "witness_biography": 280,
+            "truth_in_testimony": 260,
+            "qfr_correspondence": 260,
+            "external_submission_or_comment": 280,
+            "oversight_or_committee_letter": 260,
+            "hearing_transcript": 260,
+        }
+        boundary_targets = {
+            "sjq_nominee_questionnaire": 80,
+            "multi_genre_packet": 140,
+            "qfr_single_doc": 120,
+            "for_the_record_external": 60,
+            "business_meeting_transcript": 45,
+            "web_page_format": 120,
+        }
+        exclude_single_qfr = True
+        interleave_buckets = True
+    elif args.focus_hard_genres:
         overrides = {
             "witness_biography": 380,
             "truth_in_testimony": 320,
@@ -158,6 +174,60 @@ def _cmd_train(args: argparse.Namespace) -> int:
             "oversight_or_committee_letter": 320,
             "committee_or_agency_report": 320,
         }
+
+    warm_r3 = bool(args.focus_round3_boundaries and args.init_adapter)
+    resolved_lr = float(args.lr) if args.lr is not None else (2.5e-5 if warm_r3 else 1.5e-4)
+    resolved_warmup = (
+        float(args.warmup_ratio) if args.warmup_ratio is not None else (0.15 if warm_r3 else 0.06)
+    )
+    return {
+        "overrides": overrides,
+        "boundary_targets": boundary_targets,
+        "exclude_single_qfr": exclude_single_qfr,
+        "interleave_buckets": interleave_buckets,
+        "lr": resolved_lr,
+        "warmup_ratio": resolved_warmup,
+    }
+
+
+def _cmd_train(args: argparse.Namespace) -> int:
+    st = _load_student_train()
+    work_root = Path(args.work_root)
+    prep_dir = work_root / "prepared"
+    adapter_dir = Path(args.out_dir) if args.out_dir else (work_root / "adapters" / args.run_name)
+
+    train_rows = st.load_jsonl(prep_dir / "sft_train.jsonl")
+    hp = _resolve_train_hparams(args)
+    sched_preview = st.build_genre_balanced_sft_schedule(
+        train_rows,
+        seed=args.seed,
+        target_per_genre=args.target_per_genre,
+        max_per_genre=args.max_per_genre,
+        non_usable_target_each=args.non_usable_target_each,
+        include_specialist_ratio=args.include_specialist_ratio,
+        bucket_target_overrides=hp["overrides"],
+        boundary_upsample_targets=hp["boundary_targets"],
+        exclude_single_genre_qfr_packets=hp["exclude_single_qfr"],
+        interleave_buckets=hp["interleave_buckets"],
+    )
+    boundary_counts: dict[str, int] = {}
+    for row in sched_preview:
+        for tag in st._classify_round3_boundary_tags(row):
+            boundary_counts[tag] = boundary_counts.get(tag, 0) + 1
+    print(
+        "SCHEDULE_PREVIEW:",
+        json.dumps(
+            {
+                "scheduled_samples": len(sched_preview),
+                "boundary_counts": dict(sorted(boundary_counts.items())),
+                "exclude_single_genre_qfr_packets": hp["exclude_single_qfr"],
+                "interleave_buckets": hp["interleave_buckets"],
+                "resolved_lr": hp["lr"],
+                "resolved_warmup_ratio": hp["warmup_ratio"],
+            }
+        ),
+        flush=True,
+    )
     cfg = st.LoRATrainConfig(
         model_dir=args.model_dir,
         rank=args.rank,
@@ -167,12 +237,16 @@ def _cmd_train(args: argparse.Namespace) -> int:
         epochs=args.epochs,
         max_steps=args.max_steps,
         grad_accum_steps=args.grad_accum_steps,
-        lr=args.lr,
+        lr=hp["lr"],
+        warmup_ratio=hp["warmup_ratio"],
         target_per_genre=args.target_per_genre,
         max_per_genre=args.max_per_genre,
         non_usable_target_each=args.non_usable_target_each,
         include_specialist_ratio=args.include_specialist_ratio,
-        bucket_target_overrides=overrides,
+        bucket_target_overrides=hp["overrides"],
+        boundary_upsample_targets=hp["boundary_targets"],
+        exclude_single_genre_qfr_packets=hp["exclude_single_qfr"],
+        interleave_buckets=hp["interleave_buckets"],
         init_adapter=args.init_adapter,
         seed=args.seed,
         log_every=args.log_every,
@@ -332,13 +406,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_tr.add_argument("--epochs", type=int, default=1)
     p_tr.add_argument("--max-steps", type=int, default=0)
     p_tr.add_argument("--grad-accum-steps", type=int, default=8)
-    p_tr.add_argument("--lr", type=float, default=1.5e-4)
+    p_tr.add_argument("--lr", type=float, default=None)
+    p_tr.add_argument("--warmup-ratio", type=float, default=None)
     p_tr.add_argument("--target-per-genre", type=int, default=220)
     p_tr.add_argument("--max-per-genre", type=int, default=280)
     p_tr.add_argument("--non-usable-target-each", type=int, default=24)
     p_tr.add_argument("--include-specialist-ratio", type=float, default=0.0)
     p_tr.add_argument("--init-adapter", default=None)
     p_tr.add_argument("--focus-hard-genres", action="store_true")
+    p_tr.add_argument("--focus-round3-boundaries", action="store_true")
     p_tr.add_argument("--seed", type=int, default=20261127)
     p_tr.add_argument("--log-every", type=int, default=10)
     p_tr.add_argument("--save-every", type=int, default=100)

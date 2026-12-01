@@ -70,6 +70,64 @@ def _label_bucket(ex: Mapping[str, Any]) -> str:
     return f"status:{ex.get('status') or 'missing'}"
 
 
+def _extract_target_payload(ex: Mapping[str, Any]) -> Mapping[str, Any]:
+    raw_tgt = ex.get("target_json")
+    if isinstance(raw_tgt, Mapping):
+        return raw_tgt
+    if isinstance(raw_tgt, str) and raw_tgt.strip():
+        try:
+            parsed = json.loads(raw_tgt)
+            if isinstance(parsed, Mapping):
+                return parsed
+        except Exception:
+            pass
+    return ex
+
+
+def _is_single_genre_qfr_packet(ex: Mapping[str, Any]) -> bool:
+    if ex.get("task") != "stage1_core":
+        return False
+    tgt = _extract_target_payload(ex)
+    pg = tgt.get("primary_genre") or ex.get("primary_genre")
+    is_pkt = bool(tgt.get("is_packet", ex.get("is_packet", False)))
+    cg = [str(g) for g in (tgt.get("contains_genres") or ex.get("contains_genres") or ()) if g]
+    return pg == "qfr_correspondence" and is_pkt and len(set(cg)) <= 1
+
+
+def _classify_round3_boundary_tags(ex: Mapping[str, Any]) -> list[str]:
+    """Identify Round-3 boundary calibration cohorts strictly from `user_prompt` + train target."""
+    if ex.get("task") != "stage1_core":
+        return []
+    tgt = _extract_target_payload(ex)
+    pg = tgt.get("primary_genre") or ex.get("primary_genre")
+    mf = tgt.get("media_format") or ex.get("media_format")
+    is_pkt = bool(tgt.get("is_packet", ex.get("is_packet", False)))
+    cg = [str(g) for g in (tgt.get("contains_genres") or ex.get("contains_genres") or ()) if g]
+    prompt_l = str(ex.get("user_prompt") or "").lower()
+
+    tags: list[str] = []
+    if mf == "web_page":
+        tags.append("web_page_format")
+    if pg == "witness_biography" and any(
+        phrase in prompt_l
+        for phrase in (
+            "questionnaire for judicial",
+            "questionnaire for non-judicial",
+            "questionnaire for presidential nominees",
+        )
+    ):
+        tags.append("sjq_nominee_questionnaire")
+    if is_pkt and len(set(cg)) >= 2:
+        tags.append("multi_genre_packet")
+    if pg == "qfr_correspondence" and not is_pkt:
+        tags.append("qfr_single_doc")
+    if pg == "external_submission_or_comment" and "for the record" in prompt_l:
+        tags.append("for_the_record_external")
+    if pg == "hearing_transcript" and "business meeting" in prompt_l:
+        tags.append("business_meeting_transcript")
+    return tags
+
+
 def build_genre_balanced_sft_schedule(
     examples: Sequence[Mapping[str, Any]],
     *,
@@ -79,16 +137,23 @@ def build_genre_balanced_sft_schedule(
     non_usable_target_each: int = 24,
     include_specialist_ratio: float = 0.0,
     bucket_target_overrides: Mapping[str, int] | None = None,
+    boundary_upsample_targets: Mapping[str, int] | None = None,
+    exclude_single_genre_qfr_packets: bool = False,
+    interleave_buckets: bool = False,
 ) -> list[dict[str, Any]]:
-    """Create a class-balanced training schedule over `stage1_core` (+ optional Stage-2 slice)."""
+    """Create a class-balanced training schedule over `stage1_core` (+ optional boundary & Stage-2 slices)."""
     rng = random.Random(seed)
     stage1_by_bucket: dict[str, list[dict[str, Any]]] = {}
+    stage1_filtered: list[dict[str, Any]] = []
     stage2_examples: list[dict[str, Any]] = []
 
     for ex in examples:
         d = dict(ex)
         task = str(d.get("task") or "")
         if task == "stage1_core":
+            if exclude_single_genre_qfr_packets and _is_single_genre_qfr_packet(d):
+                continue
+            stage1_filtered.append(d)
             stage1_by_bucket.setdefault(_label_bucket(d), []).append(d)
         elif task.startswith("stage2:"):
             stage2_examples.append(d)
@@ -119,6 +184,28 @@ def build_genre_balanced_sft_schedule(
             if rem:
                 scheduled.extend(pool[:rem])
 
+    if boundary_upsample_targets:
+        by_tag: dict[str, list[dict[str, Any]]] = {}
+        for d in stage1_filtered:
+            for tag in _classify_round3_boundary_tags(d):
+                by_tag.setdefault(tag, []).append(d)
+        for tag in sorted(boundary_upsample_targets):
+            target_cnt = int(boundary_upsample_targets[tag])
+            pool = list(by_tag.get(tag, ()))
+            if not pool or target_cnt <= 0:
+                continue
+            existing = sum(1 for item in scheduled if tag in _classify_round3_boundary_tags(item))
+            need = target_cnt - existing
+            if need <= 0:
+                continue
+            added = 0
+            while added < need:
+                cycle = list(pool)
+                rng.shuffle(cycle)
+                take = min(len(cycle), need - added)
+                scheduled.extend(dict(x) for x in cycle[:take])
+                added += take
+
     if include_specialist_ratio > 0.0 and stage2_examples:
         n_s2 = max(1, int(round(len(scheduled) * include_specialist_ratio)))
         s2_pool = list(stage2_examples)
@@ -128,6 +215,30 @@ def build_genre_balanced_sft_schedule(
             rng.shuffle(extra)
             s2_pool.extend(extra)
         scheduled.extend(s2_pool[:n_s2])
+
+    if interleave_buckets and scheduled:
+        groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        for item in scheduled:
+            gkey = (str(item.get("task") or ""), _label_bucket(item))
+            groups.setdefault(gkey, []).append(item)
+        for items in groups.values():
+            rng.shuffle(items)
+        interleaved: list[dict[str, Any]] = []
+        active = sorted(groups.keys())
+        pos = {k: 0 for k in active}
+        while active:
+            round_keys = list(active)
+            rng.shuffle(round_keys)
+            next_active: list[tuple[str, str]] = []
+            for k in round_keys:
+                idx = pos[k]
+                lst = groups[k]
+                interleaved.append(lst[idx])
+                if idx + 1 < len(lst):
+                    pos[k] = idx + 1
+                    next_active.append(k)
+            active = sorted(next_active)
+        return interleaved
 
     rng.shuffle(scheduled)
     return scheduled
@@ -845,6 +956,9 @@ class LoRATrainConfig:
     non_usable_target_each: int = 24
     include_specialist_ratio: float = 0.0
     bucket_target_overrides: Mapping[str, int] | None = None
+    boundary_upsample_targets: Mapping[str, int] | None = None
+    exclude_single_genre_qfr_packets: bool = False
+    interleave_buckets: bool = False
     init_adapter: str | None = None
     seed: int = 20261127
     log_every: int = 10
@@ -936,6 +1050,9 @@ def train_qwen3_student_lora(
             non_usable_target_each=tcfg.non_usable_target_each,
             include_specialist_ratio=tcfg.include_specialist_ratio,
             bucket_target_overrides=tcfg.bucket_target_overrides,
+            boundary_upsample_targets=tcfg.boundary_upsample_targets,
+            exclude_single_genre_qfr_packets=tcfg.exclude_single_genre_qfr_packets,
+            interleave_buckets=tcfg.interleave_buckets,
         )
         for ex in sched:
             p_ids = tok.encode_chat(
@@ -1025,6 +1142,7 @@ def train_qwen3_student_lora(
             print(f"[SFT step {step_num}/{planned_opt_steps}] {json.dumps(rec)}", flush=True)
 
     accum_grads = _zero_like_lora()
+    trained_micro_samples = 0
     for _sample_idx, (p_ids, a_ids, _bucket) in enumerate(encoded_samples):
         if opt_step >= planned_opt_steps:
             break
@@ -1035,6 +1153,7 @@ def train_qwen3_student_lora(
         mx.eval(loss_val, grads)
         model.clear_lora_adapters()
 
+        trained_micro_samples += 1
         accum_loss_sum += float(loss_val.item())
         accum_count += 1
         micro_tokens += len(full_ids)
@@ -1077,6 +1196,8 @@ def train_qwen3_student_lora(
         "lora_alpha": tcfg.lora_alpha,
         "optimizer_steps": opt_step,
         "micro_samples": len(encoded_samples),
+        "scheduled_samples": len(encoded_samples),
+        "trained_micro_samples": trained_micro_samples,
         "total_tokens": micro_tokens,
         "wall_sec": round(total_wall, 2),
         "tok_s": round(micro_tokens / max(1e-6, total_wall), 1),
@@ -1101,6 +1222,7 @@ __all__ = [
     "NON_USABLE_STATUSES",
     "PRIMARY_GENRES_14",
     "R2_HYBRID_TARGET_STEM_SUFFIXES",
+    "_classify_round3_boundary_tags",
     "bounded_core_decoding_schema",
     "build_genre_balanced_sft_schedule",
     "check_local_gpu_preflight",
