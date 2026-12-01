@@ -20,11 +20,16 @@ KIND = "executive_order"
 PILOT_NUMBER = "13747"
 REFERENCE = f"{KIND}:{PILOT_NUMBER}"
 PILOT_COVERAGE = (REFERENCE,)
-SOURCE_ROLE_VERSION = "govinfo-mods-and-report-issuer-v2"
+SOURCE_ROLE_VERSION = "govinfo-mods-and-publisher-issuer-v3"
 REPORT_KINDS = frozenset({"gao_product_id", "crs_report_id"})
+REGISTER_KIND = "federal_register_document"
+REGISTER_READ_VERSION = "register-url-evidence-v1"
 LEDGER_READING_FIELDS = frozenset({
     "citation_kind", "base_key", "target_key", "target_rule", "target_resolved", "pinpoint",
     "refusal", "context_start", "context_end", "designator_end", "citation_role", "observed_reference",
+    "publisher_url_text", "publisher_locator_year", "publication_date", "publication_date_rule",
+    "date_start", "date_end", "printed_publication_date", "target_publication_date",
+    "target_publisher_record_sha256", "target_publisher_pdf",
 })
 FIELDS = {"citation_occurrences": "citation_occurrences"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -66,6 +71,12 @@ def selector_base(selector):
         printed = f"Public Law {congress}-{number}"
     elif kind in REPORT_KINDS or kind == "rin":
         printed = key
+    elif kind == REGISTER_KIND:
+        from spicy_docs_citations import canonical_federal_register_document_number
+
+        if canonical_federal_register_document_number(key) == key:
+            return selector
+        raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
     else:
         raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
 
@@ -140,8 +151,17 @@ def previous_shard(previous, shard):
         if file_digest(stream, "sha256").hexdigest() != previous["sha256"][name]:
             raise ValueError(f"Previous citation source differs from its serving file checksum: {name}")
         stream.seek(0)
-        rows = pq.read_table(stream, columns=["member_key", *GEOMETRY]).to_pylist()
-    indexed = {row["member_key"]: tuple(row[field] for field in GEOMETRY) for row in rows}
+        parquet = pq.ParquetFile(stream)
+        columns = ["member_key", *GEOMETRY]
+        if "citation_versions" in parquet.schema_arrow.names:
+            columns.append("citation_versions")
+        rows = parquet.read(columns=columns).to_pylist()
+    indexed = {}
+    for row in rows:
+        versions = row.get("citation_versions") or ()
+        if any(not isinstance(value, str) or not SHA256.fullmatch(value) for value in versions):
+            raise ValueError(f"Previous citation source contains an invalid version: {name}")
+        indexed[row["member_key"]] = tuple(row[field] for field in GEOMETRY), versions
     if len(indexed) != len(rows):
         raise ValueError(f"Duplicate previous citation member key: {name}")
     return indexed
@@ -155,6 +175,37 @@ def pinned_xml(paths):
         digest = sha256(raw).hexdigest()
         originals[digest] = raw
     return originals
+
+
+def pinned_register(paths, selectors):
+    """Bind each covered Register document to its retained publisher record."""
+    expected = {selector for selector in selectors if selector.startswith(REGISTER_KIND + ":")}
+    if not expected and not paths:
+        return {}
+    from spicy_docs_citations import find_legislative_citations
+
+    records = {}
+    for path in paths:
+        raw = Path(path).read_bytes()
+        record = json.loads(raw)
+        pdf = record.get("pdf_url") if isinstance(record, dict) else None
+        if not isinstance(pdf, str):
+            raise ValueError(f"Federal Register publisher record lacks a PDF locator: {path}")
+        key, date = record.get("document_number"), record.get("publication_date")
+        matches = find_legislative_citations(pdf, kinds=(REGISTER_KIND,))
+        if (len(matches) != 1 or not matches[0].target_resolved
+                or matches[0].target_rule != f"{REGISTER_KIND}:govinfo_package"
+                or (matches[0].target_key, matches[0].publication_date) != (key, date)
+                or (matches[0].context_start, matches[0].context_end) != (0, len(pdf))):
+            raise ValueError(f"Federal Register publisher record contradicts its dated PDF locator: {path}")
+        reference = f"{REGISTER_KIND}:{key}"
+        proof = {"date": date, "pdf": pdf, "sha256": sha256(raw).hexdigest()}
+        if reference in records and records[reference] != proof:
+            raise ValueError(f"Conflicting Federal Register publisher records for {reference}")
+        records[reference] = proof
+    if set(records) != expected:
+        raise ValueError("Provide one retained Federal Register publisher record for each covered document")
+    return records
 
 
 def xml_evidence(raw, package_id, member_key, digest, source_url, selected_text, selected_digest):
@@ -227,10 +278,33 @@ def bind_report_issuer_role(pdf_url, entries):
 
     identity = report_identity_from_source_url(pdf_url)
     if identity is not None and identity.rendition == "pdf":
-        reference = f"{identity.kind}:{identity.target_key}"
-        for entry in entries:
-            if entry["cited_reference"] == reference:
-                entry.update(cited_reference=None, citation_role="own_document", observed_reference=reference)
+        bind_own_reference(f"{identity.kind}:{identity.target_key}", entries)
+
+
+def bind_own_reference(reference, entries):
+    for entry in entries:
+        if entry["cited_reference"] == reference:
+            entry.update(cited_reference=None, citation_role="own_document", observed_reference=reference)
+
+
+def bind_register_evidence(records, entries):
+    for entry in entries:
+        if entry.get("citation_kind") != REGISTER_KIND:
+            continue
+        reference = f"{REGISTER_KIND}:{entry['base_key']}"
+        proof = records.get(reference)
+        if proof is None:
+            continue
+        entry.update(target_publication_date=proof["date"], target_publisher_record_sha256=proof["sha256"],
+                     target_publisher_pdf=proof["pdf"])
+        if entry["cited_reference"] is None:
+            continue
+        year = entry.get("publisher_locator_year")
+        date = entry.get("publication_date")
+        if year is not None and year != proof["date"][:4]:
+            entry.update(cited_reference=None, observed_reference=reference, refusal="publisher_year_conflict")
+        elif date is not None and date != proof["date"]:
+            entry.update(cited_reference=None, observed_reference=reference, refusal="publisher_date_conflict")
 
 
 def is_govinfo_mods(fmt, source_url):
@@ -272,10 +346,14 @@ def scan_batch(text, read, selectors):
                     "context_end": match.context_end, "designator_end": match.designator_end}
         if match.target_resolved:
             if base not in selectors:
-                continue
-            if exact != base and match.pinpoint and exact in selectors:
-                metadata["cited_reference_aliases"] = [exact]
-            reference = base
+                if match.kind != REGISTER_KIND:
+                    continue
+                metadata.update(citation_role="outside_coverage", observed_reference=base)
+                reference = None
+            else:
+                if exact != base and match.pinpoint and exact in selectors:
+                    metadata["cited_reference_aliases"] = [exact]
+                reference = base
         else:
             reference = None
         check_quote(text, start, end, quote)
@@ -283,6 +361,18 @@ def scan_batch(text, read, selectors):
             raise ValueError("Citation reader returned a bill designator outside its quotation")
         if match.context_start is not None and not 0 <= match.context_start < match.context_end <= len(text):
             raise ValueError("Citation reader returned a qualifier outside its selected text")
+        if match.kind == REGISTER_KIND:
+            url = text[match.context_start:match.context_end]
+            printed_date = None
+            if match.date_start is not None:
+                if not 0 <= match.date_start < match.date_end <= len(text):
+                    raise ValueError("Citation reader returned a publication date outside its selected text")
+                printed_date = text[match.date_start:match.date_end]
+            metadata.update(publisher_url_text=url, publication_date=match.publication_date,
+                            publication_date_rule=match.publication_date_rule, date_start=match.date_start,
+                            date_end=match.date_end, printed_publication_date=printed_date)
+            if match.target_rule == f"{REGISTER_KIND}:gpo_edocket":
+                metadata["publisher_locator_year"] = urlsplit(url).path.split("/", 2)[1]
         matches[(start, end, exact, match.target_rule)] = (start, end, quote, reference, metadata)
     return [matches[key] for key in sorted(matches)]
 
@@ -325,11 +415,13 @@ class CitationGeneration:
     """Build the published fields and a queryable per-member reading receipt."""
 
     def __init__(self, work, cache, text_pin, originals, *, read=None, reader_version=None,
-                 previous=None, selectors=PILOT_COVERAGE, read_workers=1):
+                 previous=None, selectors=PILOT_COVERAGE, read_workers=1, register_originals=None):
         self.selectors = selectors
         self.batches = selectors != PILOT_COVERAGE
         self.public_laws = any(selector.startswith("public_law:") for selector in selectors)
         self.catalog_reports = any(selector.partition(":")[0] in REPORT_KINDS for selector in selectors)
+        self.register_originals = register_originals or {}
+        self.register_issuers = {proof["pdf"]: key for key, proof in self.register_originals.items()}
         if read is None:
             reader_version, read = batch_reader(selectors) if self.batches else reader()
         self.reader_version, self.read = reader_version, read
@@ -337,6 +429,8 @@ class CitationGeneration:
             f"{reader_version}/coverage:{sha256(dumps(selectors).encode()).hexdigest()}"
             if self.batches else reader_version
         )
+        if self.register_originals:
+            self.read_key += "/" + REGISTER_READ_VERSION
         self.truncated = truncated_bodies(text_pin)
         self.originals = originals
         self.previous = previous
@@ -359,6 +453,11 @@ class CitationGeneration:
                 xml_status TEXT, xml_roles TEXT, compatible_config_version TEXT
             ) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS member_shard ON members(shard);
+            CREATE TABLE IF NOT EXISTS register_issuer_members (
+                member_key TEXT PRIMARY KEY, shard TEXT NOT NULL, edition_id TEXT NOT NULL,
+                cited_reference TEXT NOT NULL, publication_date TEXT NOT NULL, publisher_record_sha256 TEXT NOT NULL,
+                pdf_url TEXT NOT NULL
+            ) WITHOUT ROWID;
             CREATE VIEW IF NOT EXISTS occurrences AS
                 SELECT source_id, member_key, edition_id, package_id, member_path, source_url,
                        saved_body_sha256, text_sha256, reader_version, status,
@@ -382,7 +481,17 @@ class CitationGeneration:
                        json_extract(value,'$.designator_end') AS designator_end,
                        json_extract(value,'$.cited_reference_aliases') AS cited_reference_aliases,
                        json_extract(value,'$.citation_role') AS citation_role,
-                       json_extract(value,'$.observed_reference') AS observed_reference
+                       json_extract(value,'$.observed_reference') AS observed_reference,
+                       json_extract(value,'$.publisher_url_text') AS publisher_url_text,
+                       json_extract(value,'$.publisher_locator_year') AS publisher_locator_year,
+                       json_extract(value,'$.publication_date') AS publication_date,
+                       json_extract(value,'$.publication_date_rule') AS publication_date_rule,
+                       json_extract(value,'$.date_start') AS date_start,
+                       json_extract(value,'$.date_end') AS date_end,
+                       json_extract(value,'$.printed_publication_date') AS printed_publication_date,
+                       json_extract(value,'$.target_publication_date') AS target_publication_date,
+                       json_extract(value,'$.target_publisher_record_sha256') AS target_publisher_record_sha256,
+                       json_extract(value,'$.target_publisher_pdf') AS target_publisher_pdf
                 FROM members, json_each(members.occurrences);
             CREATE VIEW IF NOT EXISTS native_xml_roles AS
                 SELECT source_id, member_key, edition_id, package_id, member_path, source_url,
@@ -403,6 +512,8 @@ class CitationGeneration:
 
     def begin_shard(self, shard):
         self.previous_rows = previous_shard(self.previous, shard)
+        if self.register_originals:
+            self.db.execute("DELETE FROM register_issuer_members WHERE shard=?", (shard,))
         self.db.execute("DELETE FROM members WHERE shard=?", (shard,))
 
     def commit_shard(self, shard):
@@ -462,6 +573,14 @@ class CitationGeneration:
                 bind_public_law_role(package_id, entries)
             if self.catalog_reports and fmt == "pdf" and pdf_url and entries:
                 bind_report_issuer_role(pdf_url, entries)
+            if self.register_originals:
+                bind_register_evidence(self.register_originals, entries)
+                issuer = self.register_issuers.get(pdf_url) if fmt == "pdf" else None
+                if issuer:
+                    bind_own_reference(issuer, entries)
+                    proof = self.register_originals[issuer]
+                    self.db.execute("INSERT INTO register_issuer_members VALUES (?, ?, ?, ?, ?, ?, ?)",
+                                    (key, shard, edition or key, issuer, proof["date"], proof["sha256"], pdf_url))
             xml_status, roles = None, None
             if fmt == "xml":
                 original = self.originals.get(saved)
@@ -479,9 +598,10 @@ class CitationGeneration:
             adopted = None
             geometry = (source, edition, saved, digest, pages, aliases)
             if self.previous is not None and status in {"completed", "partial"} and digest:
-                if self.previous_rows.get(key) == geometry:
+                predecessor_geometry, inherited = self.previous_rows.get(key, (None, ()))
+                if predecessor_geometry == geometry:
                     adopted = self.previous["config_version"]
-                    existing = list(dict.fromkeys([*(existing or []), adopted]))
+                    existing = list(dict.fromkeys([*(existing or []), *inherited, adopted]))
             self.db.execute("INSERT INTO members VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
                 key, shard, source, edition or key, package_id, path, url, saved, digest, status,
                 error, self.reader_version, encoded, xml_status, roles, adopted,
@@ -549,7 +669,7 @@ class CitationGeneration:
         unused = set(self.originals) - {digest for digest, in read_xml}
         if unused:
             raise ValueError(f"Citation XML originals did not match selected archive members: {sorted(unused)}")
-        occurrences, cited_members, unpublished, own, metadata = self.db.execute("""
+        occurrences, cited_members, unpublished, own, metadata, outside = self.db.execute("""
             WITH readings AS (
                 SELECT member_key, json_extract(value,'$.cited_reference') AS reference,
                        json_extract(value,'$.citation_role') AS role
@@ -559,9 +679,14 @@ class CitationGeneration:
                    count(DISTINCT CASE WHEN reference IS NOT NULL THEN member_key END),
                    count(*) - count(reference),
                    count(CASE WHEN role = 'own_document' THEN 1 END),
-                   count(CASE WHEN role = 'publisher_metadata' THEN 1 END)
+                   count(CASE WHEN role = 'publisher_metadata' THEN 1 END),
+                   count(CASE WHEN role = 'outside_coverage' THEN 1 END)
             FROM readings
         """).fetchone()
+        zero = "occurrences='[]'"
+        if outside:
+            zero = ("NOT EXISTS (SELECT 1 FROM json_each(members.occurrences) "
+                    "WHERE json_extract(value,'$.citation_role') IS NOT 'outside_coverage')")
         summary = {
             "reader_version": self.reader_version,
             "cited_reference": REFERENCE,
@@ -569,7 +694,7 @@ class CitationGeneration:
             "pdf_page_offset_unit": "utf8_bytes",
             "reads": counts,
             "completed_zero": self.db.execute(
-                "SELECT count(*) FROM members WHERE status='completed' AND occurrences='[]'"
+                f"SELECT count(*) FROM members WHERE status='completed' AND {zero}"
             ).fetchone()[0],
             "occurrences": occurrences,
             "members_with_occurrences": cited_members,
@@ -584,9 +709,15 @@ class CitationGeneration:
         }
         if self.batches:
             summary["cited_reference_coverage"] = list(self.selectors)
-            summary["unresolved_occurrences"] = unpublished - own - metadata
-        if self.public_laws or self.catalog_reports:
+            summary["unresolved_occurrences"] = unpublished - own - metadata - outside
+        if self.public_laws or self.catalog_reports or self.register_originals:
             summary["own_document_occurrences"] = own
         if metadata:
             summary["publisher_metadata_occurrences"] = metadata
+        if self.register_originals:
+            summary["register_publisher_records"] = self.register_originals
+            summary["register_outside_coverage_occurrences"] = outside
+            summary["register_issuer_members"] = self.db.execute(
+                "SELECT count(*) FROM register_issuer_members"
+            ).fetchone()[0]
         return summary

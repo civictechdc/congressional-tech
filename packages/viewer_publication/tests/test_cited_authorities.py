@@ -48,6 +48,15 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
         str(source / name) if (source / name).exists() else None))
     root = tmp_path / "search"
     previous = release.update(root, include_hearing_editions=True) / "prepared"
+    earlier = "f" * 64
+    for prior_sha in (pdf_sha, cut_sha):
+        prior = previous / f"archive-{prior_sha[:1].hex()}.parquet"
+        prior_rows = pq.read_table(prior)
+        versions = prior_rows.schema.get_field_index("citation_versions")
+        pq.write_table(prior_rows.set_column(versions, "citation_versions",
+                                             pa.array([[earlier]], type=pa.list_(pa.string()))), prior)
+    empty_prior = previous / f"archive-{empty_sha[:1].hex()}.parquet"
+    pq.write_table(pq.read_table(empty_prior).drop(["citation_versions"]), empty_prior)
     changed = previous / f"archive-{cut_sha[:1].hex()}.parquet"
     table = pq.read_table(changed)
     offset_field = table.schema.get_field_index("page_offsets")
@@ -87,7 +96,8 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     assert {key for key, r in rows.items() if r["cited_reference"]} == {b"primary!"}
     primary = rows[b"primary!"]
     assert primary["cited_reference"] == ["executive_order:13747"]
-    assert primary["citation_versions"] == rows[b"emptydoc"]["citation_versions"] == [cfg]
+    assert primary["citation_versions"] == [earlier, cfg]
+    assert rows[b"emptydoc"]["citation_versions"] == [cfg]
     assert rows[b"absent!!"]["citation_versions"] is None and rows[b"cut-doc!"]["citation_versions"] is None
     occurrences = json.loads(primary["citation_occurrences"])
     assert [(r["page"], r["page_byte_start"]) for r in occurrences] == [(1, 400_006), (2, 6)]
@@ -242,6 +252,83 @@ def test_legislative_batch_preserves_exact_pinpoints_and_bare_bill_evidence(tmp_
         without_pinpoint = citations.coverage([selector for selector in selectors if "(" not in selector])
         assert without_pinpoint != selectors
         assert citations.coverage(reversed(selectors)) == selectors
+    finally:
+        generation.close()
+
+
+def test_register_receipt_requires_matching_retained_publisher_record(tmp_path):
+    ref = "federal_register_document:2023-24283"
+    selectors = citations.coverage([ref])
+    record = tmp_path / "record.json"
+    record.write_text(json.dumps({
+        "document_number": "2023-24283", "publication_date": "2023-11-01",
+        "pdf_url": "https://www.govinfo.gov/content/pkg/FR-2023-11-02/pdf/2023-24283.pdf",
+    }))
+    root = tmp_path / "not-prepared"
+    for originals, error in (([], "Provide one retained Federal Register publisher record"),
+                             ([record], "contradicts its dated PDF locator")):
+        with pytest.raises(ValueError, match=error):
+            release.update(root, include_cited_authorities=True, citation_references=selectors,
+                           citation_register_originals=originals)
+        assert not root.exists()
+
+
+def test_register_roles_and_date_conflicts_are_bound_after_the_shared_read(tmp_path):
+    modern, legacy = "federal_register_document:2023-24283", "federal_register_document:2010-8118"
+    publishers = {}
+    for selector, date in ((modern, "2023-11-01"), (legacy, "2010-04-13")):
+        key = selector.partition(":")[2]
+        pdf = f"https://www.govinfo.gov/content/pkg/FR-{date}/pdf/{key}.pdf"
+        record = tmp_path / f"{key}.json"
+        record.write_text(json.dumps({"document_number": key, "publication_date": date, "pdf_url": pdf}))
+        publishers[selector] = record
+    selectors = citations.coverage(publishers)
+    pinned = citations.pinned_register(publishers.values(), selectors)
+    first_url = pinned[modern]["pdf"]
+    outside_url = "https://www.govinfo.gov/content/pkg/FR-2026-02-19/pdf/2026-03227.pdf"
+    words = "\n".join([
+        first_url, first_url.replace("11-01", "11-02"), "http://edocket.access.gpo.gov/2010/pdf/2010-8118.pdf",
+        "http://edocket.access.gpo.gov/2011/pdf/2010-8118.pdf", outside_url, "FAR Case 2009-005",
+    ])
+
+    def member(key, body, pdf_url, discovery):
+        digest = sha256(body.encode()).hexdigest()
+        return dict(source_id="archive-documents", member_key=key, body=body, format="pdf",
+                    source_url=discovery, pdf_url=pdf_url, member_path=None, saved_body_sha256=digest,
+                    text_sha256=digest, page_offsets=[0], record_aliases=None,
+                    identifiers=[], edition_id=key, citation_versions=None)
+
+    alternate = "https://example.gov/independent.pdf"
+    batch = pa.RecordBatch.from_pylist([
+        member("discovered", words, alternate, first_url),
+        member("issuer", words, first_url, alternate),
+        member("outside-only", outside_url, alternate, alternate),
+    ])
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
+        selectors=selectors, register_originals=pinned,
+    )
+    try:
+        found, issuer, outside = generation.add_batch(batch, "00", generation.schema(batch.schema)).to_pylist()
+        assert found["cited_reference"] == [legacy, modern]
+        assert issuer["cited_reference"] == [legacy]
+        assert outside["cited_reference"] == [] and outside["citation_occurrences"] == "[]"
+        assert generation.db.execute(
+            "SELECT member_key,cited_reference,publication_date,pdf_url FROM register_issuer_members"
+        ).fetchall() == [("issuer", modern, "2023-11-01", first_url)]
+        assert generation.db.execute(
+            "SELECT publication_date,publisher_locator_year,target_publication_date,publisher_url_text "
+            "FROM occurrences WHERE member_key='discovered' AND cited_reference=?", (legacy,)
+        ).fetchall() == [(None, "2010", "2010-04-13", "http://edocket.access.gpo.gov/2010/pdf/2010-8118.pdf")]
+        assert generation.db.execute(
+            "SELECT refusal,observed_reference FROM occurrences WHERE member_key='discovered' AND refusal IS NOT NULL"
+            " ORDER BY span_start"
+        ).fetchall() == [("publisher_date_conflict", modern), ("publisher_year_conflict", legacy)]
+        assert generation.db.execute("SELECT count(*) FROM cache.reads").fetchone() == (2,)
+        summary = generation.summary(3)
+        assert summary["occurrences"] == 3 and summary["unresolved_occurrences"] == 4
+        assert summary["completed_zero"] == 1 and summary["register_outside_coverage_occurrences"] == 3
+        assert summary["own_document_occurrences"] == 1
     finally:
         generation.close()
 

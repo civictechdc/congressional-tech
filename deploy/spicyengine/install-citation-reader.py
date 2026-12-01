@@ -25,7 +25,11 @@ def install(checkout):
     ], check=True)
 
     from viewer_publication.cited_authorities import batch_reader, coverage, reader as installed_reader
-    from spicy_docs_citations import law_key_from_package_id, report_identity_from_source_url
+    from spicy_docs_citations import (
+        canonical_federal_register_document_number,
+        law_key_from_package_id,
+        report_identity_from_source_url,
+    )
 
     version, read = installed_reader()
     module_path = read.__module__.replace(".", "/")
@@ -44,6 +48,7 @@ def install(checkout):
         "statutes_at_large:37-736", "federal_register_cite:81-78701",
         "gao_product_id:GAO-15-527", "gao_product_id:GAO-04-394G", "crs_report_id:R43895",
         "crs_report_id:RL31675", "rin:0945-AA10",
+        "federal_register_document:2010-8118",
     ]))
     _, citations = read_batch(
         "12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; 12 CFR 1070.41(b); "
@@ -80,6 +85,15 @@ def install(checkout):
             or crs is None or (crs.kind, crs.target_key, crs.rendition, crs.rendition_version)
             != ("crs_report_id", "R43895", "pdf", 6)):
         raise RuntimeError("Installed citation reader did not identify the selected publisher PDF editions")
+    _, register_hits = read_batch(
+        "FAR Case 2009-005. Federal Register 75:70 (2010, April 13) pp. 19168-19179. "
+        "http://edocket.access.gpo.gov/2010/pdf/2010-\n8118.pdf."
+    )
+    if (len(register_hits) != 1 or canonical_federal_register_document_number("2010-8118") != "2010-8118"
+            or (register_hits[0].target_key, register_hits[0].matched_text, register_hits[0].publication_date,
+                register_hits[0].publication_date_rule)
+            != ("2010-8118", "2010-\n8118", "2010-04-13", "printed_citation_date")):
+        raise RuntimeError("Installed citation reader did not preserve the Federal Register document and printed day")
 
 
 if __name__ == "__main__":

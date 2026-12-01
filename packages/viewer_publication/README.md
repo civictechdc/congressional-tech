@@ -166,3 +166,23 @@ uncached selected bodies with four processes. The main process verifies
 text digests and writes the cache, member evidence, and prepared rows in
 the existing order. An interrupted preparation can resume with any
 worker count. The default uses one process.
+
+### Add private Federal Register document selectors
+
+Use `--citation-reference federal_register_document:2023-24283` with
+`--citation-register-original /path/to/FR-2023-24283.json`. Supply a
+retained publisher record for each covered identifier. Its native number
+and date must agree with its GovInfo PDF address. Preparation binds the
+record's SHA-256 to the dataset identity.
+
+The ledger preserves the exact printed number, the source's URL and date
+spans, and the separate publisher date. A matching year-only GPO eDocket
+URL has no observed publication day. A conflicting issue date or URL year
+stays in the ledger as a refusal. Publisher PDFs identified by the
+selected official URL keep their own identity in `register_issuer_members`.
+Matching own-number observations stay in the ledger with the
+`own_document` role.
+
+Other identified Federal Register URLs stay in the `occurrences` view
+under `citation_role = 'outside_coverage'`. They carry observed source
+evidence and have no verified publisher record or search facet.

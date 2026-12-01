@@ -1,8 +1,8 @@
 {
-  "byte_size": 155814,
+  "byte_size": 159164,
   "package": "spicy-docs-citations",
   "reader_sources_sha256": {
-    "spicy_docs_citations/__init__.py": "27ca66c256a8024a0f61edfc7b3ba343d932c9423ffe5b959d5dad50d9ea86ed",
+    "spicy_docs_citations/__init__.py": "95b6a3e25d5fa805f3439ae497cf9f9e43a3f6d9b2dc0f3196b888298864ac6b",
     "spicy_docs_citations/authority.py": "13529073f8744b815c8c579456fc4efe3b2fca3050d5ab444c272da166f9d2c7",
     "spicy_docs_citations/bills.py": "6239523dea53e3c84d8f97d966e377679676e5a03d87b37e82f322cfe42649dc",
     "spicy_docs_citations/catalog.py": "d2e3f5db2d0be258401aa75f1de38dfe4e7b4442816c9f87186f6e81f0a97ff0",
@@ -10,12 +10,13 @@
     "spicy_docs_citations/govinfo.py": "ef82334028e9954ecece20b1fc0667690f42e81cb0168d75306fcfd28e879316",
     "spicy_docs_citations/identifier_shapes.py": "5a4b633e83f782ff6817e85e3cced76cbbf78abf80a17455df393541b15f673a",
     "spicy_docs_citations/keys.py": "349b79a1793a0299b69e0abf8fc90e7d79f9bcbde3f8e33b051736eeedcd87b1",
-    "spicy_docs_citations/legislation.py": "a948de91928b8e0390361a3968fe9f18c029e124a1f6420c28292bbb010d2f40",
+    "spicy_docs_citations/legislation.py": "f4a8c358ef34a09294ff512014de0cef789420ded6bd32191a96b5b94ad1d92f",
+    "spicy_docs_citations/register_documents.py": "0c123c07b6ac44c463e5090c6d04ae2a00514fa9c19ed19da93a3557deb3e55d",
     "spicy_docs_citations/report_sources.py": "8303968b2526756c22bbb359e78ce54f915f470692f4bad57d3ec5bcee72e96e"
   },
-  "source_commit": "f7b6a8a6b8f0f4c155ac705ec7fabd5b14ccaa25",
+  "source_commit": "0fe7c668686530f81de9e5c015c8bca081b48ebc",
   "source_path": "src/spicy_docs_citations",
   "source_repository": "https://github.com/mikewolfd/spicy-docs",
-  "version": "0.5.3",
-  "wheel_sha256": "0d82b3a056f4bb7db6d5a67cc28d563022273fb0299f5870c0f38568688e9b7e"
+  "version": "0.6.0",
+  "wheel_sha256": "c8a2f03d3a5d79c9e175953ec782b214f3b0144651641e7d55fb34b149e67d53"
 }
