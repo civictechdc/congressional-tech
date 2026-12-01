@@ -8,7 +8,7 @@ genre-stratified anchor sampling, atomic JSONL review storage, and 4-tuple compa
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib

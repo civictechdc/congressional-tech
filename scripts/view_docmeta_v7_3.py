@@ -25,7 +25,6 @@ import sys
 import tempfile
 import threading
 from typing import Any
-import unicodedata
 import urllib.error
 from urllib.parse import parse_qs, unquote, urlparse
 import urllib.request
@@ -38,7 +37,7 @@ _PKG_SRC = ROOT / "packages" / "congress_docmeta" / "src"
 if _PKG_SRC.is_dir() and str(_PKG_SRC) not in sys.path:
     sys.path.insert(0, str(_PKG_SRC))
 
-from congress_docmeta.v7.ppi_anchor import (
+from congress_docmeta.v7.ppi_anchor import (  # noqa: E402
     AnchorReviewStore,
     DEFAULT_ANCHOR_SEED,
     DEFAULT_ANCHOR_SIZE,
@@ -48,7 +47,7 @@ from congress_docmeta.v7.ppi_anchor import (
     score_prediction_against_gold,
     summarize_ppi_anchor,
 )
-from congress_docmeta.v7.safeguards import (
+from congress_docmeta.v7.safeguards import (  # noqa: E402
     RoutingConfig,
     evaluate_promotion_gate,
     route_predictions_for_escalation,

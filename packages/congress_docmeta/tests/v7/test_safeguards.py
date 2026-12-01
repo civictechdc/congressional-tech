@@ -8,10 +8,8 @@ from pathlib import Path
 import sys
 from typing import Any
 
-import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
-import pytest
 
 _PKG_SRC = Path(__file__).resolve().parents[2] / "src"
 if str(_PKG_SRC) not in sys.path:
