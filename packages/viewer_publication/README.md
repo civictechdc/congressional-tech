@@ -87,3 +87,114 @@ and a `sha256` map from shard names to committed serving-file checksums.
 Use the manifest for the verified previous deployment. The producer keeps
 its links valid only for a matching member, edition, source and selected text
 digests, aliases and page starts.
+
+### Prepare a private U.S. Code and bill candidate
+
+Add one `--citation-reference <kind:target_key>` per exact selector to the
+existing `--cited-authorities` command. The EO-only recipe still applies when
+this flag is absent. The expanded recipe records its selector list in
+`cited_reference_coverage` and keeps the same single Parquet dataset.
+
+For example, add `--citation-reference usc_section:12-5511`,
+`--citation-reference 'usc_section:12-5511(c)(3)'`, and
+`--citation-reference bill_number:117-hr-2438` to a preparation without
+`--engine`. The shared reader checks each selector and its required base
+before archive preparation, including when a valid selector has zero
+matches. Include the base section when adding a pinpoint. One occurrence
+keeps the base selector and exposes any covered pinpoint in
+`cited_reference_aliases`. A citation for `(c)(4)` cannot inherit an alias for
+`(c)(3)`.
+
+The producer uses the shared SpicyDocs reader for bill Congress and statutory
+pinpoints. The ledger keeps bare and ambiguous references with their selected
+text spans and the reader's reason. Only resolved, covered references appear
+in the Engine dataset. A bill's Congress comes from the shared reader's
+explicit citation evidence. The containing document's Congress stays in the
+archive metadata.
+
+### Add a private Public Law selector
+
+Use `--cited-authorities --citation-reference public_law:111-public-148`
+with the selected archive and text pin. The shared reader validates the
+typed selector and reads printed references from the selected bodies.
+If a GovInfo law record names its own law, the ledger keeps the words, span,
+and publisher identity with the `own_document` role. That reading creates
+no exact citing facet. The same record can still cite a different law.
+
+### Add a private CFR section and its paragraphs
+
+Use `--citation-reference cfr_section:12-1070.41` for the section and add
+one selector per qualified paragraph, such as
+`--citation-reference 'cfr_section:12-1070.41(b)'`. The shared reader
+validates the section and paragraph. Each covered paragraph opens its own
+quotation. A part-only reference stays in the ledger with its refusal.
+
+### Add private printed-page selectors
+
+Use `--citation-reference statutes_at_large:37-736` for a Statutes at Large
+page or `--citation-reference federal_register_cite:81-78701` for a
+Federal Register page. The typed selector identifies the printed
+coordinate. The opened source retains any chapter printed in context.
+Publisher package identifiers and catalog labels stay in their source
+fields. A page list or range is retained as an unresolved reading in the
+ledger with the wording and span the shared reader returned.
+
+GovInfo MODS records at trusted metadata URLs keep their readings and spans
+under the `publisher_metadata` role. They retain their publisher identities
+and contribute zero outgoing citations. Exact quotation links come from
+the selected document body, including congressional XML and PDF renditions.
+
+### Add private report and regulatory identifier selectors
+
+Use `--citation-reference gao_product_id:GAO-15-527`,
+`--citation-reference crs_report_id:R43895`, or
+`--citation-reference rin:0945-AA10` to add specific identifiers to the
+checked set. Use the shared reader's canonical case and ASCII hyphen in
+each selector. The quotation keeps the publisher's printed punctuation,
+along with its archive member, selected text digest, and location.
+Preparing a selector with zero matches covers only the verified inputs.
+It does not establish a corresponding catalog record or edition.
+
+The shared reader identifies a report's own number from its selected
+official PDF link. The ledger keeps that number, quote, and coordinates
+under the `own_document` role. A report's citations to other works stay
+searchable when covered. A local file path that resembles a report number
+stays in the ledger with the reader's refusal.
+
+During a guarded private batch build, `--citation-read-workers 4` can read
+uncached selected bodies with four processes. The main process verifies
+text digests and writes the cache, member evidence, and prepared rows in
+the existing order. An interrupted preparation can resume with any
+worker count. The default uses one process.
+
+### Add private Federal Register document selectors
+
+Use `--citation-reference federal_register_document:2023-24283` with
+`--citation-register-original /path/to/FR-2023-24283.json`. Supply a
+retained publisher record for each covered identifier. Its native number
+and date must agree with its GovInfo PDF address. Preparation binds the
+record's SHA-256 to the dataset identity.
+
+The ledger preserves the exact printed number, the source's URL and date
+spans, and the separate publisher date. A matching year-only GPO eDocket
+URL has no observed publication day. A conflicting issue date or URL year
+stays in the ledger as a refusal. Publisher PDFs identified by the
+selected official URL keep their own identity in `register_issuer_members`.
+Matching own-number observations stay in the ledger with the
+`own_document` role.
+
+Other identified Federal Register URLs stay in the `occurrences` view
+under `citation_role = 'outside_coverage'`. They carry observed source
+evidence and have no verified publisher record or search facet.
+
+### Add private committee report selectors
+
+Use `--citation-reference committee_report:117-hrpt-152` for the exact
+House report. An explicitly numbered part requires its base selector and
+the part selector. The shared reader checks the complete reference before
+preparation and preserves source case, punctuation, and line breaks.
+
+The retained GovInfo package identifies which committee report an archive
+row represents. When that text repeats its own exact report identifier,
+the ledger keeps the observation as `own_document`. Citations to other
+reports remain eligible, including a report number quoted in a title.
