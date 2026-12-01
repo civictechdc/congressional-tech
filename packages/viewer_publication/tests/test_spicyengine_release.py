@@ -225,6 +225,29 @@ def test_document_filter_help_covers_classification_families():
     assert help_text["document_family"]["values"]["statement"] != help_text["document_kind"]["values"]["statement"]
 
 
+def test_write_input_pin_records_only_the_matching_staged_pair(tmp_path, monkeypatch):
+    current, staged, digest = "a" * 64, "b" * 64, "c" * 64
+    text = {"release_id": staged, "sha256": digest, "key": f"derived/body_text/{digest}.parquet"}
+    objects = {
+        "viewer-publications/manifest.json": {"release_id": current},
+        release.STAGED_ARCHIVE_KEY: {"release_id": staged, "previous_release_id": current},
+        release.STAGED_TEXT_KEY: text,
+    }
+    monkeypatch.setattr(release, "fetch_optional_json", lambda _origin, key: objects.get(key))
+    path = tmp_path / "pin.json"
+    monkeypatch.setattr(release.sys, "argv", [
+        "spicyengine_release", "--prefer-staged", "--release-id", staged, "--write-input-pin", str(path)
+    ])
+    release.main()
+    assert json.loads(path.read_text()) == {"release_id": staged, "text": text}
+    assert list(tmp_path.iterdir()) == [path]
+
+    monkeypatch.setitem(objects, release.STAGED_TEXT_KEY, text | {"release_id": current})
+    with pytest.raises(ValueError, match="same immutable release"):
+        release.main()
+    assert json.loads(path.read_text())["release_id"] == staged
+
+
 def test_transfer_resumes_a_pinned_partial(tmp_path, monkeypatch):
     from io import BytesIO
 

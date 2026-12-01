@@ -819,7 +819,9 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", required=True, type=Path)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--root", type=Path, help="Prepare a dataset under this directory")
+    action.add_argument("--write-input-pin", type=Path, help="Record selected immutable inputs without preparing data")
     parser.add_argument("--pin", type=Path, help="Replay a saved pin.json, including after the upstream pointer moves")
     parser.add_argument("--source-dir", type=Path, help="Reuse matching local detail, sources and body_text Parquet")
     parser.add_argument("--engine", help="Installed spicyengine executable; omit to prepare only")
@@ -864,6 +866,13 @@ def main():
         parser.error("--ensure-keywords and --unified-passages require --passages-manifest")
     if args.swap_warn_gib <= 0:
         parser.error("--swap-warn-gib must be positive")
+    if args.write_input_pin is not None:
+        if args.engine or args.source_dir:
+            parser.error("--write-input-pin records the selected inputs without preparing or publishing a dataset")
+        pin = resolve(ORIGIN, args.pin, staged=args.staged, prefer_staged=args.prefer_staged,
+                      expected_release_id=args.release_id)
+        save(args.write_input_pin, pin)
+        return
     print(update(args.root, saved=args.pin, local=args.source_dir, engine=args.engine,
                  check_query=args.check_query, staged=args.staged, prefer_staged=args.prefer_staged,
                  expected_release_id=args.release_id, allow_drop_passages=args.allow_drop_passages,
