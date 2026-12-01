@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "source_revision": "6e520c2c9941e802b4eda978d22fe8785c69c91e",
+  "source_revision": "2ea8f2de00d056c541279fd993e1f72297404002",
   "build_features": [
     "remote"
   ],
@@ -10,10 +10,10 @@
   ],
   "platforms": {
     "darwin-arm64": {
-      "sha256": "739020a1465f181e1e95019b13c107a9de81fa572d4f3599368561400eb88626"
+      "sha256": "d0a6ae87571887ff4f6d38bd61988e0072da18335371f3ee3f0deaebc9b32468"
     },
     "linux-amd64": {
-      "sha256": "aa52ccc78f206da51b58dfbed14851599ddb7c529f25ee7bf2c1f4c3a6973c7a"
+      "sha256": "a5487792adb2d16806632f8df3c8fff41999153ab761a29eb66265917f9b485a"
     }
   }
 }
