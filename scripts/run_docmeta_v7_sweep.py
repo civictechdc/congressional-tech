@@ -72,6 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--batch-size", type=int, default=8)
     p_run.add_argument("--chunk-size", type=int, default=64)
     p_run.add_argument("--macro-batch-size", type=int, default=DEFAULT_MACRO_BATCH_SIZE)
+    p_run.add_argument("--rolling", action="store_true")
     p_run.add_argument("--quarantine-decode-failures", action="store_true")
     p_run.add_argument("--resume", action="store_true")
     p_run.add_argument("--dry-run", action="store_true")
@@ -139,6 +140,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 batch_size=args.batch_size,
                 chunk_size=args.chunk_size,
                 macro_batch_size=args.macro_batch_size,
+                rolling=bool(args.rolling),
                 limit=args.limit,
                 resume=args.resume,
                 dry_run=args.dry_run,

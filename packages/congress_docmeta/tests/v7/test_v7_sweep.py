@@ -6,6 +6,7 @@ from hashlib import sha256
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import sys
 from types import ModuleType
 from typing import Any
@@ -597,10 +598,18 @@ def _fake_infer_batch(
 
 
 def test_lazy_imports_never_touch_student_or_mlx() -> None:
-    assert "congress_docmeta.v7.student_train" not in sys.modules
-    assert "congress_docmeta.v7.student_data" not in sys.modules
-    assert "mlx" not in sys.modules
-    assert "fast_qwen3" not in sys.modules
+    src_root = Path(__file__).resolve().parents[2] / "src"
+    probe = (
+        "import json, sys; "
+        f"sys.path.insert(0, {str(src_root)!r}); "
+        "import congress_docmeta.v7.sweep as m; "
+        "bad = [k for k in ('congress_docmeta.v7.student_train', 'congress_docmeta.v7.student_data', 'mlx', 'fast_qwen3') if k in sys.modules]; "
+        "print(json.dumps({'ok': m is not None, 'bad': bad}))"
+    )
+    proc = subprocess.run([sys.executable, "-B", "-c", probe], capture_output=True, text=True, check=True)
+    info = json.loads(proc.stdout.strip())
+    assert info["ok"] is True
+    assert info["bad"] == []
     assert sweep_mod is not None
 
 
@@ -1946,4 +1955,56 @@ def test_nits_validation_resume_fingerprints_and_metadata_fields(tmp_path: Path)
     res_no_bs = validate_sweep_outputs(out_dir)
     assert res_no_bs["ok"] is False
     assert any("dcat:byteSize" in e for e in res_no_bs["errors"])
+
+
+def test_monotonic_shard_numbering_and_rolling_passthrough(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # 1. Sparse shard numbering must advance strictly past max existing index.
+    ckpt_dir = tmp_path / "ckpts"
+    ckpt_dir.mkdir(parents=True)
+    full_recs = [{"dedup_key": f"k{i}"} for i in range(4)]
+    (ckpt_dir / "shard_000002.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in full_recs), encoding="utf-8"
+    )
+    written = sweep_mod._append_checkpoint_records(
+        ckpt_dir, [{"dedup_key": "k4"}], max_records_per_shard=4
+    )
+    assert written == [ckpt_dir / "shard_000003.jsonl"]
+    assert len(
+        [ln for ln in (ckpt_dir / "shard_000002.jsonl").read_text(encoding="utf-8").splitlines() if ln.strip()]
+    ) == 4
+    assert json.loads((ckpt_dir / "shard_000003.jsonl").read_text(encoding="utf-8")) == {"dedup_key": "k4"}
+
+    # 2. Verify `--rolling` CLI flag and `_run_qwen3_runtime_infer` forwarding.
+    cli_mod = _load_cli_module()
+    parsed = cli_mod.build_parser().parse_args(
+        ["run", "--body-text-root", "/tmp/b", "--detail-parquet", "/tmp/d", "--out-dir", str(tmp_path / "out"), "--rolling"]
+    )
+    assert parsed.rolling is True
+
+    captured: list[dict[str, Any]] = []
+    fake_student_data = ModuleType("congress_docmeta.v7.student_data")
+    fake_student_data.COMPACT_STAGE1_SYSTEM_PROMPT = "sys"  # type: ignore[attr-defined]
+    fake_student_train = ModuleType("congress_docmeta.v7.student_train")
+
+    def _fake_qwen3(examples: list[dict[str, Any]], **kwargs: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+        captured.append(dict(kwargs))
+        return [{"doc_key": ex["doc_key"], "core": {"status": "stub_or_blank"}} for ex in examples], {}
+
+    fake_student_train.run_qwen3_inference_batch = _fake_qwen3  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "congress_docmeta.v7.student_data", fake_student_data)
+    monkeypatch.setitem(sys.modules, "congress_docmeta.v7.student_train", fake_student_train)
+
+    ordered, _ = sweep_mod._run_qwen3_runtime_infer(
+        [{"dedup_key": "d1", "doc_key": "doc1", "user_prompt": "u1"}],
+        core_schema={},
+        lora_adapter="/tmp/adapter",
+        rolling=True,
+        raw_stream_jsonl=None,
+        check_preflight=False,
+    )
+    assert len(ordered) == 1
+    assert captured[0]["rolling"] is True
+
 

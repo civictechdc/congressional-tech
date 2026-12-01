@@ -1103,6 +1103,14 @@ def _inspect_shard_for_append(path: Path, max_records_per_shard: int) -> tuple[b
     return True, len(non_empty_lines)
 
 
+def _parse_shard_index(path: Path) -> int | None:
+    stem = path.stem
+    if not stem.startswith("shard_"):
+        return None
+    suffix = stem[len("shard_") :]
+    return int(suffix) if suffix.isdigit() else None
+
+
 def _append_checkpoint_records(
     ckpt_dir: Path,
     records: Sequence[Mapping[str, Any]],
@@ -1114,11 +1122,15 @@ def _append_checkpoint_records(
         return []
     ckpt_dir.mkdir(parents=True, exist_ok=True)
     written_paths: list[Path] = []
-    existing = sorted(ckpt_dir.glob("shard_*.jsonl"))
+    existing = sorted(
+        ckpt_dir.glob("shard_*.jsonl"),
+        key=lambda p: (n if (n := _parse_shard_index(p)) is not None else -1, p.name),
+    )
 
     idx = 0
     total = len(records)
-    next_shard_num = len(existing)
+    parsed_nums = [n for n in (_parse_shard_index(p) for p in existing) if n is not None]
+    next_shard_num = (max(parsed_nums) + 1) if parsed_nums else len(existing)
     if existing:
         is_clean, cur_count = _inspect_shard_for_append(existing[-1], max_records_per_shard)
         if is_clean and cur_count < max_records_per_shard:
@@ -1169,6 +1181,7 @@ def _run_qwen3_runtime_infer(
     max_tokens: int = DEFAULT_MAX_TOKENS,
     batch_size: int = 8,
     chunk_size: int = 64,
+    rolling: bool = False,
     raw_stream_jsonl: Path | None,
     check_preflight: bool = True,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -1191,16 +1204,21 @@ def _run_qwen3_runtime_infer(
         }
         for ex in pending_examples
     ]
+    kwargs: dict[str, Any] = {
+        "core_schema": core_schema,
+        "lora_adapter": lora_adapter,
+        "model_dir": model_dir,
+        "max_tokens": max_tokens,
+        "batch_size": batch_size,
+        "chunk_size": chunk_size,
+        "out_jsonl": raw_stream_jsonl,
+        "check_preflight": check_preflight,
+    }
+    if rolling:
+        kwargs["rolling"] = True
     raw_results, stats = run_qwen3_inference_batch(
         adapter_examples,
-        core_schema=core_schema,
-        lora_adapter=lora_adapter,
-        model_dir=model_dir,
-        max_tokens=max_tokens,
-        batch_size=batch_size,
-        chunk_size=chunk_size,
-        out_jsonl=raw_stream_jsonl,
-        check_preflight=check_preflight,
+        **kwargs,
     )
     by_dedup = {str(r["doc_key"]): r for r in raw_results}
     ordered: list[dict[str, Any]] = []
@@ -1359,6 +1377,7 @@ def run_sweep(
     batch_size: int = 8,
     chunk_size: int = 64,
     macro_batch_size: int = DEFAULT_MACRO_BATCH_SIZE,
+    rolling: bool = False,
     limit: int | None = None,
     resume: bool = False,
     dry_run: bool = False,
@@ -1503,6 +1522,7 @@ def run_sweep(
             max_tokens=effective_max_tokens,
             batch_size=batch_size,
             chunk_size=chunk_size,
+            rolling=rolling,
             raw_stream_jsonl=stream_path,
             check_preflight=check_preflight,
         )
