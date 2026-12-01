@@ -5,7 +5,8 @@ import re
 import sqlite3
 from bisect import bisect_right
 from hashlib import file_digest, sha256
-from importlib.metadata import version
+from importlib.metadata import distribution, version
+from inspect import getfile
 from pathlib import Path
 
 import pyarrow as pa
@@ -14,6 +15,12 @@ import pyarrow.parquet as pq
 KIND = "executive_order"
 PILOT_NUMBER = "13747"
 REFERENCE = f"{KIND}:{PILOT_NUMBER}"
+PILOT_COVERAGE = (REFERENCE,)
+BATCH_KINDS = frozenset({"usc_section", "bill_number"})
+LEDGER_READING_FIELDS = frozenset({
+    "citation_kind", "base_key", "target_key", "target_rule", "target_resolved", "pinpoint",
+    "refusal", "context_start", "context_end", "designator_end",
+})
 FIELDS = {"citation_occurrences": "citation_occurrences"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
 GEOMETRY = ("source_id", "edition_id", "saved_body_sha256", "text_sha256", "page_offsets", "record_aliases")
@@ -23,8 +30,38 @@ def reader():
     import spicy_docs_citations
 
     package = version("spicy-docs-citations")
-    rule_sha256 = sha256(Path(spicy_docs_citations.__file__).read_bytes()).hexdigest()
-    return f"{package}@sha256:{rule_sha256}", spicy_docs_citations.find_executive_order_citations
+    read = spicy_docs_citations.find_executive_order_citations
+    rule_sha256 = sha256(Path(getfile(read)).read_bytes()).hexdigest()
+    return f"{package}@sha256:{rule_sha256}", read
+
+
+def coverage(additional):
+    selectors = set(additional)
+    for selector in selectors:
+        kind, _, key = selector.partition(":")
+        if selector != REFERENCE and (kind not in BATCH_KINDS or not key or ":" in key
+                                      or any(c.isspace() for c in key)):
+            raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
+    return (REFERENCE, *sorted(selectors - {REFERENCE}))
+
+
+def batch_reader(selectors):
+    from spicy_docs_citations import find_executive_order_citations, find_legislative_citations
+
+    package = distribution("spicy-docs-citations")
+    sources = sorted(path for path in package.files or ()
+                     if path.parts[0] == "spicy_docs_citations" and path.suffix == ".py")
+    if not sources:
+        raise ValueError("The legislative citation reader has no installed source manifest")
+    files = [(str(path), sha256(path.locate().read_bytes()).hexdigest()) for path in sources]
+    digest = sha256(dumps(files).encode()).hexdigest()
+    kinds = tuple(sorted({selector.partition(":")[0] for selector in selectors[1:]}))
+
+    def read(text):
+        return (scan(text, find_executive_order_citations),
+                find_legislative_citations(text, kinds=kinds))
+
+    return f"{package.version}@sha256:{digest}", read
 
 
 def dumps(value):
@@ -119,15 +156,50 @@ def scan(text, read):
         if match.number != PILOT_NUMBER or not match.target_resolved:
             continue
         start, end, quote = match.span_start, match.span_end, match.matched_text
-        if not (0 <= start < end <= len(text)) or text[start:end] != quote:
-            raise ValueError("Citation reader returned a range that does not match its quotation")
+        check_quote(text, start, end, quote)
         matches.append((start, end, quote))
     return sorted(set(matches))
 
 
-def location(text, digest, page_offsets, match, *, pdf):
+def check_quote(text, start, end, quote):
+    if not (0 <= start < end <= len(text)) or text[start:end] != quote:
+        raise ValueError("Citation reader returned a range that does not match its quotation")
+
+
+def scan_batch(text, read, selectors):
+    orders, legislative = read(text)
+    matches = {(start, end, REFERENCE, ""): (start, end, quote, REFERENCE, None)
+               for start, end, quote in orders}
+    for match in legislative:
+        start, end, quote = match.span_start, match.span_end, match.matched_text
+        base = f"{match.kind}:{match.base_key}"
+        exact = f"{match.kind}:{match.target_key}"
+        metadata = {"citation_kind": match.kind, "base_key": match.base_key, "target_key": match.target_key,
+                    "target_rule": match.target_rule, "target_resolved": match.target_resolved,
+                    "pinpoint": match.pinpoint, "refusal": match.refusal, "context_start": match.context_start,
+                    "context_end": match.context_end, "designator_end": match.designator_end}
+        if match.target_resolved:
+            if exact != base and match.pinpoint and exact in selectors:
+                if base not in selectors:
+                    raise ValueError(f"Include the base citation {base!r} to cover {exact!r}")
+                metadata["cited_reference_aliases"] = [exact]
+            if base not in selectors:
+                continue
+            reference = base
+        else:
+            reference = None
+        check_quote(text, start, end, quote)
+        if match.designator_end is not None and not start < match.designator_end <= end:
+            raise ValueError("Citation reader returned a bill designator outside its quotation")
+        if match.context_start is not None and not 0 <= match.context_start < match.context_end <= len(text):
+            raise ValueError("Citation reader returned a qualifier outside its selected text")
+        matches[(start, end, exact, match.target_rule)] = (start, end, quote, reference, metadata)
+    return [matches[key] for key in sorted(matches)]
+
+
+def location(text, digest, page_offsets, match, *, pdf, reference=REFERENCE, metadata=None):
     start, end, quote = match
-    entry = dict(cited_reference=REFERENCE, source_field="body", text_sha256=digest,
+    entry = dict(cited_reference=reference, source_field="body", text_sha256=digest,
                  matched_text=quote, span_start=start, span_end=end, page=None,
                  page_byte_start=None, page_byte_end=None)
     if pdf and page_offsets and page_offsets[0] == 0 and None not in page_offsets:
@@ -137,14 +209,25 @@ def location(text, digest, page_offsets, match, *, pdf):
         if page and (page == len(page_offsets) or end_byte <= page_offsets[page]):
             page_start = page_offsets[page - 1]
             entry.update(page=page, page_byte_start=absolute-page_start, page_byte_end=end_byte-page_start)
+    if metadata:
+        entry.update(metadata)
     return entry
 
 
 class CitationGeneration:
     """Build the published fields and a queryable per-member reading receipt."""
 
-    def __init__(self, work, cache, text_pin, originals, *, read=None, reader_version=None, previous=None):
-        self.reader_version, self.read = reader() if read is None else (reader_version, read)
+    def __init__(self, work, cache, text_pin, originals, *, read=None, reader_version=None,
+                 previous=None, selectors=PILOT_COVERAGE):
+        self.selectors = selectors
+        self.batches = selectors != PILOT_COVERAGE
+        if read is None:
+            reader_version, read = batch_reader(selectors) if self.batches else reader()
+        self.reader_version, self.read = reader_version, read
+        self.read_key = (
+            f"{reader_version}/coverage:{sha256(dumps(selectors).encode()).hexdigest()}"
+            if self.batches else reader_version
+        )
         self.truncated = truncated_bodies(text_pin)
         self.originals = originals
         self.previous = previous
@@ -175,7 +258,18 @@ class CitationGeneration:
                        json_extract(value,'$.span_end') AS span_end,
                        json_extract(value,'$.page') AS page,
                        json_extract(value,'$.page_byte_start') AS page_byte_start,
-                       json_extract(value,'$.page_byte_end') AS page_byte_end
+                       json_extract(value,'$.page_byte_end') AS page_byte_end,
+                       json_extract(value,'$.citation_kind') AS citation_kind,
+                       json_extract(value,'$.base_key') AS base_key,
+                       json_extract(value,'$.target_key') AS target_key,
+                       json_extract(value,'$.target_rule') AS target_rule,
+                       json_extract(value,'$.target_resolved') AS target_resolved,
+                       json_extract(value,'$.refusal') AS refusal,
+                       json_extract(value,'$.pinpoint') AS pinpoint,
+                       json_extract(value,'$.context_start') AS context_start,
+                       json_extract(value,'$.context_end') AS context_end,
+                       json_extract(value,'$.designator_end') AS designator_end,
+                       json_extract(value,'$.cited_reference_aliases') AS cited_reference_aliases
                 FROM members, json_each(members.occurrences);
             CREATE VIEW IF NOT EXISTS native_xml_roles AS
                 SELECT source_id, member_key, edition_id, package_id, member_path, source_url,
@@ -242,8 +336,21 @@ class CitationGeneration:
                 key, shard, source, edition or key, package_id, path, url, saved, digest, status,
                 error, self.reader_version, encoded, xml_status, roles, adopted,
             ))
-            facets.append([REFERENCE] if entries else [])
-            occurrences.append(encoded)
+            if self.batches:
+                visible = []
+                selectors = set()
+                for entry in entries:
+                    if entry["cited_reference"] is None:
+                        continue
+                    selectors.add(entry["cited_reference"])
+                    selectors.update(entry.get("cited_reference_aliases", ()))
+                    visible.append({field: value for field, value in entry.items()
+                                    if field not in LEDGER_READING_FIELDS})
+                facets.append(sorted(selectors))
+                occurrences.append(dumps(visible))
+            else:
+                facets.append([REFERENCE] if entries else [])
+                occurrences.append(encoded)
             versions.append(existing)
         base = list(batch.columns)
         index = batch.schema.get_field_index("citation_versions")
@@ -259,20 +366,27 @@ class CitationGeneration:
         if not digest or sha256(text.encode("utf-8")).hexdigest() != digest:
             return "failed", "Selected text digest did not match", []
         found = self.db.execute("SELECT occurrences FROM cache.reads WHERE reader_version=? AND text_sha256=?",
-                                (self.reader_version, digest)).fetchone()
+                                (self.read_key, digest)).fetchone()
         if found is None:
             try:
-                matches = scan(text, self.read)
+                matches = scan_batch(text, self.read, self.selectors) if self.batches else scan(text, self.read)
             except Exception as exc:
                 return "failed", f"{type(exc).__name__}: {exc}", []
-            self.db.execute("INSERT INTO cache.reads VALUES (?, ?, ?)", (self.reader_version, digest, dumps(matches)))
+            self.db.execute("INSERT INTO cache.reads VALUES (?, ?, ?)", (self.read_key, digest, dumps(matches)))
         else:
             matches = json.loads(found[0])
         partial = saved in self.truncated
-        entries = [
-            location(text, digest, pages, match, pdf=pdf)
-            for match in matches if not partial or match[1] < len(text)
-        ]
+        entries = []
+        for match in matches:
+            if partial and match[1] >= len(text):
+                continue
+            if self.batches:
+                start, end, quote, reference, metadata = match
+                entry = location(text, digest, pages, (start, end, quote), pdf=pdf,
+                                 reference=reference, metadata=metadata)
+            else:
+                entry = location(text, digest, pages, match, pdf=pdf)
+            entries.append(entry)
         return ("partial" if partial else "completed"), None, entries
 
     def summary(self, expected):
@@ -285,7 +399,13 @@ class CitationGeneration:
         unused = set(self.originals) - {digest for digest, in read_xml}
         if unused:
             raise ValueError(f"Citation XML originals did not match selected archive members: {sorted(unused)}")
-        return {
+        occurrences, cited_members, unresolved = self.db.execute("""
+            SELECT count(cited_reference),
+                   count(DISTINCT CASE WHEN cited_reference IS NOT NULL THEN member_key END),
+                   count(*) - count(cited_reference)
+            FROM occurrences
+        """).fetchone()
+        summary = {
             "reader_version": self.reader_version,
             "cited_reference": REFERENCE,
             "offset_unit": "unicode_code_points",
@@ -294,10 +414,8 @@ class CitationGeneration:
             "completed_zero": self.db.execute(
                 "SELECT count(*) FROM members WHERE status='completed' AND occurrences='[]'"
             ).fetchone()[0],
-            "occurrences": self.db.execute("SELECT count(*) FROM occurrences").fetchone()[0],
-            "members_with_occurrences": self.db.execute(
-                "SELECT count(*) FROM members WHERE occurrences <> '[]'"
-            ).fetchone()[0],
+            "occurrences": occurrences,
+            "members_with_occurrences": cited_members,
             "xml_original_sha256": sorted(self.originals),
             "xml_reads": dict(self.db.execute(
                 "SELECT xml_status, count(*) FROM members WHERE xml_status IS NOT NULL GROUP BY xml_status"
@@ -307,3 +425,7 @@ class CitationGeneration:
                 "SELECT count(*) FROM members WHERE compatible_config_version IS NOT NULL"
             ).fetchone()[0],
         }
+        if self.batches:
+            summary["cited_reference_coverage"] = list(self.selectors)
+            summary["unresolved_occurrences"] = unresolved
+        return summary

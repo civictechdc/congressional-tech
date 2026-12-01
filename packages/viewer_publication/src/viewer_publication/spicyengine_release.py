@@ -26,6 +26,7 @@ ORIGIN = "https://congressional-data.spicygov.ai"
 RECIPE = "search-v3"
 HEARING_EDITIONS_RECIPE = "search-v4"
 CITED_AUTHORITIES_RECIPE = "search-v5-cited-authorities"
+CITATION_BATCH_RECIPE = "search-v6-citation-batches"
 STAGED_ARCHIVE_KEY = "viewer-publications/staged.json"
 STAGED_TEXT_KEY = "derived/body_text/staged.json"
 FIELDS = {
@@ -646,7 +647,8 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            ensure_keywords=False, previous_keywords=None, allow_drop_passage_keywords=False,
            unified_passages=False, previous_unified=None, allow_drop_passage_fields=False,
            recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB, include_hearing_editions=False,
-           include_cited_authorities=False, citation_xml_originals=(), previous_citation_config=None):
+           include_cited_authorities=False, citation_xml_originals=(), previous_citation_config=None,
+           citation_references=()):
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
     if (ensure_keywords or unified_passages) and passages_manifest is None:
@@ -654,8 +656,9 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         raise ValueError(f"{flag} requires --passages-manifest")
     if swap_warn_gib <= 0:
         raise ValueError("--swap-warn-gib must be positive")
-    if (citation_xml_originals or previous_citation_config) and not include_cited_authorities:
+    if (citation_xml_originals or previous_citation_config or citation_references) and not include_cited_authorities:
         raise ValueError("Citation evidence and compatibility inputs require --cited-authorities")
+    selectors = cited_authorities.coverage(citation_references)
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".release.lock").open("a") as lock:
@@ -667,14 +670,23 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         legacy = root / "search-v1" / version
         if include_cited_authorities:
             include_hearing_editions = True
-            reader_version, reader = cited_authorities.reader()
+            batch = selectors != cited_authorities.PILOT_COVERAGE
+            if batch:
+                recipe = CITATION_BATCH_RECIPE
+                reader_version, reader = cited_authorities.batch_reader(selectors)
+            else:
+                recipe = CITED_AUTHORITIES_RECIPE
+                reader_version, reader = cited_authorities.reader()
             originals = cited_authorities.pinned_xml(citation_xml_originals)
             previous = cited_authorities.previous_config(previous_citation_config, pin)
-            evidence_identity = sha256(cited_authorities.dumps([
+            evidence_inputs = [
                 reader_version, sorted(originals), sorted(cited_authorities.truncated_bodies(pin["text"])),
                 previous,
-            ]).encode()).hexdigest()
-            work = root / CITED_AUTHORITIES_RECIPE / version / evidence_identity
+            ]
+            if batch:
+                evidence_inputs.append(selectors)
+            evidence_identity = sha256(cited_authorities.dumps(evidence_inputs).encode()).hexdigest()
+            work = root / recipe / version / evidence_identity
         elif include_hearing_editions:
             work = root / HEARING_EDITIONS_RECIPE / version
         else:
@@ -683,9 +695,10 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         if not (work / "pin.json").is_file():
             save(work / "pin.json", pin)
         if include_cited_authorities:
-            cache = root / CITED_AUTHORITIES_RECIPE / "reads.sqlite"
+            cache = root / recipe / "reads.sqlite"
             with closing(cited_authorities.CitationGeneration(
                 work, cache, pin["text"], originals, read=reader, reader_version=reader_version, previous=previous,
+                selectors=selectors,
             )) as citations:
                 ready = prepare(origin, work, pin, local, include_hearing_editions=True, citations=citations)
         else:
@@ -699,7 +712,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
             definition["fields"].update(hearing_editions.FIELDS)
         if include_cited_authorities:
             definition["fields"].update(cited_authorities.FIELDS)
-            definition["cited_reference_coverage"] = [cited_authorities.REFERENCE]
+            definition["cited_reference_coverage"] = list(selectors)
         if work == legacy:
             # A completed v1 release keeps its index and immutable shards, including on restore.
             links = work / "source-links.parquet"
@@ -829,6 +842,8 @@ def main():
                         help="Prepare reviewed hearing groups and aliases for a compatible SpicyEngine")
     parser.add_argument("--cited-authorities", action="store_true",
                         help="Prepare the Executive Order 13747 pilot and reviewed hearing editions")
+    parser.add_argument("--citation-reference", action="append", default=[],
+                        help="Add a typed U.S. Code or bill reference to the candidate's exact search coverage")
     parser.add_argument("--citation-xml-original", action="append", type=Path, default=[],
                         help="Retained original bill XML to bind to a selected archive member by SHA-256")
     parser.add_argument("--previous-citation-config", type=Path,
@@ -869,6 +884,8 @@ def main():
     if args.write_input_pin is not None:
         if args.engine or args.source_dir:
             parser.error("--write-input-pin records the selected inputs without preparing or publishing a dataset")
+        if args.citation_reference:
+            parser.error("--citation-reference requires --root")
         pin = resolve(ORIGIN, args.pin, staged=args.staged, prefer_staged=args.prefer_staged,
                       expected_release_id=args.release_id)
         save(args.write_input_pin, pin)
@@ -883,6 +900,7 @@ def main():
                  unified_passages=args.unified_passages, previous_unified=args.previous_unified,
                  include_hearing_editions=args.hearing_editions,
                  include_cited_authorities=args.cited_authorities,
+                 citation_references=args.citation_reference,
                  citation_xml_originals=args.citation_xml_original,
                  previous_citation_config=args.previous_citation_config,
                  recycle_db_if_swapped=args.recycle_db_if_swapped, swap_warn_gib=args.swap_warn_gib))

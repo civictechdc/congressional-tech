@@ -3319,10 +3319,10 @@ provides-extras = ["acquisition", "bill-diff", "courtlistener-local", "html", "p
 
 [[package]]
 name = "spicy-docs-citations"
-version = "0.1.0"
-source = { path = "vendor/spicy_docs_citations-0.1.0-py3-none-any.whl" }
+version = "0.2.1"
+source = { path = "vendor/spicy_docs_citations-0.2.1-py3-none-any.whl" }
 wheels = [
-    { filename = "spicy_docs_citations-0.1.0-py3-none-any.whl", hash = "sha256:e26d3336e8c7db28d80634caf6016f98de4d2e8e7eaeedd1c2582479f72a4458" },
+    { filename = "spicy_docs_citations-0.2.1-py3-none-any.whl", hash = "sha256:5b8c0999d456f8ae45a1ebc8b49d975f3b5eafdb2f2a46e9fd6a254138cb615f" },
 ]
 
 [[package]]
@@ -3553,7 +3553,7 @@ dependencies = [
 requires-dist = [
     { name = "congress-api", extras = ["archive"], editable = "packages/congress_api" },
     { name = "congress-shared", editable = "packages/congress_shared" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-0.1.0-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-0.2.1-py3-none-any.whl" },
 ]
 
 [[package]]

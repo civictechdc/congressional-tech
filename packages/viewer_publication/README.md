@@ -87,3 +87,25 @@ and a `sha256` map from shard names to committed serving-file checksums.
 Use the manifest for the verified previous deployment. The producer keeps
 its links valid only for a matching member, edition, source and selected text
 digests, aliases and page starts.
+
+### Prepare a private U.S. Code and bill candidate
+
+Add one `--citation-reference <kind:target_key>` per exact selector to the
+existing `--cited-authorities` command. The EO-only recipe still applies when
+this flag is absent. The expanded recipe records its selector list in
+`cited_reference_coverage` and keeps the same single Parquet dataset.
+
+For example, add `--citation-reference usc_section:12-5511`,
+`--citation-reference 'usc_section:12-5511(c)(3)'`, and
+`--citation-reference bill_number:117-hr-2438` to a preparation without
+`--engine`. Include the base section when adding a pinpoint. One occurrence
+keeps the base selector and exposes any covered pinpoint in
+`cited_reference_aliases`. A citation for `(c)(4)` cannot inherit an alias for
+`(c)(3)`.
+
+The producer uses the shared SpicyDocs reader for bill Congress and statutory
+pinpoints. The ledger keeps bare and ambiguous references with their selected
+text spans and the reader's reason. Only resolved, covered references appear
+in the Engine dataset. A bill's Congress comes from the shared reader's
+explicit citation evidence. The containing document's Congress stays in the
+archive metadata.

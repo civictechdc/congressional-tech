@@ -19,21 +19,32 @@ def install(checkout):
         actual = file_digest(source, "sha256").hexdigest()
     if wheel["hash"] != f"sha256:{actual}":
         raise ValueError("Citation reader wheel does not match the locked SHA-256")
-    with zipfile.ZipFile(archive) as package:
-        module_hash = sha256(package.read("spicy_docs_citations/__init__.py")).hexdigest()
-
     subprocess.run([
         sys.executable, "-I", "-m", "pip", "--isolated", "install", "--disable-pip-version-check",
         "--no-index", "--no-deps", "--no-cache-dir", "--force-reinstall", str(archive),
     ], check=True)
 
-    from viewer_publication.cited_authorities import reader as installed_reader
+    from viewer_publication.cited_authorities import batch_reader, coverage, reader as installed_reader
 
     version, read = installed_reader()
+    module_path = read.__module__.replace(".", "/")
+    with zipfile.ZipFile(archive) as package:
+        source_path = f"{module_path}.py"
+        if source_path not in package.namelist():
+            source_path = f"{module_path}/__init__.py"
+        module_hash = sha256(package.read(source_path)).hexdigest()
     hit, = read("Executive Order 13747")
     if (version != f"{reader['version']}@sha256:{module_hash}" or hit.number != "13747"
             or hit.matched_text != "Executive Order 13747" or not hit.target_resolved):
         raise RuntimeError("Installed citation reader did not reproduce the pinned rule")
+
+    _, read_batch = batch_reader(coverage(["usc_section:12-5511", "bill_number:117-hr-2438"]))
+    _, citations = read_batch("12 U.S.C. 5511(c)(3); H.R. 2438, 117th Cong.")
+    if tuple((c.kind, c.target_key) for c in citations) != (
+        ("usc_section", "12-5511(c)(3)"),
+        ("bill_number", "117-hr-2438"),
+    ):
+        raise RuntimeError("Installed citation reader did not reproduce the pinned legislative rules")
 
 
 if __name__ == "__main__":

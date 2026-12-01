@@ -151,3 +151,50 @@ def test_reuse_follows_text_and_rule_and_keeps_failed_reads_retryable(tmp_path):
 def test_old_pointer_cannot_silently_lose_truncated_body_evidence():
     with pytest.raises(ValueError, match="requires exact truncated-body evidence"):
         citations.truncated_bodies({"coverage": {"truncated": 1}})
+
+
+def test_legislative_batch_preserves_exact_pinpoints_and_bare_bill_evidence(tmp_path):
+    selectors = citations.coverage([
+        "bill_number:115-hr-849", "bill_number:116-hr-849",
+        "usc_section:12-5511", "usc_section:12-5511(c)(3)",
+    ])
+    text = (
+        "Café. See 12 U.S.C. 5511(c)(3). See 12 U.S.C. 5511(c)(4). "
+        "Contrast 12 CFR 5511(c)(3).\n"
+        "See H.R. 849 (115th Congress).\n"
+        "See H.R. 849 (116th Congress).\n"
+        "The argument discussed H.R. 849.\n"
+        "See H.R. 849 (115th or 116th Congress).\n"
+        "Executive Order 13747."
+    )
+    pin = {"coverage": {"truncated": 0}}
+    generation = citations.CitationGeneration(tmp_path, tmp_path / "reads.sqlite", pin, {}, selectors=selectors)
+    try:
+        status, error, entries = generation.find(text, "saved", sha256(text.encode()).hexdigest(), [0], pdf=True)
+        assert (status, error) == ("completed", None)
+        assert [entry["cited_reference"] for entry in entries] == [
+            "usc_section:12-5511", "usc_section:12-5511", "bill_number:115-hr-849",
+            "bill_number:116-hr-849", None, None, "executive_order:13747",
+        ]
+        assert entries[0]["cited_reference_aliases"] == ["usc_section:12-5511(c)(3)"]
+        assert "cited_reference_aliases" not in entries[1]
+        assert tuple(entries[0]["pinpoint"]) == ("c", "3")
+        assert all(entry["citation_kind"] == "bill_number" and not entry["target_resolved"]
+                   for entry in entries[-3:-1])
+        assert all(text[row["span_start"]:row["span_end"]] == row["matched_text"] for row in entries)
+        assert all(text.encode()[row["page_byte_start"]:row["page_byte_end"]].decode() == row["matched_text"]
+                   for row in entries)
+
+        changed = "Éditions. " + text
+        _, _, readback = generation.find(changed, "saved", sha256(changed.encode()).hexdigest(), [0], pdf=True)
+        assert readback[0]["span_start"] - entries[0]["span_start"] == len("Éditions. ")
+        assert readback[0]["page_byte_start"] - entries[0]["page_byte_start"] == len("Éditions. ".encode())
+        assert readback[0]["cited_reference_aliases"] == entries[0]["cited_reference_aliases"]
+
+        without_pinpoint = citations.coverage([selector for selector in selectors if "(" not in selector])
+        assert without_pinpoint != selectors
+        assert citations.coverage(reversed(selectors)) == selectors
+        with pytest.raises(ValueError, match="Unsupported cited reference"):
+            citations.coverage(["cfr_section:12-1070.41(b)"])
+    finally:
+        generation.close()
