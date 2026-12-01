@@ -153,6 +153,29 @@ def test_old_pointer_cannot_silently_lose_truncated_body_evidence():
         citations.truncated_bodies({"coverage": {"truncated": 1}})
 
 
+@pytest.mark.parametrize(("selector", "error"), [
+    ("bill_number:hr-849", "Unsupported cited reference"),
+    ("usc_section:12-5511(", "Unsupported cited reference"),
+    ("usc_section:12-5511(c)(3)", "Include the base citation 'usc_section:12-5511'"),
+    ("usc_section:12-5511(c)(999)", "Include the base citation 'usc_section:12-5511'"),
+])
+def test_invalid_coverage_fails_before_the_archive_is_opened(tmp_path, monkeypatch, selector, error):
+    def unexpected_resolve(*args, **kwargs):
+        pytest.fail("Invalid coverage reached archive resolution")
+
+    monkeypatch.setattr(release, "resolve", unexpected_resolve)
+    root = tmp_path / "search"
+    with pytest.raises(ValueError, match=error):
+        release.update(root, include_cited_authorities=True, citation_references=[selector])
+    assert not root.exists()
+
+
+def test_coverage_admits_canonical_bill_and_appendix_keys_without_body_reads():
+    assert citations.coverage(["usc_section:5A-101(a)", "bill_number:115-hr-849", "usc_section:5A-101"]) == (
+        "executive_order:13747", "bill_number:115-hr-849", "usc_section:5A-101", "usc_section:5A-101(a)",
+    )
+
+
 def test_legislative_batch_preserves_exact_pinpoints_and_bare_bill_evidence(tmp_path):
     selectors = citations.coverage([
         "bill_number:115-hr-849", "bill_number:116-hr-849",

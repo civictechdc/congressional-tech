@@ -16,7 +16,6 @@ KIND = "executive_order"
 PILOT_NUMBER = "13747"
 REFERENCE = f"{KIND}:{PILOT_NUMBER}"
 PILOT_COVERAGE = (REFERENCE,)
-BATCH_KINDS = frozenset({"usc_section", "bill_number"})
 LEDGER_READING_FIELDS = frozenset({
     "citation_kind", "base_key", "target_key", "target_rule", "target_resolved", "pinpoint",
     "refusal", "context_start", "context_end", "designator_end",
@@ -35,14 +34,38 @@ def reader():
     return f"{package}@sha256:{rule_sha256}", read
 
 
+def selector_base(selector):
+    """Round-trip a typed key through the shared reader and recover its base."""
+    from spicy_docs_citations import find_legislative_citations
+
+    kind, _, key = selector.partition(":")
+    if kind == "usc_section":
+        title, _, section = key.partition("-")
+        appendix = " App." if title.endswith("A") else ""
+        printed = f"{title.removesuffix('A')} U.S.C.{appendix} § {section}"
+    elif kind == "bill_number":
+        congress, _, measure = key.partition("-")
+        label, _, number = measure.partition("-")
+        label = label.upper().replace("CON", "Con").replace("RES", "Res")
+        printed = f"{label} {number} ({congress}th Congress)"
+    else:
+        raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
+
+    matches = find_legislative_citations(printed, kinds=(kind,))
+    if len(matches) == 1:
+        match, = matches
+        if (match.target_resolved and match.target_key == key
+                and match.span_start == 0 and match.span_end == len(printed)):
+            return f"{kind}:{match.base_key}"
+    raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
+
+
 def coverage(additional):
-    selectors = set(additional)
-    for selector in selectors:
-        kind, _, key = selector.partition(":")
-        if selector != REFERENCE and (kind not in BATCH_KINDS or not key or ":" in key
-                                      or any(c.isspace() for c in key)):
-            raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
-    return (REFERENCE, *sorted(selectors - {REFERENCE}))
+    selectors = sorted(set(additional) - {REFERENCE})
+    missing = {selector_base(selector) for selector in selectors} - set(selectors)
+    if missing:
+        raise ValueError(f"Include the base citation {min(missing)!r} with its pinpoint coverage")
+    return (REFERENCE, *selectors)
 
 
 def batch_reader(selectors):
@@ -179,12 +202,10 @@ def scan_batch(text, read, selectors):
                     "pinpoint": match.pinpoint, "refusal": match.refusal, "context_start": match.context_start,
                     "context_end": match.context_end, "designator_end": match.designator_end}
         if match.target_resolved:
-            if exact != base and match.pinpoint and exact in selectors:
-                if base not in selectors:
-                    raise ValueError(f"Include the base citation {base!r} to cover {exact!r}")
-                metadata["cited_reference_aliases"] = [exact]
             if base not in selectors:
                 continue
+            if exact != base and match.pinpoint and exact in selectors:
+                metadata["cited_reference_aliases"] = [exact]
             reference = base
         else:
             reference = None

@@ -98,7 +98,9 @@ this flag is absent. The expanded recipe records its selector list in
 For example, add `--citation-reference usc_section:12-5511`,
 `--citation-reference 'usc_section:12-5511(c)(3)'`, and
 `--citation-reference bill_number:117-hr-2438` to a preparation without
-`--engine`. Include the base section when adding a pinpoint. One occurrence
+`--engine`. The shared reader checks each selector and its required base
+before archive preparation, including when a valid selector has zero
+matches. Include the base section when adding a pinpoint. One occurrence
 keeps the base selector and exposes any covered pinpoint in
 `cited_reference_aliases`. A citation for `(c)(4)` cannot inherit an alias for
 `(c)(3)`.
