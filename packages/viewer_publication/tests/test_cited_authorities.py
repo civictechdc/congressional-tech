@@ -47,6 +47,20 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     monkeypatch.setattr(release, "source_files", lambda *args: lambda name: (
         str(source / name) if (source / name).exists() else None))
     root = tmp_path / "search"
+    previous = release.update(root, include_hearing_editions=True) / "prepared"
+    changed = previous / f"archive-{cut_sha[:1].hex()}.parquet"
+    table = pq.read_table(changed)
+    offset_field = table.schema.get_field_index("page_offsets")
+    pq.write_table(table.set_column(offset_field, "page_offsets", pa.array([[0, 1]])), changed)
+    cfg = "d" * 64
+    previous_pin = tmp_path / "previous.json"
+    previous_pin.write_text(json.dumps({
+        "config_version": cfg,
+        "release_id": pin["release_id"],
+        "export_sha256": pin["text"]["sha256"],
+        "serving": str(previous),
+        "sha256": {file.name: sha256(file.read_bytes()).hexdigest() for file in previous.glob("*.parquet")},
+    }))
     reader_version, read = citations.reader()
 
     def patched_read(text):
@@ -57,32 +71,36 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     with monkeypatch.context() as patch:
         patch.setattr(citations, "reader", lambda: (reader_version, patched_read))
         with pytest.raises(ValueError, match="1 citation reads failed"):
-            release.update(root, include_cited_authorities=True)
+            release.update(root, include_cited_authorities=True, previous_citation_config=previous_pin)
     receipt, = root.rglob("citation-evidence.sqlite")
     with sqlite3.connect(receipt) as db:
         assert db.execute("SELECT status, error FROM members WHERE member_key=?", (b"primary!".hex(),)).fetchone() == (
             "failed", "ValueError: reader refused this rendition",
         )
-    assert not list(root.rglob("dataset.json"))
-    work = release.update(root, include_cited_authorities=True)
+    assert not list((root / release.CITED_AUTHORITIES_RECIPE).rglob("dataset.json"))
+    work = release.update(root, include_cited_authorities=True, previous_citation_config=previous_pin)
     config = json.loads((work / "dataset.json").read_text())
     assert config["fields"]["citation_occurrences"] == "citation_occurrences"
     assert "cited_reference" not in config["fields"]
+    assert config["cited_reference_coverage"] == ["executive_order:13747"]
     rows = {bytes.fromhex(r["member_key"]): r for r in pq.read_table(work / "prepared").to_pylist()}
     assert {key for key, r in rows.items() if r["cited_reference"]} == {b"primary!"}
     primary = rows[b"primary!"]
     assert primary["cited_reference"] == ["executive_order:13747"]
+    assert primary["citation_versions"] == rows[b"emptydoc"]["citation_versions"] == [cfg]
+    assert rows[b"absent!!"]["citation_versions"] is None and rows[b"cut-doc!"]["citation_versions"] is None
     occurrences = json.loads(primary["citation_occurrences"])
     assert [(r["page"], r["page_byte_start"]) for r in occurrences] == [(1, 400_006), (2, 6)]
     assert all(pdf[r["span_start"]:r["span_end"]] == r["matched_text"] for r in occurrences)
     ready = json.loads((work / "prepared.json").read_text())
     assert ready["citations"]["reads"] == {"completed": 2, "missing": 1, "partial": 1}
     assert ready["citations"]["completed_zero"] == 1
+    assert ready["citations"]["compatible_config_members"] == 2
     with sqlite3.connect(work / "citation-evidence.sqlite") as db:
         assert db.execute("SELECT DISTINCT edition_id, package_id, offset_unit FROM occurrences").fetchall() == [
             (b"primary!".hex(), "H-1", "unicode_code_points")
         ]
-    assert release.update(root, include_cited_authorities=True) == work
+    assert release.update(root, include_cited_authorities=True, previous_citation_config=previous_pin) == work
 
 
 def test_reuse_follows_text_and_rule_and_keeps_failed_reads_retryable(tmp_path):

@@ -64,7 +64,9 @@ pilot to the reviewed hearing editions. Use the selected archive and text
 pin with `--pin` and reuse matching local Parquet with `--source-dir`. Omit
 `--engine` when preparing a candidate for verification. The prepared
 Parquet carries `cited_reference` for the exact filter and
-`citation_occurrences` for the quotation links.
+`citation_occurrences` for the quotation links. The dataset setting
+`cited_reference_coverage` names the target covered by the pilot even when
+the selected archive has no matches.
 
 `citation-evidence.sqlite` has one row per archive member in `members` and
 one row per pilot citation in `occurrences`. A completed read can have zero
@@ -78,3 +80,10 @@ publisher links and attributes in `native_xml_roles`. The producer matches
 the file to the selected archive by SHA-256. A unique exact quotation can
 also get a range in the selected search text. The native XML path and
 interpretation status remain available even when no selected range exists.
+
+`--previous-citation-config` accepts a JSON file naming the previous
+`config_version`, `release_id`, `export_sha256`, absolute `serving` directory
+and a `sha256` map from shard names to committed serving-file checksums.
+Use the manifest for the verified previous deployment. The producer keeps
+its links valid only for a matching member, edition, source and selected text
+digests, aliases and page starts.

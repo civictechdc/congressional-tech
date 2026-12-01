@@ -4,17 +4,19 @@ import json
 import re
 import sqlite3
 from bisect import bisect_right
-from hashlib import sha256
+from hashlib import file_digest, sha256
 from importlib.metadata import version
 from pathlib import Path
 
 import pyarrow as pa
+import pyarrow.parquet as pq
 
 KIND = "executive_order"
 PILOT_NUMBER = "13747"
 REFERENCE = f"{KIND}:{PILOT_NUMBER}"
 FIELDS = {"citation_occurrences": "citation_occurrences"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
+GEOMETRY = ("source_id", "edition_id", "saved_body_sha256", "text_sha256", "page_offsets", "record_aliases")
 
 
 def reader():
@@ -39,6 +41,32 @@ def truncated_bodies(text_pin):
     if any(not isinstance(key, str) or not SHA256.fullmatch(key) for key in digests) or len(set(digests)) != count:
         raise ValueError("Invalid truncated body SHA-256")
     return frozenset(digests)
+
+
+def previous_config(path, pin):
+    if path is None:
+        return None
+    value = json.loads(Path(path).read_text())
+    if (not SHA256.fullmatch(value["config_version"]) or value["release_id"] != pin["release_id"]
+            or value["export_sha256"] != pin["text"]["sha256"]):
+        raise ValueError("Previous citation configuration must match this archive and selected text export")
+    return value
+
+
+def previous_shard(previous, shard):
+    if previous is None:
+        return {}
+    name = f"archive-{shard}.parquet"
+    source = Path(previous["serving"]) / name
+    with source.open("rb") as stream:
+        if file_digest(stream, "sha256").hexdigest() != previous["sha256"][name]:
+            raise ValueError(f"Previous citation source differs from its serving file checksum: {name}")
+        stream.seek(0)
+        rows = pq.read_table(stream, columns=["member_key", *GEOMETRY]).to_pylist()
+    indexed = {row["member_key"]: tuple(row[field] for field in GEOMETRY) for row in rows}
+    if len(indexed) != len(rows):
+        raise ValueError(f"Duplicate previous citation member key: {name}")
+    return indexed
 
 
 def pinned_xml(paths):
@@ -115,10 +143,12 @@ def location(text, digest, page_offsets, match, *, pdf):
 class CitationGeneration:
     """Build the published fields and a queryable per-member reading receipt."""
 
-    def __init__(self, work, cache, text_pin, originals, *, read=None, reader_version=None):
+    def __init__(self, work, cache, text_pin, originals, *, read=None, reader_version=None, previous=None):
         self.reader_version, self.read = reader() if read is None else (reader_version, read)
         self.truncated = truncated_bodies(text_pin)
         self.originals = originals
+        self.previous = previous
+        self.previous_rows = {}
         cache.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(work / "citation-evidence.sqlite")
         self.db.execute("ATTACH DATABASE ? AS cache", (str(cache),))
@@ -132,7 +162,7 @@ class CitationGeneration:
                 edition_id TEXT NOT NULL, package_id TEXT, member_path TEXT, source_url TEXT,
                 saved_body_sha256 TEXT, text_sha256 TEXT, status TEXT NOT NULL, error TEXT,
                 reader_version TEXT NOT NULL, occurrences TEXT NOT NULL,
-                xml_status TEXT, xml_roles TEXT
+                xml_status TEXT, xml_roles TEXT, compatible_config_version TEXT
             ) WITHOUT ROWID;
             CREATE INDEX IF NOT EXISTS member_shard ON members(shard);
             CREATE VIEW IF NOT EXISTS occurrences AS
@@ -163,6 +193,7 @@ class CitationGeneration:
         return count == expected
 
     def begin_shard(self, shard):
+        self.previous_rows = previous_shard(self.previous, shard)
         self.db.execute("DELETE FROM members WHERE shard=?", (shard,))
 
     def commit_shard(self, shard):
@@ -177,11 +208,14 @@ class CitationGeneration:
 
     def add_batch(self, batch, shard, schema):
         columns = ("source_id", "member_key", "body", "source_url", "identifiers", "format", "member_path",
-                   "saved_body_sha256", "text_sha256", "page_offsets", "edition_id")
+                   "saved_body_sha256", "text_sha256", "page_offsets", "edition_id", "record_aliases",
+                   "citation_versions")
         fields = zip(*(batch.column(key) for key in columns), strict=True)
-        facets, occurrences = [], []
+        facets, occurrences, versions = [], [], []
         for values in fields:
-            source, key, text, url, ids, fmt, path, saved, digest, pages, edition = [v.as_py() for v in values]
+            source, key, text, url, ids, fmt, path, saved, digest, pages, edition, aliases, existing = (
+                value.as_py() for value in values
+            )
             package_id = ids[0] if ids else None
             status, error, entries = self.find(text, saved, digest, pages, pdf=fmt == "pdf")
             xml_status, roles = None, None
@@ -198,14 +232,24 @@ class CitationGeneration:
                     else:
                         xml_status = "completed"
             encoded = dumps(entries)
-            self.db.execute("INSERT INTO members VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+            adopted = None
+            geometry = (source, edition, saved, digest, pages, aliases)
+            if self.previous is not None and status in {"completed", "partial"} and digest:
+                if self.previous_rows.get(key) == geometry:
+                    adopted = self.previous["config_version"]
+                    existing = list(dict.fromkeys([*(existing or []), adopted]))
+            self.db.execute("INSERT INTO members VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (
                 key, shard, source, edition or key, package_id, path, url, saved, digest, status,
-                error, self.reader_version, encoded, xml_status, roles,
+                error, self.reader_version, encoded, xml_status, roles, adopted,
             ))
             facets.append([REFERENCE] if entries else [])
             occurrences.append(encoded)
+            versions.append(existing)
+        base = list(batch.columns)
+        index = batch.schema.get_field_index("citation_versions")
+        base[index] = pa.array(versions, type=batch.schema.field(index).type)
         return pa.RecordBatch.from_arrays(
-            [*batch.columns, pa.array(facets, type=pa.list_(pa.string())), pa.array(occurrences, type=pa.string())],
+            [*base, pa.array(facets, type=pa.list_(pa.string())), pa.array(occurrences, type=pa.string())],
             schema=schema,
         )
 
@@ -258,4 +302,8 @@ class CitationGeneration:
             "xml_reads": dict(self.db.execute(
                 "SELECT xml_status, count(*) FROM members WHERE xml_status IS NOT NULL GROUP BY xml_status"
             )),
+            "compatible_config_version": self.previous["config_version"] if self.previous is not None else None,
+            "compatible_config_members": self.db.execute(
+                "SELECT count(*) FROM members WHERE compatible_config_version IS NOT NULL"
+            ).fetchone()[0],
         }

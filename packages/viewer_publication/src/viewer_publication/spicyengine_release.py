@@ -646,7 +646,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            ensure_keywords=False, previous_keywords=None, allow_drop_passage_keywords=False,
            unified_passages=False, previous_unified=None, allow_drop_passage_fields=False,
            recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB, include_hearing_editions=False,
-           include_cited_authorities=False, citation_xml_originals=()):
+           include_cited_authorities=False, citation_xml_originals=(), previous_citation_config=None):
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
     if (ensure_keywords or unified_passages) and passages_manifest is None:
@@ -654,8 +654,8 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         raise ValueError(f"{flag} requires --passages-manifest")
     if swap_warn_gib <= 0:
         raise ValueError("--swap-warn-gib must be positive")
-    if citation_xml_originals and not include_cited_authorities:
-        raise ValueError("--citation-xml-original requires --cited-authorities")
+    if (citation_xml_originals or previous_citation_config) and not include_cited_authorities:
+        raise ValueError("Citation evidence and compatibility inputs require --cited-authorities")
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".release.lock").open("a") as lock:
@@ -669,8 +669,10 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
             include_hearing_editions = True
             reader_version, reader = cited_authorities.reader()
             originals = cited_authorities.pinned_xml(citation_xml_originals)
+            previous = cited_authorities.previous_config(previous_citation_config, pin)
             evidence_identity = sha256(cited_authorities.dumps([
                 reader_version, sorted(originals), sorted(cited_authorities.truncated_bodies(pin["text"])),
+                previous,
             ]).encode()).hexdigest()
             work = root / CITED_AUTHORITIES_RECIPE / version / evidence_identity
         elif include_hearing_editions:
@@ -683,7 +685,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         if include_cited_authorities:
             cache = root / CITED_AUTHORITIES_RECIPE / "reads.sqlite"
             with closing(cited_authorities.CitationGeneration(
-                work, cache, pin["text"], originals, read=reader, reader_version=reader_version,
+                work, cache, pin["text"], originals, read=reader, reader_version=reader_version, previous=previous,
             )) as citations:
                 ready = prepare(origin, work, pin, local, include_hearing_editions=True, citations=citations)
         else:
@@ -697,6 +699,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
             definition["fields"].update(hearing_editions.FIELDS)
         if include_cited_authorities:
             definition["fields"].update(cited_authorities.FIELDS)
+            definition["cited_reference_coverage"] = [cited_authorities.REFERENCE]
         if work == legacy:
             # A completed v1 release keeps its index and immutable shards, including on restore.
             links = work / "source-links.parquet"
@@ -826,6 +829,8 @@ def main():
                         help="Prepare the Executive Order 13747 pilot and reviewed hearing editions")
     parser.add_argument("--citation-xml-original", action="append", type=Path, default=[],
                         help="Retained original bill XML to bind to a selected archive member by SHA-256")
+    parser.add_argument("--previous-citation-config", type=Path,
+                        help="Verify compatible citation links against a prior serving-shard manifest")
     parser.add_argument("--check-query", help="Search to verify before activating a new index")
     parser.add_argument("--staged", action="store_true", help="Resolve staged candidate pointers ahead of the live flip")
     parser.add_argument("--prefer-staged", action="store_true", help="Prefer active staged candidate pointers, else live")
@@ -870,6 +875,7 @@ def main():
                  include_hearing_editions=args.hearing_editions,
                  include_cited_authorities=args.cited_authorities,
                  citation_xml_originals=args.citation_xml_original,
+                 previous_citation_config=args.previous_citation_config,
                  recycle_db_if_swapped=args.recycle_db_if_swapped, swap_warn_gib=args.swap_warn_gib))
 
 
