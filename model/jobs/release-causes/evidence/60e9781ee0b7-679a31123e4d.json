@@ -1,0 +1,218 @@
+{
+ "version": 1,
+ "base_release_id": "60e9781ee0b7b2df09a269e55311e2657696f82f129c57dd8d5edfa9e91aced7",
+ "candidate_release_id": "679a31123e4dee717043efe5090834c111364b6fd81655c89ee2f1bb916f06bf",
+ "stopped_for": [
+  "data-only night: the candidate differs from the live release in profile.engine_revision",
+  "data-only night: bill_actions.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: caption_resources.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: capture_profile.json|changed file without a comparison|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: channels.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: committee_records.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: committees.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: member_votes.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: members.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: roll_call_votes.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: sources.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: urls.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: videos.parquet|changed bytes, no key or value difference found|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: witnesses.parquet|removed keys|witness_key_map states the key ambiguous (-5) is not a difference new receipts alone explain; it needs a cause record",
+  "automatic causes: 29 differences are not additions the traced proof reads, so it ran no check"
+ ],
+ "failing_groups": [
+  {
+   "id": "bill_actions.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "caption_resources.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "capture_profile.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "channels.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "committee_records.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "committees.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "member_votes.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "members.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+   "count": 5,
+   "status": "unverified"
+  },
+  {
+   "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "roll_call_votes.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "sources.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 9,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 60,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 60,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 60,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 18,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed linked_from|value differs on matched key",
+   "count": 7,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 60,
+   "status": "unverified"
+  },
+  {
+   "id": "urls.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "videos.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "witness_key_map.parquet|changed candidate_keys|value differs on matched key",
+   "count": 10,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_key_map.parquet|changed status|value differs on matched key",
+   "count": 10,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_key_map.parquet|changed witness_key|value differs on matched key",
+   "count": 10,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|removed keys|witness_key_map states the key ambiguous",
+   "count": -5,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed record_sha|value differs on matched key",
+   "count": 5,
+   "status": "unverified"
+  }
+ ],
+ "link_rule": {
+  "missing": 0,
+  "dangling": 0,
+  "published_and_retired": 0,
+  "changed": 0,
+  "changed_answers": [],
+  "lookup_changed": 0,
+  "lookup_changed_answers": [],
+  "address_changed": 0,
+  "address_changed_answers": [],
+  "demoted": 0,
+  "demoted_answers": [],
+  "ok": true
+ }
+}

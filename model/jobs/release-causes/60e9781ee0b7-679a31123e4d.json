@@ -1,0 +1,674 @@
+{
+ "version": 1,
+ "base_release_id": "60e9781ee0b7b2df09a269e55311e2657696f82f129c57dd8d5edfa9e91aced7",
+ "candidate_release_id": "679a31123e4dee717043efe5090834c111364b6fd81655c89ee2f1bb916f06bf",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "DataFusion 56 (2ea8f2de) regenerates 12 unchanged Parquet tables byte-for-byte in decoded content and updates capture_profile.json engine_revision.",
+    "decision": "ct-901n"
+   },
+   {
+    "statement": "Strict sitting witness-coverage selection marks March 16, 2022 Members' Day (event 114497) empty/member_appearances_only.",
+    "decision": "ct-qvie"
+   },
+   {
+    "statement": "Routine Congress.gov captures add event 338912, link CHRG-119shrg64357 to event 338579, refresh URL state, and re-key 5 witnesses on event 118079 with ambiguous witness_key_map successor candidates matching ct-rhqw people aliases.",
+    "decision": "ct-rhqw"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "bill_actions.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "caption_resources.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "capture_profile.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 runtime upgrade changes capture_profile.json engine_revision from 6e520c2c9941e802b4eda978d22fe8785c69c91e to 2ea8f2de00d056c541279fd993e1f72297404002.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "channels.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "committee_records.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "committees.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Strict witness-coverage selection for event 114497 (member_appearances_only -> empty) plus routine Congress.gov status/print captures (event 338579, 338905, 338910, 119075, 119107, 119520).",
+   "tickets": [
+    "ct-qvie"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-witness-coverage.json",
+     "sha256": "c4d8effc859b1030a19ae1762e418726defd3b55409a271129bf99f24c5bc303",
+     "size": 3162
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Strict witness-coverage selection for event 114497 (member_appearances_only -> empty) plus routine Congress.gov status/print captures (event 338579, 338905, 338910, 119075, 119107, 119520).",
+   "tickets": [
+    "ct-qvie"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-witness-coverage.json",
+     "sha256": "c4d8effc859b1030a19ae1762e418726defd3b55409a271129bf99f24c5bc303",
+     "size": 3162
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Congress.gov/GovInfo ingest links CHRG-119shrg64357 to event 338579 (outcome unknown -> held) and updates publisher_status_observations (49 entries, sample event 117857).",
+   "tickets": [
+    "ct-qvie"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Congress.gov/GovInfo ingest links CHRG-119shrg64357 to event 338579 (outcome unknown -> held) and updates publisher_status_observations (49 entries, sample event 117857).",
+   "tickets": [
+    "ct-qvie"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Congress.gov/GovInfo ingest links CHRG-119shrg64357 to event 338579 (outcome unknown -> held) and updates publisher_status_observations (49 entries, sample event 117857).",
+   "tickets": [
+    "ct-qvie"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Congress.gov/GovInfo ingest links CHRG-119shrg64357 to event 338579 (outcome unknown -> held) and updates publisher_status_observations (49 entries, sample event 117857).",
+   "tickets": [
+    "ct-qvie"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine Congress.gov/GovInfo ingest links CHRG-119shrg64357 to event 338579 (outcome unknown -> held) and updates publisher_status_observations (49 entries, sample event 117857).",
+   "tickets": [
+    "ct-qvie"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "member_votes.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "members.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "roll_call_votes.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 9,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 60,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 60,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 60,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 18,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed linked_from|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 60,
+   "disposition": "explained",
+   "cause": "Routine daily Congress.gov and Senate ISVP capture updates (recording links for 338905/338910/338912, organization appearance count beb4d3e1e6f98af0 21->22, and url_state attempt timestamps/outcomes).",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "urls.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "DataFusion 56 regenerated this Parquet file with zero key or value differences against live release 60e9781ee0b7.",
+   "tickets": [
+    "ct-901n"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    },
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+     "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+     "size": 25970
+    }
+   ]
+  },
+  {
+   "id": "witness_key_map.parquet|changed candidate_keys|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "Congress.gov meeting 118079 refresh re-keyed 5 witnesses (Scott Faber, Kim Wezik, Kevin Menzel, Douglas Troutman, Carl D'Ruiz) matching people.parquet re-keys already verified under ct-rhqw; witness_key_map records the prior witness_keys as ambiguous with both candidate keys, and event 118560 added C. Vaile Wright's organization.",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "witness_key_map.parquet|changed status|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "Congress.gov meeting 118079 refresh re-keyed 5 witnesses (Scott Faber, Kim Wezik, Kevin Menzel, Douglas Troutman, Carl D'Ruiz) matching people.parquet re-keys already verified under ct-rhqw; witness_key_map records the prior witness_keys as ambiguous with both candidate keys, and event 118560 added C. Vaile Wright's organization.",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "witness_key_map.parquet|changed witness_key|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "Congress.gov meeting 118079 refresh re-keyed 5 witnesses (Scott Faber, Kim Wezik, Kevin Menzel, Douglas Troutman, Carl D'Ruiz) matching people.parquet re-keys already verified under ct-rhqw; witness_key_map records the prior witness_keys as ambiguous with both candidate keys, and event 118560 added C. Vaile Wright's organization.",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Congress.gov meeting 118079 refresh re-keyed 5 witnesses (Scott Faber, Kim Wezik, Kevin Menzel, Douglas Troutman, Carl D'Ruiz) matching people.parquet re-keys already verified under ct-rhqw; witness_key_map records the prior witness_keys as ambiguous with both candidate keys, and event 118560 added C. Vaile Wright's organization.",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|removed keys|witness_key_map states the key ambiguous",
+   "count": -5,
+   "disposition": "explained",
+   "cause": "Congress.gov meeting 118079 refresh re-keyed 5 witnesses (Scott Faber, Kim Wezik, Kevin Menzel, Douglas Troutman, Carl D'Ruiz) matching people.parquet re-keys already verified under ct-rhqw; witness_key_map records the prior witness_keys as ambiguous with both candidate keys, and event 118560 added C. Vaile Wright's organization.",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed record_sha|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "Congress.gov meeting 118079 refresh re-keyed 5 witnesses (Scott Faber, Kim Wezik, Kevin Menzel, Douglas Troutman, Carl D'Ruiz) matching people.parquet re-keys already verified under ct-rhqw; witness_key_map records the prior witness_keys as ambiguous with both candidate keys, and event 118560 added C. Vaile Wright's organization.",
+   "tickets": [
+    "ct-rhqw"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/60e9781ee0b7-679a31123e4d.json",
+     "sha256": "8fc3b6f5f6c2dd01f0c6578cf88f7df68430bd7b5e3fb001314b412cfcec6191",
+     "size": 7861
+    }
+   ]
+  }
+ ]
+}
