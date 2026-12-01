@@ -186,3 +186,15 @@ Matching own-number observations stay in the ledger with the
 Other identified Federal Register URLs stay in the `occurrences` view
 under `citation_role = 'outside_coverage'`. They carry observed source
 evidence and have no verified publisher record or search facet.
+
+### Add private committee report selectors
+
+Use `--citation-reference committee_report:117-hrpt-152` for the exact
+House report. An explicitly numbered part requires its base selector and
+the part selector. The shared reader checks the complete reference before
+preparation and preserves source case, punctuation, and line breaks.
+
+The retained GovInfo package identifies which committee report an archive
+row represents. When that text repeats its own exact report identifier,
+the ledger keeps the observation as `own_document`. Citations to other
+reports remain eligible, including a report number quoted in a title.

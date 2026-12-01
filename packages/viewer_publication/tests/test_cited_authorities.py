@@ -187,6 +187,9 @@ def test_old_pointer_cannot_silently_lose_truncated_body_evidence():
     ("crs_report_id:RAMSEYER-R43895.xml", "Unsupported cited reference"),
     ("rin:2060-AB", "Unsupported cited reference"),
     ("rin:0945–AA10", "Unsupported cited reference"),
+    ("committee_report:117-erpt-152", "Unsupported cited reference"),
+    ("committee_report:117-hrpt-0152", "Unsupported cited reference"),
+    ("committee_report:119-hrpt-455-pt2", "Include the base citation 'committee_report:119-hrpt-455'"),
 ])
 def test_invalid_coverage_fails_before_the_archive_is_opened(tmp_path, monkeypatch, selector, error):
     def unexpected_resolve(*args, **kwargs):
@@ -209,6 +212,32 @@ def test_coverage_checks_standalone_catalog_keys_before_reading():
     selectors = ("crs_report_id:R175665", "crs_report_id:R43895", "gao_product_id:GAO-15-527",
                  "rin:0945-AA10", "rin:2070-AK30")
     assert citations.coverage(reversed(selectors)) == (citations.REFERENCE, *selectors)
+
+
+def test_committee_report_keeps_a_printed_title_and_exact_part_separate(tmp_path):
+    target, own = "committee_report:117-hrpt-152", "committee_report:117-hrpt-153"
+    base, part = "committee_report:119-hrpt-455", "committee_report:119-hrpt-455-pt2"
+    selectors = citations.coverage([target, own, base, part])
+    text = (
+        "HOUSE REPORT\n117–152\n\nH. Rept. 117–153. Vote 9 to 4.\n\n"
+        "H. Rept. 119–455, Part 2.\n\nH. Rept. 119–455, Parts 2 and 3."
+    )
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+    )
+    try:
+        digest = sha256(text.encode()).hexdigest()
+        _, _, entries = generation.find(text, digest, digest, [0], pdf=True)
+        citations.bind_committee_report_role("CRPT-117hrpt153", entries)
+        title, heading, part_quote, ambiguous = entries
+        assert (title["cited_reference"], title["matched_text"]) == (target, "HOUSE REPORT\n117–152")
+        assert heading["cited_reference"] is None and heading["observed_reference"] == own
+        assert heading["citation_role"] == "own_document"
+        assert part_quote["cited_reference"] == base and part_quote["cited_reference_aliases"] == [part]
+        assert ambiguous["cited_reference"] is None and ambiguous["refusal"] == "report_list_or_range"
+        assert all(text[item["span_start"]:item["span_end"]] == item["matched_text"] for item in entries)
+    finally:
+        generation.close()
 
 
 def test_legislative_batch_preserves_exact_pinpoints_and_bare_bill_evidence(tmp_path):

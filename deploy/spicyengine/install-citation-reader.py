@@ -27,6 +27,7 @@ def install(checkout):
     from viewer_publication.cited_authorities import batch_reader, coverage, reader as installed_reader
     from spicy_docs_citations import (
         canonical_federal_register_document_number,
+        committee_report_key_from_govinfo_id,
         law_key_from_package_id,
         report_identity_from_source_url,
     )
@@ -49,6 +50,7 @@ def install(checkout):
         "gao_product_id:GAO-15-527", "gao_product_id:GAO-04-394G", "crs_report_id:R43895",
         "crs_report_id:RL31675", "rin:0945-AA10",
         "federal_register_document:2010-8118",
+        "committee_report:117-hrpt-152",
     ]))
     _, citations = read_batch(
         "12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; 12 CFR 1070.41(b); "
@@ -94,6 +96,11 @@ def install(checkout):
                 register_hits[0].publication_date_rule)
             != ("2010-8118", "2010-\n8118", "2010-04-13", "printed_citation_date")):
         raise RuntimeError("Installed citation reader did not preserve the Federal Register document and printed day")
+    _, report_hits = read_batch("Relating to consideration of HOUSE REPORT\n117–152.\n\nVote 9 to 4.")
+    if (len(report_hits) != 1
+            or (report_hits[0].target_key, report_hits[0].matched_text) != ("117-hrpt-152", "HOUSE REPORT\n117–152")
+            or committee_report_key_from_govinfo_id("CRPT-117hrpt153") != "117-hrpt-153"):
+        raise RuntimeError("Installed citation reader did not preserve the committee report mention and source identity")
 
 
 if __name__ == "__main__":

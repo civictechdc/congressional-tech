@@ -20,8 +20,10 @@ KIND = "executive_order"
 PILOT_NUMBER = "13747"
 REFERENCE = f"{KIND}:{PILOT_NUMBER}"
 PILOT_COVERAGE = (REFERENCE,)
-SOURCE_ROLE_VERSION = "govinfo-mods-and-publisher-issuer-v3"
+SOURCE_ROLE_VERSION = "govinfo-mods-and-publisher-issuer-v4"
 REPORT_KINDS = frozenset({"gao_product_id", "crs_report_id"})
+COMMITTEE_REPORT = "committee_report"
+COMMITTEE_REPORT_LABELS = {"hrpt": "H. Rept.", "srpt": "S. Rept.", "crpt": "H. Conf. Rept."}
 REGISTER_KIND = "federal_register_document"
 REGISTER_READ_VERSION = "register-url-evidence-v1"
 LEDGER_READING_FIELDS = frozenset({
@@ -69,6 +71,12 @@ def selector_base(selector):
     elif kind == "public_law":
         congress, _, number = key.partition("-public-")
         printed = f"Public Law {congress}-{number}"
+    elif kind == COMMITTEE_REPORT:
+        congress, _, rest = key.partition("-")
+        report_type, _, details = rest.partition("-")
+        number, delimiter, part = details.partition("-pt")
+        label = COMMITTEE_REPORT_LABELS.get(report_type, "")
+        printed = f"{label} {congress}-{number}" + (f", Part {part}" if delimiter else "")
     elif kind in REPORT_KINDS or kind == "rin":
         printed = key
     elif kind == REGISTER_KIND:
@@ -272,6 +280,18 @@ def bind_public_law_role(package_id, entries):
                 entry.update(cited_reference=None, citation_role="own_document")
 
 
+def bind_committee_report_role(package_id, entries):
+    from spicy_docs_citations import committee_report_key_from_govinfo_id
+
+    own = committee_report_key_from_govinfo_id(package_id)
+    if own is not None:
+        for entry in entries:
+            if (entry["cited_reference"] is not None and entry.get("citation_kind") == COMMITTEE_REPORT
+                    and entry["target_key"] == own):
+                entry.update(cited_reference=None, citation_role="own_document",
+                             observed_reference=f"{COMMITTEE_REPORT}:{own}")
+
+
 def bind_report_issuer_role(pdf_url, entries):
     """Keep the selected publisher PDF's own work number out of its outgoing citations."""
     from spicy_docs_citations import report_identity_from_source_url
@@ -351,7 +371,8 @@ def scan_batch(text, read, selectors):
                 metadata.update(citation_role="outside_coverage", observed_reference=base)
                 reference = None
             else:
-                if exact != base and match.pinpoint and exact in selectors:
+                has_part = match.kind == COMMITTEE_REPORT and match.part is not None
+                if exact != base and (match.pinpoint or has_part) and exact in selectors:
                     metadata["cited_reference_aliases"] = [exact]
                 reference = base
         else:
@@ -420,6 +441,7 @@ class CitationGeneration:
         self.batches = selectors != PILOT_COVERAGE
         self.public_laws = any(selector.startswith("public_law:") for selector in selectors)
         self.catalog_reports = any(selector.partition(":")[0] in REPORT_KINDS for selector in selectors)
+        self.committee_reports = any(selector.partition(":")[0] == COMMITTEE_REPORT for selector in selectors)
         self.register_originals = register_originals or {}
         self.register_issuers = {proof["pdf"]: key for key, proof in self.register_originals.items()}
         if read is None:
@@ -573,6 +595,8 @@ class CitationGeneration:
                 bind_public_law_role(package_id, entries)
             if self.catalog_reports and fmt == "pdf" and pdf_url and entries:
                 bind_report_issuer_role(pdf_url, entries)
+            if self.committee_reports and not metadata and package_id and entries:
+                bind_committee_report_role(package_id, entries)
             if self.register_originals:
                 bind_register_evidence(self.register_originals, entries)
                 issuer = self.register_issuers.get(pdf_url) if fmt == "pdf" else None
@@ -710,7 +734,7 @@ class CitationGeneration:
         if self.batches:
             summary["cited_reference_coverage"] = list(self.selectors)
             summary["unresolved_occurrences"] = unpublished - own - metadata - outside
-        if self.public_laws or self.catalog_reports or self.register_originals:
+        if self.public_laws or self.catalog_reports or self.committee_reports or self.register_originals:
             summary["own_document_occurrences"] = own
         if metadata:
             summary["publisher_metadata_occurrences"] = metadata
