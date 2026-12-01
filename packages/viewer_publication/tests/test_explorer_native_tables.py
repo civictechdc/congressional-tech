@@ -245,6 +245,48 @@ def test_held_but_unlinked_evidence_is_unknown_never_not_stated(tables, event, a
     assert (state(tables, event, aspect), reason(tables, event, aspect)) == (expected, why)
 
 
+@pytest.mark.parametrize('changes,expected', [
+    pytest.param({}, ('unknown', 'package_witnesses_unattached'), id='reviewed-sitting'),
+    pytest.param({'event_day': '2011-07-27'}, ('not_stated', None), id='other-sitting-date'),
+    pytest.param({'chamber': 'senate'}, ('not_stated', None), id='other-chamber'),
+    pytest.param({'not_held': True}, ('not_stated', None), id='cancelled-event'),
+    pytest.param({'print_sha': 'f' * 64}, ('not_stated', None), id='other-print-body'),
+    pytest.param({'package_id': 'CHRG-112hhrg99999'}, ('not_stated', None), id='other-package'),
+    pytest.param({'base_state': 'present'}, ('present', None), id='stronger-evidence'),
+])
+def test_reviewed_witness_coverage_requires_the_print_and_its_sitting(tmp_path, changes, expected):
+    from viewer_publication.archive_model import meeting_coverage_sql
+
+    fixture = dict(event_day='2011-06-15', chamber='house', not_held=False, base_state='not_stated',
+                   package_id='CHRG-112hhrg72541',
+                   print_sha='964f8948c31f625c885e19a38244fd32c4740691f294a9e9cd9e2f35a0ef2bdd') | changes
+    meetings = f"""SELECT cast(event_id AS BIGINT) AS event_id,DATE '{fixture['event_day']}' AS meeting_date,
+        '{fixture['chamber']}' AS chamber,{str(fixture['not_held']).lower()} AS not_held
+        FROM (VALUES (100045),(100046),(100047)) AS m(event_id)"""
+    details = f"""SELECT '{fixture['package_id']}' AS package_id,
+        arrow_cast(decode('{fixture['print_sha']}','hex'),'FixedSizeBinary(32)') AS saved_body
+        FROM (VALUES (1),(2)) AS copies(n)"""
+    witness_count = int(fixture['base_state'] == 'present')
+    base = f"""SELECT cast(event_id AS BIGINT) AS event_id,aspect,state,'appearance_records' AS basis,
+        cast(n AS INT) AS count,cast(NULL AS VARCHAR) AS reason FROM (VALUES
+        (100045,'transcript','not_stated',0),(100045,'witnesses','{fixture['base_state']}',{witness_count}),
+        (100046,'witnesses','not_stated',0),(100047,'witnesses','present',1)
+        ) AS rows(event_id,aspect,state,n)"""
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result = run_job(tmp_path, engine, inputs=[], outputs=[], steps=[
+            dict(name='meetings_export', sql=meetings, materialize=True),
+            dict(name='details', sql=details, materialize=True),
+            dict(name='coverage', sql=meeting_coverage_sql(base, root=ROOT), materialize=True),
+        ], queries=[dict(name='actual', sql='SELECT * FROM coverage ORDER BY event_id,aspect')])
+    assert [(row['event_id'], row['aspect'], row['state'], row['count'], row['reason'])
+            for row in result['actual']] == [
+        (100045, 'transcript', 'not_stated', 0, None),
+        (100045, 'witnesses', expected[0], witness_count, expected[1]),
+        (100046, 'witnesses', 'not_stated', 0, None),
+        (100047, 'witnesses', 'present', 1, None),
+    ]
+
+
 def test_members_of_congress_are_not_counted_as_witnesses(tables):
     # A meeting whose list names only sitting Members has no outside witness: empty, never not_stated (ct-kw85).
     counts = {r['event_id']: r['count'] for r in rows(tables, 'meeting_coverage') if r['aspect'] == 'witnesses'}

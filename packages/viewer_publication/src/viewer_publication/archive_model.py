@@ -1027,6 +1027,12 @@ def witness_key_steps(*,root=ROOT):
         'document-witness-keys'],root=root)
 
 
+def meeting_coverage_sql(base_sql,*,root=ROOT):
+    """Retain coverage from a reviewed sitting when its exact print is held."""
+    review_sql=(Path(root)/'model/sql/entity-meeting-coverage-reviewed-prints.sql').read_text()
+    return review_sql.replace('{{base_meeting_coverage}}',base_sql)
+
+
 def explorer_settled_sql(table):
     """Settled at the pinned version only: an old version's failure says nothing about the new one."""
     return f"""SELECT lower(encode(record_sha,'hex')) AS sha FROM selected_{table} WHERE status IN ('completed','error','size_limit')
@@ -3384,7 +3390,11 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT):
     explorer_diagnostics=[]
     if prepared.get('explorer_inputs'):
         steps += recording_match_prep_steps(videos_relation='videos_entity')
-        auxiliary += [(name,(Path(root)/'model/sql'/(file+'.sql')).read_text(),keys,dictionary) for name,file,keys,dictionary in EXPLORER_TABLES[3:]]
+        for name,file,keys,dictionary in EXPLORER_TABLES[3:]:
+            sql=(Path(root)/'model/sql'/(file+'.sql')).read_text()
+            if name=='meeting_coverage':
+                sql=meeting_coverage_sql(sql,root=root)
+            auxiliary.append((name,sql,keys,dictionary))
         from congress_api.lake.committee_records import CANDIDATE_SQL
         explorer_diagnostics=[dict(name='explorer_invariants',sql=rf"""SELECT (SELECT count(*) FROM meeting_coverage_export)-5*(SELECT count(*) FROM meetings_export) AS coverage_row_mismatch,
             (SELECT count(*) FROM meeting_coverage_export WHERE state='present' AND count=0) AS coverage_present_without_rows,
