@@ -681,7 +681,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
             previous = cited_authorities.previous_config(previous_citation_config, pin)
             evidence_inputs = [
                 reader_version, sorted(originals), sorted(cited_authorities.truncated_bodies(pin["text"])),
-                previous,
+                previous, cited_authorities.SOURCE_ROLE_VERSION,
             ]
             if batch:
                 evidence_inputs.append(selectors)

@@ -138,3 +138,8 @@ coordinate. The opened source retains any chapter printed in context.
 Publisher package identifiers and catalog labels stay in their source
 fields. A page list or range is retained as an unresolved reading in the
 ledger with the wording and span the shared reader returned.
+
+GovInfo MODS records at trusted metadata URLs keep their readings and spans
+under the `publisher_metadata` role. They retain their publisher identities
+and contribute zero outgoing citations. Exact quotation links come from
+the selected document body, including congressional XML and PDF renditions.

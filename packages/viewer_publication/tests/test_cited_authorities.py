@@ -319,3 +319,51 @@ def test_printed_page_coverage_keeps_compound_and_lookalike_words_separate(tmp_p
         assert all(text[e["span_start"]:e["span_end"]] == e["matched_text"] and e["page"] is None for e in entries)
     finally:
         generation.close()
+
+
+@pytest.mark.parametrize(("url", "expected"), [
+    ("https://www.govinfo.gov/metadata/granule/FR-2016-11-09/2016-27171/mods.xml", True),
+    ("https://www.govinfo.gov/metadata/pkg/CHRG-118shrg58370/mods.xml", True),
+    ("https://api.govinfo.gov/packages/CHRG-118shrg58370/mods", True),
+    ("https://www.govinfo.gov/content/pkg/BILLS-115hr849rh/xml/BILLS-115hr849rh.xml", False),
+    ("https://govinfo.gov.example/metadata/pkg/CHRG-118shrg58370/mods.xml", False),
+])
+def test_only_known_publisher_mods_locators_scope_metadata(url, expected):
+    assert citations.is_govinfo_mods("xml", url) is expected
+    assert not citations.is_govinfo_mods("pdf", url)
+
+
+@pytest.mark.parametrize("additional", [[], ["federal_register_cite:81-78701"]])
+def test_publisher_metadata_role_binds_each_member_after_text_cache(tmp_path, additional):
+    selectors = citations.coverage(additional)
+    text = "Executive Order 13747 and 81 Fed. Reg. 78701."
+    digest = sha256(text.encode()).hexdigest()
+    common = {"source_id": "archive-documents", "body": text, "format": "xml", "member_path": None,
+              "saved_body_sha256": digest, "text_sha256": digest, "page_offsets": None,
+              "record_aliases": None, "citation_versions": None}
+    batch = pa.RecordBatch.from_pylist([
+        common | {"member_key": "metadata", "edition_id": "metadata", "identifiers": ["2016-27171"],
+                  "source_url": "https://www.govinfo.gov/metadata/granule/FR-2016-11-09/2016-27171/mods.xml"},
+        common | {"member_key": "document", "edition_id": "document", "identifiers": ["BILLS-115hr849rh"],
+                  "source_url": "https://www.govinfo.gov/content/pkg/BILLS-115hr849rh/xml/BILLS-115hr849rh.xml"},
+    ])
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+    )
+    try:
+        metadata, document = generation.add_batch(batch, "00", generation.schema(batch.schema)).to_pylist()
+        assert metadata["cited_reference"] == [] and metadata["citation_occurrences"] == "[]"
+        assert metadata["identifiers"] == ["2016-27171"] and metadata["body"] == text
+        assert document["cited_reference"] == list(selectors)
+        raw = generation.db.execute(
+            "SELECT observed_reference, citation_role, matched_text FROM occurrences "
+            "WHERE member_key='metadata' ORDER BY span_start"
+        ).fetchall()
+        assert raw == [
+            (selector, "publisher_metadata", quote)
+            for selector, quote in zip(selectors, ["Executive Order 13747", "81 Fed. Reg. 78701"])
+        ]
+        assert generation.summary(2)["publisher_metadata_occurrences"] == len(selectors)
+        assert generation.db.execute("SELECT count(*) FROM cache.reads").fetchone() == (1,)
+    finally:
+        generation.close()

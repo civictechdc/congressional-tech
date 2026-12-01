@@ -8,6 +8,7 @@ from hashlib import file_digest, sha256
 from importlib.metadata import distribution, version
 from inspect import getfile
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -16,9 +17,10 @@ KIND = "executive_order"
 PILOT_NUMBER = "13747"
 REFERENCE = f"{KIND}:{PILOT_NUMBER}"
 PILOT_COVERAGE = (REFERENCE,)
+SOURCE_ROLE_VERSION = "govinfo-mods-v1"
 LEDGER_READING_FIELDS = frozenset({
     "citation_kind", "base_key", "target_key", "target_rule", "target_resolved", "pinpoint",
-    "refusal", "context_start", "context_end", "designator_end", "citation_role",
+    "refusal", "context_start", "context_end", "designator_end", "citation_role", "observed_reference",
 })
 FIELDS = {"citation_occurrences": "citation_occurrences"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -213,6 +215,31 @@ def bind_public_law_role(package_id, entries):
                 entry.update(cited_reference=None, citation_role="own_document")
 
 
+def is_govinfo_mods(fmt, source_url):
+    """Recognize GovInfo MODS renditions from their retained source locator."""
+    if fmt != "xml" or not source_url:
+        return False
+    try:
+        url = urlsplit(source_url)
+    except ValueError:
+        return False
+    if url.scheme not in {"https", "http"}:
+        return False
+    parts = url.path.strip("/").split("/")
+    if url.netloc.lower() in {"govinfo.gov", "www.govinfo.gov"} and parts[-1] == "mods.xml":
+        return (len(parts) == 4 and parts[:2] == ["metadata", "pkg"]
+                or len(parts) == 5 and parts[:2] == ["metadata", "granule"])
+    if url.netloc.lower() == "api.govinfo.gov" and parts[0] == "packages" and parts[-1] in {"mods", "mods.xml"}:
+        return len(parts) == 3 or (len(parts) == 5 and parts[2] == "granules")
+    return False
+
+
+def bind_publisher_metadata(entries):
+    for entry in entries:
+        if reference := entry["cited_reference"]:
+            entry.update(cited_reference=None, citation_role="publisher_metadata", observed_reference=reference)
+
+
 def scan_batch(text, read, selectors):
     orders, legislative = read(text)
     matches = {(start, end, REFERENCE, ""): (start, end, quote, REFERENCE, None)
@@ -316,7 +343,8 @@ class CitationGeneration:
                        json_extract(value,'$.context_end') AS context_end,
                        json_extract(value,'$.designator_end') AS designator_end,
                        json_extract(value,'$.cited_reference_aliases') AS cited_reference_aliases,
-                       json_extract(value,'$.citation_role') AS citation_role
+                       json_extract(value,'$.citation_role') AS citation_role,
+                       json_extract(value,'$.observed_reference') AS observed_reference
                 FROM members, json_each(members.occurrences);
             CREATE VIEW IF NOT EXISTS native_xml_roles AS
                 SELECT source_id, member_key, edition_id, package_id, member_path, source_url,
@@ -359,7 +387,10 @@ class CitationGeneration:
             )
             package_id = ids[0] if ids else None
             status, error, entries = self.find(text, saved, digest, pages, pdf=fmt == "pdf")
-            if self.public_laws:
+            metadata = is_govinfo_mods(fmt, url)
+            if metadata:
+                bind_publisher_metadata(entries)
+            elif self.public_laws:
                 bind_public_law_role(package_id, entries)
             xml_status, roles = None, None
             if fmt == "xml":
@@ -385,7 +416,7 @@ class CitationGeneration:
                 key, shard, source, edition or key, package_id, path, url, saved, digest, status,
                 error, self.reader_version, encoded, xml_status, roles, adopted,
             ))
-            if self.batches:
+            if self.batches or metadata:
                 visible = []
                 selectors = set()
                 for entry in entries:
@@ -448,7 +479,7 @@ class CitationGeneration:
         unused = set(self.originals) - {digest for digest, in read_xml}
         if unused:
             raise ValueError(f"Citation XML originals did not match selected archive members: {sorted(unused)}")
-        occurrences, cited_members, unpublished, own = self.db.execute("""
+        occurrences, cited_members, unpublished, own, metadata = self.db.execute("""
             WITH readings AS (
                 SELECT member_key, json_extract(value,'$.cited_reference') AS reference,
                        json_extract(value,'$.citation_role') AS role
@@ -457,7 +488,8 @@ class CitationGeneration:
             SELECT count(reference),
                    count(DISTINCT CASE WHEN reference IS NOT NULL THEN member_key END),
                    count(*) - count(reference),
-                   count(CASE WHEN role = 'own_document' THEN 1 END)
+                   count(CASE WHEN role = 'own_document' THEN 1 END),
+                   count(CASE WHEN role = 'publisher_metadata' THEN 1 END)
             FROM readings
         """).fetchone()
         summary = {
@@ -482,7 +514,9 @@ class CitationGeneration:
         }
         if self.batches:
             summary["cited_reference_coverage"] = list(self.selectors)
-            summary["unresolved_occurrences"] = unpublished - own
+            summary["unresolved_occurrences"] = unpublished - own - metadata
         if self.public_laws:
             summary["own_document_occurrences"] = own
+        if metadata:
+            summary["publisher_metadata_occurrences"] = metadata
         return summary
