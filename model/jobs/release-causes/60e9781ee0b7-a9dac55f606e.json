@@ -1,0 +1,451 @@
+{
+  "version": 1,
+  "base_release_id": "60e9781ee0b7b2df09a269e55311e2657696f82f129c57dd8d5edfa9e91aced7",
+  "candidate_release_id": "a9dac55f606e34e8080be58c46b164394c43cfa77f50dbf9a4af4502ab2c58ec",
+  "notes": {
+    "identifiers": [
+      {
+        "statement": "The qualified DataFusion 56 runtime rewrites 24 Parquet files with identical decoded rows and updates its capture profile stamp.",
+        "decision": "ct-901n"
+      },
+      {
+        "statement": "The archive identifies the March 16, 2022 Members’ Day hearing as having Member appearances only.",
+        "decision": "ct-qvie"
+      }
+    ]
+  },
+  "groups": [
+    {
+      "id": "bill_actions.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 933,856 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "caption_resources.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 454,524 rows found zero additions and zero removals in the decoded row multiset. Its Parquet field-ID metadata for declared_uri changes from absent to 8.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "capture_profile.json|changed file without a comparison|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "Capture profile records the runtime that built the model. Only engine_revision changes, from 6e520c2c9941e802b4eda978d22fe8785c69c91e to 2ea8f2de00d056c541279fd993e1f72297404002.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "channels.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 119 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "committee_records.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 21,110 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "committees.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 819 rows found zero additions and zero removals in the decoded row multiset. The Arrow field is_current is now non-nullable. Every value was already non-null in both exports.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "detail.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 320,927 rows found zero additions and zero removals in the decoded row multiset. Its Parquet field-ID metadata for removed_on changes from absent to 31. The row-position comparison also matched in both directions.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "list.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 320,927 rows found zero additions and zero removals in the decoded row multiset. The row-position comparison also matched in both directions.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "House event 114497 changes reason from package_witnesses_unattached to member_appearances_only. The March 16 proceedings and committee report identify Member testimony for this sitting. The compilation lists outside witnesses on its January and February dates.",
+      "tickets": [
+        "ct-qvie"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-witness-coverage.json",
+          "sha256": "c4d8effc859b1030a19ae1762e418726defd3b55409a271129bf99f24c5bc303",
+          "size": 3162
+        }
+      ]
+    },
+    {
+      "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "House event 114497 changes state from unknown to empty. The March 16 proceedings and committee report identify Member testimony for this sitting. The compilation lists outside witnesses on its January and February dates.",
+      "tickets": [
+        "ct-qvie"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-witness-coverage.json",
+          "sha256": "c4d8effc859b1030a19ae1762e418726defd3b55409a271129bf99f24c5bc303",
+          "size": 3162
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 18,777 rows found zero additions and zero removals in the decoded row multiset. The Arrow field congress_gov_detail_observation is now non-nullable. Every value was already non-null in both exports.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "member_votes.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 10,569,345 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "members.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 12,770 rows found zero additions and zero removals in the decoded row multiset. The Arrow field cross_ids is now non-nullable. Every value was already non-null in both exports.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 50,415 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 102,352 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "person_aliases.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 245 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "recording_matches.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 43,149 rows found zero additions and zero removals in the decoded row multiset. Its Parquet field-ID metadata for subject_id changes from 8 to absent.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "recordings.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 17,619 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 12,529 rows found zero additions and zero removals in the decoded row multiset. The row-position comparison also matched in both directions.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "roll_call_votes.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 30,738 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "sources.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 584,195 rows found zero additions and zero removals in the decoded row multiset. The Arrow field is_saved is now non-nullable. Every value was already non-null in both exports. The row-position comparison also matched in both directions.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 1,231,861 rows found zero additions and zero removals in the decoded row multiset. Its Parquet field-ID metadata for last_attempt changes from absent to 19.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "urls.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 655,578 rows found zero additions and zero removals in the decoded row multiset. The row-position comparison also matched in both directions.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "videos.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 67,567 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "witness_key_map.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 155,878 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 154,873 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "DataFusion 56 regenerated this Parquet file. Exact readback of 176,486 rows found zero additions and zero removals in the decoded row multiset.",
+      "tickets": [
+        "ct-901n"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/60e9781ee0b7-a9dac55f606e-runtime.json",
+          "sha256": "a817769e271193cdad8a8a2b64223a1206f8de73a7e65773b73397680766253e",
+          "size": 25970
+        }
+      ]
+    }
+  ]
+}

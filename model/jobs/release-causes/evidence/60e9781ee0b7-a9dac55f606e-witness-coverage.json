@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "base_release_id": "60e9781ee0b7b2df09a269e55311e2657696f82f129c57dd8d5edfa9e91aced7",
+  "candidate_release_id": "a9dac55f606e34e8080be58c46b164394c43cfa77f50dbf9a4af4502ab2c58ec",
+  "base_manifest": {
+    "sha256": "18ba4e923f21952fa23debfab36436f5d33c14ac1d3602b267663fa3aff29baa",
+    "size": 916820
+  },
+  "candidate_manifest": {
+    "sha256": "40274ae3a213157c805bb752e57556503aba83ebd0f3b6e3ab9ffb9c3ed23ece",
+    "size": 916820
+  },
+  "qualified_source_commit": "a15b6e2d76941e98f0cefce415811ff4f0d13632",
+  "merged_source_commit": "b6e9103b267ba626665de1d182211bba0f09e4e3",
+  "public_file": {
+    "base": {
+      "sha256": "744e6b05b548ec7cb894a65eb2ff48f7c4da2f88c56e1f3571efd5c6d7b5fa8f",
+      "size": 128385,
+      "rows": 93885
+    },
+    "candidate": {
+      "sha256": "2fd6f981e775ffc2983f40f54e46f32313fd9a4d32c474e250e6230b5e78f417",
+      "size": 128385,
+      "rows": 93885
+    },
+    "exact_old_and_new_engine_replay_match": true
+  },
+  "removed": [
+    {
+      "event_id": 114497,
+      "aspect": "witnesses",
+      "state": "unknown",
+      "basis": "appearance_records",
+      "count": 0,
+      "reason": "package_witnesses_unattached"
+    }
+  ],
+  "added": [
+    {
+      "event_id": 114497,
+      "aspect": "witnesses",
+      "state": "empty",
+      "basis": "appearance_records",
+      "count": 0,
+      "reason": "member_appearances_only"
+    }
+  ],
+  "candidate_other_coverage_rows": 93884,
+  "captured_congress_gov": {
+    "url": "https://api.congress.gov/v3/committee-meeting/117/house/114497?format=json",
+    "sha256": "3ceac246bd60157770658dff8b839edf0ec5727f8642315b93626c1ff9135dea",
+    "date": "2022-03-16T14:00:00Z",
+    "listed_people": 55,
+    "position_counts": {
+      "Member of Congress": 55
+    }
+  },
+  "govinfo_proceedings": {
+    "url": "https://www.govinfo.gov/content/pkg/CHRG-117hhrg50336/pdf/CHRG-117hhrg50336.pdf#page=203",
+    "sha256": "61f8276cd68f2b04485d388a3188277f95348c481080e7c635b129561f473573",
+    "size": 1049147,
+    "physical_page": 203,
+    "finding": "March 16 is the Members’ Day sitting of the three-date compilation. The committee received Member testimony."
+  },
+  "committee_report": {
+    "url": "https://www.govinfo.gov/content/pkg/CRPT-117hrpt347/html/CRPT-117hrpt347.htm",
+    "section": "Hearings",
+    "finding": "The committee report attributes outside witness testimony to the January 12 and February 8 sittings and lists only Members for March 16."
+  },
+  "exact_source_evidence": {
+    "raw_capture_readback": {
+      "sha256": "5c07cb1443d2df0af5fff5363005840cf361a05339a8a0c4cb26b6f72d7f336e",
+      "size": 104206
+    },
+    "print_body_readback": {
+      "sha256": "386c3842df52a8142eafc258568e5429a65e1f6601459951e5492814e92ac9dd",
+      "size": 1702
+    },
+    "coverage_replay": {
+      "sha256": "a3c073f9cee204fd75d1a2ace154ce0b8b99a0b099c5a5c756b1172dee8818c5",
+      "size": 5139
+    }
+  },
+  "reasoning": "The previous label treated package-level people as unresolved for the March 16 sitting. The strict selector removes that inference. The source names Members for this sitting and preserves outside witness evidence for the other dates."
+}
