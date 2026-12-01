@@ -342,15 +342,55 @@ def _strip_span_quotes_inplace(payload: dict[str, Any]) -> None:
                 span["quote"] = clean_quote
 
 
+def _reanchor_exact_only(cleaned: str, payload: dict[str, Any]) -> dict[str, Any]:
+    repaired = copy.deepcopy(payload)
+    for _, span in _iter_span_refs(repaired):
+        quote = span.get("quote")
+        if not isinstance(quote, str) or not quote.strip():
+            continue
+        start = span.get("start")
+        end = span.get("end")
+        if isinstance(start, int) and isinstance(end, int) and not isinstance(start, bool) and not isinstance(end, bool):
+            if 0 <= start < end <= len(cleaned) and cleaned[start:end] == quote:
+                continue
+        idx = cleaned.find(quote)
+        if idx >= 0:
+            span["start"] = idx
+            span["end"] = idx + len(quote)
+    return repaired
+
+
+def _align_repaired_quotes(cleaned: str, payload: dict[str, Any]) -> None:
+    for _, span in _iter_span_refs(payload):
+        quote = span.get("quote")
+        start = span.get("start")
+        end = span.get("end")
+        if (
+            isinstance(quote, str)
+            and isinstance(start, int)
+            and isinstance(end, int)
+            and not isinstance(start, bool)
+            and not isinstance(end, bool)
+            and 0 <= start < end <= len(cleaned)
+        ):
+            sliced = cleaned[start:end]
+            if sliced != quote and " ".join(sliced.split()) == " ".join(quote.split()):
+                span["quote"] = sliced
+
+
 def reanchor_payload_for_clean_text(
     raw_text: str,
     core_payload: Mapping[str, Any],
     specialist_payload: Mapping[str, Any] | None = None,
+    *,
+    normalize_ws: bool = True,
 ) -> tuple[str, dict[str, Any], dict[str, Any] | None, list[str]]:
     """Strip invisible format chars from `raw_text` and re-anchor SpanRef offsets onto the cleaned text.
 
     Ensures legacy V7.3a candidates containing Unicode bidi/soft-hyphen characters maintain
     exact character-offset parity when emitted inside bidi-stripped `<<<DOC_TEXT>>>` for SFT.
+    When `normalize_ws=True` (default), whitespace-normalized matching is also used and matched
+    span quotes are aligned to the exact substring in `cleaned`.
     """
     src_text = str(raw_text or "")
     cleaned = strip_invisible_format_chars(src_text)
@@ -360,7 +400,11 @@ def reanchor_payload_for_clean_text(
 
     core_in = copy.deepcopy(dict(core_payload))
     _strip_span_quotes_inplace(core_in)
-    repaired_core = repair_span_refs_in_payload(cleaned, core_in)
+    if normalize_ws:
+        repaired_core = repair_span_refs_in_payload(cleaned, core_in)
+        _align_repaired_quotes(cleaned, repaired_core)
+    else:
+        repaired_core = _reanchor_exact_only(cleaned, core_in)
     for (path, orig_span), (_, new_span) in zip(_iter_span_refs(dict(core_payload)), _iter_span_refs(repaired_core)):
         if (
             orig_span.get("start") != new_span.get("start")
@@ -373,7 +417,11 @@ def reanchor_payload_for_clean_text(
     if specialist_payload is not None:
         spec_in = copy.deepcopy(dict(specialist_payload))
         _strip_span_quotes_inplace(spec_in)
-        repaired_spec = repair_span_refs_in_payload(cleaned, spec_in)
+        if normalize_ws:
+            repaired_spec = repair_span_refs_in_payload(cleaned, spec_in)
+            _align_repaired_quotes(cleaned, repaired_spec)
+        else:
+            repaired_spec = _reanchor_exact_only(cleaned, spec_in)
         for (path, orig_span), (_, new_span) in zip(
             _iter_span_refs(dict(specialist_payload)), _iter_span_refs(repaired_spec)
         ):
