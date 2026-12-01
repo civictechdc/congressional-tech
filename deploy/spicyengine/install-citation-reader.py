@@ -42,12 +42,14 @@ def install(checkout):
     _, read_batch = batch_reader(coverage([
         "usc_section:12-5511", "bill_number:117-hr-2438", "public_law:111-public-148", "cfr_section:12-1070.41",
         "statutes_at_large:37-736", "federal_register_cite:81-78701",
-        "gao_product_id:GAO-15-527", "gao_product_id:GAO-04-394G", "crs_report_id:R43895", "rin:0945-AA10",
+        "gao_product_id:GAO-15-527", "gao_product_id:GAO-04-394G", "crs_report_id:R43895",
+        "crs_report_id:RL31675", "rin:0945-AA10",
     ]))
     _, citations = read_batch(
         "12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; 12 CFR 1070.41(b); "
         "37 Stat. 736, chapter 141; 81 Fed. Reg. 78701; GAO-15-527; "
         "https://fas.org/sgp/crs/row/R43895.pdf; RIN 0945–AA10; RAMSEYER-R43895.xml; C:R43895.xml\n13GAO-04-394G."
+        "\nhttps://sgp.fas.org/crs/weapons/\nRL31675.pdf (accessed February 15, 2023)."
     )
     if tuple((c.kind, c.target_key) for c in citations) != (
         ("usc_section", "12-5511(c)(3)"),
@@ -62,13 +64,14 @@ def install(checkout):
         ("crs_report_id", None),
         ("crs_report_id", None),
         ("gao_product_id", "GAO-04-394G"),
+        ("crs_report_id", "RL31675"),
     ):
         raise RuntimeError("Installed citation reader did not reproduce the pinned legislative rules")
     if law_key_from_package_id("PLAW-111publ148") != "111-public-148":
         raise RuntimeError("Installed citation reader did not reproduce the publisher's native law identity")
-    if ([item.refusal for item in citations[-3:-1]] != ["local_file_path"] * 2
-            or citations[-1].matched_text != "GAO-04-394G"):
-        raise RuntimeError("Installed citation reader did not preserve filename refusals and the GAO footnote span")
+    if ([item.refusal for item in citations[-4:-2]] != ["local_file_path"] * 2
+            or [item.matched_text for item in citations[-2:]] != ["GAO-04-394G", "RL31675"]):
+        raise RuntimeError("Installed citation reader did not preserve filename refusals and report spans")
     gao = report_identity_from_source_url("https://files.gao.gov/assets/gao-15-527.pdf")
     crs = report_identity_from_source_url(
         "https://www.congress.gov/crs_external_products/R/PDF/R43895/R43895.6.pdf"
