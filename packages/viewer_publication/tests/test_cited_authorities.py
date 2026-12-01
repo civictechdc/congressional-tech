@@ -388,7 +388,8 @@ def test_publisher_metadata_role_binds_each_member_after_text_cache(tmp_path, ad
 ])
 def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own, other, issuer):
     own_number, other_number = own.partition(":")[2], other.partition(":")[2]
-    text = f"{own_number}. See {other_number} and RIN 0945–AA10. C:R43895.xml"
+    other_citation = f"See {other_number}" if own.startswith("crs_report_id:") else f"\n13{other_number}"
+    text = f"{own_number}. {other_citation} and RIN 0945–AA10. RAMSEYER-R43895.xml; C:R43895.xml"
     digest = sha256(text.encode()).hexdigest()
     rin = "rin:0945-AA10"
     selectors = citations.coverage([own, other, rin])
@@ -413,10 +414,12 @@ def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own
         assert publisher["identifiers"] == [own_number]
         assert publisher["edition_id"] == "publisher-rendition"
         assert publisher["cited_reference"] == sorted((other, rin))
-        assert json.loads(publisher["citation_occurrences"]) == [
+        published = json.loads(publisher["citation_occurrences"])
+        assert published == [
             evidence for evidence in json.loads(citing_copy["citation_occurrences"])
             if evidence["cited_reference"] != own
         ]
+        assert [entry["matched_text"] for entry in published] == [other_number, "0945–AA10"]
         assert generation.db.execute(
             "SELECT matched_text, cited_reference, observed_reference, span_start, page, page_byte_start "
             "FROM occurrences WHERE citation_role='own_document'"
@@ -424,7 +427,7 @@ def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own
         if own.startswith("crs_report_id:"):
             assert generation.db.execute(
                 "SELECT count(*) FROM occurrences WHERE matched_text='R43895' AND refusal='local_file_path'"
-            ).fetchone() == (3,)
+            ).fetchone() == (6,)
         assert generation.summary(3)["own_document_occurrences"] == 1
         assert generation.db.execute("SELECT count(*) FROM cache.reads").fetchone() == (1,)
     finally:
