@@ -648,7 +648,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            unified_passages=False, previous_unified=None, allow_drop_passage_fields=False,
            recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB, include_hearing_editions=False,
            include_cited_authorities=False, citation_xml_originals=(), previous_citation_config=None,
-           citation_references=()):
+           citation_references=(), citation_read_workers=1):
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
     if (ensure_keywords or unified_passages) and passages_manifest is None:
@@ -659,6 +659,10 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
     if (citation_xml_originals or previous_citation_config or citation_references) and not include_cited_authorities:
         raise ValueError("Citation evidence and compatibility inputs require --cited-authorities")
     selectors = cited_authorities.coverage(citation_references)
+    if type(citation_read_workers) is not int or citation_read_workers < 1:
+        raise ValueError("--citation-read-workers must be a positive integer")
+    if citation_read_workers > 1 and selectors == cited_authorities.PILOT_COVERAGE:
+        raise ValueError("--citation-read-workers requires additional citation references")
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".release.lock").open("a") as lock:
@@ -698,7 +702,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
             cache = root / recipe / "reads.sqlite"
             with closing(cited_authorities.CitationGeneration(
                 work, cache, pin["text"], originals, read=reader, reader_version=reader_version, previous=previous,
-                selectors=selectors,
+                selectors=selectors, read_workers=citation_read_workers,
             )) as citations:
                 ready = prepare(origin, work, pin, local, include_hearing_editions=True, citations=citations)
         else:
@@ -844,6 +848,8 @@ def main():
                         help="Prepare the Executive Order 13747 pilot and reviewed hearing editions")
     parser.add_argument("--citation-reference", action="append", default=[],
                         help="Add a shared-reader citation selector to exact candidate coverage")
+    parser.add_argument("--citation-read-workers", type=int, default=1,
+                        help="Read uncached bodies for additional citation references in parallel")
     parser.add_argument("--citation-xml-original", action="append", type=Path, default=[],
                         help="Retained original bill XML to bind to a selected archive member by SHA-256")
     parser.add_argument("--previous-citation-config", type=Path,
@@ -886,6 +892,8 @@ def main():
             parser.error("--write-input-pin records the selected inputs without preparing or publishing a dataset")
         if args.citation_reference:
             parser.error("--citation-reference requires --root")
+        if args.citation_read_workers != 1:
+            parser.error("--citation-read-workers requires --root")
         pin = resolve(ORIGIN, args.pin, staged=args.staged, prefer_staged=args.prefer_staged,
                       expected_release_id=args.release_id)
         save(args.write_input_pin, pin)
@@ -901,6 +909,7 @@ def main():
                  include_hearing_editions=args.hearing_editions,
                  include_cited_authorities=args.cited_authorities,
                  citation_references=args.citation_reference,
+                 citation_read_workers=args.citation_read_workers,
                  citation_xml_originals=args.citation_xml_original,
                  previous_citation_config=args.previous_citation_config,
                  recycle_db_if_swapped=args.recycle_db_if_swapped, swap_warn_gib=args.swap_warn_gib))

@@ -386,7 +386,8 @@ def test_publisher_metadata_role_binds_each_member_after_text_cache(tmp_path, ad
     ("crs_report_id:R43895", "crs_report_id:R40977",
      "https://www.congress.gov/crs_external_products/R/PDF/R43895/R43895.6.pdf"),
 ])
-def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own, other, issuer):
+@pytest.mark.parametrize("read_workers", [1, 2])
+def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own, other, issuer, read_workers):
     own_number, other_number = own.partition(":")[2], other.partition(":")[2]
     other_citation = f"See {other_number}" if own.startswith("crs_report_id:") else f"\n13{other_number}"
     text = f"{own_number}. {other_citation} and RIN 0945–AA10. RAMSEYER-R43895.xml; C:R43895.xml"
@@ -406,7 +407,8 @@ def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own
                   "source_url": issuer, "pdf_url": issuer.replace("https://", "https://fake.")},
     ])
     generation = citations.CitationGeneration(
-        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
+        selectors=selectors, read_workers=read_workers,
     )
     try:
         citing_copy, publisher, other_copy = generation.add_batch(batch, "00", generation.schema(batch.schema)).to_pylist()

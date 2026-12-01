@@ -4,9 +4,12 @@ import json
 import re
 import sqlite3
 from bisect import bisect_right
+from concurrent.futures import ProcessPoolExecutor
 from hashlib import file_digest, sha256
 from importlib.metadata import distribution, version
 from inspect import getfile
+from itertools import islice
+from multiprocessing import get_context
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -284,6 +287,23 @@ def scan_batch(text, read, selectors):
     return [matches[key] for key in sorted(matches)]
 
 
+def _init_parallel_reader(selectors, expected_version):
+    global _worker_reader, _worker_selectors
+    version, _worker_reader = batch_reader(selectors)
+    if version != expected_version:
+        raise ValueError("Parallel citation reader version differs from the writer")
+    _worker_selectors = selectors
+
+
+def _read_parallel_text(candidate):
+    digest, text = candidate
+    try:
+        return digest, dumps(scan_batch(text, _worker_reader, _worker_selectors))
+    except Exception:
+        # The normal writer retries this body and retains its exact failure.
+        return digest, None
+
+
 def location(text, digest, page_offsets, match, *, pdf, reference=REFERENCE, metadata=None):
     start, end, quote = match
     entry = dict(cited_reference=reference, source_field="body", text_sha256=digest,
@@ -305,7 +325,7 @@ class CitationGeneration:
     """Build the published fields and a queryable per-member reading receipt."""
 
     def __init__(self, work, cache, text_pin, originals, *, read=None, reader_version=None,
-                 previous=None, selectors=PILOT_COVERAGE):
+                 previous=None, selectors=PILOT_COVERAGE, read_workers=1):
         self.selectors = selectors
         self.batches = selectors != PILOT_COVERAGE
         self.public_laws = any(selector.startswith("public_law:") for selector in selectors)
@@ -321,6 +341,8 @@ class CitationGeneration:
         self.originals = originals
         self.previous = previous
         self.previous_rows = {}
+        self.read_workers = read_workers
+        self.reader_pool = None
         cache.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(work / "citation-evidence.sqlite")
         self.db.execute("ATTACH DATABASE ? AS cache", (str(cache),))
@@ -369,6 +391,8 @@ class CitationGeneration:
         """)
 
     def close(self):
+        if self.reader_pool is not None:
+            self.reader_pool.shutdown(wait=True, cancel_futures=True)
         self.db.close()
 
     def retained(self, shard, expected):
@@ -391,7 +415,35 @@ class CitationGeneration:
         return schema.append(pa.field("cited_reference", pa.list_(pa.string()))).append(
             pa.field("citation_occurrences", pa.string()))
 
+    def warm_parallel_reads(self, batch):
+        digests = batch.column("text_sha256").to_pylist()
+        existing = {digest for digest, in self.db.execute(
+            "SELECT text_sha256 FROM cache.reads WHERE reader_version=? "
+            "AND text_sha256 IN (SELECT value FROM json_each(?))", (self.read_key, dumps(digests)),
+        )}
+        candidates = {}
+        for digest, text in zip(digests, batch.column("body").to_pylist(), strict=True):
+            if (digest and text is not None and digest not in existing and digest not in candidates
+                    and sha256(text.encode("utf-8")).hexdigest() == digest):
+                candidates[digest] = text
+        if not candidates:
+            return
+        if self.reader_pool is None:
+            self.reader_pool = ProcessPoolExecutor(
+                max_workers=self.read_workers, mp_context=get_context("spawn"),
+                initializer=_init_parallel_reader, initargs=(self.selectors, self.reader_version),
+            )
+        pending = iter(candidates.items())
+        while window := list(islice(pending, 2 * self.read_workers)):
+            self.db.executemany("INSERT INTO cache.reads VALUES (?, ?, ?)", (
+                (self.read_key, digest, encoded)
+                for digest, encoded in self.reader_pool.map(_read_parallel_text, window)
+                if encoded is not None
+            ))
+
     def add_batch(self, batch, shard, schema):
+        if self.read_workers > 1:
+            self.warm_parallel_reads(batch)
         columns = ("source_id", "member_key", "body", "source_url", "pdf_url", "identifiers", "format", "member_path",
                    "saved_body_sha256", "text_sha256", "page_offsets", "edition_id", "record_aliases",
                    "citation_versions")

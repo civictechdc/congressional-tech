@@ -160,3 +160,9 @@ official PDF link. The ledger keeps that number, quote, and coordinates
 under the `own_document` role. A report's citations to other works stay
 searchable when covered. A local file path that resembles a report number
 stays in the ledger with the reader's refusal.
+
+During a guarded private batch build, `--citation-read-workers 4` can read
+uncached selected bodies with four processes. The main process verifies
+text digests and writes the cache, member evidence, and prepared rows in
+the existing order. An interrupted preparation can resume with any
+worker count. The default uses one process.
