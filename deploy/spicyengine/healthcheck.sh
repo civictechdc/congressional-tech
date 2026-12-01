@@ -10,6 +10,9 @@ MAX_429_COUNT=${SPICYENGINE_HEALTHCHECK_MAX_429_COUNT:-20}
 DISK_PATH=${SPICYENGINE_HEALTHCHECK_DISK_PATH:-/}
 MEMINFO_PATH=${SPICYENGINE_HEALTHCHECK_MEMINFO_PATH:-/proc/meminfo}
 SERVICE_UNIT=${SPICYENGINE_HEALTHCHECK_UNIT:-spicyengine.service}
+QUERY_PACK_ENV=${SPICYENGINE_HEALTHCHECK_QUERY_PACK_ENV:-/etc/spicyengine/query-pack.env}
+VOCAB_ENV=${SPICYENGINE_HEALTHCHECK_VOCAB_ENV:-/etc/spicyengine/vocab.env}
+CATALOGS_URL=${SPICYENGINE_HEALTHCHECK_CATALOGS_URL:-}
 JOURNALCTL_BIN=${SPICYENGINE_HEALTHCHECK_JOURNALCTL:-journalctl}
 LOGGER_BIN=${SPICYENGINE_HEALTHCHECK_LOGGER:-logger}
 if [ -n "${SPICYENGINE_HEALTHCHECK_PYTHON:-}" ]; then
@@ -21,7 +24,8 @@ else
 fi
 
 result=$("$PYTHON_BIN" - "$HEALTH_URL" "$LOOKBACK" "$MIN_SWAP_FREE_MIB" "$MIN_DISK_FREE_GIB" "$MAX_429_COUNT" \
-    "$DISK_PATH" "$MEMINFO_PATH" "$SERVICE_UNIT" "$JOURNALCTL_BIN" <<'PY'
+    "$DISK_PATH" "$MEMINFO_PATH" "$SERVICE_UNIT" "$JOURNALCTL_BIN" \
+    "$QUERY_PACK_ENV" "$VOCAB_ENV" "$CATALOGS_URL" <<'PY'
 import json
 import os
 import re
@@ -41,7 +45,10 @@ from urllib.request import Request, urlopen
     meminfo_path,
     unit,
     journalctl_bin,
-) = sys.argv[1:10]
+    query_pack_env_path,
+    vocab_env_path,
+    catalogs_url,
+) = sys.argv[1:13]
 min_swap_free_mib = int(min_swap_free_mib)
 min_disk_free_gib = float(min_disk_free_gib)
 max_429_count = int(max_429_count)
@@ -120,6 +127,94 @@ disk_free_gib = round((st.f_bavail * st.f_frsize) / (1024 ** 3), 2)
 payload["disk_free_gib"] = disk_free_gib
 if disk_free_gib < min_disk_free_gib:
     alerts.append(f"low_disk_free:{disk_free_gib}GiB")
+
+
+def _read_env_file(path_str):
+    env_file = Path(path_str)
+    if not env_file.is_file():
+        return None
+    values = {}
+    for raw_line in env_file.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:].strip()
+        if "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        val = val.strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
+            val = val[1:-1]
+        values[key.strip()] = val
+    return values
+
+
+def _norm_sha256(value):
+    text = str(value or "").strip().lower()
+    return text[7:] if text.startswith("sha256:") else text
+
+
+# Advisory read-only query-pack drift check; never alters alerts or exit status.
+pack_env = _read_env_file(query_pack_env_path)
+vocab_env = _read_env_file(vocab_env_path)
+pack_path_str = (pack_env or {}).get("SPICYENGINE_QUERY_VECTOR_PACK", "").strip()
+if pack_env is None or not pack_path_str:
+    payload["pack_status"] = "disabled"
+else:
+    pack_file = Path(pack_path_str)
+    if not pack_file.is_file():
+        payload["pack_status"] = "missing"
+    else:
+        manifest_file = pack_file.with_name("query.json")
+        if not manifest_file.is_file():
+            payload["pack_status"] = "manifest_missing"
+        else:
+            try:
+                manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
+                if not isinstance(manifest, dict):
+                    raise ValueError("Pack manifest must be a JSON object")
+            except (OSError, ValueError) as exc:
+                payload["pack_status"] = "manifest_error"
+                payload["pack_error"] = str(exc)
+            else:
+                entry_count = manifest.get("entry_count")
+                if type(entry_count) is int:
+                    payload["pack_entry_count"] = entry_count
+                drift_reasons = []
+                pinned_pack_sha = (pack_env or {}).get("SPICYENGINE_QUERY_VECTOR_PACK_SHA256", "").strip()
+                if pinned_pack_sha and _norm_sha256(manifest.get("sha256")) != _norm_sha256(pinned_pack_sha):
+                    drift_reasons.append("pack_sha256_mismatch")
+                sources = manifest.get("sources") if isinstance(manifest.get("sources"), dict) else {}
+                live_vocab_sha = (vocab_env or {}).get("SPICYENGINE_VOCAB_PACK_SHA256", "").strip()
+                if live_vocab_sha and _norm_sha256(sources.get("vocabulary_pack_sha256")) != _norm_sha256(live_vocab_sha):
+                    drift_reasons.append("vocabulary_pack_sha256_mismatch")
+                effective_catalogs_url = catalogs_url.strip()
+                if (
+                    not effective_catalogs_url
+                    and health_url.startswith(("http://", "https://"))
+                    and health_url.endswith("/v1/health")
+                ):
+                    effective_catalogs_url = f"{health_url[:-len('/v1/health')]}/v1/catalogs"
+                if effective_catalogs_url:
+                    try:
+                        cat_req = Request(
+                            effective_catalogs_url,
+                            headers={"User-Agent": "spicyengine-healthcheck/1"},
+                        )
+                        with urlopen(cat_req, timeout=2) as cat_resp:
+                            cat_data = json.loads(cat_resp.read().decode("utf-8"))
+                        if isinstance(cat_data, dict):
+                            live_cfg = cat_data.get("configVersion")
+                            if live_cfg and sources.get("catalog_config_version") != live_cfg:
+                                drift_reasons.append("catalog_config_version_mismatch")
+                    except (OSError, URLError, ValueError) as exc:
+                        payload["pack_catalog_error"] = str(exc)
+                if drift_reasons:
+                    payload["pack_status"] = "drift"
+                    payload["pack_drift_reasons"] = sorted(drift_reasons)
+                else:
+                    payload["pack_status"] = "ok"
 
 payload["alerts"] = alerts
 payload["status"] = "alert" if alerts else "ok"

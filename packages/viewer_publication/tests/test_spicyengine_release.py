@@ -1037,6 +1037,8 @@ def test_deploy_healthcheck_logging(tmp_path, invocation_id, logger_override, jo
         "SPICYENGINE_HEALTHCHECK_MAX_429_COUNT": "20",
         "SPICYENGINE_HEALTHCHECK_JOURNALCTL": str(fake_journalctl),
         "SPICYENGINE_HEALTHCHECK_PYTHON": sys.executable,
+        "SPICYENGINE_HEALTHCHECK_QUERY_PACK_ENV": str(tmp_path / "absent-query-pack.env"),
+        "SPICYENGINE_HEALTHCHECK_VOCAB_ENV": str(tmp_path / "absent-vocab.env"),
     }
     env.pop("INVOCATION_ID", None)
     env.pop("SPICYENGINE_HEALTHCHECK_LOGGER", None)
@@ -1063,9 +1065,109 @@ def test_deploy_healthcheck_logging(tmp_path, invocation_id, logger_override, jo
     assert data["event"] == "spicyengine_healthcheck"
     assert data["status"] == ("alert" if alert else "ok")
     assert data["health_ok"] is not alert
+    assert data["pack_status"] == "disabled"
     if alert:
         alert_tags = {a.split(":")[0] for a in data["alerts"]}
         assert alert_tags == {"health_not_ok", "service_errors", "rate_limit_429_burst", "low_swap_free", "low_disk_free"}
     else:
         assert data["alerts"] == []
         assert data["documents"] == 10 and data["sections"] == 20 and data["search_type"] == "hybrid"
+
+
+def test_deploy_healthcheck_pack_status(tmp_path):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    healthcheck_sh = Path(__file__).resolve().parents[3] / "deploy" / "spicyengine" / "healthcheck.sh"
+    health_file = tmp_path / "health.json"
+    health_file.write_text(json.dumps({
+        "ok": True,
+        "serenedb": {"connected": True},
+        "index": {"ready": True, "documents": 10, "sections": 20, "release_id": "a" * 64, "searchType": "hybrid"},
+    }))
+    catalogs_file = tmp_path / "catalogs.json"
+    catalogs_file.write_text(json.dumps({"configVersion": "cfg-v1"}))
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text("MemAvailable:   4096000 kB\nSwapTotal:      8388608 kB\nSwapFree:       7340032 kB\n")
+    journal_err = tmp_path / "journal_err.txt"
+    journal_all = tmp_path / "journal_all.txt"
+    journal_err.write_text("-- No entries --\n")
+    journal_all.write_text('Nov 27 17:00:00 host spicyengine[1]: "POST /v1/search HTTP/1.1" 200 -\n')
+    fake_journalctl = tmp_path / "fake-journalctl"
+    fake_journalctl.write_text(
+        f'#!/bin/sh\ncase "$*" in *" -p err "*) cat "{journal_err}" ;; *) cat "{journal_all}" ;; esac\n'
+    )
+    fake_journalctl.chmod(0o755)
+
+    pack_dir = tmp_path / "pack"
+    pack_dir.mkdir()
+    pack_file = pack_dir / "query.spqv"
+    manifest_file = pack_dir / "query.json"
+    pack_sha = "1" * 64
+    vocab_sha = "2" * 64
+    pack_env = tmp_path / "query-pack.env"
+    vocab_env = tmp_path / "vocab.env"
+
+    def run_check():
+        env = os.environ | {
+            "INVOCATION_ID": "pack-test",
+            "SPICYENGINE_HEALTH_URL": health_file.as_uri(),
+            "SPICYENGINE_HEALTHCHECK_CATALOGS_URL": catalogs_file.as_uri(),
+            "SPICYENGINE_HEALTHCHECK_MEMINFO_PATH": str(meminfo),
+            "SPICYENGINE_HEALTHCHECK_DISK_PATH": str(tmp_path),
+            "SPICYENGINE_HEALTHCHECK_MIN_DISK_FREE_GIB": "0",
+            "SPICYENGINE_HEALTHCHECK_MIN_SWAP_FREE_MIB": "2048",
+            "SPICYENGINE_HEALTHCHECK_MAX_429_COUNT": "20",
+            "SPICYENGINE_HEALTHCHECK_JOURNALCTL": str(fake_journalctl),
+            "SPICYENGINE_HEALTHCHECK_PYTHON": sys.executable,
+            "SPICYENGINE_HEALTHCHECK_QUERY_PACK_ENV": str(pack_env),
+            "SPICYENGINE_HEALTHCHECK_VOCAB_ENV": str(vocab_env),
+        }
+        env.pop("SPICYENGINE_HEALTHCHECK_LOGGER", None)
+        proc = subprocess.run(["sh", str(healthcheck_sh)], env=env, capture_output=True, text=True, check=False)
+        assert proc.returncode == 0, proc.stderr
+        line, = proc.stdout.splitlines()
+        assert line.startswith("<6>")
+        return json.loads(line.removeprefix("<6>"))
+
+    # Missing query-pack.env -> disabled
+    assert run_check()["pack_status"] == "disabled"
+
+    # Missing pack file -> missing
+    pack_env.write_text(
+        f"SPICYENGINE_QUERY_VECTOR_PACK={pack_file}\nSPICYENGINE_QUERY_VECTOR_PACK_SHA256=sha256:{pack_sha}\n"
+    )
+    vocab_env.write_text(f"SPICYENGINE_VOCAB_PACK_SHA256=sha256:{vocab_sha}\n")
+    assert run_check()["pack_status"] == "missing"
+
+    # Missing query.json -> manifest_missing
+    pack_file.write_bytes(b"SPQV0001")
+    assert run_check()["pack_status"] == "manifest_missing"
+
+    # Current matching pack -> ok
+    manifest_file.write_text(json.dumps({
+        "entry_count": 527544,
+        "sha256": pack_sha,
+        "sources": {
+            "vocabulary_pack_sha256": vocab_sha,
+            "catalog_config_version": "cfg-v1",
+        },
+    }))
+    ok_data = run_check()
+    assert ok_data["status"] == "ok" and ok_data["alerts"] == []
+    assert ok_data["pack_status"] == "ok" and ok_data["pack_entry_count"] == 527544
+    assert "pack_drift_reasons" not in ok_data
+
+    # Catalog & vocab mismatch -> advisory drift (still status=ok, exit 0)
+    catalogs_file.write_text(json.dumps({"configVersion": "cfg-v2"}))
+    vocab_env.write_text(f"SPICYENGINE_VOCAB_PACK_SHA256=sha256:{'3' * 64}\n")
+    drift_data = run_check()
+    assert drift_data["status"] == "ok" and drift_data["alerts"] == []
+    assert drift_data["pack_status"] == "drift"
+    assert drift_data["pack_entry_count"] == 527544
+    assert drift_data["pack_drift_reasons"] == [
+        "catalog_config_version_mismatch",
+        "vocabulary_pack_sha256_mismatch",
+    ]
