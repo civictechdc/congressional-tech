@@ -111,3 +111,12 @@ text spans and the reader's reason. Only resolved, covered references appear
 in the Engine dataset. A bill's Congress comes from the shared reader's
 explicit citation evidence. The containing document's Congress stays in the
 archive metadata.
+
+### Add a private Public Law selector
+
+Use `--cited-authorities --citation-reference public_law:111-public-148`
+with the selected archive and text pin. The shared reader validates the
+typed selector and reads printed references from the selected bodies.
+If a GovInfo law record names its own law, the ledger keeps the words, span,
+and publisher identity with the `own_document` role. That reading creates
+no exact citing facet. The same record can still cite a different law.

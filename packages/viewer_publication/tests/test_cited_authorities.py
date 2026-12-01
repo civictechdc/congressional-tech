@@ -155,9 +155,13 @@ def test_old_pointer_cannot_silently_lose_truncated_body_evidence():
 
 @pytest.mark.parametrize(("selector", "error"), [
     ("bill_number:hr-849", "Unsupported cited reference"),
+    ("bill_number:115-hr-00849", "Unsupported cited reference"),
     ("usc_section:12-5511(", "Unsupported cited reference"),
     ("usc_section:12-5511(c)(3)", "Include the base citation 'usc_section:12-5511'"),
     ("usc_section:12-5511(c)(999)", "Include the base citation 'usc_section:12-5511'"),
+    ("public_law:111-148", "Unsupported cited reference"),
+    ("public_law:111-private-148", "Unsupported cited reference"),
+    ("public_law:111-public-148tail", "Unsupported cited reference"),
 ])
 def test_invalid_coverage_fails_before_the_archive_is_opened(tmp_path, monkeypatch, selector, error):
     def unexpected_resolve(*args, **kwargs):
@@ -219,5 +223,38 @@ def test_legislative_batch_preserves_exact_pinpoints_and_bare_bill_evidence(tmp_
         assert citations.coverage(reversed(selectors)) == selectors
         with pytest.raises(ValueError, match="Unsupported cited reference"):
             citations.coverage(["cfr_section:12-1070.41(b)"])
+    finally:
+        generation.close()
+
+
+def test_public_law_role_binds_after_the_shared_text_read(tmp_path):
+    current = "public_law:111-public-148"
+    other = "public_law:111-public-8"
+    selectors = citations.coverage([current, other, "bill_number:115-hr-849"])
+    text = (
+        "Public Law 111–148. See Public Law 111–8. "
+        "Unqualified forms are pl/111/148, PLAW-111publ148, and 111-148. "
+        "See H. Rep. No. 111–148. See H.R. 00849 (115th Congress)."
+    )
+    digest = sha256(text.encode()).hexdigest()
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+    )
+    try:
+        status, error, entries = generation.find(text, "saved", digest, [0], pdf=True)
+        assert (status, error) == ("completed", None)
+        assert [entry["cited_reference"] for entry in entries] == [current, other, "bill_number:115-hr-849"]
+        assert entries[-1]["matched_text"] == "H.R. 00849 (115th Congress)"
+        citations.bind_public_law_role("PLAW-111publ148", entries)
+        assert [(entry["cited_reference"], entry.get("citation_role")) for entry in entries] == [
+            (None, "own_document"), (other, None), ("bill_number:115-hr-849", None),
+        ]
+        assert entries[0]["target_resolved"] and entries[0]["target_key"] == "111-public-148"
+        assert text[entries[0]["span_start"]:entries[0]["span_end"]] == "Public Law 111–148"
+        _, _, another_edition = generation.find(text, "saved", digest, None, pdf=False)
+        citations.bind_public_law_role("BILLS-115hr849rh", another_edition)
+        assert another_edition[0]["cited_reference"] == current and another_edition[0]["page"] is None
+        citations.bind_public_law_role("PLAW-111pvtl148", another_edition)
+        assert [entry["cited_reference"] for entry in another_edition] == [current, other, "bill_number:115-hr-849"]
     finally:
         generation.close()

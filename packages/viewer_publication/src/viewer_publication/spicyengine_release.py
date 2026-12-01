@@ -843,7 +843,7 @@ def main():
     parser.add_argument("--cited-authorities", action="store_true",
                         help="Prepare the Executive Order 13747 pilot and reviewed hearing editions")
     parser.add_argument("--citation-reference", action="append", default=[],
-                        help="Add a typed U.S. Code or bill reference to the candidate's exact search coverage")
+                        help="Add a typed U.S. Code, bill or Public Law reference to exact candidate coverage")
     parser.add_argument("--citation-xml-original", action="append", type=Path, default=[],
                         help="Retained original bill XML to bind to a selected archive member by SHA-256")
     parser.add_argument("--previous-citation-config", type=Path,

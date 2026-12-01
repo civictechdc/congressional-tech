@@ -18,7 +18,7 @@ REFERENCE = f"{KIND}:{PILOT_NUMBER}"
 PILOT_COVERAGE = (REFERENCE,)
 LEDGER_READING_FIELDS = frozenset({
     "citation_kind", "base_key", "target_key", "target_rule", "target_resolved", "pinpoint",
-    "refusal", "context_start", "context_end", "designator_end",
+    "refusal", "context_start", "context_end", "designator_end", "citation_role",
 })
 FIELDS = {"citation_occurrences": "citation_occurrences"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -48,6 +48,9 @@ def selector_base(selector):
         label, _, number = measure.partition("-")
         label = label.upper().replace("CON", "Con").replace("RES", "Res")
         printed = f"{label} {number} ({congress}th Congress)"
+    elif kind == "public_law":
+        congress, _, number = key.partition("-public-")
+        printed = f"Public Law {congress}-{number}"
     else:
         raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
 
@@ -189,6 +192,20 @@ def check_quote(text, start, end, quote):
         raise ValueError("Citation reader returned a range that does not match its quotation")
 
 
+def bind_public_law_role(package_id, entries):
+    """Keep a publisher's own law headings as evidence without indexing them as citations."""
+    if not package_id:
+        return
+    from spicy_docs_citations import law_key_from_package_id
+
+    target = law_key_from_package_id(package_id)
+    if target is not None:
+        reference = f"public_law:{target}"
+        for entry in entries:
+            if entry["cited_reference"] == reference:
+                entry.update(cited_reference=None, citation_role="own_document")
+
+
 def scan_batch(text, read, selectors):
     orders, legislative = read(text)
     matches = {(start, end, REFERENCE, ""): (start, end, quote, REFERENCE, None)
@@ -242,6 +259,7 @@ class CitationGeneration:
                  previous=None, selectors=PILOT_COVERAGE):
         self.selectors = selectors
         self.batches = selectors != PILOT_COVERAGE
+        self.public_laws = any(selector.startswith("public_law:") for selector in selectors)
         if read is None:
             reader_version, read = batch_reader(selectors) if self.batches else reader()
         self.reader_version, self.read = reader_version, read
@@ -290,7 +308,8 @@ class CitationGeneration:
                        json_extract(value,'$.context_start') AS context_start,
                        json_extract(value,'$.context_end') AS context_end,
                        json_extract(value,'$.designator_end') AS designator_end,
-                       json_extract(value,'$.cited_reference_aliases') AS cited_reference_aliases
+                       json_extract(value,'$.cited_reference_aliases') AS cited_reference_aliases,
+                       json_extract(value,'$.citation_role') AS citation_role
                 FROM members, json_each(members.occurrences);
             CREATE VIEW IF NOT EXISTS native_xml_roles AS
                 SELECT source_id, member_key, edition_id, package_id, member_path, source_url,
@@ -333,6 +352,8 @@ class CitationGeneration:
             )
             package_id = ids[0] if ids else None
             status, error, entries = self.find(text, saved, digest, pages, pdf=fmt == "pdf")
+            if self.public_laws:
+                bind_public_law_role(package_id, entries)
             xml_status, roles = None, None
             if fmt == "xml":
                 original = self.originals.get(saved)
@@ -420,11 +441,17 @@ class CitationGeneration:
         unused = set(self.originals) - {digest for digest, in read_xml}
         if unused:
             raise ValueError(f"Citation XML originals did not match selected archive members: {sorted(unused)}")
-        occurrences, cited_members, unresolved = self.db.execute("""
-            SELECT count(cited_reference),
-                   count(DISTINCT CASE WHEN cited_reference IS NOT NULL THEN member_key END),
-                   count(*) - count(cited_reference)
-            FROM occurrences
+        occurrences, cited_members, unpublished, own = self.db.execute("""
+            WITH readings AS (
+                SELECT member_key, json_extract(value,'$.cited_reference') AS reference,
+                       json_extract(value,'$.citation_role') AS role
+                FROM members, json_each(members.occurrences)
+            )
+            SELECT count(reference),
+                   count(DISTINCT CASE WHEN reference IS NOT NULL THEN member_key END),
+                   count(*) - count(reference),
+                   count(CASE WHEN role = 'own_document' THEN 1 END)
+            FROM readings
         """).fetchone()
         summary = {
             "reader_version": self.reader_version,
@@ -448,5 +475,7 @@ class CitationGeneration:
         }
         if self.batches:
             summary["cited_reference_coverage"] = list(self.selectors)
-            summary["unresolved_occurrences"] = unresolved
+            summary["unresolved_occurrences"] = unpublished - own
+        if self.public_laws:
+            summary["own_document_occurrences"] = own
         return summary
