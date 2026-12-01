@@ -3318,6 +3318,14 @@ requires-dist = [
 provides-extras = ["acquisition", "bill-diff", "courtlistener-local", "html", "pdf", "pdf-apple", "pdf-docling", "pdf-gemini", "pdf-mlx", "pdf-openai", "pdf-pypdf", "pdf-rapidocr", "public-table", "reconstruct", "record-speeches", "yaml"]
 
 [[package]]
+name = "spicy-docs-citations"
+version = "0.1.0"
+source = { path = "vendor/spicy_docs_citations-0.1.0-py3-none-any.whl" }
+wheels = [
+    { filename = "spicy_docs_citations-0.1.0-py3-none-any.whl", hash = "sha256:e26d3336e8c7db28d80634caf6016f98de4d2e8e7eaeedd1c2582479f72a4458" },
+]
+
+[[package]]
 name = "sqlalchemy"
 version = "2.1.5"
 source = { registry = "https://pypi.org/simple" }
@@ -3538,12 +3546,14 @@ source = { editable = "packages/viewer_publication" }
 dependencies = [
     { name = "congress-api", extra = ["archive"] },
     { name = "congress-shared" },
+    { name = "spicy-docs-citations" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "congress-api", extras = ["archive"], editable = "packages/congress_api" },
     { name = "congress-shared", editable = "packages/congress_shared" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-0.1.0-py3-none-any.whl" },
 ]
 
 [[package]]

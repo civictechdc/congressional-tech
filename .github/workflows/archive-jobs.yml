@@ -173,6 +173,14 @@ jobs:
               --prefer-staged \
               --stage-only \
               --parser-workers 3
+      - name: Record the selected archive and text for cited search preparation
+        if: vars.ARCHIVE_CITED_SEARCH_HANDOFF == 'true'
+        env:
+          PUBLISHER_WORK: ${{ steps.publisher_binding.outputs.publisher_work }}
+        run: |
+          release=$(jq -er .release_id "$PUBLISHER_WORK/staged-publication.json")
+          .venv/bin/python -I -m viewer_publication.spicyengine_release \
+            --prefer-staged --release-id "$release" --write-input-pin "$RUNNER_TEMP/cited-search-pin.json"
       - name: Sync SpicyEngine and commit archive and body_text pointers
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -204,6 +212,7 @@ jobs:
             ${{ steps.publisher_binding.outputs.publisher_work }}/candidate-*/meeting-updates.*
             output/archive-daily/daily-summary.json
             output/archive-release/manifest.json
+            ${{ runner.temp }}/cited-search-pin.json
             ${{ runner.temp }}/*-disk-admission.json
             ${{ runner.temp }}/*-watchdog.json
             ${{ runner.temp }}/*-watchdog.timeline.jsonl

@@ -56,3 +56,34 @@ The storage-loopback lane tests the real adapter and SDK against a local S3
 fake. Provider qualification must separately cover conditional completion,
 competing writers, exact readback and owned multipart cleanup whenever that
 provider or SDK behavior changes.
+
+## Prepare cited search for Executive Order 13747
+
+`python -m viewer_publication.spicyengine_release --cited-authorities` adds the
+pilot to the reviewed hearing editions. Use the selected archive and text
+pin with `--pin` and reuse matching local Parquet with `--source-dir`. Omit
+`--engine` when preparing a candidate for verification. The prepared
+Parquet carries `cited_reference` for the exact filter and
+`citation_occurrences` for the quotation links. The dataset setting
+`cited_reference_coverage` names the target covered by the pilot even when
+the selected archive has no matches.
+
+`citation-evidence.sqlite` has one row per archive member in `members` and
+one row per pilot citation in `occurrences`. A completed read can have zero
+occurrences. Missing text, a cut rendition and a failed read have their own
+statuses. `prepared.json` binds the read counts to the selected archive and
+text export. Text ranges use Unicode code points. Physical PDF pages also
+carry page-relative UTF-8 byte ranges.
+
+Give `--citation-xml-original` an original bill XML file to preserve its
+publisher links and attributes in `native_xml_roles`. The producer matches
+the file to the selected archive by SHA-256. A unique exact quotation can
+also get a range in the selected search text. The native XML path and
+interpretation status remain available even when no selected range exists.
+
+`--previous-citation-config` accepts a JSON file naming the previous
+`config_version`, `release_id`, `export_sha256`, absolute `serving` directory
+and a `sha256` map from shard names to committed serving-file checksums.
+Use the manifest for the verified previous deployment. The producer keeps
+its links valid only for a matching member, edition, source and selected text
+digests, aliases and page starts.

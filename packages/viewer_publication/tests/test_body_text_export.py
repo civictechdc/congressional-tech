@@ -94,6 +94,7 @@ def test_export_json_length_agrees_with_duckdb_and_truncation_fits_the_bound(tmp
     assert pointer['coverage']['max_json_bytes'] == widest_lake > bound  # the SQL's count is DuckDB's
     by_parser = pointer['coverage']
     assert by_parser['truncated'] == 1
+    assert pointer['truncated_body_sha256'] == [digest('long').hex()]
     checked = duckdb.sql(f"""SELECT count(*) AS n, count(DISTINCT saved_body) AS bodies,
         max({json_len('text')}) AS widest, bool_and(lower(hex(text_sha256))=sha256(text)) AS hashes
         FROM read_parquet('{output}')""").fetchone()

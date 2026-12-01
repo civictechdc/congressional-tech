@@ -19,6 +19,28 @@ an untested commit never runs against production. Changes reach main through pul
 A stopped night publishes nothing: the live release stays exactly as it was. Raw captures are
 kept either way, and the next night picks up everything that waited.
 
+## Prepare the cited search pilot from a publisher run
+
+When `ARCHIVE_CITED_SEARCH_HANDOFF` is enabled, the publisher records
+`cited-search-pin.json` beside the run evidence after staging the archive and
+body text. The file names the exact release and text export the producer can
+replay. Recording it leaves the selectors alone. The normal Engine sync and
+pointer promotion follow their existing gates.
+
+Use the pin from the approved run with the existing Engine preparation command.
+Reuse the retained files when their checksums match.
+
+```sh
+.venv/bin/python -I -m viewer_publication.spicyengine_release \
+  --root "$CANDIDATE_ROOT" --pin "$CITED_SEARCH_PIN" \
+  --source-dir "$RETAINED_ARCHIVE_INPUTS" --cited-authorities
+```
+
+The publisher exports input evidence. The Engine release owner qualifies the
+prepared dataset and controls the search switch. See the
+[producer instructions](../packages/viewer_publication/README.md#prepare-cited-search-for-executive-order-13747)
+for retained bill XML, prior links, and the prepared read report.
+
 ## When an issue opens
 
 Open the run the issue links, then the failed step's log. The last lines say why.

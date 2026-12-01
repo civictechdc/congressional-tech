@@ -10,6 +10,12 @@ overrides (appending only missing default keys) and installs the read-only
 They use the same read-only serving mount and retain the database volume. The
 host profile keeps the search runtime uncapped.
 
+The producer installer reads the citation wheel's filename and SHA-256 from
+`uv.lock`. Include the lock and vendored wheel when using a Git archive. The
+installer verifies the wheel, installs it offline in `congress-prepare`, and
+checks a real citation through the new producer before moving
+`congress-current`.
+
 Run `sudo spicyengine-update` to install the current release. The command reads
 the archive and text pointers, requires the same release and detail-file pin,
 and saves the immutable inputs in `pin.json`. It prepares visible documents
@@ -19,6 +25,14 @@ release reuses its original shards, index and link file. A rerun skips completed
 preparation and indexing. To replay an earlier release, run
 `sudo spicyengine-update --pin /path/to/pin.json`. Copy that small file off
 the host to reproduce the selection after an upstream pointer change.
+
+The hosted updater uses the existing search recipe by default. Enable
+`SPICYENGINE_CITED_AUTHORITIES=true` in `/etc/spicyengine/search.env` after the
+Engine release can serve the cited dataset. For the pilot release, keep the
+update timer stopped and prepare a private cited dataset with the producer
+command in the [publisher runbook](../../docs/nightly.md#prepare-the-cited-search-pilot-from-a-publisher-run).
+Qualify the document index and its passage attachment together before switching
+the public service.
 
 After the first successful publication, enable regular updates with
 `sudo systemctl enable --now spicyengine-update.timer`. The timer checks every

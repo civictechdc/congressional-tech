@@ -316,3 +316,25 @@ def test_archive_workflow_and_spicyengine_timer_align_pre_flip_sync():
     assert 'OnCalendar=*:*:00' in timer
     update_sh = (root / 'deploy/spicyengine/update.sh').read_text()
     assert '--prefer-staged' in update_sh
+
+
+def test_search_installer_rejects_wrong_reader_bytes_before_switching(tmp_path):
+    import runpy
+    import tomllib
+
+    root = Path(__file__).resolve().parents[3]
+    directory = root / 'deploy/spicyengine'
+    code = runpy.run_path(str(directory / 'install-citation-reader.py'))
+    lock = (root / 'uv.lock').read_text()
+    (tmp_path / 'uv.lock').write_text(lock)
+    reader, = (p for p in tomllib.loads(lock)['package'] if p['name'] == 'spicy-docs-citations')
+    archive = tmp_path / reader['source']['path']
+    archive.parent.mkdir()
+    archive.write_bytes(b'unverified wheel bytes')
+    with pytest.raises(ValueError, match='does not match the locked SHA-256'):
+        code['install'](tmp_path)
+
+    install = (directory / 'install.sh').read_text()
+    assert install.index('install-citation-reader.py') < install.index('congress-current.next')
+    assert 'SPICYENGINE_CITED_AUTHORITIES=false' in (directory / 'search.env').read_text()
+    assert 'set -- --cited-authorities "$@"' in (directory / 'update.sh').read_text()

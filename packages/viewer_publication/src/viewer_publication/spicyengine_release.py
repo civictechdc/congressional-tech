@@ -19,12 +19,13 @@ import duckdb
 import pyarrow.parquet as pq
 
 from congress_shared.custody import write_atomic_bytes
-from viewer_publication import hearing_editions, passage_keywords
+from viewer_publication import cited_authorities, hearing_editions, passage_keywords
 from viewer_publication.archive_format import release_identity
 
 ORIGIN = "https://congressional-data.spicygov.ai"
 RECIPE = "search-v3"
 HEARING_EDITIONS_RECIPE = "search-v4"
+CITED_AUTHORITIES_RECIPE = "search-v5-cited-authorities"
 STAGED_ARCHIVE_KEY = "viewer-publications/staged.json"
 STAGED_TEXT_KEY = "derived/body_text/staged.json"
 FIELDS = {
@@ -365,7 +366,7 @@ def load_documents(db, locate, *, include_meetings=True):
     db.execute(DOCUMENTS, [locate("sources.parquet"), ORIGIN, locate("detail.parquet")])
 
 
-def prepare_documents(work, locate, *, include_hearing_editions=False):
+def prepare_documents(work, locate, *, include_hearing_editions=False, citations=None):
     body = None
     output = work / "prepared"
     output.mkdir(exist_ok=True)
@@ -383,7 +384,7 @@ def prepare_documents(work, locate, *, include_hearing_editions=False):
             if not re.fullmatch("[0-9a-f]{2}", shard):
                 raise ValueError("Invalid document identity")
             target = output / f"archive-{shard}.parquet"
-            if target.exists():
+            if target.exists() and (citations is None or citations.retained(shard, expected)):
                 if pq.read_metadata(target).num_rows != expected:
                     raise ValueError(f"Incomplete retained partition {shard}")
                 continue
@@ -391,15 +392,25 @@ def prepare_documents(work, locate, *, include_hearing_editions=False):
             if body is None:
                 body = locate("body_text.parquet")
             reader = db.execute(partition, [body, shard + "00" * 31, shard + "ff" * 31, shard]).to_arrow_reader(8)
+            schema = reader.schema
+            if citations is not None:
+                target.unlink(missing_ok=True)
+                citations.begin_shard(shard)
+                schema = citations.schema(schema)
             rows = 0
-            with pq.ParquetWriter(tmp, reader.schema, compression="zstd", compression_level=3) as writer:
+            with pq.ParquetWriter(tmp, schema, compression="zstd", compression_level=3) as writer:
                 for batch in reader:
+                    if citations is not None:
+                        batch = citations.add_batch(batch, shard, schema)
                     writer.write_batch(batch)
                     rows += batch.num_rows
             if rows != expected:
                 raise ValueError(f"Partition {shard} produced {rows} of {expected} document identities")
             with tmp.open("rb") as completed:
                 os.fsync(completed.fileno())
+            if citations is not None and not citations.commit_shard(shard):
+                tmp.unlink()
+                continue
             os.replace(tmp, target)
     directory = os.open(output, os.O_RDONLY)
     try:
@@ -444,15 +455,25 @@ def committee_vocabulary(directory, prepared):
             "facet_aliases": {"committee_keys": aliases}}
 
 
-def prepare(origin, work, pin, local, *, include_hearing_editions=False):
+def prepare(origin, work, pin, local, *, include_hearing_editions=False, citations=None):
     ready = work / "prepared.json"
     result = json.loads(ready.read_text()) if ready.is_file() else {}
     if "committee_vocabulary" not in result:
         locate = source_files(origin, work, pin, local)
         if "records" not in result:
-            result["records"] = prepare_documents(work, locate, include_hearing_editions=include_hearing_editions)
+            result["records"] = prepare_documents(
+                work, locate, include_hearing_editions=include_hearing_editions, citations=citations,
+            )
+        if citations is not None:
+            result["citations"] = citations.summary(result["records"]) | {
+                "release_id": pin["release_id"], "export_sha256": pin["text"]["sha256"],
+            }
         result["committee_vocabulary"] = committee_vocabulary(locate("committees.parquet"), work / "prepared")
         save(ready, result)
+    elif citations is not None and any(
+        result["citations"].get(key) != value for key, value in citations.summary(result["records"]).items()
+    ):
+        raise ValueError("Retained citation receipt differs from the prepared archive")
     return result
 
 
@@ -624,7 +645,8 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            allow_drop_passages=False, passages_manifest=None,
            ensure_keywords=False, previous_keywords=None, allow_drop_passage_keywords=False,
            unified_passages=False, previous_unified=None, allow_drop_passage_fields=False,
-           recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB, include_hearing_editions=False):
+           recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB, include_hearing_editions=False,
+           include_cited_authorities=False, citation_xml_originals=(), previous_citation_config=None):
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
     if (ensure_keywords or unified_passages) and passages_manifest is None:
@@ -632,6 +654,8 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         raise ValueError(f"{flag} requires --passages-manifest")
     if swap_warn_gib <= 0:
         raise ValueError("--swap-warn-gib must be positive")
+    if (citation_xml_originals or previous_citation_config) and not include_cited_authorities:
+        raise ValueError("Citation evidence and compatibility inputs require --cited-authorities")
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".release.lock").open("a") as lock:
@@ -641,14 +665,31 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         release = pin["release_id"]
         version = Path(release) / pin["text"]["sha256"]
         legacy = root / "search-v1" / version
-        if include_hearing_editions:
+        if include_cited_authorities:
+            include_hearing_editions = True
+            reader_version, reader = cited_authorities.reader()
+            originals = cited_authorities.pinned_xml(citation_xml_originals)
+            previous = cited_authorities.previous_config(previous_citation_config, pin)
+            evidence_identity = sha256(cited_authorities.dumps([
+                reader_version, sorted(originals), sorted(cited_authorities.truncated_bodies(pin["text"])),
+                previous,
+            ]).encode()).hexdigest()
+            work = root / CITED_AUTHORITIES_RECIPE / version / evidence_identity
+        elif include_hearing_editions:
             work = root / HEARING_EDITIONS_RECIPE / version
         else:
             work = legacy if (legacy / "prepared.json").is_file() else root / RECIPE / version
         work.mkdir(parents=True, exist_ok=True)
         if not (work / "pin.json").is_file():
             save(work / "pin.json", pin)
-        ready = prepare(origin, work, pin, local, include_hearing_editions=include_hearing_editions)
+        if include_cited_authorities:
+            cache = root / CITED_AUTHORITIES_RECIPE / "reads.sqlite"
+            with closing(cited_authorities.CitationGeneration(
+                work, cache, pin["text"], originals, read=reader, reader_version=reader_version, previous=previous,
+            )) as citations:
+                ready = prepare(origin, work, pin, local, include_hearing_editions=True, citations=citations)
+        else:
+            ready = prepare(origin, work, pin, local, include_hearing_editions=include_hearing_editions)
         definition = {"input": {"parquet": str(work / "serving" / "*.parquet")}, "text_storage": "source",
                       "excerpt_key": "text_sha256",
                       "label": f"Congressional archive · {release[:12]}", "release_id": release,
@@ -656,6 +697,9 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                       "fields": FIELDS | {"listed_on": "listed_on", "pdf_url": "pdf_url"}}
         if include_hearing_editions:
             definition["fields"].update(hearing_editions.FIELDS)
+        if include_cited_authorities:
+            definition["fields"].update(cited_authorities.FIELDS)
+            definition["cited_reference_coverage"] = [cited_authorities.REFERENCE]
         if work == legacy:
             # A completed v1 release keeps its index and immutable shards, including on restore.
             links = work / "source-links.parquet"
@@ -775,12 +819,20 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", required=True, type=Path)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--root", type=Path, help="Prepare a dataset under this directory")
+    action.add_argument("--write-input-pin", type=Path, help="Record selected immutable inputs without preparing data")
     parser.add_argument("--pin", type=Path, help="Replay a saved pin.json, including after the upstream pointer moves")
     parser.add_argument("--source-dir", type=Path, help="Reuse matching local detail, sources and body_text Parquet")
     parser.add_argument("--engine", help="Installed spicyengine executable; omit to prepare only")
     parser.add_argument("--hearing-editions", action="store_true",
                         help="Prepare reviewed hearing groups and aliases for a compatible SpicyEngine")
+    parser.add_argument("--cited-authorities", action="store_true",
+                        help="Prepare the Executive Order 13747 pilot and reviewed hearing editions")
+    parser.add_argument("--citation-xml-original", action="append", type=Path, default=[],
+                        help="Retained original bill XML to bind to a selected archive member by SHA-256")
+    parser.add_argument("--previous-citation-config", type=Path,
+                        help="Verify compatible citation links against a prior serving-shard manifest")
     parser.add_argument("--check-query", help="Search to verify before activating a new index")
     parser.add_argument("--staged", action="store_true", help="Resolve staged candidate pointers ahead of the live flip")
     parser.add_argument("--prefer-staged", action="store_true", help="Prefer active staged candidate pointers, else live")
@@ -814,6 +866,13 @@ def main():
         parser.error("--ensure-keywords and --unified-passages require --passages-manifest")
     if args.swap_warn_gib <= 0:
         parser.error("--swap-warn-gib must be positive")
+    if args.write_input_pin is not None:
+        if args.engine or args.source_dir:
+            parser.error("--write-input-pin records the selected inputs without preparing or publishing a dataset")
+        pin = resolve(ORIGIN, args.pin, staged=args.staged, prefer_staged=args.prefer_staged,
+                      expected_release_id=args.release_id)
+        save(args.write_input_pin, pin)
+        return
     print(update(args.root, saved=args.pin, local=args.source_dir, engine=args.engine,
                  check_query=args.check_query, staged=args.staged, prefer_staged=args.prefer_staged,
                  expected_release_id=args.release_id, allow_drop_passages=args.allow_drop_passages,
@@ -823,6 +882,9 @@ def main():
                  allow_drop_passage_fields=args.allow_drop_passage_fields,
                  unified_passages=args.unified_passages, previous_unified=args.previous_unified,
                  include_hearing_editions=args.hearing_editions,
+                 include_cited_authorities=args.cited_authorities,
+                 citation_xml_originals=args.citation_xml_original,
+                 previous_citation_config=args.previous_citation_config,
                  recycle_db_if_swapped=args.recycle_db_if_swapped, swap_warn_gib=args.swap_warn_gib))
 
 
