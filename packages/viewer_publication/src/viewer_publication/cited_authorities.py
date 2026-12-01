@@ -17,7 +17,8 @@ KIND = "executive_order"
 PILOT_NUMBER = "13747"
 REFERENCE = f"{KIND}:{PILOT_NUMBER}"
 PILOT_COVERAGE = (REFERENCE,)
-SOURCE_ROLE_VERSION = "govinfo-mods-v1"
+SOURCE_ROLE_VERSION = "govinfo-mods-and-report-issuer-v2"
+REPORT_KINDS = frozenset({"gao_product_id", "crs_report_id"})
 LEDGER_READING_FIELDS = frozenset({
     "citation_kind", "base_key", "target_key", "target_rule", "target_resolved", "pinpoint",
     "refusal", "context_start", "context_end", "designator_end", "citation_role", "observed_reference",
@@ -60,6 +61,8 @@ def selector_base(selector):
     elif kind == "public_law":
         congress, _, number = key.partition("-public-")
         printed = f"Public Law {congress}-{number}"
+    elif kind in REPORT_KINDS or kind == "rin":
+        printed = key
     else:
         raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
 
@@ -215,6 +218,18 @@ def bind_public_law_role(package_id, entries):
                 entry.update(cited_reference=None, citation_role="own_document")
 
 
+def bind_report_issuer_role(pdf_url, entries):
+    """Keep the selected publisher PDF's own work number out of its outgoing citations."""
+    from spicy_docs_citations import report_identity_from_source_url
+
+    identity = report_identity_from_source_url(pdf_url)
+    if identity is not None and identity.rendition == "pdf":
+        reference = f"{identity.kind}:{identity.target_key}"
+        for entry in entries:
+            if entry["cited_reference"] == reference:
+                entry.update(cited_reference=None, citation_role="own_document", observed_reference=reference)
+
+
 def is_govinfo_mods(fmt, source_url):
     """Recognize GovInfo MODS renditions from their retained source locator."""
     if fmt != "xml" or not source_url:
@@ -294,6 +309,7 @@ class CitationGeneration:
         self.selectors = selectors
         self.batches = selectors != PILOT_COVERAGE
         self.public_laws = any(selector.startswith("public_law:") for selector in selectors)
+        self.catalog_reports = any(selector.partition(":")[0] in REPORT_KINDS for selector in selectors)
         if read is None:
             reader_version, read = batch_reader(selectors) if self.batches else reader()
         self.reader_version, self.read = reader_version, read
@@ -376,13 +392,13 @@ class CitationGeneration:
             pa.field("citation_occurrences", pa.string()))
 
     def add_batch(self, batch, shard, schema):
-        columns = ("source_id", "member_key", "body", "source_url", "identifiers", "format", "member_path",
+        columns = ("source_id", "member_key", "body", "source_url", "pdf_url", "identifiers", "format", "member_path",
                    "saved_body_sha256", "text_sha256", "page_offsets", "edition_id", "record_aliases",
                    "citation_versions")
         fields = zip(*(batch.column(key) for key in columns), strict=True)
         facets, occurrences, versions = [], [], []
         for values in fields:
-            source, key, text, url, ids, fmt, path, saved, digest, pages, edition, aliases, existing = (
+            source, key, text, url, pdf_url, ids, fmt, path, saved, digest, pages, edition, aliases, existing = (
                 value.as_py() for value in values
             )
             package_id = ids[0] if ids else None
@@ -392,6 +408,8 @@ class CitationGeneration:
                 bind_publisher_metadata(entries)
             elif self.public_laws:
                 bind_public_law_role(package_id, entries)
+            if self.catalog_reports and fmt == "pdf" and pdf_url and entries:
+                bind_report_issuer_role(pdf_url, entries)
             xml_status, roles = None, None
             if fmt == "xml":
                 original = self.originals.get(saved)
@@ -515,7 +533,7 @@ class CitationGeneration:
         if self.batches:
             summary["cited_reference_coverage"] = list(self.selectors)
             summary["unresolved_occurrences"] = unpublished - own - metadata
-        if self.public_laws:
+        if self.public_laws or self.catalog_reports:
             summary["own_document_occurrences"] = own
         if metadata:
             summary["publisher_metadata_occurrences"] = metadata

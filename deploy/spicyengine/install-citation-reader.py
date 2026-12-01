@@ -25,7 +25,7 @@ def install(checkout):
     ], check=True)
 
     from viewer_publication.cited_authorities import batch_reader, coverage, reader as installed_reader
-    from spicy_docs_citations import law_key_from_package_id
+    from spicy_docs_citations import law_key_from_package_id, report_identity_from_source_url
 
     version, read = installed_reader()
     module_path = read.__module__.replace(".", "/")
@@ -42,10 +42,12 @@ def install(checkout):
     _, read_batch = batch_reader(coverage([
         "usc_section:12-5511", "bill_number:117-hr-2438", "public_law:111-public-148", "cfr_section:12-1070.41",
         "statutes_at_large:37-736", "federal_register_cite:81-78701",
+        "gao_product_id:GAO-15-527", "crs_report_id:R43895", "rin:0945-AA10",
     ]))
     _, citations = read_batch(
         "12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; 12 CFR 1070.41(b); "
-        "37 Stat. 736, chapter 141; 81 Fed. Reg. 78701."
+        "37 Stat. 736, chapter 141; 81 Fed. Reg. 78701; GAO-15-527; "
+        "https://fas.org/sgp/crs/row/R43895.pdf; RIN 0945–AA10; C:R43895.xml"
     )
     if tuple((c.kind, c.target_key) for c in citations) != (
         ("usc_section", "12-5511(c)(3)"),
@@ -54,10 +56,24 @@ def install(checkout):
         ("cfr_section", "12-1070.41(b)"),
         ("statutes_at_large", "37-736"),
         ("federal_register_cite", "81-78701"),
+        ("gao_product_id", "GAO-15-527"),
+        ("crs_report_id", "R43895"),
+        ("rin", "0945-AA10"),
+        ("crs_report_id", None),
     ):
         raise RuntimeError("Installed citation reader did not reproduce the pinned legislative rules")
     if law_key_from_package_id("PLAW-111publ148") != "111-public-148":
         raise RuntimeError("Installed citation reader did not reproduce the publisher's native law identity")
+    if citations[-1].refusal != "local_file_path":
+        raise RuntimeError("Installed citation reader did not retain a local filename refusal")
+    gao = report_identity_from_source_url("https://files.gao.gov/assets/gao-15-527.pdf")
+    crs = report_identity_from_source_url(
+        "https://www.congress.gov/crs_external_products/R/PDF/R43895/R43895.6.pdf"
+    )
+    if (gao is None or (gao.kind, gao.target_key, gao.rendition) != ("gao_product_id", "GAO-15-527", "pdf")
+            or crs is None or (crs.kind, crs.target_key, crs.rendition, crs.rendition_version)
+            != ("crs_report_id", "R43895", "pdf", 6)):
+        raise RuntimeError("Installed citation reader did not identify the selected publisher PDF editions")
 
 
 if __name__ == "__main__":

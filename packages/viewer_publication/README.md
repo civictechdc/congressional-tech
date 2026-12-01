@@ -143,3 +143,20 @@ GovInfo MODS records at trusted metadata URLs keep their readings and spans
 under the `publisher_metadata` role. They retain their publisher identities
 and contribute zero outgoing citations. Exact quotation links come from
 the selected document body, including congressional XML and PDF renditions.
+
+### Add private report and regulatory identifier selectors
+
+Use `--citation-reference gao_product_id:GAO-15-527`,
+`--citation-reference crs_report_id:R43895`, or
+`--citation-reference rin:0945-AA10` to add specific identifiers to the
+checked set. Use the shared reader's canonical case and ASCII hyphen in
+each selector. The quotation keeps the publisher's printed punctuation,
+along with its archive member, selected text digest, and location.
+Preparing a selector with zero matches covers only the verified inputs.
+It does not establish a corresponding catalog record or edition.
+
+The shared reader identifies a report's own number from its selected
+official PDF link. The ledger keeps that number, quote, and coordinates
+under the `own_document` role. A report's citations to other works stay
+searchable when covered. A local file path that resembles a report number
+stays in the ledger with the reader's refusal.

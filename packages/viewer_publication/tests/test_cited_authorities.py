@@ -171,6 +171,12 @@ def test_old_pointer_cannot_silently_lose_truncated_body_evidence():
     ("federal_register_cite:81-78701-78703", "Unsupported cited reference"),
     ("federal_register_cite:2016-27171", "Unsupported cited reference"),
     ("statutes_at_large:37-736/chapter141", "Unsupported cited reference"),
+    ("gao_product_id:gao-15-527", "Unsupported cited reference"),
+    ("gao_product_id:GAO-15-527.1", "Unsupported cited reference"),
+    ("crs_report_id:R43895x", "Unsupported cited reference"),
+    ("crs_report_id:RAMSEYER-R43895.xml", "Unsupported cited reference"),
+    ("rin:2060-AB", "Unsupported cited reference"),
+    ("rin:0945–AA10", "Unsupported cited reference"),
 ])
 def test_invalid_coverage_fails_before_the_archive_is_opened(tmp_path, monkeypatch, selector, error):
     def unexpected_resolve(*args, **kwargs):
@@ -187,6 +193,12 @@ def test_coverage_admits_canonical_bill_and_appendix_keys_without_body_reads():
     assert citations.coverage(["usc_section:5A-101(a)", "bill_number:115-hr-849", "usc_section:5A-101"]) == (
         "executive_order:13747", "bill_number:115-hr-849", "usc_section:5A-101", "usc_section:5A-101(a)",
     )
+
+
+def test_coverage_checks_standalone_catalog_keys_before_reading():
+    selectors = ("crs_report_id:R175665", "crs_report_id:R43895", "gao_product_id:GAO-15-527",
+                 "rin:0945-AA10", "rin:2070-AK30")
+    assert citations.coverage(reversed(selectors)) == (citations.REFERENCE, *selectors)
 
 
 def test_legislative_batch_preserves_exact_pinpoints_and_bare_bill_evidence(tmp_path):
@@ -340,7 +352,7 @@ def test_publisher_metadata_role_binds_each_member_after_text_cache(tmp_path, ad
     digest = sha256(text.encode()).hexdigest()
     common = {"source_id": "archive-documents", "body": text, "format": "xml", "member_path": None,
               "saved_body_sha256": digest, "text_sha256": digest, "page_offsets": None,
-              "record_aliases": None, "citation_versions": None}
+              "record_aliases": None, "citation_versions": None, "pdf_url": None}
     batch = pa.RecordBatch.from_pylist([
         common | {"member_key": "metadata", "edition_id": "metadata", "identifiers": ["2016-27171"],
                   "source_url": "https://www.govinfo.gov/metadata/granule/FR-2016-11-09/2016-27171/mods.xml"},
@@ -364,6 +376,56 @@ def test_publisher_metadata_role_binds_each_member_after_text_cache(tmp_path, ad
             for selector, quote in zip(selectors, ["Executive Order 13747", "81 Fed. Reg. 78701"])
         ]
         assert generation.summary(2)["publisher_metadata_occurrences"] == len(selectors)
+        assert generation.db.execute("SELECT count(*) FROM cache.reads").fetchone() == (1,)
+    finally:
+        generation.close()
+
+
+@pytest.mark.parametrize(("own", "other", "issuer"), [
+    ("gao_product_id:GAO-15-527", "gao_product_id:GAO-04-394G", "https://files.gao.gov/assets/gao-15-527.pdf"),
+    ("crs_report_id:R43895", "crs_report_id:R40977",
+     "https://www.congress.gov/crs_external_products/R/PDF/R43895/R43895.6.pdf"),
+])
+def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own, other, issuer):
+    own_number, other_number = own.partition(":")[2], other.partition(":")[2]
+    text = f"{own_number}. See {other_number} and RIN 0945–AA10. C:R43895.xml"
+    digest = sha256(text.encode()).hexdigest()
+    rin = "rin:0945-AA10"
+    selectors = citations.coverage([own, other, rin])
+    common = {"source_id": "archive-documents", "body": text, "format": "pdf", "member_path": None,
+              "saved_body_sha256": digest, "text_sha256": digest, "page_offsets": [0],
+              "record_aliases": None, "citation_versions": None}
+    unbound = "https://publisher.example/matching-body.pdf"
+    batch = pa.RecordBatch.from_pylist([
+        common | {"member_key": "citing-copy", "edition_id": "citing-copy", "identifiers": ["BILLS-116hr2740rh"],
+                  "source_url": issuer, "pdf_url": unbound},
+        common | {"member_key": "issuer", "edition_id": "publisher-rendition", "identifiers": [own_number],
+                  "source_url": unbound, "pdf_url": issuer},
+        common | {"member_key": "other-copy", "edition_id": "other-copy", "identifiers": [own_number],
+                  "source_url": issuer, "pdf_url": issuer.replace("https://", "https://fake.")},
+    ])
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+    )
+    try:
+        citing_copy, publisher, other_copy = generation.add_batch(batch, "00", generation.schema(batch.schema)).to_pylist()
+        assert citing_copy["cited_reference"] == other_copy["cited_reference"] == sorted((own, other, rin))
+        assert publisher["identifiers"] == [own_number]
+        assert publisher["edition_id"] == "publisher-rendition"
+        assert publisher["cited_reference"] == sorted((other, rin))
+        assert json.loads(publisher["citation_occurrences"]) == [
+            evidence for evidence in json.loads(citing_copy["citation_occurrences"])
+            if evidence["cited_reference"] != own
+        ]
+        assert generation.db.execute(
+            "SELECT matched_text, cited_reference, observed_reference, span_start, page, page_byte_start "
+            "FROM occurrences WHERE citation_role='own_document'"
+        ).fetchall() == [(own_number, None, own, 0, 1, 0)]
+        if own.startswith("crs_report_id:"):
+            assert generation.db.execute(
+                "SELECT count(*) FROM occurrences WHERE matched_text='R43895' AND refusal='local_file_path'"
+            ).fetchone() == (3,)
+        assert generation.summary(3)["own_document_occurrences"] == 1
         assert generation.db.execute("SELECT count(*) FROM cache.reads").fetchone() == (1,)
     finally:
         generation.close()
