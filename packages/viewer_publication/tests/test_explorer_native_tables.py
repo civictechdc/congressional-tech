@@ -245,27 +245,31 @@ def test_held_but_unlinked_evidence_is_unknown_never_not_stated(tables, event, a
     assert (state(tables, event, aspect), reason(tables, event, aspect)) == (expected, why)
 
 
-@pytest.mark.parametrize('event_day,chamber,not_held,reviewed_body,verified', [
-    ('2011-06-15', 'house', False, True, True),
-    ('2011-07-27', 'house', False, True, False),
-    ('2011-06-15', 'senate', False, True, False),
-    ('2011-06-15', 'house', True, True, False),
-    ('2011-06-15', 'house', False, False, False),
+@pytest.mark.parametrize('changes,expected', [
+    pytest.param({}, ('unknown', 'package_witnesses_unattached'), id='reviewed-sitting'),
+    pytest.param({'event_day': '2011-07-27'}, ('not_stated', None), id='other-sitting-date'),
+    pytest.param({'chamber': 'senate'}, ('not_stated', None), id='other-chamber'),
+    pytest.param({'not_held': True}, ('not_stated', None), id='cancelled-event'),
+    pytest.param({'print_sha': 'f' * 64}, ('not_stated', None), id='other-print-body'),
+    pytest.param({'package_id': 'CHRG-112hhrg99999'}, ('not_stated', None), id='other-package'),
+    pytest.param({'base_state': 'present'}, ('present', None), id='stronger-evidence'),
 ])
-def test_reviewed_witness_coverage_requires_the_print_and_its_sitting(
-        tmp_path, event_day, chamber, not_held, reviewed_body, verified):
+def test_reviewed_witness_coverage_requires_the_print_and_its_sitting(tmp_path, changes, expected):
     from viewer_publication.archive_model import meeting_coverage_sql
 
-    meetings = f"""SELECT cast(event_id AS BIGINT) AS event_id,DATE '{event_day}' AS meeting_date,
-        '{chamber}' AS chamber,{str(not_held).lower()} AS not_held
+    fixture = dict(event_day='2011-06-15', chamber='house', not_held=False, base_state='not_stated',
+                   package_id='CHRG-112hhrg72541',
+                   print_sha='964f8948c31f625c885e19a38244fd32c4740691f294a9e9cd9e2f35a0ef2bdd') | changes
+    meetings = f"""SELECT cast(event_id AS BIGINT) AS event_id,DATE '{fixture['event_day']}' AS meeting_date,
+        '{fixture['chamber']}' AS chamber,{str(fixture['not_held']).lower()} AS not_held
         FROM (VALUES (100045),(100046),(100047)) AS m(event_id)"""
-    print_sha = '964f8948c31f625c885e19a38244fd32c4740691f294a9e9cd9e2f35a0ef2bdd' if reviewed_body else 'f' * 64
-    details = f"""SELECT 'CHRG-112hhrg72541' AS package_id,
-        arrow_cast(decode('{print_sha}','hex'),'FixedSizeBinary(32)') AS saved_body
+    details = f"""SELECT '{fixture['package_id']}' AS package_id,
+        arrow_cast(decode('{fixture['print_sha']}','hex'),'FixedSizeBinary(32)') AS saved_body
         FROM (VALUES (1),(2)) AS copies(n)"""
-    base = """SELECT cast(event_id AS BIGINT) AS event_id,aspect,state,'appearance_records' AS basis,
+    witness_count = int(fixture['base_state'] == 'present')
+    base = f"""SELECT cast(event_id AS BIGINT) AS event_id,aspect,state,'appearance_records' AS basis,
         cast(n AS INT) AS count,cast(NULL AS VARCHAR) AS reason FROM (VALUES
-        (100045,'transcript','not_stated',0),(100045,'witnesses','not_stated',0),
+        (100045,'transcript','not_stated',0),(100045,'witnesses','{fixture['base_state']}',{witness_count}),
         (100046,'witnesses','not_stated',0),(100047,'witnesses','present',1)
         ) AS rows(event_id,aspect,state,n)"""
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
@@ -274,11 +278,10 @@ def test_reviewed_witness_coverage_requires_the_print_and_its_sitting(
             dict(name='details', sql=details, materialize=True),
             dict(name='coverage', sql=meeting_coverage_sql(base, root=ROOT), materialize=True),
         ], queries=[dict(name='actual', sql='SELECT * FROM coverage ORDER BY event_id,aspect')])
-    state_and_reason = ('unknown', 'package_witnesses_unattached') if verified else ('not_stated', None)
     assert [(row['event_id'], row['aspect'], row['state'], row['count'], row['reason'])
             for row in result['actual']] == [
         (100045, 'transcript', 'not_stated', 0, None),
-        (100045, 'witnesses', state_and_reason[0], 0, state_and_reason[1]),
+        (100045, 'witnesses', expected[0], witness_count, expected[1]),
         (100046, 'witnesses', 'not_stated', 0, None),
         (100047, 'witnesses', 'present', 1, None),
     ]
