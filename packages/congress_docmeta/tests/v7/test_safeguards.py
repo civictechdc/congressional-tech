@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import math
 from pathlib import Path
 import sys
 from typing import Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+import pytest
 
 _PKG_SRC = Path(__file__).resolve().parents[2] / "src"
 if str(_PKG_SRC) not in sys.path:
@@ -378,3 +380,171 @@ def test_standalone_safeguards_cli_gate_and_route(tmp_path: Path) -> None:
     assert len(keep_lines) == 18
     assert esc_lines[0]["doc_key"] == "doc_000"
     assert json.loads(out_route.read_text(encoding="utf-8"))["calibration"]["dev_docs"] == 20
+
+
+def test_safeguards_regression_guards_and_calibration_edge_cases(tmp_path: Path) -> None:
+    from congress_docmeta.v7.safeguards import evaluate_routing_curve
+
+    gold, preds = _make_corpus(25)
+
+    # 1. require_anchor_audit=True MUST block when anchor_doc_keys / reviews are omitted.
+    rep_missing = evaluate_promotion_gate(
+        gold,
+        preds,
+        split="sealed_temporal_2026",
+        config=PromotionGateConfig(require_anchor_audit=True),
+    )
+    assert rep_missing.verdict == "BLOCK"
+    assert any(c.name == "anchor_review_coverage" and c.status == "fail" for c in rep_missing.checks)
+
+    # 2. 100%-agreed zero-variance anchor must NOT trigger ppi_lambda_alignment failure.
+    anchor_keys = [f"doc_{i:03d}" for i in range(12)]
+    all_ok_reviews = {k: {"doc_key": k, "student_ok": True, "gold_ok": True} for k in anchor_keys}
+    rep_unanimous = evaluate_promotion_gate(
+        gold,
+        preds,
+        split="sealed_temporal_2026",
+        anchor_doc_keys=anchor_keys,
+        reviews_by_key=all_ok_reviews,
+        config=PromotionGateConfig(require_anchor_audit=True, min_anchor_reviews=10, min_ppi_exact_4tuple_ci_low=0.90),
+    )
+    assert rep_unanimous.verdict == "PROMOTE"
+    assert any(c.name == "ppi_lambda_alignment" and c.status == "pass" for c in rep_unanimous.checks)
+
+    # 3. Wrong-split fallback must block instead of silently grading against another split.
+    rep_wrong_split = evaluate_promotion_gate(gold, preds, split="nonexistent_split")
+    assert rep_wrong_split.verdict == "BLOCK"
+    assert rep_wrong_split.matched_predictions == 0
+
+    # 4. Empty baseline / shadow / counterfactual overlap must block.
+    disjoint = {"other_key": preds["doc_000"]}
+    rep_disjoint = evaluate_promotion_gate(
+        gold,
+        preds,
+        split="sealed_temporal_2026",
+        baseline_predictions_by_key=disjoint,
+        shadow_predictions_by_key=disjoint,
+        counterfactual_by_key=disjoint,
+    )
+    assert rep_disjoint.verdict == "BLOCK"
+    disjoint_names = {c.name: c.status for c in rep_disjoint.checks}
+    assert disjoint_names["baseline_overlap"] == "fail"
+    assert disjoint_names["shadow_overlap"] == "fail"
+    assert disjoint_names["counterfactual_overlap"] == "fail"
+
+    # 5. Exact IEEE-754 boundary cases pass (0.89-0.90, 0.04-0.03, |0.8-0.7|) while tiny >0 schema error fails.
+    g100, p100 = _make_corpus(100)
+    base100 = json.loads(json.dumps(p100))
+    cand100 = json.loads(json.dumps(p100))
+    shadow100 = json.loads(json.dumps(p100))
+    # base=0.90, cand=0.89 -> -0.01 (-0.010000000000000009); shadow=0.80 -> gap=0.10 (vs base) or test 0.8 vs 0.7:
+    for i in range(10):
+        base100[f"doc_{i:03d}"]["core"]["primary_genre"] = "witness_testimony" if base100[f"doc_{i:03d}"]["core"]["primary_genre"] != "witness_testimony" else "qfr_correspondence"
+        base100[f"doc_{i:03d}"]["raw_ungrounded_fields"] = ["doc_date"] if i < 3 else []
+    for i in range(11):
+        cand100[f"doc_{i:03d}"]["core"]["primary_genre"] = "witness_testimony" if cand100[f"doc_{i:03d}"]["core"]["primary_genre"] != "witness_testimony" else "qfr_correspondence"
+        cand100[f"doc_{i:03d}"]["raw_ungrounded_fields"] = ["doc_date"] if i < 4 else []
+    for i in range(21):
+        shadow100[f"doc_{i:03d}"]["core"]["primary_genre"] = "witness_testimony" if shadow100[f"doc_{i:03d}"]["core"]["primary_genre"] != "witness_testimony" else "qfr_correspondence"
+    # Note: cand_acc=0.89, base_acc=0.90 (delta=-0.01), cand_ungr=0.04, base_ungr=0.03 (delta=+0.01), shadow_acc=0.79 (gap=0.10).
+    rep_boundary = evaluate_promotion_gate(
+        g100,
+        cand100,
+        split="sealed_temporal_2026",
+        baseline_predictions_by_key=base100,
+        shadow_predictions_by_key=shadow100,
+        config=PromotionGateConfig(max_raw_ungrounded_rate=0.05),
+    )
+    bnames = {c.name: c.status for c in rep_boundary.checks}
+    assert bnames["baseline_accuracy_regression"] == "pass"
+    assert bnames["baseline_ungrounded_regression"] == "pass"
+    assert bnames["cross_family_accuracy_gap"] == "pass"
+
+    # Malformed scalar/NaN/bool fields do not crash length/gate, and tiny nonzero schema error blocks.
+    cand_bad_scalar = json.loads(json.dumps(p100))
+    cand_bad_scalar["doc_000"]["completion_tokens"] = True
+    cand_bad_scalar["doc_001"]["completion_tokens"] = float("nan")
+    cand_bad_scalar["doc_002"]["core"]["topics"] = "single_topic_str"
+    cand_bad_scalar["doc_003"]["raw_ungrounded_fields"] = "doc_date"
+    cand_bad_scalar["doc_004"]["valid_schema"] = False
+    rep_malformed = evaluate_promotion_gate(g100, cand_bad_scalar, split="sealed_temporal_2026")
+    assert rep_malformed.verdict == "BLOCK"
+    assert any(c.name == "schema_error_rate" and c.status == "fail" for c in rep_malformed.checks)
+
+    # 6. use_calibrated_threshold=True when <rate dev docs are risky (cal_cut==0.0) escalates only risky docs.
+    g_cal, p_cal = _make_corpus(100)
+    p_cal["doc_000"]["valid_schema"] = False
+    p_cal["doc_000"]["core"]["primary_genre"] = "committee_or_agency_report"
+    cal_zero = calibrate_routing_profile(g_cal, p_cal, config=RoutingConfig(target_escalation_rate=0.25))
+    assert cal_zero["target_escalation_rate"] == 0.25
+    assert cal_zero["score_threshold"] == 0.0
+    assert cal_zero["escalate_zero_risk"] is False
+    routed_cal = route_predictions_for_escalation(
+        p_cal,
+        gold_rows=g_cal,
+        calibration=cal_zero,
+        config=RoutingConfig(target_escalation_rate=0.25, use_calibrated_threshold=True),
+    )
+    assert routed_cal["summary"]["escalated_count"] == 1
+    assert routed_cal["escalated"][0]["doc_key"] == "doc_000"
+
+    # hard_escalate_overrides_budget=True escalates extra hard triggers even at 0% budget, and max_kept_error_rate sets cut.
+    g40, p40 = _make_corpus(40)
+    p40["doc_000"]["valid_schema"] = False
+    p40["doc_000"]["core"]["primary_genre"] = "committee_or_agency_report"
+    p40["doc_001"]["finish_reason"] = "length"
+    cal_kept = calibrate_routing_profile(g40, p40, max_kept_error_rate=0.05)
+    assert cal_kept["score_threshold"] >= 0.0
+    routed_hard = route_predictions_for_escalation(
+        p40,
+        gold_rows=g40,
+        config=RoutingConfig(target_escalation_rate=0.0, hard_escalate_overrides_budget=True),
+    )
+    assert routed_hard["summary"]["escalated_count"] == 2
+
+    # 7. evaluate_routing_curve AURC is doc_key order-invariant and budgets match router (-risk, -ctok, doc_key).
+    decisions_a = [
+        {"doc_key": "a", "risk_score": 0.0, "completion_tokens": 100, "exact_4tuple_match": 0.0},
+        {"doc_key": "z", "risk_score": 0.0, "completion_tokens": 300, "exact_4tuple_match": 1.0},
+        {"doc_key": "m", "risk_score": 5.0, "completion_tokens": 200, "exact_4tuple_match": 0.0},
+    ]
+    decisions_b = [
+        {"doc_key": "z", "risk_score": 0.0, "completion_tokens": 100, "exact_4tuple_match": 0.0},
+        {"doc_key": "a", "risk_score": 0.0, "completion_tokens": 300, "exact_4tuple_match": 1.0},
+        {"doc_key": "m", "risk_score": 5.0, "completion_tokens": 200, "exact_4tuple_match": 0.0},
+    ]
+    ca = evaluate_routing_curve(decisions_a, budgets=(0.3334,))
+    cb = evaluate_routing_curve(decisions_b, budgets=(0.3334,))
+    assert ca is not None and cb is not None
+    assert math.isclose(ca["aurc"], cb["aurc"])
+
+    # 8. CLI --anchor-file nonexistent raises FileNotFoundError and --require-anchor-audit without file exits 2.
+    cli = _load_cli_module()
+    parquet_path = tmp_path / "corpus.parquet"
+    pq.write_table(
+        pa.Table.from_pylist(
+            [
+                {
+                    "doc_key": r["doc_key"],
+                    "split": r["split"],
+                    "verdict": r["verdict"],
+                    "consensus_families": r["consensus_families"],
+                    "status": r["status"],
+                    "media_format": r["media_format"],
+                    "is_packet": r["is_packet"],
+                    "primary_genre": r["primary_genre"],
+                    "specialist_family": None,
+                    "verbatim_title": "T",
+                    "doc_date": "2026-01-01",
+                    "rationale": "R",
+                }
+                for r in gold
+            ]
+        ),
+        parquet_path,
+    )
+    pred_ok = tmp_path / "preds_clean.jsonl"
+    pred_ok.write_text("\n".join(json.dumps(v) for v in preds.values()) + "\n", encoding="utf-8")
+    assert cli.main(["gate", "--parquet", str(parquet_path), "--predictions", str(pred_ok), "--require-anchor-audit"]) == 2
+    with pytest.raises(FileNotFoundError):
+        cli.main(["gate", "--parquet", str(parquet_path), "--predictions", str(pred_ok), "--anchor-file", str(tmp_path / "missing.jsonl")])

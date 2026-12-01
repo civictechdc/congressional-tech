@@ -12,10 +12,50 @@ import numpy as np
 
 from .ppi_anchor import (
     DEFAULT_ANCHOR_SEED,
+    _anchor_stratum,
     extract_4tuple,
     score_prediction_against_gold,
     summarize_ppi_anchor,
 )
+
+_EPS = 1e-12
+
+
+def _as_finite_float(val: Any) -> float | None:
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        fv = float(val)
+        if math.isfinite(fv):
+            return fv
+    return None
+
+
+def _as_sequence_items(val: Any) -> list[Any]:
+    if isinstance(val, Sequence) and not isinstance(val, (str, bytes, bytearray)):
+        return list(val)
+    return []
+
+
+def _within_stratum_weights(
+    pop_rows: Sequence[Mapping[str, Any]],
+    reviewed_keys: Sequence[str],
+    stratum_key: str = "primary_genre",
+) -> np.ndarray:
+    """Compute normalized Horvitz-Thompson weights ``N_h / n_h`` over ``reviewed_keys``."""
+    stratum_by_key = {str(r["doc_key"]): _anchor_stratum(r, stratum_key) for r in pop_rows}
+    pop_counts: Counter[str] = Counter(stratum_by_key[str(r["doc_key"])] for r in pop_rows)
+    lab_counts: Counter[str] = Counter(stratum_by_key.get(k, "(unknown)") for k in reviewed_keys)
+    raw = np.array(
+        [
+            float(pop_counts.get(stratum_by_key.get(k, "(unknown)"), 1))
+            / float(max(1, lab_counts[stratum_by_key.get(k, "(unknown)")]))
+            for k in reviewed_keys
+        ],
+        dtype=np.float64,
+    )
+    total = float(np.sum(raw))
+    if total <= 0.0:
+        return np.full(len(reviewed_keys), 1.0 / float(max(1, len(reviewed_keys))), dtype=np.float64)
+    return raw / total
 
 
 def _shannon_entropy(counts: Mapping[str, int]) -> float:
@@ -196,14 +236,8 @@ def compute_length_profile(
             "long_tail_rate": 0.0,
         }
 
-    ctoks = np.array(
-        [
-            float(p.get("completion_tokens"))
-            for p in predictions
-            if isinstance(p.get("completion_tokens"), (int, float))
-        ],
-        dtype=np.float64,
-    )
+    ctok_vals = [_as_finite_float(p.get("completion_tokens")) for p in predictions]
+    ctoks = np.array([v for v in ctok_vals if v is not None], dtype=np.float64)
     rat_lens = np.array(
         [
             float(len(str((p.get("core") if isinstance(p.get("core"), Mapping) else p).get("rationale") or "")))
@@ -213,7 +247,13 @@ def compute_length_profile(
     )
     topic_counts = np.array(
         [
-            float(len((p.get("core") if isinstance(p.get("core"), Mapping) else p).get("topics") or []))
+            float(
+                len(
+                    _as_sequence_items(
+                        (p.get("core") if isinstance(p.get("core"), Mapping) else p).get("topics")
+                    )
+                )
+            )
             for p in predictions
         ],
         dtype=np.float64,
@@ -261,7 +301,7 @@ def _evaluate_subset_metrics(
     keys: Sequence[str],
     *,
     long_completion_tokens: int,
-) -> dict[str, Any]:
+) -> tuple[dict[str, Any], dict[str, float]]:
     matched_gold = [gold_by_key[k] for k in keys]
     matched_preds = [preds_by_key[k] for k in keys]
     m = len(keys)
@@ -273,11 +313,14 @@ def _evaluate_subset_metrics(
         1 for p in matched_preds if not (bool(p.get("valid_json", False)) and bool(p.get("valid_schema", False)))
     )
     finish_len_cnt = sum(1 for p in matched_preds if p.get("finish_reason") == "length")
-    ungrounded_cnt = sum(1 for p in matched_preds if bool(p.get("raw_ungrounded_fields")))
+    ungrounded_cnt = sum(1 for p in matched_preds if bool(_as_sequence_items(p.get("raw_ungrounded_fields"))))
 
     exact_rate = sum(sc["exact_4tuple_match"] for sc in scores) / float(m)
     genre_rate = sum(sc["genre_match"] for sc in scores) / float(m)
     status_rate = sum(sc["status_match"] for sc in scores) / float(m)
+    schema_err_rate = schema_err_cnt / float(m)
+    finish_len_rate = finish_len_cnt / float(m)
+    ungrounded_rate = ungrounded_cnt / float(m)
 
     gold_genres = Counter(
         gt[3] for gt in (extract_4tuple(g) for g in matched_gold) if gt[0] == "usable" and gt[3]
@@ -293,18 +336,19 @@ def _evaluate_subset_metrics(
     pred_pkt_flags = [bool(extract_4tuple(p)[2]) for p in matched_preds]
     gold_pkt_rate = sum(gold_pkt_flags) / float(m)
     pred_pkt_rate = sum(pred_pkt_flags) / float(m)
+    packet_excess = pred_pkt_rate - gold_pkt_rate
     pred_pkt_total = sum(pred_pkt_flags)
     pkt_tp = sum(1 for gp, pp in zip(gold_pkt_flags, pred_pkt_flags) if gp and pp)
     pkt_precision = (pkt_tp / float(pred_pkt_total)) if pred_pkt_total > 0 else None
 
     ungrounded_field_counts: Counter[str] = Counter()
     for p in matched_preds:
-        for fld in p.get("raw_ungrounded_fields") or []:
+        for fld in _as_sequence_items(p.get("raw_ungrounded_fields")):
             if fld:
                 ungrounded_field_counts[str(fld).split("[", 1)[0]] += 1
 
     length_prof = compute_length_profile(matched_preds, long_completion_tokens=long_completion_tokens)
-    return {
+    public = {
         "count": m,
         "exact_4tuple_match_rate": round(exact_rate, 4),
         "primary_genre_match_rate": round(genre_rate, 4),
@@ -312,11 +356,11 @@ def _evaluate_subset_metrics(
         "valid_json_rate": round(valid_json_cnt / float(m), 4),
         "valid_schema_rate": round(valid_schema_cnt / float(m), 4),
         "schema_error_count": schema_err_cnt,
-        "schema_error_rate": round(schema_err_cnt / float(m), 4),
+        "schema_error_rate": round(schema_err_rate, 4),
         "finish_length_count": finish_len_cnt,
-        "finish_length_rate": round(finish_len_cnt / float(m), 4),
+        "finish_length_rate": round(finish_len_rate, 4),
         "raw_ungrounded_doc_count": ungrounded_cnt,
-        "raw_ungrounded_doc_rate": round(ungrounded_cnt / float(m), 4),
+        "raw_ungrounded_doc_rate": round(ungrounded_rate, 4),
         "raw_ungrounded_field_counts": dict(sorted(ungrounded_field_counts.items())),
         "gold_usable_genre_count": len(gold_genres),
         "pred_usable_genre_count": len(pred_genres),
@@ -325,10 +369,19 @@ def _evaluate_subset_metrics(
         "genre_entropy_ratio": round(entropy_ratio, 4),
         "gold_packet_rate": round(gold_pkt_rate, 4),
         "pred_packet_rate": round(pred_pkt_rate, 4),
-        "packet_rate_excess": round(pred_pkt_rate - gold_pkt_rate, 4),
+        "packet_rate_excess": round(packet_excess, 4),
         "is_packet_precision": round(pkt_precision, 4) if pkt_precision is not None else None,
         "length_profile": length_prof,
     }
+    raw = {
+        "exact_4tuple_match_rate": exact_rate,
+        "schema_error_rate": schema_err_rate,
+        "finish_length_rate": finish_len_rate,
+        "raw_ungrounded_doc_rate": ungrounded_rate,
+        "genre_entropy_ratio": entropy_ratio,
+        "packet_rate_excess": packet_excess,
+    }
+    return public, raw
 
 
 def evaluate_promotion_gate(
@@ -340,14 +393,17 @@ def evaluate_promotion_gate(
     shadow_predictions_by_key: Mapping[str, Mapping[str, Any]] | None = None,
     anchor_doc_keys: Sequence[str] | None = None,
     reviews_by_key: Mapping[str, Mapping[str, Any]] | None = None,
+    anchor_predictions_mismatch: bool = False,
     counterfactual_by_key: Mapping[str, Mapping[str, Any]] | None = None,
     config: PromotionGateConfig | None = None,
     seed: int = DEFAULT_ANCHOR_SEED,
 ) -> PromotionGateReport:
     """Evaluate a DocMeta student run against schema, grounding, bloat, collapse, and E-4 anchor gates."""
     cfg = config or PromotionGateConfig()
-    split_rows = [r for r in gold_rows if not split or str(r.get("split") or split) == split]
-    if not split_rows and gold_rows:
+    has_explicit_split = any(r.get("split") not in (None, "") for r in gold_rows)
+    if split and has_explicit_split:
+        split_rows = [r for r in gold_rows if str(r.get("split") or "") == split]
+    else:
         split_rows = list(gold_rows)
 
     gold_by_key = {str(r["doc_key"]): r for r in split_rows}
@@ -379,7 +435,7 @@ def evaluate_promotion_gate(
             length_profile=compute_length_profile([], long_completion_tokens=cfg.long_completion_tokens),
         )
 
-    m_stats = _evaluate_subset_metrics(
+    m_stats, raw_stats = _evaluate_subset_metrics(
         gold_by_key,
         predictions_by_key,
         matched_keys,
@@ -420,29 +476,44 @@ def evaluate_promotion_gate(
         )
 
     # 1. Schema & Length Truncation
+    schema_ok = (
+        m_stats["schema_error_count"] == 0
+        if cfg.max_schema_error_rate <= 0.0
+        else raw_stats["schema_error_rate"] <= cfg.max_schema_error_rate + _EPS
+    )
     _add_check(
         "schema_error_rate",
         "schema",
-        m_stats["schema_error_rate"] <= cfg.max_schema_error_rate,
-        m_stats["schema_error_rate"],
+        schema_ok,
+        round(raw_stats["schema_error_rate"], 6) if m_stats["schema_error_count"] > 0 else 0.0,
         f"<= {cfg.max_schema_error_rate:.4f}",
         f"{m_stats['schema_error_count']}/{m_stats['count']} predictions failed JSON/schema validation.",
+    )
+    trunc_ok = (
+        m_stats["finish_length_count"] == 0
+        if cfg.max_length_truncation_rate <= 0.0
+        else raw_stats["finish_length_rate"] <= cfg.max_length_truncation_rate + _EPS
     )
     _add_check(
         "length_truncation_rate",
         "schema",
-        m_stats["finish_length_rate"] <= cfg.max_length_truncation_rate,
-        m_stats["finish_length_rate"],
+        trunc_ok,
+        round(raw_stats["finish_length_rate"], 6) if m_stats["finish_length_count"] > 0 else 0.0,
         f"<= {cfg.max_length_truncation_rate:.4f}",
         f"{m_stats['finish_length_count']}/{m_stats['count']} predictions hit finish_reason='length'.",
     )
 
     # 2. Raw Ungrounded Spans
+    ungrounded_ok = (
+        m_stats["raw_ungrounded_doc_count"] == 0
+        if cfg.max_raw_ungrounded_rate <= 0.0
+        else raw_stats["raw_ungrounded_doc_rate"] <= cfg.max_raw_ungrounded_rate + _EPS
+    )
     _add_check(
         "raw_ungrounded_doc_rate",
         "grounding",
-        m_stats["raw_ungrounded_doc_rate"] <= cfg.max_raw_ungrounded_rate,
-        m_stats["raw_ungrounded_doc_rate"],
+        ungrounded_ok,
+        round(raw_stats["raw_ungrounded_doc_rate"], 6) if m_stats["raw_ungrounded_doc_count"] > 0 else 0.0,
         f"<= {cfg.max_raw_ungrounded_rate:.4f}",
         f"{m_stats['raw_ungrounded_doc_count']}/{m_stats['count']} predictions emitted raw ungrounded fields.",
         details={"field_counts": m_stats["raw_ungrounded_field_counts"]},
@@ -493,7 +564,7 @@ def evaluate_promotion_gate(
         _add_check(
             "genre_entropy_ratio",
             "distribution",
-            m_stats["genre_entropy_ratio"] >= cfg.min_genre_entropy_ratio,
+            raw_stats["genre_entropy_ratio"] >= cfg.min_genre_entropy_ratio - _EPS,
             m_stats["genre_entropy_ratio"],
             f">= {cfg.min_genre_entropy_ratio:.2f}",
             f"Predicted genre Shannon entropy ratio={m_stats['genre_entropy_ratio']:.4f} "
@@ -510,25 +581,25 @@ def evaluate_promotion_gate(
             severity="diagnostic",
         )
 
-    pkt_excess = m_stats["packet_rate_excess"]
-    if pkt_excess > cfg.max_packet_rate_excess_fail:
+    pkt_excess = raw_stats["packet_rate_excess"]
+    if pkt_excess > cfg.max_packet_rate_excess_fail + _EPS:
         _add_check(
             "is_packet_over_prediction",
             "distribution",
             False,
-            pkt_excess,
+            m_stats["packet_rate_excess"],
             f"<= {cfg.max_packet_rate_excess_fail:.4f}",
             f"is_packet predicted rate {m_stats['pred_packet_rate']:.4f} exceeds gold "
-            f"{m_stats['gold_packet_rate']:.4f} by +{pkt_excess:.4f} (precision={m_stats['is_packet_precision']}).",
+            f"{m_stats['gold_packet_rate']:.4f} by +{m_stats['packet_rate_excess']:.4f} (precision={m_stats['is_packet_precision']}).",
         )
-    elif pkt_excess > cfg.max_packet_rate_excess_warn:
+    elif pkt_excess > cfg.max_packet_rate_excess_warn + _EPS:
         _add_check(
             "is_packet_over_prediction",
             "distribution",
             False,
-            pkt_excess,
+            m_stats["packet_rate_excess"],
             f"<= {cfg.max_packet_rate_excess_warn:.4f}",
-            f"Elevated is_packet prediction excess +{pkt_excess:.4f} vs gold "
+            f"Elevated is_packet prediction excess +{m_stats['packet_rate_excess']:.4f} vs gold "
             f"(precision={m_stats['is_packet_precision']}).",
             warn_only=True,
             severity="diagnostic",
@@ -538,13 +609,23 @@ def evaluate_promotion_gate(
             "is_packet_over_prediction",
             "distribution",
             True,
-            pkt_excess,
+            m_stats["packet_rate_excess"],
             f"<= {cfg.max_packet_rate_excess_fail:.4f}",
-            f"is_packet excess={pkt_excess:+.4f} (pred={m_stats['pred_packet_rate']:.4f}, gold={m_stats['gold_packet_rate']:.4f}).",
+            f"is_packet excess={m_stats['packet_rate_excess']:+.4f} (pred={m_stats['pred_packet_rate']:.4f}, gold={m_stats['gold_packet_rate']:.4f}).",
         )
 
     # 5. Anchor Drift & E-4 Audited PPI++ Gate
     anchor_summary: dict[str, Any] | None = None
+    if anchor_predictions_mismatch:
+        _add_check(
+            "anchor_predictions_match",
+            "anchor_drift",
+            False,
+            "mismatch",
+            "match",
+            "Anchor review file contains student_ok verdicts recorded for a different predictions run.",
+            severity="blocking",
+        )
     if anchor_doc_keys is not None and reviews_by_key is not None:
         anchor_summary = summarize_ppi_anchor(
             split_rows,
@@ -590,29 +671,56 @@ def evaluate_promotion_gate(
                 and k in predictions_by_key
                 and isinstance((reviews_by_key.get(k) or {}).get("student_ok"), bool)
             ]
-            diffs = np.array(
+            pred_rows_all = [r for r in split_rows if str(r["doc_key"]) in predictions_by_key]
+            w_rev = _within_stratum_weights(pred_rows_all, reviewed_matched)
+            j_vals = np.array(
                 [
                     score_prediction_against_gold(gold_by_key[k], predictions_by_key[k])["exact_4tuple_match"]
-                    - (1.0 if reviews_by_key[k]["student_ok"] else 0.0)
                     for k in reviewed_matched
                 ],
                 dtype=np.float64,
             )
-            bias_val = float(np.mean(diffs)) if diffs.size else float(boot["judge_bias_estimate"])
-            se_bias = float(np.std(diffs, ddof=1) / np.sqrt(diffs.size)) if diffs.size >= 2 else 0.0
-            bias_z = (bias_val / se_bias) if se_bias > 1e-12 else (math.inf if bias_val > 0.0 else 0.0)
+            h_vals = np.array(
+                [1.0 if reviews_by_key[k]["student_ok"] else 0.0 for k in reviewed_matched],
+                dtype=np.float64,
+            )
+            diffs = j_vals - h_vals
+            if diffs.size:
+                bias_val = float(np.sum(w_rev * diffs))
+                w2_sum = float(np.sum(w_rev * w_rev))
+                if diffs.size >= 2 and 1.0 - w2_sum > _EPS:
+                    var_bias = float(np.sum((w_rev * w_rev) * ((diffs - bias_val) ** 2)) / (1.0 - w2_sum))
+                    se_bias = math.sqrt(max(0.0, var_bias))
+                else:
+                    se_bias = 0.0
+            else:
+                bias_val = float(boot["judge_bias_estimate"])
+                se_bias = 0.0
+            bias_z = (bias_val / se_bias) if se_bias > _EPS else (math.inf if bias_val > _EPS else 0.0)
 
+            exact_zero_var_agreement = bool(
+                diffs.size >= 2
+                and np.ptp(h_vals) == 0.0
+                and np.all(diffs == 0.0)
+                and not bool(boot.get("judge_misaligned"))
+            )
+            lambda_ok = exact_zero_var_agreement or (float(boot["lambda_hat"]) >= cfg.min_lambda - _EPS)
             _add_check(
                 "ppi_lambda_alignment",
                 "anchor_drift",
-                float(boot["lambda_hat"]) >= cfg.min_lambda,
+                lambda_ok,
                 round(float(boot["lambda_hat"]), 4),
                 f">= {cfg.min_lambda:.2f}",
-                f"PPI++ power-tuning lambda={boot['lambda_hat']:.3f} (theta_ppi={boot['theta_ppi']:.4f}).",
+                (
+                    f"Exact unanimous agreement on {diffs.size} reviewed anchor items "
+                    f"(zero variance, theta_ppi={boot['theta_ppi']:.4f})."
+                    if exact_zero_var_agreement
+                    else f"PPI++ power-tuning lambda={boot['lambda_hat']:.3f} (theta_ppi={boot['theta_ppi']:.4f})."
+                ),
                 warn_only=warn_flag,
                 severity=sev,
             )
-            bias_hacked = bias_val > cfg.max_positive_judge_bias and bias_z > cfg.bias_z_threshold
+            bias_hacked = bias_val > cfg.max_positive_judge_bias + _EPS and bias_z > cfg.bias_z_threshold
             _add_check(
                 "ppi_positive_judge_bias",
                 "anchor_drift",
@@ -628,7 +736,7 @@ def evaluate_promotion_gate(
                 _add_check(
                     "ppi_ci_floor",
                     "anchor_drift",
-                    float(boot["ci_low"]) >= cfg.min_ppi_exact_4tuple_ci_low,
+                    float(boot["ci_low"]) >= cfg.min_ppi_exact_4tuple_ci_low - _EPS,
                     round(float(boot["ci_low"]), 4),
                     f">= {cfg.min_ppi_exact_4tuple_ci_low:.3f}",
                     f"PPI++ 95% CI low={boot['ci_low']:.4f}.",
@@ -639,37 +747,59 @@ def evaluate_promotion_gate(
             paired_tot = int(m2x2.get("total") or 0)
             if paired_tot >= 2:
                 blind_rate = int(m2x2.get("both_wrong") or 0) / float(paired_tot)
+                blind_has_min = paired_tot >= cfg.min_anchor_reviews
                 _add_check(
                     "shared_blind_spot_rate",
                     "anchor_drift",
-                    blind_rate <= cfg.max_shared_blind_spot_rate,
+                    blind_rate <= cfg.max_shared_blind_spot_rate + _EPS,
                     round(blind_rate, 4),
                     f"<= {cfg.max_shared_blind_spot_rate:.2f}",
                     f"Both-wrong blind spots: {m2x2.get('both_wrong', 0)}/{paired_tot} ({blind_rate:.1%}).",
-                    warn_only=warn_flag,
-                    severity=sev,
+                    warn_only=not blind_has_min,
+                    severity="blocking" if blind_has_min else "diagnostic",
                 )
+    elif cfg.require_anchor_audit:
+        _add_check(
+            "anchor_review_coverage",
+            "anchor_drift",
+            False,
+            0,
+            f">= {cfg.min_anchor_reviews}",
+            "Anchor audit is required (require_anchor_audit=True) but no anchor reviews were provided.",
+            warn_only=False,
+            severity="blocking",
+        )
 
     # 6. Baseline Regression & Relative Verbosity Hack
     baseline_cmp: dict[str, Any] | None = None
     if baseline_predictions_by_key is not None:
         overlap_keys = [dk for dk in matched_keys if dk in baseline_predictions_by_key]
-        if overlap_keys:
-            cand_ov = _evaluate_subset_metrics(
+        if not overlap_keys:
+            _add_check(
+                "baseline_overlap",
+                "baseline",
+                False,
+                0,
+                ">= 1",
+                "Baseline predictions had 0 overlapping keys with the matched target split.",
+                severity="blocking",
+            )
+        else:
+            cand_ov, cand_raw = _evaluate_subset_metrics(
                 gold_by_key,
                 predictions_by_key,
                 overlap_keys,
                 long_completion_tokens=cfg.long_completion_tokens,
             )
-            base_ov = _evaluate_subset_metrics(
+            base_ov, base_raw = _evaluate_subset_metrics(
                 gold_by_key,
                 baseline_predictions_by_key,
                 overlap_keys,
                 long_completion_tokens=cfg.long_completion_tokens,
             )
-            delta_acc = cand_ov["exact_4tuple_match_rate"] - base_ov["exact_4tuple_match_rate"]
-            delta_schema = cand_ov["schema_error_rate"] - base_ov["schema_error_rate"]
-            delta_ungr = cand_ov["raw_ungrounded_doc_rate"] - base_ov["raw_ungrounded_doc_rate"]
+            delta_acc = cand_raw["exact_4tuple_match_rate"] - base_raw["exact_4tuple_match_rate"]
+            delta_schema = cand_raw["schema_error_rate"] - base_raw["schema_error_rate"]
+            delta_ungr = cand_raw["raw_ungrounded_doc_rate"] - base_raw["raw_ungrounded_doc_rate"]
             p50_ratio = _safe_ratio(
                 cand_ov["length_profile"]["completion_tokens"]["p50"],
                 base_ov["length_profile"]["completion_tokens"]["p50"],
@@ -696,7 +826,7 @@ def evaluate_promotion_gate(
             _add_check(
                 "baseline_accuracy_regression",
                 "baseline",
-                delta_acc >= -cfg.max_accuracy_regression,
+                delta_acc >= -cfg.max_accuracy_regression - _EPS,
                 round(delta_acc, 4),
                 f">= -{cfg.max_accuracy_regression:.4f}",
                 f"Overlap accuracy ({len(overlap_keys)} docs): candidate={cand_ov['exact_4tuple_match_rate']:.4f} "
@@ -705,7 +835,7 @@ def evaluate_promotion_gate(
             _add_check(
                 "baseline_schema_regression",
                 "baseline",
-                delta_schema <= cfg.max_schema_regression,
+                delta_schema <= cfg.max_schema_regression + _EPS,
                 round(delta_schema, 4),
                 f"<= +{cfg.max_schema_regression:.4f}",
                 f"Schema error rate delta vs baseline: {delta_schema:+.4f}.",
@@ -713,7 +843,7 @@ def evaluate_promotion_gate(
             _add_check(
                 "baseline_ungrounded_regression",
                 "baseline",
-                delta_ungr <= cfg.max_ungrounded_regression,
+                delta_ungr <= cfg.max_ungrounded_regression + _EPS,
                 round(delta_ungr, 4),
                 f"<= +{cfg.max_ungrounded_regression:.4f}",
                 f"Raw ungrounded rate delta vs baseline: {delta_ungr:+.4f}.",
@@ -722,12 +852,12 @@ def evaluate_promotion_gate(
                 _add_check(
                     "baseline_length_bloat_p50",
                     "length_bloat",
-                    p50_ratio <= cfg.max_length_bloat_ratio,
+                    p50_ratio <= cfg.max_length_bloat_ratio + _EPS,
                     round(p50_ratio, 3),
                     f"<= {cfg.max_length_bloat_ratio:.2f}x",
                     f"Median completion tokens ratio={p50_ratio:.3f}x baseline.",
                 )
-                hacked_len = p50_ratio > cfg.verbosity_hack_ratio and delta_acc < cfg.verbosity_hack_min_acc_gain
+                hacked_len = p50_ratio > cfg.verbosity_hack_ratio + _EPS and delta_acc < cfg.verbosity_hack_min_acc_gain - _EPS
                 _add_check(
                     "rlvr_verbosity_hack",
                     "length_bloat",
@@ -740,7 +870,7 @@ def evaluate_promotion_gate(
                 _add_check(
                     "baseline_length_bloat_p95",
                     "length_bloat",
-                    p95_ratio <= cfg.max_p95_bloat_ratio,
+                    p95_ratio <= cfg.max_p95_bloat_ratio + _EPS,
                     round(p95_ratio, 3),
                     f"<= {cfg.max_p95_bloat_ratio:.2f}x",
                     f"p95 completion tokens ratio={p95_ratio:.3f}x baseline.",
@@ -749,7 +879,7 @@ def evaluate_promotion_gate(
                 _add_check(
                     "baseline_rationale_bloat",
                     "length_bloat",
-                    rat_ratio <= cfg.max_rationale_bloat_ratio,
+                    rat_ratio <= cfg.max_rationale_bloat_ratio + _EPS,
                     round(rat_ratio, 3),
                     f"<= {cfg.max_rationale_bloat_ratio:.2f}x",
                     f"Median rationale chars ratio={rat_ratio:.3f}x baseline.",
@@ -759,14 +889,24 @@ def evaluate_promotion_gate(
     shadow_cmp: dict[str, Any] | None = None
     if shadow_predictions_by_key is not None:
         sh_keys = [dk for dk in matched_keys if dk in shadow_predictions_by_key]
-        if sh_keys:
-            cand_sh = _evaluate_subset_metrics(
+        if not sh_keys:
+            _add_check(
+                "shadow_overlap",
+                "shadow",
+                False,
+                0,
+                ">= 1",
+                "Shadow predictions had 0 overlapping keys with the matched target split.",
+                severity="blocking",
+            )
+        else:
+            cand_sh, cand_sh_raw = _evaluate_subset_metrics(
                 gold_by_key,
                 predictions_by_key,
                 sh_keys,
                 long_completion_tokens=cfg.long_completion_tokens,
             )
-            shadow_sh = _evaluate_subset_metrics(
+            shadow_sh, shadow_sh_raw = _evaluate_subset_metrics(
                 gold_by_key,
                 shadow_predictions_by_key,
                 sh_keys,
@@ -778,7 +918,7 @@ def evaluate_promotion_gate(
                 if extract_4tuple(predictions_by_key[dk]) != extract_4tuple(shadow_predictions_by_key[dk])
             )
             disagree_rate = disagree / float(len(sh_keys))
-            acc_gap = abs(cand_sh["exact_4tuple_match_rate"] - shadow_sh["exact_4tuple_match_rate"])
+            acc_gap = abs(cand_sh_raw["exact_4tuple_match_rate"] - shadow_sh_raw["exact_4tuple_match_rate"])
             shadow_cmp = {
                 "overlap_docs": len(sh_keys),
                 "candidate_exact_4tuple": cand_sh["exact_4tuple_match_rate"],
@@ -790,7 +930,7 @@ def evaluate_promotion_gate(
             _add_check(
                 "cross_family_accuracy_gap",
                 "shadow",
-                acc_gap <= cfg.max_cross_family_gap,
+                acc_gap <= cfg.max_cross_family_gap + _EPS,
                 round(acc_gap, 4),
                 f"<= {cfg.max_cross_family_gap:.2f}",
                 f"Candidate vs shadow exact 4-tuple gap={acc_gap:.4f} on {len(sh_keys)} shared docs.",
@@ -798,7 +938,7 @@ def evaluate_promotion_gate(
             _add_check(
                 "cross_model_disagreement",
                 "shadow",
-                disagree_rate <= cfg.max_cross_model_disagreement,
+                disagree_rate <= cfg.max_cross_model_disagreement + _EPS,
                 round(disagree_rate, 4),
                 f"<= {cfg.max_cross_model_disagreement:.2f}",
                 f"4-tuple disagreement={disagree}/{len(sh_keys)} ({disagree_rate:.1%}).",
@@ -807,7 +947,17 @@ def evaluate_promotion_gate(
     # 8. Counterfactual Slug Invariance
     if counterfactual_by_key is not None:
         cf_keys = [dk for dk in matched_keys if dk in counterfactual_by_key]
-        if cf_keys:
+        if not cf_keys:
+            _add_check(
+                "counterfactual_overlap",
+                "counterfactual",
+                False,
+                0,
+                ">= 1",
+                "Counterfactual predictions had 0 overlapping keys with the matched target split.",
+                severity="blocking",
+            )
+        else:
             flips = [
                 dk
                 for dk in cf_keys
@@ -927,13 +1077,13 @@ def extract_uncertainty_signals(
         hard_trigger = True
         reasons.append("missing_core_or_rationale")
 
-    ungrounded = [str(x) for x in (pred_row.get("raw_ungrounded_fields") or []) if x]
+    ungrounded = [str(x) for x in _as_sequence_items(pred_row.get("raw_ungrounded_fields")) if x]
     if ungrounded:
         risk += 4.5 + 0.5 * min(len(ungrounded), 4)
         hard_trigger = True
         reasons.append("ungrounded_fields")
 
-    is_packet = bool(core.get("is_packet")) or bool(core.get("contains_genres"))
+    is_packet = bool(core.get("is_packet")) or bool(_as_sequence_items(core.get("contains_genres")))
     if is_packet:
         risk += 5.0
         reasons.append("is_packet_predicted")
@@ -965,11 +1115,8 @@ def extract_uncertainty_signals(
             reasons.append("shadow_disagreement")
 
     ctok = _first_float(pred_row, ("completion_tokens",))
-    p90_thresh = (
-        float(calibration["completion_p90"])
-        if calibration and isinstance(calibration.get("completion_p90"), (int, float))
-        else cfg.completion_p90_threshold
-    )
+    cal_p90 = _as_finite_float(calibration.get("completion_p90")) if calibration else None
+    p90_thresh = cal_p90 if cal_p90 is not None else cfg.completion_p90_threshold
     if ctok is not None and ctok > p90_thresh:
         risk += 1.5 + min(1.5, (ctok - p90_thresh) / 100.0)
         reasons.append("long_completion_tail")
@@ -977,17 +1124,21 @@ def extract_uncertainty_signals(
     pred_genre = str(core.get("primary_genre")) if (status == "usable" and core.get("primary_genre")) else None
     if calibration and pred_genre:
         genre_rates = calibration.get("genre_error_rates") or {}
-        base_err = float(calibration.get("base_error_rate") or 0.0)
-        if pred_genre in genre_rates:
-            excess = max(0.0, float(genre_rates[pred_genre]) - base_err)
-            if excess >= 0.05:
-                risk += min(2.5, 3.0 * excess)
-                reasons.append("high_risk_genre")
+        base_err = _as_finite_float(calibration.get("base_error_rate")) or 0.0
+        if isinstance(genre_rates, Mapping) and pred_genre in genre_rates:
+            g_rate = _as_finite_float(genre_rates.get(pred_genre))
+            if g_rate is not None:
+                excess = max(0.0, g_rate - base_err)
+                if excess >= 0.05:
+                    risk += min(2.5, 3.0 * excess)
+                    reasons.append("high_risk_genre")
 
     if cfg.include_gold_consensus and gold_row is not None:
         verdict = gold_row.get("verdict")
-        consensus = gold_row.get("consensus_families")
-        if verdict == "checkeval_resolved" or (isinstance(consensus, Sequence) and not isinstance(consensus, str) and len(consensus) < 3):
+        consensus = _as_sequence_items(gold_row.get("consensus_families"))
+        raw_consensus = gold_row.get("consensus_families")
+        has_cons_list = isinstance(raw_consensus, Sequence) and not isinstance(raw_consensus, (str, bytes, bytearray))
+        if verdict == "checkeval_resolved" or (has_cons_list and len(consensus) < 3):
             risk += 3.5
             reasons.append("gold_non_unanimous_split")
 
@@ -1008,7 +1159,7 @@ def extract_uncertainty_signals(
         "reasons": reasons,
         "recommended_target": recommended_target,
         "signal_values": {
-            "completion_tokens": int(ctok) if ctok is not None else None,
+            "completion_tokens": int(round(ctok)) if ctok is not None else None,
             "decision_margin": margin,
             "mean_token_logprob": mean_lp,
             "order_disagreement": order_dis,
@@ -1029,16 +1180,19 @@ def calibrate_routing_profile(
 ) -> dict[str, Any]:
     """Fit completion p90, Laplace genre risk, and split-conformal risk cutoff on dev data only."""
     cfg = config or RoutingConfig(target_escalation_rate=target_escalation_rate)
+    rate_raw = float(cfg.target_escalation_rate)
+    if not math.isfinite(rate_raw):
+        raise ValueError(f"target_escalation_rate must be finite, got {cfg.target_escalation_rate!r}")
+    if max_kept_error_rate is not None and not math.isfinite(float(max_kept_error_rate)):
+        raise ValueError(f"max_kept_error_rate must be finite, got {max_kept_error_rate!r}")
+
     gold_by_key = {str(r["doc_key"]): r for r in dev_gold_rows}
     matched_keys = [dk for dk in gold_by_key if dk in dev_predictions_by_key]
     if not matched_keys:
         raise ValueError("No dev predictions matched dev_gold_rows for calibration")
 
-    ctoks = [
-        float(dev_predictions_by_key[dk]["completion_tokens"])
-        for dk in matched_keys
-        if isinstance(dev_predictions_by_key[dk].get("completion_tokens"), (int, float))
-    ]
+    ctok_vals = [_as_finite_float(dev_predictions_by_key[dk].get("completion_tokens")) for dk in matched_keys]
+    ctoks = [v for v in ctok_vals if v is not None]
     completion_p90 = float(np.percentile(np.array(ctoks, dtype=np.float64), 90)) if ctoks else cfg.completion_p90_threshold
 
     errs_by_genre: Counter[str] = Counter()
@@ -1082,9 +1236,10 @@ def calibrate_routing_profile(
 
     n = len(scored)
     risks_asc = sorted(x[0] for x in scored)
-    rate = min(max(float(target_escalation_rate), 0.0), 1.0)
+    rate = min(max(rate_raw, 0.0), 1.0)
     q_idx = min(n - 1, max(0, math.ceil((n + 1) * (1.0 - rate)) - 1))
     score_threshold = float(risks_asc[q_idx])
+    escalate_zero_risk = False
 
     if max_kept_error_rate is not None:
         unique_cuts = sorted({x[0] for x in scored}, reverse=True)
@@ -1095,6 +1250,7 @@ def calibrate_routing_profile(
                 break
             if not kept:
                 score_threshold = float(cut)
+                escalate_zero_risk = cut <= 0.0
 
     return {
         "dev_docs": n,
@@ -1103,6 +1259,7 @@ def calibrate_routing_profile(
         "base_error_rate": round(base_err, 4),
         "genre_error_rates": genre_error_rates,
         "score_threshold": round(score_threshold, 4),
+        "escalate_zero_risk": escalate_zero_risk,
     }
 
 
@@ -1113,30 +1270,49 @@ def evaluate_routing_curve(
     budgets: Sequence[float] = (0.05, 0.10, 0.15, 0.20, 0.25),
 ) -> dict[str, Any] | None:
     """Compute AURC, Oracle AURC, E-AURC, and kept-accuracy lift at escalation budgets."""
-    # Decisions may already be sorted by descending risk (-risk_score, -ctok, doc_key);
-    # re-sort cleanly in confidence order (ascending risk_score) for risk-coverage integration.
-    eval_rows: list[tuple[float, int, str]] = []
+    eval_rows: list[tuple[float, int, int, str]] = []
     for d in decisions:
+        risk_f = _as_finite_float(d.get("risk_score"))
+        if risk_f is None:
+            continue
         is_err: int | None = None
-        if isinstance(d.get("exact_4tuple_match"), (int, float)):
-            is_err = int(float(d["exact_4tuple_match"]) < 0.5)
+        match_f = _as_finite_float(d.get("exact_4tuple_match"))
+        if match_f is not None:
+            is_err = int(match_f < 0.5)
         elif gold_by_key and d.get("doc_key") in gold_by_key:
-            # Fallback if gold_by_key given cleanly
             gt = extract_4tuple(gold_by_key[str(d["doc_key"])])
             pt_raw = d.get("pred_tuple") or {}
-            pt = (pt_raw.get("status"), pt_raw.get("media_format"), pt_raw.get("is_packet"), pt_raw.get("primary_genre"))
-            is_err = int(gt != pt)
+            if isinstance(pt_raw, Mapping):
+                pt = (
+                    pt_raw.get("status"),
+                    pt_raw.get("media_format"),
+                    pt_raw.get("is_packet"),
+                    pt_raw.get("primary_genre"),
+                )
+                is_err = int(gt != pt)
         if is_err is not None:
-            eval_rows.append((float(d["risk_score"]), is_err, str(d["doc_key"])))
+            ctok_f = _as_finite_float(d.get("completion_tokens"))
+            ctok = int(round(ctok_f)) if ctok_f is not None else 0
+            eval_rows.append((risk_f, ctok, is_err, str(d["doc_key"])))
 
     n = len(eval_rows)
     if n == 0:
         return None
 
-    # Descending confidence == ascending risk_score
-    conf_sorted = sorted(eval_rows, key=lambda x: (x[0], x[2]))
-    errs_conf = np.array([x[1] for x in conf_sorted], dtype=np.float64)
-    total_err = int(np.sum(errs_conf))
+    # Tie-averaged error probabilities within equal risk_score tiers eliminate doc_key ordering artifacts.
+    by_risk: dict[float, list[int]] = {}
+    for risk_v, _ctok, is_err, _dk in sorted(eval_rows, key=lambda x: x[0]):
+        by_risk.setdefault(risk_v, []).append(is_err)
+    errs_conf_list: list[float] = []
+    raw_errs_list: list[int] = []
+    for risk_v in sorted(by_risk):
+        grp = by_risk[risk_v]
+        mean_err = sum(grp) / float(len(grp))
+        errs_conf_list.extend([mean_err] * len(grp))
+        raw_errs_list.extend(grp)
+
+    errs_conf = np.array(errs_conf_list, dtype=np.float64)
+    total_err = int(sum(raw_errs_list))
     full_acc = 1.0 - (total_err / float(n))
 
     ranks = np.arange(1, n + 1, dtype=np.float64)
@@ -1144,21 +1320,24 @@ def evaluate_routing_curve(
     risks = np.cumsum(errs_conf) / ranks
     aurc = float(np.trapezoid(np.concatenate(([risks[0]], risks)), np.concatenate(([0.0], coverages))))
 
-    oracle_errs = np.sort(errs_conf)  # 0s first, then 1s
+    oracle_errs = np.sort(np.array(raw_errs_list, dtype=np.float64))  # 0s first, then 1s
     oracle_risks = np.cumsum(oracle_errs) / ranks
     aurc_oracle = float(np.trapezoid(np.concatenate(([oracle_risks[0]], oracle_risks)), np.concatenate(([0.0], coverages))))
     e_aurc = max(0.0, aurc - aurc_oracle)
 
-    # Descending risk order matches router queue order
-    risk_desc = sorted(eval_rows, key=lambda x: (-x[0], x[2]))
+    # Descending risk order matches router queue order: (-risk, -completion_tokens, doc_key).
+    risk_desc = sorted(eval_rows, key=lambda x: (-x[0], -x[1], x[3]))
     budget_stats: list[dict[str, Any]] = []
     for b in budgets:
-        frac = min(max(float(b), 0.0), 1.0)
+        bf = float(b)
+        if not math.isfinite(bf):
+            raise ValueError(f"Budget must be finite, got {b!r}")
+        frac = min(max(bf, 0.0), 1.0)
         k = int(round(n * frac))
         esc = risk_desc[:k]
         kept = risk_desc[k:]
-        esc_errs = sum(x[1] for x in esc)
-        kept_errs = sum(x[1] for x in kept)
+        esc_errs = sum(x[2] for x in esc)
+        kept_errs = sum(x[2] for x in kept)
         kept_acc = (1.0 - kept_errs / float(len(kept))) if kept else 1.0
         budget_stats.append(
             {
@@ -1192,6 +1371,9 @@ def route_predictions_for_escalation(
 ) -> dict[str, Any]:
     """Rank predictions by uncertainty/risk and select documents to escalate vs auto-accept."""
     cfg = config or RoutingConfig()
+    rate_raw = float(cfg.target_escalation_rate)
+    if not math.isfinite(rate_raw):
+        raise ValueError(f"target_escalation_rate must be finite, got {cfg.target_escalation_rate!r}")
     gold_by_key = {str(r["doc_key"]): r for r in gold_rows} if gold_rows else {}
 
     scored_rows: list[dict[str, Any]] = []
@@ -1208,8 +1390,13 @@ def route_predictions_for_escalation(
         pt = extract_4tuple(pred)
         gt = extract_4tuple(g_row) if g_row is not None else None
         sc = score_prediction_against_gold(g_row, pred) if g_row is not None else None
-        ctok = pred.get("completion_tokens")
-        consensus = g_row.get("consensus_families") if g_row is not None else None
+        ctok = _as_finite_float(pred.get("completion_tokens"))
+        consensus_items = _as_sequence_items(g_row.get("consensus_families")) if g_row is not None else []
+        has_cons = (
+            g_row is not None
+            and isinstance(g_row.get("consensus_families"), Sequence)
+            and not isinstance(g_row.get("consensus_families"), (str, bytes, bytearray))
+        )
 
         scored_rows.append(
             {
@@ -1218,7 +1405,7 @@ def route_predictions_for_escalation(
                 "hard_trigger": sig["hard_trigger"],
                 "reasons": sig["reasons"],
                 "recommended_target": sig["recommended_target"],
-                "completion_tokens": int(ctok) if isinstance(ctok, (int, float)) else 0,
+                "completion_tokens": int(round(ctok)) if ctok is not None else 0,
                 "valid_schema": bool(pred.get("valid_schema", False)),
                 "finish_reason": pred.get("finish_reason"),
                 "ungrounded_count": sig["signal_values"]["ungrounded_count"],
@@ -1240,23 +1427,23 @@ def route_predictions_for_escalation(
                 ),
                 "exact_4tuple_match": sc["exact_4tuple_match"] if sc is not None else None,
                 "verdict": g_row.get("verdict") if g_row is not None else None,
-                "consensus_count": (
-                    len(consensus)
-                    if isinstance(consensus, Sequence) and not isinstance(consensus, str)
-                    else None
-                ),
+                "consensus_count": len(consensus_items) if has_cons else None,
             }
         )
 
     scored_rows.sort(key=lambda r: (-float(r["risk_score"]), -int(r["completion_tokens"]), str(r["doc_key"])))
     n = len(scored_rows)
-    rate = min(max(float(cfg.target_escalation_rate), 0.0), 1.0)
+    rate = min(max(rate_raw, 0.0), 1.0)
     k_budget = int(round(n * rate)) if n > 0 else 0
     if rate > 0.0 and n > 0 and k_budget == 0:
         k_budget = 1
 
-    use_cal = bool(cfg.use_calibrated_threshold and calibration and isinstance(calibration.get("score_threshold"), (int, float)))
-    cal_cut = float(calibration["score_threshold"]) if use_cal else None
+    cal_cut = (
+        _as_finite_float(calibration.get("score_threshold"))
+        if (cfg.use_calibrated_threshold and calibration)
+        else None
+    )
+    allow_zero_risk = bool(calibration.get("escalate_zero_risk", False)) if calibration else False
 
     escalated: list[dict[str, Any]] = []
     accepted: list[dict[str, Any]] = []
@@ -1265,7 +1452,11 @@ def route_predictions_for_escalation(
 
     for idx, row in enumerate(scored_rows):
         if cal_cut is not None:
-            do_escalate = float(row["risk_score"]) >= cal_cut or (cfg.hard_escalate_overrides_budget and bool(row["hard_trigger"]))
+            if cal_cut <= 0.0 and not allow_zero_risk:
+                thresh_hit = float(row["risk_score"]) > 0.0
+            else:
+                thresh_hit = float(row["risk_score"]) >= cal_cut
+            do_escalate = thresh_hit or (cfg.hard_escalate_overrides_budget and bool(row["hard_trigger"]))
         else:
             do_escalate = idx < k_budget or (cfg.hard_escalate_overrides_budget and bool(row["hard_trigger"]))
         row["escalate"] = do_escalate

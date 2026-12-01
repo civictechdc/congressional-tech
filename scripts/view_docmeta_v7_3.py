@@ -15,9 +15,11 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import gzip
+import hashlib
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -42,6 +44,7 @@ from congress_docmeta.v7.ppi_anchor import (  # noqa: E402
     DEFAULT_ANCHOR_SEED,
     DEFAULT_ANCHOR_SIZE,
     DEFAULT_ANCHOR_SPLIT,
+    _file_sha256,
     extract_4tuple,
     sample_stratified_anchor,
     score_prediction_against_gold,
@@ -470,11 +473,21 @@ class DocMetaCorpusStore:
         self.anchor_split = str(anchor_split or DEFAULT_ANCHOR_SPLIT)
         self.anchor_size = max(1, int(anchor_size))
         self.anchor_seed = int(anchor_seed)
-        self.anchor_file = (
-            Path(anchor_file).resolve()
-            if anchor_file is not None
-            else (self.sealed_dir.parent / "ppi_anchor" / f"anchor_{self.anchor_split}_n{self.anchor_size}_s{self.anchor_seed}.jsonl")
-        )
+        if anchor_file is not None:
+            self.anchor_file = Path(anchor_file).resolve()
+        else:
+            pred_tag = ""
+            if self.predictions_path is not None:
+                pred_sha = _file_sha256(self.predictions_path) or hashlib.sha256(
+                    str(self.predictions_path).encode("utf-8")
+                ).hexdigest()
+                pred_tag = f"_{pred_sha[:8]}"
+            safe_split = re.sub(r"[^A-Za-z0-9._-]+", "_", self.anchor_split).strip("._-") or "split"
+            self.anchor_file = (
+                self.sealed_dir.parent
+                / "ppi_anchor"
+                / f"anchor_{safe_split}_n{self.anchor_size}_s{self.anchor_seed}{pred_tag}.jsonl"
+            )
 
         self._lock = threading.Lock()
         self._con = duckdb.connect(":memory:")
@@ -1148,6 +1161,7 @@ class DocMetaCorpusStore:
     ) -> AnchorReviewStore:
         if self._anchor_store is None:
             self._anchor_store = AnchorReviewStore(self.anchor_file)
+        pred_str = str(self.predictions_path) if self.predictions_path is not None else None
         if not self._anchor_store.doc_keys and split_rows:
             matched_rows = [r for r in split_rows if r["doc_key"] in self._predictions_by_doc]
             pool = matched_rows if len(matched_rows) >= min(2, self.anchor_size) else split_rows
@@ -1161,7 +1175,14 @@ class DocMetaCorpusStore:
                 sampled,
                 split=self.anchor_split,
                 seed=self.anchor_seed,
-                predictions_path=str(self.predictions_path) if self.predictions_path else None,
+                predictions_path=pred_str,
+            )
+        elif self._anchor_store.doc_keys and pred_str is not None:
+            self._anchor_store.ensure_initialized(
+                [],
+                split=self.anchor_split,
+                seed=self.anchor_seed,
+                predictions_path=pred_str,
             )
         return self._anchor_store
 
@@ -1334,7 +1355,8 @@ class DocMetaCorpusStore:
 
         split_preds = {dk: p for dk, p in self._predictions_by_doc.items() if dk in row_by_key}
         routing_preds = split_preds if split_preds else self._predictions_by_doc
-        clamped_rate = min(max(float(target_rate), 0.01), 0.50)
+        raw_rate = float(target_rate) if math.isfinite(float(target_rate)) else 0.10
+        clamped_rate = min(max(raw_rate, 0.01), 0.50)
         routing = route_predictions_for_escalation(
             routing_preds,
             gold_rows=split_rows,
@@ -1512,8 +1534,20 @@ def make_handler(store: DocMetaCorpusStore, html_path: Path) -> type[BaseHTTPReq
             self.wfile.write(body)
 
         def _send_json(self, status: int, payload: Any) -> None:
-            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            body = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
             self._send_bytes(status, "application/json; charset=utf-8", body)
+
+        def _parse_clamped_rate(self, raw_qs: dict[str, list[str]], default: float = 0.10) -> float:
+            try:
+                rate = float((raw_qs.get("target_rate") or [str(default)])[-1])
+            except (TypeError, ValueError):
+                return default
+            if not math.isfinite(rate):
+                return default
+            return min(max(rate, 0.01), 0.50)
+
+        def _safe_header_token(self, val: str, fallback: str = "split") -> str:
+            return re.sub(r"[^A-Za-z0-9._-]+", "_", str(val or "")).strip("._-") or fallback
 
         def _handle_raw(self, doc_key: str, query_str: str) -> None:
             qs = parse_qs(query_str, keep_blank_values=True)
@@ -1619,24 +1653,21 @@ def make_handler(store: DocMetaCorpusStore, html_path: Path) -> type[BaseHTTPReq
 
             if path == "/api/ppi-anchor/export":
                 report = store.export_ppi_anchor_report()
-                body = json.dumps(report, indent=2, ensure_ascii=False).encode("utf-8")
+                body = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False).encode("utf-8")
+                safe_split = self._safe_header_token(store.anchor_split)
                 self._send_bytes(
                     HTTPStatus.OK,
                     "application/json; charset=utf-8",
                     body,
                     extra_headers={
-                        "Content-Disposition": f'attachment; filename="ppi_anchor_report_{store.anchor_split}.json"'
+                        "Content-Disposition": f'attachment; filename="ppi_anchor_report_{safe_split}.json"'
                     },
                 )
                 return
 
             if path == "/api/safeguards":
                 raw_qs = parse_qs(parsed.query, keep_blank_values=True)
-                try:
-                    rate = float((raw_qs.get("target_rate") or ["0.10"])[-1])
-                except ValueError:
-                    rate = 0.10
-                rate = min(max(rate, 0.01), 0.50)
+                rate = self._parse_clamped_rate(raw_qs, default=0.10)
                 inc_raw = str((raw_qs.get("include_gold_consensus") or ["0"])[-1]).strip().lower()
                 include_gold = inc_raw in {"1", "true", "yes"}
                 self._send_json(
@@ -1647,23 +1678,20 @@ def make_handler(store: DocMetaCorpusStore, html_path: Path) -> type[BaseHTTPReq
 
             if path == "/api/safeguards/escalation-queue":
                 raw_qs = parse_qs(parsed.query, keep_blank_values=True)
-                try:
-                    rate = float((raw_qs.get("target_rate") or ["0.10"])[-1])
-                except ValueError:
-                    rate = 0.10
-                rate = min(max(rate, 0.01), 0.50)
+                rate = self._parse_clamped_rate(raw_qs, default=0.10)
                 inc_raw = str((raw_qs.get("include_gold_consensus") or ["0"])[-1]).strip().lower()
                 include_gold = inc_raw in {"1", "true", "yes"}
                 body = store.export_escalation_queue_jsonl(
                     target_rate=rate,
                     include_gold_consensus=include_gold,
                 ).encode("utf-8")
+                safe_split = self._safe_header_token(store.anchor_split)
                 self._send_bytes(
                     HTTPStatus.OK,
                     "application/x-ndjson; charset=utf-8",
                     body,
                     extra_headers={
-                        "Content-Disposition": f'attachment; filename="escalation_queue_{store.anchor_split}.jsonl"'
+                        "Content-Disposition": f'attachment; filename="escalation_queue_{safe_split}.jsonl"'
                     },
                 )
                 return

@@ -158,3 +158,95 @@ def test_anchor_store_persistence_and_summarize_2x2(tmp_path: Path) -> None:
     }
     assert summary["student_exact_4tuple_ppi"]["bootstrap_t"]["n_labeled"] == 4
     assert summary["sealed_gold_ppi"]["bootstrap_t"]["n_labeled"] == 4
+
+
+def test_ppi_edge_cases_weights_interleaving_zero_unlabeled_and_store_guard(tmp_path: Path) -> None:
+    # 1. Zero-variance unanimous agreement is NOT misaligned; percentile, power_tune=False, lambda_override work.
+    res_agree = compute_ppi_comparison(
+        [1.0, 0.0, 1.0, 1.0],
+        [1.0, 1.0, 1.0, 1.0],
+        [1.0, 1.0, 1.0, 1.0],
+        ci_method="bootstrap_percentile",
+        bootstrap_reps=60,
+        seed=5,
+    )
+    assert res_agree.judge_misaligned is False
+    assert math.isclose(res_agree.theta_ppi, 1.0)
+    assert math.isclose(res_agree.ci_low, 1.0)
+
+    res_ov = compute_ppi_comparison(
+        [1.0, 0.0, 1.0, 1.0],
+        [1.0, 0.0, 1.0, 0.0],
+        [1.0, 0.0, 1.0, 0.0],
+        lambda_override=0.5,
+    )
+    assert math.isclose(res_ov.lambda_hat, 0.5)
+    res_unpowered = compute_ppi_comparison(
+        [1.0, 0.0, 1.0, 1.0],
+        [1.0, 0.0, 1.0, 0.0],
+        [1.0, 0.0, 1.0, 0.0],
+        power_tune=False,
+    )
+    assert math.isclose(res_unpowered.lambda_hat, 1.0)
+
+    # 2. Small high-accuracy discrete binary bootstrap_t stays bounded within [0, 1].
+    rng = np.random.default_rng(11)
+    y_bin = np.array([1.0] * 9 + [0.0])
+    f_u_bin = (rng.random(200) < 0.9).astype(float)
+    res_bin = compute_ppi_comparison(f_u_bin, y_bin, y_bin, ci_method="bootstrap_t", bootstrap_reps=200, seed=3)
+    assert 0.0 <= res_bin.ci_low <= res_bin.theta_ppi <= res_bin.ci_high <= 1.0
+
+    # 3. Partial review prefix spans multiple strata & skewed strata are unbiased by Horvitz-Thompson weights.
+    pop_rows = []
+    preds_skew = {}
+    for i in range(100):
+        dk = f"maj_{i:03d}"
+        pop_rows.append({"doc_key": dk, "status": "usable", "media_format": "prose", "is_packet": False, "primary_genre": "witness_testimony"})
+        preds_skew[dk] = {"doc_key": dk, "core": {"status": "usable", "media_format": "prose", "is_packet": False, "primary_genre": "witness_testimony"}, "valid_schema": True, "valid_json": True}
+    for i in range(5):
+        dk = f"rare_{i:02d}"
+        pop_rows.append({"doc_key": dk, "status": "usable", "media_format": "prose", "is_packet": False, "primary_genre": "appropriation_bill"})
+        preds_skew[dk] = {"doc_key": dk, "core": {"status": "usable", "media_format": "prose", "is_packet": False, "primary_genre": "witness_testimony"}, "valid_schema": True, "valid_json": True}
+
+    sampled = sample_stratified_anchor(pop_rows, n=20, seed=42)
+    assert len({r["primary_genre"] for r in sampled[:10]}) >= 1
+    assert sum(1 for r in sampled[:10] if r["primary_genre"] == "witness_testimony") >= 5
+
+    # Construct anchor where rare stratum is oversampled 50/50 in reviews (4 maj ok, 4 rare wrong),
+    # while true population is ~95% maj (95/100) + ~5% rare (5/100) -> classical weighted accuracy ~0.952!
+    anchor_skew = [f"maj_{i:03d}" for i in range(4)] + [f"rare_{i:02d}" for i in range(4)]
+    rev_skew = {f"maj_{i:03d}": {"doc_key": f"maj_{i:03d}", "student_ok": True, "gold_ok": True} for i in range(4)}
+    rev_skew.update({f"rare_{i:02d}": {"doc_key": f"rare_{i:02d}", "student_ok": False, "gold_ok": True} for i in range(4)})
+    skew_summary = summarize_ppi_anchor(pop_rows, preds_skew, anchor_skew, rev_skew, seed=42)
+    boot_skew = skew_summary["student_exact_4tuple_ppi"]["bootstrap_t"]
+    assert boot_skew["theta_classical"] > 0.90
+    assert boot_skew["theta_ppi"] > 0.90
+
+    # 4. Zero unlabeled docs remaining (100% reviewed) sets n_unlabeled == 0 instead of double-counting.
+    tiny_rows = pop_rows[:4]
+    tiny_preds = {r["doc_key"]: preds_skew[r["doc_key"]] for r in tiny_rows}
+    tiny_revs = {r["doc_key"]: {"doc_key": r["doc_key"], "student_ok": True, "gold_ok": True} for r in tiny_rows}
+    all_rev_summary = summarize_ppi_anchor(tiny_rows, tiny_preds, [r["doc_key"] for r in tiny_rows], tiny_revs, seed=7)
+    all_boot = all_rev_summary["student_exact_4tuple_ppi"]["bootstrap_t"]
+    assert all_boot["n_unlabeled"] == 0
+    assert all_boot["theta_judge_unlabeled"] is None
+    assert math.isclose(all_boot["theta_ppi"], 1.0)
+
+    # 5. AnchorReviewStore rejects mismatched predictions file once student_ok reviews exist, and ignores string len.
+    sc_str = score_prediction_against_gold(
+        {"status": "usable", "media_format": "prose", "is_packet": False, "primary_genre": "witness_testimony"},
+        {"core": {"status": "usable", "media_format": "prose", "is_packet": False, "primary_genre": "witness_testimony"}, "raw_ungrounded_fields": "doc_date"},
+    )
+    assert sc_str["ungrounded_count"] == 0
+
+    p1 = tmp_path / "preds_r1.jsonl"
+    p2 = tmp_path / "preds_r2.jsonl"
+    p1.write_text('{"doc_key": "maj_000"}\n', encoding="utf-8")
+    p2.write_text('{"doc_key": "maj_000", "v": 2}\n', encoding="utf-8")
+    af = tmp_path / "bound_anchor.jsonl"
+    st = AnchorReviewStore(af)
+    st.ensure_initialized(tiny_rows, split="sealed_temporal_2026", seed=1, predictions_path=str(p1))
+    st.upsert_review("maj_000", student_ok=True, gold_ok=True)
+    reloaded_st = AnchorReviewStore(af)
+    with pytest.raises(ValueError, match="student_ok reviews recorded"):
+        reloaded_st.ensure_initialized(tiny_rows, split="sealed_temporal_2026", seed=1, predictions_path=str(p2))

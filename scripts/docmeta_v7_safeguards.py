@@ -6,8 +6,10 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 import json
+import os
 from pathlib import Path
 import sys
+import tempfile
 from typing import Any
 
 import duckdb
@@ -95,16 +97,34 @@ def _discover_predictions(split: str) -> Path:
     return candidates[0]
 
 
-def _write_json(path: Path, payload: dict[str, Any]) -> None:
+def _write_text_atomic(path: Path, payload: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, delete=False
+        ) as tf:
+            tmp_path = Path(tf.name)
+            tf.write(payload)
+        os.replace(tmp_path, path)
+        tmp_path = None
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+
+
+def _write_json(path: Path, payload: dict[str, Any]) -> None:
+    _write_text_atomic(
+        path,
+        json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+    )
 
 
 def _write_jsonl(path: Path, rows: Sequence[dict[str, Any]]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as fh:
-        for row in rows:
-            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    payload = "".join(
+        json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n" for row in rows
+    )
+    _write_text_atomic(path, payload)
 
 
 def _cmd_gate(args: argparse.Namespace) -> int:
@@ -117,10 +137,14 @@ def _cmd_gate(args: argparse.Namespace) -> int:
 
     anchor_keys = None
     reviews = None
-    if args.anchor_file and args.anchor_file.exists():
+    anchor_mismatch = False
+    if args.anchor_file is not None:
+        if not args.anchor_file.exists():
+            raise FileNotFoundError(f"Anchor file not found: {args.anchor_file}")
         store = AnchorReviewStore(args.anchor_file)
         anchor_keys = list(store.doc_keys)
         reviews = dict(store.reviews)
+        anchor_mismatch = store.has_student_reviews() and not store.predictions_match(pred_path)
 
     cfg = PromotionGateConfig(
         max_schema_error_rate=args.max_schema_error_rate,
@@ -137,6 +161,7 @@ def _cmd_gate(args: argparse.Namespace) -> int:
         shadow_predictions_by_key=shadow,
         anchor_doc_keys=anchor_keys,
         reviews_by_key=reviews,
+        anchor_predictions_mismatch=anchor_mismatch,
         counterfactual_by_key=counterfactual,
         config=cfg,
     )
@@ -181,6 +206,11 @@ def _cmd_route(args: argparse.Namespace) -> int:
     pred_path = Path(args.predictions) if args.predictions else _discover_predictions(args.split)
     gold_rows = _load_gold_rows(args.parquet, args.split) if args.parquet.exists() else None
     preds = _load_jsonl_by_key(pred_path)
+    if gold_rows:
+        gold_keys = {str(r["doc_key"]) for r in gold_rows}
+        split_preds = {dk: p for dk, p in preds.items() if dk in gold_keys}
+        if split_preds:
+            preds = split_preds
     shadow = _load_jsonl_by_key(args.shadow_predictions) if args.shadow_predictions else None
 
     cfg = RoutingConfig(

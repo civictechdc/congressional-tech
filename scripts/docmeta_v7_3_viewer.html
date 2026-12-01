@@ -1965,7 +1965,7 @@
   }
 
   function ppiSafeLocalUrl(u) {
-    return typeof u === "string" && u.startsWith("/") ? u : null;
+    return typeof u === "string" && u.startsWith("/") && !u.startsWith("//") ? u : null;
   }
 
   function ppiFmtPct(v) {
@@ -2325,7 +2325,7 @@
     const misalignedBanner = anyMisaligned
       ? ppiEl("div", {
           className: "ppi-alert",
-          text: "Misalignment Alert: One or more PPI++ estimators flagged low power-tuning λ (< 0.35), indicating automated agreement diverges from human ground-truth verdicts on reviewed anchor items. PPI++ down-weights the proxy and keeps confidence intervals conservative.",
+          text: "Misalignment Alert: One or more PPI++ estimators flagged low power-tuning λ (< 0.20; promotion gate blocks < 0.30), indicating automated agreement diverges from human ground-truth verdicts on reviewed anchor items. PPI++ down-weights the proxy and keeps confidence intervals conservative.",
         })
       : null;
 
@@ -2582,9 +2582,17 @@
         ensurePpiSourceText(selectedItem.doc_key);
       }
 
+      const sourceHeading =
+        txtEntry && txtEntry.error
+          ? "Source Text Load Error"
+          : !txtEntry || txtEntry.loading
+            ? "Loading 9K Source Text..."
+            : state.ppiSourceMode === "raw"
+              ? `Raw Extract (${sourceBody.length.toLocaleString()} chars)`
+              : `9K Clean Source Text (${sourceBody.length.toLocaleString()} chars)`;
       const sourceBox = ppiEl("div", { className: "ppi-card" }, [
         ppiEl("div", { className: "ppi-queue-row1" }, [
-          ppiEl("strong", { text: `9K Clean Source Text (${sourceBody.length.toLocaleString()} chars)` }),
+          ppiEl("strong", { text: sourceHeading }),
           ppiEl("div", { className: "ppi-actions" }, [
             ppiEl("button", {
               className: `btn btn-sm ${state.ppiSourceMode === "clean" ? "primary" : ""}`,

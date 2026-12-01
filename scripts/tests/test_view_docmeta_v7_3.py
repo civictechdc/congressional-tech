@@ -976,10 +976,52 @@ def test_safeguards_http_endpoints_and_cli_report(tmp_path: Path, monkeypatch, c
             lines = [json.loads(ln) for ln in qresp.read().decode("utf-8").splitlines() if ln.strip()]
         assert len(lines) == 1
         assert lines[0]["doc_key"] == "p2"
+
+        # NaN target_rate falls back cleanly to 0.10 without HTTP 500, and include_gold_consensus=1 activates gold split signal.
+        sg_nan = json.loads(
+            urlopen(f"{base}/api/safeguards?target_rate=nan&include_gold_consensus=1").read().decode("utf-8")
+        )
+        assert sg_nan["routing"]["config"]["target_escalation_rate"] == 0.1
+        assert sg_nan["routing"]["config"]["include_gold_consensus"] is True
+        assert any("gold_non_unanimous_split" in (row.get("reasons") or []) for row in sg_nan["routing"]["escalated"])
+        with urlopen(f"{base}/api/safeguards/escalation-queue?target_rate=NaN") as qnan:
+            assert qnan.status == 200
     finally:
         server.shutdown()
         server.server_close()
         store.close()
+
+    # Auto-derived default anchor_file is keyed by predictions content hash, and baseline/shadow wiring works.
+    preds_alt = tmp_path / "sg_preds_alt.jsonl"
+    alt_rows = [json.loads(json.dumps(r)) for r in pred_rows]
+    alt_rows[0]["core"]["primary_genre"] = "committee_report"
+    preds_alt.write_text("\n".join(json.dumps(r) for r in alt_rows) + "\n", encoding="utf-8")
+    store_default_a = viewer.DocMetaCorpusStore(
+        ppi_parquet,
+        candidate_paths=candidates,
+        release_dir=rel_dir,
+        predictions_path=preds_path,
+        baseline_predictions_path=preds_path,
+        shadow_predictions_path=preds_alt,
+        anchor_split="sealed_temporal_2026",
+        anchor_size=3,
+    )
+    store_default_b = viewer.DocMetaCorpusStore(
+        ppi_parquet,
+        candidate_paths=candidates,
+        release_dir=rel_dir,
+        predictions_path=preds_alt,
+        anchor_split="sealed_temporal_2026",
+        anchor_size=3,
+    )
+    try:
+        assert store_default_a.anchor_file != store_default_b.anchor_file
+        sg_bs = store_default_a.get_safeguards(target_rate=0.20)
+        assert sg_bs["gate"]["baseline_comparison"] is not None
+        assert sg_bs["gate"]["shadow_comparison"] is not None
+    finally:
+        store_default_a.close()
+        store_default_b.close()
 
     monkeypatch.setattr(
         sys,

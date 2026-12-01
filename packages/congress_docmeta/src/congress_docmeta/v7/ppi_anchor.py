@@ -88,7 +88,7 @@ class PPIComparisonResult:
 
     theta_ppi: float
     theta_classical: float
-    theta_judge_unlabeled: float
+    theta_judge_unlabeled: float | None
     theta_judge_labeled: float
     se_ppi: float
     se_classical: float
@@ -115,7 +115,9 @@ class PPIComparisonResult:
         return {
             "theta_ppi": float(self.theta_ppi),
             "theta_classical": float(self.theta_classical),
-            "theta_judge_unlabeled": float(self.theta_judge_unlabeled),
+            "theta_judge_unlabeled": (
+                float(self.theta_judge_unlabeled) if self.theta_judge_unlabeled is not None else None
+            ),
             "theta_judge_labeled": float(self.theta_judge_labeled),
             "se_ppi": float(self.se_ppi),
             "se_classical": float(self.se_classical),
@@ -134,9 +136,22 @@ class PPIComparisonResult:
         }
 
 
-def _row_var_ddof1(arr: np.ndarray) -> np.ndarray:
-    """Row-wise sample variance (``ddof=1``), guarding exact-constant rows against float noise."""
-    return np.where(np.ptp(arr, axis=1) == 0.0, 0.0, np.var(arr, axis=1, ddof=1))
+def _weighted_mean_var_se2(
+    vals: np.ndarray,
+    weights: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Row-wise weighted mean and Kish unbiased sampling-variance-of-the-mean ``se^2``."""
+    mean = np.sum(weights * vals, axis=1)
+    diff = np.where(np.ptp(vals, axis=1, keepdims=True) == 0.0, 0.0, vals - mean[:, None])
+    w2_sum = np.sum(weights * weights, axis=1)
+    one_minus_w2 = 1.0 - w2_sum
+    valid = one_minus_w2 > 1e-12
+    se2 = np.where(
+        valid,
+        np.sum((weights * weights) * (diff * diff), axis=1) / np.where(valid, one_minus_w2, 1.0),
+        0.0,
+    )
+    return mean, np.maximum(0.0, se2)
 
 
 def _ppi_batch_stats(
@@ -144,36 +159,108 @@ def _ppi_batch_stats(
     f_l: np.ndarray,
     y_l: np.ndarray,
     *,
+    w_u: np.ndarray | None = None,
+    w_l: np.ndarray | None = None,
     power_tune: bool,
     lam_ov: float | None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Compute vectorized ``(theta_ppi, se_ppi, lam, y_n, f_n, f_N)`` over ``(B, N)`` and ``(B, n)``."""
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray | None, np.ndarray]:
+    """Compute vectorized ``(theta_ppi, se_ppi, lam, y_n, f_n, f_N, se_classical)`` over ``(B, N)`` and ``(B, n)``."""
     b, n = y_l.shape
     n_unlabeled = f_u.shape[1]
-    y_n = y_l.mean(axis=1)
-    f_n = f_l.mean(axis=1)
-    f_N = f_u.mean(axis=1)
-    var_f_l = _row_var_ddof1(f_l)
+    if w_l is None:
+        wl = np.full((b, n), 1.0 / float(n), dtype=np.float64)
+    else:
+        wl = w_l
+        wsum_l = np.sum(wl, axis=1, keepdims=True)
+        wl = wl / np.where(wsum_l > 0.0, wsum_l, 1.0)
+
+    y_n, se2_y = _weighted_mean_var_se2(y_l, wl)
+    se_classical = np.sqrt(se2_y)
+    f_n, se2_f_l = _weighted_mean_var_se2(f_l, wl)
+
+    if n_unlabeled > 0:
+        if w_u is None:
+            wu = np.full((b, n_unlabeled), 1.0 / float(n_unlabeled), dtype=np.float64)
+        else:
+            wu = w_u
+            wsum_u = np.sum(wu, axis=1, keepdims=True)
+            wu = wu / np.where(wsum_u > 0.0, wsum_u, 1.0)
+        f_N, se2_f_u = _weighted_mean_var_se2(f_u, wu)
+        if n_unlabeled == 1:
+            se2_f_u = float(n) * se2_f_l
+    else:
+        f_N = None
+        se2_f_u = np.zeros(b, dtype=np.float64)
+
+    w2_sum_l = np.sum(wl * wl, axis=1)
+    k_l = np.where(1.0 - w2_sum_l > 1e-12, 1.0 / np.maximum(1.0 - w2_sum_l, 1e-12), 0.0)
+    dy = np.where(np.ptp(y_l, axis=1, keepdims=True) == 0.0, 0.0, y_l - y_n[:, None])
+    df_l = np.where(np.ptp(f_l, axis=1, keepdims=True) == 0.0, 0.0, f_l - f_n[:, None])
 
     if lam_ov is not None:
         lam = np.full(b, lam_ov, dtype=np.float64)
     elif not power_tune:
         lam = np.ones(b, dtype=np.float64)
-    else:
-        cov_yf = np.sum((y_l - y_n[:, None]) * (f_l - f_n[:, None]), axis=1) / float(n - 1)
-        cov_yf = np.where((np.ptp(y_l, axis=1) == 0.0) | (np.ptp(f_l, axis=1) == 0.0), 0.0, cov_yf)
+    elif n_unlabeled > 0:
+        w2_sum_u = np.sum(wu * wu, axis=1)
+        ess_l = 1.0 / np.maximum(w2_sum_l, 1e-12)
+        ess_u = 1.0 / np.maximum(w2_sum_u, 1e-12)
+        ess_tot = ess_l + ess_u
+        w_pool = np.concatenate(
+            [
+                wl * (ess_l / ess_tot)[:, None],
+                wu * (ess_u / ess_tot)[:, None],
+            ],
+            axis=1,
+        )
         f_all = np.concatenate([f_l, f_u], axis=1)
-        var_f_total = _row_var_ddof1(f_all)
-        denom = (1.0 + float(n) / float(n_unlabeled)) * var_f_total
+        f_pool_mean = np.sum(w_pool * f_all, axis=1)
+        df_pool = np.where(np.ptp(f_all, axis=1, keepdims=True) == 0.0, 0.0, f_all - f_pool_mean[:, None])
+        w2_pool = np.sum(w_pool * w_pool, axis=1)
+        valid_pool = (1.0 - w2_pool) > 1e-12
+        var_f_pool = np.where(
+            valid_pool,
+            np.sum(w_pool * (df_pool * df_pool), axis=1) / np.where(valid_pool, 1.0 - w2_pool, 1.0),
+            0.0,
+        )
+        cov_w = k_l * np.sum((wl * wl) * dy * df_l, axis=1)
+        denom = (w2_sum_l + w2_sum_u) * var_f_pool
         pos = denom > 1e-15
-        lam = np.where(pos, np.clip(cov_yf / np.where(pos, denom, 1.0), 0.0, 1.0), 0.0)
+        lam = np.where(pos, np.clip(cov_w / np.where(pos, denom, 1.0), 0.0, 1.0), 0.0)
+    else:
+        # Zero unlabeled docs left: estimate correlation/regression slope from (f_l, y_l) alone.
+        cov_raw = k_l * np.sum((wl * wl) * dy * df_l, axis=1)
+        var_raw = k_l * np.sum((wl * wl) * (df_l * df_l), axis=1)
+        pos = var_raw > 1e-15
+        lam = np.where(pos, np.clip(cov_raw / np.where(pos, var_raw, 1.0), 0.0, 1.0), 0.0)
 
-    theta = lam * f_N + (y_n - lam * f_n)
-    rectifier = y_l - lam[:, None] * f_l
-    var_rect = _row_var_ddof1(rectifier)
-    var_unlab = _row_var_ddof1(f_u) if n_unlabeled >= 2 else var_f_l
-    se = np.sqrt(np.maximum(0.0, var_rect / float(n) + (lam * lam) * var_unlab / float(n_unlabeled)))
-    return theta, se, lam, y_n, f_n, f_N
+    if n_unlabeled > 0 and f_N is not None:
+        theta = lam * f_N + (y_n - lam * f_n)
+        rectifier = y_l - lam[:, None] * f_l
+        _, se2_rect = _weighted_mean_var_se2(rectifier, wl)
+        se = np.sqrt(np.maximum(0.0, se2_rect + (lam * lam) * se2_f_u))
+    else:
+        theta = y_n
+        se = se_classical
+
+    return theta, se, lam, y_n, f_n, f_N, se_classical
+
+
+def _normalize_optional_weights(
+    weights: Sequence[float] | np.ndarray | None,
+    expected_len: int,
+    name: str,
+) -> np.ndarray | None:
+    if weights is None:
+        return None
+    w = np.asarray(weights, dtype=np.float64)
+    if w.ndim != 1 or w.size != expected_len:
+        raise ValueError(f"{name} must be a 1D array of length {expected_len}, got shape {w.shape}")
+    if expected_len > 0:
+        if not np.all(np.isfinite(w)) or np.any(w < 0.0) or float(np.sum(w)) <= 0.0:
+            raise ValueError(f"{name} must be finite, non-negative, and sum to > 0")
+        w = w / float(np.sum(w))
+    return w
 
 
 def _validate_ppi_inputs(
@@ -186,7 +273,19 @@ def _validate_ppi_inputs(
     misaligned_lambda_threshold: float,
     bootstrap_reps: int,
     ci_method: str,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float | None, float, int]:
+    labeled_weights: Sequence[float] | np.ndarray | None = None,
+    unlabeled_weights: Sequence[float] | np.ndarray | None = None,
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray | None,
+    np.ndarray | None,
+    float,
+    float | None,
+    float,
+    int,
+]:
     """Validate and normalize inputs for :func:`compute_ppi_comparison`."""
     f_u = np.asarray(judge_unlabeled, dtype=np.float64)
     f_l = np.asarray(judge_labeled, dtype=np.float64)
@@ -200,10 +299,11 @@ def _validate_ppi_inputs(
         raise ValueError(f"judge_unlabeled must be a 1D array, got shape {f_u.shape}")
     if y_l.size < 2:
         raise ValueError(f"At least 2 paired labeled samples are required, got n={y_l.size}")
-    if f_u.size < 1:
-        raise ValueError(f"At least 1 unlabeled judge score is required, got N={f_u.size}")
     if not (np.all(np.isfinite(y_l)) and np.all(np.isfinite(f_l)) and np.all(np.isfinite(f_u))):
         raise ValueError("All judge_unlabeled, judge_labeled, and human_labeled values must be finite")
+
+    w_l = _normalize_optional_weights(labeled_weights, int(y_l.size), "labeled_weights")
+    w_u = _normalize_optional_weights(unlabeled_weights, int(f_u.size), "unlabeled_weights")
 
     alpha_f = float(alpha)
     if not math.isfinite(alpha_f) or alpha_f <= 0.0 or alpha_f >= 1.0:
@@ -231,7 +331,7 @@ def _validate_ppi_inputs(
         elif reps < 50:
             raise ValueError(f"bootstrap_reps must be 0 (default 1000) or >= 50, got {bootstrap_reps!r}")
 
-    return f_u, f_l, y_l, alpha_f, lam_ov, thresh, reps
+    return f_u, f_l, y_l, w_l, w_u, alpha_f, lam_ov, thresh, reps
 
 
 def _ppi_bootstrap_ci(
@@ -239,6 +339,8 @@ def _ppi_bootstrap_ci(
     f_l: np.ndarray,
     y_l: np.ndarray,
     *,
+    w_l: np.ndarray | None = None,
+    w_u: np.ndarray | None = None,
     theta_ppi: float,
     se_ppi: float,
     alpha: float,
@@ -255,32 +357,56 @@ def _ppi_bootstrap_ci(
     n = int(y_l.size)
     n_unlabeled = int(f_u.size)
     rng = np.random.default_rng(int(seed))
-    chunk_size = max(1, min(n_reps, 2_000_000 // max(n, n_unlabeled)))
-    stats = np.empty(n_reps, dtype=np.float64)
+    chunk_size = max(1, min(n_reps, 2_000_000 // max(n, max(n_unlabeled, 1))))
+    theta_all = np.empty(n_reps, dtype=np.float64)
+    t_all = np.empty(n_reps, dtype=np.float64)
+    valid_all = np.empty(n_reps, dtype=bool)
     deg_thresh = min(1e-12, 1e-8 * se_ppi) if ci_method == "bootstrap_t" else 0.0
 
     offset = 0
     while offset < n_reps:
         cur = min(chunk_size, n_reps - offset)
         idx_l = rng.integers(0, n, size=(cur, n))
-        idx_u = rng.integers(0, n_unlabeled, size=(cur, n_unlabeled))
-        theta_b, se_b, _, _, _, _ = _ppi_batch_stats(
-            f_u[idx_u], f_l[idx_l], y_l[idx_l], power_tune=power_tune, lam_ov=lam_ov
-        )
-        if ci_method == "bootstrap_percentile":
-            stats[offset : offset + cur] = theta_b
+        w_l_b = w_l[idx_l] if w_l is not None else None
+        if n_unlabeled > 0:
+            idx_u = rng.integers(0, n_unlabeled, size=(cur, n_unlabeled))
+            f_u_b = f_u[idx_u]
+            w_u_b = w_u[idx_u] if w_u is not None else None
         else:
+            f_u_b = np.empty((cur, 0), dtype=np.float64)
+            w_u_b = None
+
+        theta_b, se_b, _, _, _, _, _ = _ppi_batch_stats(
+            f_u_b,
+            f_l[idx_l],
+            y_l[idx_l],
+            w_u=w_u_b,
+            w_l=w_l_b,
+            power_tune=power_tune,
+            lam_ov=lam_ov,
+        )
+        theta_all[offset : offset + cur] = theta_b
+        if ci_method == "bootstrap_t":
             valid_se = se_b > deg_thresh
-            safe_se = np.where(valid_se, se_b, se_ppi)
-            t_b = (theta_b - theta_ppi) / safe_se
-            stats[offset : offset + cur] = np.where(valid_se, t_b, np.clip(t_b, -50.0, 50.0))
+            valid_all[offset : offset + cur] = valid_se
+            safe_se = np.where(valid_se, se_b, 1.0)
+            t_b = np.where(valid_se, (theta_b - theta_ppi) / safe_se, 0.0)
+            t_all[offset : offset + cur] = np.clip(t_b, -50.0, 50.0)
         offset += cur
 
     if ci_method == "bootstrap_percentile":
-        q_lo, q_hi = np.quantile(stats, [alpha / 2.0, 1.0 - alpha / 2.0])
+        q_lo, q_hi = np.quantile(theta_all, [alpha / 2.0, 1.0 - alpha / 2.0])
         return float(q_lo), float(q_hi)
 
-    q_hi, q_lo = np.quantile(stats, [1.0 - alpha / 2.0, alpha / 2.0])
+    # On small discrete binary samples, >2% zero-variance bootstrap replicates destabilize
+    # Hall's studentized pivot (artificial se_b == 0 jumps); fall back cleanly to percentile CI.
+    valid_frac = float(np.mean(valid_all)) if n_reps > 0 else 0.0
+    if valid_frac < 0.98 or int(np.sum(valid_all)) < 20:
+        q_lo, q_hi = np.quantile(theta_all, [alpha / 2.0, 1.0 - alpha / 2.0])
+        return float(q_lo), float(q_hi)
+
+    t_valid = t_all[valid_all]
+    q_hi, q_lo = np.quantile(t_valid, [1.0 - alpha / 2.0, alpha / 2.0])
     return float(theta_ppi - q_hi * se_ppi), float(theta_ppi - q_lo * se_ppi)
 
 
@@ -296,9 +422,11 @@ def compute_ppi_comparison(
     bootstrap_reps: int = 0,
     ci_method: Literal["asymptotic", "bootstrap_percentile", "bootstrap_t"] = "asymptotic",
     seed: int = 0,
+    labeled_weights: Sequence[float] | np.ndarray | None = None,
+    unlabeled_weights: Sequence[float] | np.ndarray | None = None,
 ) -> PPIComparisonResult:
     """Compute Prediction-Powered Inference (PPI++) comparison from bulk judge + small human anchor scores."""
-    f_u, f_l, y_l, alpha_f, lam_ov, thresh, n_reps = _validate_ppi_inputs(
+    f_u, f_l, y_l, w_l, w_u, alpha_f, lam_ov, thresh, n_reps = _validate_ppi_inputs(
         judge_unlabeled,
         judge_labeled,
         human_labeled,
@@ -307,22 +435,28 @@ def compute_ppi_comparison(
         misaligned_lambda_threshold=misaligned_lambda_threshold,
         bootstrap_reps=bootstrap_reps,
         ci_method=ci_method,
+        labeled_weights=labeled_weights,
+        unlabeled_weights=unlabeled_weights,
     )
     n = int(y_l.size)
     n_unlabeled = int(f_u.size)
 
-    theta_arr, se_arr, lam_arr, y_n_arr, f_n_arr, f_N_arr = _ppi_batch_stats(
-        f_u[None, :], f_l[None, :], y_l[None, :], power_tune=power_tune, lam_ov=lam_ov
+    theta_arr, se_arr, lam_arr, y_n_arr, f_n_arr, f_N_arr, se_cls_arr = _ppi_batch_stats(
+        f_u[None, :],
+        f_l[None, :],
+        y_l[None, :],
+        w_u=w_u[None, :] if w_u is not None else None,
+        w_l=w_l[None, :] if w_l is not None else None,
+        power_tune=power_tune,
+        lam_ov=lam_ov,
     )
     theta_ppi = float(theta_arr[0])
     se_ppi = float(se_arr[0])
     lam = float(lam_arr[0])
     y_n = float(y_n_arr[0])
     f_n = float(f_n_arr[0])
-    f_N = float(f_N_arr[0])
-
-    var_y = float(_row_var_ddof1(y_l[None, :])[0])
-    se_classical = math.sqrt(max(0.0, var_y / float(n)))
+    f_N = float(f_N_arr[0]) if f_N_arr is not None else None
+    se_classical = float(se_cls_arr[0])
 
     if se_ppi > 1e-15:
         n_effective_multiplier = (se_classical / se_ppi) ** 2
@@ -343,6 +477,8 @@ def compute_ppi_comparison(
             f_u,
             f_l,
             y_l,
+            w_l=w_l,
+            w_u=w_u,
             theta_ppi=theta_ppi,
             se_ppi=se_ppi,
             alpha=alpha_f,
@@ -352,6 +488,9 @@ def compute_ppi_comparison(
             ci_method=ci_method,
             seed=seed,
         )
+
+    exact_zero_var_agreement = bool(np.ptp(y_l) == 0.0 and np.array_equal(y_l, f_l))
+    judge_misaligned = (not exact_zero_var_agreement) and (lam < thresh)
 
     return PPIComparisonResult(
         theta_ppi=theta_ppi,
@@ -370,7 +509,7 @@ def compute_ppi_comparison(
         n_unlabeled=n_unlabeled,
         n_effective_multiplier=n_effective_multiplier,
         judge_bias_estimate=f_n - y_n,
-        judge_misaligned=lam < thresh,
+        judge_misaligned=judge_misaligned,
         ci_method=ci_method,
     )
 
@@ -455,13 +594,42 @@ def sample_stratified_anchor(
                     if not progressed:
                         break
 
-    sampled: list[dict[str, Any]] = []
+    sampled_tagged: list[tuple[float, str, dict[str, Any]]] = []
     for s in strata_order:
         k = counts[s]
-        if k > 0:
-            sampled.extend(buckets[s][:k])
-    sampled.sort(key=lambda r: (_anchor_stratum(r, stratum_key), str(r["doc_key"])))
-    return sampled
+        if k <= 0:
+            continue
+        phase_hex = _hash_rank(seed, f"phase:{s}")[:8]
+        u_s = (int(phase_hex, 16) + 0.5) / float(1 << 32)
+        for j, row in enumerate(buckets[s][:k]):
+            pos = (float(j) + u_s) / float(k)
+            sampled_tagged.append((pos, _hash_rank(seed, str(row["doc_key"])), row))
+    sampled_tagged.sort(key=lambda t: (t[0], t[1]))
+    return [t[2] for t in sampled_tagged]
+
+
+def _file_sha256(path: Path) -> str | None:
+    """Compute hex SHA-256 of an existing regular file, or None if unavailable."""
+    try:
+        resolved = Path(path)
+        if not resolved.is_file():
+            return None
+        h = hashlib.sha256()
+        with resolved.open("rb") as fh:
+            while True:
+                chunk = fh.read(1 << 16)
+                if not chunk:
+                    break
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
+def _as_sequence_items(val: Any) -> list[Any]:
+    if isinstance(val, Sequence) and not isinstance(val, (str, bytes, bytearray)):
+        return list(val)
+    return []
 
 
 def extract_4tuple(obj: Mapping[str, Any] | None) -> tuple[str | None, str | None, bool | None, str | None]:
@@ -497,19 +665,19 @@ def score_prediction_against_gold(gold_row: Mapping[str, Any], pred_row: Mapping
         if gold_t[idx] != pred_t[idx]:
             diff_fields.append(fname)
 
-    exact_match = 1.0 if (not diff_fields and pred_row is not None) else 0.0
-    status_match = 1.0 if (pred_row is not None and gold_t[0] == pred_t[0]) else 0.0
+    exact_match = 1.0 if (gold_t[0] is not None and not diff_fields and pred_row is not None) else 0.0
+    status_match = 1.0 if (gold_t[0] is not None and pred_row is not None and gold_t[0] == pred_t[0]) else 0.0
     if gold_t[0] == "usable":
         genre_match = 1.0 if (pred_row is not None and gold_t[3] == pred_t[3]) else 0.0
     else:
         genre_match = status_match
 
-    ungrounded = pred_row.get("raw_ungrounded_fields") if isinstance(pred_row, Mapping) else None
+    ungrounded = _as_sequence_items(pred_row.get("raw_ungrounded_fields")) if isinstance(pred_row, Mapping) else []
     return {
         "has_prediction": pred_row is not None,
         "valid_schema": bool(pred_row.get("valid_schema", False)) if isinstance(pred_row, Mapping) else False,
         "valid_json": bool(pred_row.get("valid_json", False)) if isinstance(pred_row, Mapping) else False,
-        "ungrounded_count": len(ungrounded) if isinstance(ungrounded, Sequence) else 0,
+        "ungrounded_count": len(ungrounded),
         "gold_tuple": {
             "status": gold_t[0],
             "media_format": gold_t[1],
@@ -579,6 +747,7 @@ class AnchorReviewStore:
             json.dumps(
                 {"record_type": "anchor_meta", **self.meta, "doc_keys": self.doc_keys},
                 ensure_ascii=False,
+                allow_nan=False,
             )
         ]
         for dk in self.doc_keys:
@@ -586,14 +755,43 @@ class AnchorReviewStore:
             if rev is not None and (
                 rev.get("student_ok") is not None or rev.get("gold_ok") is not None or bool(rev.get("notes"))
             ):
-                lines.append(json.dumps({"record_type": "anchor_review", **rev}, ensure_ascii=False))
+                lines.append(
+                    json.dumps({"record_type": "anchor_review", **rev}, ensure_ascii=False, allow_nan=False)
+                )
         payload = "\n".join(lines) + "\n"
-        with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=self.path.parent, delete=False
-        ) as tf:
-            tf.write(payload)
-            tmp_path = Path(tf.name)
-        os.replace(tmp_path, self.path)
+        tmp_path: Path | None = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.path.parent, delete=False
+            ) as tf:
+                tmp_path = Path(tf.name)
+                tf.write(payload)
+            os.replace(tmp_path, self.path)
+            tmp_path = None
+        finally:
+            if tmp_path is not None:
+                tmp_path.unlink(missing_ok=True)
+
+    def has_student_reviews(self) -> bool:
+        """Return whether any persisted review records a student_ok verdict."""
+        return any(isinstance((rev or {}).get("student_ok"), bool) for rev in self.reviews.values())
+
+    def predictions_match(self, predictions_path: str | Path | None) -> bool:
+        """Verify whether an existing anchor file matches the supplied predictions file."""
+        if predictions_path is None:
+            return True
+        pred_p = Path(predictions_path)
+        meta_sha = self.meta.get("predictions_sha256")
+        cur_sha = _file_sha256(pred_p)
+        if isinstance(meta_sha, str) and meta_sha and cur_sha is not None:
+            return meta_sha == cur_sha
+        meta_path = self.meta.get("predictions_path")
+        if not meta_path:
+            return True
+        try:
+            return str(Path(meta_path).resolve()) == str(pred_p.resolve())
+        except OSError:
+            return str(meta_path) == str(predictions_path)
 
     def ensure_initialized(
         self,
@@ -603,14 +801,30 @@ class AnchorReviewStore:
         seed: int,
         predictions_path: str | None = None,
     ) -> None:
-        """Initialize the anchor file atomically on first open if it does not yet exist."""
+        """Initialize or verify binding of the anchor file atomically."""
+        pred_norm = str(Path(predictions_path).resolve()) if predictions_path and Path(predictions_path).exists() else predictions_path
+        pred_sha = _file_sha256(Path(predictions_path)) if predictions_path else None
         if self.path.exists() and self.doc_keys:
+            if predictions_path is not None and not self.predictions_match(predictions_path):
+                if self.has_student_reviews():
+                    raise ValueError(
+                        f"Anchor file {self.path} contains student_ok reviews recorded for "
+                        f"{self.meta.get('predictions_path')!r}, not {str(predictions_path)!r}. "
+                        "Use a separate --anchor-file for each predictions run."
+                    )
+                self.meta["predictions_path"] = pred_norm
+                if pred_sha is not None:
+                    self.meta["predictions_sha256"] = pred_sha
+                else:
+                    self.meta.pop("predictions_sha256", None)
+                self._write_atomic()
             return
         self.meta = {
             "split": str(split),
             "anchor_size": len(anchor_rows),
             "seed": int(seed),
-            "predictions_path": predictions_path,
+            "predictions_path": pred_norm,
+            "predictions_sha256": pred_sha,
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         self.doc_keys = [str(r["doc_key"]) for r in anchor_rows]
@@ -650,6 +864,8 @@ def _paired_summary(
     *,
     alpha: float,
     seed: int,
+    labeled_weights: Sequence[float] | np.ndarray | None = None,
+    unlabeled_weights: Sequence[float] | np.ndarray | None = None,
 ) -> dict[str, Any]:
     """Compute primary ``bootstrap_t`` and secondary ``asymptotic`` PPI++ estimates cleanly."""
     boot = compute_ppi_comparison(
@@ -661,6 +877,8 @@ def _paired_summary(
         bootstrap_reps=1000,
         ci_method="bootstrap_t",
         seed=seed,
+        labeled_weights=labeled_weights,
+        unlabeled_weights=unlabeled_weights,
     )
     asym = compute_ppi_comparison(
         judge_unlabeled,
@@ -670,11 +888,120 @@ def _paired_summary(
         power_tune=True,
         ci_method="asymptotic",
         seed=seed,
+        labeled_weights=labeled_weights,
+        unlabeled_weights=unlabeled_weights,
     )
     return {
         "bootstrap_t": boot.to_dict(),
         "asymptotic": asym.to_dict(),
     }
+
+
+def _stratified_ppi_bundle(
+    pop_rows: Sequence[Mapping[str, Any]],
+    reviewed_keys: Sequence[str],
+    judge_by_key: Mapping[str, float],
+    human_by_key: Mapping[str, float],
+    *,
+    alpha: float,
+    seed: int,
+    stratum_key: str = "primary_genre",
+) -> dict[str, Any]:
+    """Compute Horvitz-Thompson post-stratified PPI++ bundle over strata covered by ``reviewed_keys``."""
+    stratum_by_key = {str(r["doc_key"]): _anchor_stratum(r, stratum_key) for r in pop_rows}
+    pop_counts: dict[str, int] = defaultdict(int)
+    for r in pop_rows:
+        pop_counts[stratum_by_key[str(r["doc_key"])]] += 1
+
+    lab_counts: dict[str, int] = defaultdict(int)
+    for k in reviewed_keys:
+        lab_counts[stratum_by_key[k]] += 1
+
+    w_l_all = [pop_counts[stratum_by_key[k]] / float(lab_counts[stratum_by_key[k]]) for k in reviewed_keys]
+    j_l_all = [float(judge_by_key[k]) for k in reviewed_keys]
+    h_l_all = [float(human_by_key[k]) for k in reviewed_keys]
+
+    reviewed_set = set(reviewed_keys)
+    h_done = {s for s, n_l in lab_counts.items() if pop_counts[s] <= n_l}
+    h_lu = {s for s, n_l in lab_counts.items() if pop_counts[s] > n_l}
+    reviewed_lu = [k for k in reviewed_keys if stratum_by_key[k] in h_lu]
+    unlabeled_lu = [
+        str(r["doc_key"])
+        for r in pop_rows
+        if str(r["doc_key"]) not in reviewed_set and stratum_by_key[str(r["doc_key"])] in h_lu
+    ]
+
+    if not unlabeled_lu or len(reviewed_lu) < 2:
+        return _paired_summary(
+            [],
+            j_l_all,
+            h_l_all,
+            alpha=alpha,
+            seed=seed,
+            labeled_weights=w_l_all,
+        )
+
+    unlab_counts: dict[str, int] = defaultdict(int)
+    for k in unlabeled_lu:
+        unlab_counts[stratum_by_key[k]] += 1
+
+    w_l_lu = [pop_counts[stratum_by_key[k]] / float(lab_counts[stratum_by_key[k]]) for k in reviewed_lu]
+    w_u_lu = [pop_counts[stratum_by_key[k]] / float(unlab_counts[stratum_by_key[k]]) for k in unlabeled_lu]
+    bundle = _paired_summary(
+        [float(judge_by_key[k]) for k in unlabeled_lu],
+        [float(judge_by_key[k]) for k in reviewed_lu],
+        [float(human_by_key[k]) for k in reviewed_lu],
+        alpha=alpha,
+        seed=seed,
+        labeled_weights=w_l_lu,
+        unlabeled_weights=w_u_lu,
+    )
+
+    if not h_done:
+        return bundle
+
+    n_done_pop = sum(pop_counts[s] for s in h_done)
+    n_lu_pop = sum(pop_counts[s] for s in h_lu)
+    n_cov_pop = n_done_pop + n_lu_pop
+    if n_cov_pop <= 0:
+        return bundle
+
+    p_done = float(n_done_pop) / float(n_cov_pop)
+    p_lu = 1.0 - p_done
+    done_keys = [k for k in reviewed_keys if stratum_by_key[k] in h_done]
+    y_done = float(np.mean([human_by_key[k] for k in done_keys])) if done_keys else 0.0
+
+    w_arr = np.asarray(w_l_all, dtype=np.float64)
+    w_arr = w_arr / float(np.sum(w_arr))
+    f_n_all = float(np.sum(w_arr * np.asarray(j_l_all, dtype=np.float64)))
+    y_n_all = float(np.sum(w_arr * np.asarray(h_l_all, dtype=np.float64)))
+    bias_all = f_n_all - y_n_all
+    exact_zero_var = bool(np.ptp(h_l_all) == 0.0 and np.array_equal(h_l_all, j_l_all))
+
+    for method_key in ("bootstrap_t", "asymptotic"):
+        d = dict(bundle[method_key])
+        se_ppi = p_lu * float(d["se_ppi"])
+        se_cls = p_lu * float(d["se_classical"])
+        d["theta_ppi"] = p_done * y_done + p_lu * float(d["theta_ppi"])
+        d["theta_classical"] = y_n_all
+        d["theta_judge_labeled"] = f_n_all
+        d["se_ppi"] = se_ppi
+        d["se_classical"] = se_cls
+        d["ci_low"] = p_done * y_done + p_lu * float(d["ci_low"])
+        d["ci_high"] = p_done * y_done + p_lu * float(d["ci_high"])
+        d["classical_ci_low"] = p_done * y_done + p_lu * float(d["classical_ci_low"])
+        d["classical_ci_high"] = p_done * y_done + p_lu * float(d["classical_ci_high"])
+        d["n_labeled"] = len(reviewed_keys)
+        d["judge_bias_estimate"] = bias_all
+        d["judge_misaligned"] = False if exact_zero_var else bool(d["judge_misaligned"])
+        if se_ppi > 1e-15:
+            d["n_effective_multiplier"] = (se_cls / se_ppi) ** 2
+        elif se_cls <= 1e-15:
+            d["n_effective_multiplier"] = 1.0
+        else:
+            d["n_effective_multiplier"] = None
+        bundle[method_key] = d
+    return bundle
 
 
 def summarize_ppi_anchor(
@@ -688,7 +1015,7 @@ def summarize_ppi_anchor(
 ) -> dict[str, Any]:
     """Compute live PPI++ estimates, 3-family gold accuracy, and 2x2 blind-spot matrix."""
     row_by_key = {str(r["doc_key"]): r for r in split_rows}
-    anchor_set = [str(k) for k in anchor_doc_keys if str(k) in row_by_key]
+    anchor_set = list(dict.fromkeys(str(k) for k in anchor_doc_keys if str(k) in row_by_key))
     anchor_key_set = set(anchor_set)
 
     pred_rows_all = [row_by_key[k] for k in row_by_key if k in predictions_by_key]
@@ -718,22 +1045,24 @@ def summarize_ppi_anchor(
             np.mean([sc["genre_match"] for sc in scores_by_key.values()])
         )
         if len(reviewed_student) >= 2:
-            reviewed_set = set(reviewed_student)
-            unlabeled_keys = [k for k in scores_by_key if k not in reviewed_set]
-            if not unlabeled_keys:
-                unlabeled_keys = list(scores_by_key.keys())
-
-            h_student = [1.0 if reviews_by_key[k]["student_ok"] else 0.0 for k in reviewed_student]
-            j_exact_l = [scores_by_key[k]["exact_4tuple_match"] for k in reviewed_student]
-            j_exact_u = [scores_by_key[k]["exact_4tuple_match"] for k in unlabeled_keys]
-            exact_ppi = _paired_summary(
-                j_exact_u, j_exact_l, h_student, alpha=alpha, seed=int(seed) + 1
+            h_student_by_key = {
+                k: (1.0 if reviews_by_key[k]["student_ok"] else 0.0) for k in reviewed_student
+            }
+            exact_ppi = _stratified_ppi_bundle(
+                pred_rows_all,
+                reviewed_student,
+                {k: float(scores_by_key[k]["exact_4tuple_match"]) for k in scores_by_key},
+                h_student_by_key,
+                alpha=alpha,
+                seed=int(seed) + 1,
             )
-
-            j_genre_l = [scores_by_key[k]["genre_match"] for k in reviewed_student]
-            j_genre_u = [scores_by_key[k]["genre_match"] for k in unlabeled_keys]
-            genre_ppi = _paired_summary(
-                j_genre_u, j_genre_l, h_student, alpha=alpha, seed=int(seed) + 2
+            genre_ppi = _stratified_ppi_bundle(
+                pred_rows_all,
+                reviewed_student,
+                {k: float(scores_by_key[k]["genre_match"]) for k in scores_by_key},
+                h_student_by_key,
+                alpha=alpha,
+                seed=int(seed) + 2,
             )
 
     gold_ppi: dict[str, Any] | None = None
@@ -741,21 +1070,22 @@ def summarize_ppi_anchor(
     if split_rows:
         gold_3of3_by_key = {
             str(r["doc_key"]): (
-                1.0 if len(r.get("consensus_families") or []) >= 3 else 0.0
+                1.0 if len(_as_sequence_items(r.get("consensus_families"))) >= 3 else 0.0
             )
             for r in split_rows
         }
         raw_gold_3of3_all = float(np.mean(list(gold_3of3_by_key.values())))
         if len(reviewed_gold) >= 2:
-            reviewed_gold_set = set(reviewed_gold)
-            unlabeled_gold_keys = [k for k in gold_3of3_by_key if k not in reviewed_gold_set]
-            if not unlabeled_gold_keys:
-                unlabeled_gold_keys = list(gold_3of3_by_key.keys())
-            h_gold = [1.0 if reviews_by_key[k]["gold_ok"] else 0.0 for k in reviewed_gold]
-            j_gold_l = [gold_3of3_by_key[k] for k in reviewed_gold]
-            j_gold_u = [gold_3of3_by_key[k] for k in unlabeled_gold_keys]
-            gold_ppi = _paired_summary(
-                j_gold_u, j_gold_l, h_gold, alpha=alpha, seed=int(seed) + 3
+            h_gold_by_key = {
+                k: (1.0 if reviews_by_key[k]["gold_ok"] else 0.0) for k in reviewed_gold
+            }
+            gold_ppi = _stratified_ppi_bundle(
+                split_rows,
+                reviewed_gold,
+                gold_3of3_by_key,
+                h_gold_by_key,
+                alpha=alpha,
+                seed=int(seed) + 3,
             )
 
     both_ok = 0
