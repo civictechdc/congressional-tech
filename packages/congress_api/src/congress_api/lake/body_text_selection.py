@@ -12,7 +12,8 @@ import json
 from pathlib import Path
 import re
 
-from congress_api.retention.provenance import json_input
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 
 def at_versions(versions, prefix=''):
@@ -89,15 +90,24 @@ def load(path, versions):
     return dict(versions=active_versions, overrides=active_overrides, excluded_bodies=excluded, identity=identity)
 
 
+def _parquet_input(directory, table_name, records, **fields):
+    path = Path(directory) / f'{table_name}.parquet'
+    columns = {name: [row.get(name) for row in records] for name in fields}
+    schema = pa.schema([pa.field(name, dtype, nullable=True) for name, dtype in fields.items()])
+    pq.write_table(pa.table(columns, schema=schema), path)
+    return dict(name=table_name, kind='parquet', path=str(path))
+
+
 def selection_input(work, selection):
-    return json_input(work, 'body_text_choices', selection['overrides'],
-                      body_sha256='Utf8', parser='Utf8', parser_version='Utf8', status='Utf8', text_sha256='Utf8')
+    return _parquet_input(work, 'body_text_choices', selection['overrides'],
+                          body_sha256=pa.string(), parser=pa.string(), parser_version=pa.string(),
+                          status=pa.string(), text_sha256=pa.string())
 
 
 def publication_exclusions_input(work, selection):
     """Only the publication consumer uses these reviewed body roles; readers stay settled."""
-    return json_input(work, 'body_text_exclusions', selection['excluded_bodies'],
-                      body_sha256='Utf8', source_role='Utf8', reason='Utf8')
+    return _parquet_input(work, 'body_text_exclusions', selection['excluded_bodies'],
+                          body_sha256=pa.string(), source_role=pa.string(), reason=pa.string())
 
 
 def exception_versions(selection):
