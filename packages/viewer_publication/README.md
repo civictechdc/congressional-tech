@@ -120,3 +120,11 @@ typed selector and reads printed references from the selected bodies.
 If a GovInfo law record names its own law, the ledger keeps the words, span,
 and publisher identity with the `own_document` role. That reading creates
 no exact citing facet. The same record can still cite a different law.
+
+### Add a private CFR section and its paragraphs
+
+Use `--citation-reference cfr_section:12-1070.41` for the section and add
+one selector per qualified paragraph, such as
+`--citation-reference 'cfr_section:12-1070.41(b)'`. The shared reader
+validates the section and paragraph. Each covered paragraph opens its own
+quotation. A part-only reference stays in the ledger with its refusal.

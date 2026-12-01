@@ -40,13 +40,16 @@ def install(checkout):
         raise RuntimeError("Installed citation reader did not reproduce the pinned rule")
 
     _, read_batch = batch_reader(coverage([
-        "usc_section:12-5511", "bill_number:117-hr-2438", "public_law:111-public-148",
+        "usc_section:12-5511", "bill_number:117-hr-2438", "public_law:111-public-148", "cfr_section:12-1070.41",
     ]))
-    _, citations = read_batch("12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148.")
+    _, citations = read_batch(
+        "12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; 12 CFR 1070.41(b)."
+    )
     if tuple((c.kind, c.target_key) for c in citations) != (
         ("usc_section", "12-5511(c)(3)"),
         ("bill_number", "117-hr-2438"),
         ("public_law", "111-public-148"),
+        ("cfr_section", "12-1070.41(b)"),
     ):
         raise RuntimeError("Installed citation reader did not reproduce the pinned legislative rules")
     if law_key_from_package_id("PLAW-111publ148") != "111-public-148":

@@ -162,6 +162,11 @@ def test_old_pointer_cannot_silently_lose_truncated_body_evidence():
     ("public_law:111-148", "Unsupported cited reference"),
     ("public_law:111-private-148", "Unsupported cited reference"),
     ("public_law:111-public-148tail", "Unsupported cited reference"),
+    ("cfr_section:12-1070.41(", "Unsupported cited reference"),
+    ("cfr_section:12-1070", "Unsupported cited reference"),
+    ("cfr_section:12-5511(c)(3)", "Unsupported cited reference"),
+    ("usc_section:12-1070.41(b)", "Unsupported cited reference"),
+    ("cfr_section:12-1070.41(d)", "Include the base citation 'cfr_section:12-1070.41'"),
 ])
 def test_invalid_coverage_fails_before_the_archive_is_opened(tmp_path, monkeypatch, selector, error):
     def unexpected_resolve(*args, **kwargs):
@@ -221,8 +226,6 @@ def test_legislative_batch_preserves_exact_pinpoints_and_bare_bill_evidence(tmp_
         without_pinpoint = citations.coverage([selector for selector in selectors if "(" not in selector])
         assert without_pinpoint != selectors
         assert citations.coverage(reversed(selectors)) == selectors
-        with pytest.raises(ValueError, match="Unsupported cited reference"):
-            citations.coverage(["cfr_section:12-1070.41(b)"])
     finally:
         generation.close()
 
@@ -256,5 +259,33 @@ def test_public_law_role_binds_after_the_shared_text_read(tmp_path):
         assert another_edition[0]["cited_reference"] == current and another_edition[0]["page"] is None
         citations.bind_public_law_role("PLAW-111pvtl148", another_edition)
         assert [entry["cited_reference"] for entry in another_edition] == [current, other, "bill_number:115-hr-849"]
+    finally:
+        generation.close()
+
+
+def test_cfr_coverage_keeps_paragraphs_and_part_only_readings_distinct(tmp_path):
+    section = "cfr_section:12-1070.41"
+    paragraphs = tuple(f"{section}({letter})" for letter in "abc")
+    selectors = citations.coverage([section, *paragraphs, "usc_section:12-5511", "usc_section:12-5511(c)(3)"])
+    assert f"{section}(d)" not in selectors
+    text = (
+        "See 12 U.S.C. 5511(c)(3) and 12 C.F.R. part 1070. "
+        "See 12 CFR 1070.41(a); 12 CFR 1070.41(b); 12 CFR 1070.41(c)."
+    )
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+    )
+    try:
+        status, error, entries = generation.find(text, "saved", sha256(text.encode()).hexdigest(), [0], pdf=True)
+        assert (status, error) == ("completed", None)
+        assert entries[0]["cited_reference_aliases"] == ["usc_section:12-5511(c)(3)"]
+        part, = [entry for entry in entries if entry.get("base_key") == "12-1070"]
+        assert part["matched_text"] == "12 C.F.R. part 1070"
+        assert part["refusal"] == "section_unstated" and part["cited_reference"] is None
+        section_entries = [entry for entry in entries if entry["cited_reference"] == section]
+        assert [entry["cited_reference_aliases"] for entry in section_entries] == [[key] for key in paragraphs]
+        assert all(text[entry["span_start"]:entry["span_end"]] == entry["matched_text"]
+                   and entry["matched_text"].endswith(key[-3:])
+                   for entry, key in zip(section_entries, paragraphs, strict=True))
     finally:
         generation.close()

@@ -43,6 +43,9 @@ def selector_base(selector):
         title, _, section = key.partition("-")
         appendix = " App." if title.endswith("A") else ""
         printed = f"{title.removesuffix('A')} U.S.C.{appendix} § {section}"
+    elif kind == "cfr_section":
+        title, _, section = key.partition("-")
+        printed = f"{title} CFR {section}"
     elif kind == "bill_number":
         congress, _, measure = key.partition("-")
         label, _, number = measure.partition("-")
