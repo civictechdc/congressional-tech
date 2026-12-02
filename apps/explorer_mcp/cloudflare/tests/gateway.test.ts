@@ -91,12 +91,9 @@ test("a failed container produces a retryable error without exposing its excepti
   assert.doesNotMatch(await response.text(), /internal container details/);
 });
 
-test("closed-world gateway route matrix drives from GATEWAY_ROUTE_SURFACE and verifies container-forwarding outcomes", async () => {
+test("gateway route matrix drives from single GATEWAY_ROUTE_SURFACE table and verifies forwarding outcomes", async () => {
   const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const;
-  const declaredPaths = [
-    GATEWAY_ROUTE_SURFACE.discovery.path,
-    ...GATEWAY_ROUTE_SURFACE.forwardedPaths,
-  ];
+  const declaredPaths = [...new Set(GATEWAY_ROUTE_SURFACE.map((entry) => entry.path))];
   const probePaths = [...new Set([...declaredPaths, "/admin", "/v1/health", "/status/live", "/metrics"])];
   const acceptedLocal: string[] = [];
   const forwardedToContainer: string[] = [];
@@ -126,14 +123,16 @@ test("closed-world gateway route matrix drives from GATEWAY_ROUTE_SURFACE and ve
       }
     }
   }
-  // Local Worker-handled routes (never forwarded to container).
+  const expectedLocal = GATEWAY_ROUTE_SURFACE
+    .filter((entry) => entry.action !== "forward")
+    .map((entry) => `${entry.method} ${entry.path}`)
+    .sort();
+  const expectedForwarded = GATEWAY_ROUTE_SURFACE
+    .filter((entry) => entry.action === "forward")
+    .map((entry) => `${entry.method} ${entry.path}`)
+    .sort();
+  assert.deepEqual(acceptedLocal.sort(), expectedLocal);
   assert.deepEqual(acceptedLocal.sort(), ["GET /", "OPTIONS /mcp"]);
-  // Container-forwarded routes (exact set derived from GATEWAY_ROUTE_SURFACE).
-  const expectedForwarded = GATEWAY_ROUTE_SURFACE.forwardedPaths.flatMap((path) =>
-    path === GATEWAY_ROUTE_SURFACE.readyPath
-      ? [`${GATEWAY_ROUTE_SURFACE.readyMethod} ${path}`]
-      : GATEWAY_ROUTE_SURFACE.forwardedMethods.map((method) => `${method} ${path}`),
-  ).sort();
   assert.deepEqual(forwardedToContainer.sort(), expectedForwarded);
   assert.deepEqual(forwardedToContainer.sort(), [
     "DELETE /mcp",

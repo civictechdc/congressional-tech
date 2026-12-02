@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence, Set as AbstractSet
+import copy
 from dataclasses import dataclass, field, replace
 import json
 from pathlib import Path
@@ -367,10 +368,13 @@ def labeled_value_check(
     facts: Mapping[str, Any] | None = None,
     fact_key: str | None = None,
 ) -> EvalCheck:
-    """Require ``expected`` immediately paired with its semantic label (or exact structured fact).
+    """Require ``expected`` uniquely paired with its semantic label (or exact structured fact).
 
-    Forbids skipping over intervening numbers or competing labels so
-    ``Roll call yea 999 nay 220`` can never satisfy ``yea=220``.
+    Parses forward ``label <value>`` pairs first and rejects conflicts so neither
+    ``Roll call yea 999 nay 220`` nor ``Roll call nay 220 yea 999`` can satisfy
+    ``yea=220``. Backward ``<value> label`` pairs are accepted only when no
+    forward pair exists and the number starts at a clause/list boundary rather
+    than immediately following a competing word/label.
     """
     if isinstance(expected, bool):
         return EvalCheck(name=label, ok=False, detail='boolean is not a numeric value')
@@ -384,18 +388,63 @@ def labeled_value_check(
             detail=f'expected structured fact {fact_key}={token} (got {actual!r})',
         )
     normalized = re.sub(r'(?<=\d)[,_](?=\d)', '', text)
-    prefix = r'(?<![\d.])' if token.startswith('-') else r'(?<![\d.-])'
-    num_pat = rf'{prefix}{re.escape(token)}(?!\d|\.\d)'
-    forward = re.search(
-        rf'(?:{label_pattern})[\s:=,-]{{0,12}}(?:(?:is|are|was|were|total(?:ed|s)?|of|recorded|equals?)\s+){{0,2}}{num_pat}',
-        normalized,
-        re.IGNORECASE,
-    )
-    backward = re.search(rf'{num_pat}[\s,-]{{0,4}}(?:{label_pattern})', normalized, re.IGNORECASE)
+    forward_values = [
+        m.group(1)
+        for m in re.finditer(
+            rf'(?:{label_pattern})[\s:=-]{{0,12}}(?:(?:is|are|was|were|total(?:ed|s)?|of|recorded|equals?)\s+){{0,2}}(-?\d+(?:\.\d+)?)(?!\d|\.\d)',
+            normalized,
+            re.IGNORECASE,
+        )
+    ]
+    if forward_values:
+        ok = token in forward_values and all(val == token for val in forward_values)
+    else:
+        backward_values = [
+            m.group(1)
+            for m in re.finditer(
+                rf'(?:^|[,;:(\n]|\band)\s*(-?\d+(?:\.\d+)?)(?!\d|\.\d)[\s,-]{{0,4}}(?:{label_pattern})',
+                normalized,
+                re.IGNORECASE,
+            )
+        ]
+        ok = bool(backward_values) and token in backward_values and all(val == token for val in backward_values)
     return EvalCheck(
         name=label,
-        ok=bool(forward or backward),
+        ok=ok,
         detail=f'expected labeled numeric value {token} directly paired with /{label_pattern}/',
+    )
+
+
+_ACTION_COUNT_LABEL_RE = r'\bactions?(?:\s+(?:recorded\b|sampled\b(?:\s*\([^)]*\))?|count\b)|\b)'
+
+
+def sampled_action_count_check(
+    text: str,
+    expected_count: int,
+    *,
+    label: str = 'qualifies sampled action total',
+    facts: Mapping[str, Any] | None = None,
+) -> EvalCheck:
+    """Require the sampling qualifier to be bound to the action count itself (not an unrelated sentence)."""
+    if facts is not None and 'action_count_sampled' in facts:
+        ok = facts['action_count_sampled'] is True and facts.get('action_count') == expected_count
+        return EvalCheck(
+            name=label,
+            ok=ok,
+            detail=f'expected structured fact action_count_sampled=True with action_count={expected_count}',
+        )
+    normalized = re.sub(r'(?<=\d)[,_](?=\d)', '', text)
+    clauses = re.split(r'[.;!\n]+', normalized)
+    qualifier_re = re.compile(r'\b(?:sampled|first\s+page|limit\s*=?\s*50|truncated)\b', re.IGNORECASE)
+    ok = any(
+        bool(qualifier_re.search(clause))
+        and labeled_value_check(clause, _ACTION_COUNT_LABEL_RE, expected_count, label=label).ok
+        for clause in clauses
+    )
+    return EvalCheck(
+        name=label,
+        ok=ok,
+        detail='expected sampling qualifier (sampled / first page / limit 50) bound to the reported action count',
     )
 
 
@@ -422,17 +471,34 @@ def labeled_token_check(
         return EvalCheck(name=label, ok=False, detail='empty expected token')
     if re.fullmatch(r'[A-Za-z0-9_.-]+', clean):
         tok_pat = rf'(?<![A-Za-z0-9_-]){re.escape(clean)}(?![A-Za-z0-9_-])'
+        any_tok = r'([A-Za-z0-9_.-]+)'
     else:
         tok_pat = re.escape(clean)
-    forward = re.search(
-        rf'(?:{label_pattern})[\s:=,\'\"-]{{0,12}}(?:(?:is|was|for|of)\s+)?{tok_pat}',
+        any_tok = None
+    forward_match = re.search(
+        rf'(?:{label_pattern})[\s:=\'\"-]{{0,12}}(?:(?:is|was|for|of)\s+)?{tok_pat}',
         text,
         re.IGNORECASE,
     )
-    backward = re.search(rf'{tok_pat}[\s,-]{{0,6}}(?:{label_pattern})', text, re.IGNORECASE)
+    if forward_match:
+        ok = True
+    elif any_tok is not None and re.search(
+        rf'(?:{label_pattern})[\s:=\'\"-]{{0,12}}(?:(?:is|was|for|of)\s+)?{any_tok}',
+        text,
+        re.IGNORECASE,
+    ):
+        # Forward label already binds a different token -> do not let backward match steal an adjacent label's token.
+        ok = False
+    else:
+        backward_match = re.search(
+            rf'(?:^|[,;:(\n]|\band)\s*{tok_pat}[\s,-]{{0,6}}(?:{label_pattern})',
+            text,
+            re.IGNORECASE,
+        )
+        ok = bool(backward_match)
     return EvalCheck(
         name=label,
-        ok=bool(forward or backward),
+        ok=ok,
         detail=f'expected {clean!r} directly paired with /{label_pattern}/',
     )
 
@@ -501,31 +567,33 @@ def _skipped(prompt: str, reason: str, outcome: RunOutcome | None = None) -> Cas
 
 
 class _RecordingClient:
-    """Proxy around a FastMCP ``Client`` that records completed tool calls & arguments."""
+    """Proxy around a FastMCP ``Client`` that records immutable snapshots of completed tool calls."""
 
     def __init__(self, inner: Client):
         self._inner = inner
         self.calls: list[ObservedToolCall] = []
 
     async def call_tool(self, name: str, arguments: Mapping[str, Any] | None = None, **kwargs: Any) -> Any:
-        args_copy = dict(arguments or {})
-        result = await self._inner.call_tool(name, args_copy, **kwargs)
+        args_snapshot = copy.deepcopy(dict(arguments or {}))
+        wire_args = copy.deepcopy(args_snapshot)
+        result = await self._inner.call_tool(name, wire_args, **kwargs)
         self.calls.append(
             ObservedToolCall(
                 name=normalize_tool_name(name),
-                arguments=args_copy,
+                arguments=args_snapshot,
                 is_error=bool(getattr(result, 'is_error', False)),
             )
         )
         return result
 
     async def call_tool_mcp(self, name: str, arguments: Mapping[str, Any] | None = None, **kwargs: Any) -> Any:
-        args_copy = dict(arguments or {})
-        result = await self._inner.call_tool_mcp(name, args_copy, **kwargs)
+        args_snapshot = copy.deepcopy(dict(arguments or {}))
+        wire_args = copy.deepcopy(args_snapshot)
+        result = await self._inner.call_tool_mcp(name, wire_args, **kwargs)
         self.calls.append(
             ObservedToolCall(
                 name=normalize_tool_name(name),
-                arguments=args_copy,
+                arguments=args_snapshot,
                 is_error=bool(getattr(result, 'is_error', False)),
             )
         )
@@ -610,7 +678,7 @@ async def _research_bill_dossier_case(name: str, ctx: EvalContext) -> CaseResult
         checks.append(
             labeled_value_check(
                 outcome.text,
-                r'\bactions?(?:\s+(?:recorded|sampled(?:\s*\([^)]*\))?)|\s+count)?\b',
+                _ACTION_COUNT_LABEL_RE,
                 len(actions['rows']),
                 label=action_label,
                 facts=outcome.facts,
@@ -619,10 +687,10 @@ async def _research_bill_dossier_case(name: str, ctx: EvalContext) -> CaseResult
         )
         if is_truncated:
             checks.append(
-                EvalCheck(
-                    name='qualifies sampled action total',
-                    ok=bool(re.search(r'\b(?:sampled|first\s+page|limit\s*=?\s*50|truncated)\b', outcome.text, re.IGNORECASE)),
-                    detail='expected answer to qualify paginated action count as sampled/first page',
+                sampled_action_count_check(
+                    outcome.text,
+                    len(actions['rows']),
+                    facts=outcome.facts,
                 )
             )
     if votes.get('rows'):
@@ -938,7 +1006,9 @@ class InMemoryToolDriver:
             if not _prompt_instructs_tool(prompt_text, tool_name):
                 return None
             called.add(tool_name)
-            res = await client.call_tool(tool_name, dict(args or {}))
+            res = await client.call_tool(tool_name, dict(args or {}), raise_on_error=False)
+            if getattr(res, 'is_error', False):
+                return None
             return res.data
 
         if prompt_name == 'research_bill_dossier':
@@ -967,6 +1037,7 @@ class InMemoryToolDriver:
             if actions is not None:
                 action_count = len(actions.get('rows', ()))
                 facts['action_count'] = action_count
+                facts['action_count_sampled'] = bool(actions.get('next_cursor'))
                 if actions.get('next_cursor'):
                     parts.append(f'Actions sampled (first page, limit 50): {action_count}.')
                 else:
@@ -982,19 +1053,22 @@ class InMemoryToolDriver:
             return RunOutcome(ok=True, text=' '.join(parts), tools_called=frozenset(called), facts=facts, iterations=1)
 
         if prompt_name == 'inspect_hearing_dossier':
-            match = re.search(r'event_id=(\d+)', prompt_text)
-            if not match:
+            bundle_match = re.search(r'get_hearing_bundle\b[^.\n]*?event_id=(\d+)', prompt_text)
+            transcript_match = re.search(r'get_transcript\b[^.\n]*?event_id=(\d+)', prompt_text)
+            fallback_match = re.search(r'event_id=(\d+)', prompt_text)
+            if not (bundle_match or transcript_match or fallback_match):
                 return RunOutcome(ok=False, reason='could not parse event_id from rendered prompt')
-            event_id = int(match.group(1))
-            bundle = await call_if_instructed('get_hearing_bundle', {'event_id': event_id, 'limit': 10})
-            inv = await call_if_instructed('get_transcript', {'event_id': event_id, 'limit': 10})
+            bundle_event_id = int((bundle_match or fallback_match).group(1))  # type: ignore[union-attr]
+            transcript_event_id = int((transcript_match or fallback_match).group(1))  # type: ignore[union-attr]
+            bundle = await call_if_instructed('get_hearing_bundle', {'event_id': bundle_event_id, 'limit': 10})
+            inv = await call_if_instructed('get_transcript', {'event_id': transcript_event_id, 'limit': 10})
             release_id = bundle['release_id'] if bundle else ''
             basis = ((inv or {}).get('captions') or {}).get('basis', 'unknown')
             text = (
-                f"Hearing {event_id} in release {release_id}: "
+                f"Hearing {bundle_event_id} in release {release_id}: "
                 f"{len((inv or {}).get('rows', ()))} transcript source(s), caption basis {basis}."
             )
-            facts = {'event_id': event_id, 'release_id': release_id, 'caption_basis': basis}
+            facts = {'event_id': bundle_event_id, 'release_id': release_id, 'caption_basis': basis}
             return RunOutcome(ok=True, text=text, tools_called=frozenset(called), facts=facts, iterations=1)
 
         if prompt_name == 'investigate_organization_testimony':

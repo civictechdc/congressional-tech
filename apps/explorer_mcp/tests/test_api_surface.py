@@ -33,7 +33,9 @@ from congressional_explorer_mcp.api_surface import (
     extract_cli_commands,
     extract_fastmcp_http_routes,
     extract_gateway_http_routes,
+    extract_spicyengine_api_surface_routes,
     extract_worker_dispatch_methods,
+    load_upstream_spicyengine_routes,
     public_routes_from_openapi,
     validate_surface_manifest,
 )
@@ -104,16 +106,35 @@ def test_gateway_and_upstream_archive_search_routes_match_manifest(tmp_path):
     assert upstream_drift.ok, upstream_drift
     assert set(upstream_routes) == set(WRAPPED_ARCHIVE_SEARCH_ROUTES) | set(OPAQUE_ARCHIVE_SEARCH_TARGETS)
 
-    # Full upstream SpicyEngine public surface (wrapped + opaque targets + explicit exclusions incl. /passage & /v1/catalogs).
-    authoritative_spicyengine_routes = (
-        *WRAPPED_ARCHIVE_SEARCH_ROUTES,
-        *OPAQUE_ARCHIVE_SEARCH_TARGETS,
-        *EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES,
-    )
+    # Compare against the independently sourced upstream SpicyEngine route snapshot (NOT Congress's own union!).
+    snapshot_path = Path(__file__).resolve().parent / 'fixtures/spicyengine_served_routes.json'
+    snapshot_routes = load_upstream_spicyengine_routes(snapshot_path)
     assert 'GET /passage' in EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES
     assert 'GET /v1/catalogs' in EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES
-    assert diff_upstream_spicyengine_surface(authoritative_spicyengine_routes).ok
-    unknown_upstream = diff_upstream_spicyengine_surface((*authoritative_spicyengine_routes, 'POST /v1/new_endpoint'))
+    snapshot_drift = diff_upstream_spicyengine_surface(snapshot_routes)
+    assert snapshot_drift.ok, snapshot_drift
+
+    # When the sibling SpicyEngine source checkout is present locally, cross-check its real AST route table too.
+    for candidate_root in (
+        Path(__file__).resolve().parents[4] / 'spicyengine',
+        Path(__file__).resolve().parents[4] / 'spicy-stack/spicyengine',
+    ):
+        sibling_api_surface = candidate_root / 'src/spicyengine/web/api_surface.py'
+        if sibling_api_surface.is_file():
+            live_spicyengine_routes = extract_spicyengine_api_surface_routes(sibling_api_surface)
+            assert live_spicyengine_routes == snapshot_routes
+            assert diff_upstream_spicyengine_surface(live_spicyengine_routes).ok
+            break
+
+    # Verify AST extraction + drift detector catch a newly added upstream SpicyEngine route.
+    synthetic_engine = tmp_path / 'engine_api_surface.py'
+    synthetic_engine.write_text(
+        "WRAPPED_ROUTES = {'GET /v1/health': {}, 'POST /v1/search': {}, 'GET /v1/section': {}}\n"
+        "UNWRAPPED_ROUTES = {'POST /v1/new_endpoint': 'added upstream'}\n",
+        encoding='utf-8',
+    )
+    synthetic_routes = extract_spicyengine_api_surface_routes(synthetic_engine)
+    unknown_upstream = diff_upstream_spicyengine_surface(synthetic_routes)
     assert not unknown_upstream.ok
     assert unknown_upstream.unknown == ('POST /v1/new_endpoint',)
 

@@ -1,0 +1,22 @@
+{
+  "upstream_repo": "spicyengine",
+  "upstream_source": "src/spicyengine/web/api_surface.py",
+  "description": "Independently sourced pinned snapshot of SpicyEngine public HTTP served routes (WRAPPED_ROUTES + UNWRAPPED_ROUTES) verified against live sibling spicyengine checkout when present.",
+  "routes": [
+    "GET /",
+    "GET /assets/app.css",
+    "GET /assets/app.js",
+    "GET /assets/reader.js",
+    "GET /page",
+    "GET /passage",
+    "GET /v1/catalogs",
+    "GET /v1/health",
+    "GET /v1/record",
+    "GET /v1/section",
+    "POST /v1/concepts/lookup",
+    "POST /v1/concepts/related",
+    "POST /v1/facets",
+    "POST /v1/search",
+    "POST /v1/search/interpreted"
+  ]
+}

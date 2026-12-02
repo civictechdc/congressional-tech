@@ -9,6 +9,7 @@ from __future__ import annotations
 import ast
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import re
 from types import MappingProxyType
@@ -660,51 +661,87 @@ def extract_cli_commands(cli_path: Path | None = None) -> tuple[str, ...]:
 
 
 def extract_gateway_http_routes(gateway_path: Path | None = None) -> tuple[str, ...]:
-    """Extract routes from ``cloudflare/src/gateway.ts``'s declarative ``GATEWAY_ROUTE_SURFACE``.
+    """Extract routes from ``cloudflare/src/gateway.ts``'s single ``GATEWAY_ROUTE_SURFACE`` table.
 
-    Fails closed if ``GATEWAY_ROUTE_SURFACE`` is missing/malformed or if ``handleRequest`` introduces
-    any unmodeled literal or prefix-based ``url.pathname`` branch (such as ``startsWith``/``endsWith``/``match``).
+    Fails closed if ``GATEWAY_ROUTE_SURFACE`` or ``dispatchGatewayRoute`` is missing/malformed,
+    or if ``handleRequest`` introduces any direct ``url.pathname`` literal, switch, or
+    prefix/pattern guard bypassing the single dispatch table.
     """
     path = gateway_path if gateway_path is not None else Path(__file__).resolve().parents[2] / 'cloudflare/src/gateway.ts'
     source = path.read_text(encoding='utf-8')
 
-    # Fail closed on any prefix/regex/extra literal pathname checks outside GATEWAY_ROUTE_SURFACE.
+    # Fail closed on any prefix/regex/switch/literal pathname guard bypassing dispatchGatewayRoute.
     if re.search(r'url\.pathname\.(?:startsWith|endsWith|match|includes|search)\s*\(', source):
         raise ValueError('Unmodeled prefix/pattern url.pathname guard detected in gateway.ts')
-    extra_literal_paths = re.findall(r'url\.pathname\s*===?\s*"([^"]+)"', source)
+    if re.search(r'\bswitch\s*\(\s*url\.pathname\s*\)', source):
+        raise ValueError('Unmodeled switch(url.pathname) guard detected in gateway.ts')
+    extra_literal_paths = re.findall(r'url\.pathname\s*[!=]==?\s*"([^"]+)"', source)
     if extra_literal_paths:
         raise ValueError(f'Unmodeled literal pathname guard(s) in gateway.ts: {", ".join(sorted(set(extra_literal_paths)))}')
 
-    surface_match = re.search(r'export\s+const\s+GATEWAY_ROUTE_SURFACE\s*=\s*\{(?P<body>.*?)\}\s*as\s+const', source, re.DOTALL)
+    if not re.search(r'dispatchGatewayRoute\s*\(\s*request\.method\s*,\s*url\.pathname\s*\)', source):
+        raise ValueError('handleRequest in gateway.ts must route through dispatchGatewayRoute(request.method, url.pathname)')
+
+    surface_match = re.search(
+        r'export\s+const\s+GATEWAY_ROUTE_SURFACE(?:\s*:\s*[^=]+)?\s*=\s*\[(?P<body>.*?)\]\s*as\s+const',
+        source,
+        re.DOTALL,
+    )
     if not surface_match:
-        raise ValueError('Could not locate GATEWAY_ROUTE_SURFACE declaration in gateway.ts')
+        raise ValueError('Could not locate GATEWAY_ROUTE_SURFACE array declaration in gateway.ts')
     body = surface_match.group('body')
 
-    disc_match = re.search(r'discovery\s*:\s*\{\s*method\s*:\s*"([A-Z]+)"\s*,\s*path\s*:\s*"([^"]+)"\s*\}', body)
-    fwd_paths_match = re.search(r'forwardedPaths\s*:\s*\[([^\]]+)\]', body)
-    ready_path_match = re.search(r'readyPath\s*:\s*"([^"]+)"', body)
-    ready_method_match = re.search(r'readyMethod\s*:\s*"([A-Z]+)"', body)
-    fwd_methods_match = re.search(r'forwardedMethods\s*:\s*\[([^\]]+)\]', body)
-    preflight_match = re.search(r'preflightMethod\s*:\s*"([A-Z]+)"', body)
-    if not (disc_match and fwd_paths_match and ready_path_match and ready_method_match and fwd_methods_match and preflight_match):
-        raise ValueError('GATEWAY_ROUTE_SURFACE in gateway.ts is missing required route fields')
+    entries = re.findall(
+        r'\{\s*method\s*:\s*"([A-Z]+)"\s*,\s*path\s*:\s*"([^"]+)"\s*,\s*action\s*:\s*"(discovery|preflight|forward)"',
+        body,
+    )
+    if not entries:
+        raise ValueError('GATEWAY_ROUTE_SURFACE in gateway.ts contains no valid route entries')
+    routes = {f'{method} {route_path}' for method, route_path, _action in entries}
+    return tuple(sorted(routes))
 
-    routes: set[str] = {f'{disc_match.group(1)} {disc_match.group(2)}'}
-    forwarded_paths = re.findall(r'"([^"]+)"', fwd_paths_match.group(1))
-    forwarded_methods = re.findall(r'"([A-Z]+)"', fwd_methods_match.group(1))
-    ready_path = ready_path_match.group(1)
-    ready_method = ready_method_match.group(1)
-    preflight_method = preflight_match.group(1)
-    if not forwarded_paths or not forwarded_methods:
-        raise ValueError('GATEWAY_ROUTE_SURFACE has empty forwardedPaths or forwardedMethods')
 
-    for allowed_path in forwarded_paths:
-        if allowed_path == ready_path:
-            routes.add(f'{ready_method} {ready_path}')
+def load_upstream_spicyengine_routes(snapshot_path: Path) -> tuple[str, ...]:
+    """Load an independently generated SpicyEngine served-routes JSON snapshot."""
+    payload = json.loads(snapshot_path.read_text(encoding='utf-8'))
+    raw_routes = payload.get('routes') if isinstance(payload, dict) else None
+    if not isinstance(raw_routes, list) or not raw_routes or not all(isinstance(r, str) for r in raw_routes):
+        raise ValueError(f'Invalid upstream SpicyEngine route snapshot at {snapshot_path}')
+    return tuple(sorted(set(raw_routes)))
+
+
+def extract_spicyengine_api_surface_routes(api_surface_path: Path) -> tuple[str, ...]:
+    """AST-extract ``WRAPPED_ROUTES`` + ``UNWRAPPED_ROUTES`` keys from SpicyEngine's ``web/api_surface.py``."""
+    tree = ast.parse(api_surface_path.read_text(encoding='utf-8'), filename=str(api_surface_path))
+    routes: set[str] = set()
+    found: set[str] = set()
+    for node in tree.body:
+        target_name: str | None = None
+        value: ast.AST | None = None
+        if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            target_name = node.target.id
+            value = node.value
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            target_name = node.targets[0].id
+            value = node.value
+        if target_name not in {'WRAPPED_ROUTES', 'UNWRAPPED_ROUTES'} or value is None:
             continue
-        for method in forwarded_methods:
-            routes.add(f'{method} {allowed_path}')
-        routes.add(f'{preflight_method} {allowed_path}')
+        if (
+            isinstance(value, ast.Call)
+            and isinstance(value.func, ast.Name)
+            and value.func.id == 'MappingProxyType'
+            and len(value.args) == 1
+        ):
+            value = value.args[0]
+        if not isinstance(value, ast.Dict):
+            raise ValueError(f'Expected dict literal for {target_name} in {api_surface_path}')
+        found.add(target_name)
+        for key in value.keys:
+            if not (isinstance(key, ast.Constant) and isinstance(key.value, str)):
+                raise ValueError(f'Non-literal route key in {target_name} at {api_surface_path}')
+            routes.add(key.value)
+    if found != {'WRAPPED_ROUTES', 'UNWRAPPED_ROUTES'}:
+        raise ValueError(f'Missing expected route tables in {api_surface_path}: found {sorted(found)}')
     return tuple(sorted(routes))
 
 

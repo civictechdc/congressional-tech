@@ -1,14 +1,40 @@
 const MAX_REQUEST_BYTES = 64 * 1024;
 const BROWSER_ORIGINS = new Set(["https://chatgpt.com", "https://platform.openai.com"]);
 
-export const GATEWAY_ROUTE_SURFACE = {
-  discovery: { method: "GET", path: "/" },
-  forwardedPaths: ["/mcp", "/ready"],
-  readyPath: "/ready",
-  readyMethod: "GET",
-  forwardedMethods: ["POST", "GET", "DELETE"],
-  preflightMethod: "OPTIONS",
-} as const;
+export type GatewayRouteAction = "discovery" | "preflight" | "forward";
+
+export interface GatewayRouteEntry {
+  readonly method: string;
+  readonly path: string;
+  readonly action: GatewayRouteAction;
+  readonly allowHeader?: string;
+}
+
+export const GATEWAY_ROUTE_SURFACE: readonly GatewayRouteEntry[] = [
+  { method: "GET", path: "/", action: "discovery", allowHeader: "GET" },
+  { method: "OPTIONS", path: "/mcp", action: "preflight", allowHeader: "POST, GET, DELETE, OPTIONS" },
+  { method: "POST", path: "/mcp", action: "forward", allowHeader: "POST, GET, DELETE, OPTIONS" },
+  { method: "GET", path: "/mcp", action: "forward", allowHeader: "POST, GET, DELETE, OPTIONS" },
+  { method: "DELETE", path: "/mcp", action: "forward", allowHeader: "POST, GET, DELETE, OPTIONS" },
+  { method: "GET", path: "/ready", action: "forward", allowHeader: "GET" },
+] as const;
+
+export type GatewayDispatchResult =
+  | { readonly kind: "matched"; readonly entry: GatewayRouteEntry }
+  | { readonly kind: "method_not_allowed"; readonly allow?: string }
+  | { readonly kind: "not_found" };
+
+export function dispatchGatewayRoute(method: string, pathname: string): GatewayDispatchResult {
+  let pathKnown = false;
+  let allowHeader: string | undefined;
+  for (const entry of GATEWAY_ROUTE_SURFACE) {
+    if (entry.path !== pathname) continue;
+    pathKnown = true;
+    if (entry.allowHeader) allowHeader = entry.allowHeader;
+    if (entry.method === method) return { kind: "matched", entry };
+  }
+  return pathKnown ? { kind: "method_not_allowed", allow: allowHeader } : { kind: "not_found" };
+}
 
 export async function handleRequest(
   request: Request,
@@ -27,22 +53,20 @@ export async function handleRequest(
     headers.set("Access-Control-Expose-Headers", "Mcp-Session-Id, Mcp-Protocol-Version, Retry-After");
   }
   const reply = (message: string, status: number) => new Response(message, { status, headers });
-  if (url.pathname === GATEWAY_ROUTE_SURFACE.discovery.path && request.method === GATEWAY_ROUTE_SURFACE.discovery.method) {
+  const dispatch = dispatchGatewayRoute(request.method, url.pathname);
+  if (dispatch.kind === "not_found") return reply("Not found", 404);
+  if (dispatch.kind === "method_not_allowed") {
+    if (dispatch.allow) headers.set("Allow", dispatch.allow);
+    return reply("Method not allowed", 405);
+  }
+  if (dispatch.entry.action === "discovery") {
     const publication = await env.publication().catch(() => null);
     return Response.json({ name: "Congress Explorer", mcp: "/mcp", publication }, { headers });
   }
-  if (!(GATEWAY_ROUTE_SURFACE.forwardedPaths as readonly string[]).includes(url.pathname)) return reply("Not found", 404);
-  if (url.pathname === GATEWAY_ROUTE_SURFACE.readyPath && request.method !== GATEWAY_ROUTE_SURFACE.readyMethod) {
-    return reply("Method not allowed", 405);
-  }
-  if (request.method === GATEWAY_ROUTE_SURFACE.preflightMethod) {
+  if (dispatch.entry.action === "preflight") {
     headers.set("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS");
     headers.set("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id");
     return new Response(null, { status: 204, headers });
-  }
-  if (!(GATEWAY_ROUTE_SURFACE.forwardedMethods as readonly string[]).includes(request.method)) {
-    headers.set("Allow", "POST, GET, DELETE, OPTIONS");
-    return reply("Method not allowed", 405);
   }
   const { success } = await env.MCP_RATE_LIMITER.limit({
     key: request.headers.get("CF-Connecting-IP") ?? "unknown",

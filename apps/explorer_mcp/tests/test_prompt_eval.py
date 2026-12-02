@@ -1,5 +1,7 @@
 """Deterministic in-memory MCP prompt evaluation harness tests."""
 import asyncio
+import re
+from types import SimpleNamespace
 
 import pytest
 
@@ -8,6 +10,7 @@ from congressional_explorer_mcp.prompt_eval import (
     ObservedToolCall,
     PromptEvalError,
     RunOutcome,
+    _RecordingClient,
     answer_excerpt,
     evaluate_prompts,
     labeled_token_check,
@@ -17,6 +20,7 @@ from congressional_explorer_mcp.prompt_eval import (
     normalize_tool_name,
     release_id_check,
     reports_number,
+    sampled_action_count_check,
     tool_check,
 )
 from congressional_explorer_mcp.release import prepare
@@ -141,9 +145,65 @@ def test_prompt_eval_fails_when_rendered_prompt_is_corrupted_mutation(selection)
     with pytest.raises(PromptEvalError, match='research_bill_dossier'):
         arg_report.assert_passed()
 
-    # 3. Verify call_tool_mcp is intercepted and failed MCP calls are NOT credited as observed success.
+    # 3. F7: Corrupt ONLY the second hearing tool's event_id instruction (get_transcript) independently of get_hearing_bundle.
+    def corrupt_second_hearing_event_id(prompt_name: str, prompt_text: str) -> str:
+        if prompt_name == 'inspect_hearing_dossier':
+            return re.sub(r'(get_transcript\b[^.\n]*?event_id=)\d+', r'\g<1>999999', prompt_text)
+        return prompt_text
+
+    hearing_report = asyncio.run(
+        evaluate_prompts(
+            create_server(selection),
+            InMemoryToolDriver(),
+            case_names=['inspect_hearing_dossier'],
+            prompt_transform=corrupt_second_hearing_event_id,
+        )
+    )
+    assert hearing_report.failed == 1
+    hearing_checks = {c.name: c.ok for c in hearing_report.results[0].checks}
+    assert hearing_checks['calls get_hearing_bundle'] is True
+    assert hearing_checks['calls get_transcript'] is False
+
+    # 4. F8: Post-call mutation of nested query dict by the driver cannot alter recorded wire arguments.
+    async def post_call_mutating_driver(prompt_name, prompt_text, user_message, client):
+        id_match = re.search(r"id='([^']+)'", prompt_text)
+        real_bill_id = id_match.group(1) if id_match else '119-hr-1'
+        mutable_query = {'table': 'bills', 'id': 'wrong-bill-id'}
+        await client.call_tool('get_entity', {'query': mutable_query}, raise_on_error=False)
+        # Mutate nested dict AFTER wire call completes to attempt forgery.
+        mutable_query['id'] = real_bill_id
+        return RunOutcome(ok=True, text=f'Bill {real_bill_id}.', iterations=1)
+
+    mutation_report = asyncio.run(
+        evaluate_prompts(
+            create_server(selection),
+            _FixedDriver(post_call_mutating_driver),
+            case_names=['research_bill_dossier'],
+        )
+    )
+    mutation_checks = {c.name: c.ok for c in mutation_report.results[0].checks}
+    assert mutation_checks['calls get_entity'] is False
+
+    # 5. F8: Low-level call_tool_mcp returning is_error=True with OTHERWISE-MATCHING valid arguments MUST fail tool_check.
+    class _ErroringLowLevelClient:
+        async def call_tool_mcp(self, name, arguments=None, **kwargs):
+            return SimpleNamespace(is_error=True, content=[])
+
+    async def check_low_level_error_recording():
+        recorder = _RecordingClient(_ErroringLowLevelClient())
+        valid_args = {'query': {'table': 'bills', 'id': '119-hr-1'}}
+        await recorder.call_tool_mcp('get_entity', valid_args)
+        # Also mutate nested dict post-call to verify deep-copy on call_tool_mcp too.
+        valid_args['query']['id'] = 'mutated-after-call'
+        assert len(recorder.calls) == 1
+        assert recorder.calls[0].is_error is True
+        assert recorder.calls[0].arguments == {'query': {'table': 'bills', 'id': '119-hr-1'}}
+        assert tool_check(recorder.calls, 'get_entity', required_args={'table': 'bills', 'id': '119-hr-1'}).ok is False
+
+    asyncio.run(check_low_level_error_recording())
+
+    # End-to-end call_tool_mcp interception check against the real FastMCP server.
     async def error_and_low_level_driver(prompt_name, prompt_text, user_message, client):
-        # Invoke low-level call_tool_mcp with a valid tool and an invalid/erroring call.
         await client.call_tool_mcp('get_dataset_status', {})
         await client.call_tool_mcp('get_entity', {'query': {'table': 'nonexistent_table', 'id': 'x'}})
         return RunOutcome(ok=True, text='Bill 119-hr-1.', iterations=1)
@@ -272,10 +332,16 @@ def test_prompt_eval_cli_and_deterministic_graders(tmp_path, phase2, capsys):
     assert reports_number('Bill 119-hr-1 passed.', 1) is False
     assert reports_number('Code 1220 or 0.220 only.', 220) is False
 
-    # Labeled value check refuses both stray numbers in another sentence AND same-sentence tally confusion!
+    # Labeled value check refuses stray numbers, forward tally confusion, AND reversed tally confusion ("nay 220 yea 999")!
     assert labeled_value_check('Section 220 has text. Roll call yea 999.', r'\byea\b', 220, label='yea').ok is False
     assert labeled_value_check('Roll call yea 999 nay 220.', r'\byea(?:s)?\b', 220, label='yea').ok is False
+    assert labeled_value_check('Roll call nay 220 yea 999.', r'\byea(?:s)?\b', 220, label='yea').ok is False
+    assert labeled_value_check('Roll call nay 220 yea.', r'\byea(?:s)?\b', 220, label='yea').ok is False
     assert labeled_value_check('Roll call yea 220 nay 210.', r'\byea(?:s)?\b', 220, label='yea').ok is True
+    assert labeled_value_check('Roll call: 220 yea, 210 nay.', r'\byea(?:s)?\b', 220, label='yea').ok is True
+    # Sampling qualifier must be bound to the action count itself, never credited from an unrelated sentence.
+    assert sampled_action_count_check('We sampled one document. Actions recorded: 3.', 3).ok is False
+    assert sampled_action_count_check('Actions sampled (first page, limit 50): 3.', 3).ok is True
     assert labeled_token_check('Other text org-old; redirected_from org-other.', r'\bredirected_from\b', 'org-old', label='redir').ok is False
     assert labeled_token_check('Canonical org-new, redirected_from org-old.', r'\bredirected_from\b', 'org-old', label='redir').ok is True
     errored_call = [ObservedToolCall(name='get_entity', arguments={'query': {'table': 'bills', 'id': '119-hr-1'}}, is_error=True)]
