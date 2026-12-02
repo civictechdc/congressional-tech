@@ -346,9 +346,10 @@ def _is_ancestor(root, commit):
         if cached is not None:
             return cached
         ok = git(root, 'merge-base', '--is-ancestor', commit, head_sha).returncode == 0
-        if len(_ANCESTOR_CACHE) >= 256:
-            _ANCESTOR_CACHE.clear()
-        _ANCESTOR_CACHE[cache_key] = ok
+        if ok:
+            if len(_ANCESTOR_CACHE) >= 256:
+                _ANCESTOR_CACHE.clear()
+            _ANCESTOR_CACHE[cache_key] = True
         return ok
     return git(root, 'merge-base', '--is-ancestor', commit, 'HEAD').returncode == 0
 
@@ -360,9 +361,10 @@ def _blob_exists_at(root, commit, job):
     if cached is not None:
         return cached
     ok = git(root, 'cat-file', '-e', f'{commit}:{job}').returncode == 0
-    if len(_CAT_FILE_CACHE) >= 256:
-        _CAT_FILE_CACHE.clear()
-    _CAT_FILE_CACHE[cache_key] = ok
+    if ok:
+        if len(_CAT_FILE_CACHE) >= 256:
+            _CAT_FILE_CACHE.clear()
+        _CAT_FILE_CACHE[cache_key] = True
     return ok
 
 

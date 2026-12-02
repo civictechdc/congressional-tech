@@ -1623,3 +1623,172 @@ def test_run_capture_batches_receipts_into_single_multiline_object_per_family(tm
         assert body_path.is_file()
         assert body_path.read_bytes().startswith(b'%PDF-1.7')
 
+
+def test_batched_capture_failed_flush_leaves_no_phantom_commit_and_resumes_cleanly(tmp_path, monkeypatch):
+    """ct-9bze: failed batch flush never writes phantom committed.json or cleans attempt state; resume uploads cleanly."""
+    from congress_api.acquisition.capture_scheduler import run_capture
+    from congress_api.retention import receipt_writer
+
+    monkeypatch.setattr(receipt_writer.time, 'sleep', lambda _: None)
+
+    class FlakyReceiptAdapter(LocalAdapter):
+        fail_receipts = True
+
+        def create(self, key, source, **facts):
+            if self.fail_receipts and key.startswith('receipts/'):
+                raise OSError(f'injected flush failure for {key}')
+            return super().create(key, source, **facts)
+
+    urls = [f'https://fixture.test/flush-fail-{i}.pdf' for i in range(3)]
+    cap_root = release(tmp_path, [dict(requested_url=u, attempts=0) for u in urls])
+    raw_root = tmp_path / 'raw'
+    adapter = FlakyReceiptAdapter(raw_root)
+    store = BodyStore(adapter)
+    responses = {
+        u: (200, f'%PDF-1.7\nflaky-{i}\n%%EOF'.encode(), {'content-type': 'application/pdf'})
+        for i, u in enumerate(urls)
+    }
+    work = tmp_path / 'work'
+    selected = load(cap_root, tmp_path / 'read')
+
+    # Run 1: R2 receipt batch upload fails at flush()
+    with pytest.raises(OSError, match='injected flush failure'):
+        run_capture(
+            selected,
+            engine=engine(),
+            work=work,
+            as_of=ASOF,
+            request_budget=14,
+            byte_budget=2**30,
+            spool_budget=2**30,
+            store=store,
+            identity=IDENTITY,
+            direct=Adapter(responses),
+            resolve=lambda _: ['8.8.8.8'],
+            archive_limits=LIMITS,
+            pace=lambda *_: None,
+            workers=2,
+            receipt_batch_size=10,
+        )
+
+    # Zero phantom committed.json files, zero R2 receipts, and downloaded attempt state + sealed bodies stay intact for resume
+    assert list((work / 'attempts').glob('*/committed.json')) == []
+    assert len(list((work / 'attempts').glob('*/downloaded.json'))) == 3
+    assert len(list((work / 'attempts').glob('*/*.sealed'))) == 3
+    assert list(raw_root.rglob('*.jsonl.gz')) == []
+    summary1 = json.loads((work / 'summary.json').read_text())
+    assert summary1['receipts'] == []
+    assert summary1['captures'] == 0
+    assert summary1['receipts_pending_completion'] == []
+    assert summary1['stop_reason'] == 'error'
+
+    # Run 2: R2 recovers; resume reuses downloaded.json (0 HTTP requests!) and flushes all 3 lines into 1 R2 batch
+    adapter.fail_receipts = False
+
+    class NoNetworkAdapter:
+        def hop(self, url, *args, **kwargs):
+            raise AssertionError(f'Resume should reuse durable downloaded.json without refetching {url}')
+
+    res2 = run_capture(
+        selected,
+        engine=engine(),
+        work=work,
+        as_of=ASOF,
+        request_budget=14,
+        byte_budget=2**30,
+        spool_budget=2**30,
+        store=BodyStore(adapter),
+        identity=IDENTITY,
+        direct=NoNetworkAdapter(),
+        resolve=lambda _: ['8.8.8.8'],
+        archive_limits=LIMITS,
+        pace=lambda *_: None,
+        workers=2,
+        receipt_batch_size=10,
+    )
+    assert res2['captures'] == 3
+    assert len(res2['receipts']) == 1
+    assert res2['receipts_pending_completion'] == []
+    assert len(list((work / 'attempts').glob('*/committed.json'))) == 3
+    assert list((work / 'attempts').glob('*/*.sealed')) == []
+    receipt_files = list(raw_root.rglob('*.jsonl.gz'))
+    assert len(receipt_files) == 1
+    with gzip.open(receipt_files[0], 'rt') as stream:
+        lines = [json.loads(line) for line in stream if line.strip()]
+    assert {line['requested_url'] for line in lines} == set(urls)
+
+
+def test_batched_capture_discovered_ops_reports_second_op_sharing_batch_key(tmp_path):
+    """ct-9bze: unreported discovery tracks operation_id so a shared batch key never masks a sibling op's links."""
+    import threading
+    from congress_api.acquisition.capture_scheduler import run_capture
+
+    page1 = 'https://fixture.test/index-1.html'
+    page2 = 'https://fixture.test/index-2.html'
+    fail_page = 'https://fixture.test/index-fail.html'
+    target1 = 'https://fixture.test/target-1.pdf'
+    target2 = 'https://fixture.test/target-2.pdf'
+
+    cap_root = release(
+        tmp_path,
+        [
+            dict(requested_url=page1, attempts=0),
+            dict(requested_url=target1, attempts=1, next_attempt_at=FUTURE),
+            dict(requested_url=target2, attempts=1, next_attempt_at=FUTURE),
+        ],
+    )
+    raw_root = tmp_path / 'raw'
+    store = BodyStore(LocalAdapter(raw_root))
+    responses = {
+        page1: (200, b'<html><body>page1</body></html>', {'content-type': 'text/html'}),
+        page2: (200, b'<html><body>page2</body></html>', {'content-type': 'text/html'}),
+        fail_page: (200, b'<html><body>fail</body></html>', {'content-type': 'text/html'}),
+    }
+    page2_discovered = threading.Event()
+
+    def discover_fn(payload, parser):
+        if b'page1' in payload:
+            return dict(
+                status='completed',
+                base_href=None,
+                links=[{'href': target1}, {'href': page2}, {'href': fail_page}],
+            )
+        if b'page2' in payload:
+            page2_discovered.set()
+            return dict(status='completed', base_href=None, links=[{'href': target2}])
+        # Ensure page2 finishes discovery before fail_page raises in the same multi-worker wave
+        page2_discovered.wait(timeout=5)
+        raise RuntimeError('sibling worker boom')
+
+    work = tmp_path / 'work'
+    with pytest.raises(RuntimeError, match='sibling worker boom'):
+        run_capture(
+            load(cap_root, tmp_path / 'read'),
+            engine=engine(),
+            work=work,
+            as_of=ASOF,
+            request_budget=14,
+            byte_budget=2**30,
+            spool_budget=2**30,
+            store=store,
+            identity=IDENTITY,
+            direct=Adapter(responses),
+            resolve=lambda _: ['8.8.8.8'],
+            archive_limits=LIMITS,
+            pace=lambda *_: None,
+            discover=discover_fn,
+            cutoff_urls=[target1, target2],
+            workers=2,
+            receipt_batch_size=10,
+        )
+
+    # All ops share 1 flushed batch key, and target2 must still be reported via unreported-discovery!
+    summary = json.loads((work / 'summary.json').read_text())
+    assert len(summary['receipts']) == 1
+    assert summary['captures'] >= 2
+    assert list(work.rglob('unreported-discovery*'))
+    cutoff_rows = {row['requested_url']: row for row in summary['cutoffs']}
+    assert cutoff_rows[target1]['discovered_url'] == target1
+    assert cutoff_rows[target2]['discovered_url'] == target2
+
+

@@ -620,6 +620,71 @@ def test_batched_receipt_writer_flushes_by_family_threshold_and_resume_sequence(
     assert (root / k5).is_file()
 
 
+def test_batched_receipt_writer_flush_preserves_failed_family_and_flushes_healthy_siblings(tmp_path, monkeypatch):
+    """ct-9bze: failed family flush retains buffered lines for retry while healthy sibling families still flush."""
+    from congress_api.models.raw_fetch import BodyFile, FetchAttempt, FetchResult
+    from congress_api.retention import receipt_writer
+    from congress_api.retention.body_store import BodyStore, LocalAdapter
+    from congress_api.retention.receipt_writer import ReceiptWriter
+
+    monkeypatch.setattr(receipt_writer.time, 'sleep', lambda _: None)
+
+    class FailOneFamily(LocalAdapter):
+        fail_prefix: str | None = 'receipts/a_fail/'
+
+        def create(self, key, source, **facts):
+            if self.fail_prefix and key.startswith(self.fail_prefix):
+                raise OSError(f'transient upload failure for {key}')
+            return super().create(key, source, **facts)
+
+    def make_result(idx: int) -> FetchResult:
+        data = f'%PDF-1.7\nsibling-{idx}\n%%EOF'.encode()
+        path = tmp_path / f'sib-{idx}.pdf'
+        path.write_bytes(data)
+        body = BodyFile(path, hashlib.sha256(data).hexdigest(), len(data), 'application/pdf', 'pdf', 'v1', True)
+        url = f'https://docs.house.gov/sib-{idx}.pdf'
+        return FetchResult(FetchAttempt(url, url, '2026-10-27T10:00:00Z', 'direct', 200, None, {}, (), True, body))
+
+    root = tmp_path / 'raw'
+    adapter = FailOneFamily(root)
+    writer = ReceiptWriter(
+        BodyStore(adapter),
+        identity=WRITER,
+        run_id='run',
+        write_date='2026-10-27',
+        archive_limits=None,
+        batch_size=10,
+    )
+    ka1, _ = writer.write(make_result(1), family='a_fail')
+    ka2, _ = writer.write(make_result(2), family='a_fail')
+    kb, _ = writer.write(make_result(3), family='b_ok')
+    kc, _ = writer.write(make_result(4), family='c_ok')
+    assert ka1 == ka2 == 'receipts/a_fail/2026-10-27/run-batch-000001.jsonl.gz'
+
+    with pytest.raises(OSError, match='transient upload failure'):
+        writer.flush()
+
+    # Healthy sibling families flushed even though a_fail raised; a_fail lines remain buffered
+    assert (root / kb).is_file() and (root / kc).is_file()
+    assert not (root / ka1).exists()
+    assert writer.flushed_keys == frozenset({kb, kc})
+    assert len(writer._pending.get('a_fail', [])) == 2
+
+    # Retry flush after transient failure clears succeeds with the exact reserved key and both lines
+    adapter.fail_prefix = None
+    retried = writer.flush()
+    assert retried == [ka1]
+    assert (root / ka1).is_file()
+    assert writer.flushed_keys == frozenset({ka1, kb, kc})
+    assert not writer._pending.get('a_fail')
+    with gzip.open(root / ka1, 'rt') as f:
+        lines = [json.loads(line) for line in f if line.strip()]
+    assert [line['requested_url'] for line in lines] == [
+        'https://docs.house.gov/sib-1.pdf',
+        'https://docs.house.gov/sib-2.pdf',
+    ]
+
+
 def test_incompressible_binaries_skip_gzip_prospectively_even_when_mislabeled(tmp_path):
     """ct-9bze: incompressible binary MIME types & magic bytes never gzip-encode, while legacy .gz/.pdf stay readable."""
     from congress_api.retention.body_store import BodyStore, LocalAdapter, compressible, is_incompressible_binary

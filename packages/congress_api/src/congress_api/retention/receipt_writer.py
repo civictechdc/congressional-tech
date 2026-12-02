@@ -94,6 +94,7 @@ class ReceiptWriter:
         self.durable_fsync = durable_fsync
         self._lock, self._archive_lock = threading.Lock(), threading.Lock()
         self._pending = {}
+        self._retry_batches = {}
         self._batch_seq = {}
         self._flushed_keys = set()
         store_budget = getattr(store, 'reconcile_budget', None)
@@ -160,19 +161,47 @@ class ReceiptWriter:
             self._flushed_keys.add(key)
         return key
 
+    def _restore_failed_batch(self, family, seq, key, lines):
+        """Restore a failed batch upload so a subsequent flush() retries the exact key and lines."""
+        with self._lock:
+            if (family is not None and seq is not None
+                    and not self._pending.get(family)
+                    and self._batch_seq.get(family) == seq + 1):
+                self._pending[family] = lines
+                self._batch_seq[family] = seq
+            else:
+                self._retry_batches[key] = lines
+
     def flush(self):
-        """Upload all buffered multi-line receipt batches as one `.jsonl.gz` object per family."""
+        """Upload all buffered multi-line receipt batches as one `.jsonl.gz` object per family.
+
+        Attempts every pending family batch; if any family upload fails, preserves its buffered
+        lines under its reserved batch key for retry, continues flushing all remaining healthy
+        families, and re-raises the first error once all pending families have been attempted.
+        """
+        with self._lock:
+            work = [(None, None, key, self._retry_batches.pop(key)) for key in sorted(self._retry_batches)]
+            for family in sorted(self._pending):
+                if not self._pending[family]:
+                    continue
+                lines = self._pending.pop(family)
+                seq = self._batch_seq.get(family, 1)
+                key = self._batch_key_unlocked(family)
+                self._batch_seq[family] = seq + 1
+                work.append((family, seq, key, lines))
         flushed = []
-        while True:
-            with self._lock:
-                ready_family = next((fam for fam in sorted(self._pending) if self._pending[fam]), None)
-                if ready_family is None:
-                    break
-                lines = self._pending.pop(ready_family)
-                key = self._batch_key_unlocked(ready_family)
-                self._batch_seq[ready_family] = self._batch_seq.get(ready_family, 1) + 1
-            self._upload_batch(key, lines)
-            flushed.append(key)
+        first_error = None
+        for family, seq, key, lines in work:
+            try:
+                self._upload_batch(key, lines)
+            except Exception as error:
+                self._restore_failed_batch(family, seq, key, lines)
+                if first_error is None:
+                    first_error = error
+            else:
+                flushed.append(key)
+        if first_error is not None:
+            raise first_error
         return flushed
 
     def write(self, result: FetchResult, *, family=None, observations=(), mode='fetch', recovery_evidence=None, fidelity=None,
@@ -262,12 +291,13 @@ class ReceiptWriter:
             line['outcome'] = outcome(final,final_write)
             if self.batch_size is not None:
                 with self._lock:
+                    seq = self._batch_seq.get(family, 1)
                     key = self._batch_key_unlocked(family)
                     buf = self._pending.setdefault(family, [])
                     buf.append(line)
                     if len(buf) >= self.batch_size:
-                        batch_upload = (key, self._pending.pop(family))
-                        self._batch_seq[family] = self._batch_seq.get(family, 1) + 1
+                        batch_upload = (family, seq, key, self._pending.pop(family))
+                        self._batch_seq[family] = seq + 1
             else:
                 if operation_id is None:
                     with self._lock:
@@ -296,7 +326,12 @@ class ReceiptWriter:
                 else:
                     self.store.put(key,path,'application/x-ndjson')
         if batch_upload is not None:
-            self._upload_batch(*batch_upload)
+            b_family, b_seq, b_key, b_lines = batch_upload
+            try:
+                self._upload_batch(b_key, b_lines)
+            except Exception:
+                self._restore_failed_batch(b_family, b_seq, b_key, b_lines)
+                raise
         elif self.batch_size is None and operation_id is not None:
             # Finish scratch cleanup before uploading the durable receipt.
             return self._apply_frozen(frozen)

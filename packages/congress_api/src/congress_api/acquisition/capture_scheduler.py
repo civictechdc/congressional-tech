@@ -993,11 +993,11 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
     while (work/('plan-0' if invocation==0 else f'invocation-{invocation}')).exists():invocation+=1
     plan_work=work if invocation==0 else work/f'invocation-{invocation}'
     plan_work.mkdir(parents=True,exist_ok=True)
-    attempted=plan_work/'attempted.jsonl.gz';discovered=[];discovered_receipts=set();generation=0
-    def add_discovery(name,links):
+    attempted=plan_work/'attempted.jsonl.gz';discovered=[];discovered_ops=set();generation=0
+    def add_discovery(name,links,*,ops=()):
         entry=json_input(plan_work,name,links,href='Utf8',base_href='Utf8',context='Utf8',source='Utf8',pointer='Utf8')
         discovered.extend(entry['files'])
-        discovered_receipts.update(link['source'] for link in links)
+        discovered_ops.update(ops)
     stats['fetched_bytes']=sum((row.get('transfer',{}).get('wire_bytes') or row.get('transfer',{}).get('size',0))
         for p in (work/'attempts').glob('*/*.json') for row in [json.loads(p.read_text())])
     restored_links=[];disabled_providers=set();restored_qualifications=[]
@@ -1036,7 +1036,7 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
     if receipt_batch_size is not None:
         writer.advance_batch_sequence(completed_keys | {item['receipt_key'] for item in acknowledged.values()})
     if restored_links:
-        add_discovery('restored-discovery',restored_links)
+        add_discovery('restored-discovery',restored_links,ops=restored_ops)
     parser_workers={};worker_stack=ExitStack();parser_lock=threading.Lock()
     worker_version=hashlib.sha256(json.dumps(['capture-discovery',identity['commit'],
         identity['lockfile_digest']],separators=(',',':')).encode()).hexdigest()
@@ -1045,10 +1045,16 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         request_budget=request_budget,seed_inventories=seed_inventories,cutoff_urls=cutoff_urls,
         _keyed_states_cache=keyed_states_cache,campaign=campaign,only_family=only_family,attempted=attempted if attempted.exists() else None,discovery_files=discovered)
     stats['initial_counts']=plan['counts'];seed_files=plan['seed_files']
+    acknowledgement_lock=threading.Lock()
+    pending_commits={}
     def pending_rows(selected_plan):
         retained=[];urls=set()
+        with acknowledgement_lock:
+            buffered_ops={op_id for items in pending_commits.values() for op_id,_,_,_ in items}
         for request_file in sorted((work/'attempts').glob('*/request.json')):
-            if (request_file.parent/'committed.json').exists():continue
+            op_dir=request_file.parent
+            if (op_dir/'committed.json').exists() or op_dir.name in buffered_ops:
+                continue
             retained_request=json.loads(request_file.read_text());url=retained_request['url']
             row=retained_request.get('row') or dict(requested_url=url,priority=0,
                 observations=[json.dumps([url,'resume:'+release['release_id'],'[]'])])
@@ -1064,7 +1070,23 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
             if _provider_terminal(transport,transfer.get('provider_status'),transfer.get('error')):
                 disabled_providers.add(transport)
     provider_state=(threading.Lock(),disabled_providers)
-    acknowledgement_lock=threading.Lock()
+
+    def _finalize_flushed_commits():
+        if receipt_batch_size is None:
+            return
+        flushed=writer.flushed_keys
+        ready=[]
+        with acknowledgement_lock:
+            for batch_key in [k for k in pending_commits if k in flushed]:
+                ready.extend(pending_commits.pop(batch_key))
+        for op_id,comp_path,comp_payload,op_links in ready:
+            _write_durable(comp_path,comp_payload)
+            with acknowledgement_lock:
+                completed_ops.add(op_id)
+                completed_keys.add(comp_payload['key'])
+                if op_links:
+                    discovery_paths[op_id]=comp_path
+            journal.cleanup(op_id)
 
     def _capture_one(row,url,family,limit,allow_discovery):
         local_stats=dict(requests=0,fetched_bytes=0)
@@ -1176,13 +1198,18 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         committed_payload=dict(key=key,line=line,result=encode_result(result),links=links)
         if qualification_fact is not None:
             committed_payload['qualification']=qualification_fact
-        _write_durable(completion_path,committed_payload)
-        with acknowledgement_lock:
-            completed_ops.add(operation_id)
-            completed_keys.add(key)
-            if links:
-                discovery_paths[operation_id]=completion_path
-        journal.cleanup(operation_id)
+        if receipt_batch_size is None:
+            _write_durable(completion_path,committed_payload)
+            with acknowledgement_lock:
+                completed_ops.add(operation_id)
+                completed_keys.add(key)
+                if links:
+                    discovery_paths[operation_id]=completion_path
+            journal.cleanup(operation_id)
+        else:
+            with acknowledgement_lock:
+                pending_commits.setdefault(key,[]).append((operation_id,completion_path,committed_payload,links))
+            _finalize_flushed_commits()
         return operation_id,row,url,result,key,line,local_stats,links,disc_errors,disc_refused,qualification_fact
 
     recorded_ops=set(completed_ops)
@@ -1220,6 +1247,7 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         return links
 
     pool=None
+    body_exception=None
     try:
         pool=worker_stack.enter_context(ThreadPoolExecutor(max_workers=workers)) if workers>1 else None
         inflight=set();wire_reservations={};exhausted=False;held_row=None
@@ -1266,10 +1294,11 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                 if limit<=scratch_limit:
                     stats['spool_reserved_bound']=max(stats['spool_reserved_bound'],protected+min_overhead+active*3*limit)
                 if pool is None:
-                    links=_commit(_capture_one(row,url,family,limit,generation<max_discovery_jobs))
+                    outcome_tuple=_capture_one(row,url,family,limit,generation<max_discovery_jobs)
+                    links=_commit(outcome_tuple)
                     if links and generation<max_discovery_jobs:
                         generation+=1
-                        add_discovery(f'discovered-{generation}',links)
+                        add_discovery(f'discovered-{generation}',links,ops=(outcome_tuple[0],))
                         plan=plan_queue(release,engine=engine,work=plan_work/f'plan-{generation}',as_of=as_of,
                             request_budget=request_budget,seed_files=seed_files,
                             discovery_files=discovered,attempted=attempted,cutoff_urls=cutoff_urls,
@@ -1286,19 +1315,25 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                     break
                 continue
             done,inflight=wait(inflight,return_when=FIRST_COMPLETED)
-            batch_links=[]
+            batch_links=[];batch_link_ops=[]
             for fut in done:
                 wire_reservations.pop(fut,None)
-                batch_links.extend(_commit(fut.result()))
+                outcome_tuple=fut.result()
+                item_links=_commit(outcome_tuple)
+                if item_links:
+                    batch_links.extend(item_links);batch_link_ops.append(outcome_tuple[0])
             if batch_links and generation<max_discovery_jobs:
                 if inflight:
                     rest,_=wait(inflight)
                     inflight=set()
                     for fut in rest:
                         wire_reservations.pop(fut,None)
-                        batch_links.extend(_commit(fut.result()))
+                        outcome_tuple=fut.result()
+                        item_links=_commit(outcome_tuple)
+                        if item_links:
+                            batch_links.extend(item_links);batch_link_ops.append(outcome_tuple[0])
                 generation+=1
-                add_discovery(f'discovered-{generation}',batch_links)
+                add_discovery(f'discovered-{generation}',batch_links,ops=batch_link_ops)
                 plan=plan_queue(release,engine=engine,work=plan_work/f'plan-{generation}',as_of=as_of,
                     request_budget=request_budget,seed_files=seed_files,
                     discovery_files=discovered,attempted=attempted,cutoff_urls=cutoff_urls,
@@ -1309,6 +1344,7 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         stats['stop_reason']={'scratch':'byte_or_spool_budget','provider':'provider_unavailable','unknown':'unknown_remote_outcome'}.get(getattr(error,'resource',None),'request_or_spend_budget')
         return stats
     except Exception as error:
+        body_exception=error
         stats.update(stop_reason='error',error_type=type(error).__name__)
         raise
     finally:
@@ -1320,8 +1356,10 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                 writer.flush()
             except Exception as error:
                 flush_error=error
+                stats['flush_error']=type(error).__name__
                 if stats['stop_reason']!='error':
                     stats.update(stop_reason='error',error_type=type(error).__name__)
+            _finalize_flushed_commits()
         stats['discovery_jobs']=generation
         # Include worker acknowledgements even if the dispatcher never received
         # their results. Committed records from previous invocations are already in stats.
@@ -1352,7 +1390,7 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                     imported_q = import_qualifications(qualification_store, qual_sources, decided_at=as_of)
                     if imported_q is not None:
                         stats['qualification_metrics']['provenance_key'] = imported_q['key']
-            if cutoff_urls and (unreported:=[op for op,path in discovery_paths.items() if confirmed_acks.get(op,{}).get('receipt_key') not in discovered_receipts]):
+            if cutoff_urls and (unreported:=[op for op in discovery_paths if op in confirmed_acks and op not in discovered_ops]):
                 # A worker can finish discovery while another fails, before the
                 # dispatcher has copied those links into a plan input.
                 links=(link for op in sorted(unreported)
@@ -1385,7 +1423,9 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         finally:
             _write_durable(summary_path,stats)
         if flush_error is not None:
-            raise flush_error
+            if body_exception is None:
+                raise flush_error
+            body_exception.add_note(f'Batched receipt flush also failed: {type(flush_error).__name__}: {flush_error}')
 
 
 def run_capture(release,**options):

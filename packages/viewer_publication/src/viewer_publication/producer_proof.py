@@ -208,6 +208,9 @@ def _producer_tree_entries(commit, root):
 def _compute_versions_in_process():
     """Compute current producer versions directly in-process (exact parity with VERSIONS_AT_COMMIT)."""
     import importlib
+    captures_mod = importlib.import_module('congress_api.lake.captures')
+    if not Path(captures_mod.__file__).resolve().is_relative_to(ROOT.resolve()):
+        raise ValueError('producer proof: the version functions did not run from the checked-out repository')
     def version(module, call):
         try:
             return call(importlib.import_module('congress_api.lake.' + module))

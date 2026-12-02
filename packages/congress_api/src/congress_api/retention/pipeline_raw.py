@@ -51,7 +51,10 @@ def media_type(path):
     return MEDIA_TYPES.get(Path(path).suffix.lower(), 'application/octet-stream')
 
 
-def compressible(media):
+def compressible(media, *, head=None):
+    from congress_api.retention.body_store import is_incompressible_binary
+    if is_incompressible_binary(media, head=head):
+        return False
     return media.startswith('text/') or media in COMPRESSIBLE
 
 
@@ -121,10 +124,9 @@ def stored_body(item, scratch):
     Compressible files are gzipped into ``scratch``; incompressible binaries and
     others upload uncompressed from their source.
     """
-    from congress_api.retention.body_store import is_incompressible_binary
     with item.source.open('rb') as probe:
         head = probe.read(16)
-    encoded = compressible(media_type(item.path)) and not is_incompressible_binary(media_type(item.path), head=head)
+    encoded = compressible(media_type(item.path), head=head)
     sha256, blob, md5 = hashlib.sha256(), hashlib.sha1(b'blob %d\0' % item.size), hashlib.md5()
     size = 0
     with contextlib.ExitStack() as stack:
