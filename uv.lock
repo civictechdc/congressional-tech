@@ -671,8 +671,8 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'test'", specifier = ">=9,<10" },
     { name = "pytz", marker = "extra == 'archive'", specifier = "==2026.5" },
     { name = "requests" },
-    { name = "rulespec-artifacts", marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/rulespec_artifacts-1.1.2-py3-none-any.whl" },
-    { name = "spicy-docs", marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/spicy_docs-0.85.0+ctmain.20261118-py3-none-any.whl" },
+    { name = "rulespec-artifacts", marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" },
+    { name = "spicy-docs", marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/spicy_docs-0.85.0+readers.20261202.11-py3-none-any.whl" },
     { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.1.0-py3-none-any.whl" },
     { name = "surt", marker = "extra == 'archive'", specifier = ">=0.3.1,<0.4" },
     { name = "trafilatura", marker = "extra == 'archive'", specifier = "==2.0.0" },
@@ -1519,6 +1519,24 @@ dependencies = [
 requires-dist = [
     { name = "pandas" },
     { name = "requests" },
+]
+
+[[package]]
+name = "inflate64"
+version = "1.0.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/3e/f3/41bb2901543abe7aad0b0b0284ae5854bb75f848cf406bf8a046bf525f67/inflate64-1.0.4.tar.gz", hash = "sha256:b398c686960c029777afc0ed281a86f66adb956cfc3fbf6667cc6453f7b407ce", size = 902542 }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ed/33/5cfa7468960de1be0833e7e41adf5b7804a0aef2fb46f3679df3876bf3ab/inflate64-1.0.4-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:c8009e4a4918ee6c8cbc49e58fe159464895064cfdf0565fed3f49ca81e45272", size = 58619 },
+    { url = "https://files.pythonhosted.org/packages/cd/0a/583c7c2832da36e986c5758d0afb6f5944599e55c5b798b066a9ef63e581/inflate64-1.0.4-cp312-cp312-macosx_10_13_x86_64.whl", hash = "sha256:0d173a7a0e865bb7d19685c5b1ad2994712b8361b24136d7e94abeff58505647", size = 35865 },
+    { url = "https://files.pythonhosted.org/packages/72/4b/9c6acfbe900e5c8698132244c68036b0455bd2169f46e356c83dc0366f11/inflate64-1.0.4-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:8bad992f2d034f5f7e36208e54502d1b0829ce772c898e5dc59109833420148a", size = 36019 },
+    { url = "https://files.pythonhosted.org/packages/7f/66/c0c3d3b4b863aab2c2ce631d219a8eb3b95b78acd5f40d3212f071e693db/inflate64-1.0.4-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:6bfcf806912ced77a21394f7363805ecacd626b79f93cba87d505a48e88ede78", size = 98765 },
+    { url = "https://files.pythonhosted.org/packages/37/00/1a2351a85d36b26c5b2b8cfbb37ad86084c98f592dd7590f8577d8b33993/inflate64-1.0.4-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:62d1aac3aba094ae42e27ce7581b414c90f218248be0953b6aeb11a127225e5d", size = 100594 },
+    { url = "https://files.pythonhosted.org/packages/f7/3e/5d18ff5b86aaaf54117e1bb6ce15cb17163f56035f9c480e609d35f258ab/inflate64-1.0.4-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:8065166f355122484f004225b379d403346bdae69ec624786a9334f025580675", size = 96745 },
+    { url = "https://files.pythonhosted.org/packages/84/ff/306d5d6aca1e04e596d2a504a59ff9a900623a6ec852f38aab99f384562d/inflate64-1.0.4-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:94a95f32087d223d2e119ff5c7c264109e8d4cb7e421e7a688a899a6fe021b38", size = 99795 },
+    { url = "https://files.pythonhosted.org/packages/cf/ec/d4caa4bf3c9e520c15e900fee5a00fc523953843e14aa378ca1abfb2b4ea/inflate64-1.0.4-cp312-cp312-win32.whl", hash = "sha256:ad4fa490bb7dc2a4640a3adaa2d5950f4a465ba034bbcf184c2103646e58ad97", size = 32956 },
+    { url = "https://files.pythonhosted.org/packages/33/c4/c0de4e9bdf12e449360b710e9ab5b5248804610f382b538773cbd07b72bb/inflate64-1.0.4-cp312-cp312-win_amd64.whl", hash = "sha256:2c6befdf83d088a6e0d10d0873a9d4bfde2ce00ad7a52c8189cf303306f98030", size = 35577 },
+    { url = "https://files.pythonhosted.org/packages/80/07/03a5ef74ad3869b3c5af3b09216321f5a1a5a45265f7bd6d5abc669c7622/inflate64-1.0.4-cp312-cp312-win_arm64.whl", hash = "sha256:2b263c619469f90a75f29c421c53d31b208ad494a078235a8f6db2bc96583fdc", size = 33465 },
 ]
 
 [[package]]
@@ -3222,10 +3240,10 @@ wheels = [
 
 [[package]]
 name = "rulespec-artifacts"
-version = "1.1.2"
-source = { path = "vendor/rulespec_artifacts-1.1.2-py3-none-any.whl" }
+version = "1.1.3"
+source = { path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" }
 wheels = [
-    { filename = "rulespec_artifacts-1.1.2-py3-none-any.whl", hash = "sha256:7d547cd432b1d533b93dcfd3802e4a0e179de6e89301fd6faa8bb917b99830ef" },
+    { filename = "rulespec_artifacts-1.1.3-py3-none-any.whl", hash = "sha256:c551f489c54ef912fdc33fb056d37e5f079bbeb1a8cb4e6f6e52844aecb333ca" },
 ]
 
 [[package]]
@@ -3278,14 +3296,16 @@ wheels = [
 
 [[package]]
 name = "spicy-docs"
-version = "0.85.0+ctmain.20261118"
-source = { path = "vendor/spicy_docs-0.85.0+ctmain.20261118-py3-none-any.whl" }
+version = "0.85.0+readers.20261202.11"
+source = { path = "vendor/spicy_docs-0.85.0+readers.20261202.11-py3-none-any.whl" }
 dependencies = [
+    { name = "inflate64" },
     { name = "jsonschema" },
     { name = "rulespec-artifacts" },
+    { name = "spicy-docs-citations" },
 ]
 wheels = [
-    { filename = "spicy_docs-0.85.0+ctmain.20261118-py3-none-any.whl", hash = "sha256:92667256b5b20d293d834f31c9a0dbc9dc9f0f73bc28b7af270da3bef95ae4fb" },
+    { filename = "spicy_docs-0.85.0+readers.20261202.11-py3-none-any.whl", hash = "sha256:8e67083bdbc568b1f0c2cf78905f21e8fb710487b21f7adc31e56c54d7408d96" },
 ]
 
 [package.metadata]
@@ -3301,6 +3321,7 @@ requires-dist = [
     { name = "httpx", marker = "extra == 'pdf-gemini'", specifier = ">=0.28,<1" },
     { name = "httpx", marker = "extra == 'pdf-openai'", specifier = ">=0.28,<1" },
     { name = "indexed-bzip2", marker = "extra == 'courtlistener-local'", specifier = ">=1.7,<2" },
+    { name = "inflate64", specifier = ">=1.0.4" },
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "loguru", marker = "extra == 'acquisition'" },
     { name = "lxml", marker = "extra == 'courtlistener-local'", specifier = ">=6,<7" },
@@ -3315,7 +3336,8 @@ requires-dist = [
     { name = "pypdf", marker = "extra == 'pdf-pypdf'", specifier = ">=6,<7" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6,<7" },
     { name = "rapidocr-onnxruntime", marker = "extra == 'pdf-rapidocr'", specifier = ">=1.4.4,<2" },
-    { name = "rulespec-artifacts", specifier = "==1.1.2" },
+    { name = "rulespec-artifacts", specifier = "==1.1.3" },
+    { name = "spicy-docs-citations", specifier = "==1.1.0" },
     { name = "tqdm", marker = "extra == 'acquisition'" },
     { name = "warcio", marker = "extra == 'acquisition'", specifier = "==1.7.5" },
 ]
