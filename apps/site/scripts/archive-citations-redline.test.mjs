@@ -284,37 +284,42 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
   globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame;
 
   const resolvers = new Map();
-  const loadPreview = citeKey => new Promise(resolve => {
-    resolvers.set(citeKey, resolve);
+  // Rest-args loader (arity 0) still isolates per-anchor cache & in-flight state without relying on Function.length!
+  const loadPreview = (...args) => new Promise(resolve => {
+    const [citeKey, anchor] = args;
+    const label = anchor.getAttribute('data-cite-label') || citeKey;
+    resolvers.set(`${citeKey}::${label}`, resolve);
   });
 
   const container = dom.window.document.getElementById('root');
   const root = createRoot(container);
   try {
-    // 1. Out-of-order async preview loads across two anchors (including same citeKey at different positions).
-    const body = 'Compare 26 U.S.C. 10 and 26 U.S.C. 20 carefully.';
-    const start1 = body.indexOf('26 U.S.C. 10');
-    const start2 = body.indexOf('26 U.S.C. 20');
+    // 1. F10: Out-of-order async preview loads across TWO anchors sharing the EXACT SAME citeKey,
+    // plus pointer persistence when moving into the tooltip.
+    const body = 'First 26 U.S.C. 32(a) and second 26 U.S.C. 32(a) here.';
+    const start1 = body.indexOf('26 U.S.C. 32(a)');
+    const start2 = body.lastIndexOf('26 U.S.C. 32(a)');
     await act(async () => {
       root.render(
         React.createElement(React.Fragment, null,
           React.createElement(InlineCitationText, {
             body,
             refs: [
-              {start_offset: start1, end_offset: start1 + 12, target_path: 'usc:26:10', href: '/a'},
-              {start_offset: start2, end_offset: start2 + 12, target_path: 'usc:26:20', href: '/b'},
+              {start_offset: start1, end_offset: start1 + 15, target_path: 'usc:26:32(a)', label: 'anchor-one', href: '/a'},
+              {start_offset: start2, end_offset: start2 + 15, target_path: 'usc:26:32(a)', label: 'anchor-two', href: '/b'},
             ],
           }),
-          React.createElement(CitationPreviewLayer, {loadPreview, showDelayMs: 5, hideGraceMs: 5}),
+          React.createElement(CitationPreviewLayer, {loadPreview, showDelayMs: 5, hideGraceMs: 10}),
         ),
       );
     });
-    const a1 = dom.window.document.querySelector('a[data-cite="usc:26:10"]');
-    const a2 = dom.window.document.querySelector('a[data-cite="usc:26:20"]');
+    const anchors = dom.window.document.querySelectorAll('a[data-cite="usc:26:32(a)"]');
+    assert.equal(anchors.length, 2);
+    const [a1, a2] = anchors;
     a1.getBoundingClientRect = () => ({top: 80, bottom: 100, left: 20, right: 120, width: 100, height: 20, x: 20, y: 80, toJSON: () => ({})});
     a2.getBoundingClientRect = () => ({top: 300, bottom: 320, left: 20, right: 120, width: 100, height: 20, x: 20, y: 300, toJSON: () => ({})});
 
-    // Hover a1 (slow load starts), then immediately hover a2 before a1 resolves.
+    // Hover a1 (slow load starts), then hover a2 (same citeKey!) before a1 resolves.
     await act(async () => {
       a1.dispatchEvent(new dom.window.MouseEvent('mouseover', {bubbles: true}));
       await new Promise(resolve => setTimeout(resolve, 15));
@@ -323,28 +328,39 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
     });
     // Resolve a2 first, then resolve stale a1 AFTER a2!
     await act(async () => {
-      resolvers.get('usc:26:20')({citeKey: 'usc:26:20', href: '/b', heading: 'Second Section', snippet: 'Active target'});
+      resolvers.get('usc:26:32(a)::anchor-two')({citeKey: 'usc:26:32(a)', href: '/b', heading: 'Second Same-Key Content', snippet: 'Active anchor 2'});
       await new Promise(resolve => setTimeout(resolve, 10));
-      resolvers.get('usc:26:10')({citeKey: 'usc:26:10', href: '/a', heading: 'Stale First Section', snippet: 'Must not overwrite'});
+      resolvers.get('usc:26:32(a)::anchor-one')({citeKey: 'usc:26:32(a)', href: '/a', heading: 'Stale First Same-Key Content', snippet: 'Must not overwrite'});
       await new Promise(resolve => setTimeout(resolve, 10));
     });
     const activePreview = dom.window.document.querySelector('[data-citation-preview]');
     assert.ok(activePreview);
-    assert.match(activePreview.textContent, /Second Section/);
-    assert.doesNotMatch(activePreview.textContent, /Stale First Section/);
+    assert.match(activePreview.textContent, /Second Same-Key Content/);
+    assert.doesNotMatch(activePreview.textContent, /Stale First Same-Key Content/);
+    assert.equal(activePreview.style.top, '328px', 'Tooltip must be positioned against anchor 2, not anchor 1');
     assert.equal(a1.getAttribute('aria-describedby'), null);
     assert.equal(a2.getAttribute('aria-describedby'), activePreview.id);
 
-    // 2. F7: ArchiveDetail auto-expands verified SelectedText when ?mark= exceeds the initial snippet.
-    const fullBody = 'Intro excerpt mentions 26 U.S.C. 32. ' + 'Filler words '.repeat(8) + 'Target passage: 42 U.S.C. 1396a applies here.';
-    const targetStart = fullBody.indexOf('42 U.S.C. 1396a');
-    const targetEnd = targetStart + '42 U.S.C. 1396a'.length;
-    let selectedTextLoads = 0;
+    // Pointer moving from anchor 2 directly into the tooltip keeps tooltip open, then leaving closes cleanly.
+    await act(async () => {
+      a2.dispatchEvent(new dom.window.MouseEvent('mouseout', {bubbles: true, relatedTarget: activePreview}));
+      await new Promise(resolve => setTimeout(resolve, 25));
+    });
+    assert.ok(dom.window.document.querySelector('[data-citation-preview]'), 'Moving pointer into tooltip must keep it open');
+    await act(async () => {
+      activePreview.dispatchEvent(new dom.window.MouseEvent('mouseout', {bubbles: true, relatedTarget: dom.window.document.body}));
+    });
+    assert.equal(dom.window.document.querySelector('[data-citation-preview]'), null, 'Leaving tooltip must close it');
+    assert.equal(a2.getAttribute('aria-describedby'), null);
+
+    // 2. F7: ArchiveDetail auto-expands verified SelectedText when ?mark= fails exact excerpt resolution
+    // on supplementary Unicode ('😀x' vs full '😀xy' with code-point mark 2-3 for 'y') AND when snippet is absent!
+    let emojiLoads = 0;
     await act(async () => {
       root.render(
         React.createElement(ArchiveDetail, {
           entry: {
-            document: {list_row: 7, filename: 'Hearing.html', title: 'Hearing', format: 'html', date_kind: 'captured', first_captured: '2025-01-02', hidden: false},
+            document: {list_row: 7, filename: 'Unicode.html', title: 'Unicode', format: 'html', date_kind: 'captured', first_captured: '2025-01-02', hidden: false},
             detail: {
               link_key: new Uint8Array(8).fill(1),
               saved_body: new Uint8Array(32).fill(2),
@@ -353,19 +369,19 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
               saved_media_type: 'text/html',
               main_content: {
                 selector: 'main',
-                snippet: fullBody.slice(0, 36),
+                snippet: '😀x',
                 text_available: true,
               },
             },
             sources: [],
             recoveries: [],
           },
-          mark: `${targetStart}-${targetEnd}`,
-          markText: '42 U.S.C. 1396a',
+          mark: '2-3',
+          markText: 'y',
           rawBase: 'https://raw.test/',
           onSelectedText: async () => {
-            selectedTextLoads += 1;
-            return fullBody;
+            emojiLoads += 1;
+            return '😀xy';
           },
           onSelect: () => {},
           onHearing: () => {},
@@ -374,10 +390,51 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
       );
       await new Promise(resolve => setTimeout(resolve, 30));
     });
-    assert.equal(selectedTextLoads, 1, 'Post-excerpt ?mark= must auto-load verified SelectedText');
-    const expandedMark = dom.window.document.querySelector('mark[data-citation-mark]');
-    assert.ok(expandedMark, 'Expected <mark> inside auto-loaded full selected text');
-    assert.equal(expandedMark.textContent, '42 U.S.C. 1396a');
+    assert.equal(emojiLoads, 1, 'Unicode excerpt where code-point mark 2-3 exceeds excerpt must auto-load SelectedText');
+    const emojiMark = dom.window.document.querySelector('mark[data-citation-mark]');
+    assert.ok(emojiMark, 'Expected <mark> on "y" inside auto-loaded full Unicode selected text');
+    assert.equal(emojiMark.textContent, 'y');
+
+    // Absent snippet + text_available=true still renders section and auto-loads SelectedText for ?mark=.
+    let absentSnippetLoads = 0;
+    await act(async () => {
+      root.render(
+        React.createElement(ArchiveDetail, {
+          entry: {
+            document: {list_row: 8, filename: 'NoExcerpt.html', title: 'NoExcerpt', format: 'html', date_kind: 'captured', first_captured: '2025-01-02', hidden: false},
+            detail: {
+              link_key: new Uint8Array(8).fill(2),
+              saved_body: new Uint8Array(32).fill(3),
+              saved_suffix: '.gz',
+              saved_bytes: 1200,
+              saved_media_type: 'text/html',
+              main_content: {
+                selector: 'main',
+                snippet: null,
+                text_available: true,
+              },
+            },
+            sources: [],
+            recoveries: [],
+          },
+          mark: '4-19',
+          markText: '26 U.S.C. 32(a)',
+          rawBase: 'https://raw.test/',
+          onSelectedText: async () => {
+            absentSnippetLoads += 1;
+            return 'See 26 U.S.C. 32(a) for credit rules.';
+          },
+          onSelect: () => {},
+          onHearing: () => {},
+          onOpenSaved: () => {},
+        }),
+      );
+      await new Promise(resolve => setTimeout(resolve, 30));
+    });
+    assert.equal(absentSnippetLoads, 1, 'Absent excerpt with text_available must auto-load SelectedText for ?mark=');
+    const absentSnippetMark = dom.window.document.querySelector('mark[data-citation-mark]');
+    assert.ok(absentSnippetMark);
+    assert.equal(absentSnippetMark.textContent, '26 U.S.C. 32(a)');
   } finally {
     await act(async () => {
       root.unmount();
@@ -468,14 +525,37 @@ test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and
         main_content: {
           selector: 'main',
           snippet: 'Pursuant to 26 U.S.C. 32(a), the credit applies.',
-          citations: [{
-            start_offset: 12,
-            end_offset: 27,
-            citation_text: '26 U.S.C. 32(a)',
-            target_path: 'usc:26:32(a)',
-            href: '/archive/?q=26+USC+32',
-            label: 'Earned income credit',
-          }],
+          text_sha256: 'abc123',
+          citations: [
+            {
+              start_offset: 12,
+              end_offset: 27,
+              citation_text: '26 U.S.C. 32(a)',
+              target_path: 'usc:26:32(a)',
+              href: '/archive/?q=26+USC+32',
+              label: 'Earned income credit',
+              source_field: 'snippet',
+              text_sha256: 'abc123',
+            },
+            // Missing source_field -> must be rejected even though offsets are in-bounds.
+            {
+              start_offset: 0,
+              end_offset: 8,
+              citation_text: 'Pursuant',
+              target_path: 'usc:missing-field',
+              href: '/archive/?q=bad1',
+              text_sha256: 'abc123',
+            },
+            // Missing citation_text -> must be rejected even with matching field & digest.
+            {
+              start_offset: 0,
+              end_offset: 8,
+              target_path: 'usc:missing-quote',
+              href: '/archive/?q=bad2',
+              source_field: 'snippet',
+              text_sha256: 'abc123',
+            },
+          ],
         },
       },
       sources: [],
@@ -489,6 +569,8 @@ test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and
   }));
   assert(docHtml.includes('data-inline-citation-body="true"'));
   assert(docHtml.includes('data-cite="usc:26:32(a)"'));
+  assert(!docHtml.includes('data-cite="usc:missing-field"'), 'ArchiveDetail must reject citations omitting source_field');
+  assert(!docHtml.includes('data-cite="usc:missing-quote"'), 'ArchiveDetail must reject citations omitting citation_text');
   assert(docHtml.includes('<mark data-citation-mark="true" class="archive-citation-mark">'));
 
   // F4 UI check: mixed_enactment_relative never renders "Effective on enactment".
@@ -535,9 +617,20 @@ test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and
   }));
   assert(unavailableMarkHtml.includes('data-citation-mark-unavailable="true"'));
   assert(!unavailableMarkHtml.includes('<mark '), 'Must not mis-highlight repeated mt quote inside truncated excerpt');
+
+  // F2 UI check: oversized append beyond excerpt cap renders ZERO <del>/<ins> tags and explicit "Diff omitted" badge.
+  const huge = 'Section text remains unchanged here. '.repeat(40);
+  const oversizedHtml = renderToStaticMarkup(React.createElement(BillRedlinePreview, {
+    payload: [{target: '26 USC 900', before_text: huge, after_text: huge + ' Appended later.', applied: [{kind: 'add-end'}]}],
+    options: {maxCharsPerBlock: 300, maxInputCharsPerBlock: 400},
+  }));
+  assert(oversizedHtml.includes('data-redline-diff-omitted="true"'));
+  assert(oversizedHtml.includes('Diff omitted (exceeds preview budget)'));
+  assert(!oversizedHtml.includes('<del '), 'Oversized append must never render <del> on identical prefix');
+  assert(!oversizedHtml.includes('<ins '), 'Oversized append must never render <ins> on identical prefix');
 });
 
-test('F3 producer check: readSpicySection handles current SpicyEngine /v1/section payloads and additive windowed citation_occurrences', async () => {
+test('F3/F5/F6 producer check: readSpicySection handles live SpicyEngine /v1/section, resolves producer-relative links, and respects physical-page vs document scope', async () => {
   // 1. Live SpicyEngine /v1/section shape (no citations array yet) degrades cleanly.
   const liveNoCite = await readSpicySection('/page?id=1', {
     origin: 'https://search.example.test',
@@ -553,25 +646,74 @@ test('F3 producer check: readSpicySection handles current SpicyEngine /v1/sectio
   assert.equal(liveNoCite.content, 'Witness testified on transit safety.');
   assert.equal(liveNoCite.citations, undefined);
 
-  // 2. Additive SpicyEngine response with start_char=100 projects in-window citation_occurrences and drops out-of-window/stale digest entries.
-  const windowed = await readSpicySection('/page?id=2', {
+  // 2. Document-wide /v1/record section with start_char=100 + non-ASCII char resolves producer-relative /passage URL against origin.
+  const windowed = await readSpicySection('/v1/record?id=2', {
     origin: 'https://search.example.test',
     fetcher: async () => new Response(JSON.stringify({
       title: 'Hearing Section',
-      content: 'See 26 U.S.C. 32(a) for details.',
+      content: 'A😀 26 U.S.C. 32(a) for details.',
       start_char: 100,
       text_sha256: 'deadbeef',
       source_field: 'content',
       citation_occurrences: [
-        {span_start: 104, span_end: 119, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:26:32(a)', url: '/archive/?q=32', source_field: 'content', text_sha256: 'deadbeef'},
-        {span_start: 10, span_end: 20, matched_text: 'before window', cited_reference: 'usc:1:1', source_field: 'content', text_sha256: 'deadbeef'},
-        {span_start: 104, span_end: 119, matched_text: 'stale sha', cited_reference: 'usc:1:2', source_field: 'content', text_sha256: '00000000'},
+        // Python code-point offset in document: 'A'(100) '😀'(101) ' '(102) '26 U.S.C. 32(a)'(103..118)
+        {span_start: 103, span_end: 118, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:26:32(a)', url: '/passage?id=9', source_field: 'content', text_sha256: 'deadbeef'},
+        {span_start: 10, span_end: 20, matched_text: 'before window', cited_reference: 'usc:1:1', url: '/page?id=1', source_field: 'content', text_sha256: 'deadbeef'},
+        {span_start: 103, span_end: 118, matched_text: 'stale sha', cited_reference: 'usc:1:2', url: '/page?id=2', source_field: 'content', text_sha256: '00000000'},
+        {span_start: 103, span_end: 118, matched_text: 'missing digest', cited_reference: 'usc:1:3', url: '/page?id=3', source_field: 'content'},
       ],
     }), {status: 200, headers: {'Content-Type': 'application/json'}}),
   });
   assert.equal(windowed.state, 'ready');
   assert.equal(windowed.citations?.length, 1);
-  assert.equal(windowed.citations?.[0].start_offset, 4);
-  assert.equal(windowed.citations?.[0].end_offset, 19);
+  assert.equal(windowed.citations?.[0].start_offset, 3);
+  assert.equal(windowed.citations?.[0].end_offset, 18);
   assert.equal(windowed.citations?.[0].target_path, 'usc:26:32(a)');
+  assert.equal(windowed.citations?.[0].href, 'https://search.example.test/passage?id=9');
+
+  // 3. Physical /page read supports SpicyEngine's real page + UTF-8 page_byte_start/page_byte_end (including multibyte '§'/'😀'),
+  // checks page/field/digest from URL params when omitted in payload, declines doc-only spans and wrong pages, and fails closed at start_char > 0.
+  const pageContent = 'See § 😀 26 U.S.C. 32(a) on page 4.';
+  // UTF-8 bytes: 'See '(4) + '§'(2) + ' '(1) + '😀'(4) + ' '(1) = 12; '26 U.S.C. 32(a)' = 15 -> [12, 27]
+  const pageSection = await readSpicySection('/page?id=3&field=body&page=4&sha256=feedface', {
+    origin: 'https://search.example.test',
+    fetcher: async () => new Response(JSON.stringify({
+      title: 'Page 4',
+      content: pageContent,
+      start_char: 0,
+      citation_occurrences: [
+        // Document-wide span only -> declined on physical /page read!
+        {page: 4, span_start: 8, span_end: 23, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:doc-only', url: '/page?id=4', source_field: 'body', text_sha256: 'feedface'},
+        // Wrong physical page -> declined!
+        {page: 5, page_byte_start: 12, page_byte_end: 27, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:wrong-page', url: '/page?id=5', source_field: 'body', text_sha256: 'feedface'},
+        // Quotationless occurrence -> declined!
+        {page: 4, page_byte_start: 12, page_byte_end: 27, cited_reference: 'usc:no-quote', url: '/page?id=6', source_field: 'body', text_sha256: 'feedface'},
+        // Exact physical page UTF-8 byte coordinates -> accepted and resolved against search origin!
+        {page: 4, page_byte_start: 12, page_byte_end: 27, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:page-local', url: '/page?id=7&field=body&page=4', source_field: 'body', text_sha256: 'feedface'},
+      ],
+    }), {status: 200, headers: {'Content-Type': 'application/json'}}),
+  });
+  assert.equal(pageSection.state, 'ready');
+  assert.equal(pageSection.citations?.length, 1);
+  assert.equal(pageSection.citations?.[0].target_path, 'usc:page-local');
+  assert.equal(pageSection.citations?.[0].href, 'https://search.example.test/page?id=7&field=body&page=4');
+  assert.equal(
+    pageContent.slice(pageSection.citations[0].start_offset, pageSection.citations[0].end_offset),
+    '26 U.S.C. 32(a)',
+  );
+
+  // Mid-page slice (start_char > 0) with page_byte_start/end fails closed cleanly rather than mis-slicing.
+  const midPageSection = await readSpicySection('/page?id=3&field=body&page=4&sha256=feedface', {
+    origin: 'https://search.example.test',
+    fetcher: async () => new Response(JSON.stringify({
+      title: 'Page 4',
+      content: pageContent,
+      start_char: 20,
+      citation_occurrences: [
+        {page: 4, page_byte_start: 12, page_byte_end: 27, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:page-mid', url: '/page?id=8', source_field: 'body', text_sha256: 'feedface'},
+      ],
+    }), {status: 200, headers: {'Content-Type': 'application/json'}}),
+  });
+  assert.equal(midPageSection.state, 'ready');
+  assert.equal(midPageSection.citations?.length, 0);
 });

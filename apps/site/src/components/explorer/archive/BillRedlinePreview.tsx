@@ -140,6 +140,11 @@ export function BillRedlinePreview({
                   <span className={`archive-redline-badge archive-redline-badge-${block.status}`}>
                     {STATUS_LABELS[block.status]}
                   </span>
+                  {block.diffOmitted && (
+                    <span className="archive-redline-badge archive-redline-badge-warning" data-redline-diff-omitted>
+                      Diff omitted (exceeds preview budget)
+                    </span>
+                  )}
                   {block.scopeReliability === 'heuristic' && (
                     <span className="archive-redline-badge archive-redline-badge-warning">
                       Heuristic scope

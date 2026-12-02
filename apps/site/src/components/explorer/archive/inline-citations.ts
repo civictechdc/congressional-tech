@@ -4,7 +4,7 @@
  */
 import {validUrl} from '../browse/provenance.ts';
 
-export type OffsetUnit = 'auto' | 'codepoints' | 'utf16';
+export type OffsetUnit = 'auto' | 'codepoints' | 'utf16' | 'utf8bytes';
 
 export interface InlineCitationRef {
   start_offset: number;
@@ -20,6 +20,8 @@ export interface InlineCitationRef {
   kind?: string | null;
   source_field?: string | null;
   text_sha256?: string | null;
+  offset_unit?: OffsetUnit;
+  page?: number | null;
 }
 
 export interface RawCitationOccurrence {
@@ -27,6 +29,11 @@ export interface RawCitationOccurrence {
   end_offset?: number;
   span_start?: number;
   span_end?: number;
+  page?: number | null;
+  page_span_start?: number;
+  page_span_end?: number;
+  page_byte_start?: number;
+  page_byte_end?: number;
   text_span_start?: number;
   text_span_end?: number;
   citation_text?: string | null;
@@ -44,6 +51,7 @@ export interface RawCitationOccurrence {
   role?: string | null;
   source_field?: string | null;
   text_sha256?: string | null;
+  offset_unit?: OffsetUnit;
 }
 
 export interface TextRange {
@@ -95,6 +103,14 @@ export const DEFAULT_PREVIEW_CARD_WIDTH = 380;
 export const MAX_REANCHOR_REPAIRS = 64;
 
 /**
+ * Count Unicode code points in `text` (matching Python `len(text)`).
+ */
+export function codePointLength(text: string): number {
+  const cpMap = buildCodePointToUtf16Map(text);
+  return cpMap ? cpMap.length - 1 : text.length;
+}
+
+/**
  * Truncate `text` to at most `maxChars` UTF-16 code units without bisecting a
  * trailing high/low surrogate pair.
  */
@@ -109,22 +125,50 @@ export function sliceUtf16Safe(text: string, maxChars: number): string {
 }
 
 /**
- * Map full-document citation coordinates onto a displayed excerpt or section
- * window `[windowStart, windowStart + windowLength)`, dropping refs that fall
- * outside the displayed slice instead of relocating them.
+ * Map full-document (or page-local) citation coordinates onto a displayed
+ * excerpt or section window `[windowStart, windowStart + windowLength)`,
+ * measured in the declared coordinate unit (`codepoints` default or `utf16`).
+ * Drops refs falling outside the displayed slice (or whose `citation_text`
+ * disagrees with the window slice when `windowText` is supplied).
  */
 export function sliceCitationsForWindow(
   refs: readonly InlineCitationRef[],
   windowStart: number,
-  windowLength: number,
+  windowTextOrLength: string | number,
+  options: {offsetUnit?: 'codepoints' | 'utf16'; requireCitationText?: boolean} = {},
 ): InlineCitationRef[] {
+  const unit = options.offsetUnit ?? 'codepoints';
+  if (unit !== 'codepoints' && unit !== 'utf16') return [];
+  const windowText = typeof windowTextOrLength === 'string' ? windowTextOrLength : null;
+  const windowLength: number = typeof windowTextOrLength === 'string'
+    ? (unit === 'codepoints' ? codePointLength(windowTextOrLength) : windowTextOrLength.length)
+    : windowTextOrLength;
   if (!Number.isSafeInteger(windowStart) || windowStart < 0 || !Number.isSafeInteger(windowLength) || windowLength <= 0) {
     return [];
   }
+  const cpMap = windowText !== null && unit === 'codepoints' ? buildCodePointToUtf16Map(windowText) : null;
   const windowEnd = windowStart + windowLength;
   const out: InlineCitationRef[] = [];
   for (const ref of refs) {
     if (ref.direction === 'incoming') continue;
+    const expectedText = typeof ref.citation_text === 'string' && ref.citation_text.length > 0
+      ? ref.citation_text
+      : null;
+    if (options.requireCitationText && !expectedText) continue;
+    if (ref.offset_unit === 'utf8bytes') {
+      // UTF-8 byte offsets are anchored at byte 0 of the page text; fail closed if windowStart > 0 or windowText is absent.
+      if (windowStart !== 0 || windowText === null) continue;
+      const mapped = resolveUtf8ByteSpanToUtf16(windowText, ref.start_offset, ref.end_offset, expectedText);
+      if (!mapped) continue;
+      out.push({
+        ...ref,
+        start_offset: mapped.start,
+        end_offset: mapped.end,
+        offset_unit: 'utf16',
+      });
+      continue;
+    }
+    if (ref.offset_unit && ref.offset_unit !== unit) continue;
     if (
       !Number.isSafeInteger(ref.start_offset)
       || !Number.isSafeInteger(ref.end_offset)
@@ -134,59 +178,150 @@ export function sliceCitationsForWindow(
     ) {
       continue;
     }
+    const localStart = ref.start_offset - windowStart;
+    const localEnd = ref.end_offset - windowStart;
+    if (windowText !== null) {
+      const mapped = resolveSpanToUtf16(windowText, localStart, localEnd, cpMap, expectedText, unit);
+      if (!mapped) continue;
+    }
     out.push({
       ...ref,
-      start_offset: ref.start_offset - windowStart,
-      end_offset: ref.end_offset - windowStart,
+      start_offset: localStart,
+      end_offset: localEnd,
+      offset_unit: unit,
     });
   }
   return out;
 }
 
 const SAFE_RELATIVE_HREF_RE = /^(?:\/(?!\/)|\?|#)/;
+const PRODUCER_RELATIVE_PATH_RE = /^\/(?:page|passage|v1\/)(?:[/?#]|$)/i;
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 const MARK_PARAM_RE = /^(\d+)-(\d+)$/;
 const TRUSTED_RELATIVE_ORIGIN = 'https://example.invalid';
 
-/**
- * Normalize raw citation payloads from Congress Explorer, SpicyEngine
- * (`span_start`/`span_end`/`matched_text`/`cited_reference`/`url`/`source_field`),
- * or SpicyRegs (`text_span_start`/`text_span_end`) into `InlineCitationRef`.
- * Drops entries whose `source_field` does not match `options.expectedField`
- * or whose `text_sha256` disagrees with `options.expectedSha256`.
- */
-export function normalizeInlineCitationRef(
-  raw: RawCitationOccurrence | null | undefined,
-  options: {expectedField?: string | readonly string[]; expectedSha256?: string | null} = {},
-): InlineCitationRef | null {
-  if (!raw || typeof raw !== 'object') return null;
-  if (
-    options.expectedField
-    && typeof raw.source_field === 'string'
-    && raw.source_field.trim()
-  ) {
-    const allowed = Array.isArray(options.expectedField) ? options.expectedField : [options.expectedField];
-    if (!allowed.includes(raw.source_field.trim())) {
+function resolveProducerHref(rawHref: string | null | undefined, baseOrigin?: string | null): string | null {
+  if (typeof rawHref !== 'string') return null;
+  const trimmed = rawHref.trim();
+  if (!trimmed || CONTROL_CHARS_RE.test(trimmed)) return null;
+  if (PRODUCER_RELATIVE_PATH_RE.test(trimmed)) {
+    if (typeof baseOrigin !== 'string' || !baseOrigin.trim()) {
+      // Never emit Engine-relative /page or /passage URLs onto the static archive origin.
+      return null;
+    }
+    const validBase = validUrl(baseOrigin.trim());
+    if (!validBase) return null;
+    try {
+      const resolved = new URL(trimmed, validBase.origin);
+      if (resolved.origin !== validBase.origin) return null;
+      return resolved.href;
+    } catch {
       return null;
     }
   }
-  if (
-    options.expectedSha256
-    && typeof raw.text_sha256 === 'string'
-    && raw.text_sha256.trim()
-    && raw.text_sha256.trim().toLowerCase() !== options.expectedSha256.trim().toLowerCase()
-  ) {
+  return trimmed;
+}
+
+export interface NormalizeCitationOptions {
+  expectedField?: string | readonly string[];
+  expectedSha256?: string | null;
+  /** Expected 1-based physical page number when `coordinateScope === 'page'`. */
+  expectedPage?: number | null;
+  /** Require non-empty `source_field` matching `expectedField` when `expectedField` is given (default `true`). */
+  requireFieldMatch?: boolean;
+  /** Require non-empty `text_sha256` matching `expectedSha256` when `expectedSha256` is given (default `true`). */
+  requireDigestMatch?: boolean;
+  /** Require non-empty `citation_text`/`matched_text` so bare numeric offsets cannot link without quotation proof. */
+  requireCitationText?: boolean;
+  /** Configured upstream producer origin used to resolve producer-relative `/page`/`/passage`/`/v1/` links. */
+  baseOrigin?: string | null;
+  /** Coordinate scope of the displayed slice: `'page'` requires page-local coordinates (`page_span_*` or `page_byte_*`) rather than document-wide spans. */
+  coordinateScope?: 'document' | 'page';
+}
+
+/**
+ * Normalize raw citation payloads from Congress Explorer, SpicyEngine
+ * (`span_start`/`span_end`/`page`/`page_byte_*`/`page_span_*`/`matched_text`/`cited_reference`/`url`/`source_field`),
+ * or SpicyRegs (`text_span_start`/`text_span_end`) into `InlineCitationRef`.
+ * Enforces strict source-field, digest, quotation, page, and coordinate-scope
+ * binding when expected values are provided, and resolves producer-relative
+ * `/page`/`/passage` links against `options.baseOrigin` (leaving descriptive when absent).
+ */
+export function normalizeInlineCitationRef(
+  raw: RawCitationOccurrence | null | undefined,
+  options: NormalizeCitationOptions = {},
+): InlineCitationRef | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const requireField = options.requireFieldMatch !== false;
+  const requireDigest = options.requireDigestMatch !== false;
+
+  if (options.expectedField) {
+    const allowed = Array.isArray(options.expectedField) ? options.expectedField : [options.expectedField];
+    const actualField = typeof raw.source_field === 'string' ? raw.source_field.trim() : '';
+    if (!actualField) {
+      if (requireField) return null;
+    } else if (!allowed.includes(actualField)) {
+      return null;
+    }
+  }
+  if (options.expectedSha256) {
+    const actualSha = typeof raw.text_sha256 === 'string' ? raw.text_sha256.trim().toLowerCase() : '';
+    if (!actualSha) {
+      if (requireDigest) return null;
+    } else if (actualSha !== options.expectedSha256.trim().toLowerCase()) {
+      return null;
+    }
+  }
+
+  const citationText = raw.citation_text ?? raw.matched_text ?? null;
+  if (options.requireCitationText && !(typeof citationText === 'string' && citationText.length > 0)) {
     return null;
   }
-  const start = raw.start_offset ?? raw.span_start ?? raw.text_span_start;
-  const end = raw.end_offset ?? raw.span_end ?? raw.text_span_end;
+
+  let start: number | undefined;
+  let end: number | undefined;
+  let inferredUnit: OffsetUnit | undefined = raw.offset_unit;
+
+  if (options.coordinateScope === 'page') {
+    // On physical-page reads, require matching page number (when known) and explicit
+    // page-local coordinates (code-point page_span_* or UTF-8 page_byte_*);
+    // never mis-translate document-wide span_start/span_end.
+    if (options.expectedPage != null) {
+      if (typeof raw.page !== 'number' || raw.page !== options.expectedPage) return null;
+    }
+    if (typeof raw.page_span_start === 'number' && typeof raw.page_span_end === 'number') {
+      start = raw.page_span_start;
+      end = raw.page_span_end;
+      inferredUnit = inferredUnit ?? 'codepoints';
+    } else if (typeof raw.page_byte_start === 'number' && typeof raw.page_byte_end === 'number') {
+      start = raw.page_byte_start;
+      end = raw.page_byte_end;
+      inferredUnit = 'utf8bytes';
+    }
+  } else {
+    if (typeof raw.start_offset === 'number' && typeof raw.end_offset === 'number') {
+      start = raw.start_offset;
+      end = raw.end_offset;
+    } else if (typeof raw.span_start === 'number' && typeof raw.span_end === 'number') {
+      start = raw.span_start;
+      end = raw.span_end;
+      inferredUnit = inferredUnit ?? 'codepoints';
+    } else if (typeof raw.text_span_start === 'number' && typeof raw.text_span_end === 'number') {
+      start = raw.text_span_start;
+      end = raw.text_span_end;
+      inferredUnit = inferredUnit ?? 'codepoints';
+    }
+  }
   if (typeof start !== 'number' || typeof end !== 'number') return null;
+
+  const rawHref = raw.href ?? raw.url ?? null;
+  const resolvedHref = resolveProducerHref(rawHref, options.baseOrigin);
   return {
     start_offset: start,
     end_offset: end,
-    citation_text: raw.citation_text ?? raw.matched_text ?? null,
+    citation_text: citationText,
     target_path: raw.target_path ?? raw.cited_reference ?? null,
-    href: raw.href ?? raw.url ?? null,
+    href: resolvedHref,
     label: raw.label ?? null,
     snippet: raw.snippet ?? null,
     effective_date: raw.effective_date ?? null,
@@ -195,12 +330,14 @@ export function normalizeInlineCitationRef(
     kind: raw.kind ?? raw.role ?? null,
     source_field: raw.source_field ?? null,
     text_sha256: raw.text_sha256 ?? null,
+    offset_unit: inferredUnit,
+    ...(typeof raw.page === 'number' ? {page: raw.page} : {}),
   };
 }
 
 export function normalizeInlineCitations(
   rawList: readonly RawCitationOccurrence[] | null | undefined,
-  options: {expectedField?: string | readonly string[]; expectedSha256?: string | null} = {},
+  options: NormalizeCitationOptions = {},
 ): InlineCitationRef[] {
   if (!Array.isArray(rawList)) return [];
   const out: InlineCitationRef[] = [];
@@ -326,6 +463,49 @@ export function buildCodePointToUtf16Map(text: string): Int32Array | null {
   return Int32Array.from(offsets);
 }
 
+function utf8ByteLengthOfCodePoint(cp: number): number {
+  if (cp <= 0x7f) return 1;
+  if (cp <= 0x7ff) return 2;
+  if (cp <= 0xffff) return 3;
+  return 4;
+}
+
+function resolveUtf8ByteSpanToUtf16(
+  body: string,
+  byteStart: number,
+  byteEnd: number,
+  expectedText: string | null,
+): TextRange | null {
+  if (!Number.isSafeInteger(byteStart) || !Number.isSafeInteger(byteEnd) || byteStart < 0 || byteEnd <= byteStart) {
+    return null;
+  }
+  let utf8 = 0;
+  let uStart = byteStart === 0 ? 0 : -1;
+  let uEnd = -1;
+  let i = 0;
+  while (i < body.length && uEnd === -1) {
+    const code = body.charCodeAt(i);
+    let step = 1;
+    let cp = code;
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < body.length) {
+      const next = body.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        cp = 0x10000 + ((code - 0xd800) << 10) + (next - 0xdc00);
+        step = 2;
+      }
+    }
+    if (step === 1 && code >= 0xd800 && code <= 0xdfff) return null;
+    utf8 += utf8ByteLengthOfCodePoint(cp);
+    i += step;
+    if (uStart === -1 && utf8 === byteStart) uStart = i;
+    if (utf8 === byteEnd) uEnd = i;
+    if (utf8 > byteEnd) return null;
+  }
+  if (uStart === -1 || uEnd === -1) return null;
+  if (expectedText && body.slice(uStart, uEnd) !== expectedText) return null;
+  return {start: uStart, end: uEnd};
+}
+
 function resolveSpanToUtf16(
   body: string,
   start: number,
@@ -334,6 +514,12 @@ function resolveSpanToUtf16(
   expectedText: string | null,
   offsetUnit: OffsetUnit = 'auto',
 ): TextRange | null {
+  if (offsetUnit === 'utf8bytes') {
+    return resolveUtf8ByteSpanToUtf16(body, start, end, expectedText);
+  }
+  if (offsetUnit !== 'auto' && offsetUnit !== 'codepoints' && offsetUnit !== 'utf16') {
+    return null;
+  }
   if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start) {
     return null;
   }
@@ -388,13 +574,14 @@ export function resolveMarkRange(
   markText: string | null | undefined,
   body: string,
   offsetUnit: OffsetUnit = 'auto',
+  options: {allowQuoteFallback?: boolean} = {},
 ): TextRange | null {
   if (!range || !body) return null;
   const cpMap = buildCodePointToUtf16Map(body);
   const expected = typeof markText === 'string' && markText.length > 0 ? markText : null;
   const direct = resolveSpanToUtf16(body, range.start, range.end, cpMap, expected, offsetUnit);
   if (direct) return direct;
-  if (!expected) return null;
+  if (!expected || options.allowQuoteFallback === false) return null;
 
   const anchorHint = cpMap && range.start >= 0 && range.start < cpMap.length ? cpMap[range.start] : range.start;
   let best = -1;
@@ -459,12 +646,12 @@ function insertSortedRange(claimed: TextRange[], range: TextRange): void {
 }
 
 /**
- * Re-anchor citation refs against `body` in O(N log N):
- * 1. Reserves verified direct spans using a linear moving boundary (never O(N²)).
- *    Known overlapping/duplicate verified spans are dropped immediately rather
- *    than relocated onto unrelated later occurrences of the same words.
- * 2. Recovers genuinely drifted spans (when offsets no longer match `body`) up
- *    to `maxRepairs` using per-text cursors and O(log N) overlap checks.
+ * Re-anchor citation refs against `body`:
+ * 1. Direct pass: sorts spans and reserves verified direct spans in one linear
+ *    moving-boundary pass. Known overlapping/duplicate verified spans are
+ *    dropped immediately rather than relocated onto unrelated later occurrences.
+ * 2. Optional repair pass (bounded by `maxRepairs`): recovers genuinely drifted
+ *    spans using per-text cursors and binary-search overlap checks.
  * 3. Unlocatable or dropped refs receive sentinel `(-1, -1)` offsets.
  */
 export function reanchorInlineCitations(
@@ -597,7 +784,8 @@ export function spliceInlineCitations(
       const expectedText = typeof ref.citation_text === 'string' && ref.citation_text.length > 0
         ? ref.citation_text
         : null;
-      const mapped = resolveSpanToUtf16(body, ref.start_offset, ref.end_offset, cpMap, expectedText, offsetUnit);
+      const effectiveUnit = ref.offset_unit ?? offsetUnit;
+      const mapped = resolveSpanToUtf16(body, ref.start_offset, ref.end_offset, cpMap, expectedText, effectiveUnit);
       if (!mapped) continue;
       candidates.push({ref, start: mapped.start, end: mapped.end, index});
     }

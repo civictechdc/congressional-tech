@@ -164,6 +164,7 @@ export interface BillRedlineBlock {
   beforeText: string | null;
   afterText: string | null;
   truncated: boolean;
+  diffOmitted?: boolean;
   omittedChars: number;
   appliedCount: number;
   unappliedCount: number;
@@ -210,9 +211,14 @@ export const DEFAULT_MAX_INPUT_CHARS_PER_BLOCK = 32_000;
 export const DEFAULT_MAX_DIFF_TOKENS = 2_000;
 export const DEFAULT_MAX_RAW_EXCERPT_CHARS = 600;
 export const DEFAULT_MAX_NOTES_PER_BLOCK = 20;
+export const DEFAULT_MAX_NEEDLE_CHARS = 4_000;
+export const DEFAULT_MAX_LABEL_CHARS = 240;
+export const DEFAULT_MAX_PREBUILT_SEGMENTS = 1_000;
 export const SHORT_NEEDLE_MAX_CHARS = 12;
 
 const SPECIFIC_NEEDLE_RE = /[0-9$%£€¥]/;
+const INEXACT_SCOPE_SOURCES = new Set<string>(['ancestor', 'unscoped']);
+const VALID_OFFSET_UNITS = new Set<string>(['utf16', 'codepoints']);
 const NON_DIFFABLE_PREFIXES = ['act_relative:', 'dccode:', 'houserule', 'houseres', 'publiclaw:', 'wholeact:', 'unresolved:', 'unscoped:'];
 
 export function normalizeWhitespace(text: string): string {
@@ -224,30 +230,67 @@ export function isAmbiguousNeedle(needle: string): boolean {
   return norm.length <= SHORT_NEEDLE_MAX_CHARS && !SPECIFIC_NEEDLE_RE.test(norm);
 }
 
-function isWordChar(ch: string): boolean {
-  return /[\p{L}\p{N}_]/u.test(ch);
+function hasLoneSurrogate(text: string): boolean {
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0xd800 && code <= 0xdbff) {
+      if (i + 1 >= text.length) return true;
+      const next = text.charCodeAt(i + 1);
+      if (next < 0xdc00 || next > 0xdfff) return true;
+      i += 1;
+    } else if (code >= 0xdc00 && code <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function codePointAtStart(text: string, index: number): string {
+  const cp = text.codePointAt(index);
+  return cp === undefined ? '' : String.fromCodePoint(cp);
+}
+
+function codePointEndingBefore(text: string, endExclusive: number): string {
+  if (endExclusive <= 0) return '';
+  let idx = endExclusive - 1;
+  if (idx > 0 && isSurrogatePairMiddle(text, idx)) {
+    idx -= 1;
+  }
+  return codePointAtStart(text, idx);
+}
+
+function isWordChar(cpStr: string): boolean {
+  return /[\p{L}\p{M}\p{N}_]/u.test(cpStr);
 }
 
 /**
  * Collapse whitespace runs in `haystack` into single spaces while retaining
- * `indexMap[i]` -> original UTF-16 offset in `haystack`.
+ * `indexMap[i]` -> original UTF-16 offset in `haystack` (1:1 per UTF-16 code
+ * unit in `normalized`, preserving supplementary surrogate pairs verbatim).
  */
 export function buildNormalizedIndex(haystack: string): {normalized: string; indexMap: number[]} {
   const chars: string[] = [];
   const indexMap: number[] = [];
   let prevWs = true;
-  for (let i = 0; i < haystack.length; i += 1) {
-    const ch = haystack[i];
-    if (/\s/.test(ch)) {
-      if (prevWs) continue;
-      chars.push(' ');
-      indexMap.push(i);
-      prevWs = true;
+  for (let i = 0; i < haystack.length; ) {
+    const cp = haystack.codePointAt(i)!;
+    const step = cp > 0xffff ? 2 : 1;
+    const ch = haystack.slice(i, i + step);
+    if (step === 1 && /\s/.test(ch)) {
+      if (!prevWs) {
+        chars.push(' ');
+        indexMap.push(i);
+        prevWs = true;
+      }
     } else {
       chars.push(ch);
       indexMap.push(i);
+      if (step === 2) {
+        indexMap.push(i + 1);
+      }
       prevWs = false;
     }
+    i += step;
   }
   while (chars.length > 0 && chars[chars.length - 1] === ' ') {
     chars.pop();
@@ -259,34 +302,40 @@ export function buildNormalizedIndex(haystack: string): {normalized: string; ind
 /**
  * Find all whitespace-tolerant occurrences of `needle` in `haystack`, returning
  * exact `[start, end)` offsets into the original `haystack`. With `bounded=true`
- * (default), word-character ends refuse mid-word matches so striking `"and"`
- * never rewrites `"standard"`.
+ * (default), complete Unicode code points (including combining marks and
+ * supplementary letters) govern word boundaries so striking `"and"` never
+ * rewrites `"standard"`, `"e\u0301and"`, or `"𝐀and"`. Refuses lone-surrogate
+ * needles and surrogate-bisecting matches.
  */
 export function findNormalizedSpans(
   haystack: string,
   needle: string,
   bounded: boolean = true,
 ): Array<[number, number]> {
-  if (!needle) return [];
+  if (!needle || hasLoneSurrogate(needle)) return [];
   const needleNorm = normalizeWhitespace(needle);
   if (!needleNorm) return [];
   const {normalized, indexMap} = buildNormalizedIndex(haystack);
   const width = needleNorm.length;
+  const firstCp = codePointAtStart(needleNorm, 0);
+  const lastCp = codePointEndingBefore(needleNorm, width);
   const spans: Array<[number, number]> = [];
   let pos = normalized.indexOf(needleNorm);
   while (pos >= 0) {
     const stop = pos + width;
-    let ok = true;
-    if (bounded) {
-      if (isWordChar(needleNorm[0]) && pos > 0 && isWordChar(normalized[pos - 1])) {
+    const origStart = indexMap[pos];
+    const origEnd = indexMap[stop - 1] + 1;
+    let ok = !isSurrogatePairMiddle(haystack, origStart) && !isSurrogatePairMiddle(haystack, origEnd);
+    if (ok && bounded) {
+      if (isWordChar(firstCp) && pos > 0 && isWordChar(codePointEndingBefore(normalized, pos))) {
         ok = false;
       }
-      if (ok && isWordChar(needleNorm[width - 1]) && stop < normalized.length && isWordChar(normalized[stop])) {
+      if (ok && isWordChar(lastCp) && stop < normalized.length && isWordChar(codePointAtStart(normalized, stop))) {
         ok = false;
       }
     }
     if (ok) {
-      spans.push([indexMap[pos], indexMap[stop - 1] + 1]);
+      spans.push([origStart, origEnd]);
     }
     pos = normalized.indexOf(needleNorm, pos + 1);
   }
@@ -313,15 +362,16 @@ export interface OffsetPatchOutcome {
 
 /**
  * Apply offset-mapped patch spans in a single pass over `beforeText`.
- * Validates coordinate unit (`utf16` or Python `codepoints`), refuses
- * surrogate-pair bisection (including zero-width insertions), and rejects
- * overlapping, inverted, negative, mismatched, or out-of-bounds patches
- * cleanly with explicit per-patch outcomes.
+ * Validates coordinate unit strictly (`utf16` or Python `codepoints` — fails
+ * closed on unknown units), refuses ancestral/unscoped patches, refuses
+ * surrogate-pair bisection (including zero-width insertions), enforces an
+ * output size budget, and rejects overlapping, inverted, negative, mismatched,
+ * or out-of-bounds patches cleanly with explicit per-patch outcomes.
  */
 export function applyOffsetPatches(
   beforeText: string,
   patches: readonly OffsetPatchInput[],
-  options: {offsetUnit?: PatchOffsetUnit} = {},
+  options: {offsetUnit?: PatchOffsetUnit; maxOutputChars?: number} = {},
 ): {
   segments: RedlineSegment[];
   afterText: string;
@@ -329,7 +379,12 @@ export function applyOffsetPatches(
   warnings: string[];
   outcomes: OffsetPatchOutcome[];
 } {
-  const defaultUnit: PatchOffsetUnit = options.offsetUnit ?? 'utf16';
+  const defaultUnit = options.offsetUnit ?? 'utf16';
+  const maxOutputChars = clampBoundedInt(
+    options.maxOutputChars,
+    Math.max(DEFAULT_MAX_INPUT_CHARS_PER_BLOCK, beforeText.length),
+    Math.max(256, beforeText.length),
+  );
   const cpMap = buildCodePointToUtf16Map(beforeText);
   const warnings: string[] = [];
   const outcomes: OffsetPatchOutcome[] = patches.map(patch => ({patch, applied: false, note: ''}));
@@ -337,11 +392,12 @@ export function applyOffsetPatches(
   const indexed = patches.map((patch, idx) => {
     const rawStart = patch.start_offset ?? patch.start ?? -1;
     const rawEnd = patch.end_offset ?? patch.end ?? -1;
-    const unit: PatchOffsetUnit = patch.offset_unit ?? defaultUnit;
+    const unitRaw = patch.offset_unit ?? defaultUnit;
+    const unitSupported = typeof unitRaw === 'string' && VALID_OFFSET_UNITS.has(unitRaw);
     let start = rawStart;
     let end = rawEnd;
-    let unitValid = Number.isSafeInteger(rawStart) && Number.isSafeInteger(rawEnd) && rawStart >= 0 && rawStart <= rawEnd;
-    if (unitValid && unit === 'codepoints' && cpMap !== null) {
+    let unitValid = unitSupported && Number.isSafeInteger(rawStart) && Number.isSafeInteger(rawEnd) && rawStart >= 0 && rawStart <= rawEnd;
+    if (unitValid && unitRaw === 'codepoints' && cpMap !== null) {
       if (rawEnd >= cpMap.length) {
         unitValid = false;
       } else {
@@ -349,7 +405,7 @@ export function applyOffsetPatches(
         end = cpMap[rawEnd];
       }
     }
-    return {patch, idx, rawStart, rawEnd, start, end, unitValid};
+    return {patch, idx, rawStart, rawEnd, start, end, unitRaw, unitSupported, unitValid};
   });
 
   indexed.sort((a, b) => {
@@ -363,7 +419,22 @@ export function applyOffsetPatches(
   let afterText = '';
   let appliedCount = 0;
 
-  for (const {patch, idx, rawStart, rawEnd, start, end, unitValid} of indexed) {
+  for (const {patch, idx, rawStart, rawEnd, start, end, unitRaw, unitSupported, unitValid} of indexed) {
+    // F1: Refuse any patch explicitly marked as ancestral or unscoped.
+    const patchScope = String(patch.scope_source ?? '');
+    if (INEXACT_SCOPE_SOURCES.has(patchScope)) {
+      const note = `Refused offset patch [${rawStart}, ${rawEnd}] with inexact scope_source "${patchScope}"`;
+      warnings.push(note);
+      outcomes[idx] = {patch, applied: false, note};
+      continue;
+    }
+    // F4: Fail closed on unrecognized runtime offset_unit values.
+    if (!unitSupported) {
+      const note = `Skipped offset patch [${rawStart}, ${rawEnd}] with unsupported offset_unit "${String(unitRaw)}"`;
+      warnings.push(note);
+      outcomes[idx] = {patch, applied: false, note};
+      continue;
+    }
     const valid = unitValid
       && Number.isSafeInteger(start)
       && Number.isSafeInteger(end)
@@ -395,6 +466,14 @@ export function applyOffsetPatches(
       outcomes[idx] = {patch, applied: false, note};
       continue;
     }
+    const inserted = typeof patch.inserted === 'string' ? patch.inserted : '';
+    const projectedLen = afterText.length + (start - cursor) + inserted.length + (beforeText.length - end);
+    if (projectedLen > maxOutputChars) {
+      const note = `Skipped offset patch [${rawStart}, ${rawEnd}] whose inserted text exceeds bounded output budget (${maxOutputChars} chars)`;
+      warnings.push(note);
+      outcomes[idx] = {patch, applied: false, note};
+      continue;
+    }
     if (start > cursor) {
       const unchanged = beforeText.slice(cursor, start);
       segments.push({kind: 'equal', text: unchanged, startOffset: cursor, endOffset: start});
@@ -403,7 +482,6 @@ export function applyOffsetPatches(
     if (deletedActual.length > 0) {
       segments.push({kind: 'del', text: deletedActual, startOffset: start, endOffset: end});
     }
-    const inserted = typeof patch.inserted === 'string' ? patch.inserted : '';
     if (inserted.length > 0) {
       segments.push({kind: 'ins', text: inserted, startOffset: start, endOffset: end});
       afterText += inserted;
@@ -566,8 +644,14 @@ function applyOneClientOp(
 
   if (kind === 'strike-insert' || kind === 'strike') {
     const needle = String(op.needle ?? '');
+    if (needle.length > DEFAULT_MAX_NEEDLE_CHARS) {
+      return {body, applied: false, scopeSource, note: `needle exceeded bounded search limit (${DEFAULT_MAX_NEEDLE_CHARS} chars)`};
+    }
+    if (hasLoneSurrogate(needle)) {
+      return {body, applied: false, scopeSource, note: 'refused needle containing an unpaired UTF-16 surrogate'};
+    }
     const payload = kind === 'strike-insert' ? String(op.payload ?? '') : '';
-    const shown = normalizeWhitespace(needle).slice(0, 60);
+    const shown = sliceUtf16Safe(normalizeWhitespace(needle), 60);
     if (op.at_end) {
       const trailing = replaceTrailing(body, needle, payload);
       if (trailing.ok) {
@@ -598,9 +682,15 @@ function applyOneClientOp(
 
   if (kind === 'insert-after') {
     const anchor = String(op.anchor ?? '');
+    if (anchor.length > DEFAULT_MAX_NEEDLE_CHARS) {
+      return {body, applied: false, scopeSource, note: `insert-after anchor exceeded bounded search limit (${DEFAULT_MAX_NEEDLE_CHARS} chars)`};
+    }
+    if (hasLoneSurrogate(anchor)) {
+      return {body, applied: false, scopeSource, note: 'refused insert-after anchor containing an unpaired UTF-16 surrogate'};
+    }
     const payload = String(op.payload ?? '');
     const spans = findNormalizedSpans(body, anchor, true);
-    const shown = normalizeWhitespace(anchor).slice(0, 60);
+    const shown = sliceUtf16Safe(normalizeWhitespace(anchor), 60);
     if (spans.length === 0) {
       return {body, applied: false, scopeSource, note: `insert-after anchor not found: "${shown}"`};
     }
@@ -685,25 +775,51 @@ function clampSegments(
   return {segments: out, truncated: true, omittedChars: Math.max(0, total - emitted)};
 }
 
+function clampLabel(raw: unknown, fallback: string = '', maxChars: number = DEFAULT_MAX_LABEL_CHARS): string {
+  const clean = typeof raw === 'string' ? raw.trim() : (raw == null ? '' : String(raw).trim());
+  const val = clean || fallback;
+  return val.length > maxChars ? `${sliceUtf16Safe(val, maxChars)}…` : val;
+}
+
 function clampStringList(
-  items: readonly string[],
+  items: readonly unknown[],
   maxCount: number,
   maxItemChars: number = 400,
 ): {items: string[]; omitted: number} {
   const unique: string[] = [];
   const seen = new Set<string>();
   let omitted = 0;
-  for (const raw of items) {
-    const clean = String(raw ?? '').trim();
+  for (let i = 0; i < items.length; i += 1) {
+    const raw = items[i];
+    if (raw == null) continue;
+    if (unique.length >= maxCount) {
+      // Stop inserting into Set once display quota is filled so memory & work stay bounded.
+      omitted += items.length - i;
+      break;
+    }
+    const rawStr = typeof raw === 'string' ? raw : String(raw);
+    const clipped = rawStr.length > maxItemChars ? `${sliceUtf16Safe(rawStr, maxItemChars)}…` : rawStr;
+    const clean = clipped.trim();
     if (!clean || seen.has(clean)) continue;
     seen.add(clean);
-    if (unique.length < maxCount) {
-      unique.push(clean.length > maxItemChars ? `${sliceUtf16Safe(clean, maxItemChars)}…` : clean);
-    } else {
-      omitted += 1;
-    }
+    unique.push(clean);
   }
   return {items: unique, omitted};
+}
+
+function buildOversizedDiffOmittedSegments(
+  beforeText: string,
+  afterText: string,
+  options: Required<RedlineAdapterOptions>,
+): {segments: RedlineSegment[]; omittedChars: number; note: string} {
+  // F2: Never mark identical clipped prefixes as <del>/<ins> when skipping diff on oversized bodies.
+  const excerpt = sliceUtf16Safe(beforeText, options.maxCharsPerBlock);
+  const maxLen = Math.max(beforeText.length, afterText.length);
+  return {
+    segments: excerpt ? [{kind: 'equal', text: excerpt}] : [],
+    omittedChars: Math.max(0, maxLen - excerpt.length),
+    note: `Diff omitted (exceeds bounded preview budget of ${options.maxInputCharsPerBlock} chars); showing unmarked excerpt only.`,
+  };
 }
 
 function normalizeEffectiveDate(
@@ -751,19 +867,30 @@ function adaptOneBlock(
   options: Required<RedlineAdapterOptions>,
 ): BillRedlineBlock {
   const nested = input.block;
-  const target = String(input.target ?? nested?.target ?? 'unresolved').trim() || 'unresolved';
+  const target = clampLabel(input.target ?? nested?.target, 'unresolved');
   const targetKind = inferTargetKind(target, input.target_kind ?? nested?.target_kind);
-  const targetSource = String(input.target_source ?? nested?.target_source ?? targetKind);
-  const actName = input.act_name ?? nested?.act_name ?? null;
-  const section = String(input.section ?? nested?.section ?? '');
+  const targetSource = clampLabel(input.target_source ?? nested?.target_source, String(targetKind));
+  const rawActName = input.act_name ?? nested?.act_name ?? null;
+  const actName = rawActName ? clampLabel(rawActName) : null;
+  const section = clampLabel(input.section ?? nested?.section, '');
   const isNonUscOrActRelative = targetKind !== 'usc'
     || NON_DIFFABLE_PREFIXES.some(prefix => target.toLowerCase().startsWith(prefix));
 
-  const parseWarnings = [
-    ...(Array.isArray(nested?.parse_warnings) ? nested.parse_warnings : []),
-    ...(Array.isArray(input.parse_warnings) ? input.parse_warnings : []),
-  ].map(String).filter(Boolean);
-  const notes = [...(Array.isArray(input.notes) ? input.notes : [])].map(String).filter(Boolean);
+  // Bound incoming warnings & notes before full-array allocation.
+  const nestedWarnSlice = Array.isArray(nested?.parse_warnings) ? nested.parse_warnings : [];
+  const inputWarnSlice = Array.isArray(input.parse_warnings) ? input.parse_warnings : [];
+  const initialWarnings = clampStringList(
+    [...nestedWarnSlice.slice(0, options.maxNotesPerBlock + 1), ...inputWarnSlice.slice(0, options.maxNotesPerBlock + 1)],
+    options.maxNotesPerBlock,
+  );
+  const extraInputWarnOmitted = Math.max(0, nestedWarnSlice.length - (options.maxNotesPerBlock + 1))
+    + Math.max(0, inputWarnSlice.length - (options.maxNotesPerBlock + 1));
+  const parseWarnings: string[] = [...initialWarnings.items];
+  const hasAnyParseWarnings = parseWarnings.length > 0 || nestedWarnSlice.length > 0 || inputWarnSlice.length > 0;
+
+  const inputNotesSlice = Array.isArray(input.notes) ? input.notes : [];
+  const initialNotes = clampStringList(inputNotesSlice, options.maxNotesPerBlock);
+  const notes: string[] = [...initialNotes.items];
   const rawText = String(input.raw ?? nested?.raw ?? '');
   const rawExcerpt = rawText.length > options.maxRawExcerptChars
     ? `${sliceUtf16Safe(rawText, options.maxRawExcerptChars)}…`
@@ -773,7 +900,9 @@ function adaptOneBlock(
 
   const fullBeforeText = typeof input.before_text === 'string' ? input.before_text : null;
   let fullAfterText = typeof input.after_text === 'string' ? input.after_text : null;
-  const bodyIsExact = input.body_is_exact !== false;
+  const blockScope = String(input.block_scope_source ?? '');
+  // F1: Resolve BOTH boolean body_is_exact AND block_scope_source ('ancestor'|'unscoped') before applying edits.
+  const bodyIsExact = input.body_is_exact !== false && !INEXACT_SCOPE_SOURCES.has(blockScope);
 
   const operations: RedlineOpSummary[] = [];
   const unappliedReasons: string[] = [];
@@ -784,6 +913,7 @@ function adaptOneBlock(
   let unappliedCount = 0;
   let rawSegments: RedlineSegment[] = [];
   let inputBudgetExceeded = false;
+  let diffOmitted = false;
   let extraOmittedChars = 0;
 
   const beforeExceedsBudget = fullBeforeText !== null && fullBeforeText.length > options.maxInputCharsPerBlock;
@@ -806,17 +936,18 @@ function adaptOneBlock(
   if (Array.isArray(input.patches) && input.patches.length > 0 && fullBeforeText !== null) {
     const boundedPatches = input.patches.slice(0, options.maxOpsPerBlock);
     if (!bodyIsExact) {
-      // F1: Never apply offset patches against an undelimited ancestor body.
-      scopeSources.push('ancestor');
-      const refusal = `corpus has no exact row for ${target} — refusing to apply offset patch against an undelimited ancestor`;
+      // F1: Never apply offset patches against an undelimited ancestor or unscoped body.
+      const refusalScope: ScopeSource = INEXACT_SCOPE_SOURCES.has(blockScope) ? blockScope : 'ancestor';
+      scopeSources.push(refusalScope);
+      const refusal = `corpus has no exact row for ${target} (scope="${refusalScope}") — refusing to apply offset patch against an inexact ancestor`;
       unappliedReasons.push(refusal);
       notes.push(refusal);
       for (const p of boundedPatches) {
         unappliedCount += 1;
         operations.push({
           kind: String(p.kind ?? 'strike-insert'),
-          target: String(p.target ?? target),
-          scopeSource: 'ancestor',
+          target: clampLabel(p.target, target),
+          scopeSource: refusalScope,
           applied: false,
           note: refusal,
         });
@@ -824,31 +955,28 @@ function adaptOneBlock(
       afterText = null;
     } else if (beforeExceedsBudget) {
       inputBudgetExceeded = true;
-      extraOmittedChars = Math.max(0, fullBeforeText.length - options.maxCharsPerBlock);
-      const refusal = `Input body (${fullBeforeText.length} chars) exceeded bounded redline budget (${options.maxInputCharsPerBlock} chars); offset patching omitted.`;
-      notes.push(refusal);
-      unappliedReasons.push(refusal);
+      diffOmitted = true;
+      const omittedPreview = buildOversizedDiffOmittedSegments(fullBeforeText, fullBeforeText, options);
+      extraOmittedChars = omittedPreview.omittedChars;
+      notes.push(omittedPreview.note);
+      unappliedReasons.push(omittedPreview.note);
       for (const p of boundedPatches) {
         unappliedCount += 1;
         operations.push({
           kind: String(p.kind ?? 'strike-insert'),
-          target: String(p.target ?? target),
+          target: clampLabel(p.target, target),
           scopeSource: p.scope_source ?? 'block',
           applied: false,
-          note: refusal,
+          note: omittedPreview.note,
         });
       }
-      rawSegments = [{kind: 'equal', text: sliceUtf16Safe(fullBeforeText, options.maxCharsPerBlock)}];
+      rawSegments = omittedPreview.segments;
       afterText = null;
     } else {
       const patched = applyOffsetPatches(fullBeforeText, boundedPatches, {
         offsetUnit: input.offset_unit,
+        maxOutputChars: options.maxInputCharsPerBlock,
       });
-      rawSegments = patched.segments;
-      fullAfterText = patched.afterText;
-      afterText = fullAfterText.length > options.maxCharsPerBlock
-        ? sliceUtf16Safe(fullAfterText, options.maxCharsPerBlock)
-        : fullAfterText;
       appliedCount = patched.appliedCount;
       unappliedCount = boundedPatches.length - patched.appliedCount;
       for (const warning of patched.warnings) {
@@ -860,11 +988,21 @@ function adaptOneBlock(
         if (p.scope_source) scopeSources.push(p.scope_source);
         operations.push({
           kind: String(p.kind ?? 'strike-insert'),
-          target: String(p.target ?? target),
+          target: clampLabel(p.target, target),
           scopeSource: p.scope_source ?? 'block',
           applied: outcome.applied,
           note: outcome.note,
         });
+      }
+      if (appliedCount > 0) {
+        rawSegments = patched.segments;
+        fullAfterText = patched.afterText;
+        afterText = fullAfterText.length > options.maxCharsPerBlock
+          ? sliceUtf16Safe(fullAfterText, options.maxCharsPerBlock)
+          : fullAfterText;
+      } else {
+        rawSegments = [];
+        afterText = null;
       }
     }
   } else if (Array.isArray(input.patches) && input.patches.length > 0 && fullBeforeText === null) {
@@ -875,7 +1013,7 @@ function adaptOneBlock(
       unappliedReasons.push(note);
       operations.push({
         kind: String(p.kind ?? 'strike-insert'),
-        target: String(p.target ?? target),
+        target: clampLabel(p.target, target),
         scopeSource: p.scope_source ?? '',
         applied: false,
         note,
@@ -891,7 +1029,7 @@ function adaptOneBlock(
       if (op.scope_source) scopeSources.push(op.scope_source);
       operations.push({
         kind: String(op.kind ?? op.op ?? 'unknown'),
-        target: String(op.target ?? target),
+        target: clampLabel(op.target, target),
         scopeSource: op.scope_source ?? '',
         applied: true,
         note: '',
@@ -904,7 +1042,7 @@ function adaptOneBlock(
       if (note) unappliedReasons.push(note);
       operations.push({
         kind: String(op.kind ?? op.op ?? 'unknown'),
-        target: String(op.target ?? target),
+        target: clampLabel(op.target, target),
         scopeSource: op.scope_source ?? '',
         applied: false,
         note,
@@ -913,22 +1051,11 @@ function adaptOneBlock(
     if (fullBeforeText !== null && fullAfterText !== null) {
       if (beforeExceedsBudget || afterExceedsBudget) {
         inputBudgetExceeded = true;
-        extraOmittedChars = Math.max(
-          0,
-          Math.max(fullBeforeText.length, fullAfterText.length) - options.maxCharsPerBlock,
-        );
-        notes.push(
-          `Redline body exceeded bounded preview input budget (${options.maxInputCharsPerBlock} chars); `
-          + 'token diff skipped and excerpt truncated.',
-        );
-        const delSlice = sliceUtf16Safe(fullBeforeText, Math.floor(options.maxCharsPerBlock / 2));
-        const insSlice = sliceUtf16Safe(fullAfterText, Math.floor(options.maxCharsPerBlock / 2));
-        rawSegments = fullBeforeText === fullAfterText
-          ? [{kind: 'equal', text: sliceUtf16Safe(fullBeforeText, options.maxCharsPerBlock)}]
-          : [
-              ...(delSlice ? [{kind: 'del' as const, text: delSlice}] : []),
-              ...(insSlice ? [{kind: 'ins' as const, text: insSlice}] : []),
-            ];
+        diffOmitted = true;
+        const omittedPreview = buildOversizedDiffOmittedSegments(fullBeforeText, fullAfterText, options);
+        extraOmittedChars = omittedPreview.omittedChars;
+        notes.push(omittedPreview.note);
+        rawSegments = omittedPreview.segments;
       } else {
         const diff = diffRedlineTokens(fullBeforeText, fullAfterText, options.maxDiffTokens);
         rawSegments = diff.segments;
@@ -940,22 +1067,11 @@ function adaptOneBlock(
   } else if (fullBeforeText !== null && fullAfterText !== null) {
     if (beforeExceedsBudget || afterExceedsBudget) {
       inputBudgetExceeded = true;
-      extraOmittedChars = Math.max(
-        0,
-        Math.max(fullBeforeText.length, fullAfterText.length) - options.maxCharsPerBlock,
-      );
-      notes.push(
-        `Redline body exceeded bounded preview input budget (${options.maxInputCharsPerBlock} chars); `
-        + 'token diff skipped and excerpt truncated.',
-      );
-      const delSlice = sliceUtf16Safe(fullBeforeText, Math.floor(options.maxCharsPerBlock / 2));
-      const insSlice = sliceUtf16Safe(fullAfterText, Math.floor(options.maxCharsPerBlock / 2));
-      rawSegments = fullBeforeText === fullAfterText
-        ? [{kind: 'equal', text: sliceUtf16Safe(fullBeforeText, options.maxCharsPerBlock)}]
-        : [
-            ...(delSlice ? [{kind: 'del' as const, text: delSlice}] : []),
-            ...(insSlice ? [{kind: 'ins' as const, text: insSlice}] : []),
-          ];
+      diffOmitted = true;
+      const omittedPreview = buildOversizedDiffOmittedSegments(fullBeforeText, fullAfterText, options);
+      extraOmittedChars = omittedPreview.omittedChars;
+      notes.push(omittedPreview.note);
+      rawSegments = omittedPreview.segments;
     } else {
       const diff = diffRedlineTokens(fullBeforeText, fullAfterText, options.maxDiffTokens);
       rawSegments = diff.segments;
@@ -973,7 +1089,7 @@ function adaptOneBlock(
       }
       operations.push({
         kind: String(op.kind ?? op.op ?? 'unknown'),
-        target: String(op.target ?? target),
+        target: clampLabel(op.target, target),
         scopeSource: op.scope_source ?? '',
         applied: isApplied,
         note: String(op.note ?? op.reason ?? ''),
@@ -985,21 +1101,22 @@ function adaptOneBlock(
   } else if (fullBeforeText !== null && rawOps.length > 0) {
     if (beforeExceedsBudget) {
       inputBudgetExceeded = true;
-      extraOmittedChars = Math.max(0, fullBeforeText.length - options.maxCharsPerBlock);
-      const refusal = `Input body (${fullBeforeText.length} chars) exceeded bounded redline budget (${options.maxInputCharsPerBlock} chars); client-side patching omitted.`;
-      notes.push(refusal);
-      unappliedReasons.push(refusal);
+      diffOmitted = true;
+      const omittedPreview = buildOversizedDiffOmittedSegments(fullBeforeText, fullBeforeText, options);
+      extraOmittedChars = omittedPreview.omittedChars;
+      notes.push(omittedPreview.note);
+      unappliedReasons.push(omittedPreview.note);
       for (const op of rawOps.slice(0, options.maxOpsPerBlock)) {
         unappliedCount += 1;
         operations.push({
           kind: String(op.kind ?? op.op ?? 'unknown'),
-          target: String(op.target ?? target),
+          target: clampLabel(op.target, target),
           scopeSource: op.scope_source ?? '',
           applied: false,
-          note: refusal,
+          note: omittedPreview.note,
         });
       }
-      rawSegments = [{kind: 'equal', text: sliceUtf16Safe(fullBeforeText, options.maxCharsPerBlock)}];
+      rawSegments = omittedPreview.segments;
       afterText = null;
     } else {
       let current = fullBeforeText;
@@ -1012,7 +1129,7 @@ function adaptOneBlock(
           notes.push(note);
           operations.push({
             kind: String(op.kind ?? op.op ?? 'unknown'),
-            target: String(op.target ?? target),
+            target: clampLabel(op.target, target),
             scopeSource: op.scope_source ?? '',
             applied: false,
             note,
@@ -1033,7 +1150,7 @@ function adaptOneBlock(
         }
         operations.push({
           kind: String(op.kind ?? op.op ?? 'unknown'),
-          target: String(op.target ?? target),
+          target: clampLabel(op.target, target),
           scopeSource: res.scopeSource,
           applied: res.applied,
           note: res.note,
@@ -1055,7 +1172,7 @@ function adaptOneBlock(
       unappliedCount += 1;
       operations.push({
         kind: String(op.kind ?? op.op ?? 'unknown'),
-        target: String(op.target ?? target),
+        target: clampLabel(op.target, target),
         scopeSource: op.scope_source ?? '',
         applied: false,
         note: String(op.note ?? op.reason ?? 'no corpus text available to diff against'),
@@ -1074,7 +1191,9 @@ function adaptOneBlock(
   const boundedWarnings = clampStringList(parseWarnings, options.maxNotesPerBlock);
   const boundedReasons = clampStringList(unappliedReasons, options.maxNotesPerBlock);
   const boundedNotes = clampStringList(notes, options.maxNotesPerBlock);
-  const omittedReviewNotes = boundedWarnings.omitted + boundedReasons.omitted + boundedNotes.omitted;
+  const omittedReviewNotes =
+    initialWarnings.omitted + extraInputWarnOmitted + initialNotes.omitted
+    + boundedWarnings.omitted + boundedReasons.omitted + boundedNotes.omitted;
   const finalNotes = omittedReviewNotes > 0
     ? [...boundedNotes.items.slice(0, Math.max(0, options.maxNotesPerBlock - 1)), `${omittedReviewNotes} additional review note(s) omitted for bounded preview.`]
     : boundedNotes.items;
@@ -1082,11 +1201,11 @@ function adaptOneBlock(
   let status: RedlineBlockStatus;
   if (isNonUscOrActRelative && fullBeforeText === null) {
     status = 'non_diffable';
-  } else if (appliedCount > 0 && unappliedCount === 0 && parseWarnings.length === 0 && !inputBudgetExceeded) {
+  } else if (appliedCount > 0 && unappliedCount === 0 && !hasAnyParseWarnings && !inputBudgetExceeded) {
     status = 'applied';
   } else if (appliedCount > 0) {
     status = 'partial';
-  } else if (parseWarnings.length > 0) {
+  } else if (hasAnyParseWarnings) {
     status = 'parse_warning';
   } else {
     status = 'unapplied';
@@ -1105,6 +1224,7 @@ function adaptOneBlock(
     beforeText,
     afterText,
     truncated: clamped.truncated || inputBudgetExceeded,
+    diffOmitted,
     omittedChars: clamped.omittedChars + extraOmittedChars,
     appliedCount,
     unappliedCount,
@@ -1154,15 +1274,29 @@ export function boundBillRedlinePreviewModel(
 ): BillRedlinePreviewModel {
   const resolved = resolveAdapterOptions(options);
   const rawBlocks = Array.isArray(model.blocks) ? model.blocks : [];
-  const totalBlocks = Number.isSafeInteger(model.totalBlocks) && model.totalBlocks >= rawBlocks.length
+  const validRawBlocks = rawBlocks.filter((item): item is BillRedlineBlock => Boolean(item && typeof item === 'object'));
+  const totalBlocks = Number.isSafeInteger(model.totalBlocks) && model.totalBlocks >= validRawBlocks.length
     ? model.totalBlocks
-    : rawBlocks.length;
-  const boundedBlocks: BillRedlineBlock[] = rawBlocks.slice(0, resolved.maxBlocks).map(block => {
-    const rawSegs: RedlineSegment[] = Array.isArray(block.segments)
-      ? block.segments
-          .filter(s => s && typeof s.text === 'string' && (s.kind === 'equal' || s.kind === 'del' || s.kind === 'ins'))
-          .map(s => ({kind: s.kind, text: s.text, startOffset: s.startOffset, endOffset: s.endOffset}))
-      : [];
+    : validRawBlocks.length;
+  const boundedBlocks: BillRedlineBlock[] = validRawBlocks.slice(0, resolved.maxBlocks).map(block => {
+    const rawSegs: RedlineSegment[] = [];
+    let segCharsSeen = 0;
+    let segBudgetClipped = false;
+    if (Array.isArray(block.segments)) {
+      const segLimit = Math.min(block.segments.length, DEFAULT_MAX_PREBUILT_SEGMENTS);
+      if (block.segments.length > DEFAULT_MAX_PREBUILT_SEGMENTS) segBudgetClipped = true;
+      for (let i = 0; i < segLimit; i += 1) {
+        const s = block.segments[i];
+        if (!s || typeof s !== 'object' || typeof s.text !== 'string') continue;
+        if (s.kind !== 'equal' && s.kind !== 'del' && s.kind !== 'ins') continue;
+        rawSegs.push({kind: s.kind, text: s.text, startOffset: s.startOffset, endOffset: s.endOffset});
+        segCharsSeen += s.text.length;
+        if (segCharsSeen > resolved.maxCharsPerBlock) {
+          segBudgetClipped = true;
+          break;
+        }
+      }
+    }
     const clamped = clampSegments(rawSegs, resolved.maxCharsPerBlock);
     const boundedWarnings = clampStringList(Array.isArray(block.parseWarnings) ? block.parseWarnings : [], resolved.maxNotesPerBlock);
     const boundedReasons = clampStringList(Array.isArray(block.unappliedReasons) ? block.unappliedReasons : [], resolved.maxNotesPerBlock);
@@ -1176,12 +1310,31 @@ export function boundBillRedlinePreviewModel(
       status: block.effectiveDateStatus,
       has_enactment_relative: block.hasEnactmentRelativeDate,
     });
+    const safeStatus: RedlineBlockStatus = (
+      block.status === 'applied'
+      || block.status === 'partial'
+      || block.status === 'unapplied'
+      || block.status === 'non_diffable'
+      || block.status === 'parse_warning'
+    ) ? block.status : 'unapplied';
+    const safeScope: ScopeReliability = (
+      block.scopeReliability === 'verified'
+      || block.scopeReliability === 'heuristic'
+      || block.scopeReliability === 'unscoped'
+    ) ? block.scopeReliability : 'unknown';
     return {
       ...block,
+      target: clampLabel(block.target, 'unresolved'),
+      targetSource: clampLabel(block.targetSource, ''),
+      actName: block.actName ? clampLabel(block.actName) : null,
+      section: clampLabel(block.section, ''),
+      status: safeStatus,
+      scopeReliability: safeScope,
       segments: clamped.segments,
       beforeText: typeof block.beforeText === 'string' ? sliceUtf16Safe(block.beforeText, resolved.maxCharsPerBlock) : null,
       afterText: typeof block.afterText === 'string' ? sliceUtf16Safe(block.afterText, resolved.maxCharsPerBlock) : null,
-      truncated: Boolean(block.truncated) || clamped.truncated,
+      truncated: Boolean(block.truncated) || clamped.truncated || segBudgetClipped,
+      diffOmitted: Boolean(block.diffOmitted),
       omittedChars: (Number.isFinite(block.omittedChars) ? Math.max(0, Math.floor(block.omittedChars)) : 0) + clamped.omittedChars,
       operations: Array.isArray(block.operations) ? block.operations.slice(0, resolved.maxOpsPerBlock) : [],
       parseWarnings: boundedWarnings.items,
@@ -1238,9 +1391,12 @@ export function adaptBillRedlinePreview(
     };
   }
 
-  const rawBlocks: readonly AmendmentBlockInput[] = isBlockArray(payload)
+  const rawBlocksRaw = isBlockArray(payload)
     ? payload
     : (payload.blocks ?? payload.applied_blocks ?? payload.amendment_blocks ?? []);
+  const rawBlocks: readonly AmendmentBlockInput[] = Array.isArray(rawBlocksRaw)
+    ? rawBlocksRaw.filter((item): item is AmendmentBlockInput => Boolean(item && typeof item === 'object'))
+    : [];
 
   const topEff = isBlockArray(payload)
     ? normalizeEffectiveDate(null, null)

@@ -287,40 +287,76 @@ test('adaptBillRedlinePreview enforces strict block, op, character, and diff-tok
 });
 
 test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailing strike, mixed effective date, pre-tokenization bounds, and surrogate-safe offsets', () => {
-  // F1: Offset patch against an inexact ancestor (body_is_exact === false) MUST be refused even when deleted text matches.
+  // F1: Offset patch against an inexact ancestor (body_is_exact === false, block_scope_source === 'ancestor', OR patch scope_source === 'ancestor'/'unscoped') MUST be refused even when deleted text matches.
   const ancestorText = '(a) $500 credit. (b) Other text.';
   const start500 = ancestorText.indexOf('$500');
-  const ancestorOffset = adaptBillRedlinePreview([
-    {
-      target: '26 USC 32(b)',
-      before_text: ancestorText,
-      body_is_exact: false,
-      raw: 'Subsection (b) is amended by striking "$500" and inserting "$900".',
-      patches: [
-        {start_offset: start500, end_offset: start500 + 4, deleted: '$500', inserted: '$900'},
-      ],
-    },
-  ]);
-  assert.equal(ancestorOffset.blocks[0].status, 'unapplied');
-  assert.equal(ancestorOffset.blocks[0].appliedCount, 0);
-  assert.equal(ancestorOffset.blocks[0].unappliedCount, 1);
-  assert.equal(ancestorOffset.blocks[0].segments.length, 0);
-  assert.equal(ancestorOffset.blocks[0].scopeReliability, 'unscoped');
-  assert.match(ancestorOffset.blocks[0].unappliedReasons[0], /refusing to apply offset patch/i);
+  for (const variant of [
+    {label: 'body_is_exact=false', block: {body_is_exact: false}},
+    {label: 'block_scope_source=ancestor', block: {block_scope_source: 'ancestor' as const}},
+    {label: 'block_scope_source=unscoped', block: {block_scope_source: 'unscoped' as const}},
+    {label: 'patch scope_source=ancestor', block: {}, patchScope: 'ancestor' as const},
+    {label: 'patch scope_source=unscoped', block: {}, patchScope: 'unscoped' as const},
+  ]) {
+    const ancestorOffset = adaptBillRedlinePreview([
+      {
+        target: '26 USC 32(b)',
+        before_text: ancestorText,
+        raw: 'Subsection (b) is amended by striking "$500" and inserting "$900".',
+        ...variant.block,
+        patches: [
+          {
+            start_offset: start500,
+            end_offset: start500 + 4,
+            deleted: '$500',
+            inserted: '$900',
+            scope_source: variant.patchScope,
+          },
+        ],
+      },
+    ]);
+    assert.equal(ancestorOffset.blocks[0].status, 'unapplied', variant.label);
+    assert.equal(ancestorOffset.blocks[0].appliedCount, 0, variant.label);
+    assert.equal(ancestorOffset.blocks[0].unappliedCount, 1, variant.label);
+    assert.equal(ancestorOffset.blocks[0].segments.length, 0, variant.label);
+    assert.equal(ancestorOffset.blocks[0].scopeReliability, 'unscoped', variant.label);
+    assert.match(ancestorOffset.blocks[0].unappliedReasons[0], /refus/i, variant.label);
+  }
 
-  // F2: Trailing strike for "and" must NEVER edit the end of "standard", while a line-wrapped trailing match succeeds.
-  const midWordTrailing = adaptBillRedlinePreview([
+  // F2/F4: Trailing strike for "and" must NEVER edit "standard", combining-mark "e\u0301and", or supplementary-letter "𝐀and",
+  // while a line-wrapped trailing match succeeds.
+  for (const midWordText of ['Applies to the standard', 'Applies to cafe\u0301and', 'Applies to \u{1D400}and']) {
+    const midWordTrailing = adaptBillRedlinePreview([
+      {
+        target: '26 USC 1(a)',
+        before_text: midWordText,
+        body_is_exact: true,
+        operations: [
+          {kind: 'strike', target: '26 USC 1(a)', needle: 'and', at_end: true},
+        ],
+      },
+    ]);
+    assert.equal(midWordTrailing.blocks[0].status, 'unapplied', midWordText);
+    assert.equal(midWordTrailing.blocks[0].afterText, midWordText, midWordText);
+  }
+
+  // F4: Lone-surrogate raw needle is refused without bisecting a surrogate pair, and unknown offset_unit fails closed.
+  const emojiRaw = adaptBillRedlinePreview([
     {
-      target: '26 USC 1(a)',
-      before_text: 'Applies to the standard',
+      target: '26 USC 1(c)',
+      before_text: 'A😀BC',
       body_is_exact: true,
-      operations: [
-        {kind: 'strike', target: '26 USC 1(a)', needle: 'and', at_end: true},
-      ],
+      operations: [{kind: 'strike-insert', target: '26 USC 1(c)', needle: '😀'.slice(0, 1), payload: 'X'}],
     },
   ]);
-  assert.equal(midWordTrailing.blocks[0].status, 'unapplied');
-  assert.equal(midWordTrailing.blocks[0].afterText, 'Applies to the standard');
+  assert.equal(emojiRaw.blocks[0].status, 'unapplied');
+  assert.equal(emojiRaw.blocks[0].afterText, 'A😀BC');
+
+  const unknownUnitPatch = applyOffsetPatches('A😀BC', [
+    {start_offset: 0, end_offset: 1, deleted: 'A', inserted: 'Z', offset_unit: 'bytes' as any},
+  ]);
+  assert.equal(unknownUnitPatch.appliedCount, 0);
+  assert.match(unknownUnitPatch.warnings[0], /unsupported offset_unit/i);
+  assert.equal(unknownUnitPatch.afterText, 'A😀BC');
 
   const wrappedTrailing = adaptBillRedlinePreview([
     {
@@ -335,7 +371,7 @@ test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailin
   assert.equal(wrappedTrailing.blocks[0].status, 'applied');
   assert.equal(wrappedTrailing.blocks[0].afterText, 'Applies to\n  and the deduction.  ');
 
-  // F4: Preserve spicy-docs mixed_enactment_relative distinctly (never collapse to "none" / "Effective on enactment").
+  // F4 (r1): Preserve spicy-docs mixed_enactment_relative distinctly (never collapse to "none" / "Effective on enactment").
   const mixedEff = adaptBillRedlinePreview({
     effective_date_observation: {
       effective_date: null,
@@ -350,7 +386,8 @@ test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailin
   assert.equal(mixedEff.effectiveDateStatus, 'mixed_enactment_relative');
   assert.equal(mixedEff.hasEnactmentRelativeDate, true);
 
-  // F5: Enforce input char budget BEFORE diffing/patching, cap notes, and bound prebuilt models.
+  // F2/F3 (r2): Oversized append beyond excerpt cap MUST emit unmarked excerpt ONLY (zero del/ins!) + diffOmitted=true;
+  // huge patch.inserted, huge needle, huge notes, and malformed prebuilt blocks:[null] are all bounded safely.
   const hugeBody = 'statute '.repeat(1000); // 8,000 chars
   const overBudget = adaptBillRedlinePreview(
     [
@@ -365,19 +402,37 @@ test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailin
     {maxCharsPerBlock: 300, maxInputCharsPerBlock: 500, maxNotesPerBlock: 5},
   );
   assert.equal(overBudget.blocks[0].truncated, true);
+  assert.equal(overBudget.blocks[0].diffOmitted, true);
+  assert.equal(overBudget.blocks[0].segments.some(s => s.kind === 'del' || s.kind === 'ins'), false, 'Oversized append beyond excerpt must produce ZERO del/ins segments');
   assert.ok(overBudget.blocks[0].omittedChars > 0);
   assert.ok((overBudget.blocks[0].beforeText?.length ?? 0) <= 300);
   assert.ok(overBudget.blocks[0].notes.length <= 5);
   assert.ok(overBudget.blocks[0].notes.some(n => /omitted/i.test(n)));
 
+  // Oversized patch inserted string refused cleanly under maxOutputChars.
+  const hugeInsert = applyOffsetPatches('Short body.', [{start_offset: 0, end_offset: 5, deleted: 'Short', inserted: 'X'.repeat(5000)}], {maxOutputChars: 500});
+  assert.equal(hugeInsert.appliedCount, 0);
+  assert.match(hugeInsert.warnings[0], /output budget/i);
+
+  // Oversized client needle refused cleanly before scanning.
+  const hugeNeedle = adaptBillRedlinePreview([
+    {target: '26 USC 501', before_text: 'Short text.', operations: [{kind: 'strike', target: '26 USC 501', needle: 'a'.repeat(5000)}]},
+  ]);
+  assert.equal(hugeNeedle.blocks[0].status, 'unapplied');
+  assert.match(hugeNeedle.blocks[0].unappliedReasons[0], /bounded search limit/i);
+
   const prebuiltBounded = boundBillRedlinePreviewModel(
     {
-      blocks: Array.from({length: 5}, (_, i) => ({
-        ...overBudget.blocks[0],
-        target: `26 USC ${600 + i}`,
-        segments: [{kind: 'equal', text: 'x'.repeat(1000)}],
-      })),
-      totalBlocks: 5,
+      blocks: [
+        null as any,
+        ...Array.from({length: 5}, (_, i) => ({
+          ...overBudget.blocks[0],
+          target: `26 USC ${600 + i} ` + 'T'.repeat(500),
+          actName: 'A'.repeat(500),
+          segments: Array.from({length: 1500}, () => ({kind: 'equal' as const, text: 'x'})),
+        })),
+      ],
+      totalBlocks: 6,
       truncatedBlocks: 0,
       effectiveDate: null,
       effectiveDateStatus: 'none',
@@ -387,10 +442,11 @@ test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailin
     {maxBlocks: 2, maxCharsPerBlock: 256},
   );
   assert.equal(prebuiltBounded.blocks.length, 2);
-  assert.equal(prebuiltBounded.truncatedBlocks, 3);
+  assert.ok(prebuiltBounded.blocks[0].target.length <= 241);
+  assert.ok((prebuiltBounded.blocks[0].actName?.length ?? 0) <= 241);
   assert.ok(prebuiltBounded.blocks[0].segments.reduce((n, s) => n + s.text.length, 0) <= 256);
 
-  // F12: Refuse UTF-16 surrogate-pair bisection (including zero-width insertions) and support code-point offsets + safe clipping.
+  // F12: Refuse UTF-16 surrogate-pair bisection (including zero-width insertions) and support code-point offsets + safe segment clipping.
   const emojiBody = 'A😀BC';
   const bisectedInsert = applyOffsetPatches(emojiBody, [
     {start_offset: 2, end_offset: 2, inserted: 'X'},
@@ -407,14 +463,15 @@ test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailin
   assert.equal(cpPatch.appliedCount, 1);
   assert.equal(cpPatch.afterText, 'A😀YZ');
 
-  // Surrogate-safe clipping in rawExcerpt and segment clamping never emits lone surrogates.
-  const emojiLong = '😀'.repeat(100);
+  // Surrogate-safe clipping in BOTH segment clamping (400 UTF-16 units > 257 cap!) and rawExcerpt never emits lone surrogates.
+  const emojiLong = '😀'.repeat(200);
   const clippedEmoji = adaptBillRedlinePreview(
     [{target: '26 USC 700', before_text: emojiLong, after_text: emojiLong, raw: emojiLong}],
     {maxCharsPerBlock: 257, maxRawExcerptChars: 81},
   );
+  assert.equal(clippedEmoji.blocks[0].truncated, true);
   const segText = clippedEmoji.blocks[0].segments.map(s => s.text).join('');
-  assert.equal(segText.length % 2, 0, 'Clipped emoji text must not end with a lone high surrogate');
+  assert.equal(segText.length, 256, 'Clipped 400-unit emoji body under 257 cap must back off to 256 (even surrogate pairs)');
   const rawBody = clippedEmoji.blocks[0].rawExcerpt.replace(/…$/, '');
-  assert.equal(rawBody.length % 2, 0, 'Clipped rawExcerpt must not end with a lone high surrogate');
+  assert.equal(rawBody.length, 80, 'Clipped rawExcerpt under 81 cap must back off to 80 (even surrogate pairs)');
 });

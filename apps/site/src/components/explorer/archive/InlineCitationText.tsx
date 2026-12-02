@@ -270,17 +270,18 @@ export function CitationPreviewLayer({
 }: CitationPreviewLayerProps) {
   const tooltipId = useId();
   const [card, setCard] = useState<CardState | null>(null);
-  const cacheRef = useRef(new Map<string, CitationPreviewData | null>());
-  const inFlightRef = useRef(new Map<string, Promise<CitationPreviewData | null>>());
+  const anchorCacheRef = useRef(new WeakMap<HTMLElement, Map<string, CitationPreviewData | null>>());
+  const anchorInFlightRef = useRef(new WeakMap<HTMLElement, Map<string, Promise<CitationPreviewData | null>>>());
   const showTimerRef = useRef<number | null>(null);
   const hideTimerRef = useRef<number | null>(null);
   const activeAnchorRef = useRef<HTMLElement | null>(null);
   const describedAnchorRef = useRef<HTMLElement | null>(null);
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const requestGenRef = useRef(0);
 
   useEffect(() => {
-    cacheRef.current.clear();
-    inFlightRef.current.clear();
+    anchorCacheRef.current = new WeakMap();
+    anchorInFlightRef.current = new WeakMap();
   }, [loadPreview, previewsByCite]);
 
   useEffect(() => {
@@ -299,16 +300,37 @@ export function CitationPreviewLayer({
       setCard(null);
     };
 
+    const getCacheFor = (anchor: HTMLElement): Map<string, CitationPreviewData | null> => {
+      let map = anchorCacheRef.current.get(anchor);
+      if (!map) {
+        map = new Map();
+        anchorCacheRef.current.set(anchor, map);
+      }
+      return map;
+    };
+
+    const getInFlightFor = (anchor: HTMLElement): Map<string, Promise<CitationPreviewData | null>> => {
+      let map = anchorInFlightRef.current.get(anchor);
+      if (!map) {
+        map = new Map();
+        anchorInFlightRef.current.set(anchor, map);
+      }
+      return map;
+    };
+
     const resolvePreview = async (citeKey: string, anchor: HTMLElement): Promise<CitationPreviewData | null> => {
-      // Trigger-specific attributes stay per-anchor; only async loadPreview results share the citeKey cache.
+      // Cache and in-flight state are always isolated per (anchor, citeKey) via WeakMap
+      // so two triggers sharing the same citation key never cross-pollinate preview content.
       if (!loadPreview) {
         return previewFromElement(citeKey, anchor, previewsByCite);
       }
-      if (cacheRef.current.has(citeKey)) {
-        const cached = cacheRef.current.get(citeKey) ?? null;
+      const cache = getCacheFor(anchor);
+      const inFlight = getInFlightFor(anchor);
+      if (cache.has(citeKey)) {
+        const cached = cache.get(citeKey) ?? null;
         return cached ?? previewFromElement(citeKey, anchor, previewsByCite);
       }
-      const pending = inFlightRef.current.get(citeKey);
+      const pending = inFlight.get(citeKey);
       if (pending) {
         const awaited = await pending;
         return awaited ?? previewFromElement(citeKey, anchor, previewsByCite);
@@ -327,16 +349,16 @@ export function CitationPreviewLayer({
                 kind: loaded.kind ?? null,
               }
             : null;
-          cacheRef.current.set(citeKey, sanitized);
+          cache.set(citeKey, sanitized);
           return sanitized;
         } catch {
           return null;
         } finally {
-          inFlightRef.current.delete(citeKey);
+          inFlight.delete(citeKey);
         }
       })();
 
-      inFlightRef.current.set(citeKey, task);
+      inFlight.set(citeKey, task);
       const awaited = await task;
       return awaited ?? previewFromElement(citeKey, anchor, previewsByCite);
     };
@@ -372,7 +394,11 @@ export function CitationPreviewLayer({
       }, showDelayMs);
     };
 
-    const scheduleClose = (fromAnchor: HTMLElement | null) => {
+    const isDomNode = (target: EventTarget | null | undefined): target is Node =>
+      Boolean(target && typeof Node !== 'undefined' && target instanceof Node);
+
+    const scheduleClose = (fromAnchor: HTMLElement | null, relatedTarget: EventTarget | null = null) => {
+      if (isDomNode(relatedTarget) && cardRef.current?.contains(relatedTarget)) return;
       if (fromAnchor && activeAnchorRef.current && fromAnchor !== activeAnchorRef.current) return;
       clearTimers();
       requestGenRef.current += 1;
@@ -388,7 +414,7 @@ export function CitationPreviewLayer({
     const onOut = (event: MouseEvent) => {
       const from = (event.target as Element | null)?.closest?.('a[data-cite]') as HTMLElement | null;
       const to = (event.relatedTarget as Element | null)?.closest?.('a[data-cite]') as HTMLElement | null;
-      if (from && to !== from) scheduleClose(from);
+      if (from && to !== from) scheduleClose(from, event.relatedTarget);
     };
 
     const onFocusIn = (event: FocusEvent) => {
@@ -440,6 +466,7 @@ export function CitationPreviewLayer({
 
   return (
     <div
+      ref={cardRef}
       id={tooltipId}
       role="tooltip"
       data-citation-preview
@@ -450,7 +477,36 @@ export function CitationPreviewLayer({
         left: card.left,
         width: card.width,
         transform: card.above ? 'translateY(-100%)' : undefined,
-        pointerEvents: 'none',
+      }}
+      onMouseEnter={() => {
+        if (hideTimerRef.current !== null) {
+          window.clearTimeout(hideTimerRef.current);
+          hideTimerRef.current = null;
+        }
+      }}
+      onMouseLeave={event => {
+        const into = event.relatedTarget;
+        if (
+          into
+          && typeof Node !== 'undefined'
+          && into instanceof Node
+          && (activeAnchorRef.current?.contains(into) || describedAnchorRef.current?.contains(into))
+        ) {
+          return;
+        }
+        if (showTimerRef.current !== null) {
+          window.clearTimeout(showTimerRef.current);
+          showTimerRef.current = null;
+        }
+        if (hideTimerRef.current !== null) {
+          window.clearTimeout(hideTimerRef.current);
+          hideTimerRef.current = null;
+        }
+        requestGenRef.current += 1;
+        activeAnchorRef.current = null;
+        detachDescribedBy(describedAnchorRef.current, tooltipId);
+        describedAnchorRef.current = null;
+        setCard(null);
       }}
     >
       <div className="archive-citation-preview-head">

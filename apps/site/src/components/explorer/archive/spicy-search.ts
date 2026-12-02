@@ -211,21 +211,50 @@ export async function readSpicySection(
     const startChar = Number.isSafeInteger(payload?.start_char) && payload.start_char > 0
       ? payload.start_char
       : 0;
+    const isPhysicalPageRead = /^\/?page(?:\?|$)/i.test(path);
+    const coordinateScope: 'document' | 'page' = isPhysicalPageRead ? 'page' : 'document';
+    let urlParams: URLSearchParams | null = null;
+    try {
+      urlParams = new URL(path.startsWith('/') ? path : `/${path}`, 'https://example.invalid').searchParams;
+    } catch {
+      urlParams = null;
+    }
+    const urlField = urlParams?.get('field')?.trim() || undefined;
+    const urlSha = urlParams?.get('sha256')?.trim() || null;
+    const rawUrlPage = urlParams?.get('page')?.trim() || '';
+    const parsedUrlPage = /^\d+$/.test(rawUrlPage) ? Number(rawUrlPage) : null;
+    const expectedPage = Number.isSafeInteger(payload?.page) && payload.page > 0
+      ? payload.page
+      : (parsedUrlPage !== null && Number.isSafeInteger(parsedUrlPage) && parsedUrlPage > 0 ? parsedUrlPage : null);
     // Additive optional consumer boundary: current SpicyEngine /v1/section returns
     // bounded `content` + `start_char`; `citations`/`citation_occurrences` activates
-    // automatically when emitted, projecting full-text coords into the section window.
+    // automatically when emitted, resolving producer-relative URLs against `origin`
+    // and translating code-point or page UTF-8 byte spans strictly in the declared scope.
     const rawCitations = Array.isArray(payload?.citations)
       ? payload.citations
       : (Array.isArray(payload?.citation_occurrences) ? payload.citation_occurrences : undefined);
     let citations: InlineCitationRef[] | undefined;
     if (rawCitations) {
+      const expectedField = (typeof payload?.source_field === 'string' && payload.source_field.trim())
+        ? payload.source_field.trim()
+        : urlField;
+      const expectedSha256 = (typeof payload?.text_sha256 === 'string' && payload.text_sha256.trim())
+        ? payload.text_sha256.trim()
+        : urlSha;
       const normalized = normalizeInlineCitations(rawCitations, {
-        expectedField: typeof payload?.source_field === 'string' ? payload.source_field : undefined,
-        expectedSha256: typeof payload?.text_sha256 === 'string' ? payload.text_sha256 : null,
+        expectedField,
+        expectedSha256,
+        expectedPage: isPhysicalPageRead ? expectedPage : null,
+        requireFieldMatch: Boolean(expectedField),
+        requireDigestMatch: Boolean(expectedSha256),
+        requireCitationText: true,
+        baseOrigin: origin,
+        coordinateScope,
       });
-      citations = startChar > 0
-        ? sliceCitationsForWindow(normalized, startChar, content.length)
-        : normalized;
+      citations = sliceCitationsForWindow(normalized, startChar, content, {
+        offsetUnit: 'codepoints',
+        requireCitationText: true,
+      });
     }
     return {
       state: 'ready',

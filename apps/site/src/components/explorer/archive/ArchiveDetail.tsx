@@ -28,6 +28,7 @@ import {BillRedlinePreview} from './BillRedlinePreview.tsx';
 import {
   normalizeInlineCitations,
   parseMarkParam,
+  resolveMarkRange,
   sliceCitationsForWindow,
   type InlineCitationRef,
 } from './inline-citations.ts';
@@ -127,8 +128,13 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
   const content = detail.main_content;
   const parsedMark = parseMarkParam(mark);
   const snippetText = typeof content?.snippet === 'string' ? content.snippet : '';
-  const markExceedsExcerpt = Boolean(parsedMark && snippetText && parsedMark.end > snippetText.length);
-  const canAutoExpandForMark = Boolean(markExceedsExcerpt && content?.text_available && onSelectedText);
+  // F7: Attempt exact direct excerpt resolution (without quote-fallback relocation)
+  // in the declared coordinate unit so supplementary chars & post-excerpt marks expand cleanly.
+  const excerptResolvedMark = parsedMark && snippetText
+    ? resolveMarkRange(parsedMark, markText, snippetText, 'auto', {allowQuoteFallback: false})
+    : null;
+  const markUnresolvedInExcerpt = Boolean(parsedMark && !excerptResolvedMark);
+  const canAutoExpandForMark = Boolean(markUnresolvedInExcerpt && content?.text_available && onSelectedText);
 
   const [expanded, setExpanded] = useState(() => canAutoExpandForMark);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
@@ -147,21 +153,30 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
   const fullTextCitations: InlineCitationRef[] = normalizeInlineCitations(rawContentCitations, {
     expectedField: ['body', 'text', 'selected_text'],
     expectedSha256: textSha,
+    requireFieldMatch: true,
+    requireDigestMatch: Boolean(textSha),
+    requireCitationText: true,
   });
-  // Map full-text coordinates onto the displayed excerpt window and drop refs outside it.
+  // Map full-text coordinates onto the displayed excerpt window (in declared code-point unit) and drop refs outside it.
   const excerptCitations: InlineCitationRef[] = snippetText
     ? sliceCitationsForWindow(
         normalizeInlineCitations(rawContentCitations, {
           expectedField: ['snippet', 'body', 'text', 'selected_text'],
           expectedSha256: textSha,
+          requireFieldMatch: true,
+          requireDigestMatch: Boolean(textSha),
+          requireCitationText: true,
         }),
         0,
-        snippetText.length,
+        snippetText,
+        {offsetUnit: 'codepoints', requireCitationText: true},
       )
     : [];
   const labels = detail.publisher_labels ?? [];
+  const hasMarkedTextArea = Boolean(snippetText) || Boolean(content?.text_available && onSelectedText) || Boolean(parsedMark);
   const hasEvidence = detail.description || detail.published_on || detail.modified_on || labels.length ||
     content?.selector || content?.reading_status === 'partial' || content?.evidence_limited ||
+    content?.text_available || Boolean(parsedMark) ||
     ['fallback', 'failed', 'unreadable'].includes(content?.outcome);
   if (!hasEvidence) return null;
 
@@ -171,19 +186,27 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
     {detail.published_on ? <p><strong>Page published</strong>{' '}{day(detail.published_on)}</p> : null}
     {detail.modified_on ? <p><strong>Page updated</strong>{' '}{day(detail.modified_on)}</p> : null}
     {labels.length ? <p><strong>Publisher sections</strong>{' '}{labels.join(', ')}</p> : null}
-    {content?.snippet ? <section>
+    {hasMarkedTextArea ? <section>
       <h4>Publisher-marked text</h4>
       {!expanded ? (
-        (excerptCitations.length > 0 || Boolean(mark))
-          ? <InlineCitationText
-              body={content.snippet}
-              refs={excerptCitations}
-              mark={mark}
-              markText={markExceedsExcerpt ? null : markText}
-            />
-          : <p style={{whiteSpace: 'pre-wrap'}}>{content.snippet}</p>
+        snippetText ? (
+          (excerptCitations.length > 0 || Boolean(mark))
+            ? <InlineCitationText
+                body={snippetText}
+                refs={excerptCitations}
+                mark={mark}
+                markText={markUnresolvedInExcerpt ? null : markText}
+              />
+            : <p style={{whiteSpace: 'pre-wrap'}}>{snippetText}</p>
+        ) : (
+          parsedMark ? (
+            <p role="status" className="archive-source-meta" data-citation-mark-unavailable>
+              Linked passage highlight ({mark}) is unavailable because selected text is absent.
+            </p>
+          ) : null
+        )
       ) : null}
-      {content.text_available && onSelectedText ? <>
+      {content?.text_available && onSelectedText ? <>
         <button type="button" className="explorer-button" aria-expanded={expanded} onClick={() => setExpanded(open => !open)}>
           {expanded ? 'Hide selected text' : 'Read selected text'}
         </button>

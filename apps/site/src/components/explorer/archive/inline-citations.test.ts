@@ -284,7 +284,59 @@ test('normalizeInlineCitations adapts SpicyEngine and SpicyRegs producer shapes 
     kind: 'amends',
     source_field: 'body',
     text_sha256: 'abc123',
+    offset_unit: 'codepoints',
   });
+
+  // F5/F6: Omitted source_field/text_sha256 are refused when expected values are required;
+  // producer-relative /page & /passage links resolve against baseOrigin (or become null without baseOrigin).
+  const omittedIdentity = normalizeInlineCitations(
+    [
+      {span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:1', url: '/page?id=1'},
+      {span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:2', url: '/passage?id=2', source_field: 'body', text_sha256: 'abc123'},
+    ],
+    {expectedField: 'body', expectedSha256: 'abc123', baseOrigin: 'https://search.example.test'},
+  );
+  assert.equal(omittedIdentity.length, 1);
+  assert.equal(omittedIdentity[0].href, 'https://search.example.test/passage?id=2');
+
+  const noOrigin = normalizeInlineCitations(
+    [{span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:2', url: '/passage?id=2', source_field: 'body', text_sha256: 'abc123'}],
+    {expectedField: 'body', expectedSha256: 'abc123'},
+  );
+  assert.equal(noOrigin[0].href, null, 'Producer-relative /passage must not leak onto archive origin when baseOrigin is absent');
+
+  // F6: Non-ASCII code-point window slicing measures window length in code points, not UTF-16 units.
+  const nonAsciiWindow = sliceCitationsForWindow(
+    [{start_offset: 12, end_offset: 14, citation_text: 'BC', target_path: 'cp-bc'}],
+    10,
+    'A😀BC',
+    {offsetUnit: 'codepoints', requireCitationText: true},
+  );
+  assert.equal(nonAsciiWindow.length, 1);
+  assert.equal(nonAsciiWindow[0].start_offset, 2);
+  assert.equal(nonAsciiWindow[0].end_offset, 4);
+
+  // F6: Quotationless spans are rejected when requireCitationText is true; physical page UTF-8 byte offsets
+  // (page_byte_start/page_byte_end) map multibyte '§' (2B) and '😀' (4B) accurately at start_char=0 and fail closed at start_char>0.
+  const pageText = '§ 😀 26 U.S.C. 32(a)';
+  // UTF-8 byte offsets: '§'(0..2) ' '(2..3) '😀'(3..7) ' '(7..8) '26 U.S.C. 32(a)'(8..23)
+  const pageRefs = normalizeInlineCitations(
+    [
+      {page: 4, page_byte_start: 8, page_byte_end: 23, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:26:32(a)', source_field: 'body', text_sha256: 'abc123'},
+      {page: 5, page_byte_start: 8, page_byte_end: 23, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:wrong-page', source_field: 'body', text_sha256: 'abc123'},
+      {page: 4, page_byte_start: 8, page_byte_end: 23, cited_reference: 'usc:no-quote', source_field: 'body', text_sha256: 'abc123'},
+      {page: 4, span_start: 4, span_end: 19, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:doc-only', source_field: 'body', text_sha256: 'abc123'},
+    ],
+    {expectedField: 'body', expectedSha256: 'abc123', expectedPage: 4, coordinateScope: 'page', requireCitationText: true},
+  );
+  assert.equal(pageRefs.length, 1);
+  assert.equal(pageRefs[0].offset_unit, 'utf8bytes');
+  const slicedPage0 = sliceCitationsForWindow(pageRefs, 0, pageText, {offsetUnit: 'codepoints', requireCitationText: true});
+  assert.equal(slicedPage0.length, 1);
+  assert.equal(pageText.slice(slicedPage0[0].start_offset, slicedPage0[0].end_offset), '26 U.S.C. 32(a)');
+  // Non-zero code-point start_char cannot safely translate byte offsets without page prefix -> fails closed.
+  const slicedPageNonZero = sliceCitationsForWindow(pageRefs, 5, pageText, {offsetUnit: 'codepoints', requireCitationText: true});
+  assert.equal(slicedPageNonZero.length, 0);
 });
 
 test('F6/F11/F12 regressions: duplicate overlaps drop instead of relocating, window slicing drops out-of-slice refs, lone-surrogate mt refused', () => {
