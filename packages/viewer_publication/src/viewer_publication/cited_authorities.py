@@ -549,12 +549,25 @@ def _filter_narrow_selectors(entries, selector_set, *, track_register_outside=Fa
         entry = dict(raw)
         ref = entry["cited_reference"]
         if ref not in selector_set:
+            covered_aliases = list(dict.fromkeys(
+                alias for alias in entry.get("cited_reference_aliases", ()) if alias in selector_set
+            ))
+            if covered_aliases:
+                entry["cited_reference"] = covered_aliases[0]
+                if len(covered_aliases) > 1:
+                    entry["cited_reference_aliases"] = covered_aliases[1:]
+                else:
+                    entry.pop("cited_reference_aliases", None)
+                filtered.append(entry)
+                continue
             if track_register_outside and ref.startswith(REGISTER_KIND + ":"):
                 entry.pop("cited_reference_aliases", None)
                 entry.update(cited_reference=None, citation_role="outside_coverage", observed_reference=ref)
                 filtered.append(entry)
             continue
-        aliases = [alias for alias in entry.get("cited_reference_aliases", ()) if alias in selector_set]
+        aliases = list(dict.fromkeys(
+            alias for alias in entry.get("cited_reference_aliases", ()) if alias in selector_set and alias != ref
+        ))
         if aliases:
             entry["cited_reference_aliases"] = aliases
         else:
@@ -1032,6 +1045,9 @@ class CitationGeneration:
                         policy=self.policy,
                     )
                     raw_entries = [dict(occ) for occ in paginated.occurrences]
+                    truncated = truncated or paginated.truncated
+                    dropped_occ += paginated.dropped_occurrences
+                    dropped_ref += paginated.dropped_references
                 else:
                     raw_entries = [dict(occ) for occ in cached_entries]
         except Exception as exc:

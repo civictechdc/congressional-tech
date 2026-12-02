@@ -809,3 +809,151 @@ def test_cli_wires_new_citation_flags_and_validates_preconditions(tmp_path, monk
         release.update(tmp_path / "r", citation_triage_report=triage)
     with pytest.raises(ValueError, match="must be one of"):
         release.update(tmp_path / "r", include_cited_authorities=True, citation_rigor="diagnostic")
+
+
+def test_narrow_selector_filtering_promotes_covered_aliases(tmp_path):
+    # Direct unit test: multi-alias promotion and FR outside_coverage preservation.
+    promoted = citations._filter_narrow_selectors(
+        [
+            {
+                "cited_reference": "act_relative:clean air act:111",
+                "cited_reference_aliases": [
+                    "act_relative:clean air act",
+                    "act_relative:clean air act:111(d)",
+                ],
+                "source_field": "body",
+                "matched_text": "Section 111(d) of the Clean Air Act",
+                "span_start": 0,
+                "span_end": 35,
+            },
+            {
+                "cited_reference": "federal_register_document:2024-99999",
+                "source_field": "body",
+                "matched_text": "FR Doc. 2024-99999",
+                "span_start": 40,
+                "span_end": 58,
+            },
+        ],
+        frozenset({"act_relative:clean air act", "act_relative:clean air act:111(d)"}),
+        track_register_outside=True,
+    )
+    assert len(promoted) == 2
+    assert promoted[0]["cited_reference"] == "act_relative:clean air act"
+    assert promoted[0]["cited_reference_aliases"] == ["act_relative:clean air act:111(d)"]
+    assert promoted[1]["cited_reference"] is None
+    assert promoted[1]["citation_role"] == "outside_coverage"
+    assert promoted[1]["observed_reference"] == "federal_register_document:2024-99999"
+
+    # End-to-end CitationGeneration with act-level narrow coverage.
+    text = "Section 111(d) of the Clean Air Act and 42 U.S.C. 7411(d) and Executive Order 13747."
+    digest = sha256(text.encode()).hexdigest()
+    selectors = citations.coverage([
+        "act_relative:clean air act",
+        "usc_section:42-7411",
+        "usc_section:42-7411(d)",
+    ])
+    batch = pa.RecordBatch.from_pylist([{
+        "source_id": "archive-documents",
+        "member_key": "k1",
+        "edition_id": "k1",
+        "identifiers": ["H-1"],
+        "source_url": "https://example.gov/k1.pdf",
+        "pdf_url": "https://example.gov/k1.pdf",
+        "body": text,
+        "format": "pdf",
+        "member_path": None,
+        "saved_body_sha256": digest,
+        "text_sha256": digest,
+        "page_offsets": [0],
+        "record_aliases": None,
+        "citation_versions": None,
+    }])
+    generation = citations.CitationGeneration(
+        tmp_path,
+        tmp_path / "cache.sqlite",
+        {"coverage": {"truncated": 0}},
+        {},
+        selectors=selectors,
+    )
+    try:
+        generation.begin_shard("00")
+        row = generation.add_batch(batch, "00", generation.schema(batch.schema)).to_pylist()[0]
+        generation.commit_shard("00")
+        assert row["cited_reference"] == [
+            "act_relative:clean air act",
+            "executive_order:13747",
+            "usc_section:42-7411",
+            "usc_section:42-7411(d)",
+        ]
+        occs = json.loads(row["citation_occurrences"])
+        act_occs = [occ for occ in occs if occ["cited_reference"] == "act_relative:clean air act"]
+        assert len(act_occs) == 1
+        assert "cited_reference_aliases" not in act_occs[0]
+        assert act_occs[0]["matched_text"] == "Section 111(d) of the Clean Air Act"
+    finally:
+        generation.close()
+
+
+def test_pdf_repagination_preserves_truncation_and_drop_counts_in_triage_report(tmp_path):
+    from dataclasses import replace
+
+    from spicy_docs_citations.engine_evidence import extract_document_citation_evidence
+
+    text = "Pursuant to 42 U.S.C. 1983 and Executive Order 13747."
+    digest = sha256(text.encode()).hexdigest()
+    calls = []
+
+    def wrapping_extractor(fields, **kwargs):
+        calls.append((kwargs.get("kinds"), kwargs.get("page_offsets") is not None))
+        result = extract_document_citation_evidence(fields, **kwargs)
+        if kwargs.get("page_offsets") is not None and kwargs.get("kinds") == ():
+            return replace(
+                result,
+                cited_references=result.cited_references[:1],
+                occurrences=result.occurrences[:1],
+                truncated=True,
+                dropped_occurrences=3,
+                dropped_references=2,
+            )
+        return result
+
+    common = {
+        "source_id": "archive-documents",
+        "identifiers": ["H-1"],
+        "source_url": "https://example.gov/doc.pdf",
+        "pdf_url": "https://example.gov/doc.pdf",
+        "body": text,
+        "format": "pdf",
+        "member_path": None,
+        "saved_body_sha256": digest,
+        "text_sha256": digest,
+        "page_offsets": [0],
+        "record_aliases": None,
+        "citation_versions": None,
+    }
+    batch = pa.RecordBatch.from_pylist([
+        common | {"member_key": "pdf-miss", "edition_id": "pdf-miss"},
+        common | {"member_key": "pdf-hit", "edition_id": "pdf-hit"},
+    ])
+    generation = citations.CitationGeneration(
+        tmp_path,
+        tmp_path / "cache.sqlite",
+        {"coverage": {"truncated": 0}},
+        {},
+        record_misses=True,
+        extractor=wrapping_extractor,
+    )
+    try:
+        # Two PDF rows with the same text exercise both cache-miss and cache-hit PDF re-pagination.
+        generation.begin_shard("00")
+        enriched = generation.add_batch(batch, "00", generation.schema(batch.schema))
+        assert generation.commit_shard("00") is True
+        assert len(calls) == 3  # 1 text-only scan + 2 PDF re-paginations
+        assert enriched.num_rows == 2
+        report = generation.triage_report()
+        assert report["documents_scanned"] == 2
+        assert report["truncated_documents"] == 2
+        assert report["dropped_occurrences"] == 6
+        assert report["dropped_references"] == 4
+    finally:
+        generation.close()
