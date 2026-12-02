@@ -143,6 +143,34 @@ def file_facts(path):
     return {'sha256': whole.hexdigest(), 'md5': checksum.hexdigest(), 'size': size}
 
 
+def _cached_output_facts(result_path, output_path):
+    """Return docspec-rs output facts from ``result.json`` when present and size-matched, else None."""
+    output_path = Path(output_path)
+    actual_size = output_path.stat().st_size
+    result_path = Path(result_path)
+    if result_path.is_file():
+        try:
+            payload = json.loads(result_path.read_text())
+        except ValueError:
+            payload = None
+        if isinstance(payload, dict):
+            for entry in payload.get('outputs') or ():
+                if (isinstance(entry, dict) and entry.get('name') == output_path.name
+                        and entry.get('size') == actual_size
+                        and isinstance(entry.get('sha256'), str)
+                        and re.fullmatch('[0-9a-f]{64}', entry['sha256'])
+                        and isinstance(entry.get('md5'), str)
+                        and re.fullmatch('[0-9a-f]{32}', entry['md5'])):
+                    return {'sha256': entry['sha256'], 'md5': entry['md5'], 'size': actual_size}
+    return None
+
+
+def _output_facts(result_path, output_path):
+    """Reuse SHA-256, MD5 and size emitted by docspec-rs when present, avoiding a full re-read."""
+    cached = _cached_output_facts(result_path, output_path)
+    return cached if cached is not None else file_facts(output_path)
+
+
 def footer_sha256(path):
     """SHA-256 of the Parquet footer: its metadata, 4-byte length and closing magic."""
     with Path(path).open('rb') as source:
@@ -220,7 +248,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
         queries=export_queries() + text_checks)
     body_text_selection.validate_counts(export_counts)
     counts = {**choose_counts, **export_counts}
-    facts = file_facts(output)
+    facts = _output_facts(work / 'job/result.json', output)
     detail_facts = file_facts(detail)
     digest, size = facts['sha256'], facts['size']
     by_parser = {row['parser']: row for row in counts['rows']}
@@ -248,32 +276,90 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     return pointer
 
 
-def publish(client, *, bucket, export_path, pointer, expected_pointer_etag, journal, pointer_key=None, retire=True):
-    """Upload the export create-only by bounded multipart, then move the pointer conditionally.
+def publish(client, *, bucket, export_path, pointer, expected_pointer_etag, journal, pointer_key=None, retire=True,
+            facts=None, max_workers=None):
+    """HEAD content-addressed key first; upload create-only by single-pass concurrent multipart, then CAS pointer.
 
-    The Parquet goes to its content-named key through ``archive_multipart.transfer`` (8 MiB
-    parts, ``If-None-Match: *`` on completion); a key that already exists must already hold
-    these bytes. The pointer is a compare-and-swap: ``If-Match`` its current ETag, or
-    ``If-None-Match: *`` when none exists. ``journal`` receives each upload stage. When
-    ``retire`` is false (staging ahead of the release pointer flip), older exports under
-    the prefix stay intact until promotion.
+    Checks ``HEAD`` on ``derived/body_text/<sha256>.parquet`` before reading or uploading so
+    retries and pre-existing valid R2 exports never re-hash or re-upload multi-GB Parquets.
+    When absent, streams a single-pass concurrent multipart upload (32 MiB parts, ``Content-MD5``,
+    ``If-None-Match: *`` on completion, exact composite ETag verification) verifying SHA-256 in
+    flight before completing. The pointer is a compare-and-swap: ``If-Match`` its current ETag,
+    or ``If-None-Match: *`` when none exists. ``journal`` receives each upload stage. When
+    ``retire`` is false (staging ahead of the release pointer flip), older exports under the
+    prefix stay intact until promotion.
     """
     from viewer_publication import archive_multipart
     from viewer_publication.archive_publish import IMMUTABLE
     from viewer_publication.client import publish_manifest_pointer
     definition = load_definition()
     export_path = Path(export_path)
-    facts = file_facts(export_path)
-    if facts['sha256'] != pointer['sha256'] or facts['size'] != pointer['bytes'] \
-            or pointer['key'] != definition['prefix'] + facts['sha256'] + '.parquet':
+    expected_sha = pointer.get('sha256')
+    expected_size = pointer.get('bytes')
+    if (not isinstance(expected_sha, str) or re.fullmatch('[0-9a-f]{64}', expected_sha) is None
+            or type(expected_size) is not int or expected_size <= 0
+            or pointer.get('key') != definition['prefix'] + expected_sha + '.parquet'):
         raise ValueError('Export bytes differ from the pointer that names them')
-    plan = archive_multipart.plan_file(export_path, facts)
-    outcome = archive_multipart.transfer(client, bucket=bucket, key=pointer['key'], source=export_path,
-        facts=facts, plan=plan, content_type=CONTENT_TYPE, cache_control=IMMUTABLE, record=journal)
-    if outcome == 'already_exists':
-        head = client.head_object(Bucket=bucket, Key=pointer['key'])
-        if head.get('ContentLength') != facts['size'] or head.get('ETag', '').strip('"') not in {plan['etag'], facts['md5']}:
-            raise ValueError('An existing export key holds other bytes')
+    if not export_path.is_file() or export_path.stat().st_size != expected_size:
+        raise ValueError('Export bytes differ from the pointer that names them')
+    if facts is not None:
+        if facts.get('sha256') != expected_sha or facts.get('size') != expected_size:
+            raise ValueError('Export bytes differ from the pointer that names them')
+        transfer_facts = dict(facts)
+    else:
+        cached = _cached_output_facts(export_path.parent / 'job/result.json', export_path)
+        if cached is not None and cached['sha256'] == expected_sha and cached['size'] == expected_size:
+            transfer_facts = cached
+        else:
+            transfer_facts = {'sha256': expected_sha, 'size': expected_size}
+    try:
+        exists, _ = archive_multipart.head_existing(
+            client,
+            bucket=bucket,
+            key=pointer['key'],
+            size=expected_size,
+            expected_md5=transfer_facts.get('md5'),
+        )
+    except ValueError as error:
+        raise ValueError('An existing export key holds other bytes') from error
+    if exists:
+        outcome = 'already_exists'
+    else:
+        computed = {}
+        transfer_kwargs = {}
+        if max_workers is not None:
+            transfer_kwargs['max_workers'] = max_workers
+        try:
+            outcome = archive_multipart.transfer(
+                client,
+                bucket=bucket,
+                key=pointer['key'],
+                source=export_path,
+                facts=transfer_facts,
+                content_type=CONTENT_TYPE,
+                cache_control=IMMUTABLE,
+                record=journal,
+                on_transport=computed.update,
+                **transfer_kwargs,
+            )
+        except ValueError as error:
+            if 'expected identity' in str(error) or 'size' in str(error):
+                raise ValueError('Export bytes differ from the pointer that names them') from error
+            raise
+        if outcome == 'already_exists':
+            try:
+                matched, _ = archive_multipart.head_existing(
+                    client,
+                    bucket=bucket,
+                    key=pointer['key'],
+                    size=expected_size,
+                    expected_md5=transfer_facts.get('md5'),
+                    expected_etag=computed.get('etag'),
+                )
+            except ValueError as error:
+                raise ValueError('An existing export key holds other bytes') from error
+            if not matched:
+                raise ValueError('An existing export key holds other bytes')
     pointer_key = pointer_key or definition['pointer']
     published = publish_manifest_pointer(client, bucket=bucket, pointer=pointer,
         key=pointer_key, expected_etag=expected_pointer_etag)

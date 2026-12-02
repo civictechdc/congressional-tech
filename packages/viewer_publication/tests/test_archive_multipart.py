@@ -28,7 +28,9 @@ class Native:
 
 class Protocol:
     def __init__(self):
+        self.lock=threading.Lock()
         self.events=[];self.uploads={};self.objects={};self.serial=0;self.mode=None;self.on_part=None;self.on_head=None
+        self.in_flight=0;self.max_in_flight=0;self.part_delay=0.0
     def headers(self, handler, status, raw=b'', etag=None, size=None):
         handler.send_response(status)
         handler.send_header('Content-Length',str(len(raw) if size is None else size))
@@ -37,41 +39,55 @@ class Protocol:
         handler.end_headers()
         if handler.command!='HEAD':handler.wfile.write(raw)
     def request(self, handler):
+        import time
         path=urlsplit(handler.path);query=parse_qs(path.query,keep_blank_values=True)
         key=path.path.removeprefix('/'+BUCKET+'/')
         assert path.path.startswith('/'+BUCKET+'/viewer-publications/releases/')
-        operation=(handler.command,key,dict(query));self.events.append(operation)
+        operation=(handler.command,key,dict(query))
         remaining=int(handler.headers.get('Content-Length','0'))
-        digest=md5();sha=sha256();size=0;small=[]
-        upload=self.uploads.get(query.get('uploadId',[None])[0])
+        digest=md5();size=0;chunks=[]
         while remaining:
             block=handler.rfile.read(min(65536,remaining));assert block
-            remaining-=len(block);size+=len(block);digest.update(block);sha.update(block)
-            if handler.command=='PUT':
-                upload['sha'].update(block);upload['md5'].update(block)
-            else:small.append(block)
+            remaining-=len(block);size+=len(block);digest.update(block);chunks.append(block)
+        raw_body=b''.join(chunks)
+        with self.lock:
+            self.events.append(operation)
+            upload=self.uploads.get(query.get('uploadId',[None])[0])
         if handler.command=='HEAD':
             if self.on_head:self.on_head()
-            value=self.objects.get(key)
+            with self.lock:
+                value=self.objects.get(key)
             if value is None:return self.headers(handler,404)
             return self.headers(handler,200,etag=value['etag'],size=value['size'])
         if handler.command=='DELETE':
             if self.mode=='abort-error':return self.headers(handler,500,b'<Error><Code>InternalError</Code></Error>')
-            self.uploads.pop(query['uploadId'][0],None)
+            with self.lock:
+                self.uploads.pop(query['uploadId'][0],None)
             return self.headers(handler,204)
         if handler.command=='POST' and 'uploads' in query:
-            self.serial+=1;uid='owned-upload-'+str(self.serial)
             assert handler.headers.get('Content-Type')=='application/vnd.sqlite3'
             assert handler.headers.get('Cache-Control')=='public,max-age=31536000,immutable'
-            self.uploads[uid]=dict(parts=[],sha=sha256(),md5=md5())
+            with self.lock:
+                self.serial+=1;uid='owned-upload-'+str(self.serial)
+                self.uploads[uid]=dict(parts={})
             return self.headers(handler,200,('<InitiateMultipartUploadResult><UploadId>'+uid+'</UploadId></InitiateMultipartUploadResult>').encode())
         if handler.command=='PUT':
             assert size<=multipart.PART_BYTES
             from base64 import b64encode
             assert handler.headers.get('Content-MD5')==b64encode(digest.digest()).decode()
-            if self.on_part:self.on_part(len(upload['parts'])+1)
-            if self.mode in ('part-error','abort-error'):return self.headers(handler,500,b'<Error><Code>InternalError</Code></Error>')
-            upload['parts'].append(dict(size=size,md5=digest.digest()))
+            part_number=int(query['partNumber'][0])
+            with self.lock:
+                self.in_flight+=1
+                if self.in_flight>self.max_in_flight:self.max_in_flight=self.in_flight
+            try:
+                if self.part_delay:time.sleep(self.part_delay)
+                if self.on_part:self.on_part(part_number)
+                if self.mode in ('part-error','abort-error'):return self.headers(handler,500,b'<Error><Code>InternalError</Code></Error>')
+                with self.lock:
+                    upload['parts'][part_number]=dict(size=size,md5=digest.digest(),body=raw_body)
+            finally:
+                with self.lock:
+                    self.in_flight-=1
             etag='"'+('0'*32 if self.mode=='part-etag' else digest.hexdigest())+'"'
             if self.mode=='malformed-etag':etag='"'+etag+'"'
             return self.headers(handler,200,etag=etag)
@@ -79,15 +95,21 @@ class Protocol:
         if self.mode in ('complete-error','complete-conflict','embedded-error'):
             status={'complete-error':500,'complete-conflict':409,'embedded-error':200}[self.mode]
             return self.headers(handler,status,b'<Error><Code>InternalError</Code><Message>synthetic</Message></Error>')
-        parts=upload['parts'];leading=[p['size'] for p in parts[:-1]]
-        assert all(n==multipart.PART_BYTES and n>=5<<20 for n in leading)
-        etag='"'+md5(b''.join(p['md5'] for p in parts)).hexdigest()+'-'+str(len(parts))+'"'
-        value=dict(size=sum(p['size'] for p in parts),etag=etag,sha256=upload['sha'].hexdigest(),md5=upload['md5'].hexdigest(),parts=[p['size'] for p in parts])
-        if self.mode in ('matching-race','different-race'):
-            self.objects[key]=value if self.mode=='matching-race' else dict(value,etag='"'+'0'*32+'-2"')
-            return self.headers(handler,412,b'<Error><Code>PreconditionFailed</Code></Error>')
-        assert key not in self.objects,'Adapter attempted to overwrite a published object'
-        self.objects[key]=value;self.uploads.pop(query['uploadId'][0])
+        with self.lock:
+            ordered=[upload['parts'][n] for n in sorted(upload['parts'])]
+        leading=[p['size'] for p in ordered[:-1]]
+        assert all(n==multipart.PART_BYTES and n>=min(5<<20,multipart.PART_BYTES) for n in leading)
+        full_sha=sha256();full_md5=md5()
+        for p in ordered:
+            full_sha.update(p['body']);full_md5.update(p['body'])
+        etag='"'+md5(b''.join(p['md5'] for p in ordered)).hexdigest()+'-'+str(len(ordered))+'"'
+        value=dict(size=sum(p['size'] for p in ordered),etag=etag,sha256=full_sha.hexdigest(),md5=full_md5.hexdigest(),parts=[p['size'] for p in ordered])
+        with self.lock:
+            if self.mode in ('matching-race','different-race'):
+                self.objects[key]=value if self.mode=='matching-race' else dict(value,etag='"'+'0'*32+'-2"')
+                return self.headers(handler,412,b'<Error><Code>PreconditionFailed</Code></Error>')
+            assert key not in self.objects,'Adapter attempted to overwrite a published object'
+            self.objects[key]=value;self.uploads.pop(query['uploadId'][0])
         if self.mode=='lost-completion':
             handler.connection.shutdown(socket.SHUT_RDWR);handler.connection.close();handler.close_connection=True;return
         return self.headers(handler,200,('<CompleteMultipartUploadResult><ETag>'+etag+'</ETag></CompleteMultipartUploadResult>').encode())
@@ -113,8 +135,9 @@ def protocol():
 
 @pytest.fixture
 def asset(tmp_path,monkeypatch):
-    # Keep ordinary fault cases small; a separate test crosses the real64MiB dispatch threshold.
+    # Keep ordinary fault cases small (2 parts at 8 MiB); a separate test crosses the real 64 MiB threshold at 32 MiB parts.
     monkeypatch.setattr(multipart,'THRESHOLD',8<<20)
+    monkeypatch.setattr(multipart,'PART_BYTES',8<<20)
     path=tmp_path/'index.sqlite'
     with path.open('wb') as stream:
         stream.write(b'A'*(8<<20));stream.write(b'bounded-final-part')
@@ -149,7 +172,7 @@ def test_real_threshold_upload_and_metadata_only_continuation(tmp_path,monkeypat
         assert upload(store(tmp_path,client),asset)=='created'
         actual=remote.objects[KEY]
         assert actual['sha256']==asset[1]['sha256'] and actual['md5']==asset[1]['md5']
-        assert actual['parts']==[8<<20]*8+[4]
+        assert actual['parts']==[multipart.PART_BYTES]*2+[4]
         entry=journal(tmp_path)
         assert entry['phase']=='acknowledged' and entry['transport']['etag']==actual['etag'].strip('"')
         assert json.loads((tmp_path/'assets.json').read_text())['version']==2
@@ -170,25 +193,29 @@ def test_local_facts_refuse_before_remote_write(tmp_path,asset,wrong):
     with protocol() as (remote,client):
         with pytest.raises(ValueError,match='identity|size changed'):
             upload(store(tmp_path,client),(path,identity))
-        assert not remote.events
+        assert not remote.objects and not remote.uploads
+        assert not any(method=='POST' and 'uploadId' in query for method,key,query in remote.events)
+        if wrong=='size':
+            assert not remote.events
 
 
 @pytest.mark.parametrize('version',[None,1,2])
-def test_failed_sha_prepass_cannot_become_a_head_acknowledgement_on_retry(tmp_path,asset,version):
+def test_failed_sha_stream_aborts_without_publishing_or_marking_single_put(tmp_path,asset,version):
     path,identity=asset
-    wrong=dict(identity,sha256='0'*64)  # Correct size/MD5 must not hide this planted SHA defect.
+    wrong=dict(identity,sha256='0'*64)  # Correct size/MD5 must not hide this planted SHA defect on upload.
     journal_path=tmp_path/'assets.json'
     if version is not None:
         journal_path.write_text(json.dumps(dict(version=version,bucket=BUCKET,assets={})))
-    initial=journal_path.read_bytes() if journal_path.exists() else None
     with protocol() as (remote,client):
-        # This single-PUT HEAD would satisfy the old placeholder's MD5 check.
-        remote.objects[KEY]=dict(size=identity['size'],etag='"'+identity['md5']+'"')
-        for attempt in range(3):
+        for attempt in range(2):
             with pytest.raises(ValueError,match='multipart bytes differ from expected identity'):
                 upload(store(tmp_path,client,'attempt-'+str(attempt)),(path,wrong))
-            assert not remote.events  # Full SHA qualification must precede even a HEAD.
-            assert (journal_path.read_bytes() if journal_path.exists() else None)==initial
+            assert not remote.objects and not remote.uploads
+            assert not any(method=='POST' and 'uploadId' in query for method,key,query in remote.events)
+            entry=journal(tmp_path)
+            assert entry['phase']=='started'
+            assert entry['transport']['kind']!='single_put'
+            assert entry['upload']['stage']=='aborted'
 
 
 @pytest.mark.parametrize('mode',['part-error','part-etag','malformed-etag','source-replace','source-append'])
@@ -282,16 +309,26 @@ def test_failed_abort_retains_owned_id_and_resume_closes_it(tmp_path,asset):
 
 def test_declared_part_inventory_refuses_without_source_or_network(tmp_path):
     with protocol() as (remote,client):
-        # The inventory check precedes source open; no huge/sparse file is created.
+        # The inventory check precedes source open and HEAD; no huge/sparse file is created.
         with pytest.raises(ValueError,match='inventory'):
-            multipart.plan_file(tmp_path/'absent',dict(size=multipart.PART_BYTES*(multipart.MAX_PARTS+1)))
+            multipart.transfer(
+                client,bucket=BUCKET,key=KEY,source=tmp_path/'absent',
+                facts=dict(size=multipart.PART_BYTES*(multipart.MAX_PARTS+1),sha256='a'*64,md5='b'*32),
+                content_type='application/vnd.sqlite3',cache_control='public,max-age=31536000,immutable',
+                record=lambda _:None,
+            )
         assert not remote.events
 
 
-def test_new_journal_reuses_exact_preexisting_multipart_asset(tmp_path,asset):
+def test_new_journal_reuses_exact_preexisting_multipart_asset(tmp_path,asset,monkeypatch):
     with protocol() as (remote,client):
         upload(store(tmp_path,client),asset)
         (tmp_path/'assets.json').unlink()
+        opened=Path.open
+        def no_payload(path,*args,**kwargs):
+            if path==asset[0]:raise AssertionError('HEAD-deduped payload should never be opened')
+            return opened(path,*args,**kwargs)
+        monkeypatch.setattr(Path,'open',no_payload)
         assert upload(store(tmp_path,client,'new-owner-journal'),asset)=='already_exists'
         assert remote.serial==1 and journal(tmp_path)['phase']=='acknowledged'
 
@@ -340,3 +377,103 @@ def test_matching_head_closes_our_unfinished_competing_attempt(tmp_path,asset):
         assert upload(store(tmp_path,client,'resume'),asset)=='already_exists'
         assert remote.serial==1 and not remote.uploads
         assert journal(tmp_path)['upload']['stage']=='closed'
+
+
+@pytest.mark.parametrize('preexisting_kind',['legacy_8mib_multipart','single_put'])
+def test_head_first_dedup_accepts_preexisting_r2_objects_without_opening_file(tmp_path,asset,monkeypatch,preexisting_kind):
+    path,identity=asset
+    with protocol() as (remote,client):
+        if preexisting_kind=='legacy_8mib_multipart':
+            remote.objects[KEY]=dict(size=identity['size'],etag='"'+'a'*32+'-8"')
+        else:
+            remote.objects[KEY]=dict(size=identity['size'],etag='"'+identity['md5']+'"')
+        opened=Path.open
+        def no_payload(target,*args,**kwargs):
+            if target==path:raise AssertionError('HEAD-first dedup must not read local payload')
+            return opened(target,*args,**kwargs)
+        monkeypatch.setattr(Path,'open',no_payload)
+        assert upload(store(tmp_path,client),asset)=='already_exists'
+        assert remote.serial==0
+        assert all(method=='HEAD' for method,_,_ in remote.events)
+        entry=journal(tmp_path)
+        assert entry['phase']=='acknowledged'
+        assert entry['transport']['kind']==('multipart_existing' if preexisting_kind=='legacy_8mib_multipart' else 'single_put')
+
+
+def test_head_first_rejects_wrong_size_or_single_etag_before_upload(tmp_path,asset):
+    path,identity=asset
+    with protocol() as (remote,client):
+        remote.objects[KEY]=dict(size=identity['size'],etag='"'+'0'*32+'"')
+        with pytest.raises(ValueError,match='identity changed'):
+            upload(store(tmp_path,client,'bad-etag'),asset)
+        assert remote.serial==0
+        remote.objects[KEY]=dict(size=identity['size']+1,etag='"'+'a'*32+'-2"')
+        with pytest.raises(ValueError,match='identity changed'):
+            upload(store(tmp_path,client,'bad-size'),asset)
+        assert remote.serial==0
+
+
+@pytest.mark.parametrize('fail_part',[None,3])
+def test_concurrent_multipart_composite_etag_and_semaphore_cleanup(tmp_path,monkeypatch,fail_part):
+    part_size=256<<10
+    monkeypatch.setattr(multipart,'PART_BYTES',part_size)
+    path=tmp_path/'multi.bin'
+    payload=b''.join(bytes([i%251])*part_size for i in range(9))+b'tail-bytes'
+    path.write_bytes(payload)
+    identity=facts(path)
+    expected_part_md5s=[md5(payload[i:i+part_size]).hexdigest() for i in range(0,len(payload),part_size)]
+    expected_etag=md5(b''.join(bytes.fromhex(h) for h in expected_part_md5s)).hexdigest()+'-'+str(len(expected_part_md5s))
+
+    tracked=[]
+    real_sem=threading.BoundedSemaphore
+    class TrackedSemaphore(real_sem):
+        def __init__(self,value):
+            super().__init__(value)
+            self.initial=value;self.acquired=0;self.released=0;self.in_use=0;self.peak=0;self._tlock=threading.Lock()
+            tracked.append(self)
+        def acquire(self,blocking=True,timeout=None):
+            ok=super().acquire(blocking,timeout)
+            if ok:
+                with self._tlock:
+                    self.acquired+=1;self.in_use+=1
+                    if self.in_use>self.peak:self.peak=self.in_use
+            return ok
+        def release(self,n=1):
+            with self._tlock:
+                self.released+=n;self.in_use-=n
+            return super().release(n)
+
+    monkeypatch.setattr(multipart.threading,'BoundedSemaphore',TrackedSemaphore)
+    with protocol() as (remote,client):
+        remote.part_delay=0.02
+        if fail_part is not None:
+            def trigger_fail(number):
+                if number==fail_part:
+                    remote.mode='part-error'
+            remote.on_part=trigger_fail
+        stages=[];transport={}
+        if fail_part is None:
+            outcome=multipart.transfer(
+                client,bucket=BUCKET,key=KEY,source=path,facts=identity,
+                content_type='application/vnd.sqlite3',cache_control='public,max-age=31536000,immutable',
+                record=stages.append,max_workers=4,on_transport=transport.update,
+            )
+            assert outcome=='created'
+            assert transport['etag']==expected_etag
+            assert remote.objects[KEY]['etag']=='"'+expected_etag+'"'
+            assert remote.objects[KEY]['sha256']==identity['sha256']
+            assert remote.max_in_flight>=2
+            assert stages[-1]['stage']=='completed'
+        else:
+            with pytest.raises(Exception):
+                multipart.transfer(
+                    client,bucket=BUCKET,key=KEY,source=path,facts=identity,
+                    content_type='application/vnd.sqlite3',cache_control='public,max-age=31536000,immutable',
+                    record=stages.append,max_workers=4,on_transport=transport.update,
+                )
+            assert not remote.objects and not remote.uploads
+            assert stages[-1]['stage']=='aborted'
+        assert len(tracked)==1
+        sem=tracked[0]
+        assert sem.acquired==sem.released
+        assert sem.in_use==0 and sem.peak<=4 and sem._value==4

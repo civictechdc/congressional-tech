@@ -198,12 +198,21 @@ class NativeArchiveStore:
         if not callable(getattr(self.client,'head_object',None)):
             raise ValueError('Publication continuation requires metadata-only asset HEAD')
         metadata=self.client.head_object(Bucket=self.bucket,Key=key)
-        if transport is not None and transport['kind']=='multipart':
+        observed=metadata.get('ETag')
+        if isinstance(observed,str) and observed.startswith('"') and observed.endswith('"'):
+            observed=observed[1:-1]
+        kind=transport.get('kind') if isinstance(transport,dict) else None
+        if kind=='multipart':
             archive_multipart.require_plan(transport,facts['size'])
-            observed=metadata.get('ETag')
-            if isinstance(observed,str) and observed.startswith('"') and observed.endswith('"'):
-                observed=observed[1:-1]
             matches=observed==transport['etag']
+        elif kind=='multipart_existing':
+            if (set(transport)!={'kind','etag'}
+                    or not archive_multipart.is_valid_multipart_etag(transport['etag'])):
+                raise ValueError('Invalid publication multipart transport identity')
+            matches=observed==transport['etag']
+        elif kind=='multipart_stream':
+            matches=((archive_multipart.is_valid_single_etag(observed) and observed==facts['md5'])
+                     or archive_multipart.is_valid_multipart_etag(observed))
         else:
             matches=single_put_md5(metadata.get('ETag'))==facts['md5']
         if metadata.get('ContentLength')!=facts['size'] or not matches:
@@ -242,6 +251,7 @@ class NativeArchiveStore:
                         entry.update(transport=dict(kind='single_put'),upload=None)
                     state['version']=2
             saved=state['assets'].get(key)
+            had_saved=saved is not None
             if saved is not None:
                 fields={'facts','source','phase'}|({'transport','upload'} if state['version']==2 else set())
                 if (not isinstance(saved,dict) or set(saved)!=fields
@@ -253,7 +263,19 @@ class NativeArchiveStore:
                 if transport==dict(kind='single_put'):
                     if attempt is not None:raise ValueError('Invalid single-PUT publication journal')
                 else:
-                    archive_multipart.require_plan(transport,facts['size'])
+                    kind=transport.get('kind') if isinstance(transport,dict) else None
+                    if kind=='multipart':
+                        archive_multipart.require_plan(transport,facts['size'])
+                    elif kind=='multipart_existing':
+                        if (set(transport)!={'kind','etag'}
+                                or not archive_multipart.is_valid_multipart_etag(transport['etag'])):
+                            raise ValueError('Invalid publication multipart transport identity')
+                    elif kind=='multipart_stream':
+                        pb=transport.get('part_bytes')
+                        if set(transport)!={'kind','part_bytes'} or type(pb) is not int or pb<=0:
+                            raise ValueError('Invalid publication multipart transport identity')
+                    else:
+                        raise ValueError('Invalid publication multipart transport identity')
                     if attempt is not None and (not isinstance(attempt,dict) or set(attempt)!={'id','stage'}
                             or not isinstance(attempt['id'],str) or not 1<=len(attempt['id'])<=4096
                             or attempt['stage'] not in {'uploading','completing','completed','aborted','closed'}):
@@ -281,9 +303,6 @@ class NativeArchiveStore:
             else:
                 saved=dict(facts=expected,source=local,phase='started')
                 if state['version']==2:saved.update(transport=dict(kind='single_put'),upload=None)
-                # A large asset becomes resumable only after its full hash
-                # prepass qualifies a multipart plan. Never persist declared
-                # facts as a legacy single-PUT placeholder on prepass failure.
                 if facts['size']<archive_multipart.THRESHOLD:
                     state['assets'][key]=saved;save()
             if facts['size']>=archive_multipart.THRESHOLD:
@@ -291,26 +310,39 @@ class NativeArchiveStore:
                 if any(not callable(getattr(self.client,name,None)) for name in
                         ('create_multipart_upload','upload_part','complete_multipart_upload','abort_multipart_upload')):
                     raise ValueError('Large publication assets require the conditional multipart SDK')
-                if saved.get('transport',{}).get('kind')!='multipart':
-                    transport=archive_multipart.plan_file(source,facts,custody=tuple(local['custody']))
-                    upgrade();saved.update(transport=transport,upload=None)
-                    state['assets'][key]=saved;save()
-                    # A new journal can encounter a matching object from an
-                    # earlier publisher. Verify its planned transport identity
-                    # before sending another full asset; creation stays conditional.
-                    try:self._remote_asset_identity(key,facts,transport)
-                    except Exception as error:
-                        if _status_code(error)!=404:raise
-                    else:
-                        require_local()
-                        saved['phase']='acknowledged';save()
-                        return 'already_exists'
+                existing_plan=saved['transport'] if saved.get('transport',{}).get('kind')=='multipart' else None
+                if existing_plan is None:
+                    archive_multipart.require_inventory(facts['size'])
+                    if not had_saved:
+                        if not callable(getattr(self.client,'head_object',None)):
+                            raise ValueError('Publication continuation requires metadata-only asset HEAD')
+                        # HEAD content-addressed key first without reading multi-GB local bytes.
+                        exists,observed_etag=archive_multipart.head_existing(
+                            self.client,bucket=self.bucket,key=key,size=facts['size'],expected_md5=facts['md5'])
+                        if exists:
+                            require_local()
+                            upgrade()
+                            if archive_multipart.is_valid_single_etag(observed_etag) and observed_etag==facts['md5']:
+                                saved.update(transport=dict(kind='single_put'),upload=None,phase='acknowledged')
+                            else:
+                                saved.update(transport=dict(kind='multipart_existing',etag=observed_etag),
+                                             upload=None,phase='acknowledged')
+                            state['assets'][key]=saved;save()
+                            return 'already_exists'
+                    upgrade()
+                    saved.update(transport=dict(kind='multipart_stream',part_bytes=archive_multipart.PART_BYTES),
+                                 upload=None)
+                def on_transport(plan):
+                    saved['transport']=plan
                 def record(attempt):
-                    saved['upload']=attempt;save()
+                    saved['upload']=attempt
+                    state['assets'][key]=saved
+                    save()
                 require_comparison(self.comparison_acceptance)
-                outcome=archive_multipart.transfer(self.client,bucket=self.bucket,key=key,source=source,
-                    facts=facts,plan=saved['transport'],content_type=content_type,cache_control=IMMUTABLE,record=record,
-                    custody=tuple(local['custody']))
+                outcome=archive_multipart.transfer(
+                    self.client,bucket=self.bucket,key=key,source=source,facts=facts,
+                    plan=existing_plan,content_type=content_type,cache_control=IMMUTABLE,
+                    record=record,custody=tuple(local['custody']),on_transport=on_transport)
             else:
                 outcome=self._transfer_file(key,source,facts,content_type=content_type)
             require_local()

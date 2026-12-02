@@ -116,6 +116,8 @@ class Bucket:
 
     Each write stamps the object with the next tick of a counter, as LastModified."""
     def __init__(self, page_size=1000):
+        import threading
+        self._lock = threading.Lock()
         self.objects, self.uploads, self.calls, self.page_size, self.clock = {}, {}, [], page_size, 0
 
     def _store(self, key, body, etag):
@@ -123,27 +125,33 @@ class Bucket:
         self.objects[key] = dict(body=body, etag=etag, modified=self.clock)
 
     def create_multipart_upload(self, Bucket, Key, ContentType, CacheControl):
-        self.calls.append(('create', Key, ContentType))
-        self.uploads['u1'] = []
+        with self._lock:
+            self.calls.append(('create', Key, ContentType))
+            self.uploads['u1'] = {}
         return dict(UploadId='u1')
 
     def upload_part(self, Bucket, Key, UploadId, PartNumber, Body, ContentLength, ContentMD5):
-        self.uploads[UploadId].append(Body)
+        with self._lock:
+            self.uploads[UploadId][PartNumber] = Body
         return dict(ETag='"' + md5(Body).hexdigest() + '"')
 
     def complete_multipart_upload(self, Bucket, Key, UploadId, MultipartUpload, IfNoneMatch):
-        self.calls.append(('complete', Key, IfNoneMatch))
-        parts = self.uploads.pop(UploadId)
-        etag = md5(b''.join(md5(p).digest() for p in parts)).hexdigest() + '-' + str(len(parts))
-        if Key in self.objects:
-            error = RuntimeError('precondition')
-            error.response = {'ResponseMetadata': {'HTTPStatusCode': 412}}
-            raise error
-        self._store(Key, b''.join(parts), etag)
-        return dict(ETag='"' + etag + '"')
+        with self._lock:
+            self.calls.append(('complete', Key, IfNoneMatch))
+            part_map = self.uploads.pop(UploadId)
+            parts = [part_map[n] for n in sorted(part_map)]
+            etag = md5(b''.join(md5(p).digest() for p in parts)).hexdigest() + '-' + str(len(parts))
+            if Key in self.objects:
+                error = RuntimeError('precondition')
+                error.response = {'ResponseMetadata': {'HTTPStatusCode': 412}}
+                raise error
+            self._store(Key, b''.join(parts), etag)
+            return dict(ETag='"' + etag + '"')
 
     def abort_multipart_upload(self, Bucket, Key, UploadId):
-        self.calls.append(('abort', Key))
+        with self._lock:
+            self.calls.append(('abort', Key))
+            self.uploads.pop(UploadId, None)
 
     def head_object(self, Bucket, Key):
         if Key not in self.objects:
@@ -461,5 +469,42 @@ def test_df56_export_and_choice_checks_build_on_narrow_parquet_inputs(tmp_path):
             text_block = '\n'.join(build)
             assert expected_build in text_block, text_block
             assert 'body_text_big.parquet' not in text_block, text_block
+
+
+def test_export_reuses_engine_output_facts_and_publish_head_dedup_skips_rehash_and_upload(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    hashed_paths = []
+    real_facts = export.file_facts
+
+    def tracked_facts(target):
+        hashed_paths.append(Path(target).name)
+        return real_facts(target)
+
+    monkeypatch.setattr(export, 'file_facts', tracked_facts)
+    pointer, output = run(tmp_path, 1 << 20)
+    # export() must reuse docspec-rs result.json digests for export.parquet without re-reading it.
+    assert 'export.parquet' not in hashed_paths
+
+    bucket = Bucket()
+    # Pre-populate R2 with a valid pre-existing legacy 8 MiB multipart ETag at exact byte size.
+    bucket._store(pointer['key'], output.read_bytes(), 'a' * 32 + '-16')
+    opened = Path.open
+
+    def forbid_export_open(target, *args, **kwargs):
+        if Path(target) == output:
+            raise AssertionError('HEAD-deduped export.parquet must not be opened or uploaded')
+        return opened(target, *args, **kwargs)
+
+    monkeypatch.setattr(Path, 'open', forbid_export_open)
+    stages = []
+    res = export.publish(
+        bucket, bucket='archive', export_path=output, pointer=pointer,
+        expected_pointer_etag=None, journal=stages.append,
+    )
+    assert res['export'] == 'already_exists'
+    assert not any(call[0] in ('create', 'complete') for call in bucket.calls)
+    assert stages == []
+
 
 

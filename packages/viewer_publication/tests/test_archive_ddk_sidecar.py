@@ -954,6 +954,41 @@ def test_cli_wrapper_dry_run_and_flag_validation(tmp_path: Path) -> None:
     assert conflict.returncode != 0
 
 
+def test_sidecar_verify_member_bytes_defaults_false_and_preserves_passthrough(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert inspect.signature(sidecar.publish_sidecar).parameters['verify_member_bytes'].default is False
+    assert inspect.signature(sidecar.dry_run_sidecar).parameters['verify_member_bytes'].default is False
+    parser = sidecar.build_arg_parser()
+    assert parser.parse_args(['--release-dir', '/tmp/rel']).verify_member_bytes is False
+    assert parser.parse_args(['--release-dir', '/tmp/rel', '--verify-member-bytes']).verify_member_bytes is True
+
+    calls: list[tuple[str, dict[str, object]]] = []
+
+    class FakeDDKPub:
+        def publish_and_verify_remote_publication(self, bundle, **kwargs):
+            calls.append(('publish', kwargs))
+            return {'status': 'committed', 'verify_member_bytes': kwargs['verify_member_bytes']}
+
+        def dry_run_remote_publication(self, bundle, **kwargs):
+            calls.append(('dry_run', kwargs))
+            return {'status': 'ok', 'verify_member_bytes': kwargs['verify_member_bytes']}
+
+    monkeypatch.setattr(sidecar, '_load_ddk_publication', lambda: FakeDDKPub())
+    fake_bundle = SimpleNamespace(
+        destination='dest',
+        plan=SimpleNamespace(external_member_keys=('viewer-publications/releases/a/list.parquet',), remote_keys=('ddk/current.json',)),
+    )
+    assert sidecar.publish_sidecar(fake_bundle, storage=object())['verify_member_bytes'] is False
+    assert sidecar.publish_sidecar(fake_bundle, storage=object(), verify_member_bytes=True)['verify_member_bytes'] is True
+    assert sidecar.dry_run_sidecar(fake_bundle)['verify_member_bytes'] is False
+    assert sidecar.dry_run_sidecar(fake_bundle, verify_member_bytes=True)['verify_member_bytes'] is True
+    assert [(kind, kw['verify_member_bytes']) for kind, kw in calls] == [
+        ('publish', False),
+        ('publish', True),
+        ('dry_run', False),
+        ('dry_run', True),
+    ]
+
+
 # ---------------------------------------------------------------------------
 # Cross-repo DDK E2E tests (run when ddk.publication external bridge is available)
 # ---------------------------------------------------------------------------

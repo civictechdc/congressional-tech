@@ -499,3 +499,75 @@ def test_concurrent_unified_builds_commit_one_verified_output(tmp_path, monkeypa
         assert first.result() == second.result() == json.loads((output / "manifest.json").read_text())
     assert len(keyword_rows(output)) == 7
     assert sorted(p.name for p in output.parent.iterdir()) == ["prepared", "serving", "unified-v2"]
+
+
+def test_unified_single_serving_scan_and_in_flight_fingerprint_without_post_write_readback(
+    tmp_path, monkeypatch, capsys
+):
+    prepared, serving_f64 = release_one(tmp_path)
+    # Build float16 serving Parquet to verify exact serving_vector_fingerprint == vector_fingerprint in-flight!
+    serving = tmp_path / "r1" / "serving_fp16"
+    serving.mkdir(parents=True)
+    for src in sorted(serving_f64.glob("*.parquet")):
+        tbl = pq.read_table(src)
+        packed = keywords._pack_float16_vectors(tbl["vector"], 2)
+        idx = tbl.schema.get_field_index("vector")
+        pq.write_table(tbl.set_column(idx, "vector", packed), serving / src.name)
+
+    serving_queries = []
+    real_connect = keywords._connect
+
+    class CountingConnection:
+        def __init__(self, conn):
+            self._conn = conn
+
+        def execute(self, sql, *args, **kwargs):
+            if "FROM read_parquet(?)" in sql and not sql.lstrip().startswith("COPY "):
+                serving_queries.append(sql)
+            return self._conn.execute(sql, *args, **kwargs)
+
+        def __getattr__(self, name):
+            return getattr(self._conn, name)
+
+    monkeypatch.setattr(keywords, "_connect", lambda *a, **kw: CountingConnection(real_connect(*a, **kw)))
+    monkeypatch.setattr(
+        keywords, "_verify_unified",
+        lambda *a, **kw: pytest.fail("Default unified build must use footer + in-flight fingerprints, not full readback"),
+    )
+    fast_out = tmp_path / "r1" / "unified-fast"
+    fast_manifest = keywords.build_unified_passages(
+        serving, prepared, fast_out, release_id="a" * 64, dimensions=2,
+        expected_passages=7, expected_documents=4,
+    )
+    # Merged 3 serving scans -> exactly 1 serving scan query!
+    assert len(serving_queries) == 1
+    assert fast_manifest["passages"] == 7 and fast_manifest["documents"] == 4
+    for entry in fast_manifest["files"]:
+        assert entry["vector_fingerprint"] == entry["serving_vector_fingerprint"]
+
+    # Explicit deep_verify=True (--deep-audit) runs full readback and matches in-flight fingerprints identically!
+    monkeypatch.undo()
+    deep_calls = []
+    real_verify = keywords._verify_unified
+
+    def track_verify(*args, **kwargs):
+        deep_calls.append(args[1].name)
+        return real_verify(*args, **kwargs)
+
+    monkeypatch.setattr(keywords, "_verify_unified", track_verify)
+    deep_out = tmp_path / "r1" / "unified-deep"
+    monkeypatch.setattr("sys.argv", [
+        "passage_keywords", "--build-unified", "--deep-audit", "--dimensions", "2",
+        "--serving", str(serving), "--prepared", str(prepared), "--output", str(deep_out),
+        "--release-id", "a" * 64, "--expected-passages", "7", "--expected-documents", "4",
+    ])
+    keywords.main()
+    deep_manifest = json.loads(capsys.readouterr().out)
+    assert len(deep_calls) == 3
+    assert deep_manifest["fingerprint"] == fast_manifest["fingerprint"]
+    assert deep_manifest["serving_vector_fingerprint"] == fast_manifest["serving_vector_fingerprint"]
+    for fast_e, deep_e in zip(fast_manifest["files"], deep_manifest["files"], strict=True):
+        assert {k: fast_e[k] for k in ("name", "rows", "documents", "fingerprint", "text_digest", "passage_fields_digest", "vector_fingerprint", "serving_vector_fingerprint")} == (
+            {k: deep_e[k] for k in ("name", "rows", "documents", "fingerprint", "text_digest", "passage_fields_digest", "vector_fingerprint", "serving_vector_fingerprint")}
+        )
+        assert (fast_out / fast_e["name"]).read_bytes() == (deep_out / deep_e["name"]).read_bytes()

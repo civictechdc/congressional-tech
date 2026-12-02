@@ -125,16 +125,18 @@ def _writer(spec):
     return writer
 
 
-def _producer_records(spec,report,work,writer):
+def _producer_records(spec,report,work,writer,*,deep_verify=False):
     """Gate 5: one record per imported snapshot, naming this job and the commit that ran it.
 
     The import copies rows it did not produce, so a record is written only when the spec
     pins the origin record of the job that produced them; it is embedded (custody-checked
-    against its pin) as `origin`. Rows were verified equal to the source both ways (EXCEPT
-    ALL) before this step. Without an origin, nothing is written and gate 5 refuses that table.
+    against its pin) as `origin`. Rows were verified equal to the source before this step.
+    Without an origin, nothing is written and gate 5 refuses that table.
     """
     from congress_api.retention.provenance import file_pin
     directory=work/'producers';directory.mkdir(exist_ok=True);out={}
+    verified_label=('EXCEPT ALL both ways against the source file' if deep_verify
+                    else 'schema + snapshot + single-pass row-hash aggregate against the source file')
     for name,entry in report['tables'].items():
         origin=spec['tables'][name].get('producer')
         if not entry.get('verified') or origin is None:
@@ -143,7 +145,7 @@ def _producer_records(spec,report,work,writer):
         if file_pin(origin['path'])!={k:origin[k] for k in ('sha256','size')}:
             raise ValueError('Import origin producer record does not match its pin: '+origin['path'])
         record=dict(version=1,input=name,selector=entry['pin'],job=IMPORT_JOB,commit=writer['commit'],
-            lockfile_digest=writer['lockfile_digest'],verified='EXCEPT ALL both ways against the source file',
+            lockfile_digest=writer['lockfile_digest'],verified=verified_label,
             source=entry['source'],origin=dict(pin=origin,record=json.loads(Path(origin['path']).read_text())))
         path=directory/(name+'.json');path.write_text(json.dumps(record,indent=1,sort_keys=True)+'\n')
         out[name]=dict(path=str(path),**file_pin(path))
@@ -156,12 +158,13 @@ def plan(spec):
             for name,item in spec['tables'].items()})
 
 
-def execute(spec,*,runtime_factory=None):
+def execute(spec,*,runtime_factory=None,deep_verify=False):
     work=Path(spec['work'])
     if work.exists() or work.is_symlink():raise ValueError('Import work directory must be fresh')
     schemas={name:_verified(name,item) for name,item in spec['tables'].items()}
     writer=_writer(spec)
     import sys
+    import pyarrow.parquet as pq
     from congress_api.lake.maintenance import verify_generations
     from congress_api.lake.tables import TABLE_SPECS,WRITER_PROFILES,_job,append_rows,create_table,validate_catalog_authority
     from docspec_client.client import NativeDatasets,choose_runtime,runtime_record
@@ -203,19 +206,27 @@ def execute(spec,*,runtime_factory=None):
             # A whole table in one append: the table's declared part layout, not the
             # small-batch default, keeps row-group metadata inside the writer allowance.
             layout=WRITER_PROFILES[TABLE_SPECS[name]['writer_profile']]['layout']
+            source_rows=pq.read_metadata(item['source']['path']).num_rows
             appended=append_rows(item['source']['path'],engine=engine,work=table_work/'append',
                 catalog_root=spec['catalog_root'],table=item['table'],keys=keys,definition=spec['definition'],
                 **layout)
+            if isinstance(appended.get('files'),list):
+                if sum(int(f['rows']) for f in appended['files'])!=source_rows:
+                    raise ValueError(f'Import {name} appended row count differs from source Parquet')
             pin=dict(kind='native_table',**{k:appended[k] for k in ('metadata_location','table_uuid','snapshot','schema_id')})
             entry=dict(table=item['table'],source=item['source'],schema=item['schema'],keys=keys,pin=pin,
                 files=appended.get('files'),created=created,verified=False)
             report['tables'][name]=entry;save()
-            verify_generations(dict(kind='parquet',**item['source']),pin,keys=keys,engine=engine,
-                work=table_work/'verify',exact=False)
+            verify_generations(
+                dict(kind='parquet',**item['source']),pin,keys=keys,engine=engine,
+                work=table_work/'verify',exact=False,deep_verify=deep_verify,
+                expected_added=source_rows if source_rows else None,
+                expected_parent=None if pin['snapshot'] is not None else None,
+            )
             entry['verified']=True;save()
     if _writer(spec)!=writer:
         raise ValueError('Import writer identity changed during execution')
-    report['producers']=_producer_records(spec,report,work,writer);report['status']='executed';save()
+    report['producers']=_producer_records(spec,report,work,writer,deep_verify=deep_verify);report['status']='executed';save()
     return report
 
 
@@ -225,10 +236,11 @@ def main(argv=None):
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--plan',action='store_true')
     mode.add_argument('--execute',action='store_true')
+    parser.add_argument('--deep-audit',action='store_true',help='Run full bidirectional EXCEPT ALL verification')
     args=parser.parse_args(argv)
     try:
         spec=load_spec(args.spec)
-        result=execute(spec) if args.execute else plan(spec)
+        result=execute(spec,deep_verify=args.deep_audit) if args.execute else plan(spec)
     except (ValueError,OSError) as error:
         parser.error(str(error))
     print(json.dumps(result,sort_keys=True))
