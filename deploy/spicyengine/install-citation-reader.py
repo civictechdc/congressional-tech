@@ -61,7 +61,7 @@ def install(checkout):
         raise RuntimeError("Kind coverage does not match BULK_CITATION_KINDS")
 
     sample = (
-        "Executive Order 13747; 12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; "
+        "Executive Order 13747; Executive Order 14,110; 12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; "
         "12 CFR 1070.41(b); 37 Stat. 736, chapter 141; 81 Fed. Reg. 78701; GAO-15-527; "
         "https://fas.org/sgp/crs/row/R43895.pdf; RIN 0945–AA10; RAMSEYER-R43895.xml; C:R43895.xml\n13GAO-04-394G.\n"
         "https://sgp.fas.org/crs/weapons/\nRL31675.pdf (accessed February 15, 2023).\n"
@@ -71,6 +71,7 @@ def install(checkout):
     evidence = extract_document_citation_evidence({"body": sample}, kinds=BULK_CITATION_KINDS, rigor="balanced")
     expected_refs = {
         "executive_order:13747",
+        "executive_order:14110",
         "usc_section:12-5511",
         "usc_section:12-5511(c)(3)",
         "bill_number:117-hr-2438",
@@ -92,8 +93,11 @@ def install(checkout):
     if "federal_register_document:2009-005" in evidence.cited_references:
         raise RuntimeError("Installed citation reader emitted a refused FAR Case collision")
 
-    projected = project_passage_citations(evidence, [("body", 0, 22), ("body", 23, 45)])
-    if projected != [["executive_order:13747"], ["usc_section:12-5511", "usc_section:12-5511(c)(3)"]]:
+    projected = project_passage_citations(evidence, [("body", 0, 46), ("body", 47, 69)])
+    if projected != [
+        ["executive_order:13747", "executive_order:14110"],
+        ["usc_section:12-5511", "usc_section:12-5511(c)(3)"],
+    ]:
         raise RuntimeError(f"Installed passage projection returned unexpected selectors: {projected!r}")
 
     if law_key_from_package_id("PLAW-111publ148") != "111-public-148":
