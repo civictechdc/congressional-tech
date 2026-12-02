@@ -338,3 +338,129 @@ def test_search_installer_rejects_wrong_reader_bytes_before_switching(tmp_path):
     assert install.index('install-citation-reader.py') < install.index('congress-current.next')
     assert 'SPICYENGINE_CITED_AUTHORITIES=false' in (directory / 'search.env').read_text()
     assert 'set -- --cited-authorities "$@"' in (directory / 'update.sh').read_text()
+
+
+def test_commit_remote_staged_flips_manifest_and_body_text_after_spicyengine_sync(tmp_path):
+    store = SyncStore()
+    native = Native(store)
+
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    r_old = first_manifest['release_id']
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+    first_detail = dict(name='detail.parquet', sha256=sha256(b'detail-1').hexdigest(),
+                        md5=md5(b'detail-1').hexdigest(), size=8, rows=1)
+    _stage_body_text_export(store, bucket='derived-fixture', release_id=r_old,
+                            detail_entry=first_detail, payload=b'PAR1-bt-1-PAR1', live=True)
+
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    second_detail = second_manifest['files'][0]
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+    bt_new_ptr = _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_new, detail_entry=second_detail,
+        payload=b'PAR1-bt-2-PAR1', live=False,
+    )
+
+    # Fresh runner without staged-publication.json commits directly from R2 staged pointers.
+    job_dir = tmp_path / 'fresh-runner'
+    job_dir.mkdir(parents=True, exist_ok=True)
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+
+    committed = archive_publish_job.commit_remote_staged(
+        spec,
+        expected_release_id=r_new,
+        storage_factory=lambda **_: store,
+        spicyengine_origin='https://spicyengine.example.test',
+        spicyengine_timeout=10.0,
+        health_fetcher=lambda url, timeout: {'release_id': r_new, 'serenedb': {'connected': True}},
+    )
+    assert committed['status'] == 'published'
+    assert committed['live_release'] == r_new
+    assert committed['body_text']['status'] == 'promoted'
+    assert json.loads(store.objects['viewer-publications/manifest.json'])['release_id'] == r_new
+    assert json.loads(store.objects['derived/body_text/current.json']) == bt_new_ptr
+    assert archive_publish.STAGED_POINTER not in store.objects
+    assert body_text_publish.STAGED_POINTER_KEY not in store.objects
+
+
+@pytest.mark.parametrize('failure_mode', ['missing_staged', 'wrong_expected_id', 'live_drifted', 'spicyengine_stale'])
+def test_commit_remote_staged_fails_closed_without_flipping(tmp_path, failure_mode):
+    store = SyncStore()
+    native = Native(store)
+
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    r_old = first_manifest['release_id']
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+    first_detail = dict(name='detail.parquet', sha256=sha256(b'detail-1').hexdigest(),
+                        md5=md5(b'detail-1').hexdigest(), size=8, rows=1)
+    _stage_body_text_export(store, bucket='derived-fixture', release_id=r_old,
+                            detail_entry=first_detail, payload=b'PAR1-bt-1-PAR1', live=True)
+
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    second_detail = second_manifest['files'][0]
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+    _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_new, detail_entry=second_detail,
+        payload=b'PAR1-bt-2-PAR1', live=False,
+    )
+
+    if failure_mode == 'missing_staged':
+        store.objects.pop(archive_publish.STAGED_POINTER, None)
+    elif failure_mode == 'live_drifted':
+        drifted = json.loads(store.objects['viewer-publications/manifest.json'])
+        drifted['release_id'] = 'a' * 64
+        store.objects['viewer-publications/manifest.json'] = json.dumps(drifted).encode()
+
+    job_dir = tmp_path / 'fresh-runner'
+    job_dir.mkdir(parents=True, exist_ok=True)
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+    now = [0.0]
+
+    with pytest.raises((ValueError, RuntimeError)):
+        archive_publish_job.commit_remote_staged(
+            spec,
+            expected_release_id=('b' * 64) if failure_mode == 'wrong_expected_id' else r_new,
+            storage_factory=lambda **_: store,
+            spicyengine_origin='https://spicyengine.example.test',
+            spicyengine_timeout=5.0,
+            health_fetcher=lambda url, timeout: {
+                'release_id': r_old if failure_mode == 'spicyengine_stale' else r_new,
+                'serenedb': {'connected': True},
+            },
+            clock=lambda: now[0],
+            sleep=lambda dt: now.__setitem__(0, now[0] + dt),
+        )
+    assert json.loads(store.objects['derived/body_text/current.json'])['release_id'] == r_old
+    if failure_mode != 'live_drifted':
+        assert json.loads(store.objects['viewer-publications/manifest.json'])['release_id'] == r_old

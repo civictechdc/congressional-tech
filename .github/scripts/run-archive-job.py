@@ -151,6 +151,10 @@ def main():
                         help='Stage a candidate release without flipping the live manifest pointer')
     parser.add_argument('--commit-staged', action='store_true',
                         help='Verify staged body_text and SpicyEngine sync, then commit the live manifest pointer')
+    parser.add_argument('--commit-remote-staged', action='store_true',
+                        help='Verify R2 staged pointers and SpicyEngine sync, then commit the live manifest and body_text pointers')
+    parser.add_argument('--expected-release-id', default=None,
+                        help='Require viewer-publications/staged.json to match this 64-hex release ID')
     parser.add_argument('--prune-only', action='store_true',
                         help='Run metadata-only R2 release pruning without raw verification or native runtime')
     args = parser.parse_args()
@@ -160,10 +164,14 @@ def main():
         parser.error('--nightly-work requires a publish execution')
     if args.keep_candidate and (args.operation != 'publish' or args.check_binding or args.nightly_work is not None):
         parser.error('--keep-candidate requires a hosted publish execution')
-    if (args.stage_only or args.commit_staged) and (args.operation != 'publish' or args.check_binding or args.check_disk):
-        parser.error('--stage-only and --commit-staged require a publish execution')
-    if args.stage_only and args.commit_staged:
-        parser.error('--stage-only and --commit-staged are mutually exclusive')
+    if (args.stage_only or args.commit_staged or args.commit_remote_staged) and (
+        args.operation != 'publish' or args.check_binding or args.check_disk
+    ):
+        parser.error('--stage-only, --commit-staged and --commit-remote-staged require a publish execution')
+    if sum(bool(x) for x in (args.stage_only, args.commit_staged, args.commit_remote_staged)) > 1:
+        parser.error('--stage-only, --commit-staged and --commit-remote-staged are mutually exclusive')
+    if args.expected_release_id is not None and not args.commit_remote_staged:
+        parser.error('--expected-release-id requires --commit-remote-staged')
     if args.prune_only and (args.operation != 'maintenance' or args.check_binding):
         parser.error('--prune-only requires a maintenance execution')
     if args.github_output is not None and (not args.check_binding or args.operation != 'publish'):
@@ -184,9 +192,12 @@ def main():
         return 2
     if args.check_binding:
         return check_publisher_plan(command, args.github_output) if args.operation == 'publish' else 0
-    if args.commit_staged:
+    if args.commit_staged or args.commit_remote_staged:
         raise_file_limit()
-        commit_cmd = [sys.executable, '-I', '-m', binding['module'], '--spec', str(spec), '--commit-staged']
+        flag = '--commit-remote-staged' if args.commit_remote_staged else '--commit-staged'
+        commit_cmd = [sys.executable, '-I', '-m', binding['module'], '--spec', str(spec), flag]
+        if args.expected_release_id:
+            commit_cmd.extend(['--expected-release-id', args.expected_release_id])
         return subprocess.run(commit_cmd, cwd=ROOT).returncode
     if args.nightly_work is not None:
         command.extend(['--nightly-work', str(args.nightly_work.resolve())])

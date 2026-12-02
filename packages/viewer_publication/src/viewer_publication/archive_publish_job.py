@@ -863,12 +863,232 @@ def commit_staged(
     raise ValueError(f'Unknown staged publication status: {status!r}')
 
 
+def commit_remote_staged(
+    spec,
+    *,
+    expected_release_id=None,
+    storage_factory=None,
+    spicyengine_origin=None,
+    spicyengine_sync_url=None,
+    spicyengine_sync_token=None,
+    spicyengine_timeout=120.0,
+    skip_body_text_check=False,
+    health_fetcher=None,
+    sync_trigger=None,
+    clock=None,
+    sleep=None,
+):
+    """Promote an already-staged R2 release after out-of-band SpicyEngine sync.
+
+    Verifies ``viewer-publications/staged.json``, conditional live pointer ETag,
+    remote release manifest integrity, ``derived/body_text/staged.json``, and
+    live SpicyEngine ``/v1/health`` before flipping the live pointers.
+    """
+    from datetime import datetime, timezone
+    from time import perf_counter
+    from congress_api.retention.r2 import configure_read_retries
+    from congress_shared.storage import connect_r2
+    from viewer_publication import body_text_publish
+    from viewer_publication import body_text_export
+    from viewer_publication.archive_format import release_identity
+    from viewer_publication.archive_publish import (
+        PREFIX,
+        _read,
+        _sha,
+        clear_staged_pointer,
+        read_pointer,
+        read_staged_pointer,
+        trigger_spicyengine_sync,
+        wait_for_spicyengine_sync,
+        write_status,
+    )
+    from viewer_publication.client import idle_evicting, publish_manifest_pointer
+
+    if expected_release_id is not None:
+        _sha(expected_release_id)
+
+    acceptance = None
+    if 'comparison_acceptance' in spec:
+        selected = spec['comparison_acceptance']
+        acceptance = ComparisonAcceptance(
+            selected['receipt'],
+            expected_mapping_digest=selected['mapping_digest'],
+            capture_pin={k: v for k, v in spec['_model']['captures'].items() if k != 'kind'},
+        )
+        require_comparison(acceptance, captures=spec['_model']['captures'])
+
+    endpoint = None
+    engine_config = spec['_model'].get('engine_config') or os.environ.get('DOCSPEC_RUNTIME_CONFIG')
+    if engine_config and Path(engine_config).is_file():
+        _, _, endpoint, _ = publication_configuration(engine_config, bucket=spec['bucket'])
+
+    factory = idle_evicting(storage_factory or connect_r2)
+    client_kwargs = dict(bucket=spec['bucket'], retries={'total_max_attempts': 1})
+    if endpoint is not None:
+        client_kwargs['endpoint_url'] = endpoint
+    client = configure_read_retries(factory(**client_kwargs))
+
+    bucket = spec['bucket']
+    staged = read_staged_pointer(client, bucket=bucket)
+    if staged is None:
+        raise ValueError('No staged release pointer exists in R2 (viewer-publications/staged.json)')
+    release_id = staged['release_id']
+    previous_release_id = staged.get('previous_release_id')
+    if expected_release_id is not None and release_id != expected_release_id:
+        raise ValueError(
+            f'Staged release {release_id} differs from expected_release_id {expected_release_id}'
+        )
+
+    remote_raw, _ = _read(client, bucket, PREFIX + release_id + '/manifest.json')
+    remote_manifest = json.loads(remote_raw)
+    if (
+        remote_manifest.get('release_id') != release_id
+        or release_identity(remote_manifest['schema_version'], remote_manifest['files']) != release_id
+    ):
+        raise ValueError('Staged remote archive manifest differs from expected release_id')
+    detail_entry = next((f for f in remote_manifest['files'] if f['name'] == 'detail.parquet'), None)
+    staged_detail = staged.get('detail')
+    if isinstance(staged_detail, dict):
+        if (
+            detail_entry is None
+            or detail_entry.get('sha256') != staged_detail.get('sha256')
+            or int(detail_entry.get('size', -1)) != int(staged_detail.get('size', -2))
+        ):
+            raise ValueError('Staged pointer detail pin differs from remote release manifest')
+
+    live_pointer, expected_etag = read_pointer(client, bucket=bucket)
+    live_release = live_pointer.get('release_id') if isinstance(live_pointer, dict) else None
+
+    definition = body_text_export.load_definition()
+    trigger = sync_trigger
+    if trigger is None and spicyengine_sync_url:
+        trigger = lambda rid: trigger_spicyengine_sync(
+            spicyengine_sync_url, release_id=rid, token=spicyengine_sync_token
+        )
+
+    def ensure_synced():
+        if not skip_body_text_check:
+            staged_bt, _ = body_text_publish._read_optional_pointer(
+                client, bucket=bucket, key=body_text_publish.STAGED_POINTER_KEY
+            )
+            target_bt_key = (
+                body_text_publish.STAGED_POINTER_KEY
+                if staged_bt is not None
+                else definition['pointer']
+            )
+            body_text_publish.verify_body_text_pointer(
+                client,
+                bucket=bucket,
+                release_id=release_id,
+                detail_entry=detail_entry,
+                pointer_key=target_bt_key,
+                definition=definition,
+            )
+        if spicyengine_origin:
+            wait_for_spicyengine_sync(
+                spicyengine_origin,
+                expected_release_id=release_id,
+                trigger=trigger,
+                timeout_seconds=spicyengine_timeout,
+                fetcher=health_fetcher,
+                clock=clock,
+                sleep=sleep,
+            )
+
+    if live_release == release_id:
+        ensure_synced()
+        promoted = None
+        if not skip_body_text_check:
+            staged_bt, _ = body_text_publish._read_optional_pointer(
+                client, bucket=bucket, key=body_text_publish.STAGED_POINTER_KEY
+            )
+            if isinstance(staged_bt, dict) and staged_bt.get('release_id') == release_id:
+                promoted = body_text_publish.promote_staged_body_text(
+                    client,
+                    bucket=bucket,
+                    release_id=release_id,
+                    detail_entry=detail_entry,
+                    definition=definition,
+                )
+        clear_staged_pointer(client, bucket=bucket)
+        return dict(
+            status='already_published',
+            release_id=release_id,
+            live_release=release_id,
+            body_text=promoted,
+        )
+
+    if live_release != previous_release_id:
+        raise ValueError(
+            f'Live manifest release {live_release!r} differs from staged previous_release_id {previous_release_id!r}'
+        )
+    if not isinstance(expected_etag, str) or not expected_etag.strip():
+        raise ValueError('Live manifest pointer has no ETag for conditional flip')
+
+    ensure_synced()
+
+    status = dict(
+        status='failed',
+        release_id=release_id,
+        live_release=previous_release_id,
+        live_release_basis='staged_before_flip',
+        rows={item['name']: item['rows'] for item in remote_manifest['files']},
+        bytes=sum(item['size'] for item in remote_manifest['files']),
+        durations={},
+    )
+    started = perf_counter()
+    failure = None
+    try:
+        pointer = {
+            'release_id': release_id,
+            'previous_release_id': previous_release_id,
+            'published_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+        }
+        transfer = publish_manifest_pointer(
+            client, bucket=bucket, pointer=pointer, expected_etag=expected_etag
+        )
+        if not isinstance(transfer.etag, str) or not transfer.etag.strip():
+            status.update(live_release=None, live_release_basis='unacknowledged_pointer_write')
+            raise ValueError('Publication requires an acknowledged pointer ETag')
+        clear_staged_pointer(client, bucket=bucket)
+        status.update(
+            status='published',
+            live_release=release_id,
+            live_release_basis='remote_staged_commit_acknowledged',
+            pointer_etag=transfer.etag,
+        )
+        promoted = None
+        if not skip_body_text_check:
+            promoted = body_text_publish.promote_staged_body_text(
+                client,
+                bucket=bucket,
+                release_id=release_id,
+                detail_entry=detail_entry,
+                definition=definition,
+            )
+        return dict(status, body_text=promoted)
+    except BaseException as error:
+        failure = error
+        status['error_type'] = type(error).__name__
+        raise
+    finally:
+        status['durations']['total'] = perf_counter() - started
+        try:
+            write_status(client, bucket=bucket, status=status, comparison_acceptance=acceptance)
+        except BaseException:
+            if failure is None:
+                raise
+            failure.add_note('Archive status update also failed')
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--spec',type=Path,required=True)
     mode=parser.add_mutually_exclusive_group();mode.add_argument('--plan',action='store_true');mode.add_argument('--execute',action='store_true')
     mode.add_argument('--check-binding', action='store_true', help='Plan with the cause evidence available in this Git checkout')
     mode.add_argument('--commit-staged', action='store_true', help='Verify body_text/SpicyEngine sync and commit a staged release')
+    mode.add_argument('--commit-remote-staged', action='store_true', help='Verify R2 staged pointers and SpicyEngine sync, then commit the live pointers')
+    parser.add_argument('--expected-release-id', default=None, help='Require viewer-publications/staged.json to match this 64-hex release ID')
     parser.add_argument('--nightly-work',type=Path,help='Use the scheduled Mac candidate directory')
     parser.add_argument('--keep-candidate',action='store_true',
         help='Resume a candidate an earlier hosted run left in the work directories when it is this run\'s; otherwise delete it and build fresh')
@@ -880,6 +1100,8 @@ def main(argv=None):
     parser.add_argument('--spicyengine-sync-timeout',type=float,default=float(os.environ.get('SPICYENGINE_SYNC_TIMEOUT', '1200')))
     parser.add_argument('--skip-body-text-check',action='store_true')
     args=parser.parse_args(argv)
+    if args.expected_release_id is not None and not args.commit_remote_staged:
+        parser.error('--expected-release-id requires --commit-remote-staged')
     if args.nightly_work is not None and not args.execute:
         parser.error('--nightly-work requires --execute')
     if args.keep_candidate and (not args.execute or args.nightly_work is not None):
@@ -893,7 +1115,7 @@ def main(argv=None):
     try:
         spec=load_spec(args.spec)
         if spec.get('status')=='blocked':print(json.dumps(spec,sort_keys=True));return 2
-        if not args.execute and not args.commit_staged and 'release_causes' in spec:
+        if not args.execute and not args.commit_staged and not args.commit_remote_staged and 'release_causes' in spec:
             from viewer_publication.release_gate import load_causes
             # The binding runner plans from the checkout root. Standalone plans and
             # publication with the original run artifacts still check every file.
@@ -905,18 +1127,29 @@ def main(argv=None):
         if args.keep_candidate:
             if spec.get('resume'):raise ValueError('A declared resume and a kept candidate are separate paths')
             spec=dict(spec,_keep_candidate=True)
-        if args.commit_staged:
+        if args.commit_staged or args.commit_remote_staged:
             disabled = os.environ.get('SPICYENGINE_SYNC_DISABLED') == 'true'
             origin = None if disabled else (args.spicyengine_origin or None)
             sync_url = None if disabled else (args.spicyengine_sync_url or None)
-            result = commit_staged(
-                spec,
-                spicyengine_origin=origin,
-                spicyengine_sync_url=sync_url,
-                spicyengine_sync_token=os.environ.get('SPICYENGINE_SYNC_TOKEN') or None,
-                spicyengine_timeout=args.spicyengine_sync_timeout,
-                skip_body_text_check=args.skip_body_text_check,
-            )
+            if args.commit_remote_staged:
+                result = commit_remote_staged(
+                    spec,
+                    expected_release_id=(args.expected_release_id or None),
+                    spicyengine_origin=origin,
+                    spicyengine_sync_url=sync_url,
+                    spicyengine_sync_token=os.environ.get('SPICYENGINE_SYNC_TOKEN') or None,
+                    spicyengine_timeout=args.spicyengine_sync_timeout,
+                    skip_body_text_check=args.skip_body_text_check,
+                )
+            else:
+                result = commit_staged(
+                    spec,
+                    spicyengine_origin=origin,
+                    spicyengine_sync_url=sync_url,
+                    spicyengine_sync_token=os.environ.get('SPICYENGINE_SYNC_TOKEN') or None,
+                    spicyengine_timeout=args.spicyengine_sync_timeout,
+                    skip_body_text_check=args.skip_body_text_check,
+                )
             print(json.dumps(result, sort_keys=True))
             return 0
         exec_kwargs = dict(emit_debug_evidence=True) if args.emit_debug_evidence else {}

@@ -32,12 +32,14 @@ def test_publish_backfill_maintenance_share_one_non_canceling_group():
     value = workflow('archive-jobs.yml')
     for name in ['archive-jobs.yml','update-data.yml']:
         assert workflow(name)['concurrency'] == {'group': 'raw-source-mirror', 'cancel-in-progress': 'false', 'queue': 'max'}
-    assert set(value['jobs']) == {'publish', 'backfill', 'maintenance', 'ddk-sidecar'}
+    assert set(value['jobs']) == {'publish', 'backfill', 'maintenance', 'ddk-sidecar', 'commit-staged'}
     assert value['permissions'] == {'contents': 'read', 'actions': 'read'}  # actions: the validated-commit lookup
     for operation, job in value['jobs'].items():
         commands = '\n'.join(step.get('run', '') for step in job['steps'])
         if operation == 'ddk-sidecar':
             assert 'scripts/publication/publish-ddk-sidecar.py' in commands
+        elif operation == 'commit-staged':
+            assert 'run-archive-job.py' in commands and '--commit-remote-staged' in commands
         else:
             assert f'run-archive-job.py {operation}' in commands
         assert 'gh ' not in commands and 'git push' not in commands
@@ -508,6 +510,24 @@ def test_ddk_sidecar_runs_after_pointer_commit_and_via_workflow_dispatch():
     assert dispatch_step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
     assert '--from-live-pointer' in dispatch_step['run'] and '--follow-live-sidecar' in dispatch_step['run']
     assert '--verify-member-bytes' not in dispatch_step['run']
+
+
+def test_commit_staged_dispatch_promotes_remote_staged_release_with_spicyengine_and_mcp_checks():
+    wf = workflow('archive-jobs.yml')
+    dispatch_ops = wf['on']['workflow_dispatch']['inputs']['operation']['options']
+    assert 'commit-staged' in dispatch_ops
+    assert 'expected_release_id' in wf['on']['workflow_dispatch']['inputs']
+
+    job = wf['jobs']['commit-staged']
+    assert "inputs.operation == 'commit-staged'" in job['if']
+    assert job['environment'] == 'archive-publish'
+    steps = job['steps']
+    commit_idx = next(i for i, s in enumerate(steps) if '--commit-remote-staged' in s.get('run', ''))
+    sidecar_idx = next(i for i, s in enumerate(steps) if 'publish-ddk-sidecar.py' in s.get('run', ''))
+    mcp_idx = len(steps) - 1
+    assert commit_idx < sidecar_idx < mcp_idx
+    assert 'SPICYENGINE_ORIGIN' in steps[commit_idx]['env']
+    assert steps[mcp_idx]['name'] == 'Confirm the hosted MCP serves the selected release'
 
 
 def test_publish_installs_the_local_job_runtime_before_the_publisher():
