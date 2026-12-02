@@ -4,6 +4,14 @@ import re
 
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
+from spicy_docs_citations import (
+    BILL_NUMBER_PATTERN,
+    bill_type_and_number,
+    find_crs_cover_report_ids,
+    find_gao_report_ids,
+    has_gao_testimony_or_correspondence,
+    is_gao_testimony_or_correspondence,
+)
 
 COVER_FIELDS = frozenset({'content_document_kind', 'content_citation', 'content_congress',
                          'content_amendment_type'})
@@ -52,13 +60,17 @@ _WITNESS_EXEC_ROLE_RE = re.compile(
     re.I,
 )
 _WITNESS_ACADEMIC_PREFIX_RE = re.compile(r'\b(?:DR\.|PH\.?D\.|M\.?D\.)', re.I)
-_CRS_CODE_RE = re.compile(r'\b(R\d{4,5}|RL\d{4,5}|RS\d{4,5}|IF\d{5}|IN\d{5}|LSB\d{5})\b')
-_GAO_REPORT_ID_RE = re.compile(r'\b(GAO-\d{2}-\d{3,6}[A-Z]?)\b')
-_GAO_TESTIMONY_OR_CORRESP_RE = re.compile(r'\bGAO-\d{2}-\d{3,6}[TR]\b')
-_CBO_BILL_CITATION_RE = re.compile(
-    r'\b((?:H\.\s*R\.|S\.|H\.\s*(?:J\.|CON\.)?\s*RES\.|S\.\s*(?:J\.|CON\.)?\s*RES\.)\s*\d+)\b',
-    re.I,
-)
+_CBO_BILL_PATTERN = re.compile(BILL_NUMBER_PATTERN, re.IGNORECASE)
+_BILL_TYPE_CANON = {
+    'hr': 'H.R.',
+    's': 'S.',
+    'hjres': 'H.J.Res.',
+    'sjres': 'S.J.Res.',
+    'hconres': 'H.Con.Res.',
+    'sconres': 'S.Con.Res.',
+    'hres': 'H.Res.',
+    'sres': 'S.Res.',
+}
 
 
 def _strip_leading_embargo_lines(clean: str) -> tuple[str, bool]:
@@ -507,19 +519,19 @@ def crs_report_fields(raw_first: str, clean: str) -> dict[str, list[str]]:
     )
     if not has_crs_masthead:
         return {}
-    code_match = _CRS_CODE_RE.search(raw_first[:2600] if raw_first else clean[:2600])
-    if not code_match:
+    codes = find_crs_cover_report_ids(raw_first[:2600] if raw_first else clean[:2600])
+    if not codes:
         return {}
     return {
         'content_document_kind': ['crs-report'],
-        'content_citation': [code_match.group(1).upper()],
+        'content_citation': [codes[0]],
     }
 
 
 def gao_report_fields(raw_first: str, clean: str) -> dict[str, list[str]]:
     """Recognize GAO Reports while strictly excluding ``GAO-YY-NNNT`` testimony & ``R`` correspondence."""
     head = clean[:1100]
-    if _GAO_TESTIMONY_OR_CORRESP_RE.search(clean[:2000]) or re.search(r'\bTESTIMONY\b', head[:900]):
+    if has_gao_testimony_or_correspondence(clean[:2000]) or re.search(r'\bTESTIMONY\b', head[:900]):
         return {}
     has_gao_org = bool(
         re.search(
@@ -539,11 +551,9 @@ def gao_report_fields(raw_first: str, clean: str) -> dict[str, list[str]]:
     if not (has_gao_org and has_report_banner):
         return {}
     fields: dict[str, list[str]] = {'content_document_kind': ['gao-report']}
-    id_match = _GAO_REPORT_ID_RE.search(raw_first[:2400] if raw_first else clean[:2400])
-    if id_match:
-        code = id_match.group(1).upper()
-        if not code.endswith(('T', 'R')):
-            fields['content_citation'] = [code]
+    gao_ids = find_gao_report_ids(raw_first[:2400] if raw_first else clean[:2400])
+    if gao_ids and not is_gao_testimony_or_correspondence(gao_ids[0]):
+        fields['content_citation'] = [gao_ids[0]]
     return fields
 
 
@@ -564,21 +574,10 @@ def cbo_cost_estimate_fields(clean: str) -> dict[str, list[str]]:
     if not (classic or at_a_glance):
         return {}
     fields: dict[str, list[str]] = {'content_document_kind': ['cost-estimate']}
-    m_bill = _CBO_BILL_CITATION_RE.search(flat[:650])
-    if m_bill:
-        norm_bill = re.sub(r'\s+', '', m_bill.group(1).upper())
-        norm_bill = (
-            norm_bill.replace('H.R.', 'H.R. ')
-            .replace('H.J.RES.', 'H.J.Res. ')
-            .replace('S.J.RES.', 'S.J.Res. ')
-            .replace('H.CON.RES.', 'H.Con.Res. ')
-            .replace('S.CON.RES.', 'S.Con.Res. ')
-            .replace('H.RES.', 'H.Res. ')
-            .replace('S.RES.', 'S.Res. ')
-        )
-        if norm_bill.startswith('S.') and not norm_bill.startswith(('S.J.', 'S.Con.', 'S.Res.', 'S. ')):
-            norm_bill = 'S. ' + norm_bill[2:]
-        fields['content_citation'] = [norm_bill.strip()]
+    m_bill = _CBO_BILL_PATTERN.search(flat[:650])
+    if m_bill and (bill_parts := bill_type_and_number(m_bill.group(0))) is not None:
+        bill_type, number = bill_parts
+        fields['content_citation'] = [f'{_BILL_TYPE_CANON[bill_type]} {int(number)}']
     return fields
 
 

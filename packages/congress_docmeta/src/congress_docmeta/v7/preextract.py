@@ -12,6 +12,7 @@ from datetime import date
 import re
 from typing import Any, Sequence
 
+from spicy_docs_citations import scan_prose
 from viewer_publication.body_text_slices import (
     DOCMETA_V7_WINDOW_MAX_CHARS,
     DOCMETA_V7_WINDOW_SPEC,
@@ -40,15 +41,6 @@ _GOVINFO_WRAPPER_RE = re.compile(
     re.IGNORECASE,
 )
 
-_BILL_RE = re.compile(
-    r"\b(H\.?\s*R\.?|S\.|H\.?\s*J\.?\s*Res\.?|S\.?\s*J\.?\s*Res\.?|"
-    r"H\.?\s*Con\.?\s*Res\.?|S\.?\s*Con\.?\s*Res\.?|H\.?\s*Res\.?|S\.?\s*Res\.?)\s*(\d{1,5})\b",
-    re.IGNORECASE,
-)
-_PL_RE = re.compile(r"\b(?:Public\s+Law|Pub\.?\s*L\.?)\s*(?:No\.?\s*)?(\d{2,3})\s*[-–—]\s*(\d{1,4})\b", re.IGNORECASE)
-_USC_RE = re.compile(r"\b(\d{1,2})\s+U\.?\s*S\.?\s*C\.?(?:\s*(?:§§?|Sec(?:tion)?\.?))?\s*(\d+[a-zA-Z0-9-]*)\b")
-_CFR_RE = re.compile(r"\b(\d{1,2})\s+C\.?\s*F\.?\s*R\.?\s*(?:Part\s+|§§?\s*)?(\d+(?:\.[A-Za-z0-9-]+)*)\b", re.IGNORECASE)
-_EO_RE = re.compile(r"\b(?:Executive\s+Order|E\.?\s*O\.?)\s*(?:No\.?\s*)?(1\d{4})\b", re.IGNORECASE)
 _GPO_SERIAL_RE = re.compile(r"\b([HS]\.\s*(?:Hrg\.|Rept\.|Doc\.|Prt\.)\s*\d{2,3}\s*[-–—]\s*\d{1,5}[A-Za-z]?)\b")
 _HHRG_RE = re.compile(r"\b((?:HHRG|CHRG|HMKP|HMTG|S?\d{3}[A-Z]{2}\d{2}|CRPT|HRPT|SRPT)-\d{2,3}-[A-Za-z0-9-]+)\b")
 _NUMERIC_CONGRESS_RE = re.compile(r"\b(9\d|1\d{2})(?:st|nd|rd|th)\s+Congress\b", re.IGNORECASE)
@@ -201,16 +193,32 @@ def extract_deterministic_signals(
     is_errata = bool(_GPO_ERRATA_RE.search(cleaned[:1200]))
 
     bills: list[str] = []
-    for raw_pfx, num in _BILL_RE.findall(cleaned):
-        key = re.sub(r"[\s.]+", "", raw_pfx).lower()
-        canon = _BILL_PREFIX_CANON.get(key)
-        if canon:
-            bills.append(f"{canon} {int(num)}")
-
-    plaws = [f"Pub. L. {int(c)}-{int(n)}" for c, n in _PL_RE.findall(cleaned)]
-    uscs = [f"{int(t)} U.S.C. {sec}" for t, sec in _USC_RE.findall(cleaned)]
-    cfrs = [f"{int(t)} C.F.R. {sec}" for t, sec in _CFR_RE.findall(cleaned)]
-    eos = [f"E.O. {num}" for num in _EO_RE.findall(cleaned)]
+    plaws: list[str] = []
+    uscs: list[str] = []
+    cfrs: list[str] = []
+    eos: list[str] = []
+    for match in scan_prose(
+        cleaned,
+        kinds=("bill_number", "public_law", "usc", "cfr", "executive_order"),
+        strict_prose_boundaries=True,
+    ):
+        comp = match.components
+        if match.kind == "bill_number":
+            canon = _BILL_PREFIX_CANON.get(comp["bill_type"])
+            if canon and comp["number"].isdigit():
+                bills.append(f"{canon} {int(comp['number'])}")
+        elif match.kind == "public_law":
+            plaws.append(f"Pub. L. {int(comp['congress'])}-{int(comp['law'])}")
+        elif match.kind == "usc":
+            section = comp["section"]
+            if comp.get("section_end"):
+                section = f"{section}-{comp['section_end']}"
+            uscs.append(f"{int(comp['title'])} U.S.C. {section}")
+        elif match.kind == "cfr":
+            sec = f"{comp['part']}.{comp['section']}" if comp.get("section") else comp["part"]
+            cfrs.append(f"{int(comp['title'])} C.F.R. {sec}")
+        elif match.kind == "executive_order":
+            eos.append(f"E.O. {comp['number']}")
     serials = [re.sub(r"\s*[–—-]\s*", "-", " ".join(s.split())) for s in _GPO_SERIAL_RE.findall(cleaned)]
     hhrgs = _HHRG_RE.findall(cleaned)
 

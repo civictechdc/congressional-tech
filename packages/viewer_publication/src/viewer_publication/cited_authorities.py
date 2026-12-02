@@ -48,11 +48,12 @@ def reader():
 
 def selector_base(selector):
     """Validate a typed selector through the shared legislative reader and return its base."""
-    from spicy_docs_citations import reference_selector_base
+    from spicy_docs_citations import parse_selector
 
-    if not isinstance(selector, str) or selector.startswith(f"{KIND}:"):
+    parsed = parse_selector(selector)
+    if parsed is None or parsed.kind == KIND:
         raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
-    return reference_selector_base(selector)
+    return f"{parsed.kind}:{parsed.key}"
 
 
 def coverage(additional):
