@@ -16,6 +16,7 @@ from .archive_search import backend_origin, register_tools
 from .models import (DocumentSearch, DocumentQuery, DocumentBatch, TextSearch, EntitySearch, EntityQuery,
                      SqlQuery, ExplorerError, MAX_BYTES, BillActions, RollCalls, MemberBallots,
                      ActivityQuery, ResearchQuery)
+from .prompt_contract import build_server_instructions, register_prompts
 from .worker import Worker
 from .release import PUBLICATION, encoded, load_selection, prepare
 from .hearing_models import HearingBundleQuery, TranscriptQuery
@@ -59,21 +60,13 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         finally:
             await worker.close()
 
-    text_tools = (
-        'Use search_docs for archive document text and read_section to open the cited page. '
-        'Use search_text for caption cues when get_dataset_status reports a text index. '
-        if origin else 'Use search_text for indexed document bodies and caption cues. ')
-    mcp = FastMCP('Congress Explorer', version=__version__, lifespan=lifespan, instructions=(
-        'Start with get_overview for capabilities and get_dataset_status for release dates and coverage. '
-        'Use get_dataset_info relationship or recipe selectors for published joins and SQL examples. '
-        'Search documents or entities, then follow published identifiers. '
-        'Use query_sql for arbitrary joins, nested lists and aggregations across all release tables. '
-        'Document references and page cursors belong to one release. Saved file URLs are for you to fetch and read. '
-        'Missing tables mean unavailable, not zero records. Witnesses identify appearances, not deduplicated people. '
-        f"Use search_documents for metadata. {text_tools}"
-        "Read verified archived document text with get_document(section='text'); get_dataset_status describes index coverage. "
-        'Use get_hearing_bundle for a hearing dossier; get_transcript discovers release-bound official, committee and caption sources. '
-        'Pass a returned citation to resolve_citation to reopen its original passage.'))
+    mcp = FastMCP(
+        'Congress Explorer',
+        version=__version__,
+        lifespan=lifespan,
+        instructions=build_server_instructions(include_archive_search=bool(origin)),
+    )
+    register_prompts(mcp, include_archive_search=bool(origin))
 
     if origin:
         async def selected_release():

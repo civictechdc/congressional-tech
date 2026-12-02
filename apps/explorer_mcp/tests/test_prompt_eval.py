@@ -1,0 +1,170 @@
+"""Deterministic in-memory MCP prompt evaluation harness tests."""
+import asyncio
+
+import pytest
+
+from congressional_explorer_mcp.prompt_eval import (
+    InMemoryToolDriver,
+    PromptEvalError,
+    RunOutcome,
+    answer_excerpt,
+    evaluate_prompts,
+    main as eval_main,
+    names_token,
+    normalize_tool_name,
+    release_id_check,
+    reports_number,
+    tool_check,
+)
+from congressional_explorer_mcp.release import prepare
+from congressional_explorer_mcp.server import create_server
+from conftest import CURRENT
+
+
+class _FixedDriver:
+    def __init__(self, handler, *, name='fixed-test-driver', billing='test'):
+        self._handler = handler
+        self.name = name
+        self.billing = billing
+        self.closed = False
+
+    async def run(self, prompt_name, prompt_text, user_message, client):
+        return await self._handler(prompt_name, prompt_text, user_message, client)
+
+    async def close(self):
+        self.closed = True
+
+
+def test_in_memory_prompt_eval_passes_end_to_end_against_phase2_release(selection):
+    server = create_server(selection)
+    report = asyncio.run(evaluate_prompts(server, InMemoryToolDriver()))
+    report.assert_passed()
+    assert report.failed == 0
+    assert report.graded == 5
+    by_prompt = {item.prompt: item for item in report.results}
+    assert by_prompt['research_bill_dossier'].status == 'pass'
+    assert by_prompt['inspect_hearing_dossier'].status == 'pass'
+    assert by_prompt['investigate_organization_testimony'].status == 'pass'
+    assert by_prompt['audit_document_accountability'].status == 'pass'
+    assert by_prompt['run_bill_documents_sql_recipe'].status == 'pass'
+    # Verify 1-hop organization redirect was checked against ground truth.
+    org_checks = {c.name: c.ok for c in by_prompt['investigate_organization_testimony'].checks}
+    assert org_checks['reports redirected_from org_id'] is True
+    assert org_checks['reports canonical org_id'] is True
+    assert 'PASS research_bill_dossier' in report.format_summary()
+
+
+def test_prompt_eval_fails_when_driver_misses_tool_or_fabricates_ground_truth(selection):
+    server = create_server(selection)
+
+    async def sloppy(prompt_name, prompt_text, user_message, client):
+        # Calls only get_entity and invents a wrong title/vote tally.
+        return RunOutcome(
+            ok=True,
+            text='Bill 119-hr-1: Fabricated Bill Name, yea 999.',
+            tools_called=frozenset({'mcp__congress__get_entity'}),
+            iterations=1,
+        )
+
+    driver = _FixedDriver(sloppy)
+    report = asyncio.run(evaluate_prompts(server, driver, case_names=['research_bill_dossier']))
+    assert driver.closed is True
+    assert report.graded == 1
+    assert report.failed == 1
+    result = report.results[0]
+    assert result.status == 'fail'
+    checks = {c.name: c.ok for c in result.checks}
+    assert checks['calls get_entity'] is True
+    assert checks['calls get_bill_actions'] is False
+    assert checks['calls get_roll_calls'] is False
+    assert checks['reports bill title'] is False
+    assert checks['reports yea tally'] is False
+    assert 'driver answered:' in report.format_summary()
+    with pytest.raises(PromptEvalError, match='research_bill_dossier'):
+        report.assert_passed()
+
+
+def test_prompt_eval_fails_on_driver_outage_and_refuses_zero_graded_fixture_skips(selection, tmp_path):
+    server = create_server(selection)
+
+    async def unavailable(prompt_name, prompt_text, user_message, client):
+        return RunOutcome(ok=False, reason='driver unavailable', input_tokens=10, cost_usd=0.01)
+
+    driver = _FixedDriver(unavailable)
+    report = asyncio.run(evaluate_prompts(server, driver))
+    assert driver.closed is True
+    assert report.failed == len(report.results)
+    assert report.skipped == 0
+    assert report.total_input_tokens == 10 * len(report.results)
+    with pytest.raises(PromptEvalError, match='prompt eval failed'):
+        report.assert_passed()
+
+    # Legacy release without organizations table skips organization case -> 0 graded -> refused!
+    legacy_selection = prepare(tmp_path / 'legacy', CURRENT / 'manifest.json')
+    legacy_server = create_server(legacy_selection)
+    legacy_report = asyncio.run(
+        evaluate_prompts(legacy_server, InMemoryToolDriver(), case_names=['investigate_organization_testimony'])
+    )
+    assert legacy_report.graded == 0
+    assert legacy_report.results[0].status == 'skipped'
+    assert 'no organizations table' in legacy_report.results[0].reason
+    assert 'A skip is not a pass.' in legacy_report.format_summary()
+    with pytest.raises(PromptEvalError, match='graded nothing'):
+        legacy_report.assert_passed()
+
+
+def test_prompt_eval_isolates_single_case_exception_as_failure_without_losing_other_verdicts(selection):
+    server = create_server(selection)
+    real_driver = InMemoryToolDriver()
+
+    async def flaky(prompt_name, prompt_text, user_message, client):
+        if prompt_name == 'inspect_hearing_dossier':
+            raise RuntimeError('simulated transport glitch')
+        return await real_driver.run(prompt_name, prompt_text, user_message, client)
+
+    report = asyncio.run(
+        evaluate_prompts(
+            server,
+            _FixedDriver(flaky),
+            case_names=['research_bill_dossier', 'inspect_hearing_dossier'],
+        )
+    )
+    by_prompt = {item.prompt: item for item in report.results}
+    assert by_prompt['research_bill_dossier'].status == 'pass'
+    assert by_prompt['inspect_hearing_dossier'].status == 'fail'
+    assert 'simulated transport glitch' in by_prompt['inspect_hearing_dossier'].reason
+    assert report.passed == 1
+    assert report.failed == 1
+    with pytest.raises(PromptEvalError, match='inspect_hearing_dossier'):
+        report.assert_passed()
+
+
+def test_prompt_eval_cli_and_deterministic_graders(tmp_path, phase2, capsys):
+    assert normalize_tool_name('mcp__congress_explorer__get_entity') == 'get_entity'
+    assert normalize_tool_name('get_entity') == 'get_entity'
+    assert tool_check({'mcp__congress__get_entity'}, 'get_entity').ok is True
+
+    assert reports_number('House passed 220 to 210.', 220) is True
+    assert reports_number('Total: 12,345 rows.', 12345) is True
+    assert reports_number('Actions: 42.', 42) is True
+    assert reports_number('Delta: -5.', -5) is True
+    assert reports_number('Delta: -5.', 5) is False
+    assert reports_number('Version 42.5 released.', 42) is False
+    assert reports_number('Bill 119-hr-1 passed.', 1) is False
+    assert reports_number('Code 1220 or 0.220 only.', 220) is False
+    assert names_token('The Transit Funding Act passed.', 'Transit Funding Act') is True
+    assert names_token('Bill 119-hr-10 is different.', '119-hr-1') is False
+    assert names_token('Bill 119-hr-1-amdt is different.', '119-hr-1') is False
+    full_rel = 'a1b2c3d4e5f6' + '0' * 52
+    assert release_id_check(f'Release {full_rel}', full_rel).ok is True
+    assert release_id_check('Release a1b2c3d4e5f6', full_rel).ok is True
+    assert release_id_check('Release a1b2c3d4e5f6' + 'f' * 52, full_rel).ok is False
+    assert answer_excerpt('x' * 50, limit=10).startswith('xxxxxxxxxx… (40 more')
+
+    data_dir = tmp_path / 'prepared'
+    prepare(data_dir, phase2)
+    exit_code = eval_main(['--data-dir', str(data_dir), '--case', 'research_bill_dossier', '--json'])
+    assert exit_code == 0
+    out = capsys.readouterr().out
+    assert '"passed": 1' in out
+    assert '"research_bill_dossier"' in out
