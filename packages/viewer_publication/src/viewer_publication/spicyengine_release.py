@@ -28,6 +28,7 @@ RECIPE = "search-v3"
 HEARING_EDITIONS_RECIPE = "search-v4"
 CITED_AUTHORITIES_RECIPE = "search-v5-cited-authorities"
 CITATION_BATCH_RECIPE = "search-v6-citation-batches"
+ENGINE_EVIDENCE_RECIPE = "search-v7-engine-evidence"
 STAGED_ARCHIVE_KEY = "viewer-publications/staged.json"
 STAGED_TEXT_KEY = "derived/body_text/staged.json"
 FIELDS = {
@@ -710,7 +711,7 @@ def would_drop_passages(live_status, definition):
     return (old_dataset | mask) != (definition | mask)
 
 
-def load_passages_manifest(path, *, release_id, expected_documents):
+def load_passages_manifest(path, *, release_id, expected_documents, allow_cited_reference=True):
     """Validate a passage attachment manifest before publishing a replacement dataset."""
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(raw, dict) or not (_PASSAGE_MANIFEST_REQUIRED <= set(raw) <= _PASSAGE_MANIFEST_ALLOWED):
@@ -736,8 +737,13 @@ def load_passages_manifest(path, *, release_id, expected_documents):
         raise ValueError("Passages manifest layout must be 'dual' or 'unified'")
     if layout == passage_keywords.LAYOUT_UNIFIED and "keyword_parquet" in raw:
         raise ValueError("Unified passage layout reads text from parquet and does not accept keyword_parquet")
+    allowed_fields = (
+        passage_keywords.ALLOWED_PASSAGE_FIELDS
+        if allow_cited_reference
+        else (passage_keywords.PASSAGE_FIELDS,)
+    )
     if "passage_fields" in raw and (
-        layout != passage_keywords.LAYOUT_UNIFIED or raw["passage_fields"] != passage_keywords.PASSAGE_FIELDS
+        layout != passage_keywords.LAYOUT_UNIFIED or raw["passage_fields"] not in allowed_fields
     ):
         raise ValueError("Congressional passage_fields must declare committee_keys and document_date on unified passages")
     for key in ("parquet", "keyword_parquet"):
@@ -766,7 +772,9 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            unified_passages=False, previous_unified=None, allow_drop_passage_fields=False,
            recycle_db_if_swapped=False, swap_warn_gib=DEFAULT_SWAP_WARN_GIB, include_hearing_editions=False,
            include_cited_authorities=False, citation_xml_originals=(), previous_citation_config=None,
-           citation_references=(), citation_read_workers=1, citation_register_originals=()):
+           citation_references=(), citation_read_workers=1, citation_register_originals=(),
+           citation_pilot=False, citation_rigor=cited_authorities.DEFAULT_RIGOR,
+           citation_triage_report=None, citation_act_names=None):
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
     if (ensure_keywords or unified_passages) and passages_manifest is None:
@@ -774,15 +782,42 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         raise ValueError(f"{flag} requires --passages-manifest")
     if swap_warn_gib <= 0:
         raise ValueError("--swap-warn-gib must be positive")
+    if citation_rigor not in cited_authorities.CLI_RIGOR_TIERS:
+        raise ValueError(
+            f"--citation-rigor must be one of {cited_authorities.CLI_RIGOR_TIERS}, got {citation_rigor!r}"
+        )
     if (citation_xml_originals or previous_citation_config or citation_references
-            or citation_register_originals) and not include_cited_authorities:
+            or citation_register_originals or citation_pilot
+            or citation_read_workers > 1
+            or citation_rigor != cited_authorities.DEFAULT_RIGOR
+            or citation_triage_report is not None or citation_act_names is not None) and not include_cited_authorities:
         raise ValueError("Citation evidence and compatibility inputs require --cited-authorities")
-    selectors = cited_authorities.coverage(citation_references)
     if type(citation_read_workers) is not int or citation_read_workers < 1:
         raise ValueError("--citation-read-workers must be a positive integer")
-    if citation_read_workers > 1 and selectors == cited_authorities.PILOT_COVERAGE:
-        raise ValueError("--citation-read-workers requires additional citation references")
-    register_originals = cited_authorities.pinned_register(citation_register_originals, selectors)
+    bulk_citations = include_cited_authorities and not citation_pilot and not citation_references
+    if include_cited_authorities:
+        if bulk_citations:
+            selectors = None
+            kinds = cited_authorities.bulk_kinds()
+            coverage_targets = cited_authorities.kind_coverage(kinds)
+        else:
+            selectors = cited_authorities.coverage(citation_references)
+            kinds = tuple(sorted({selector.partition(":")[0] for selector in selectors}))
+            coverage_targets = selectors
+        register_originals = cited_authorities.pinned_register(
+            citation_register_originals, coverage_targets, bulk_mode=bulk_citations,
+        )
+        act_names, act_names_digest = cited_authorities.load_act_names(citation_act_names)
+        record_misses = citation_triage_report is not None
+        citation_policy = cited_authorities.resolve_policy(rigor=citation_rigor, record_misses=record_misses)
+    else:
+        selectors = None
+        kinds = None
+        coverage_targets = ()
+        register_originals = {}
+        act_names, act_names_digest = None, None
+        record_misses = False
+        citation_policy = None
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     with (root / ".release.lock").open("a") as lock:
@@ -794,23 +829,28 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         legacy = root / "search-v1" / version
         if include_cited_authorities:
             include_hearing_editions = True
-            batch = selectors != cited_authorities.PILOT_COVERAGE
-            if batch:
+            if bulk_citations:
+                recipe = ENGINE_EVIDENCE_RECIPE
+            elif selectors != cited_authorities.PILOT_COVERAGE:
                 recipe = CITATION_BATCH_RECIPE
-                reader_version, reader = cited_authorities.batch_reader(selectors)
             else:
                 recipe = CITED_AUTHORITIES_RECIPE
-                reader_version, reader = cited_authorities.reader()
+            reader_version = cited_authorities.reader_version_for(
+                kinds=kinds,
+                policy=citation_policy,
+                act_names_mode="vocab" if act_names is not None else "prose",
+                act_names_digest=act_names_digest,
+            )
             originals = cited_authorities.pinned_xml(citation_xml_originals)
             previous = cited_authorities.previous_config(previous_citation_config, pin)
             evidence_inputs = [
                 reader_version, sorted(originals), sorted(cited_authorities.truncated_bodies(pin["text"])),
-                previous, cited_authorities.SOURCE_ROLE_VERSION,
+                previous, cited_authorities.SOURCE_ROLE_VERSION, list(coverage_targets),
             ]
-            if batch:
-                evidence_inputs.append(selectors)
             if register_originals:
                 evidence_inputs.append(sorted(register_originals.items()))
+            if act_names_digest is not None:
+                evidence_inputs.append(act_names_digest)
             evidence_identity = sha256(cited_authorities.dumps(evidence_inputs).encode()).hexdigest()
             work = root / recipe / version / evidence_identity
         elif include_hearing_editions:
@@ -823,10 +863,22 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         if include_cited_authorities:
             cache = root / recipe / "reads.sqlite"
             with closing(cited_authorities.CitationGeneration(
-                work, cache, pin["text"], originals, read=reader, reader_version=reader_version, previous=previous,
-                selectors=selectors, read_workers=citation_read_workers, register_originals=register_originals,
+                work, cache, pin["text"], originals,
+                previous=previous,
+                selectors=selectors,
+                kinds=kinds,
+                policy=citation_policy,
+                record_misses=record_misses,
+                act_names=act_names,
+                act_names_digest=act_names_digest,
+                read_workers=citation_read_workers,
+                register_originals=register_originals,
+                reader_version=reader_version,
             )) as citations:
                 ready = prepare(origin, work, pin, local, include_hearing_editions=True, citations=citations)
+                if citation_triage_report is not None:
+                    report = citations.triage_report(release_id=release, export_sha256=pin["text"]["sha256"])
+                    save(Path(citation_triage_report), report)
         else:
             ready = prepare(origin, work, pin, local, include_hearing_editions=include_hearing_editions)
         definition = {"input": {"parquet": str(work / "serving" / "*.parquet")}, "text_storage": "source",
@@ -838,7 +890,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
             definition["fields"].update(hearing_editions.FIELDS)
         if include_cited_authorities:
             definition["fields"].update(cited_authorities.FIELDS)
-            definition["cited_reference_coverage"] = list(selectors)
+            definition["cited_reference_coverage"] = list(coverage_targets)
         if work == legacy:
             # A completed v1 release keeps its index and immutable shards, including on restore.
             links = work / "source-links.parquet"
@@ -870,7 +922,12 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                 return live_status[0]
 
             validated_passages = (
-                load_passages_manifest(passages_manifest, release_id=release, expected_documents=ready["records"])
+                load_passages_manifest(
+                    passages_manifest,
+                    release_id=release,
+                    expected_documents=ready["records"],
+                    allow_cited_reference=include_cited_authorities,
+                )
                 if passages_manifest is not None
                 else None
             )
@@ -890,10 +947,20 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                     expected_passages=validated_passages["passages"], expected_documents=ready["records"])
                 validated_passages = validated_passages | {"keyword_parquet": str(keywords / "*.parquet")}
             if validated_passages is not None and unified_passages:
-                if "passage_fields" in validated_passages:
+                target_passage_fields = passage_keywords.passage_fields_for(
+                    include_cited_reference=include_cited_authorities,
+                )
+                if validated_passages.get("passage_fields") == target_passage_fields:
+                    raise ValueError("The passages manifest already declares passage_fields")
+                if not include_cited_authorities and "passage_fields" in validated_passages:
                     raise ValueError("The passages manifest already declares passage_fields")
                 legacy_unified = validated_passages.get("layout") == passage_keywords.LAYOUT_UNIFIED
-                serving, unified = sibling_passage_directory(validated_passages, passage_keywords.UNIFIED_DIRECTORY)
+                target_dir_name = (
+                    passage_keywords.UNIFIED_CITATIONS_DIRECTORY
+                    if include_cited_authorities
+                    else passage_keywords.UNIFIED_DIRECTORY
+                )
+                serving, unified = sibling_passage_directory(validated_passages, target_dir_name)
                 if not legacy_unified and previous_unified is None:
                     live_passages = (live() or {}).get("passages") or {}
                     if live_passages.get("layout") == passage_keywords.LAYOUT_UNIFIED and live_passages.get("parquet"):
@@ -902,7 +969,8 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                     serving, work / "prepared", unified, release_id=release,
                     dimensions=validated_passages["dimensions"], previous=previous_unified,
                     expected_passages=validated_passages["passages"], expected_documents=ready["records"],
-                    from_unified=legacy_unified)
+                    from_unified=legacy_unified,
+                    include_cited_reference=include_cited_authorities)
                 validated_passages = {
                     k: v for k, v in validated_passages.items() if k != "keyword_parquet"
                 } | {"parquet": str(unified / "*.parquet"), "layout": built["layout"],
@@ -917,12 +985,22 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                         f"by keyword from {source}. Pass --ensure-keywords or --unified-passages to preserve "
                         f"passage keyword ranking, or --allow-drop-passage-keywords to attach vectors only."
                     )
-            if (validated_passages is not None and not validated_passages.get("passage_fields")
-                    and not allow_drop_passage_fields and ((live() or {}).get("passages") or {}).get("passage_fields")):
-                raise RuntimeError(
-                    f"Refusing to attach passages without filter fields to {release[:12]}. "
-                    "Pass --unified-passages to preserve passage fields or --allow-drop-passage-fields for rollback."
-                )
+            if (validated_passages is not None and not allow_drop_passage_fields
+                    and (not validated_passages.get("passage_fields")
+                         or (include_cited_authorities
+                             and validated_passages.get("passage_fields")
+                             != passage_keywords.PASSAGE_FIELDS_WITH_CITATIONS))):
+                live_fields = ((live() or {}).get("passages") or {}).get("passage_fields") or {}
+                new_fields = validated_passages.get("passage_fields") or {}
+                live_filters = set(live_fields.get("filters", ()))
+                new_filters = set(new_fields.get("filters", ()))
+                live_dates = set(live_fields.get("dates", ()))
+                new_dates = set(new_fields.get("dates", ()))
+                if live_fields and (not (live_filters <= new_filters) or not (live_dates <= new_dates)):
+                    raise RuntimeError(
+                        f"Refusing to attach passages without filter fields to {release[:12]}. "
+                        "Pass --unified-passages to preserve passage fields or --allow-drop-passage-fields for rollback."
+                    )
             if validated_passages is None and not allow_drop_passages:
                 live_now = live()
                 if would_drop_passages(live_now, definition):
@@ -967,11 +1045,20 @@ def main():
     parser.add_argument("--hearing-editions", action="store_true",
                         help="Prepare reviewed hearing groups and aliases for a compatible SpicyEngine")
     parser.add_argument("--cited-authorities", action="store_true",
-                        help="Prepare the Executive Order 13747 pilot and reviewed hearing editions")
+                        help="Prepare full BULK_CITATION_KINDS evidence and reviewed hearing editions")
+    parser.add_argument("--citation-pilot", action="store_true",
+                        help="Narrow citation coverage to the Executive Order 13747 pilot instead of full kinds")
     parser.add_argument("--citation-reference", action="append", default=[],
-                        help="Add a shared-reader citation selector to exact candidate coverage")
+                        help="Narrow citation coverage to the EO pilot plus these exact shared-reader selectors")
+    parser.add_argument("--citation-rigor", choices=cited_authorities.CLI_RIGOR_TIERS,
+                        default=cited_authorities.DEFAULT_RIGOR,
+                        help=f"Citation extraction rigor tier (default: {cited_authorities.DEFAULT_RIGOR})")
+    parser.add_argument("--citation-triage-report", type=Path,
+                        help="Write an opt-in structured citation miss-triage JSON report (zero overhead when omitted)")
+    parser.add_argument("--citation-act-names", type=Path,
+                        help="Optional RefSpec usc-popular-names.parquet (or directory/JSON) for act_relative extraction")
     parser.add_argument("--citation-read-workers", type=int, default=1,
-                        help="Read uncached bodies for additional citation references in parallel")
+                        help="Read uncached bodies for citation extraction in parallel")
     parser.add_argument("--citation-register-original", action="append", type=Path, default=[],
                         help="Retained Federal Register publisher JSON for a covered document identifier")
     parser.add_argument("--citation-xml-original", action="append", type=Path, default=[],
@@ -1014,7 +1101,9 @@ def main():
     if args.write_input_pin is not None:
         if args.engine or args.source_dir:
             parser.error("--write-input-pin records the selected inputs without preparing or publishing a dataset")
-        if args.citation_reference or args.citation_register_original:
+        if (args.citation_reference or args.citation_register_original or args.citation_pilot
+                or args.citation_rigor != cited_authorities.DEFAULT_RIGOR
+                or args.citation_triage_report is not None or args.citation_act_names is not None):
             parser.error("Citation selectors and publisher records require --root")
         if args.citation_read_workers != 1:
             parser.error("--citation-read-workers requires --root")
@@ -1032,7 +1121,11 @@ def main():
                  unified_passages=args.unified_passages, previous_unified=args.previous_unified,
                  include_hearing_editions=args.hearing_editions,
                  include_cited_authorities=args.cited_authorities,
+                 citation_pilot=args.citation_pilot,
                  citation_references=args.citation_reference,
+                 citation_rigor=args.citation_rigor,
+                 citation_triage_report=args.citation_triage_report,
+                 citation_act_names=args.citation_act_names,
                  citation_read_workers=args.citation_read_workers,
                  citation_register_originals=args.citation_register_original,
                  citation_xml_originals=args.citation_xml_original,

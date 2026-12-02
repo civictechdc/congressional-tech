@@ -571,3 +571,115 @@ def test_unified_single_serving_scan_and_in_flight_fingerprint_without_post_writ
             {k: deep_e[k] for k in ("name", "rows", "documents", "fingerprint", "text_digest", "passage_fields_digest", "vector_fingerprint", "serving_vector_fingerprint")}
         )
         assert (fast_out / fast_e["name"]).read_bytes() == (deep_out / deep_e["name"]).read_bytes()
+
+
+def _write_prepared_with_citations(directory, parts):
+    from spicy_docs_citations.engine_evidence import BULK_CITATION_KINDS, extract_document_citation_evidence
+
+    directory.mkdir(parents=True)
+    for name, docs in parts.items():
+        enriched = []
+        for doc in docs:
+            ev = extract_document_citation_evidence({"body": doc["body"]}, kinds=BULK_CITATION_KINDS)
+            enriched.append(doc | ev.to_engine_columns())
+        table = pa.Table.from_pylist(enriched)
+        for field, dtype in [
+            ("committee_keys", pa.list_(pa.string())),
+            ("document_date", pa.date32()),
+            ("cited_reference", pa.list_(pa.string())),
+            ("citation_occurrences", pa.string()),
+        ]:
+            index = table.schema.get_field_index(field)
+            table = table.set_column(index, field, pa.array([row[field] for row in enriched], type=dtype))
+        pq.write_table(table, directory / f"{name}.parquet")
+    return directory
+
+
+def test_unified_passages_project_passage_local_cited_reference_and_validate_subsets(tmp_path, monkeypatch):
+    doc1_body = (
+        "First passage cites 12 U.S.C. 5511(c)(3) in full. "
+        "Second passage discusses rural broadband with no citations. "
+        "Third passage invokes Executive Order 13747 directly."
+    )
+    doc1 = document("c1", "Citation hearing", doc1_body, [0], committee_keys=["hsap00"], document_date=date(2026, 3, 1))
+    doc2 = document("c2", "Plain memo", "Plain memo with Public Law 111-148 inside.", committee_keys=[])
+    prepared = _write_prepared_with_citations(tmp_path / "r1" / "prepared", {
+        "archive-00": [doc1],
+        "archive-01": [doc2],
+    })
+    p1_end = doc1_body.index("Second passage")
+    p2_end = doc1_body.index("Third passage")
+    serving = write_serving(tmp_path / "r1" / "serving", {
+        "archive-00": (
+            passages(doc1, ("title", 0, 16), ("body", 0, p1_end), ("body", p1_end, p2_end), ("body", p2_end, len(doc1_body)))
+            + passages(doc2, ("body", 0, len(doc2["body"])))
+        ),
+    })
+
+    out = tmp_path / "r1" / "unified-v3"
+    manifest = keywords.build_unified_passages(
+        serving, prepared, out, release_id="a" * 64, dimensions=2, expected_passages=5, expected_documents=2, deep_verify=True,
+    )
+    assert manifest["passage_fields"] == keywords.PASSAGE_FIELDS_WITH_CITATIONS
+    expected_schema = keywords.unified_schema(2, include_cited_reference=True)
+    for path in out.glob("*.parquet"):
+        assert pq.read_schema(path).equals(expected_schema)
+
+    by_span = {(r["member_key"], r["source_field"], r["char_start"]): r["cited_reference"] for r in keyword_rows(out)}
+    assert by_span[("c1", "title", 0)] == []
+    assert by_span[("c1", "body", 0)] == ["usc_section:12-5511", "usc_section:12-5511(c)(3)"]
+    assert by_span[("c1", "body", p1_end)] == []
+    assert by_span[("c1", "body", p2_end)] == ["executive_order:13747"]
+    assert by_span[("c2", "body", 0)] == ["public_law:111-public-148"]
+
+    # Incremental hard-link reuse: changing citations on doc2 rebuilds archive-01 only while archive-00 hard-links.
+    prepared2 = _write_prepared_with_citations(tmp_path / "r2" / "prepared", {
+        "archive-00": [doc1],
+        "archive-01": [doc2],
+    })
+    # Mutate doc2's prepared citations to empty (simulating e.g. own_document suppression / rigor change).
+    tbl = pq.read_table(prepared2 / "archive-01.parquet")
+    tbl = tbl.set_column(tbl.schema.get_field_index("cited_reference"), "cited_reference",
+                         pa.array([[]], type=pa.list_(pa.string())))
+    tbl = tbl.set_column(tbl.schema.get_field_index("citation_occurrences"), "citation_occurrences",
+                         pa.array(["[]"], type=pa.string()))
+    pq.write_table(tbl, prepared2 / "archive-01.parquet")
+
+    out2 = tmp_path / "r2" / "unified-v3"
+    manifest2 = keywords.build_unified_passages(
+        serving, prepared2, out2, release_id="b" * 64, dimensions=2, previous=out,
+    )
+    assert manifest2["reused"] == 1
+    assert (out2 / "archive-00.parquet").stat().st_ino == (out / "archive-00.parquet").stat().st_ino
+    by_span2 = {(r["member_key"], r["source_field"], r["char_start"]): r["cited_reference"] for r in keyword_rows(out2)}
+    assert by_span2[("c2", "body", 0)] == []
+    assert by_span2[("c1", "body", 0)] == ["usc_section:12-5511", "usc_section:12-5511(c)(3)"]
+
+    # Migration from a v2 unified directory (without cited_reference) adds passage-local cited_reference in v3!
+    v2_dir = tmp_path / "r1" / "unified-v2"
+    v2_manifest = keywords.build_unified_passages(
+        serving, prepared, v2_dir, release_id="a" * 64, dimensions=2, include_cited_reference=False,
+    )
+    assert v2_manifest["passage_fields"] == keywords.PASSAGE_FIELDS
+    migrated_dir = tmp_path / "r1" / "unified-v3-migrated"
+    migrated = keywords.build_unified_passages(
+        v2_dir, prepared, migrated_dir, release_id="a" * 64, dimensions=2, from_unified=True, deep_verify=True,
+    )
+    assert migrated["passage_fields"] == keywords.PASSAGE_FIELDS_WITH_CITATIONS
+    migrated_spans = {
+        (r["member_key"], r["source_field"], r["char_start"]): r["cited_reference"]
+        for r in keyword_rows(migrated_dir)
+    }
+    assert migrated_spans == by_span
+
+    # Spurious passage cited_reference not in the parent document fails closed before publishing.
+    real_write = keywords._UnifiedWriter.write
+
+    def spurious_ref(writer, rows, vectors):
+        real_write(writer, [row | {"cited_reference": ["executive_order:99999"]} for row in rows], vectors)
+
+    monkeypatch.setattr(keywords._UnifiedWriter, "write", spurious_ref)
+    bad = tmp_path / "r1" / "unified-bad"
+    with pytest.raises(ValueError, match="absent from prepared document"):
+        keywords.build_unified_passages(serving, prepared, bad, release_id="a" * 64, dimensions=2)
+    assert not bad.exists()

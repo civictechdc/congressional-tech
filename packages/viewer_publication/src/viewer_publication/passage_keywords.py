@@ -38,10 +38,15 @@ LAYOUT_DUAL = "dual"
 LAYOUT_UNIFIED = "unified"
 LAYOUTS = (LAYOUT_DUAL, LAYOUT_UNIFIED)
 UNIFIED_DIRECTORY = "unified-v2"
+UNIFIED_CITATIONS_DIRECTORY = "unified-v3"
 PASSAGE_FIELDS = {"filters": ["committee_keys"], "dates": ["document_date"]}
+PASSAGE_FIELDS_WITH_CITATIONS = {"filters": ["committee_keys", "cited_reference"], "dates": ["document_date"]}
+ALLOWED_PASSAGE_FIELDS = (PASSAGE_FIELDS, PASSAGE_FIELDS_WITH_CITATIONS)
 # The same bounds SpicyEngine applies when it validates attached passages.
 MAX_CHARS = 16000
 MAX_EXCERPT_CHARS = 2000
+MAX_CITED_REFERENCES = 4096
+MAX_SELECTOR_CHARS = 1000
 TEXT_FIELDS = ("body", "title")
 KEYWORD_SCHEMA = pa.schema([
     ("source_id", pa.string()),
@@ -58,14 +63,22 @@ _PASSAGE_FIELD_SCHEMA = pa.schema([
     ("committee_keys", pa.list_(pa.string())),
     ("document_date", pa.date32()),
 ])
+_CITED_REFERENCE_FIELD = pa.field("cited_reference", pa.list_(pa.string()))
 _UNIFIED_TEXT_SCHEMA = pa.schema([*KEYWORD_SCHEMA, *_PASSAGE_FIELD_SCHEMA])
+_UNIFIED_TEXT_SCHEMA_WITH_CITATIONS = pa.schema([*KEYWORD_SCHEMA, *_PASSAGE_FIELD_SCHEMA, _CITED_REFERENCE_FIELD])
 
 
-def unified_schema(dimensions):
+def passage_fields_for(*, include_cited_reference=False):
+    """Return the SpicyEngine passage_fields declaration for unified passages."""
+    return PASSAGE_FIELDS_WITH_CITATIONS if include_cited_reference else PASSAGE_FIELDS
+
+
+def unified_schema(dimensions, *, include_cited_reference=False):
     """Exact Arrow schema for SpicyEngine ``layout="unified"`` passage Parquet."""
     if type(dimensions) is not int or not 1 <= dimensions <= 1024:
         raise ValueError("Unified passage dimensions must be an integer between 1 and 1024")
-    return pa.schema([*_UNIFIED_TEXT_SCHEMA, ("vector", pa.list_(pa.float16(), dimensions))])
+    base = _UNIFIED_TEXT_SCHEMA_WITH_CITATIONS if include_cited_reference else _UNIFIED_TEXT_SCHEMA
+    return pa.schema([*base, ("vector", pa.list_(pa.float16(), dimensions))])
 
 
 DOC_COLUMNS = ["source_id", "member_key", "title", "body", "text_sha256", "page_offsets"]
@@ -211,13 +224,60 @@ def _text_digest(keys, identities):
     return digest.hexdigest()
 
 
-def _passage_fields_digest(keys, document_fields):
+def _passage_fields_digest(keys, document_fields, doc_citation_digests=None):
     digest = hashlib.blake2b(digest_size=16)
     for key in sorted(keys):
         committees, date = document_fields[key]
         value = [*key, committees, date.isoformat() if date is not None else None]
+        if doc_citation_digests is not None:
+            value.append(doc_citation_digests[key])
         digest.update(json.dumps(value, separators=(",", ":")).encode() + b"\n")
     return digest.hexdigest()
+
+
+def _validate_passage_cited_reference(values, doc_cited_set, path_name, identity):
+    """Verify passage-local cited_reference matches SpicyEngine passages.py invariants."""
+    if not isinstance(values, list):
+        raise ValueError(f"{path_name}: passage cited_reference must be a list for {identity}")
+    if len(values) > MAX_CITED_REFERENCES:
+        raise ValueError(f"{path_name}: passage cited_reference exceeds {MAX_CITED_REFERENCES} entries for {identity}")
+    if len(set(values)) != len(values):
+        raise ValueError(f"{path_name}: passage cited_reference contains duplicates for {identity}")
+    for item in values:
+        if not isinstance(item, str) or not (1 <= len(item) <= MAX_SELECTOR_CHARS) or "\x00" in item:
+            raise ValueError(f"{path_name}: invalid passage cited_reference entry {item!r} for {identity}")
+        if item not in doc_cited_set:
+            raise ValueError(
+                f"{path_name}: passage cited_reference {item!r} is absent from prepared document {identity}"
+            )
+
+
+def _detect_prepared_citations(prepared, include_cited_reference=None):
+    """Determine whether prepared shards carry cited_reference and citation_occurrences."""
+    parts = sorted(Path(prepared).glob("*.parquet"))
+    if not parts:
+        raise ValueError(f"No prepared document shards in {prepared}")
+    flags = []
+    for part in parts:
+        schema = pq.read_schema(part)
+        has_refs = "cited_reference" in schema.names
+        has_occ = "citation_occurrences" in schema.names
+        if has_refs != has_occ:
+            raise ValueError(f"Prepared shard {part.name} must carry both cited_reference and citation_occurrences")
+        if has_refs:
+            if schema.field("cited_reference").type != _CITED_REFERENCE_FIELD.type:
+                raise ValueError(f"Prepared shard {part.name} must carry cited_reference as {_CITED_REFERENCE_FIELD.type}")
+            if schema.field("citation_occurrences").type != pa.string():
+                raise ValueError(f"Prepared shard {part.name} must carry citation_occurrences as string")
+        flags.append(has_refs)
+    if len(set(flags)) != 1:
+        raise ValueError("Prepared shards disagree on cited_reference and citation_occurrences columns")
+    has_citations = flags[0]
+    if include_cited_reference is True and not has_citations:
+        raise ValueError("Prepared shards lack required cited_reference and citation_occurrences columns")
+    if include_cited_reference is False:
+        return False
+    return has_citations
 
 
 def _fsync_dir(path):
@@ -228,21 +288,32 @@ def _fsync_dir(path):
         os.close(descriptor)
 
 
-def _documents(prepared, *, include_passage_fields=False):
+def _documents(prepared, *, include_passage_fields=False, include_cited_reference=False):
     """Read each prepared document identity and the fields needed to verify reuse."""
     parts = sorted(Path(prepared).glob("*.parquet"))
     if not parts:
         raise ValueError(f"No prepared document shards in {prepared}")
     located, identities, body_hashes, document_fields = {}, {}, {}, {}
+    doc_cited_sets = {} if include_cited_reference else None
+    doc_citation_digests = {} if include_cited_reference else None
     columns = ["source_id", "member_key", "text_sha256", "title"]
     if include_passage_fields:
         columns += _PASSAGE_FIELD_SCHEMA.names
     for part in parts:
-        if include_passage_fields:
+        if include_passage_fields or include_cited_reference:
             schema = pq.read_schema(part)
-            for field in _PASSAGE_FIELD_SCHEMA:
-                if field.name not in schema.names or schema.field(field.name).type != field.type:
-                    raise ValueError(f"Prepared shard {part.name} must carry {field.name} as {field.type}")
+            if include_passage_fields:
+                for field in _PASSAGE_FIELD_SCHEMA:
+                    if field.name not in schema.names or schema.field(field.name).type != field.type:
+                        raise ValueError(f"Prepared shard {part.name} must carry {field.name} as {field.type}")
+            if include_cited_reference:
+                if ("cited_reference" not in schema.names
+                        or schema.field("cited_reference").type != _CITED_REFERENCE_FIELD.type):
+                    raise ValueError(
+                        f"Prepared shard {part.name} must carry cited_reference as {_CITED_REFERENCE_FIELD.type}"
+                    )
+                if "citation_occurrences" not in schema.names or schema.field("citation_occurrences").type != pa.string():
+                    raise ValueError(f"Prepared shard {part.name} must carry citation_occurrences as string")
         table = pq.read_table(part, columns=columns)
         for source_id, key, text_sha256, title, *fields in zip(*(table[c].to_pylist() for c in columns),
                                                               strict=True):
@@ -256,7 +327,17 @@ def _documents(prepared, *, include_passage_fields=False):
             body_hashes[identity] = _hex(text_sha256)
             if include_passage_fields:
                 document_fields[identity] = tuple(fields)
-    return located, identities, body_hashes, document_fields
+        if include_cited_reference:
+            # Stream citation_occurrences in bounded batches so multi-MB JSON strings are never retained in RAM.
+            cit_cols = ["source_id", "member_key", "cited_reference", "citation_occurrences"]
+            for batch in pq.ParquetFile(part).iter_batches(batch_size=256, columns=cit_cols):
+                for source_id, key, refs, occ_json in zip(*(batch.column(c).to_pylist() for c in cit_cols), strict=True):
+                    identity = (source_id, key)
+                    ref_list = list(refs) if refs is not None else []
+                    doc_cited_sets[identity] = frozenset(ref_list)
+                    payload = json.dumps(ref_list, separators=(",", ":"), ensure_ascii=False) + "\0" + (occ_json or "")
+                    doc_citation_digests[identity] = hashlib.blake2b(payload.encode("utf-8"), digest_size=16).hexdigest()
+    return located, identities, body_hashes, document_fields, doc_cited_sets, doc_citation_digests
 
 
 def _serving(db, files, located, body_hashes):
@@ -464,12 +545,17 @@ def _verify(db, path):
 class _UnifiedWriter:
     """Write unified keyword + float16-vector rows in bounded row groups and accumulate fingerprints in-flight."""
 
-    def __init__(self, path, dimensions, *, db=None, document_fields=None):
+    def __init__(self, path, dimensions, *, db=None, document_fields=None, doc_cited_sets=None):
         self.path, self.dimensions, self.rows = path, dimensions, 0
-        self.schema = unified_schema(dimensions)
+        self.include_cited_reference = doc_cited_sets is not None
+        self.text_schema = (
+            _UNIFIED_TEXT_SCHEMA_WITH_CITATIONS if self.include_cited_reference else _UNIFIED_TEXT_SCHEMA
+        )
+        self.schema = unified_schema(dimensions, include_cited_reference=self.include_cited_reference)
         self.row_buffer, self.vec_chunks = [], []
         self._db, self._owned_db = db, None
         self.document_fields = document_fields
+        self.doc_cited_sets = doc_cited_sets
         self.fingerprint = _EMPTY
         self.vector_fingerprint = _EMPTY_VEC
         self.keys = set()
@@ -501,6 +587,12 @@ class _UnifiedWriter:
                     actual_fields = tuple(row[name] for name in _PASSAGE_FIELD_SCHEMA.names)
                     if self.document_fields.get(identity) != actual_fields:
                         raise ValueError(f"{self.path.name}: passage fields differ from the prepared document {identity}")
+                if self.doc_cited_sets is not None:
+                    if identity not in self.doc_cited_sets:
+                        raise ValueError(f"{self.path.name}: missing prepared document citations for {identity}")
+                    _validate_passage_cited_reference(
+                        row.get("cited_reference"), self.doc_cited_sets[identity], self.path.name, identity,
+                    )
                 passage_key = (
                     row["source_id"], row["member_key"], row["source_field"], row["char_start"], row["char_end"],
                 )
@@ -508,7 +600,7 @@ class _UnifiedWriter:
                     raise ValueError(f"{self.path.name}: duplicate passage {passage_key}")
                 self._seen_passages.add(passage_key)
                 self.keys.add(identity)
-            base = pa.Table.from_pylist(self.row_buffer, schema=_UNIFIED_TEXT_SCHEMA)
+            base = pa.Table.from_pylist(self.row_buffer, schema=self.text_schema)
             packed, packed_f32 = _pack_float16_vectors(
                 pa.chunked_array(self.vec_chunks), self.dimensions, return_f32=True,
             )
@@ -547,7 +639,7 @@ class _UnifiedWriter:
             self._close_owned_db()
 
 
-def _fill_unified(writer, shard, routes, document_fields):
+def _fill_unified(writer, shard, routes, document_fields, *, include_cited_reference=False):
     """Append unified keyword + vector rows of one prepared shard's routed documents."""
     routed = pq.read_table(sorted((routes / f"part={shard.stem}").glob("*.parquet")),
                            columns=["source_id", "member_key", *SPAN_COLUMNS, "vector"])
@@ -559,20 +651,35 @@ def _fill_unified(writer, shard, routes, document_fields):
         spans.setdefault(doc_key, []).append(tuple(span))
         positions.setdefault(doc_key, []).append(idx)
     del routed, meta_cols
-    for batch in pq.ParquetFile(shard).iter_batches(batch_size=16, columns=DOC_COLUMNS):
+    doc_columns = [*DOC_COLUMNS, "citation_occurrences"] if include_cited_reference else DOC_COLUMNS
+    project = None
+    if include_cited_reference:
+        from spicy_docs_citations.engine_evidence import project_passage_citations
+
+        project = project_passage_citations
+    for batch in pq.ParquetFile(shard).iter_batches(batch_size=16, columns=doc_columns):
         for document in batch.to_pylist():
             doc_key = (document["source_id"], document["member_key"])
             document_spans = spans.pop(doc_key, None)
             if document_spans is not None:
                 doc_indices = positions.pop(doc_key)
                 fields = dict(zip(_PASSAGE_FIELD_SCHEMA.names, document_fields[doc_key], strict=True))
-                rows = [row | fields for row in _keyword_rows(document, document_spans)]
+                base_rows = list(_keyword_rows(document, document_spans))
+                if include_cited_reference:
+                    projected = project(document.get("citation_occurrences") or "[]", base_rows)
+                    rows = [
+                        row | fields | {"cited_reference": refs}
+                        for row, refs in zip(base_rows, projected, strict=True)
+                    ]
+                else:
+                    rows = [row | fields for row in base_rows]
                 writer.write(rows, vec_col.take(pa.array(doc_indices, type=pa.int64())))
     if spans:
         raise ValueError(f"{len(spans)} routed documents are missing from {shard.name}")
 
 
-def _build_unified(db, files, located, pending, staging, work, delta_name, dimensions, document_fields):
+def _build_unified(db, files, located, pending, staging, work, delta_name, dimensions, document_fields,
+                   *, doc_cited_sets=None):
     """Route pending documents' passages + vectors by prepared shard, then write unified shards."""
     routes = work / "routes"
     db.register("pending_documents", pa.table({
@@ -592,10 +699,14 @@ def _build_unified(db, files, located, pending, staging, work, delta_name, dimen
     written = []
     for name, members in groups:
         target_path = staging / name
-        writer = _UnifiedWriter(target_path, dimensions, db=db, document_fields=document_fields)
+        writer = _UnifiedWriter(
+            target_path, dimensions, db=db, document_fields=document_fields, doc_cited_sets=doc_cited_sets,
+        )
         try:
             for shard in members:
-                _fill_unified(writer, shard, routes, document_fields)
+                _fill_unified(
+                    writer, shard, routes, document_fields, include_cited_reference=doc_cited_sets is not None,
+                )
         except BaseException:
             writer.writer.close()
             writer._close_owned_db()
@@ -607,9 +718,9 @@ def _build_unified(db, files, located, pending, staging, work, delta_name, dimen
     return written
 
 
-def _verify_unified_footer(path, dimensions, in_flight, identities, document_fields):
+def _verify_unified_footer(path, dimensions, in_flight, identities, document_fields, *, doc_citation_digests=None):
     """Verify written unified Parquet via footer schema/row-count metadata + in-flight fingerprints (0 data readbacks)."""
-    expected_schema = unified_schema(dimensions)
+    expected_schema = unified_schema(dimensions, include_cited_reference=doc_citation_digests is not None)
     pf = pq.ParquetFile(path)
     if not pf.schema_arrow.equals(expected_schema):
         raise ValueError(f"Unexpected unified passage schema in {path.name}")
@@ -623,13 +734,15 @@ def _verify_unified_footer(path, dimensions, in_flight, identities, document_fie
     return dict(
         name=path.name, rows=fingerprint[0], documents=len(keys),
         fingerprint=list(fingerprint), text_digest=_text_digest(keys, identities),
-        passage_fields_digest=_passage_fields_digest(keys, document_fields),
+        passage_fields_digest=_passage_fields_digest(keys, document_fields, doc_citation_digests),
         vector_fingerprint=list(vec_fp), stamp=_stamp(path)), keys
 
 
-def _verify_unified(db, path, dimensions, identities, document_fields):
-    """Read a written unified file back and verify schema, metadata, text, and float16 vectors."""
-    expected_schema = unified_schema(dimensions)
+def _verify_unified(db, path, dimensions, identities, document_fields, *, doc_cited_sets=None,
+                    doc_citation_digests=None):
+    """Read a written unified file back and verify schema, metadata, text, citations, and float16 vectors."""
+    include_citations = doc_cited_sets is not None
+    expected_schema = unified_schema(dimensions, include_cited_reference=include_citations)
     if not pq.read_schema(path).equals(expected_schema):
         raise ValueError(f"Unexpected unified passage schema in {path.name}")
     row = db.execute(
@@ -654,22 +767,34 @@ def _verify_unified(db, path, dimensions, identities, document_fields):
         )
     keys = set()
     fields = ["source_id", "member_key", *_PASSAGE_FIELD_SCHEMA.names]
-    for batch in pq.ParquetFile(path).iter_batches(batch_size=_BUFFER_ROWS, columns=[*fields, "vector"]):
+    read_cols = [*fields, "cited_reference", "vector"] if include_citations else [*fields, "vector"]
+    for batch in pq.ParquetFile(path).iter_batches(batch_size=_BUFFER_ROWS, columns=read_cols):
         _pack_float16_vectors(batch.column("vector"), dimensions)
-        for source_id, key, *values in zip(*(batch.column(c).to_pylist() for c in fields), strict=True):
-            identity = (source_id, key)
-            if document_fields.get(identity) != tuple(values):
-                raise ValueError(f"{path.name}: passage fields differ from the prepared document {identity}")
-            keys.add(identity)
+        if include_citations:
+            cited_col = batch.column("cited_reference").to_pylist()
+            for idx, (source_id, key, *values) in enumerate(zip(*(batch.column(c).to_pylist() for c in fields), strict=True)):
+                identity = (source_id, key)
+                if document_fields.get(identity) != tuple(values):
+                    raise ValueError(f"{path.name}: passage fields differ from the prepared document {identity}")
+                if identity not in doc_cited_sets:
+                    raise ValueError(f"{path.name}: missing prepared document citations for {identity}")
+                _validate_passage_cited_reference(cited_col[idx], doc_cited_sets[identity], path.name, identity)
+                keys.add(identity)
+        else:
+            for source_id, key, *values in zip(*(batch.column(c).to_pylist() for c in fields), strict=True):
+                identity = (source_id, key)
+                if document_fields.get(identity) != tuple(values):
+                    raise ValueError(f"{path.name}: passage fields differ from the prepared document {identity}")
+                keys.add(identity)
     return dict(
         name=path.name, rows=fingerprint[0], documents=len(keys),
         fingerprint=list(fingerprint), text_digest=_text_digest(keys, identities),
-        passage_fields_digest=_passage_fields_digest(keys, document_fields),
+        passage_fields_digest=_passage_fields_digest(keys, document_fields, doc_citation_digests),
         vector_fingerprint=list(vec_fp), stamp=_stamp(path)), keys
 
 
 def _reusable_unified(previous, per_document, identities, per_doc_vectors, schema, schema_sha256,
-                      document_fields):
+                      document_fields, *, doc_citation_digests=None):
     """Yield previous unified files whose stamp, permissions, coordinates, texts, and vectors all match."""
     path = Path(previous) / MANIFEST
     if not path.is_file():
@@ -698,7 +823,7 @@ def _reusable_unified(previous, per_document, identities, per_doc_vectors, schem
             vec_fp = _combine_vec(vec_fp, per_doc_vectors[key])
         if (list(fingerprint) == entry["fingerprint"]
                 and _text_digest(keys, identities) == entry["text_digest"]
-                and _passage_fields_digest(keys, document_fields) == entry.get("passage_fields_digest")
+                and _passage_fields_digest(keys, document_fields, doc_citation_digests) == entry.get("passage_fields_digest")
                 and list(vec_fp) == entry.get("serving_vector_fingerprint")):
             yield source, entry, keys
 
@@ -739,7 +864,7 @@ def stamp_keywords_manifest(serving, prepared, output, *, release_id, expected_p
     work = output.parent / f".{output.name}.stamp-{os.getpid()}"
     work.mkdir()
     try:
-        located, identities, body_hashes, _ = _documents(prepared)
+        located, identities, body_hashes, *_ = _documents(prepared)
         with closing(_connect(work, memory_limit)) as db:
             per_document = _serving(db, serving_files, located, body_hashes)
             total = _EMPTY
@@ -792,7 +917,7 @@ def _check_unified_counts(passages, documents, expected_passages, expected_docum
 
 def _assemble_unified(db, files, located, identities, body_hashes, document_fields, staging, work,
                       release_id, dimensions, previous, expected_passages, expected_documents,
-                      schema, schema_sha256, *, deep_verify=False):
+                      schema, schema_sha256, *, deep_verify=False, doc_cited_sets=None, doc_citation_digests=None):
     serving_is_fp16 = True
     for p in files:
         serving_schema = pq.read_schema(p)
@@ -812,7 +937,10 @@ def _assemble_unified(db, files, located, identities, body_hashes, document_fiel
 
     entries, covered, combined, combined_vec = [], set(), _EMPTY, _EMPTY_VEC
     for source, entry, keys in (
-        _reusable_unified(previous, per_document, identities, per_doc_vectors, schema, schema_sha256, document_fields)
+        _reusable_unified(
+            previous, per_document, identities, per_doc_vectors, schema, schema_sha256, document_fields,
+            doc_citation_digests=doc_citation_digests,
+        )
         if previous else ()
     ):
         if keys & covered:
@@ -835,21 +963,34 @@ def _assemble_unified(db, files, located, identities, body_hashes, document_fiel
         in_flight_stats = {}
         token = _IN_FLIGHT_STATS.set(in_flight_stats)
         try:
-            written_paths = _build_unified(db, files, located, pending, staging, work, name, dimensions, document_fields)
+            if doc_cited_sets is not None:
+                written_paths = _build_unified(
+                    db, files, located, pending, staging, work, name, dimensions, document_fields,
+                    doc_cited_sets=doc_cited_sets,
+                )
+            else:
+                written_paths = _build_unified(
+                    db, files, located, pending, staging, work, name, dimensions, document_fields,
+                )
         finally:
             _IN_FLIGHT_STATS.reset(token)
         for path in written_paths:
             if deep_verify or path not in in_flight_stats:
-                entry, keys = _verify_unified(db, path, dimensions, identities, document_fields)
+                entry, keys = _verify_unified(
+                    db, path, dimensions, identities, document_fields,
+                    doc_cited_sets=doc_cited_sets, doc_citation_digests=doc_citation_digests,
+                )
                 if path in in_flight_stats:
                     fast_entry, fast_keys = _verify_unified_footer(
                         path, dimensions, in_flight_stats[path], identities, document_fields,
+                        doc_citation_digests=doc_citation_digests,
                     )
                     if fast_entry != entry or fast_keys != keys:
                         raise ValueError(f"Deep audit mismatch against in-flight fingerprints in {path.name}")
             else:
                 entry, keys = _verify_unified_footer(
                     path, dimensions, in_flight_stats[path], identities, document_fields,
+                    doc_citation_digests=doc_citation_digests,
                 )
             if keys & covered:
                 raise ValueError(f"{path.name} repeats documents held by another unified file")
@@ -868,13 +1009,48 @@ def _assemble_unified(db, files, located, identities, body_hashes, document_fiel
     return entries, total, total_vec
 
 
-def _write_migrated_shard(source, target, schema, document_fields, *, db=None):
-    """Copy the retained passage and vector arrays, adding only the prepared fields and hashing in-flight."""
+def _load_occurrences_for_keys(keys_needed, located):
+    """Load citation_occurrences JSON only for the prepared shards referenced by ``keys_needed``."""
+    by_shard = {}
+    for identity in keys_needed:
+        shard = located.get(identity)
+        if shard is None:
+            raise ValueError(f"Legacy passage document {identity} is missing from the prepared release")
+        by_shard.setdefault(shard, set()).add(identity)
+    occurrences = {}
+    cols = ["source_id", "member_key", "citation_occurrences"]
+    for shard, wanted in sorted(by_shard.items()):
+        for batch in pq.ParquetFile(shard).iter_batches(batch_size=64, columns=cols):
+            for source_id, member_key, occ_json in zip(*(batch.column(c).to_pylist() for c in cols), strict=True):
+                identity = (source_id, member_key)
+                if identity in wanted:
+                    occurrences[identity] = occ_json or "[]"
+    return occurrences
+
+
+def _write_migrated_shard(source, target, schema, document_fields, *, db=None, located=None, doc_cited_sets=None):
+    """Copy the retained passage and vector arrays, adding prepared fields and passage-local cited_reference."""
     reader = pq.ParquetFile(source)
-    legacy_schema = pa.schema([*KEYWORD_SCHEMA, schema.field("vector")])
-    if not reader.schema_arrow.equals(legacy_schema):
+    vec_field = schema.field("vector")
+    legacy_v1 = pa.schema([*KEYWORD_SCHEMA, vec_field])
+    legacy_v2 = pa.schema([*KEYWORD_SCHEMA, *_PASSAGE_FIELD_SCHEMA, vec_field])
+    include_citations = doc_cited_sets is not None
+    if reader.schema_arrow.equals(legacy_v1):
+        source_has_v2_fields = False
+    elif include_citations and reader.schema_arrow.equals(legacy_v2):
+        source_has_v2_fields = True
+    else:
         raise ValueError(f"Unexpected legacy unified passage schema in {source.name}")
-    dimensions = schema.field("vector").type.list_size
+    dimensions = vec_field.type.list_size
+    occurrences_by_doc = None
+    project = None
+    if include_citations:
+        from spicy_docs_citations.engine_evidence import project_passage_citations
+
+        project = project_passage_citations
+        id_table = pq.read_table(source, columns=["source_id", "member_key"])
+        shard_keys = set(zip(id_table["source_id"].to_pylist(), id_table["member_key"].to_pylist(), strict=True))
+        occurrences_by_doc = _load_occurrences_for_keys(shard_keys, located)
     fingerprint, vec_fp, keys, rows = _EMPTY, _EMPTY_VEC, set(), 0
     owned_db = None
     fp_db = db
@@ -894,10 +1070,26 @@ def _write_migrated_shard(source, target, schema, document_fields, *, db=None):
                 keys.update(batch_keys)
                 fields = [pa.array(column, type=field.type)
                           for column, field in zip(zip(*values, strict=True), _PASSAGE_FIELD_SCHEMA, strict=True)]
+                if include_citations:
+                    by_doc = {}
+                    sf_col = batch.column("source_field").to_pylist()
+                    cs_col = batch.column("char_start").to_pylist()
+                    ce_col = batch.column("char_end").to_pylist()
+                    for idx, key in enumerate(batch_keys):
+                        by_doc.setdefault(key, []).append((idx, (sf_col[idx], cs_col[idx], ce_col[idx])))
+                    projected_col = [None] * len(batch_keys)
+                    for key, items in by_doc.items():
+                        spans = [span for _, span in items]
+                        refs_list = project(occurrences_by_doc[key], spans)
+                        doc_cited = doc_cited_sets[key]
+                        for (idx, _), refs in zip(items, refs_list, strict=True):
+                            _validate_passage_cited_reference(refs, doc_cited, target.name, key)
+                            projected_col[idx] = refs
+                    fields.append(pa.array(projected_col, type=_CITED_REFERENCE_FIELD.type))
                 vec_col = batch.column("vector")
                 packed, packed_f32 = _pack_float16_vectors(vec_col, dimensions, return_f32=True)
-                out_batch = pa.RecordBatch.from_arrays(
-                    [*batch.columns[:-1], *fields, packed], schema=schema)
+                keyword_cols = [batch.column(name) for name in KEYWORD_SCHEMA.names] if source_has_v2_fields else list(batch.columns[:-1])
+                out_batch = pa.RecordBatch.from_arrays([*keyword_cols, *fields, packed], schema=schema)
                 batch_fp, batch_vec_fp = _batch_fingerprints(
                     fp_db, pa.Table.from_batches([out_batch]), packed_f32,
                 )
@@ -914,7 +1106,8 @@ def _write_migrated_shard(source, target, schema, document_fields, *, db=None):
             owned_db.close()
 
 
-def _migrate_unified(db, files, staging, schema, legacy, identities, document_fields, *, deep_verify=False):
+def _migrate_unified(db, files, staging, schema, legacy, identities, document_fields, *, deep_verify=False,
+                     located=None, doc_cited_sets=None, doc_citation_digests=None):
     """Reverify retained legacy files against their build manifest and the prepared release."""
     old_files = {entry["name"]: entry for entry in legacy["files"]}
     if old_files.keys() != {path.name for path in files} or len(old_files) != len(legacy["files"]):
@@ -925,11 +1118,19 @@ def _migrate_unified(db, files, staging, schema, legacy, identities, document_fi
         if source.is_symlink() or _stamp(source) != old["stamp"]:
             raise ValueError(f"Legacy unified file {source.name} fails its custody stamp")
         target = staging / source.name
-        in_flight = _write_migrated_shard(source, target, schema, document_fields, db=db)
+        in_flight = _write_migrated_shard(
+            source, target, schema, document_fields, db=db, located=located, doc_cited_sets=doc_cited_sets,
+        )
         if deep_verify:
-            entry, keys = _verify_unified(db, target, legacy["dimensions"], identities, document_fields)
+            entry, keys = _verify_unified(
+                db, target, legacy["dimensions"], identities, document_fields,
+                doc_cited_sets=doc_cited_sets, doc_citation_digests=doc_citation_digests,
+            )
         else:
-            entry, keys = _verify_unified_footer(target, legacy["dimensions"], in_flight, identities, document_fields)
+            entry, keys = _verify_unified_footer(
+                target, legacy["dimensions"], in_flight, identities, document_fields,
+                doc_citation_digests=doc_citation_digests,
+            )
         if _stamp(source) != old["stamp"] or any(entry[key] != old.get(key) for key in (
             "rows", "documents", "fingerprint", "text_digest", "vector_fingerprint"
         )):
@@ -949,17 +1150,19 @@ def _migrate_unified(db, files, staging, schema, legacy, identities, document_fi
 
 def build_unified_passages(serving, prepared, output, *, release_id, dimensions, previous=None,
                            expected_passages=None, expected_documents=None, memory_limit=_UNIFIED_MEMORY_LIMIT,
-                           from_unified=False, deep_verify=False):
+                           from_unified=False, deep_verify=False, include_cited_reference=None):
     """Build immutable unified passages from serving vectors or a verified legacy unified build."""
     serving, prepared, output = Path(serving), Path(prepared), Path(output)
-    schema = unified_schema(dimensions)
+    use_citations = _detect_prepared_citations(prepared, include_cited_reference=include_cited_reference)
+    declared_fields = passage_fields_for(include_cited_reference=use_citations)
+    schema = unified_schema(dimensions, include_cited_reference=use_citations)
     schema_sha256 = hashlib.sha256(schema.serialize().to_pybytes()).hexdigest()
     files = sorted(serving.glob("*.parquet"))
     if not files:
         raise ValueError(f"No passage Parquet files in {serving}")
     serving_stamps = [[p.name, *_stamp(p)] for p in files]
     unified_inputs = dict(
-        schema_sha256=schema_sha256, passage_fields=PASSAGE_FIELDS,
+        schema_sha256=schema_sha256, passage_fields=declared_fields,
         prepared=[[p.name, *_stamp(p)] for p in sorted(prepared.glob("*.parquet"))])
     legacy = None
     if from_unified:
@@ -968,8 +1171,14 @@ def build_unified_passages(serving, prepared, output, *, release_id, dimensions,
             raise ValueError(f"Legacy unified input requires its verified build manifest at {legacy_path}")
         legacy_bytes = legacy_path.read_bytes()
         legacy = json.loads(legacy_bytes)
+        legacy_fields = legacy.get("passage_fields") if isinstance(legacy, dict) else None
+        fields_ok = (
+            legacy_fields in (None, PASSAGE_FIELDS)
+            if use_citations
+            else "passage_fields" not in legacy
+        ) if isinstance(legacy, dict) else False
         if (not isinstance(legacy, dict) or legacy.get("format") != FORMAT or legacy.get("layout") != LAYOUT_UNIFIED
-                or "passage_fields" in legacy or legacy.get("release_id") != release_id
+                or not fields_ok or legacy.get("release_id") != release_id
                 or legacy.get("dimensions") != dimensions or legacy.get("duckdb") != duckdb.__version__):
             raise ValueError("Legacy unified build manifest differs from the target release, layout, or runtime")
         _check_unified_counts(legacy["passages"], legacy["documents"], expected_passages, expected_documents)
@@ -982,16 +1191,21 @@ def build_unified_passages(serving, prepared, output, *, release_id, dimensions,
     with (tempfile.TemporaryDirectory(prefix=f".{output.name}.tmp-", dir=output.parent) as stage_dir,
           tempfile.TemporaryDirectory(prefix=f".{output.name}.work-", dir=output.parent) as work_dir):
         staging, work = Path(stage_dir), Path(work_dir)
-        located, identities, body_hashes, document_fields = _documents(prepared, include_passage_fields=True)
+        located, identities, body_hashes, document_fields, doc_cited_sets, doc_citation_digests = _documents(
+            prepared, include_passage_fields=True, include_cited_reference=use_citations,
+        )
         with closing(_connect(work, memory_limit, unified=True)) as db:
             if legacy is not None:
                 entries, total, total_vec = _migrate_unified(
-                    db, files, staging, schema, legacy, identities, document_fields, deep_verify=deep_verify)
+                    db, files, staging, schema, legacy, identities, document_fields, deep_verify=deep_verify,
+                    located=located, doc_cited_sets=doc_cited_sets, doc_citation_digests=doc_citation_digests,
+                )
             else:
                 entries, total, total_vec = _assemble_unified(
                     db, files, located, identities, body_hashes, document_fields, staging, work,
                     release_id, dimensions, previous, expected_passages, expected_documents, schema, schema_sha256,
-                    deep_verify=deep_verify)
+                    deep_verify=deep_verify, doc_cited_sets=doc_cited_sets, doc_citation_digests=doc_citation_digests,
+                )
         manifest = dict(
             format=FORMAT, layout=LAYOUT_UNIFIED, release_id=release_id, dimensions=dimensions,
             duckdb=duckdb.__version__, passages=total[0], documents=len(document_fields),
@@ -1038,7 +1252,7 @@ def ensure_keywords(serving, prepared, output, *, release_id, previous=None, exp
     staging.mkdir(mode=0o755)
     work.mkdir()
     try:
-        located, identities, body_hashes, _ = _documents(prepared)
+        located, identities, body_hashes, *_ = _documents(prepared)
         with closing(_connect(work, memory_limit)) as db:
             per_document = _serving(db, files, located, body_hashes)
             total = _EMPTY

@@ -1230,3 +1230,117 @@ def test_prepare_documents_opens_body_text_once_across_multiple_shards(tmp_path,
         shard_hex = prefix.hex()
         rows = pq.read_table(work / "prepared" / f"archive-{shard_hex}.parquet").to_pylist()
         assert len(rows) == 1 and rows[0]["body"] == f"shard {shard_hex} testimony body"
+
+
+def test_cited_release_builds_unified_v3_passages_and_guards_cited_reference_drop(tmp_path, monkeypatch):
+    import subprocess
+
+    archive = tmp_path / "origin" / "viewer-publications"
+    stage = archive / "releases" / "staging"
+    stage.mkdir(parents=True)
+    text_dir = tmp_path / "origin" / "derived" / "body_text"
+    text_dir.mkdir(parents=True)
+    body_key = bytes.fromhex("ab" * 32)
+    body_text = "Opening cites 12 U.S.C. 5511(c)(3).\nClosing discusses broadband funding."
+    body_sha_bytes = sha256(body_text.encode()).digest()
+    doc = dict(link_key=b"12345678", saved_body=body_key, hidden=False, saved_suffix=".pdf",
+               title="Housing report", filename="report.pdf", package_id="HR-1", format="pdf",
+               document_date=date(2026, 11, 20), document_date_status="accepted", congress=119, chambers=["house"],
+               committee_keys=["hsap00"], document_kind=["report"], document_family=["legislative"],
+               src_start=0, src_len=1)
+    detail = pa.Table.from_pylist([doc])
+    detail = detail.set_column(detail.schema.get_field_index("committee_keys"), "committee_keys",
+                               pa.array([doc["committee_keys"]], type=pa.list_(pa.string())))
+    pq.write_table(detail, stage / "detail.parquet")
+    pq.write_table(pa.Table.from_pylist([
+        dict(ordinal=0, url="https://example.gov/a.pdf", listed_on="https://example.gov/hearing",
+             link_text="Report", member_path=None, is_saved=True),
+    ]), stage / "sources.parquet")
+    files = []
+    for f in sorted(stage.glob("*.parquet")):
+        raw = f.read_bytes()
+        files.append(dict(name=f.name, sha256=sha256(raw).hexdigest(), size=len(raw), rows=pq.read_metadata(f).num_rows))
+    release_id = release_identity(1, files)
+    (stage / "manifest.json").write_text(json.dumps(dict(schema_version=1, files=files, release_id=release_id)))
+    stage.rename(stage.with_name(release_id))
+    (archive / "manifest.json").write_text(json.dumps({"release_id": release_id}))
+    body = text_dir / "body.parquet"
+    pq.write_table(pa.Table.from_pylist([
+        dict(saved_body=body_key, text=body_text, page_offsets=[0], text_sha256=body_sha_bytes),
+    ]), body)
+    digest = sha256(body.read_bytes()).hexdigest()
+    detail_entry = next(f for f in files if f["name"] == "detail.parquet")
+    pointer = dict(
+        release_id=release_id, sha256=digest, bytes=body.stat().st_size,
+        key=f"derived/body_text/{digest}.parquet", detail={k: detail_entry[k] for k in ("sha256", "size")},
+        coverage={"truncated": 0}, truncated_body_sha256=[],
+    )
+    body.rename(text_dir / f"{digest}.parquet")
+    (text_dir / "current.json").write_text(json.dumps(pointer))
+
+    origin = (tmp_path / "origin").as_uri()
+    root = tmp_path / "local"
+    key = b"12345678".hex()
+    serving = tmp_path / "embeddings" / "serving"
+    serving.mkdir(parents=True)
+    split = body_text.index("\n") + 1
+    pq.write_table(pa.Table.from_pylist([
+        dict(source_id="archive-documents", member_key=key, source_field="body", text_sha256=body_sha_bytes.hex(),
+             char_start=0, char_end=split - 1, excerpt="Opening", page=1, page_at=0, vector=[0.5, 0.25]),
+        dict(source_id="archive-documents", member_key=key, source_field="body", text_sha256=body_sha_bytes.hex(),
+             char_start=split, char_end=len(body_text), excerpt="Closing", page=1, page_at=split, vector=[0.25, 0.5]),
+    ]), serving / "archive-00.parquet")
+    vectors = tmp_path / "vectors.json"
+    vectors.write_text(json.dumps(dict(
+        release_id=release_id, model="google/embeddinggemma-2", dimensions=2,
+        passages=2, documents=1, parquet=str(serving / "*.parquet"),
+    )))
+
+    live_passages = {
+        "release_id": "0" * 64, "layout": "unified", "parquet": "/srv/old/unified-v3/*.parquet", "passages": 9,
+        "passage_fields": {"filters": ["committee_keys", "cited_reference"], "dates": ["document_date"]},
+    }
+    calls = []
+
+    def fake_run(args, **kwargs):
+        calls.append(list(args))
+        if args[1] == "status":
+            return subprocess.CompletedProcess(args, 0, stderr="", stdout=json.dumps({
+                "revision": "b" * 64, "dataset": {"release_id": "0" * 64}, "passages": live_passages,
+            }))
+        if args[1] == "publish":
+            return subprocess.CompletedProcess(args, 0, stderr="", stdout=json.dumps({"revision": "c" * 64}))
+        return subprocess.CompletedProcess(args, 0, stdout="{}", stderr="")
+
+    monkeypatch.setattr(release.subprocess, "run", fake_run)
+    work = release.update(
+        root, origin=origin, engine="/bin/fake-spicyengine",
+        include_cited_authorities=True, passages_manifest=vectors, unified_passages=True,
+    )
+    assert [c[1] for c in calls] == ["status", "publish", "attach-passages"]
+    unified_v3 = tmp_path / "embeddings" / "unified-v3"
+    stamped = json.loads((work / "passages-attach.json").read_text())
+    assert stamped["parquet"] == str(unified_v3 / "*.parquet")
+    assert stamped["passage_fields"] == {"filters": ["committee_keys", "cited_reference"], "dates": ["document_date"]}
+    p_rows = sorted(pq.read_table(sorted(unified_v3.glob("*.parquet"))).to_pylist(), key=lambda r: r["char_start"])
+    assert p_rows[0]["cited_reference"] == ["usc_section:12-5511", "usc_section:12-5511(c)(3)"]
+    assert p_rows[1]["cited_reference"] == []
+
+    # Non-cited load_passages_manifest rejects passage_fields declaring cited_reference.
+    with pytest.raises(ValueError, match="must declare committee_keys and document_date"):
+        release.load_passages_manifest(
+            work / "passages-attach.json", release_id=release_id, expected_documents=1, allow_cited_reference=False,
+        )
+
+    # Attaching a v2 manifest (missing cited_reference) onto a cited dataset while live has cited_reference refuses.
+    v2_manifest = tmp_path / "v2.json"
+    v2_manifest.write_text(json.dumps(dict(
+        release_id=release_id, model="google/embeddinggemma-2", dimensions=2,
+        passages=2, documents=1, parquet="/srv/old/unified-v2/*.parquet",
+        layout="unified", passage_fields={"filters": ["committee_keys"], "dates": ["document_date"]},
+    )))
+    with pytest.raises(RuntimeError, match="Refusing to attach passages without filter fields"):
+        release.update(
+            root, origin=origin, engine="/bin/fake-spicyengine",
+            include_cited_authorities=True, passages_manifest=v2_manifest,
+        )

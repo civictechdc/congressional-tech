@@ -1,11 +1,12 @@
 """Install the pinned reader without consulting a package index."""
 
+from hashlib import file_digest, sha256
+from importlib.metadata import version as package_version
+from pathlib import Path
 import subprocess
 import sys
 import tomllib
 import zipfile
-from hashlib import file_digest, sha256
-from pathlib import Path
 
 
 def install(checkout):
@@ -24,61 +25,79 @@ def install(checkout):
         "--no-index", "--no-deps", "--no-cache-dir", "--force-reinstall", str(archive),
     ], check=True)
 
-    from viewer_publication.cited_authorities import batch_reader, coverage, reader as installed_reader
     from spicy_docs_citations import (
         canonical_federal_register_document_number,
         committee_report_key_from_govinfo_id,
         law_key_from_package_id,
         report_identity_from_source_url,
     )
+    from spicy_docs_citations.engine_evidence import (
+        BULK_CITATION_KINDS,
+        ExtractionPolicy,
+        extract_document_citation_evidence,
+        policy_digest,
+        project_passage_citations,
+    )
+    from viewer_publication.cited_authorities import kind_coverage, reader_version_for
 
-    version, read = installed_reader()
-    module_path = read.__module__.replace(".", "/")
+    installed_version = package_version("spicy-docs-citations")
+    if installed_version != reader["version"]:
+        raise RuntimeError(f"Installed citation reader version {installed_version!r} differs from {reader['version']!r}")
+
+    module_path = extract_document_citation_evidence.__module__.replace(".", "/")
     with zipfile.ZipFile(archive) as package:
         source_path = f"{module_path}.py"
         if source_path not in package.namelist():
             source_path = f"{module_path}/__init__.py"
-        module_hash = sha256(package.read(source_path)).hexdigest()
-    hit, = read("Executive Order 13747")
-    if (version != f"{reader['version']}@sha256:{module_hash}" or hit.number != "13747"
-            or hit.matched_text != "Executive Order 13747" or not hit.target_resolved):
-        raise RuntimeError("Installed citation reader did not reproduce the pinned rule")
+        wheel_hash = sha256(package.read(source_path)).hexdigest()
+    installed_source = Path(sys.modules[extract_document_citation_evidence.__module__].__file__).read_bytes()
+    if sha256(installed_source).hexdigest() != wheel_hash:
+        raise RuntimeError("Installed engine_evidence module bytes differ from the vendored wheel")
 
-    _, read_batch = batch_reader(coverage([
-        "usc_section:12-5511", "bill_number:117-hr-2438", "public_law:111-public-148", "cfr_section:12-1070.41",
-        "statutes_at_large:37-736", "federal_register_cite:81-78701",
-        "gao_product_id:GAO-15-527", "gao_product_id:GAO-04-394G", "crs_report_id:R43895",
-        "crs_report_id:RL31675", "rin:0945-AA10",
-        "federal_register_document:2010-8118",
-        "committee_report:117-hrpt-152",
-    ]))
-    _, citations = read_batch(
-        "12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; 12 CFR 1070.41(b); "
-        "37 Stat. 736, chapter 141; 81 Fed. Reg. 78701; GAO-15-527; "
-        "https://fas.org/sgp/crs/row/R43895.pdf; RIN 0945–AA10; RAMSEYER-R43895.xml; C:R43895.xml\n13GAO-04-394G."
-        "\nhttps://sgp.fas.org/crs/weapons/\nRL31675.pdf (accessed February 15, 2023)."
+    digest = policy_digest(kinds=BULK_CITATION_KINDS, policy=ExtractionPolicy(rigor="balanced"))
+    if reader_version_for(kinds=BULK_CITATION_KINDS) != f"{reader['version']}@{digest}":
+        raise RuntimeError("Installed citation reader version digest disagrees with engine_evidence.policy_digest")
+    if len(kind_coverage()) != len(BULK_CITATION_KINDS):
+        raise RuntimeError("Kind coverage does not match BULK_CITATION_KINDS")
+
+    sample = (
+        "Executive Order 13747; 12 U.S.C. 5511(c)(3); H.R. 02438, 117th Cong.; Public Law 111–148; "
+        "12 CFR 1070.41(b); 37 Stat. 736, chapter 141; 81 Fed. Reg. 78701; GAO-15-527; "
+        "https://fas.org/sgp/crs/row/R43895.pdf; RIN 0945–AA10; RAMSEYER-R43895.xml; C:R43895.xml\n13GAO-04-394G.\n"
+        "https://sgp.fas.org/crs/weapons/\nRL31675.pdf (accessed February 15, 2023).\n"
+        "Relating to consideration of HOUSE REPORT\n117–152.\n"
+        "FAR Case 2009-005. http://edocket.access.gpo.gov/2010/pdf/2010-\n8118.pdf."
     )
-    if tuple((c.kind, c.target_key) for c in citations) != (
-        ("usc_section", "12-5511(c)(3)"),
-        ("bill_number", "117-hr-2438"),
-        ("public_law", "111-public-148"),
-        ("cfr_section", "12-1070.41(b)"),
-        ("statutes_at_large", "37-736"),
-        ("federal_register_cite", "81-78701"),
-        ("gao_product_id", "GAO-15-527"),
-        ("crs_report_id", "R43895"),
-        ("rin", "0945-AA10"),
-        ("crs_report_id", None),
-        ("crs_report_id", None),
-        ("gao_product_id", "GAO-04-394G"),
-        ("crs_report_id", "RL31675"),
-    ):
-        raise RuntimeError("Installed citation reader did not reproduce the pinned legislative rules")
+    evidence = extract_document_citation_evidence({"body": sample}, kinds=BULK_CITATION_KINDS, rigor="balanced")
+    expected_refs = {
+        "executive_order:13747",
+        "usc_section:12-5511",
+        "usc_section:12-5511(c)(3)",
+        "bill_number:117-hr-2438",
+        "public_law:111-public-148",
+        "cfr_section:12-1070.41",
+        "cfr_section:12-1070.41(b)",
+        "statutes_at_large:37-736",
+        "federal_register_cite:81-78701",
+        "gao_product_id:GAO-15-527",
+        "gao_product_id:GAO-04-394G",
+        "crs_report_id:R43895",
+        "crs_report_id:RL31675",
+        "rin:0945-AA10",
+        "committee_report:117-hrpt-152",
+        "federal_register_document:2010-8118",
+    }
+    if not expected_refs <= set(evidence.cited_references):
+        raise RuntimeError(f"Installed citation reader missed expected references: {sorted(expected_refs - set(evidence.cited_references))}")
+    if "federal_register_document:2009-005" in evidence.cited_references:
+        raise RuntimeError("Installed citation reader emitted a refused FAR Case collision")
+
+    projected = project_passage_citations(evidence, [("body", 0, 22), ("body", 23, 45)])
+    if projected != [["executive_order:13747"], ["usc_section:12-5511", "usc_section:12-5511(c)(3)"]]:
+        raise RuntimeError(f"Installed passage projection returned unexpected selectors: {projected!r}")
+
     if law_key_from_package_id("PLAW-111publ148") != "111-public-148":
         raise RuntimeError("Installed citation reader did not reproduce the publisher's native law identity")
-    if ([item.refusal for item in citations[-4:-2]] != ["local_file_path"] * 2
-            or [item.matched_text for item in citations[-2:]] != ["GAO-04-394G", "RL31675"]):
-        raise RuntimeError("Installed citation reader did not preserve filename refusals and report spans")
     gao = report_identity_from_source_url("https://files.gao.gov/assets/gao-15-527.pdf")
     crs = report_identity_from_source_url(
         "https://www.congress.gov/crs_external_products/R/PDF/R43895/R43895.6.pdf"
@@ -87,20 +106,10 @@ def install(checkout):
             or crs is None or (crs.kind, crs.target_key, crs.rendition, crs.rendition_version)
             != ("crs_report_id", "R43895", "pdf", 6)):
         raise RuntimeError("Installed citation reader did not identify the selected publisher PDF editions")
-    _, register_hits = read_batch(
-        "FAR Case 2009-005. Federal Register 75:70 (2010, April 13) pp. 19168-19179. "
-        "http://edocket.access.gpo.gov/2010/pdf/2010-\n8118.pdf."
-    )
-    if (len(register_hits) != 1 or canonical_federal_register_document_number("2010-8118") != "2010-8118"
-            or (register_hits[0].target_key, register_hits[0].matched_text, register_hits[0].publication_date,
-                register_hits[0].publication_date_rule)
-            != ("2010-8118", "2010-\n8118", "2010-04-13", "printed_citation_date")):
-        raise RuntimeError("Installed citation reader did not preserve the Federal Register document and printed day")
-    _, report_hits = read_batch("Relating to consideration of HOUSE REPORT\n117–152.\n\nVote 9 to 4.")
-    if (len(report_hits) != 1
-            or (report_hits[0].target_key, report_hits[0].matched_text) != ("117-hrpt-152", "HOUSE REPORT\n117–152")
-            or committee_report_key_from_govinfo_id("CRPT-117hrpt153") != "117-hrpt-153"):
-        raise RuntimeError("Installed citation reader did not preserve the committee report mention and source identity")
+    if canonical_federal_register_document_number("2010-8118") != "2010-8118":
+        raise RuntimeError("Installed citation reader did not preserve Federal Register document normalization")
+    if committee_report_key_from_govinfo_id("CRPT-117hrpt153") != "117-hrpt-153":
+        raise RuntimeError("Installed citation reader did not preserve committee report source identity")
 
 
 if __name__ == "__main__":

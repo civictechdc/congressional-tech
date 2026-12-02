@@ -57,29 +57,36 @@ fake. Provider qualification must separately cover conditional completion,
 competing writers, exact readback and owned multipart cleanup whenever that
 provider or SDK behavior changes.
 
-## Prepare cited search for Executive Order 13747
+## Prepare cited search via shared `engine_evidence`
 
-`python -m viewer_publication.spicyengine_release --cited-authorities` adds the
-pilot to the reviewed hearing editions. Use the selected archive and text
-pin with `--pin` and reuse matching local Parquet with `--source-dir`. Omit
-`--engine` when preparing a candidate for verification. The prepared
-Parquet carries `cited_reference` for the exact filter and
-`citation_occurrences` for the quotation links. The dataset setting
-`cited_reference_coverage` names the target covered by the pilot even when
-the selected archive has no matches.
+`python -m viewer_publication.spicyengine_release --cited-authorities` prepares
+full-corpus `BULK_CITATION_KINDS` evidence (via `spicy_docs_citations.engine_evidence`)
+on top of reviewed hearing editions, publishing kind-level `cited_reference_coverage`
+(`"<kind>:*"`) and projecting passage-local `cited_reference` onto unified passage
+shards (`unified-v3/`, declared in `passage_fields.filters`). Pass `--citation-pilot`
+to narrow coverage to the Executive Order 13747 pilot (`PILOT_COVERAGE`), or pass
+`--citation-reference <kind:target_key>` for exact narrow-target builds. Use
+`--citation-rigor {strict,balanced,permissive}` (default `balanced`), optional
+`--citation-act-names <path>` for RefSpec popular act names (`usc-popular-names.parquet`),
+and opt-in `--citation-triage-report <path>` for structured miss-triage JSON
+(zero miss-audit overhead when omitted).
+
+Use the selected archive and text pin with `--pin` and reuse matching local Parquet
+with `--source-dir`. Omit `--engine` when preparing a candidate for verification.
+The prepared Parquet carries `cited_reference` for the exact filter and
+`citation_occurrences` for the quotation links.
 
 `citation-evidence.sqlite` has one row per archive member in `members` and
-one row per pilot citation in `occurrences`. A completed read can have zero
+one row per citation observation in `occurrences`. A completed read can have zero
 occurrences. Missing text, a cut rendition and a failed read have their own
-statuses. `prepared.json` binds the read counts to the selected archive and
-text export. Text ranges use Unicode code points. Physical PDF pages also
-carry page-relative UTF-8 byte ranges.
+statuses. `prepared.json` binds the read counts and `policy_digest` to the selected
+archive and text export. Text ranges use Unicode code points. Physical PDF pages also
+carry page-relative UTF-8 byte ranges computed by `engine_evidence`.
 
 Give `--citation-xml-original` an original bill XML file to preserve its
-publisher links and attributes in `native_xml_roles`. The producer matches
-the file to the selected archive by SHA-256. A unique exact quotation can
-also get a range in the selected search text. The native XML path and
-interpretation status remain available even when no selected range exists.
+publisher links and attributes in `native_xml_roles` and feed verified native legal
+links into `engine_evidence` via `extra_occurrences` so structured href evidence and
+prose evidence deduplicate cleanly without losing native XML provenance.
 
 `--previous-citation-config` accepts a JSON file naming the previous
 `config_version`, `release_id`, `export_sha256`, absolute `serving` directory
@@ -88,12 +95,12 @@ Use the manifest for the verified previous deployment. The producer keeps
 its links valid only for a matching member, edition, source and selected text
 digests, aliases and page starts.
 
-### Prepare a private U.S. Code and bill candidate
+### Prepare a narrow-target U.S. Code and bill candidate
 
-Add one `--citation-reference <kind:target_key>` per exact selector to the
-existing `--cited-authorities` command. The EO-only recipe still applies when
-this flag is absent. The expanded recipe records its selector list in
-`cited_reference_coverage` and keeps the same single Parquet dataset.
+Add `--citation-pilot` for the EO 13747 pilot alone, or add one
+`--citation-reference <kind:target_key>` per exact selector to
+`--cited-authorities`. Narrow-target builds record their exact selector list in
+`cited_reference_coverage` and keep the same single Parquet dataset.
 
 For example, add `--citation-reference usc_section:12-5511`,
 `--citation-reference 'usc_section:12-5511(c)(3)'`, and

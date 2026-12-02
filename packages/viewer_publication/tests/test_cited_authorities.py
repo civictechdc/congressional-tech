@@ -1,8 +1,9 @@
-"""Check the pinned citation preparation path and exact coordinates."""
+"""Check the pinned citation preparation path, engine_evidence integration, rigor tiers, and exact coordinates."""
 
-import json
 from hashlib import sha256
+import json
 import sqlite3
+import sys
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -13,6 +14,8 @@ from viewer_publication import spicyengine_release as release
 
 
 def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, monkeypatch):
+    from spicy_docs_citations.engine_evidence import extract_document_citation_evidence
+
     def digest(text):
         return sha256(text.encode()).digest()
 
@@ -70,24 +73,29 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
         "serving": str(previous),
         "sha256": {file.name: sha256(file.read_bytes()).hexdigest() for file in previous.glob("*.parquet")},
     }))
-    reader_version, read = citations.reader()
 
-    def patched_read(text):
-        if text == pdf:
+    def failing_extract(fields, **kwargs):
+        if fields.get("body") == pdf:
             raise ValueError("reader refused this rendition")
-        return read(text)
+        return extract_document_citation_evidence(fields, **kwargs)
+
+    import spicy_docs_citations.engine_evidence as ee
 
     with monkeypatch.context() as patch:
-        patch.setattr(citations, "reader", lambda: (reader_version, patched_read))
+        patch.setattr(ee, "extract_document_citation_evidence", failing_extract)
         with pytest.raises(ValueError, match="1 citation reads failed"):
-            release.update(root, include_cited_authorities=True, previous_citation_config=previous_pin)
+            release.update(
+                root, include_cited_authorities=True, citation_pilot=True, previous_citation_config=previous_pin,
+            )
     receipt, = root.rglob("citation-evidence.sqlite")
     with sqlite3.connect(receipt) as db:
         assert db.execute("SELECT status, error FROM members WHERE member_key=?", (b"primary!".hex(),)).fetchone() == (
             "failed", "ValueError: reader refused this rendition",
         )
     assert not list((root / release.CITED_AUTHORITIES_RECIPE).rglob("dataset.json"))
-    work = release.update(root, include_cited_authorities=True, previous_citation_config=previous_pin)
+    work = release.update(
+        root, include_cited_authorities=True, citation_pilot=True, previous_citation_config=previous_pin,
+    )
     config = json.loads((work / "dataset.json").read_text())
     assert config["fields"]["citation_occurrences"] == "citation_occurrences"
     assert "cited_reference" not in config["fields"]
@@ -110,19 +118,24 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
         assert db.execute("SELECT DISTINCT edition_id, package_id, offset_unit FROM occurrences").fetchall() == [
             (b"primary!".hex(), "H-1", "unicode_code_points")
         ]
-    assert release.update(root, include_cited_authorities=True, previous_citation_config=previous_pin) == work
+    assert release.update(
+        root, include_cited_authorities=True, citation_pilot=True, previous_citation_config=previous_pin,
+    ) == work
 
 
 def test_reuse_follows_text_and_rule_and_keeps_failed_reads_retryable(tmp_path):
-    calls = []
+    from spicy_docs_citations.engine_evidence import extract_document_citation_evidence
+
+    prose_calls = []
     text = "Executive Order 13747"
     digest = sha256(text.encode()).hexdigest()
 
-    def counted(value):
-        calls.append(value)
-        if value == "bad read 13747":
+    def counted(fields, **kwargs):
+        if kwargs.get("kinds"):
+            prose_calls.append(fields["body"])
+        if fields["body"] == "bad read 13747":
             raise ValueError("injected failure")
-        return citations.reader()[1](value)
+        return extract_document_citation_evidence(fields, **kwargs)
 
     gens = []
     try:
@@ -131,26 +144,26 @@ def test_reuse_follows_text_and_rule_and_keeps_failed_reads_retryable(tmp_path):
             work.mkdir()
             generation = citations.CitationGeneration(
                 work, tmp_path / "cache.sqlite", {"coverage": {"truncated": 0}}, {},
-                read=counted, reader_version=version,
+                selectors=citations.PILOT_COVERAGE, extractor=counted, reader_version=version,
             )
             gens.append(generation)
             assert generation.find(text, "doc", digest, [0], pdf=False)[2][0]["page"] is None
             assert generation.find(text, "doc", digest, [0], pdf=True)[2][0]["page"] == 1
             generation.db.commit()
-        assert calls == [text, text]
+        assert prose_calls == [text, text]
         generation = gens[-1]
         different = "13747 on its own"
         for _ in range(2):
             assert generation.find(different, "doc", sha256(different.encode()).hexdigest(), None, pdf=False) == (
                 "completed", None, []
             )
-        assert calls.count(different) == 1
+        assert prose_calls.count(different) == 1
         broken = "bad read 13747"
         for _ in range(2):
             assert generation.find(broken, "doc", sha256(broken.encode()).hexdigest(), None, pdf=False) == (
                 "failed", "ValueError: injected failure", []
             )
-        assert calls.count(broken) == 2
+        assert prose_calls.count(broken) == 2
         assert generation.find(text, "doc", "0" * 64, None, pdf=False)[0] == "failed"
         assert generation.find(None, None, None, None, pdf=False)[0] == "missing"
     finally:
@@ -223,19 +236,24 @@ def test_committee_report_keeps_a_printed_title_and_exact_part_separate(tmp_path
         "H. Rept. 119–455, Part 2.\n\nH. Rept. 119–455, Parts 2 and 3."
     )
     generation = citations.CitationGeneration(
-        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
+        selectors=selectors, record_misses=True,
     )
     try:
         digest = sha256(text.encode()).hexdigest()
-        _, _, entries = generation.find(text, digest, digest, [0], pdf=True)
+        _, _, entries, misses, *_ = generation._find_with_triage(text, digest, digest, [0], pdf=True)
         citations.bind_committee_report_role("CRPT-117hrpt153", entries)
-        title, heading, part_quote, ambiguous = entries
+        title, heading, part_quote = entries
         assert (title["cited_reference"], title["matched_text"]) == (target, "HOUSE REPORT\n117–152")
         assert heading["cited_reference"] is None and heading["observed_reference"] == own
         assert heading["citation_role"] == "own_document"
         assert part_quote["cited_reference"] == base and part_quote["cited_reference_aliases"] == [part]
-        assert ambiguous["cited_reference"] is None and ambiguous["refusal"] == "report_list_or_range"
         assert all(text[item["span_start"]:item["span_end"]] == item["matched_text"] for item in entries)
+        assert any(
+            m.kind == "committee_report" and m.matched_text == "H. Rept. 119–455, Parts 2 and 3"
+            and m.reason == "context_refused"
+            for m in misses
+        )
     finally:
         generation.close()
 
@@ -255,22 +273,25 @@ def test_legislative_batch_preserves_exact_pinpoints_and_bare_bill_evidence(tmp_
         "Executive Order 13747."
     )
     pin = {"coverage": {"truncated": 0}}
-    generation = citations.CitationGeneration(tmp_path, tmp_path / "reads.sqlite", pin, {}, selectors=selectors)
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", pin, {}, selectors=selectors, record_misses=True,
+    )
     try:
-        status, error, entries = generation.find(text, "saved", sha256(text.encode()).hexdigest(), [0], pdf=True)
+        status, error, entries, misses, *_ = generation._find_with_triage(
+            text, "saved", sha256(text.encode()).hexdigest(), [0], pdf=True,
+        )
         assert (status, error) == ("completed", None)
         assert [entry["cited_reference"] for entry in entries] == [
             "usc_section:12-5511", "usc_section:12-5511", "bill_number:115-hr-849",
-            "bill_number:116-hr-849", None, None, "executive_order:13747",
+            "bill_number:116-hr-849", "executive_order:13747",
         ]
         assert entries[0]["cited_reference_aliases"] == ["usc_section:12-5511(c)(3)"]
         assert "cited_reference_aliases" not in entries[1]
-        assert tuple(entries[0]["pinpoint"]) == ("c", "3")
-        assert all(entry["citation_kind"] == "bill_number" and not entry["target_resolved"]
-                   for entry in entries[-3:-1])
         assert all(text[row["span_start"]:row["span_end"]] == row["matched_text"] for row in entries)
         assert all(text.encode()[row["page_byte_start"]:row["page_byte_end"]].decode() == row["matched_text"]
                    for row in entries)
+        bill_misses = [m for m in misses if m.kind == "bill_number" and m.reason == "ambiguous_coordinates"]
+        assert len(bill_misses) == 2
 
         changed = "Éditions. " + text
         _, _, readback = generation.find(changed, "saved", sha256(changed.encode()).hexdigest(), [0], pdf=True)
@@ -384,7 +405,7 @@ def test_public_law_role_binds_after_the_shared_text_read(tmp_path):
         assert [(entry["cited_reference"], entry.get("citation_role")) for entry in entries] == [
             (None, "own_document"), (other, None), ("bill_number:115-hr-849", None),
         ]
-        assert entries[0]["target_resolved"] and entries[0]["target_key"] == "111-public-148"
+        assert entries[0]["observed_reference"] == current
         assert text[entries[0]["span_start"]:entries[0]["span_end"]] == "Public Law 111–148"
         _, _, another_edition = generation.find(text, "saved", digest, None, pdf=False)
         citations.bind_public_law_role("BILLS-115hr849rh", another_edition)
@@ -405,15 +426,19 @@ def test_cfr_coverage_keeps_paragraphs_and_part_only_readings_distinct(tmp_path)
         "See 12 CFR 1070.41(a); 12 CFR 1070.41(b); 12 CFR 1070.41(c)."
     )
     generation = citations.CitationGeneration(
-        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
+        selectors=selectors, record_misses=True,
     )
     try:
-        status, error, entries = generation.find(text, "saved", sha256(text.encode()).hexdigest(), [0], pdf=True)
+        status, error, entries, misses, *_ = generation._find_with_triage(
+            text, "saved", sha256(text.encode()).hexdigest(), [0], pdf=True,
+        )
         assert (status, error) == ("completed", None)
         assert entries[0]["cited_reference_aliases"] == ["usc_section:12-5511(c)(3)"]
-        part, = [entry for entry in entries if entry.get("base_key") == "12-1070"]
-        assert part["matched_text"] == "12 C.F.R. part 1070"
-        assert part["refusal"] == "section_unstated" and part["cited_reference"] is None
+        assert any(
+            m.kind == "cfr_section" and m.matched_text == "12 C.F.R. part 1070" and m.reason == "ambiguous_coordinates"
+            for m in misses
+        )
         section_entries = [entry for entry in entries if entry["cited_reference"] == section]
         assert [entry["cited_reference_aliases"] for entry in section_entries] == [[key] for key in paragraphs]
         assert all(text[entry["span_start"]:entry["span_end"]] == entry["matched_text"]
@@ -433,18 +458,22 @@ def test_printed_page_coverage_keeps_compound_and_lookalike_words_separate(tmp_p
         "See 37 CFR 736, 81 CFR 78701, or FR Doc. 2016-27171."
     )
     generation = citations.CitationGeneration(
-        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {}, selectors=selectors,
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
+        selectors=selectors, record_misses=True,
     )
     try:
-        status, error, entries = generation.find(text, "saved", sha256(text.encode()).hexdigest(), None, pdf=False)
+        status, error, entries, misses, *_ = generation._find_with_triage(
+            text, "saved", sha256(text.encode()).hexdigest(), None, pdf=False,
+        )
         assert (status, error) == ("completed", None)
-        assert [(e["cited_reference"], e["matched_text"], e.get("refusal")) for e in entries] == [
-            (statute, "37 Stat. 736", None),
-            (register, "81 Fed. Reg. 78701", None),
-            (None, "37 Stat. 736, 737", "page_list_or_range"),
-            (None, "81 FR 78701–78703", "page_list_or_range"),
+        assert [(e["cited_reference"], e["matched_text"]) for e in entries] == [
+            (statute, "37 Stat. 736"),
+            (register, "81 Fed. Reg. 78701"),
         ]
         assert all(text[e["span_start"]:e["span_end"]] == e["matched_text"] and e["page"] is None for e in entries)
+        range_misses = {(m.kind, m.matched_text, m.reason) for m in misses}
+        assert ("statutes_at_large", "37 Stat. 736, 737", "abbreviated_range_disabled") in range_misses
+        assert ("federal_register_cite", "81 FR 78701–78703", "abbreviated_range_disabled") in range_misses
     finally:
         generation.close()
 
@@ -524,7 +553,7 @@ def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own
     ])
     generation = citations.CitationGeneration(
         tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
-        selectors=selectors, read_workers=read_workers,
+        selectors=selectors, read_workers=read_workers, record_misses=True,
     )
     try:
         citing_copy, publisher, other_copy = generation.add_batch(batch, "00", generation.schema(batch.schema)).to_pylist()
@@ -543,10 +572,240 @@ def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own
             "FROM occurrences WHERE citation_role='own_document'"
         ).fetchall() == [(own_number, None, own, 0, 1, 0)]
         if own.startswith("crs_report_id:"):
-            assert generation.db.execute(
-                "SELECT count(*) FROM occurrences WHERE matched_text='R43895' AND refusal='local_file_path'"
-            ).fetchone() == (6,)
+            report = generation.triage_report()
+            crs_refusals = [
+                g for g in report["groups"]
+                if g["kind"] == "crs_report_id" and g["reason"] == "context_refused"
+            ]
+            assert crs_refusals and crs_refusals[0]["count"] == 6
         assert generation.summary(3)["own_document_occurrences"] == 1
         assert generation.db.execute("SELECT count(*) FROM cache.reads").fetchone() == (1,)
     finally:
         generation.close()
+
+
+def _make_citation_source(tmp_path, docs_spec):
+    source = tmp_path / "source"
+    source.mkdir()
+    detail_rows = []
+    source_rows = []
+    body_rows = []
+    for idx, spec in enumerate(docs_spec):
+        saved = spec["saved_body"]
+        text = spec["text"]
+        detail_rows.append(dict(
+            link_key=spec["link_key"],
+            saved_body=saved,
+            hidden=False,
+            title=spec.get("title", f"Record {idx}"),
+            filename=spec.get("filename", f"doc-{idx}.pdf"),
+            package_id=spec.get("package_id", f"PKG-{idx}"),
+            format=spec.get("format", "pdf"),
+            saved_suffix=spec.get("saved_suffix", ".pdf"),
+            document_date=None,
+            document_date_status=None,
+            congress=119,
+            chambers=["house"],
+            committee_keys=["hsap00"],
+            document_kind=["report"],
+            document_family=["report"],
+            src_start=idx,
+            src_len=1,
+        ))
+        source_rows.append(dict(
+            ordinal=0,
+            url=spec.get("url", f"https://example.gov/doc-{idx}.pdf"),
+            listed_on="https://example.gov/hearing",
+            link_text=f"Doc {idx}",
+            member_path=None,
+            is_saved=True,
+        ))
+        if text is not None:
+            body_rows.append(dict(
+                saved_body=saved,
+                text=text,
+                text_sha256=sha256(text.encode()).digest(),
+                page_offsets=spec.get("page_offsets", [0]),
+            ))
+    pq.write_table(pa.Table.from_pylist(detail_rows), source / "detail.parquet")
+    pq.write_table(pa.Table.from_pylist(source_rows), source / "sources.parquet")
+    pq.write_table(pa.Table.from_pylist(body_rows), source / "body_text.parquet")
+    pin = dict(release_id="a" * 64, text=dict(sha256="b" * 64, coverage={"truncated": 0}, truncated_body_sha256=[]))
+    return source, pin
+
+
+def test_default_release_publishes_full_bulk_kinds_with_wildcard_coverage_and_uslm_extra_occurrences(
+    tmp_path, monkeypatch,
+):
+    from spicy_docs_citations.engine_evidence import BULK_CITATION_KINDS
+
+    xml_bytes = (
+        b'<?xml version="1.0" encoding="UTF-8"?>\n'
+        b'<bill xmlns="http://xml.house.gov/schemas/uslm/1.0">'
+        b'<main><section><content>'
+        b'Pursuant to <ref href="/us/usc/t12/s5511">section 5511</ref> and '
+        b'<ref href="/us/usc/t42/s1983">42 U.S.C. 1983</ref>, see Public Law 111-148 '
+        b'and Executive Order 13747 and FR Doc. 2023-24283.'
+        b'</content></section></main></bill>'
+    )
+    xml_path = tmp_path / "bill.xml"
+    xml_path.write_bytes(xml_bytes)
+    xml_sha = sha256(xml_bytes).digest()
+    xml_text = (
+        "Pursuant to section 5511 and 42 U.S.C. 1983, see Public Law 111-148 "
+        "and Executive Order 13747 and FR Doc. 2023-24283."
+    )
+    pdf_sha = b"2" * 32
+    pdf_text = "Section 111 of the Clean Air Act, 12 U.S.C. 5511-5513, and 40 CFR 60.1(a)."
+
+    source, pin = _make_citation_source(tmp_path, [
+        dict(link_key=b"xmlbill!", saved_body=xml_sha, text=xml_text, format="xml",
+             package_id="BILLS-119hr100ih", url="https://www.govinfo.gov/content/pkg/BILLS-119hr100ih/xml/BILLS-119hr100ih.xml",
+             page_offsets=None),
+        dict(link_key=b"pdfdoc!!", saved_body=pdf_sha, text=pdf_text, format="pdf",
+             package_id="CHRG-119hhrg1", page_offsets=[0]),
+    ])
+    monkeypatch.setattr(release, "resolve", lambda *args, **kwargs: pin)
+    monkeypatch.setattr(release, "source_files", lambda *args: lambda name: (
+        str(source / name) if (source / name).exists() else None))
+
+    root = tmp_path / "search"
+    work = release.update(root, include_cited_authorities=True, citation_xml_originals=[xml_path])
+    assert work.parent.parent.parent.name == release.ENGINE_EVIDENCE_RECIPE
+    config = json.loads((work / "dataset.json").read_text())
+    expected_coverage = [f"{kind}:*" for kind in BULK_CITATION_KINDS]
+    assert config["cited_reference_coverage"] == expected_coverage
+    assert len(expected_coverage) == 22
+
+    rows = {bytes.fromhex(r["member_key"]): r for r in pq.read_table(work / "prepared").to_pylist()}
+    xml_row = rows[b"xmlbill!"]
+    # USLM native href contributes usc_section:12-5511 (prose alone lacks title 12) AND deduplicates 42 U.S.C. 1983!
+    assert "usc_section:12-5511" in xml_row["cited_reference"]
+    assert "usc_section:42-1983" in xml_row["cited_reference"]
+    assert "public_law:111-public-148" in xml_row["cited_reference"]
+    assert "executive_order:13747" in xml_row["cited_reference"]
+    assert "federal_register_document:2023-24283" in xml_row["cited_reference"]
+    xml_occs = json.loads(xml_row["citation_occurrences"])
+    # 42 U.S.C. 1983 appears exactly once (deduplicated between prose and USLM href).
+    assert sum(1 for occ in xml_occs if occ["cited_reference"] == "usc_section:42-1983") == 1
+    assert sum(1 for occ in xml_occs if occ["cited_reference"] == "usc_section:12-5511" and occ["matched_text"] == "section 5511") == 1
+    # Native XML provenance is still retained in SQLite native_xml_roles view.
+    with sqlite3.connect(work / "citation-evidence.sqlite") as db:
+        assert db.execute("SELECT count(*) FROM native_xml_roles WHERE member_key=?", (b"xmlbill!".hex(),)).fetchone() == (2,)
+        # Default run (no triage report) leaves shard_triage empty (zero miss-triage overhead).
+        assert db.execute("SELECT count(*) FROM shard_triage").fetchone() == (0,)
+
+    pdf_row = rows[b"pdfdoc!!"]
+    assert "act_relative:clean air act:111" in pdf_row["cited_reference"]
+    assert "act_relative:clean air act" in pdf_row["cited_reference"]
+    assert "cfr_section:40-60.1" in pdf_row["cited_reference"]
+    assert "cfr_section:40-60.1(a)" in pdf_row["cited_reference"]
+    # Balanced rigor refuses range 12 U.S.C. 5511-5513.
+    assert "usc_section:12-5511" not in pdf_row["cited_reference"]
+
+
+def test_rigor_tiers_act_names_and_opt_in_triage_report(tmp_path, monkeypatch):
+    # Create a RefSpec-shaped usc-popular-names.parquet containing an act that strict vocab_only recognizes.
+    popular_dir = tmp_path / "refspec"
+    popular_dir.mkdir()
+    pq.write_table(pa.Table.from_pylist([
+        {"name_key": "clean air act", "see_also_key": None},
+        {"name_key": "dodd-frank wall street reform and consumer protection act", "see_also_key": "dodd-frank act"},
+    ]), popular_dir / "usc-popular-names.parquet")
+
+    doc_sha = b"3" * 32
+    text = (
+        "Section 111 of the Clean Air Act governs emissions. "
+        "See FR Doc. 2023-24283 and 12 U.S.C. 5511-5513 and H.R. 849."
+    )
+    source, pin = _make_citation_source(tmp_path, [
+        dict(link_key=b"rigordoc", saved_body=doc_sha, text=text, format="pdf", page_offsets=[0]),
+    ])
+    monkeypatch.setattr(release, "resolve", lambda *args, **kwargs: pin)
+    monkeypatch.setattr(release, "source_files", lambda *args: lambda name: (
+        str(source / name) if (source / name).exists() else None))
+    root = tmp_path / "search"
+
+    # 1. Strict without act_names: vocab_only rejects act_relative, url_only rejects FR Doc., range disabled.
+    strict_no_vocab = release.update(root, include_cited_authorities=True, citation_rigor="strict")
+    strict_row = pq.read_table(strict_no_vocab / "prepared").to_pylist()[0]
+    assert strict_row["cited_reference"] == []
+
+    # 2. Strict WITH RefSpec act_names: recognizes Clean Air Act via vocabulary while still rejecting FR Doc.
+    strict_vocab = release.update(
+        root, include_cited_authorities=True, citation_rigor="strict", citation_act_names=popular_dir,
+    )
+    assert strict_vocab != strict_no_vocab
+    strict_vocab_row = pq.read_table(strict_vocab / "prepared").to_pylist()[0]
+    assert "act_relative:clean air act:111" in strict_vocab_row["cited_reference"]
+    assert "federal_register_document:2023-24283" not in strict_vocab_row["cited_reference"]
+    ready_vocab = json.loads((strict_vocab / "prepared.json").read_text())
+    assert ready_vocab["citations"]["act_names_digest"].startswith("sha256:")
+
+    # 3. Balanced without triage vs WITH opt-in --citation-triage-report: identical Parquet output + structured report!
+    bal_plain = release.update(root, include_cited_authorities=True, citation_rigor="balanced")
+    triage_path = tmp_path / "triage.json"
+    bal_triage = release.update(
+        root, include_cited_authorities=True, citation_rigor="balanced", citation_triage_report=triage_path,
+    )
+    bal_plain_row = pq.read_table(bal_plain / "prepared").to_pylist()[0]
+    bal_triage_row = pq.read_table(bal_triage / "prepared").to_pylist()[0]
+    assert bal_plain_row["cited_reference"] == bal_triage_row["cited_reference"]
+    assert bal_plain_row["citation_occurrences"] == bal_triage_row["citation_occurrences"]
+    assert "federal_register_document:2023-24283" in bal_plain_row["cited_reference"]
+    assert "usc_section:12-5511" not in bal_plain_row["cited_reference"]
+
+    report = json.loads(triage_path.read_text())
+    assert report["schema_version"] == 1
+    assert report["rigor"] == "balanced"
+    assert report["documents_scanned"] == 1
+    assert report["documents_with_misses"] == 1
+    assert report["total_misses"] >= 2
+    assert report["by_reason"]["abbreviated_range_disabled"] >= 1
+    assert report["by_reason"]["ambiguous_coordinates"] >= 1
+    assert any(
+        g["kind"] == "usc_section" and g["reason"] == "abbreviated_range_disabled"
+        and g["knob"] == "expand_ranges" and g["samples"]
+        for g in report["groups"]
+    )
+    # Re-running with triage report on the same work dir is idempotent and reproduces the report.
+    triage_path.unlink()
+    assert release.update(
+        root, include_cited_authorities=True, citation_rigor="balanced", citation_triage_report=triage_path,
+    ) == bal_triage
+    assert json.loads(triage_path.read_text()) == report
+
+    # 4. Permissive expands 12 U.S.C. 5511-5513 into usc_section:12-5511 + usc_section:12-5513.
+    perm = release.update(root, include_cited_authorities=True, citation_rigor="permissive")
+    perm_row = pq.read_table(perm / "prepared").to_pylist()[0]
+    assert "usc_section:12-5511" in perm_row["cited_reference"]
+    assert "usc_section:12-5513" in perm_row["cited_reference"]
+
+
+def test_cli_wires_new_citation_flags_and_validates_preconditions(tmp_path, monkeypatch):
+    recorded = {}
+    work = tmp_path / "work"
+    monkeypatch.setattr(release, "update", lambda root_arg, **kwargs: recorded.update(kwargs) or work)
+    triage = tmp_path / "triage.json"
+    acts = tmp_path / "acts.json"
+    monkeypatch.setattr(sys, "argv", [
+        "spicyengine_release", "--root", str(tmp_path / "root"), "--cited-authorities",
+        "--citation-pilot", "--citation-rigor", "permissive",
+        "--citation-triage-report", str(triage), "--citation-act-names", str(acts),
+    ])
+    release.main()
+    assert recorded["include_cited_authorities"] is True
+    assert recorded["citation_pilot"] is True
+    assert recorded["citation_rigor"] == "permissive"
+    assert recorded["citation_triage_report"] == triage
+    assert recorded["citation_act_names"] == acts
+
+    monkeypatch.undo()
+    with pytest.raises(ValueError, match="require --cited-authorities"):
+        release.update(tmp_path / "r", citation_rigor="strict")
+    with pytest.raises(ValueError, match="require --cited-authorities"):
+        release.update(tmp_path / "r", citation_pilot=True)
+    with pytest.raises(ValueError, match="require --cited-authorities"):
+        release.update(tmp_path / "r", citation_triage_report=triage)
+    with pytest.raises(ValueError, match="must be one of"):
+        release.update(tmp_path / "r", include_cited_authorities=True, citation_rigor="diagnostic")
