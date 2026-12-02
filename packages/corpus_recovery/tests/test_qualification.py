@@ -314,48 +314,114 @@ def test_invalid_resource_configuration_is_rejected(limits):
 
 def test_identity_caches_tool_probes_and_tracks_path_and_cache_clear(tmp_path, monkeypatch):
     q._identity.cache_clear()
-    calls = []
-    original_run = q.subprocess.run
+    try:
+        calls = []
+        original_run = q.subprocess.run
 
-    def counted_run(cmd, *args, **kwargs):
-        if len(cmd) == 2 and cmd[1] == '-v':
-            calls.append(cmd[0])
-        return original_run(cmd, *args, **kwargs)
+        def counted_run(cmd, *args, **kwargs):
+            if len(cmd) == 2 and cmd[1] == '-v':
+                calls.append(cmd[0])
+            return original_run(cmd, *args, **kwargs)
 
-    monkeypatch.setattr(q.subprocess, 'run', counted_run)
-    first = q._identity()
-    assert len(calls) == 2  # one pdfinfo -v and one pdftoppm -v
-    second = q._identity()
-    assert second == first
-    assert len(calls) == 2  # repeated calls do not re-fork
+        monkeypatch.setattr(q.subprocess, 'run', counted_run)
+        first = q._identity()
+        assert len(calls) == 2  # one pdfinfo -v and one pdftoppm -v
+        second = q._identity()
+        assert second == first
+        assert len(calls) == 2  # repeated calls do not re-fork
 
-    # Mutating a returned dict must not corrupt the cached identity.
-    first['pdfinfo']['version'] = 'tampered'
-    assert q._identity()['pdfinfo']['version'] == second['pdfinfo']['version']
+        # Mutating a returned dict must not corrupt the cached identity.
+        first['pdfinfo']['version'] = 'tampered'
+        assert q._identity()['pdfinfo']['version'] == second['pdfinfo']['version']
 
-    # Changing PATH reflects immediately without stale tool paths.
-    monkeypatch.setenv('PATH', '/nonexistent')
-    missing = q._identity()
-    assert missing['pdfinfo'] == {'path': None, 'version': 'missing'}
-    assert missing['pdftoppm'] == {'path': None, 'version': 'missing'}
+        # Changing PATH reflects immediately without stale tool paths.
+        monkeypatch.setenv('PATH', '/nonexistent')
+        missing = q._identity()
+        assert missing['pdfinfo'] == {'path': None, 'version': 'missing'}
+        assert missing['pdftoppm'] == {'path': None, 'version': 'missing'}
 
-    # Custom binary dir on PATH probes the custom executable accurately.
-    fake_bin = tmp_path / 'bin'
-    fake_bin.mkdir()
-    for tool in ('pdfinfo', 'pdftoppm'):
-        exe = fake_bin / tool
-        exe.write_text(f'#!/bin/sh\necho "{tool} version 99.0.0" >&2\n')
-        exe.chmod(0o755)
-    monkeypatch.setenv('PATH', str(fake_bin))
-    custom = q._identity()
-    assert custom['pdfinfo']['version'] == 'pdfinfo version 99.0.0'
-    assert custom['pdftoppm']['version'] == 'pdftoppm version 99.0.0'
-    assert len(calls) == 4
-    assert q._identity() == custom
-    assert len(calls) == 4
+        # Custom binary dir on PATH probes the custom executable accurately.
+        fake_bin = tmp_path / 'bin'
+        fake_bin.mkdir()
+        for tool in ('pdfinfo', 'pdftoppm'):
+            exe = fake_bin / tool
+            exe.write_text(f'#!/bin/sh\necho "{tool} version 99.0.0" >&2\n')
+            exe.chmod(0o755)
+        monkeypatch.setenv('PATH', str(fake_bin))
+        custom = q._identity()
+        assert custom['pdfinfo']['version'] == 'pdfinfo version 99.0.0'
+        assert custom['pdftoppm']['version'] == 'pdftoppm version 99.0.0'
+        assert len(calls) == 4
+        assert q._identity() == custom
+        assert len(calls) == 4
 
-    # Explicit cache_clear forces a re-probe.
+        # Explicit cache_clear forces a re-probe.
+        q._identity.cache_clear()
+        assert q._identity() == custom
+        assert len(calls) == 6
+    finally:
+        q._identity.cache_clear()
+
+
+def test_identity_never_caches_transient_probe_failures_or_leaks_monkeypatches(tmp_path, monkeypatch):
     q._identity.cache_clear()
-    assert q._identity() == custom
-    assert len(calls) == 6
-    q._identity.cache_clear()
+    try:
+        # (a) Transient TimeoutExpired -> 'unavailable' is NOT cached once healthy.
+        original_run = q.subprocess.run
+        fail_once = {'failed': False}
+
+        def flaky_run(cmd, *args, **kwargs):
+            if len(cmd) == 2 and cmd[1] == '-v' and not fail_once['failed']:
+                fail_once['failed'] = True
+                raise subprocess.TimeoutExpired(cmd, timeout=5)
+            return original_run(cmd, *args, **kwargs)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(q.subprocess, 'run', flaky_run)
+            degraded = q._identity()
+            assert degraded['pdfinfo']['version'] == 'unavailable'
+            recovered = q._identity()
+            assert recovered['pdfinfo']['version'] != 'unavailable'
+            assert recovered['pdftoppm']['version'] != 'unavailable'
+
+        # (b) Warm-cache monkeypatch on shutil.which takes effect immediately.
+        warm = q._identity()
+        assert warm['pdfinfo']['path'] is not None
+        with monkeypatch.context() as patch:
+            patch.setattr(q.shutil, 'which', lambda _name: None)
+            patched = q._identity()
+            assert patched['pdfinfo'] == {'path': None, 'version': 'missing'}
+            assert patched['pdftoppm'] == {'path': None, 'version': 'missing'}
+        # And unpatched call still works cleanly after teardown.
+        assert q._identity() == warm
+
+        # (c) Cold-cache monkeypatch does NOT leak into subsequent unpatched calls after teardown.
+        q._identity.cache_clear()
+        fake_bin = tmp_path / 'cold-bin'
+        fake_bin.mkdir()
+        for tool in ('pdfinfo', 'pdftoppm'):
+            exe = fake_bin / tool
+            exe.write_text(f'#!/bin/sh\necho "{tool} version 77.0.0" >&2\n')
+            exe.chmod(0o755)
+        with monkeypatch.context() as patch:
+            patch.setattr(q.shutil, 'which', lambda name: str(fake_bin / name))
+            spoofed = q._identity()
+            assert spoofed['pdfinfo']['version'] == 'pdfinfo version 77.0.0'
+            assert spoofed['pdftoppm']['version'] == 'pdftoppm version 77.0.0'
+        real = q._identity()
+        assert real == warm
+        assert real['pdfinfo']['version'] != 'pdfinfo version 77.0.0'
+
+        # Cold-cache monkeypatch on subprocess.run must not leak after teardown either.
+        q._identity.cache_clear()
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                q.subprocess,
+                'run',
+                lambda cmd, *a, **k: subprocess.CompletedProcess(cmd, 0, b'spoofed version 88.0.0\n', b''),
+            )
+            spoofed_run = q._identity()
+            assert spoofed_run['pdfinfo']['version'] == 'spoofed version 88.0.0'
+        assert q._identity() == warm
+    finally:
+        q._identity.cache_clear()

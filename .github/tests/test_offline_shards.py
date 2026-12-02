@@ -112,8 +112,11 @@ def test_offline_and_publish_jobs_alone_build_the_declared_tesseract():
     from congress_api.lake.reading_versions import PDF_TESSERACT_SELECTIVE_RECOVERY_DECLARATION as declared
     pin = tomllib.loads((ROOT / 'test-suites.toml').read_text())['environment']['tesseract']
     assert f"libtesseract {pin['version']} " in declared and pin['eng_fast_sha256'] in declared
-    assert pin['tests'] == ['packages/congress_api/tests/test_pdf_opt_in.py']
-    # Offline shards compute dynamically which shard carries Tesseract tests (1/6 today; 5/6 skip Tesseract).
+    assert pin['tests'] == [
+        'packages/congress_api/tests/test_pdf_opt_in.py',
+        'packages/viewer_publication/tests/test_body_text_publish.py',
+    ]
+    # Offline shards compute dynamically which shard(s) carry Tesseract tests (rest skip Tesseract).
     offline_steps = workflow('validate-explorer.yml')['jobs']['offline']['steps']
     probe = next(s for s in offline_steps if s.get('id') == 'shard-tools')
     assert 'shard-needs-tesseract --shard ${{ matrix.shard }}/6' in probe['run']
@@ -122,7 +125,18 @@ def test_offline_and_publish_jobs_alone_build_the_declared_tesseract():
     assert offline_python['with']['tesseract'] == '${{ steps.shard-tools.outputs.tesseract }}'
     config = dev.declaration()
     shard_flags = [dev.shard_needs_tesseract(config, (i, 6)) for i in range(1, 7)]
-    assert shard_flags.count(True) == 1 and shard_flags.count(False) == 5
+    assert 1 <= shard_flags.count(True) <= len(pin['tests'])
+    assert shard_flags.count(False) >= 6 - len(pin['tests'])
+    # Fail closed if a declared Tesseract test path is renamed or misspelled.
+    bad_config = {
+        **config,
+        'environment': {
+            **config['environment'],
+            'tesseract': {**config['environment']['tesseract'], 'tests': ['packages/missing/test_nonexistent.py']},
+        },
+    }
+    with pytest.raises(ValueError, match='outside production-offline'):
+        dev.shard_needs_tesseract(bad_config, (1, 6))
     # Publish unconditionally enables Tesseract.
     publish_steps = workflow('archive-jobs.yml')['jobs']['publish']['steps']
     publish_python = next(s for s in publish_steps if s.get('uses') == './.github/actions/setup-python-project')
@@ -151,7 +165,12 @@ def test_validate_caches_cargo_for_source_fetch():
     assert restore < build < save
     assert steps[restore]['uses'] == 'actions/cache/restore@v6'
     assert steps[restore]['with']['path'] == steps[save]['with']['path']
-    assert steps[restore]['with']['key'] == steps[save]['with']['key']
+    key = steps[restore]['with']['key']
+    assert key == steps[save]['with']['key']
+    assert 'packages/source-fetch/**/*.rs' in key and 'packages/source-fetch/src/**' not in key
+    restore_keys = [line.strip() for line in steps[restore]['with']['restore-keys'].splitlines() if line.strip()]
+    assert len(restore_keys) >= 2
+    assert all(key.startswith(prefix) for prefix in restore_keys)
 
 
 def test_required_validate_fails_if_any_offline_job_failed_or_was_cancelled():

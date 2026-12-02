@@ -38,8 +38,11 @@ on:
       - "conftest.py"
       - "test-suites.toml"
       - "scripts/dev.py"
+      - "docs/data/**"
       - "docs/experiments/**"
       - "docs/measurements/**"
+      - "docs/release-relationships.md"
+      - "docs/releases/**"
       - "docs/youtube-coverage/research/scripts/**"
       - ".github/actions/**"
   # Production can advance over changes confined to top-level ticket Markdown.
@@ -135,7 +138,7 @@ jobs:
           echo "tesseract=$need" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-python-project
         with:
-          # Only the shard containing test_pdf_opt_in.py needs libtesseract 5.5.4 (1 of 6 shards).
+          # Only shards carrying declared Tesseract OCR tests need libtesseract 5.5.4 (test-suites.toml).
           tesseract: ${{ steps.shard-tools.outputs.tesseract }}
       - uses: ./.github/actions/setup-local-job-runtime
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -195,7 +198,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             packages/source-fetch/target
-          key: cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-${{ hashFiles('packages/source-fetch/Cargo.lock', 'packages/source-fetch/Cargo.toml', 'packages/source-fetch/src/**') }}
+          key: cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-${{ hashFiles('packages/source-fetch/Cargo.lock') }}-${{ hashFiles('packages/source-fetch/Cargo.toml', 'packages/source-fetch/**/*.rs') }}
           restore-keys: |
             cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-${{ hashFiles('packages/source-fetch/Cargo.lock') }}-
             cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-
@@ -213,7 +216,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             packages/source-fetch/target
-          key: cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-${{ hashFiles('packages/source-fetch/Cargo.lock', 'packages/source-fetch/Cargo.toml', 'packages/source-fetch/src/**') }}
+          key: cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-${{ hashFiles('packages/source-fetch/Cargo.lock') }}-${{ hashFiles('packages/source-fetch/Cargo.toml', 'packages/source-fetch/**/*.rs') }}
       - uses: ./.github/actions/setup-node-project
       - name: Test browser data loading and model type generation
         working-directory: apps/site

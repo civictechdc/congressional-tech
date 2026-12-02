@@ -67,13 +67,17 @@ def test_push_to_main_validates_code_and_the_workflows_documentation_inputs(name
 def test_each_validation_also_reads_the_inputs_it_checks_under_docs_or_markdown():
     explorer = workflow('validate-explorer.yml')['on']
     assert triggers(explorer['push']['paths'], ['docs/experiments/filename-patterns-20261015/test_rule_review.py'])
-    # PR triggers narrow docs/ to only test/measurement subtrees so prose docs PRs skip the 6-shard suite.
+    # PR triggers narrow docs/ to test, measurement, data, and site inputs so prose docs PRs skip the 6-shard suite.
     pr_paths = explorer['pull_request']['paths']
     assert 'docs/**' not in pr_paths
     assert not triggers(pr_paths, ['docs/plans/a.md'])
     assert not triggers(pr_paths, ['docs/development.md'])
+    assert not triggers(pr_paths, ['docs/adr/0001-example.md'])
+    assert triggers(pr_paths, ['docs/data/webharvest-committees/sources/congress117-house.html'])
     assert triggers(pr_paths, ['docs/experiments/filename-patterns-20261015/test_rule_review.py'])
     assert triggers(pr_paths, ['docs/measurements/night.json'])
+    assert triggers(pr_paths, ['docs/release-relationships.md'])
+    assert triggers(pr_paths, ['docs/releases/README.md'])
     assert triggers(pr_paths, ['docs/youtube-coverage/research/scripts/test_a.py'])
     # 38 viewer_publication test files read model/sql or model/jobs.
     assert 'model/**' in pr_paths

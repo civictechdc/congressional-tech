@@ -108,6 +108,12 @@ def shard_needs_tesseract(config, shard, *, lane_name='production-offline', dura
         return False
     files = inventory(config, quiet=True)
     roots = config['lanes'][lane_name]['roots']
+    enrolled = {
+        path for path in files if any(path == root or path.startswith(root.rstrip('/') + '/') for root in roots)
+    }
+    missing = sorted(tesseract_tests - enrolled)
+    if missing:
+        raise ValueError(f'[environment.tesseract].tests names files outside {lane_name}: {", ".join(missing)}')
     selected = shard_files(files, roots, shard, durations=load_shard_durations() if durations is None else durations)
     return bool(tesseract_tests.intersection(selected))
 
