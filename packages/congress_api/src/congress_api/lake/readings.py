@@ -1066,13 +1066,18 @@ class _ReadOnceBody:
                             pass
                         else:
                             observed=os.fstat(self.source.fileno())
+                            linked_stat=os.lstat(path)
                             updated=[observed.st_dev,observed.st_ino,observed.st_size,
                                      observed.st_mtime_ns,observed.st_ctime_ns]
-                            if updated[:4]!=self.identity[:4]:
+                            if (updated[:4]!=self.identity[:4]
+                                    or (linked_stat.st_dev,linked_stat.st_ino,
+                                        linked_stat.st_size,linked_stat.st_mtime_ns)!=tuple(updated[:4])):
                                 path.unlink(missing_ok=True)
                                 raise OSError('changed_input')
                             self.identity=updated
-                            (self.cache/'identity.json').write_text(json.dumps(self.identity))
+                            pending_pin=self.cache/'identity.json.pending'
+                            pending_pin.write_text(json.dumps(self.identity))
+                            pending_pin.replace(self.cache/'identity.json')
                             linked=True
                     if not linked:
                         pending=path.with_suffix('.pending')

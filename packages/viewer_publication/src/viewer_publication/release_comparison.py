@@ -56,7 +56,7 @@ class Diff:
                 if not path.exists():
                     peer = self.entry[other].get(entry['name'])
                     peer_path = self.dirs[other] / entry['name']
-                    if (peer and peer.get('sha256') == entry.get('sha256')
+                    if (peer and peer.get('sha256') and peer.get('sha256') == entry.get('sha256')
                             and peer.get('size') == entry.get('size') and peer_path.exists()):
                         path = peer_path
                 if path.exists():

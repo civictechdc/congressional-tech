@@ -1976,7 +1976,8 @@ def render_notes(causes, base_dir, candidate_dir, *, report=None):
     proven_list = []
     if report is not None:
         proven_list = [p for p in report.get('link_rule', {}).get('proven_corrections', [])
-                       if (p['kind'], p['key'], p['live_body']) not in named_keys]
+                       if 'decision_id' in p and 'decided_at' in p
+                       and (p['kind'], p['key'], p['live_body']) not in named_keys]
     else:
         corr_path = Path(candidate_dir) / 'corrections.parquet'
         if corr_path.exists() and pq.read_metadata(corr_path).num_rows > 0:

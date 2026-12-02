@@ -270,7 +270,7 @@ class _BodyTextShardStream:
         if table.num_rows == 0:
             return
         rg_range = self.rg_ranges[rg_idx]
-        if rg_range is not None and rg_range[0] == rg_range[1]:
+        if rg_range is not None and rg_range[0] == rg_range[1] and table.column("saved_body").null_count == 0:
             shard = f"{rg_range[0]:02x}"
             if shard in active_shards:
                 self.buffers.setdefault(shard, []).append(table)

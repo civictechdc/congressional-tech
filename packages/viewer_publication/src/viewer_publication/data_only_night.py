@@ -268,7 +268,9 @@ def _column_reasons(base_dir, candidate_dir):
             if not name.endswith('.parquet') or (Path(base_dir) / name).is_file():
                 continue
             c_entry = cm.get(name)
-            if c_entry and c_entry.get('sha256') == b_entry.get('sha256') and c_entry.get('size') == b_entry.get('size'):
+            if (c_entry and c_entry.get('sha256')
+                    and c_entry.get('sha256') == b_entry.get('sha256')
+                    and c_entry.get('size') == b_entry.get('size')):
                 for (cfile, col), val in candidate.items():
                     if cfile == name:
                         base[cfile, col] = val
@@ -316,12 +318,36 @@ def recaptured_pages(rule, base_dir, candidate_dir, *, new_receipts, trace, read
              if len(a['candidate_rows']) == 1 and len(a['candidate_bodies']) == 1 and a['candidate_bodies'][0]]
 
     release_facts = {}
+    manifests = {}
+
+    def _manifest_entries(directory):
+        d = Path(directory)
+        if d not in manifests:
+            mpath = d / 'manifest.json'
+            manifests[d] = ({f['name']: f for f in json.loads(mpath.read_text()).get('files', [])}
+                            if mpath.is_file() else {})
+        return manifests[d]
+
+    def _resolve_release_file(release, name):
+        path = Path(release) / name
+        if path.is_file():
+            return path
+        other = Path(candidate_dir) if Path(release) == Path(base_dir) else Path(base_dir)
+        peer_path = other / name
+        if peer_path.is_file():
+            entry = _manifest_entries(release).get(name)
+            peer = _manifest_entries(other).get(name)
+            if (entry and peer and peer.get('sha256')
+                    and peer.get('sha256') == entry.get('sha256')
+                    and peer.get('size') == entry.get('size')):
+                return peer_path
+        return path
 
     def _load_release(release):
         key = Path(release)
         if key not in release_facts:
-            titles = pq.read_table(key / 'list.parquet', columns=['title'])['title']
-            detail = pq.read_table(key / 'detail.parquet', columns=['title_source', 'saved_media_type'])
+            titles = pq.read_table(_resolve_release_file(key, 'list.parquet'), columns=['title'])['title']
+            detail = pq.read_table(_resolve_release_file(key, 'detail.parquet'), columns=['title_source', 'saved_media_type'])
             release_facts[key] = (titles, detail['title_source'], detail['saved_media_type'])
         return release_facts[key]
 

@@ -347,12 +347,17 @@ def _run_child(command, *, timeout, memory_mb):
 _DEFAULT_RUN_CHILD = _run_child
 
 
+_MAX_WORKER_REPLY_BYTES = 64 << 10
+
+
 class _ExtractionWorker:
     """One persistent extraction subprocess isolated in its own process group."""
 
     def __init__(self, memory_mb):
         self.memory_mb = int(memory_mb)
         self.diagnostics = tempfile.TemporaryFile()
+        self._buffer = bytearray()
+        self._closed = False
         cmd = [
             sys.executable, '-c',
             'from congressional_explorer_mcp.index_builder import _worker_main; '
@@ -363,17 +368,20 @@ class _ExtractionWorker:
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=self.diagnostics,
-            text=True,
-            bufsize=1,
+            bufsize=0,
             start_new_session=True,
         )
+        os.set_blocking(self.process.stdout.fileno(), False)
         self.selector = selectors.DefaultSelector()
         self.selector.register(self.process.stdout, selectors.EVENT_READ)
 
     def alive(self):
-        return self.process.poll() is None
+        return not self._closed and self.process.poll() is None
 
-    def close(self):
+    def close(self, *, force: bool = False):
+        if self._closed:
+            return
+        self._closed = True
         try:
             self.selector.close()
         except Exception:
@@ -383,10 +391,11 @@ class _ExtractionWorker:
                 self.process.stdin.close()
         except OSError:
             pass
-        try:
-            self.process.wait(timeout=1)
-        except subprocess.TimeoutExpired:
-            pass
+        if not force:
+            try:
+                self.process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                pass
         try:
             os.killpg(self.process.pid, signal.SIGKILL)
         except ProcessLookupError:
@@ -402,13 +411,30 @@ class _ExtractionWorker:
             pass
         self.diagnostics.close()
 
+    def _drain_stdout_once(self):
+        try:
+            chunk = os.read(
+                self.process.stdout.fileno(),
+                min(65536, _MAX_WORKER_REPLY_BYTES + 1 - len(self._buffer)),
+            )
+        except BlockingIOError:
+            return None
+        except OSError:
+            return b''
+        if chunk:
+            self._buffer.extend(chunk)
+            if len(self._buffer) > _MAX_WORKER_REPLY_BYTES:
+                self.close(force=True)
+                raise IndexJobRefusal('Extraction worker reply exceeded its bounded response; preserve the body as pending')
+        return chunk
+
     def run(self, target, output, *, timeout, outer_timeout):
         deadline = time.monotonic() + outer_timeout
         peak = 0
         poll_interval = 0.5 if not sys.platform.startswith('linux') else 0.1
         self.diagnostics.seek(0)
         self.diagnostics.truncate(0)
-        payload = json.dumps(dict(target=target, output=str(output), timeout=timeout), separators=(',', ':')) + '\n'
+        payload = (json.dumps(dict(target=target, output=str(output), timeout=timeout), separators=(',', ':')) + '\n').encode('utf-8')
         try:
             self.process.stdin.write(payload)
             self.process.stdin.flush()
@@ -416,42 +442,70 @@ class _ExtractionWorker:
             return self._dead_result(peak)
         first_wait = True
         while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                self.close()
-                raise IndexJobRefusal('Extraction process family exceeded its deadline')
-            wait_for = min(0.05 if first_wait else poll_interval, remaining)
-            events = self.selector.select(timeout=wait_for)
-            first_wait = False
-            if events:
-                line = self.process.stdout.readline()
-                if not line:
-                    return self._dead_result(peak)
-                reply = json.loads(line)
+            if b'\n' in self._buffer:
+                raw_line, _, rest = self._buffer.partition(b'\n')
+                self._buffer = bytearray(rest)
+                try:
+                    reply = json.loads(raw_line.decode('utf-8'))
+                except (ValueError, UnicodeDecodeError):
+                    return self._dead_result(peak, protocol_error=True)
+                if not isinstance(reply, dict):
+                    return self._dead_result(peak, protocol_error=True)
                 peak = max(peak, int(reply.get('peak_rss_bytes') or 0))
                 if reply.get('ok'):
                     return subprocess.CompletedProcess(['worker'], 0, '', ''), peak
                 outcome = reply.get('outcome') or dict(message='Extraction child failed')
                 if outcome.get('refusal') or 'MemoryError' in outcome.get('message', ''):
-                    self.close()
+                    self.close(force=True)
                 return subprocess.CompletedProcess(['worker'], 1, '', json.dumps(outcome)), peak
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                self.close(force=True)
+                raise IndexJobRefusal('Extraction process family exceeded its deadline')
+            wait_for = min(0.05 if first_wait else poll_interval, remaining)
+            events = self.selector.select(timeout=wait_for)
+            first_wait = False
+            if events:
+                chunk = self._drain_stdout_once()
+                if chunk == b'':
+                    return self._dead_result(peak, protocol_error=bool(self._buffer))
+                if b'\n' in self._buffer:
+                    continue
             if self.process.poll() is not None:
-                return self._dead_result(peak)
+                chunk = self._drain_stdout_once()
+                if b'\n' in self._buffer:
+                    continue
+                return self._dead_result(peak, protocol_error=bool(self._buffer) or chunk == b'')
             rss = _process_family_rss_bytes(self.process.pid)
             peak = max(peak, rss)
             if rss > self.memory_mb << 20:
-                self.close()
+                self.close(force=True)
                 raise IndexJobRefusal(f'Extraction process family exceeded {self.memory_mb} MiB RSS')
 
-    def _dead_result(self, peak):
-        self.process.wait(timeout=5)
-        code = self.process.returncode if self.process.returncode is not None else -9
+    def _dead_result(self, peak, *, protocol_error: bool = False):
+        if self.process.poll() is None:
+            try:
+                os.killpg(self.process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        try:
+            self.process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        code = self.process.returncode if self.process.returncode is not None else -signal.SIGKILL
+        # Any crash, premature EOF, or malformed protocol reply must refuse (keep pending),
+        # never classify the body as permanently unreadable.
+        if code >= 0 or protocol_error:
+            code = -signal.SIGKILL
         self.diagnostics.seek(0)
         detail = self.diagnostics.read(8193)
-        self.close()
+        self.close(force=True)
         if len(detail) > 8192:
             raise IndexJobRefusal('Extraction diagnostics exceeded their bounded response; preserve the body as pending')
-        return subprocess.CompletedProcess(['worker'], code, '', detail.decode(errors='replace')), peak
+        message = detail.decode(errors='replace')
+        if not message and protocol_error:
+            message = 'Extraction worker protocol reply was truncated or malformed'
+        return subprocess.CompletedProcess(['worker'], code, '', message), peak
 
 
 class _ExtractionWorkerPool:
@@ -464,22 +518,23 @@ class _ExtractionWorkerPool:
         worker = self._workers.get(memory_mb)
         if worker is None or not worker.alive():
             if worker is not None:
-                worker.close()
+                worker.close(force=True)
             worker = _ExtractionWorker(memory_mb)
             self._workers[memory_mb] = worker
         try:
             result, peak = worker.run(target, output, timeout=timeout, outer_timeout=outer_timeout)
         except BaseException:
             self._workers.pop(memory_mb, None)
-            worker.close()
+            worker.close(force=True)
             raise
         if not worker.alive():
             self._workers.pop(memory_mb, None)
+            worker.close(force=True)
         return result, peak
 
     def close(self):
         for worker in list(self._workers.values()):
-            worker.close()
+            worker.close(force=False)
         self._workers.clear()
 
 

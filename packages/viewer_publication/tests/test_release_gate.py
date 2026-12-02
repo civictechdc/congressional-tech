@@ -3104,6 +3104,36 @@ def test_render_notes_uses_precomputed_report_without_recomparing(pair, tmp_path
     assert f'# Release {report["candidate_release"][:12]}' in text
 
 
+def test_render_notes_with_data_only_report_filters_recaptured_pages_proven_corrections(pair):
+    import viewer_publication.release_comparison as rc
+
+    base, candidate = pair
+    report = rc.compare(base, candidate)
+    report['link_rule']['proven_corrections'] = [
+        dict(
+            kind='link_key',
+            key='1111111111111111',
+            live_body='a' * 64,
+            candidate_body='b' * 64,
+            decision_id='dec-42',
+            decided_at='2026-11-17T00:00:00Z',
+        ),
+        # Data-only night recaptured_pages entry lacks decision_id / decided_at.
+        dict(
+            kind='address',
+            key='https://committee.house.gov/event/1',
+            live_body='c' * 64,
+            candidate_body='d' * 64,
+        ),
+    ]
+    causes = dict(base_release_id=report['base_release'], candidate_release_id=report['candidate_release'], groups=[])
+    text = render_notes(causes, base, candidate, report=report)
+    assert '1 keys and addresses now answer another file on purpose' in text
+    assert '`dec-42`' in text
+    assert '1111111111111111' in text
+    assert 'https://committee.house.gov/event/1' not in text
+
+
 def test_fetch_receipt_lines_parallel_reads_multiple_keys():
     import gzip
     from viewer_publication.release_gate import _fetch_receipt_lines
