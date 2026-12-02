@@ -1895,20 +1895,27 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
     difference; its entries join the recorded causes for groups the record does not name.
     """
     import inspect
-    from viewer_publication.release_comparison import _compare_with_diff
+    from viewer_publication import release_comparison as _rc
     report_path = Path(report_path)
     if base_dir is None:
         report = dict(base_release=None, gates='vacuous: no live release to compare with', reasons=[])
         report_path.write_text(json.dumps(report, indent=1) + '\n')
         return report
-    report, diff = _compare_with_diff(
-        base_dir, candidate_dir, evidence_base=evidence_base, evidence_candidate=evidence_candidate, history=history
-    )
+    if _rc.compare is _rc._DEFAULT_COMPARE:
+        report, diff = _rc._compare_with_diff(
+            base_dir, candidate_dir, evidence_base=evidence_base, evidence_candidate=evidence_candidate, history=history
+        )
+    else:
+        report, diff = _rc.compare(
+            base_dir, candidate_dir, evidence_base=evidence_base, evidence_candidate=evidence_candidate, history=history
+        ), None
     try:
         if automatic is not None:
             params = inspect.signature(automatic).parameters
             accepts_diff = 'diff' in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
-            entries, report['automatic_reasons'] = automatic(report, diff=diff) if accepts_diff else automatic(report)
+            entries, report['automatic_reasons'] = (
+                automatic(report, diff=diff) if (diff is not None and accepts_diff) else automatic(report)
+            )
             if entries:
                 named = {e['id'] for e in (causes or {}).get('groups', [])}
                 causes = dict(causes or dict(version=1, base_release_id=report['base_release'],
@@ -1916,7 +1923,8 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
                 causes['groups'] = [*causes['groups'], *(e for e in entries if e['id'] not in named)]
                 report['automatic_causes'] = entries
     finally:
-        diff.con.close()
+        if diff is not None:
+            diff.con.close()
     report['reasons'], report['named_corrections'] = verdict(report, causes)
     proven_entries = report['link_rule'].get('proven_corrections', [])
     report['proven_corrections'] = {

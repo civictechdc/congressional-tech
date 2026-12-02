@@ -2506,6 +2506,9 @@ def compare(base, candidate, *, evidence_base=None, evidence_candidate=None, rec
     return result
 
 
+_DEFAULT_COMPARE = compare
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', type=Path, required=True)
