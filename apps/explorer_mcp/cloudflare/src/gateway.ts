@@ -1,6 +1,15 @@
 const MAX_REQUEST_BYTES = 64 * 1024;
 const BROWSER_ORIGINS = new Set(["https://chatgpt.com", "https://platform.openai.com"]);
 
+export const GATEWAY_ROUTE_SURFACE = {
+  discovery: { method: "GET", path: "/" },
+  forwardedPaths: ["/mcp", "/ready"],
+  readyPath: "/ready",
+  readyMethod: "GET",
+  forwardedMethods: ["POST", "GET", "DELETE"],
+  preflightMethod: "OPTIONS",
+} as const;
+
 export async function handleRequest(
   request: Request,
   env: Pick<Env, "MCP_RATE_LIMITER"> & { publication: () => Promise<string> },
@@ -18,18 +27,20 @@ export async function handleRequest(
     headers.set("Access-Control-Expose-Headers", "Mcp-Session-Id, Mcp-Protocol-Version, Retry-After");
   }
   const reply = (message: string, status: number) => new Response(message, { status, headers });
-  if (url.pathname === "/" && request.method === "GET") {
+  if (url.pathname === GATEWAY_ROUTE_SURFACE.discovery.path && request.method === GATEWAY_ROUTE_SURFACE.discovery.method) {
     const publication = await env.publication().catch(() => null);
     return Response.json({ name: "Congress Explorer", mcp: "/mcp", publication }, { headers });
   }
-  if (!["/mcp", "/ready"].includes(url.pathname)) return reply("Not found", 404);
-  if (url.pathname === "/ready" && request.method !== "GET") return reply("Method not allowed", 405);
-  if (request.method === "OPTIONS") {
+  if (!(GATEWAY_ROUTE_SURFACE.forwardedPaths as readonly string[]).includes(url.pathname)) return reply("Not found", 404);
+  if (url.pathname === GATEWAY_ROUTE_SURFACE.readyPath && request.method !== GATEWAY_ROUTE_SURFACE.readyMethod) {
+    return reply("Method not allowed", 405);
+  }
+  if (request.method === GATEWAY_ROUTE_SURFACE.preflightMethod) {
     headers.set("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS");
     headers.set("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id");
     return new Response(null, { status: 204, headers });
   }
-  if (!["POST", "GET", "DELETE"].includes(request.method)) {
+  if (!(GATEWAY_ROUTE_SURFACE.forwardedMethods as readonly string[]).includes(request.method)) {
     headers.set("Allow", "POST, GET, DELETE, OPTIONS");
     return reply("Method not allowed", 405);
   }

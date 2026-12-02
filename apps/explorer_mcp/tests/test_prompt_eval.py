@@ -98,20 +98,18 @@ def test_prompt_eval_records_observed_calls_and_rejects_fabricated_claims_or_unl
 
 
 def test_prompt_eval_fails_when_rendered_prompt_is_corrupted_mutation(selection):
-    server = create_server(selection)
-
-    # Corrupt the rendered prompt so get_roll_calls is replaced with a broken tool name.
-    def corrupt_prompt(prompt_name: str, prompt_text: str) -> str:
+    # 1. Corrupt tool name: get_roll_calls -> get_broken_votes.
+    def corrupt_tool_name(prompt_name: str, prompt_text: str) -> str:
         if prompt_name == 'research_bill_dossier':
             return prompt_text.replace('get_roll_calls', 'get_broken_votes')
         return prompt_text
 
     report = asyncio.run(
         evaluate_prompts(
-            server,
+            create_server(selection),
             InMemoryToolDriver(),
             case_names=['research_bill_dossier'],
-            prompt_transform=corrupt_prompt,
+            prompt_transform=corrupt_tool_name,
         )
     )
     assert report.failed == 1
@@ -122,6 +120,40 @@ def test_prompt_eval_fails_when_rendered_prompt_is_corrupted_mutation(selection)
     assert checks['calls get_roll_calls'] is False
     with pytest.raises(PromptEvalError, match='research_bill_dossier'):
         report.assert_passed()
+
+    # 2. Corrupt required argument instruction: measure_key='...' -> measure_key='wrong-bill'.
+    def corrupt_argument_instruction(prompt_name: str, prompt_text: str) -> str:
+        if prompt_name == 'research_bill_dossier':
+            return prompt_text.replace("measure_key='", "measure_key='wrong-")
+        return prompt_text
+
+    arg_report = asyncio.run(
+        evaluate_prompts(
+            create_server(selection),
+            InMemoryToolDriver(),
+            case_names=['research_bill_dossier'],
+            prompt_transform=corrupt_argument_instruction,
+        )
+    )
+    assert arg_report.failed == 1
+    arg_checks = {c.name: c.ok for c in arg_report.results[0].checks}
+    assert arg_checks['calls search_documents'] is False
+    with pytest.raises(PromptEvalError, match='research_bill_dossier'):
+        arg_report.assert_passed()
+
+    # 3. Verify call_tool_mcp is intercepted and failed MCP calls are NOT credited as observed success.
+    async def error_and_low_level_driver(prompt_name, prompt_text, user_message, client):
+        # Invoke low-level call_tool_mcp with a valid tool and an invalid/erroring call.
+        await client.call_tool_mcp('get_dataset_status', {})
+        await client.call_tool_mcp('get_entity', {'query': {'table': 'nonexistent_table', 'id': 'x'}})
+        return RunOutcome(ok=True, text='Bill 119-hr-1.', iterations=1)
+
+    low_level_report = asyncio.run(
+        evaluate_prompts(create_server(selection), _FixedDriver(error_and_low_level_driver), case_names=['research_bill_dossier'])
+    )
+    assert 'get_dataset_status' in low_level_report.results[0].observed_tools
+    low_checks = {c.name: c.ok for c in low_level_report.results[0].checks}
+    assert low_checks['calls get_entity'] is False
 
 
 def test_prompt_eval_fails_on_driver_outage_and_refuses_zero_graded_fixture_skips(selection, tmp_path):
@@ -157,31 +189,41 @@ def test_prompt_eval_fails_on_driver_outage_and_refuses_zero_graded_fixture_skip
 
 
 def test_prompt_eval_cleanup_on_unknown_case_and_close_error_preservation(selection):
-    server = create_server(selection)
     real_driver = InMemoryToolDriver()
 
     # Unknown case validation error still closes the supplied driver cleanly.
     bad_case_driver = _FixedDriver(real_driver.run)
     with pytest.raises(ValueError, match='Unknown prompt eval case'):
-        asyncio.run(evaluate_prompts(server, bad_case_driver, case_names=['nonexistent_case']))
+        asyncio.run(evaluate_prompts(create_server(selection), bad_case_driver, case_names=['nonexistent_case']))
     assert bad_case_driver.closed is True
 
     # Driver close() exception preserves completed CaseResult verdicts on the returned report
-    # while still causing assert_passed() to fail loudly.
+    # while still causing assert_passed() to fail loudly (including empty-message exceptions!).
     failing_close_driver = _FixedDriver(real_driver.run, close_error=RuntimeError('cleanup socket stuck'))
     report = asyncio.run(
-        evaluate_prompts(server, failing_close_driver, case_names=['research_bill_dossier'])
+        evaluate_prompts(create_server(selection), failing_close_driver, case_names=['research_bill_dossier'])
     )
     assert failing_close_driver.closed is True
     assert report.passed == 1
-    assert report.cleanup_error == 'cleanup socket stuck'
-    assert 'Driver cleanup error: cleanup socket stuck' in report.format_summary()
+    assert report.cleanup_error == 'RuntimeError: cleanup socket stuck'
+    assert 'Driver cleanup error: RuntimeError: cleanup socket stuck' in report.format_summary()
     with pytest.raises(PromptEvalError, match='cleanup failed'):
         report.assert_passed()
 
+    empty_msg_close_driver = _FixedDriver(real_driver.run, close_error=RuntimeError())
+    empty_report = asyncio.run(
+        evaluate_prompts(create_server(selection), empty_msg_close_driver, case_names=['research_bill_dossier'])
+    )
+    assert empty_msg_close_driver.closed is True
+    assert empty_report.passed == 1
+    assert empty_report.cleanup_error == 'RuntimeError'
+    assert 'Driver cleanup error: RuntimeError' in empty_report.format_summary()
+    with pytest.raises(PromptEvalError, match='cleanup failed'):
+        empty_report.assert_passed()
+
     # Hosted profile explicitly discloses search_archived_passages in ungraded & uncovered capabilities.
     hosted_report = asyncio.run(
-        evaluate_prompts(server, InMemoryToolDriver(), case_names=['research_bill_dossier'], include_archive_search=True)
+        evaluate_prompts(create_server(selection), InMemoryToolDriver(), case_names=['research_bill_dossier'], include_archive_search=True)
     )
     assert 'search_archived_passages' in hosted_report.unselected_prompts
     assert 'search_archived_passages' in hosted_report.ungraded_prompts
@@ -230,11 +272,14 @@ def test_prompt_eval_cli_and_deterministic_graders(tmp_path, phase2, capsys):
     assert reports_number('Bill 119-hr-1 passed.', 1) is False
     assert reports_number('Code 1220 or 0.220 only.', 220) is False
 
-    # Labeled value check refuses a stray matching number in an unrelated sentence.
+    # Labeled value check refuses both stray numbers in another sentence AND same-sentence tally confusion!
     assert labeled_value_check('Section 220 has text. Roll call yea 999.', r'\byea\b', 220, label='yea').ok is False
-    assert labeled_value_check('Roll call yea 220 nay 210.', r'\byea\b', 220, label='yea').ok is True
+    assert labeled_value_check('Roll call yea 999 nay 220.', r'\byea(?:s)?\b', 220, label='yea').ok is False
+    assert labeled_value_check('Roll call yea 220 nay 210.', r'\byea(?:s)?\b', 220, label='yea').ok is True
     assert labeled_token_check('Other text org-old; redirected_from org-other.', r'\bredirected_from\b', 'org-old', label='redir').ok is False
     assert labeled_token_check('Canonical org-new, redirected_from org-old.', r'\bredirected_from\b', 'org-old', label='redir').ok is True
+    errored_call = [ObservedToolCall(name='get_entity', arguments={'query': {'table': 'bills', 'id': '119-hr-1'}}, is_error=True)]
+    assert tool_check(errored_call, 'get_entity', required_args={'table': 'bills', 'id': '119-hr-1'}).ok is False
 
     assert names_token('The Transit Funding Act passed.', 'Transit Funding Act') is True
     assert names_token('Bill 119-hr-10 is different.', '119-hr-1') is False

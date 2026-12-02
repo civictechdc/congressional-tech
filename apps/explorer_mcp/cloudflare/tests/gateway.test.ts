@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { handleRequest } from "../src/gateway.ts";
+import { GATEWAY_ROUTE_SURFACE, handleRequest } from "../src/gateway.ts";
 
 const publication = "https://congressional-data.spicygov.ai/viewer-publications/releases/6ac86c21b3732b4c546df1c282cff8e228062355152a4ef0e5252ab86fae5d2e/manifest.json";
 const env = {
@@ -91,31 +91,54 @@ test("a failed container produces a retryable error without exposing its excepti
   assert.doesNotMatch(await response.text(), /internal container details/);
 });
 
-test("closed-world gateway route matrix matches manifest exactly", async () => {
+test("closed-world gateway route matrix drives from GATEWAY_ROUTE_SURFACE and verifies container-forwarding outcomes", async () => {
   const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const;
-  const paths = ["/", "/mcp", "/ready", "/admin", "/v1/health"] as const;
-  const accepted: string[] = [];
-  for (const path of paths) {
+  const declaredPaths = [
+    GATEWAY_ROUTE_SURFACE.discovery.path,
+    ...GATEWAY_ROUTE_SURFACE.forwardedPaths,
+  ];
+  const probePaths = [...new Set([...declaredPaths, "/admin", "/v1/health", "/status/live", "/metrics"])];
+  const acceptedLocal: string[] = [];
+  const forwardedToContainer: string[] = [];
+  for (const path of probePaths) {
     for (const method of methods) {
+      let forwarded = 0;
       const response = await handleRequest(
         new Request(`https://congress.example${path}`, {
           method,
           headers: method === "OPTIONS" ? { Origin: "https://chatgpt.com" } : undefined,
         }),
         env,
-        async () => Response.json({ ok: true }),
+        async () => {
+          forwarded += 1;
+          return Response.json({ ok: true });
+        },
       );
-      if (response.status !== 404 && response.status !== 405) {
-        accepted.push(`${method} ${path}`);
+      if (response.status === 404 || response.status === 405) {
+        assert.equal(forwarded, 0, `Rejected ${method} ${path} must never reach container`);
+        continue;
+      }
+      if (forwarded > 0) {
+        assert.equal(forwarded, 1);
+        forwardedToContainer.push(`${method} ${path}`);
+      } else {
+        acceptedLocal.push(`${method} ${path}`);
       }
     }
   }
-  assert.deepEqual(accepted.sort(), [
+  // Local Worker-handled routes (never forwarded to container).
+  assert.deepEqual(acceptedLocal.sort(), ["GET /", "OPTIONS /mcp"]);
+  // Container-forwarded routes (exact set derived from GATEWAY_ROUTE_SURFACE).
+  const expectedForwarded = GATEWAY_ROUTE_SURFACE.forwardedPaths.flatMap((path) =>
+    path === GATEWAY_ROUTE_SURFACE.readyPath
+      ? [`${GATEWAY_ROUTE_SURFACE.readyMethod} ${path}`]
+      : GATEWAY_ROUTE_SURFACE.forwardedMethods.map((method) => `${method} ${path}`),
+  ).sort();
+  assert.deepEqual(forwardedToContainer.sort(), expectedForwarded);
+  assert.deepEqual(forwardedToContainer.sort(), [
     "DELETE /mcp",
-    "GET /",
     "GET /mcp",
     "GET /ready",
-    "OPTIONS /mcp",
     "POST /mcp",
   ]);
 });

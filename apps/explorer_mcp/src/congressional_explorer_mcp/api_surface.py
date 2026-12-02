@@ -190,6 +190,28 @@ OPAQUE_ARCHIVE_SEARCH_TARGETS: Mapping[str, str] = MappingProxyType({
     ),
 })
 
+# Authoritative upstream SpicyEngine public routes intentionally EXCLUDED from
+# Congress Explorer's `archive_search.py` wrapper. Accounting for them explicitly
+# prevents silent drift when comparing against upstream SpicyEngine's route table.
+EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES: Mapping[str, str] = MappingProxyType({
+    'GET /': 'Upstream SpicyEngine HTML browser search shell; outside Congress Explorer JSON MCP tools.',
+    'GET /assets/app.css': 'Upstream SpicyEngine static browser stylesheet; not a Congress Explorer MCP API.',
+    'GET /assets/app.js': 'Upstream SpicyEngine static browser client script; not a Congress Explorer MCP API.',
+    'GET /assets/reader.js': 'Upstream SpicyEngine browser pagination script; not a Congress Explorer MCP API.',
+    'GET /passage': (
+        'Upstream SpicyEngine passage target path not yet whitelisted by archive_search.section_path '
+        '(which currently allows page? and v1/record? only); intentionally excluded until supported.'
+    ),
+    'GET /v1/catalogs': (
+        'Upstream SpicyEngine browser catalog/facet descriptors; Congress Explorer exposes release metadata '
+        'through get_dataset_status and get_dataset_info instead.'
+    ),
+    'POST /v1/facets': 'Upstream SpicyEngine interactive facet counter for browser UI; outside read-only search_docs.',
+    'POST /v1/search/interpreted': 'Optional upstream query-planner route not called by Congress Explorer search_docs.',
+    'POST /v1/concepts/lookup': 'Optional upstream Atlas vocabulary lookup not part of Congress Explorer archive search.',
+    'POST /v1/concepts/related': 'Optional upstream Atlas vocabulary navigation route not part of Congress Explorer search.',
+})
+
 # HTTP routes served directly by the stateless FastMCP HTTP app (`cli.py:serve(..., stateless_http=True)`).
 SERVER_HTTP_ROUTES: Mapping[str, str] = MappingProxyType({
     'GET /ready': 'readiness_probe',
@@ -398,6 +420,16 @@ def diff_archive_search_upstream_routes(observed_routes: Iterable[str]) -> Surfa
     """Compare upstream SpicyEngine routes observed in ``archive_search.py`` against the manifest."""
     accounted = set(WRAPPED_ARCHIVE_SEARCH_ROUTES) | set(OPAQUE_ARCHIVE_SEARCH_TARGETS)
     return diff_surface(observed_routes, accounted, exclude_prefixes=(ADMIN_ROUTE_PREFIX,))
+
+
+def diff_upstream_spicyengine_surface(observed_upstream_routes: Iterable[str]) -> SurfaceDrift:
+    """Compare an authoritative upstream SpicyEngine route list against wrapped, opaque, and excluded sets."""
+    accounted = (
+        set(WRAPPED_ARCHIVE_SEARCH_ROUTES)
+        | set(OPAQUE_ARCHIVE_SEARCH_TARGETS)
+        | set(EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES)
+    )
+    return diff_surface(observed_upstream_routes, accounted, exclude_prefixes=(ADMIN_ROUTE_PREFIX,))
 
 
 def public_routes_from_openapi(
@@ -628,51 +660,51 @@ def extract_cli_commands(cli_path: Path | None = None) -> tuple[str, ...]:
 
 
 def extract_gateway_http_routes(gateway_path: Path | None = None) -> tuple[str, ...]:
-    """Parse ``cloudflare/src/gateway.ts`` route and method guards cleanly, failing closed on drift."""
+    """Extract routes from ``cloudflare/src/gateway.ts``'s declarative ``GATEWAY_ROUTE_SURFACE``.
+
+    Fails closed if ``GATEWAY_ROUTE_SURFACE`` is missing/malformed or if ``handleRequest`` introduces
+    any unmodeled literal or prefix-based ``url.pathname`` branch (such as ``startsWith``/``endsWith``/``match``).
+    """
     path = gateway_path if gateway_path is not None else Path(__file__).resolve().parents[2] / 'cloudflare/src/gateway.ts'
     source = path.read_text(encoding='utf-8')
-    routes: set[str] = set()
 
-    root_match = re.search(r'url\.pathname\s*===\s*"([^"]+)"\s*&&\s*request\.method\s*===\s*"([A-Z]+)"', source)
-    if not root_match:
-        raise ValueError('Could not locate root discovery route guard in gateway.ts')
-    routes.add(f'{root_match.group(2)} {root_match.group(1)}')
+    # Fail closed on any prefix/regex/extra literal pathname checks outside GATEWAY_ROUTE_SURFACE.
+    if re.search(r'url\.pathname\.(?:startsWith|endsWith|match|includes|search)\s*\(', source):
+        raise ValueError('Unmodeled prefix/pattern url.pathname guard detected in gateway.ts')
+    extra_literal_paths = re.findall(r'url\.pathname\s*===?\s*"([^"]+)"', source)
+    if extra_literal_paths:
+        raise ValueError(f'Unmodeled literal pathname guard(s) in gateway.ts: {", ".join(sorted(set(extra_literal_paths)))}')
 
-    allowed_paths_match = re.search(r'!\s*\[([^\]]+)\]\.includes\(\s*url\.pathname\s*\)', source)
-    if not allowed_paths_match:
-        raise ValueError('Could not locate allowed pathname list in gateway.ts')
-    allowed_paths = re.findall(r'"([^"]+)"', allowed_paths_match.group(1))
-    if not allowed_paths:
-        raise ValueError('Gateway allowed pathname list is empty')
+    surface_match = re.search(r'export\s+const\s+GATEWAY_ROUTE_SURFACE\s*=\s*\{(?P<body>.*?)\}\s*as\s+const', source, re.DOTALL)
+    if not surface_match:
+        raise ValueError('Could not locate GATEWAY_ROUTE_SURFACE declaration in gateway.ts')
+    body = surface_match.group('body')
 
-    ready_guard = re.search(r'url\.pathname\s*===\s*"(/ready)"\s*&&\s*request\.method\s*!==\s*"([A-Z]+)"', source)
-    if not ready_guard:
-        raise ValueError('Could not locate /ready method guard in gateway.ts')
-    ready_path, ready_method = ready_guard.group(1), ready_guard.group(2)
+    disc_match = re.search(r'discovery\s*:\s*\{\s*method\s*:\s*"([A-Z]+)"\s*,\s*path\s*:\s*"([^"]+)"\s*\}', body)
+    fwd_paths_match = re.search(r'forwardedPaths\s*:\s*\[([^\]]+)\]', body)
+    ready_path_match = re.search(r'readyPath\s*:\s*"([^"]+)"', body)
+    ready_method_match = re.search(r'readyMethod\s*:\s*"([A-Z]+)"', body)
+    fwd_methods_match = re.search(r'forwardedMethods\s*:\s*\[([^\]]+)\]', body)
+    preflight_match = re.search(r'preflightMethod\s*:\s*"([A-Z]+)"', body)
+    if not (disc_match and fwd_paths_match and ready_path_match and ready_method_match and fwd_methods_match and preflight_match):
+        raise ValueError('GATEWAY_ROUTE_SURFACE in gateway.ts is missing required route fields')
 
-    options_guard = bool(re.search(r'request\.method\s*===\s*"OPTIONS"', source))
-    methods_match = re.search(r'!\s*\[([^\]]+)\]\.includes\(\s*request\.method\s*\)', source)
-    if not methods_match:
-        raise ValueError('Could not locate allowed method list in gateway.ts')
-    forwarded_methods = re.findall(r'"([A-Z]+)"', methods_match.group(1))
-    if not forwarded_methods:
-        raise ValueError('Gateway allowed method list is empty')
+    routes: set[str] = {f'{disc_match.group(1)} {disc_match.group(2)}'}
+    forwarded_paths = re.findall(r'"([^"]+)"', fwd_paths_match.group(1))
+    forwarded_methods = re.findall(r'"([A-Z]+)"', fwd_methods_match.group(1))
+    ready_path = ready_path_match.group(1)
+    ready_method = ready_method_match.group(1)
+    preflight_method = preflight_match.group(1)
+    if not forwarded_paths or not forwarded_methods:
+        raise ValueError('GATEWAY_ROUTE_SURFACE has empty forwardedPaths or forwardedMethods')
 
-    # Fail closed if any extra pathname comparison appears outside the recognized guards.
-    all_checked_paths = set(re.findall(r'url\.pathname\s*===?\s*"([^"]+)"', source))
-    expected_checked_paths = {root_match.group(1), ready_path}
-    extra_paths = sorted(all_checked_paths - expected_checked_paths)
-    if extra_paths:
-        raise ValueError(f'Unrecognized pathname guard(s) in gateway.ts: {", ".join(extra_paths)}')
-
-    for allowed_path in allowed_paths:
+    for allowed_path in forwarded_paths:
         if allowed_path == ready_path:
             routes.add(f'{ready_method} {ready_path}')
             continue
         for method in forwarded_methods:
             routes.add(f'{method} {allowed_path}')
-        if options_guard:
-            routes.add(f'OPTIONS {allowed_path}')
+        routes.add(f'{preflight_method} {allowed_path}')
     return tuple(sorted(routes))
 
 
@@ -724,12 +756,24 @@ def validate_surface_manifest() -> tuple[str, ...]:
     if overlap_routes:
         errors.append(f'Routes listed as both wrapped and unexposed: {sorted(overlap_routes)}')
 
-    for route in (*EXPOSED_HTTP_ROUTES, *WRAPPED_ARCHIVE_SEARCH_ROUTES, *UNEXPOSED_ROUTES):
+    overlap_upstream_excl = (set(WRAPPED_ARCHIVE_SEARCH_ROUTES) | set(OPAQUE_ARCHIVE_SEARCH_TARGETS)) & set(
+        EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES
+    )
+    if overlap_upstream_excl:
+        errors.append(f'Upstream routes listed as both supported and excluded: {sorted(overlap_upstream_excl)}')
+
+    for route in (
+        *EXPOSED_HTTP_ROUTES,
+        *WRAPPED_ARCHIVE_SEARCH_ROUTES,
+        *UNEXPOSED_ROUTES,
+        *EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES,
+    ):
         if not _HTTP_ROUTE_RE.match(route):
             errors.append(f'Route key {route!r} must match "METHOD /path"')
 
     for group_name, mapping in (
         ('UNEXPOSED_ROUTES', UNEXPOSED_ROUTES),
+        ('EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES', EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES),
         ('UNEXPOSED_WORKER_METHODS', UNEXPOSED_WORKER_METHODS),
         ('UNEXPOSED_CLI_CAPABILITIES', UNEXPOSED_CLI_CAPABILITIES),
     ):

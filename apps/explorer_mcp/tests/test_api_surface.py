@@ -9,6 +9,7 @@ import pytest
 from congressional_explorer_mcp import ARCHIVE_SEARCH_TOOLS, TOOL_NAMES
 from congressional_explorer_mcp.api_surface import (
     ADMIN_ROUTE_PREFIX,
+    EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES,
     EXPOSED_HTTP_ROUTES,
     GATEWAY_HTTP_ROUTES,
     MANIFEST_ALL_TOOLS,
@@ -26,6 +27,7 @@ from congressional_explorer_mcp.api_surface import (
     diff_cli_capabilities,
     diff_http_routes,
     diff_tool_surface,
+    diff_upstream_spicyengine_surface,
     diff_worker_methods,
     extract_archive_search_upstream_routes,
     extract_cli_commands,
@@ -78,7 +80,7 @@ def test_gateway_and_upstream_archive_search_routes_match_manifest(tmp_path):
     assert gateway_drift.ok, gateway_drift
     assert set(gateway_routes) == set(GATEWAY_HTTP_ROUTES)
 
-    # Extra pathname guard in gateway.ts fails closed instead of passing silently.
+    # Extra literal OR prefix-based pathname guard in gateway.ts fails closed instead of passing silently.
     mutated_gw = tmp_path / 'gateway.ts'
     orig_gw = (Path(__file__).parents[1] / 'cloudflare/src/gateway.ts').read_text(encoding='utf-8')
     mutated_gw.write_text(
@@ -88,11 +90,32 @@ def test_gateway_and_upstream_archive_search_routes_match_manifest(tmp_path):
     with pytest.raises(ValueError, match='/secret'):
         extract_gateway_http_routes(mutated_gw)
 
+    mutated_prefix_gw = tmp_path / 'gateway_prefix.ts'
+    mutated_prefix_gw.write_text(
+        orig_gw + '\nif (url.pathname.startsWith("/status/")) return new Response("ok");\n',
+        encoding='utf-8',
+    )
+    with pytest.raises(ValueError, match='prefix/pattern'):
+        extract_gateway_http_routes(mutated_prefix_gw)
+
     # Live archive_search.py upstream HTTP calls and section_path prefixes match manifest.
     upstream_routes = extract_archive_search_upstream_routes()
     upstream_drift = diff_archive_search_upstream_routes(upstream_routes)
     assert upstream_drift.ok, upstream_drift
     assert set(upstream_routes) == set(WRAPPED_ARCHIVE_SEARCH_ROUTES) | set(OPAQUE_ARCHIVE_SEARCH_TARGETS)
+
+    # Full upstream SpicyEngine public surface (wrapped + opaque targets + explicit exclusions incl. /passage & /v1/catalogs).
+    authoritative_spicyengine_routes = (
+        *WRAPPED_ARCHIVE_SEARCH_ROUTES,
+        *OPAQUE_ARCHIVE_SEARCH_TARGETS,
+        *EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES,
+    )
+    assert 'GET /passage' in EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES
+    assert 'GET /v1/catalogs' in EXCLUDED_UPSTREAM_ARCHIVE_SEARCH_ROUTES
+    assert diff_upstream_spicyengine_surface(authoritative_spicyengine_routes).ok
+    unknown_upstream = diff_upstream_spicyengine_surface((*authoritative_spicyengine_routes, 'POST /v1/new_endpoint'))
+    assert not unknown_upstream.ok
+    assert unknown_upstream.unknown == ('POST /v1/new_endpoint',)
 
     # Dynamic upstream path in archive_search.py fails closed.
     mutated_upstream = tmp_path / 'archive_search.py'

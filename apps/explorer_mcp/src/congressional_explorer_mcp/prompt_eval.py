@@ -33,10 +33,11 @@ class PromptEvalError(RuntimeError):
 
 @dataclass(frozen=True, slots=True)
 class ObservedToolCall:
-    """One live MCP tool call observed by ``EvalContext`` during a driver run."""
+    """One completed live MCP tool call observed by ``EvalContext`` during a driver run."""
 
     name: str
     arguments: Mapping[str, Any] = field(default_factory=dict)
+    is_error: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -306,23 +307,29 @@ def tool_check(
     tool: str,
     *,
     required_args: Mapping[str, Any] | None = None,
+    require_success: bool = True,
 ) -> EvalCheck:
-    """Verify an observed MCP tool call (and optional key arguments).
+    """Verify a completed observed MCP tool call (and optional key arguments).
 
     When ``observed`` is a sequence of ``ObservedToolCall`` (as supplied by
-    ``EvalContext``), checks real intercepted wire calls and arguments. Passing a
-    bare set of tool names is supported only for direct unit helper tests when
-    ``required_args`` is omitted.
+    ``EvalContext``), checks real intercepted wire calls after completion and
+    refuses errored calls when ``require_success=True`` (default).
     """
     calls: list[ObservedToolCall] = []
     for item in observed:
         if isinstance(item, ObservedToolCall):
-            calls.append(ObservedToolCall(name=normalize_tool_name(item.name), arguments=item.arguments))
+            calls.append(
+                ObservedToolCall(
+                    name=normalize_tool_name(item.name),
+                    arguments=item.arguments,
+                    is_error=item.is_error,
+                )
+            )
         else:
-            calls.append(ObservedToolCall(name=normalize_tool_name(str(item)), arguments={}))
-    matching = [call for call in calls if call.name == tool]
+            calls.append(ObservedToolCall(name=normalize_tool_name(str(item)), arguments={}, is_error=False))
+    matching = [call for call in calls if call.name == tool and (not require_success or not call.is_error)]
     if not matching:
-        seen = ', '.join(sorted({call.name for call in calls})) or 'none'
+        seen = ', '.join(sorted({f'{call.name}(error)' if call.is_error else call.name for call in calls})) or 'none'
         return EvalCheck(name=f'calls {tool}', ok=False, detail=f'observed MCP tool calls: {seen}')
     if required_args:
         arg_ok = any(_argument_matches(call.arguments, required_args) for call in matching)
@@ -360,7 +367,11 @@ def labeled_value_check(
     facts: Mapping[str, Any] | None = None,
     fact_key: str | None = None,
 ) -> EvalCheck:
-    """Require ``expected`` to be bound to a semantic label (or exact structured fact), not any stray number."""
+    """Require ``expected`` immediately paired with its semantic label (or exact structured fact).
+
+    Forbids skipping over intervening numbers or competing labels so
+    ``Roll call yea 999 nay 220`` can never satisfy ``yea=220``.
+    """
     if isinstance(expected, bool):
         return EvalCheck(name=label, ok=False, detail='boolean is not a numeric value')
     token = str(expected) if isinstance(expected, float) and not expected.is_integer() else str(int(expected))
@@ -375,12 +386,16 @@ def labeled_value_check(
     normalized = re.sub(r'(?<=\d)[,_](?=\d)', '', text)
     prefix = r'(?<![\d.])' if token.startswith('-') else r'(?<![\d.-])'
     num_pat = rf'{prefix}{re.escape(token)}(?!\d|\.\d)'
-    forward = re.search(rf'(?:{label_pattern})[^.\n;]{{0,40}}{num_pat}', normalized, re.IGNORECASE)
-    backward = re.search(rf'{num_pat}[^.\n;]{{0,30}}(?:{label_pattern})', normalized, re.IGNORECASE)
+    forward = re.search(
+        rf'(?:{label_pattern})[\s:=,-]{{0,12}}(?:(?:is|are|was|were|total(?:ed|s)?|of|recorded|equals?)\s+){{0,2}}{num_pat}',
+        normalized,
+        re.IGNORECASE,
+    )
+    backward = re.search(rf'{num_pat}[\s,-]{{0,4}}(?:{label_pattern})', normalized, re.IGNORECASE)
     return EvalCheck(
         name=label,
         ok=bool(forward or backward),
-        detail=f'expected labeled numeric value {token} paired with /{label_pattern}/',
+        detail=f'expected labeled numeric value {token} directly paired with /{label_pattern}/',
     )
 
 
@@ -393,7 +408,7 @@ def labeled_token_check(
     facts: Mapping[str, Any] | None = None,
     fact_key: str | None = None,
 ) -> EvalCheck:
-    """Require ``expected`` identifier/token paired with its semantic label (or exact structured fact)."""
+    """Require ``expected`` identifier/token directly paired with its semantic label (or exact structured fact)."""
     clean = expected.strip()
     if facts is not None and fact_key and fact_key in facts:
         actual = str(facts[fact_key]).strip()
@@ -409,12 +424,16 @@ def labeled_token_check(
         tok_pat = rf'(?<![A-Za-z0-9_-]){re.escape(clean)}(?![A-Za-z0-9_-])'
     else:
         tok_pat = re.escape(clean)
-    forward = re.search(rf'(?:{label_pattern})[^.\n;]{{0,50}}{tok_pat}', text, re.IGNORECASE)
-    backward = re.search(rf'{tok_pat}[^.\n;]{{0,30}}(?:{label_pattern})', text, re.IGNORECASE)
+    forward = re.search(
+        rf'(?:{label_pattern})[\s:=,\'\"-]{{0,12}}(?:(?:is|was|for|of)\s+)?{tok_pat}',
+        text,
+        re.IGNORECASE,
+    )
+    backward = re.search(rf'{tok_pat}[\s,-]{{0,6}}(?:{label_pattern})', text, re.IGNORECASE)
     return EvalCheck(
         name=label,
         ok=bool(forward or backward),
-        detail=f'expected {clean!r} paired with /{label_pattern}/',
+        detail=f'expected {clean!r} directly paired with /{label_pattern}/',
     )
 
 
@@ -482,7 +501,7 @@ def _skipped(prompt: str, reason: str, outcome: RunOutcome | None = None) -> Cas
 
 
 class _RecordingClient:
-    """Proxy around a FastMCP ``Client`` that records every live tool call & argument mapping."""
+    """Proxy around a FastMCP ``Client`` that records completed tool calls & arguments."""
 
     def __init__(self, inner: Client):
         self._inner = inner
@@ -490,8 +509,27 @@ class _RecordingClient:
 
     async def call_tool(self, name: str, arguments: Mapping[str, Any] | None = None, **kwargs: Any) -> Any:
         args_copy = dict(arguments or {})
-        self.calls.append(ObservedToolCall(name=normalize_tool_name(name), arguments=args_copy))
-        return await self._inner.call_tool(name, args_copy, **kwargs)
+        result = await self._inner.call_tool(name, args_copy, **kwargs)
+        self.calls.append(
+            ObservedToolCall(
+                name=normalize_tool_name(name),
+                arguments=args_copy,
+                is_error=bool(getattr(result, 'is_error', False)),
+            )
+        )
+        return result
+
+    async def call_tool_mcp(self, name: str, arguments: Mapping[str, Any] | None = None, **kwargs: Any) -> Any:
+        args_copy = dict(arguments or {})
+        result = await self._inner.call_tool_mcp(name, args_copy, **kwargs)
+        self.calls.append(
+            ObservedToolCall(
+                name=normalize_tool_name(name),
+                arguments=args_copy,
+                is_error=bool(getattr(result, 'is_error', False)),
+            )
+        )
+        return result
 
     def __getattr__(self, attr: str) -> Any:
         return getattr(self._inner, attr)
@@ -567,17 +605,26 @@ async def _research_bill_dossier_case(name: str, ctx: EvalContext) -> CaseResult
     if isinstance(title, str) and title.strip():
         checks.append(text_check(outcome.text, title, label='reports bill title'))
     if actions.get('rows'):
-        action_label = 'reports sampled action count (limit=50)' if actions.get('next_cursor') else 'reports action count'
+        is_truncated = bool(actions.get('next_cursor'))
+        action_label = 'reports sampled action count (limit=50)' if is_truncated else 'reports action count'
         checks.append(
             labeled_value_check(
                 outcome.text,
-                r'\bactions?(?:\s+recorded|\s+count)?\b',
+                r'\bactions?(?:\s+(?:recorded|sampled(?:\s*\([^)]*\))?)|\s+count)?\b',
                 len(actions['rows']),
                 label=action_label,
                 facts=outcome.facts,
                 fact_key='action_count',
             )
         )
+        if is_truncated:
+            checks.append(
+                EvalCheck(
+                    name='qualifies sampled action total',
+                    ok=bool(re.search(r'\b(?:sampled|first\s+page|limit\s*=?\s*50|truncated)\b', outcome.text, re.IGNORECASE)),
+                    detail='expected answer to qualify paginated action count as sampled/first page',
+                )
+            )
     if votes.get('rows'):
         first_vote = votes['rows'][0]
         if first_vote.get('vote_id'):
@@ -761,6 +808,12 @@ async def _audit_document_accountability_case(name: str, ctx: EvalContext) -> Ca
     if not outcome.ok:
         return _failed(name, outcome.reason or 'driver returned no answer', outcome)
 
+    sampled_ref = first_with_ref['reference']
+    doc_required_args = {
+        k: sampled_ref[k]
+        for k in ('link_key', 'release_id')
+        if isinstance(sampled_ref, Mapping) and k in sampled_ref
+    }
     checks = [
         tool_check(outcome.observed_calls, 'get_dataset_status'),
         tool_check(
@@ -768,7 +821,7 @@ async def _audit_document_accountability_case(name: str, ctx: EvalContext) -> Ca
             'run_research_query',
             required_args={'name': 'accountability_documents', 'churn_kind': 'all'},
         ),
-        tool_check(outcome.observed_calls, 'get_document'),
+        tool_check(outcome.observed_calls, 'get_document', required_args=doc_required_args or None),
         release_id_check(outcome.text, release_id, label='reports release_id', facts=outcome.facts),
         labeled_token_check(
             outcome.text,
@@ -821,8 +874,12 @@ async def _run_bill_documents_sql_recipe_case(name: str, ctx: EvalContext) -> Ca
 
     checks = [
         tool_check(outcome.observed_calls, 'get_dataset_info', required_args={'recipe': 'bill_documents'}),
-        tool_check(outcome.observed_calls, 'query_sql', required_args={'parameters': [chosen_bill]}),
-        tool_check(outcome.observed_calls, 'get_document', required_args={'link_key': matched_row['link_key']}),
+        tool_check(outcome.observed_calls, 'query_sql', required_args={'sql': recipe['sql'], 'parameters': [chosen_bill]}),
+        tool_check(
+            outcome.observed_calls,
+            'get_document',
+            required_args={'release_id': info['release_id'], 'link_key': matched_row['link_key']},
+        ),
         labeled_token_check(
             outcome.text,
             r'\b(?:recipe\s+bill_documents\s+for|bill(?:_id)?)\b',
@@ -885,21 +942,35 @@ class InMemoryToolDriver:
             return res.data
 
         if prompt_name == 'research_bill_dossier':
-            match = re.search(r"id='([^']+)'", prompt_text)
-            if not match:
+            table_match = re.search(r"table='([^']+)'", prompt_text)
+            id_match = re.search(r"id='([^']+)'", prompt_text)
+            measure_match = re.search(r"measure_key='([^']+)'", prompt_text)
+            if not id_match:
                 return RunOutcome(ok=False, reason='could not parse bill_id from rendered prompt')
-            bill_id = match.group(1)
-            bill_res = await call_if_instructed('get_entity', {'query': {'table': 'bills', 'id': bill_id}})
+            table_name = table_match.group(1) if table_match else ''
+            bill_id = id_match.group(1)
+            bill_res = (
+                await call_if_instructed('get_entity', {'query': {'table': table_name, 'id': bill_id}})
+                if table_name
+                else None
+            )
             actions = await call_if_instructed('get_bill_actions', {'query': {'bill_id': bill_id, 'limit': 50}})
             votes = await call_if_instructed('get_roll_calls', {'query': {'bill_id': bill_id, 'limit': 50}})
-            docs = await call_if_instructed('search_documents', {'query': {'measure_key': bill_id, 'limit': 10}})
+            docs = (
+                await call_if_instructed('search_documents', {'query': {'measure_key': measure_match.group(1), 'limit': 10}})
+                if measure_match
+                else None
+            )
             bill = (bill_res.get('rows') or [{}])[0] if bill_res else {}
             parts = [f"Bill {bill_id}: {bill.get('title', '')}."]
             facts: dict[str, Any] = {'bill_id': bill_id}
             if actions is not None:
                 action_count = len(actions.get('rows', ()))
                 facts['action_count'] = action_count
-                parts.append(f'Actions recorded: {action_count}.')
+                if actions.get('next_cursor'):
+                    parts.append(f'Actions sampled (first page, limit 50): {action_count}.')
+                else:
+                    parts.append(f'Actions recorded: {action_count}.')
             if votes and votes.get('rows'):
                 v0 = votes['rows'][0]
                 facts['vote_id'] = v0.get('vote_id')
@@ -974,14 +1045,16 @@ class InMemoryToolDriver:
             return RunOutcome(ok=True, text=text, tools_called=frozenset(called), facts=facts, iterations=1)
 
         if prompt_name == 'run_bill_documents_sql_recipe':
-            match = re.search(r"parameters=\['([^']+)'\]", prompt_text)
-            if not match:
+            recipe_match = re.search(r"recipe='([^']+)'", prompt_text)
+            param_match = re.search(r"parameters=\['([^']+)'\]", prompt_text)
+            if not param_match:
                 return RunOutcome(ok=False, reason='could not parse bill_id parameter from rendered prompt')
-            bill_id = match.group(1)
-            recipe = await call_if_instructed('get_dataset_info', {'recipe': 'bill_documents'})
+            bill_id = param_match.group(1)
+            recipe_name = recipe_match.group(1) if recipe_match else ''
+            recipe = await call_if_instructed('get_dataset_info', {'recipe': recipe_name}) if recipe_name else None
             sql_res = (
                 await call_if_instructed('query_sql', {'query': {'sql': recipe['sql'], 'parameters': [bill_id]}})
-                if recipe
+                if recipe and recipe.get('sql')
                 else None
             )
             row0 = sql_res['rows'][0] if sql_res and sql_res.get('rows') else None
@@ -993,7 +1066,7 @@ class InMemoryToolDriver:
             release_id = recipe['release_id'] if recipe else ''
             filename = doc['rows'][0]['filename'] if doc and doc.get('rows') else ''
             text = (
-                f'Recipe bill_documents for {bill_id} in release {release_id} '
+                f'Recipe {recipe_name} for {bill_id} in release {release_id} '
                 f'verified document {filename}.'
             )
             facts = {'bill_id': bill_id, 'release_id': release_id, 'filename': filename}
@@ -1058,7 +1131,8 @@ async def evaluate_prompts(
             await driver.close()
         except Exception as error:
             if not had_primary_error:
-                cleanup_error = str(error)
+                detail = str(error).strip()
+                cleanup_error = f'{type(error).__name__}: {detail}' if detail else type(error).__name__
 
     attempted = {item.prompt for item in results}
     graded_names = {item.prompt for item in results if item.status in ('pass', 'fail')}
