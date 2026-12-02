@@ -23,7 +23,6 @@ PILOT_COVERAGE = (REFERENCE,)
 SOURCE_ROLE_VERSION = "govinfo-mods-and-publisher-issuer-v4"
 REPORT_KINDS = frozenset({"gao_product_id", "crs_report_id"})
 COMMITTEE_REPORT = "committee_report"
-COMMITTEE_REPORT_LABELS = {"hrpt": "H. Rept.", "srpt": "S. Rept.", "crpt": "H. Conf. Rept."}
 REGISTER_KIND = "federal_register_document"
 REGISTER_READ_VERSION = "register-url-evidence-v1"
 LEDGER_READING_FIELDS = frozenset({
@@ -48,53 +47,12 @@ def reader():
 
 
 def selector_base(selector):
-    """Round-trip a typed key through the shared reader and recover its base."""
-    from spicy_docs_citations import find_legislative_citations
+    """Validate a typed selector through the shared legislative reader and return its base."""
+    from spicy_docs_citations import reference_selector_base
 
-    kind, _, key = selector.partition(":")
-    if kind == "usc_section":
-        title, _, section = key.partition("-")
-        appendix = " App." if title.endswith("A") else ""
-        printed = f"{title.removesuffix('A')} U.S.C.{appendix} § {section}"
-    elif kind == "cfr_section":
-        title, _, section = key.partition("-")
-        printed = f"{title} CFR {section}"
-    elif kind in {"statutes_at_large", "federal_register_cite"}:
-        volume, _, page = key.partition("-")
-        publication = "Stat." if kind == "statutes_at_large" else "FR"
-        printed = f"{volume} {publication} {page}"
-    elif kind == "bill_number":
-        congress, _, measure = key.partition("-")
-        label, _, number = measure.partition("-")
-        label = label.upper().replace("CON", "Con").replace("RES", "Res")
-        printed = f"{label} {number} ({congress}th Congress)"
-    elif kind == "public_law":
-        congress, _, number = key.partition("-public-")
-        printed = f"Public Law {congress}-{number}"
-    elif kind == COMMITTEE_REPORT:
-        congress, _, rest = key.partition("-")
-        report_type, _, details = rest.partition("-")
-        number, delimiter, part = details.partition("-pt")
-        label = COMMITTEE_REPORT_LABELS.get(report_type, "")
-        printed = f"{label} {congress}-{number}" + (f", Part {part}" if delimiter else "")
-    elif kind in REPORT_KINDS or kind == "rin":
-        printed = key
-    elif kind == REGISTER_KIND:
-        from spicy_docs_citations import canonical_federal_register_document_number
-
-        if canonical_federal_register_document_number(key) == key:
-            return selector
+    if not isinstance(selector, str) or selector.startswith(f"{KIND}:"):
         raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
-    else:
-        raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
-
-    matches = find_legislative_citations(printed, kinds=(kind,))
-    if len(matches) == 1:
-        match, = matches
-        if (match.target_resolved and match.target_key == key
-                and match.span_start == 0 and match.span_end == len(printed)):
-            return f"{kind}:{match.base_key}"
-    raise ValueError(f"Unsupported cited reference for this search preparation: {selector!r}")
+    return reference_selector_base(selector)
 
 
 def coverage(additional):
@@ -106,7 +64,7 @@ def coverage(additional):
 
 
 def batch_reader(selectors):
-    from spicy_docs_citations import find_executive_order_citations, find_legislative_citations
+    from spicy_docs_citations import find_legislative_citations
 
     package = distribution("spicy-docs-citations")
     sources = sorted(path for path in package.files or ()
@@ -115,11 +73,10 @@ def batch_reader(selectors):
         raise ValueError("The legislative citation reader has no installed source manifest")
     files = [(str(path), sha256(path.locate().read_bytes()).hexdigest()) for path in sources]
     digest = sha256(dumps(files).encode()).hexdigest()
-    kinds = tuple(sorted({selector.partition(":")[0] for selector in selectors[1:]}))
+    kinds = tuple(sorted({KIND, *(selector.partition(":")[0] for selector in selectors[1:])}))
 
     def read(text):
-        return (scan(text, find_executive_order_citations),
-                find_legislative_citations(text, kinds=kinds))
+        return find_legislative_citations(text, kinds=kinds)
 
     return f"{package.version}@sha256:{digest}", read
 
@@ -353,11 +310,14 @@ def bind_publisher_metadata(entries):
 
 
 def scan_batch(text, read, selectors):
-    orders, legislative = read(text)
-    matches = {(start, end, REFERENCE, ""): (start, end, quote, REFERENCE, None)
-               for start, end, quote in orders}
-    for match in legislative:
+    matches = {}
+    for match in read(text):
         start, end, quote = match.span_start, match.span_end, match.matched_text
+        if match.kind == KIND:
+            if match.base_key == PILOT_NUMBER and match.target_resolved:
+                check_quote(text, start, end, quote)
+                matches[(start, end, REFERENCE, "")] = (start, end, quote, REFERENCE, None)
+            continue
         base = f"{match.kind}:{match.base_key}"
         exact = f"{match.kind}:{match.target_key}"
         metadata = {"citation_kind": match.kind, "base_key": match.base_key, "target_key": match.target_key,
