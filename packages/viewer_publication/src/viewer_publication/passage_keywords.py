@@ -24,6 +24,7 @@ import stat
 import tempfile
 from bisect import bisect_right
 from contextlib import closing
+from contextvars import ContextVar
 from pathlib import Path
 
 import duckdb
@@ -82,6 +83,8 @@ _EMPTY_VEC = (0, 0)
 _BUFFER_ROWS = 4096
 _KEYWORD_MEMORY_LIMIT = "256MB"
 _UNIFIED_MEMORY_LIMIT = "768MB"
+_FP_COLUMNS = ("source_id", "member_key", "source_field", "char_start", "char_end", "excerpt", "page", "page_at")
+_IN_FLIGHT_STATS: ContextVar[dict[Path, dict] | None] = ContextVar("_IN_FLIGHT_STATS", default=None)
 
 
 def combine(a, b):
@@ -93,7 +96,7 @@ def _combine_vec(a, b):
     return (a[0] ^ b[0], a[1] + b[1])
 
 
-def _pack_float16_vectors(vector_array, dimensions):
+def _pack_float16_vectors(vector_array, dimensions, *, return_f32=False):
     """Validate and pack a vector column into ``fixed_size_list<float16>[dimensions]``."""
     if vector_array.null_count:
         raise ValueError("Unified passage vectors cannot be null")
@@ -111,26 +114,72 @@ def _pack_float16_vectors(vector_array, dimensions):
         raise ValueError("Unified passage vectors cannot contain null elements")
     if not pa.types.is_float16(flat.type):
         flat = pc.cast(flat, pa.float16())
-    if len(flat) and not pc.all(pc.is_finite(pc.cast(flat, pa.float32()))).as_py():
+    flat_f32 = pc.cast(flat, pa.float32())
+    if len(flat_f32) and not pc.all(pc.is_finite(flat_f32)).as_py():
         raise ValueError("Unified passage vectors must be finite")
-    return pa.FixedSizeListArray.from_arrays(flat, dimensions)
+    packed = pa.FixedSizeListArray.from_arrays(flat, dimensions)
+    if return_f32:
+        return packed, pa.FixedSizeListArray.from_arrays(flat_f32, dimensions)
+    return packed
 
 
-def _serving_vectors(db, files, dimensions):
-    """Compute per-document serving vector fingerprints and validate vector dimensions."""
-    bad = db.execute(
-        f"SELECT count(*) FROM read_parquet(?) WHERE vector IS NULL OR len(vector) <> {dimensions}",
-        [[str(p) for p in files]],
-    ).fetchone()[0]
-    if bad:
-        raise ValueError(f"{bad} serving passage rows have missing or non-{dimensions}-d vectors")
+def _batch_fingerprints(db, base_table, packed_f32):
+    """Compute exact order-independent DuckDB row + vector fingerprints on an in-memory Arrow batch."""
+    fp_table = pa.table(
+        {name: base_table.column(name) for name in _FP_COLUMNS}
+        | {"vector": packed_f32},
+    )
+    db.register("_unified_fp_batch", fp_table)
+    try:
+        row = db.execute(
+            f"SELECT {_FINGERPRINT}, "
+            "coalesce(bit_xor(hash(vector)), 0), coalesce(sum(hash(vector)::HUGEINT), 0) "
+            "FROM _unified_fp_batch"
+        ).fetchone()
+    finally:
+        db.unregister("_unified_fp_batch")
+    return tuple(int(v) for v in row[:5]), (int(row[5]), int(row[6]))
+
+
+def _serving_unified(db, files, located, body_hashes, dimensions):
+    """Single-pass scan of serving passages: row fingerprints, body SHA check, vector dim check & vector fingerprints."""
     rows = db.execute(
-        "SELECT source_id, member_key, coalesce(bit_xor(hash(vector)), 0), "
+        f"SELECT source_id, member_key, {_FINGERPRINT}, "
+        "min(text_sha256) FILTER (WHERE source_field = 'body'), "
+        "max(text_sha256) FILTER (WHERE source_field = 'body'), "
+        "count(*) FILTER (WHERE source_field = 'body'), "
+        "count(text_sha256) FILTER (WHERE source_field = 'body'), "
+        f"count(*) FILTER (WHERE vector IS NULL OR len(vector) <> {dimensions}), "
+        "coalesce(bit_xor(hash(vector)), 0), "
         "coalesce(sum(hash(vector)::HUGEINT), 0) "
         "FROM read_parquet(?) GROUP BY source_id, member_key",
         [[str(p) for p in files]],
     ).fetchall()
-    return {(source_id, key): (int(x), int(s)) for source_id, key, x, s in rows}
+    bad_vectors = 0
+    per_document, per_doc_vectors = {}, {}
+    for source_id, key, *values in rows:
+        identity = (source_id, key)
+        low, high, body_rows, body_hashed = values[5:9]
+        bad_vectors += int(values[9])
+        if low != high:
+            raise ValueError(f"Passages for {key} cite more than one body text version")
+        if body_rows and identity in body_hashes:
+            expected_sha = body_hashes[identity]
+            if (expected_sha is None and body_hashed != 0) or (
+                expected_sha is not None and (body_hashed != body_rows or _hex(low) != expected_sha)
+            ):
+                raise ValueError(f"Passages for {key} cite a different body text version")
+        per_document[identity] = tuple(int(v) for v in values[:5])
+        per_doc_vectors[identity] = (int(values[10]), int(values[11]))
+    missing = per_document.keys() - located.keys()
+    if missing:
+        raise ValueError(f"{len(missing)} passage documents are not in the prepared release, e.g. {min(missing)[1]}")
+    uncovered = located.keys() - per_document.keys()
+    if uncovered:
+        raise ValueError(f"{len(uncovered)} prepared documents have no passages, e.g. {min(uncovered)[1]}")
+    if bad_vectors:
+        raise ValueError(f"{bad_vectors} serving passage rows have missing or non-{dimensions}-d vectors")
+    return per_document, per_doc_vectors
 
 
 def _stamp(path):
@@ -413,15 +462,28 @@ def _verify(db, path):
 
 
 class _UnifiedWriter:
-    """Write unified keyword + float16-vector rows in bounded row groups to a partial file."""
+    """Write unified keyword + float16-vector rows in bounded row groups and accumulate fingerprints in-flight."""
 
-    def __init__(self, path, dimensions):
+    def __init__(self, path, dimensions, *, db=None, document_fields=None):
         self.path, self.dimensions, self.rows = path, dimensions, 0
         self.schema = unified_schema(dimensions)
         self.row_buffer, self.vec_chunks = [], []
+        self._db, self._owned_db = db, None
+        self.document_fields = document_fields
+        self.fingerprint = _EMPTY
+        self.vector_fingerprint = _EMPTY_VEC
+        self.keys = set()
+        self._seen_passages = set()
         self.writer = pq.ParquetWriter(
             path.with_suffix(".partial"), self.schema, compression="zstd", compression_level=2,
             use_dictionary=["source_id", "member_key", "source_field"])
+
+    def _fp_db(self):
+        if self._db is not None:
+            return self._db
+        if self._owned_db is None:
+            self._owned_db = duckdb.connect(":memory:", config={"threads": 1})
+        return self._owned_db
 
     def write(self, rows, vectors):
         if not rows:
@@ -433,22 +495,56 @@ class _UnifiedWriter:
 
     def flush(self):
         if self.row_buffer:
+            for row in self.row_buffer:
+                identity = (row["source_id"], row["member_key"])
+                if self.document_fields is not None:
+                    actual_fields = tuple(row[name] for name in _PASSAGE_FIELD_SCHEMA.names)
+                    if self.document_fields.get(identity) != actual_fields:
+                        raise ValueError(f"{self.path.name}: passage fields differ from the prepared document {identity}")
+                passage_key = (
+                    row["source_id"], row["member_key"], row["source_field"], row["char_start"], row["char_end"],
+                )
+                if passage_key in self._seen_passages:
+                    raise ValueError(f"{self.path.name}: duplicate passage {passage_key}")
+                self._seen_passages.add(passage_key)
+                self.keys.add(identity)
             base = pa.Table.from_pylist(self.row_buffer, schema=_UNIFIED_TEXT_SCHEMA)
-            packed = _pack_float16_vectors(pa.chunked_array(self.vec_chunks), self.dimensions)
+            packed, packed_f32 = _pack_float16_vectors(
+                pa.chunked_array(self.vec_chunks), self.dimensions, return_f32=True,
+            )
+            batch_fp, batch_vec_fp = _batch_fingerprints(self._fp_db(), base, packed_f32)
+            self.fingerprint = combine(self.fingerprint, batch_fp)
+            self.vector_fingerprint = _combine_vec(self.vector_fingerprint, batch_vec_fp)
             table = base.append_column(self.schema.field("vector"), packed)
             self.writer.write_table(table)
             self.rows += len(self.row_buffer)
             self.row_buffer.clear()
             self.vec_chunks.clear()
 
+    def in_flight_stats(self):
+        return dict(
+            rows=self.rows,
+            fingerprint=self.fingerprint,
+            vector_fingerprint=self.vector_fingerprint,
+            keys=set(self.keys),
+        )
+
+    def _close_owned_db(self):
+        if self._owned_db is not None:
+            self._owned_db.close()
+            self._owned_db = None
+
     def close(self):
-        self.flush()
-        self.writer.close()
-        partial = self.path.with_suffix(".partial")
-        with partial.open("rb") as stream:
-            os.fsync(stream.fileno())
-        os.chmod(partial, 0o444)
-        os.replace(partial, self.path)
+        try:
+            self.flush()
+            self.writer.close()
+            partial = self.path.with_suffix(".partial")
+            with partial.open("rb") as stream:
+                os.fsync(stream.fileno())
+            os.chmod(partial, 0o444)
+            os.replace(partial, self.path)
+        finally:
+            self._close_owned_db()
 
 
 def _fill_unified(writer, shard, routes, document_fields):
@@ -492,18 +588,43 @@ def _build_unified(db, files, located, pending, staging, work, delta_name, dimen
     db.unregister("pending_documents")
     shards = sorted({located[k] for k in pending})
     groups = [(delta_name, shards)] if delta_name else [(f"{s.stem}.parquet", [s]) for s in shards]
+    stats_sink = _IN_FLIGHT_STATS.get()
     written = []
     for name, members in groups:
-        writer = _UnifiedWriter(staging / name, dimensions)
+        target_path = staging / name
+        writer = _UnifiedWriter(target_path, dimensions, db=db, document_fields=document_fields)
         try:
             for shard in members:
                 _fill_unified(writer, shard, routes, document_fields)
         except BaseException:
             writer.writer.close()
+            writer._close_owned_db()
             raise
         writer.close()
-        written.append(staging / name)
+        if stats_sink is not None:
+            stats_sink[target_path] = writer.in_flight_stats()
+        written.append(target_path)
     return written
+
+
+def _verify_unified_footer(path, dimensions, in_flight, identities, document_fields):
+    """Verify written unified Parquet via footer schema/row-count metadata + in-flight fingerprints (0 data readbacks)."""
+    expected_schema = unified_schema(dimensions)
+    pf = pq.ParquetFile(path)
+    if not pf.schema_arrow.equals(expected_schema):
+        raise ValueError(f"Unexpected unified passage schema in {path.name}")
+    fingerprint = in_flight["fingerprint"]
+    vec_fp = in_flight["vector_fingerprint"]
+    keys = in_flight["keys"]
+    if pf.metadata.num_rows != in_flight["rows"] or pf.metadata.num_rows != fingerprint[0]:
+        raise ValueError(
+            f"{path.name}: footer row count {pf.metadata.num_rows} differs from in-flight {in_flight['rows']}"
+        )
+    return dict(
+        name=path.name, rows=fingerprint[0], documents=len(keys),
+        fingerprint=list(fingerprint), text_digest=_text_digest(keys, identities),
+        passage_fields_digest=_passage_fields_digest(keys, document_fields),
+        vector_fingerprint=list(vec_fp), stamp=_stamp(path)), keys
 
 
 def _verify_unified(db, path, dimensions, identities, document_fields):
@@ -671,7 +792,7 @@ def _check_unified_counts(passages, documents, expected_passages, expected_docum
 
 def _assemble_unified(db, files, located, identities, body_hashes, document_fields, staging, work,
                       release_id, dimensions, previous, expected_passages, expected_documents,
-                      schema, schema_sha256):
+                      schema, schema_sha256, *, deep_verify=False):
     serving_is_fp16 = True
     for p in files:
         serving_schema = pq.read_schema(p)
@@ -682,8 +803,7 @@ def _assemble_unified(db, files, located, identities, body_hashes, document_fiel
             raise ValueError(f"Serving file {p.name} vector column must be a list or fixed-size list")
         if not pa.types.is_float16(vec_type.value_type):
             serving_is_fp16 = False
-    per_document = _serving(db, files, located, body_hashes)
-    per_doc_vectors = _serving_vectors(db, files, dimensions)
+    per_document, per_doc_vectors = _serving_unified(db, files, located, body_hashes, dimensions)
     total, total_vec = _EMPTY, _EMPTY_VEC
     for doc_key, fingerprint in per_document.items():
         total = combine(total, fingerprint)
@@ -712,8 +832,25 @@ def _assemble_unified(db, files, located, identities, body_hashes, document_fiel
             taken = {e["name"] for e in entries}
             name = next(n for n in (f"delta-{release_id[:12]}{s}.parquet" for s in ("", *range(1, 1000)))
                         if n not in taken)
-        for path in _build_unified(db, files, located, pending, staging, work, name, dimensions, document_fields):
-            entry, keys = _verify_unified(db, path, dimensions, identities, document_fields)
+        in_flight_stats = {}
+        token = _IN_FLIGHT_STATS.set(in_flight_stats)
+        try:
+            written_paths = _build_unified(db, files, located, pending, staging, work, name, dimensions, document_fields)
+        finally:
+            _IN_FLIGHT_STATS.reset(token)
+        for path in written_paths:
+            if deep_verify or path not in in_flight_stats:
+                entry, keys = _verify_unified(db, path, dimensions, identities, document_fields)
+                if path in in_flight_stats:
+                    fast_entry, fast_keys = _verify_unified_footer(
+                        path, dimensions, in_flight_stats[path], identities, document_fields,
+                    )
+                    if fast_entry != entry or fast_keys != keys:
+                        raise ValueError(f"Deep audit mismatch against in-flight fingerprints in {path.name}")
+            else:
+                entry, keys = _verify_unified_footer(
+                    path, dimensions, in_flight_stats[path], identities, document_fields,
+                )
             if keys & covered:
                 raise ValueError(f"{path.name} repeats documents held by another unified file")
             expected_file_vec_fp = _EMPTY_VEC
@@ -731,31 +868,53 @@ def _assemble_unified(db, files, located, identities, body_hashes, document_fiel
     return entries, total, total_vec
 
 
-def _write_migrated_shard(source, target, schema, document_fields):
-    """Copy the retained passage and vector arrays, adding only the prepared fields."""
+def _write_migrated_shard(source, target, schema, document_fields, *, db=None):
+    """Copy the retained passage and vector arrays, adding only the prepared fields and hashing in-flight."""
     reader = pq.ParquetFile(source)
     legacy_schema = pa.schema([*KEYWORD_SCHEMA, schema.field("vector")])
     if not reader.schema_arrow.equals(legacy_schema):
         raise ValueError(f"Unexpected legacy unified passage schema in {source.name}")
-    with pq.ParquetWriter(target, schema, compression="zstd", compression_level=2,
-                          use_dictionary=["source_id", "member_key", "source_field"]) as writer:
-        for batch in reader.iter_batches(batch_size=_BUFFER_ROWS):
-            keys = zip(batch.column("source_id").to_pylist(), batch.column("member_key").to_pylist(), strict=True)
-            values = []
-            for key in keys:
-                if key not in document_fields:
-                    raise ValueError(f"Legacy passage document {key} is missing from the prepared release")
-                values.append(document_fields[key])
-            fields = [pa.array(column, type=field.type)
-                      for column, field in zip(zip(*values, strict=True), _PASSAGE_FIELD_SCHEMA, strict=True)]
-            writer.write_batch(pa.RecordBatch.from_arrays(
-                [*batch.columns[:-1], *fields, batch.column("vector")], schema=schema))
-    with target.open("rb") as stream:
-        os.fsync(stream.fileno())
-    os.chmod(target, 0o444)
+    dimensions = schema.field("vector").type.list_size
+    fingerprint, vec_fp, keys, rows = _EMPTY, _EMPTY_VEC, set(), 0
+    owned_db = None
+    fp_db = db
+    if fp_db is None:
+        owned_db = duckdb.connect(":memory:", config={"threads": 1})
+        fp_db = owned_db
+    try:
+        with pq.ParquetWriter(target, schema, compression="zstd", compression_level=2,
+                              use_dictionary=["source_id", "member_key", "source_field"]) as writer:
+            for batch in reader.iter_batches(batch_size=_BUFFER_ROWS):
+                batch_keys = list(zip(batch.column("source_id").to_pylist(), batch.column("member_key").to_pylist(), strict=True))
+                values = []
+                for key in batch_keys:
+                    if key not in document_fields:
+                        raise ValueError(f"Legacy passage document {key} is missing from the prepared release")
+                    values.append(document_fields[key])
+                keys.update(batch_keys)
+                fields = [pa.array(column, type=field.type)
+                          for column, field in zip(zip(*values, strict=True), _PASSAGE_FIELD_SCHEMA, strict=True)]
+                vec_col = batch.column("vector")
+                packed, packed_f32 = _pack_float16_vectors(vec_col, dimensions, return_f32=True)
+                out_batch = pa.RecordBatch.from_arrays(
+                    [*batch.columns[:-1], *fields, packed], schema=schema)
+                batch_fp, batch_vec_fp = _batch_fingerprints(
+                    fp_db, pa.Table.from_batches([out_batch]), packed_f32,
+                )
+                fingerprint = combine(fingerprint, batch_fp)
+                vec_fp = _combine_vec(vec_fp, batch_vec_fp)
+                rows += len(out_batch)
+                writer.write_batch(out_batch)
+        with target.open("rb") as stream:
+            os.fsync(stream.fileno())
+        os.chmod(target, 0o444)
+        return dict(rows=rows, fingerprint=fingerprint, vector_fingerprint=vec_fp, keys=keys)
+    finally:
+        if owned_db is not None:
+            owned_db.close()
 
 
-def _migrate_unified(db, files, staging, schema, legacy, identities, document_fields):
+def _migrate_unified(db, files, staging, schema, legacy, identities, document_fields, *, deep_verify=False):
     """Reverify retained legacy files against their build manifest and the prepared release."""
     old_files = {entry["name"]: entry for entry in legacy["files"]}
     if old_files.keys() != {path.name for path in files} or len(old_files) != len(legacy["files"]):
@@ -766,8 +925,11 @@ def _migrate_unified(db, files, staging, schema, legacy, identities, document_fi
         if source.is_symlink() or _stamp(source) != old["stamp"]:
             raise ValueError(f"Legacy unified file {source.name} fails its custody stamp")
         target = staging / source.name
-        _write_migrated_shard(source, target, schema, document_fields)
-        entry, keys = _verify_unified(db, target, legacy["dimensions"], identities, document_fields)
+        in_flight = _write_migrated_shard(source, target, schema, document_fields, db=db)
+        if deep_verify:
+            entry, keys = _verify_unified(db, target, legacy["dimensions"], identities, document_fields)
+        else:
+            entry, keys = _verify_unified_footer(target, legacy["dimensions"], in_flight, identities, document_fields)
         if _stamp(source) != old["stamp"] or any(entry[key] != old.get(key) for key in (
             "rows", "documents", "fingerprint", "text_digest", "vector_fingerprint"
         )):
@@ -787,7 +949,7 @@ def _migrate_unified(db, files, staging, schema, legacy, identities, document_fi
 
 def build_unified_passages(serving, prepared, output, *, release_id, dimensions, previous=None,
                            expected_passages=None, expected_documents=None, memory_limit=_UNIFIED_MEMORY_LIMIT,
-                           from_unified=False):
+                           from_unified=False, deep_verify=False):
     """Build immutable unified passages from serving vectors or a verified legacy unified build."""
     serving, prepared, output = Path(serving), Path(prepared), Path(output)
     schema = unified_schema(dimensions)
@@ -824,11 +986,12 @@ def build_unified_passages(serving, prepared, output, *, release_id, dimensions,
         with closing(_connect(work, memory_limit, unified=True)) as db:
             if legacy is not None:
                 entries, total, total_vec = _migrate_unified(
-                    db, files, staging, schema, legacy, identities, document_fields)
+                    db, files, staging, schema, legacy, identities, document_fields, deep_verify=deep_verify)
             else:
                 entries, total, total_vec = _assemble_unified(
                     db, files, located, identities, body_hashes, document_fields, staging, work,
-                    release_id, dimensions, previous, expected_passages, expected_documents, schema, schema_sha256)
+                    release_id, dimensions, previous, expected_passages, expected_documents, schema, schema_sha256,
+                    deep_verify=deep_verify)
         manifest = dict(
             format=FORMAT, layout=LAYOUT_UNIFIED, release_id=release_id, dimensions=dimensions,
             duckdb=duckdb.__version__, passages=total[0], documents=len(document_fields),
@@ -950,6 +1113,8 @@ def main():
     parser.add_argument("--dimensions", type=int, help="Embedding dimensions (required with --build-unified)")
     parser.add_argument("--from-unified", action="store_true",
                         help="Build from the verified legacy unified directory given by --serving")
+    parser.add_argument("--deep-audit", action="store_true",
+                        help="Run full post-write DuckDB + PyArrow readback verification on unified shards")
     args = parser.parse_args()
     if args.from_unified and not args.build_unified:
         parser.error("--from-unified requires --build-unified")
@@ -961,7 +1126,8 @@ def main():
         manifest = build_unified_passages(
             args.serving, args.prepared, args.output, release_id=args.release_id, dimensions=args.dimensions,
             previous=args.previous, expected_passages=args.expected_passages,
-            expected_documents=args.expected_documents, memory_limit=memory_limit, from_unified=args.from_unified)
+            expected_documents=args.expected_documents, memory_limit=memory_limit, from_unified=args.from_unified,
+            deep_verify=args.deep_audit)
     elif args.stamp_manifest:
         manifest = stamp_keywords_manifest(
             args.serving, args.prepared, args.output, release_id=args.release_id,

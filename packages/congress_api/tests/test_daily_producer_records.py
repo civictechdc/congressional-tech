@@ -1096,3 +1096,100 @@ def test_an_unacknowledged_producer_record_write_is_looked_for_before_it_fails(s
     else:
         with pytest.raises(TimeoutError, match='Read timeout'):
             ledger.write(record)
+
+
+def test_scoped_recovery_uses_1pk_point_lookup_and_snapshot_metadata_without_except_all(tmp_path, clean_tree):
+    from congress_api.lake import captures, filenames
+
+    value, engine, store = native_fixture(tmp_path, 1)
+    records = ProducerRecords(root=tmp_path / 'ledger')
+    base_run = daily.produce_daily(value, engine=engine, raw_store=store, producer_records=records)
+    assert base_run['status'] == 'completed'
+    base_pins = base_run['pins']
+
+    # Export 1 existing capture row + 1 existing filename row as schema templates, then synthesize a fresh 1-row recovery.
+    from congress_api.retention.provenance import parquet_output
+    run_job(
+        tmp_path / 'templates', engine,
+        inputs=[tables.table_input('c', base_pins['captures']), tables.table_input('f', base_pins['filename_readings'])],
+        steps=[],
+        outputs=[
+            parquet_output(tmp_path / 'templates', 'cap', 'SELECT * FROM c LIMIT 1', ['receipt_key']),
+            parquet_output(tmp_path / 'templates', 'fn', 'SELECT * FROM f LIMIT 1', filenames.PK),
+        ],
+    )
+    cap_tbl = pq.read_table(tmp_path / 'templates/cap.parquet')
+    cap_row = cap_tbl.to_pylist()[0]
+    recovery_key = 'receipts/recovery/2026-11-19/one-row.jsonl.gz'
+    recovery_url = 'https://docs.house.gov/recovery-one.pdf'
+    cap_row.update(
+        receipt_key=recovery_key,
+        mode='retained_import',
+        original_url=recovery_url,
+        mapping_version=captures.current_version(),
+    )
+    cap_stage = tmp_path / 'recovery-capture.parquet'
+    pq.write_table(pa.Table.from_pylist([cap_row], schema=cap_tbl.schema), cap_stage)
+
+    fn_tbl = pq.read_table(tmp_path / 'templates/fn.parquet')
+    fn_row = fn_tbl.to_pylist()[0]
+    fn_row.update(
+        filename='recovery-one.pdf',
+        source_url=recovery_url,
+        catalog_version=filenames.current_version(),
+    )
+    fn_stage = tmp_path / 'recovery-filename.parquet'
+    pq.write_table(pa.Table.from_pylist([fn_row], schema=fn_tbl.schema), fn_stage)
+
+    prepared = dict(
+        base=base_pins,
+        versions={'captures': captures.current_version(), 'filename_readings': filenames.current_version()},
+        decided_at='2026-11-19T12:00:00Z',
+        receipt_key=recovery_key,
+        filename_pairs=[['recovery-one.pdf', recovery_url]],
+        stages={
+            'captures': dict(path=str(cap_stage), **file_pin(cap_stage)),
+            'filename_readings': dict(path=str(fn_stage), **file_pin(fn_stage)),
+        },
+    )
+    work = tmp_path / 'scoped-recovery'
+    result = daily.append_scoped_recovery(
+        prepared, engine=engine, catalog_root=value['catalog_root'],
+        targets=value['tables'], producer_records=records, work=work,
+    )
+    assert result['pins']['captures']['snapshot'] != base_pins['captures']['snapshot']
+    assert result['pins']['filename_readings']['snapshot'] != base_pins['filename_readings']['snapshot']
+    # Inspect the verification job: literal 1-PK WHERE predicate, NO EXCEPT ALL, NO full-table count(*) delta!
+    verify_job = json.loads((work / 'attempt-1/verify-append-captures/job.json').read_text())
+    sqls = {q['name']: q['sql'] for q in verify_job['queries']}
+    assert 'EXCEPT ALL' not in ' '.join(sqls.values())
+    assert 'added' not in sqls  # Iceberg snapshot summary proved exact total-records/added-records delta!
+    assert f'"receipt_key"=\'{recovery_key}\'' in sqls['before_hit']
+    assert f'"receipt_key"=\'{recovery_key}\'' in sqls['after_hash']
+    assert recovery_key in result['receipt_keys']
+
+    # Explicit deep_verify=True still runs full EXCEPT ALL when requested.
+    cap_row2 = dict(cap_row, receipt_key='receipts/recovery/2026-11-19/two-row.jsonl.gz')
+    cap_stage2 = tmp_path / 'recovery-capture-2.parquet'
+    pq.write_table(pa.Table.from_pylist([cap_row2], schema=cap_tbl.schema), cap_stage2)
+    fn_stage2 = tmp_path / 'recovery-filename-empty.parquet'
+    pq.write_table(fn_tbl.slice(0, 0), fn_stage2)
+    prepared2 = dict(
+        base=result['pins'],
+        versions=prepared['versions'],
+        decided_at='2026-11-19T12:05:00Z',
+        receipt_key=cap_row2['receipt_key'],
+        filename_pairs=[],
+        stages={
+            'captures': dict(path=str(cap_stage2), **file_pin(cap_stage2)),
+            'filename_readings': dict(path=str(fn_stage2), **file_pin(fn_stage2)),
+        },
+    )
+    deep_work = tmp_path / 'scoped-recovery-deep'
+    deep_result = daily.append_scoped_recovery(
+        prepared2, engine=engine, catalog_root=value['catalog_root'],
+        targets=value['tables'], producer_records=records, work=deep_work, deep_verify=True,
+    )
+    deep_job = json.loads((deep_work / 'attempt-1/verify-append-captures/job.json').read_text())
+    assert 'EXCEPT ALL' in deep_job['queries'][0]['sql']
+    assert cap_row2['receipt_key'] in deep_result['receipt_keys']

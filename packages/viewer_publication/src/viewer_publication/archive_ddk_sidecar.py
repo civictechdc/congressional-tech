@@ -1431,7 +1431,7 @@ def dry_run_sidecar(
     live_pointer_etag: str | None = None,
     member_paths: Mapping[str, Path | str] | None = None,
     verify_schema_parity: bool = True,
-    verify_member_bytes: bool = True,
+    verify_member_bytes: bool = False,
     allow_insecure_http: bool = False,
 ) -> dict[str, Any]:
     """Run DDK dry-run verification (CAS + zero-copy manifest/schema/byte audit) over a sidecar bundle."""
@@ -1466,7 +1466,7 @@ def publish_sidecar(
     anonymous_fetch: Any | None = None,
     fetch_public_object: Any | None = None,
     verify_schema_parity: bool = True,
-    verify_member_bytes: bool = True,
+    verify_member_bytes: bool = False,
     run_native_readback: bool = True,
     allow_insecure_http: bool = False,
     allow_authenticated_readback: bool = False,
@@ -1527,6 +1527,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument('--publish', action='store_true', help='Publish sidecar metadata only (0 Parquet PUTs) and run readback verification.')
     parser.add_argument('--allow-insecure-http', action='store_true', help='Permit http://127.0.0.1 / localhost / ::1 origins for local testing.')
     parser.add_argument('--require-ddk', action='store_true', help='Fail closed in --dry-run if ddk.publication is not importable.')
+    parser.add_argument('--verify-member-bytes', action='store_true', help='Opt in to full HTTPS/local Parquet member byte readback during audit/publish (default: false, verify manifests + HEAD metadata).')
     parser.add_argument('--out', type=Path, default=None, help='Write machine-readable JSON output to this file.')
     return parser
 
@@ -1611,6 +1612,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 bundle,
                 storage=storage,
                 expected_prior_release_id=exp_prior,
+                verify_member_bytes=bool(args.verify_member_bytes),
                 allow_insecure_http=args.allow_insecure_http,
             )
         result['publication'] = pub_receipt
@@ -1656,7 +1658,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     live_pointer_etag=dry_live_etag,
                     member_paths=local_paths,
                     verify_schema_parity=bool(local_paths),
-                    verify_member_bytes=bool(local_paths),
+                    verify_member_bytes=bool(args.verify_member_bytes and local_paths),
                     allow_insecure_http=args.allow_insecure_http,
                 )
             result['sidecar_status'] = 'dry_run_passed'

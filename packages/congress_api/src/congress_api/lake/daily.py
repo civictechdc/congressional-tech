@@ -1428,27 +1428,159 @@ def _record_activation_file(pin, label):
     return path
 
 
-def _record_activation_rows(name,head,stage,*,engine,work,complete,versions,label):
-    """Compare every new-pin field before the append helper may skip existing keys."""
-    incoming=pq.read_table(_record_activation_file(stage['records'],label)).to_pylist()
-    if ({row['source'] for row in incoming}!=versions.keys()
-            or any(row['parser_version']!=versions.get(row['source']) or row['status']!='completed' for row in incoming)):
-        raise ValueError(f'{label} activation input contains rows outside the selected generation')
-    key=lambda row:(row['record_sha'],row['source'],row['parser_version'])
-    expected={key(row):row for row in incoming}
-    if len(expected)!=len(incoming):raise ValueError(f'Duplicate {label} incoming keys')
-    predicates=' OR '.join(f"(source='{source}' AND parser_version='{version}')"
+def _sql_pk_literal(value):
+    if value is None:
+        raise ValueError('Primary key value cannot be NULL')
+    if isinstance(value,(bytes,bytearray)):
+        return f"decode('{bytes(value).hex()}','hex')"
+    if isinstance(value,bool):
+        return 'true' if value else 'false'
+    if isinstance(value,int):
+        return str(value)
+    return tables._literal(str(value))
+
+
+def _pk_where_sql(rows,keys):
+    clauses=[]
+    for row in rows:
+        terms=[f'{tables._identifier(k)}={_sql_pk_literal(row[k])}' for k in keys]
+        clauses.append('('+' AND '.join(terms)+')')
+    return ' OR '.join(clauses)
+
+
+def _read_metadata_bytes(records,location):
+    if not isinstance(location,str) or not location:
+        return None
+    if location.startswith('s3://'):
+        client=getattr(records,'client',None)
+        bucket_name=getattr(records,'bucket',None)
+        if client is None or bucket_name is None:
+            return None
+        bucket,key=location[len('s3://'):].split('/',1)
+        if bucket!=bucket_name:
+            raise ValueError('Table metadata lives outside the producer record bucket')
+        from congress_api.lake.maintenance import METADATA_BYTES
+        return client.get_object(Bucket=bucket,Key=key)['Body'].read(METADATA_BYTES+1)
+    path=Path(location.removeprefix('file://'))
+    if not path.is_file():
+        return None
+    from congress_api.lake.maintenance import METADATA_BYTES
+    if path.stat().st_size>METADATA_BYTES:
+        raise ValueError('Table metadata exceeds its size bound')
+    return path.read_bytes()
+
+
+def _verify_append_snapshot(records,before,after,*,expected_added=None,label=''):
+    """Validate Iceberg append snapshot metadata (operation, lineage, added-records, total-records).
+
+    Returns True when Iceberg metadata verified exact ``total-records`` delta, False if unavailable.
+    """
+    from congress_api.lake.maintenance import read_iceberg_snapshots
+    raw=_read_metadata_bytes(records,after.get('metadata_location'))
+    if raw is None:
+        return False
+    snapshots=read_iceberg_snapshots(after.get('metadata_location'),metadata_bytes=raw)
+    if not snapshots or after.get('snapshot') not in snapshots:
+        raise ValueError(f'{label} activation snapshot is absent from Iceberg metadata')
+    entry=snapshots[after['snapshot']]
+    summary=entry['summary']
+    if entry['parent']!=before.get('snapshot') or summary.get('operation')!='append':
+        raise ValueError(f'{label} activation cannot explain the advanced head as its one append')
+    for summary_key in ('deleted-records','added-delete-files','added-position-deletes','added-equality-deletes'):
+        if summary_key in summary and int(summary[summary_key])!=0:
+            raise ValueError(f'{label} activation append snapshot unexpectedly recorded {summary_key}')
+    if expected_added is not None and 'added-records' in summary:
+        if int(summary['added-records'])!=expected_added:
+            raise ValueError(f'{label} advanced head added-records differs from the staged delta')
+    if expected_added is not None and 'total-records' in summary:
+        after_total=int(summary['total-records'])
+        if before.get('snapshot') is None:
+            if after_total!=expected_added:
+                raise ValueError(f'{label} advanced head total-records differs from the staged delta')
+            return True
+        if before['snapshot'] in snapshots and 'total-records' in snapshots[before['snapshot']]['summary']:
+            before_total=int(snapshots[before['snapshot']]['summary']['total-records'])
+            if after_total-before_total!=expected_added:
+                raise ValueError(f'{label} advanced head total-records differs from the staged delta')
+            return True
+    return False
+
+
+def _record_activation_rows(name,head,stage,*,engine,work,complete,versions,label,deep_verify=False):
+    """Compare new-pin rows before/after append without downloading full slices into Python dicts.
+
+    By default (``deep_verify=False``), runs a single-pass DataFusion row-hash + PK aggregate
+    comparing ``incoming`` against ``head WHERE {predicates}`` (and a narrow semi-join only if
+    a partial pre-existing subset exists on preflight). Pass ``deep_verify=True`` for full
+    row-by-row Python dict comparison.
+    """
+    incoming_path=_record_activation_file(stage['records'],label)
+    predicates=' OR '.join(f"(source={tables._literal(source)} AND parser_version={tables._literal(version)})"
                            for source,version in versions.items())
-    run_job(work,engine,inputs=[tables.table_input('head',head)],steps=[],
-        outputs=[parquet_output(work,'rows',f"SELECT * FROM head WHERE {predicates} LIMIT {len(incoming)+1}",
-            list(tables.TABLE_SPECS[name]['primary_key']))])
-    actual=pq.read_table(work/'rows.parquet').to_pylist()
-    found={key(row):row for row in actual}
-    if (len(found)!=len(actual) or found.keys()-expected.keys()
-            or any(row!=expected[k] for k,row in found.items())
-            or complete and found.keys()!=expected.keys()):
+    if deep_verify:
+        incoming=pq.read_table(incoming_path).to_pylist()
+        if ({row['source'] for row in incoming}!=versions.keys()
+                or any(row['parser_version']!=versions.get(row['source']) or row['status']!='completed' for row in incoming)):
+            raise ValueError(f'{label} activation input contains rows outside the selected generation')
+        key=lambda row:(row['record_sha'],row['source'],row['parser_version'])
+        expected={key(row):row for row in incoming}
+        if len(expected)!=len(incoming):raise ValueError(f'Duplicate {label} incoming keys')
+        run_job(work,engine,inputs=[tables.table_input('head',head)],steps=[],
+            outputs=[parquet_output(work,'rows',f"SELECT * FROM head WHERE {predicates} LIMIT {len(incoming)+1}",
+                list(tables.TABLE_SPECS[name]['primary_key']))])
+        actual=pq.read_table(work/'rows.parquet').to_pylist()
+        found={key(row):row for row in actual}
+        if (len(found)!=len(actual) or found.keys()-expected.keys()
+                or any(row!=expected[k] for k,row in found.items())
+                or complete and found.keys()!=expected.keys()):
+            raise ValueError(f'{label} existing new-version rows conflict with the staged values: {name}')
+        return len(found)==len(expected)
+
+    from congress_api.lake.maintenance import normalize_row_hash,row_hash_query
+    incoming_schema=pq.read_schema(incoming_path)
+    pk_cols=list(tables.TABLE_SPECS[name]['primary_key'])
+    reports=run_job(work,engine,inputs=[
+        tables.table_input('incoming',incoming_path),
+        tables.table_input('head',head),
+    ],steps=[],outputs=[],queries=[
+        dict(name='incoming_sources',sql='SELECT DISTINCT source FROM incoming'),
+        dict(name='incoming_bad',sql=f"SELECT count(*) AS n FROM incoming WHERE NOT (({predicates}) AND status='completed')"),
+        row_hash_query('incoming',incoming_schema,pk_cols,query_name='incoming_hash'),
+        row_hash_query('head',incoming_schema,pk_cols,query_name='head_hash',where=predicates),
+    ])
+    sources={row['source'] for row in reports['incoming_sources']}
+    if sources!=set(versions.keys()) or reports['incoming_bad'][0]['n']:
+        raise ValueError(f'{label} activation input contains rows outside the selected generation')
+    incoming_agg=normalize_row_hash(reports['incoming_hash'][0])
+    if incoming_agg['null_pk'] or incoming_agg['distinct_pk']!=incoming_agg['row_count']:
+        raise ValueError(f'Duplicate {label} incoming keys')
+    head_agg=normalize_row_hash(reports['head_hash'][0])
+    if head_agg['row_count']==0:
+        if complete:
+            raise ValueError(f'{label} existing new-version rows conflict with the staged values: {name}')
+        return False
+    if (head_agg['null_pk'] or head_agg['distinct_pk']!=head_agg['row_count']
+            or head_agg['row_count']>incoming_agg['row_count']):
         raise ValueError(f'{label} existing new-version rows conflict with the staged values: {name}')
-    return len(found)==len(expected)
+    if head_agg['row_count']==incoming_agg['row_count']:
+        if head_agg!=incoming_agg:
+            raise ValueError(f'{label} existing new-version rows conflict with the staged values: {name}')
+        return True
+    if complete:
+        raise ValueError(f'{label} existing new-version rows conflict with the staged values: {name}')
+    join=' AND '.join(f'i.{tables._identifier(k)}=h.{tables._identifier(k)}' for k in pk_cols)
+    subset=run_job(work/'subset',engine,inputs=[
+        tables.table_input('incoming',incoming_path),
+        tables.table_input('head',head),
+    ],steps=[
+        dict(name='head_keys',sql=f"SELECT {','.join(tables._identifier(k) for k in pk_cols)} FROM head WHERE {predicates}"),
+        dict(name='matched_incoming',sql=f'SELECT i.* FROM incoming i LEFT SEMI JOIN head_keys h ON {join}'),
+    ],outputs=[],queries=[
+        row_hash_query('matched_incoming',incoming_schema,pk_cols,query_name='matched_hash'),
+    ])
+    if normalize_row_hash(subset['matched_hash'][0])!=head_agg:
+        raise ValueError(f'{label} existing new-version rows conflict with the staged values: {name}')
+    return False
 
 
 def _record_activation_step(records,before,after,label):
@@ -1460,7 +1592,7 @@ def _record_activation_step(records,before,after,label):
         raise ValueError(f'{label} activation cannot explain the advanced head as its one append')
 
 
-def append_scoped_recovery(prepared, *, engine, catalog_root, targets, producer_records, work):
+def append_scoped_recovery(prepared, *, engine, catalog_root, targets, producer_records, work, deep_verify=False):
     """Append a staged recovery under the caller's archive writer lock.
 
     The caller admits and stages one receipt and its filename work locally.
@@ -1507,17 +1639,44 @@ def append_scoped_recovery(prepared, *, engine, catalog_root, targets, producer_
 
     def prove_delta(name,head,phase):
         _record_activation_step(producer_records,base[name],head,'Scoped recovery')
-        columns=','.join(f'h."{c}"' for c in pq.read_schema(stages[name]).names)
-        using=','.join(f'"{k}"' for k in keys[name])
+        if deep_verify:
+            columns=','.join(f'h."{c}"' for c in pq.read_schema(stages[name]).names)
+            using=','.join(f'"{k}"' for k in keys[name])
+            checks=run_job(attempt/f'verify-{phase}-{name}',engine,inputs=[
+                tables.table_input('before_rows',base[name]),tables.table_input('after_rows',head),
+                tables.table_input('incoming',stages[name])],steps=[dict(name='matching_rows',
+                    sql=f'SELECT {columns} FROM incoming i JOIN after_rows h USING ({using})',materialize=True)],
+                outputs=[],queries=[dict(name='delta',sql='''SELECT
+                    (SELECT count(*) FROM after_rows)-(SELECT count(*) FROM before_rows) AS added,
+                    (SELECT count(*) FROM (SELECT * FROM matching_rows EXCEPT ALL SELECT * FROM incoming) extra) AS extra,
+                    (SELECT count(*) FROM (SELECT * FROM incoming EXCEPT ALL SELECT * FROM matching_rows) missing) AS missing''')])
+            if checks['delta']!=[dict(added=rows[name],extra=0,missing=0)]:
+                raise ValueError(f'Scoped recovery advanced head differs from the staged {name} delta')
+            return
+        from congress_api.lake.maintenance import normalize_row_hash,row_hash_query
+        summary_checked=_verify_append_snapshot(
+            producer_records,base[name],head,expected_added=rows[name],label='Scoped recovery')
+        stage_schema=pq.read_schema(stages[name])
+        pk_rows=pq.read_table(stages[name],columns=keys[name]).to_pylist()
+        pk_where=_pk_where_sql(pk_rows,keys[name])
+        queries=[
+            dict(name='before_hit',sql=f'SELECT count(*) AS n FROM before_rows WHERE {pk_where}'),
+            row_hash_query('after_rows',stage_schema,keys[name],query_name='after_hash',where=pk_where),
+            row_hash_query('incoming',stage_schema,keys[name],query_name='incoming_hash'),
+        ]
+        if not summary_checked:
+            queries.append(dict(name='added',sql='SELECT (SELECT count(*) FROM after_rows)-(SELECT count(*) FROM before_rows) AS added'))
         checks=run_job(attempt/f'verify-{phase}-{name}',engine,inputs=[
-            tables.table_input('before_rows',base[name]),tables.table_input('after_rows',head),
-            tables.table_input('incoming',stages[name])],steps=[dict(name='matching_rows',
-                sql=f'SELECT {columns} FROM incoming i JOIN after_rows h USING ({using})',materialize=True)],
-            outputs=[],queries=[dict(name='delta',sql='''SELECT
-                (SELECT count(*) FROM after_rows)-(SELECT count(*) FROM before_rows) AS added,
-                (SELECT count(*) FROM (SELECT * FROM matching_rows EXCEPT ALL SELECT * FROM incoming) extra) AS extra,
-                (SELECT count(*) FROM (SELECT * FROM incoming EXCEPT ALL SELECT * FROM matching_rows) missing) AS missing''')])
-        if checks['delta']!=[dict(added=rows[name],extra=0,missing=0)]:
+            tables.table_input('before_rows',base[name]),
+            tables.table_input('after_rows',head),
+            tables.table_input('incoming',stages[name]),
+        ],steps=[],outputs=[],queries=queries)
+        after_agg=normalize_row_hash(checks['after_hash'][0])
+        incoming_agg=normalize_row_hash(checks['incoming_hash'][0])
+        if (checks['before_hit'][0]['n']!=0
+                or after_agg['row_count']!=rows[name]
+                or after_agg!=incoming_agg
+                or (not summary_checked and checks['added'][0]['added']!=rows[name])):
             raise ValueError(f'Scoped recovery advanced head differs from the staged {name} delta')
 
     heads=tables.resolve_tables(**authority,work=attempt/'heads',tables=targets)
@@ -1563,7 +1722,7 @@ def append_scoped_recovery(prepared, *, engine, catalog_root, targets, producer_
 
 
 def activate_house_xml_records(prepared,*,engine,raw_store,producer_records,catalog_root,targets,work,
-                              decided_at,resume,max_output_bytes,min_disk_bytes):
+                              decided_at,resume,max_output_bytes,min_disk_bytes,deep_verify=False):
     """Append the qualified zero-refusal House cohort as a real daily-chain owner.
 
     The registered caller holds the archive writer lock. This callable performs
@@ -1576,11 +1735,11 @@ def activate_house_xml_records(prepared,*,engine,raw_store,producer_records,cata
     return _activate_record_transition(prepared,engine=engine,raw_store=raw_store,producer_records=producer_records,
         catalog_root=catalog_root,targets=targets,work=work,decided_at=decided_at,resume=resume,
         max_output_bytes=max_output_bytes,min_disk_bytes=min_disk_bytes,modules=modules,house_xml=True,
-        label='House XML',transition_field='house_xml_transition')
+        label='House XML',transition_field='house_xml_transition',deep_verify=deep_verify)
 
 
 def activate_appearance_generations(prepared,*,engine,raw_store,producer_records,catalog_root,targets,work,
-                                    decided_at,resume,max_output_bytes,min_disk_bytes):
+                                    decided_at,resume,max_output_bytes,min_disk_bytes,deep_verify=False):
     """Append qualified MODS and Senate page generations in one appearance snapshot."""
     modules={'appearance_records':appearance_records}
     if prepared['tables'].keys()!=modules.keys() or targets.keys()!=modules.keys():
@@ -1590,12 +1749,12 @@ def activate_appearance_generations(prepared,*,engine,raw_store,producer_records
     return _activate_record_transition(prepared,engine=engine,raw_store=raw_store,producer_records=producer_records,
         catalog_root=catalog_root,targets=targets,work=work,decided_at=decided_at,resume=resume,
         max_output_bytes=max_output_bytes,min_disk_bytes=min_disk_bytes,modules=modules,house_xml=False,
-        label='Appearance',transition_field='appearance_transition')
+        label='Appearance',transition_field='appearance_transition',deep_verify=deep_verify)
 
 
 def _activate_record_transition(prepared,*,engine,raw_store,producer_records,catalog_root,targets,work,
                                 decided_at,resume,max_output_bytes,min_disk_bytes,modules,house_xml,
-                                label,transition_field):
+                                label,transition_field,deep_verify=False):
     from shutil import disk_usage
     from congress_api.retention.provenance import durable_json
     from congress_api.lake.producer_records import encode
@@ -1640,9 +1799,10 @@ def _activate_record_transition(prepared,*,engine,raw_store,producer_records,cat
         if heads[name]!=expected[name]:
             if name not in state['intent']:raise ValueError(f'{label} activation base head drifted before shared writes')
             _record_activation_step(producer_records,expected[name],heads[name],label)
+            _verify_append_snapshot(producer_records,expected[name],heads[name],label=label)
         _record_activation_rows(name,heads[name],stage,engine=engine,work=attempt/('preflight-'+name),
-                               complete=heads[name]!=expected[name] or name in state['completed'],
-                                versions=versions[name],label=label)
+                                complete=heads[name]!=expected[name] or name in state['completed'],
+                                versions=versions[name],label=label,deep_verify=deep_verify)
 
     # Requalify only the small current refusal inventory. This accepted cohort has
     # no new decisions: any baseline drift stops before table or ledger writes.
@@ -1697,11 +1857,12 @@ def _activate_record_transition(prepared,*,engine,raw_store,producer_records,cat
             actual=tables.resolve_tables(**authority,work=attempt/('head-'+name),tables={name:targets[name]})[name]
             returned={key:result[key] for key in ('metadata_location','table_uuid','snapshot','schema_id')}
             if actual!=returned:raise ValueError('House XML append result no longer names the actual head')
+            _record_activation_step(producer_records,initial[name],actual,label)
+            _verify_append_snapshot(producer_records,initial[name],actual,label=label)
             _record_activation_rows(name,actual,stage,engine=engine,work=attempt/('reconcile-'+name),
-                                    complete=True,versions=versions[name],label=label)
+                                    complete=True,versions=versions[name],label=label,deep_verify=deep_verify)
             heads[name]=actual
             # Bind each completed table before the next table can fail.
-            _record_activation_step(producer_records,initial[name],actual,label)
             record_progress(initial,heads,chain)
             initial=dict(heads)
             chain,refusal=_producer_bases(producer_records,heads)
@@ -1712,8 +1873,10 @@ def _activate_record_transition(prepared,*,engine,raw_store,producer_records,cat
             if head==initial[name]:continue
             if name not in state['intent']:raise ValueError(f'{label} activation observed an unexplained advanced head')
             _record_activation_step(producer_records,initial[name],head,label)
+            _verify_append_snapshot(producer_records,initial[name],head,label=label)
             _record_activation_rows(name,head,prepared['tables'][name],engine=engine,
-                                   work=attempt/('recover-'+name),complete=True,versions=versions[name],label=label)
+                                   work=attempt/('recover-'+name),complete=True,versions=versions[name],label=label,
+                                   deep_verify=deep_verify)
         record_progress(initial,final,chain)
 
     pins={name:dict(kind='native_table',**head) for name,head in state['heads'].items()}

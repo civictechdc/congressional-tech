@@ -766,3 +766,18 @@ def test_work_output_byte_limits_ignore_engine_logs(tmp_path, writer, monkeypatc
     with pytest.raises(ValueError, match='exceeded its output byte limit'):
         activate(spec3)
 
+
+def test_activation_reconciliation_uses_single_pass_row_hash_without_parquet_export(tmp_path, writer, monkeypatch):
+    spec, _ = activation_fixture(tmp_path, writer, monkeypatch)
+    result = activate(spec)
+    assert result['status'] == 'activated'
+    attempt = Path(spec['work']) / 'attempt-1'
+    for phase in ('preflight', 'reconcile'):
+        for table_name in ('meeting_records', 'appearance_records', 'committee_records'):
+            job_dir = attempt / f'{phase}-{table_name}'
+            assert not (job_dir / 'rows.parquet').exists()
+            job = json.loads((job_dir / 'job.json').read_text())
+            assert job['outputs'] == []
+            assert any('bit_xor' in q['sql'] for q in job['queries'])
+
+

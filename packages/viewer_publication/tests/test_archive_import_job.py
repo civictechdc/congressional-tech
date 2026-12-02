@@ -299,3 +299,27 @@ def test_import_refuses_dirty_tree_or_unreachable_origin_before_creating_table_a
         execute(load_spec(m_path))
     assert not (mid_dir / 'work/producers').exists()
 
+
+def test_import_default_uses_single_pass_row_hash_and_supports_deep_verify(tmp_path, monkeypatch):
+    import congress_api.retention.writer_identity as identity
+    from viewer_publication.archive_import_job import execute, load_spec
+
+    monkeypatch.setattr(identity, 'writer_identity', lambda root, job: dict(job=job, commit='c' * 40, lockfile_digest='d' * 64))
+    source = tmp_path / 'rows.parquet'
+    pq.write_table(ROWS, source)
+
+    fast_dir = tmp_path / 'fast'
+    fast_dir.mkdir()
+    fast_report = execute(load_spec(_spec(fast_dir, source)))
+    assert fast_report['tables']['meeting_records']['verified'] is True
+    fast_compare = json.loads((fast_dir / 'work/meeting_records/verify/compare/job.json').read_text())
+    assert all('EXCEPT ALL' not in q['sql'] for q in fast_compare['queries'])
+
+    deep_dir = tmp_path / 'deep'
+    deep_dir.mkdir()
+    deep_report = execute(load_spec(_spec(deep_dir, source)), deep_verify=True)
+    assert deep_report['tables']['meeting_records']['verified'] is True
+    deep_compare = json.loads((deep_dir / 'work/meeting_records/verify/compare/job.json').read_text())
+    assert sum('EXCEPT ALL' in q['sql'] for q in deep_compare['queries']) == 2
+
+

@@ -143,3 +143,46 @@ def test_purge_protects_equivalent_uuid_spellings_before_effects(tmp_path,upperc
         purge_generation(selected,table=table,kept_inputs=[{'tables':{'old':kept}}],
             engine=engine,work=tmp_path/'refused',catalog_root=tmp_path/'catalog')
     assert not (tmp_path/'refused').exists()
+
+
+def test_verify_generations_uses_single_pass_row_hash_by_default_and_supports_deep_verify(tmp_path):
+    import json
+    from congress_api.lake.maintenance import rebuild_generation, verify_generations
+
+    engine, _, old = generation(tmp_path, 'old', [
+        dict(key='b', value=None), dict(key='a', value=b'\x00\xff'),
+    ])
+    new = rebuild_generation(
+        old, engine=engine, work=tmp_path / 'rebuild',
+        catalog_root=tmp_path / 'catalog', table=dict(namespace=['archive'], name='new_fast'),
+        schema=SCHEMA, location=tmp_path / 'new_fast', keys=['key'], definition='fixture-v1',
+    )
+    # rebuild_generation default verification scans only new_rows once (no EXCEPT ALL, no old_rows re-scan).
+    rebuild_compare = json.loads((tmp_path / 'rebuild/verify/compare/job.json').read_text())
+    assert [inp['name'] for inp in rebuild_compare['inputs']] == ['new_rows']
+    assert len(rebuild_compare['queries']) == 1
+    assert 'EXCEPT ALL' not in rebuild_compare['queries'][0]['sql']
+    assert 'bit_xor' in rebuild_compare['queries'][0]['sql']
+    assert 'DECIMAL(38,0)' in rebuild_compare['queries'][0]['sql']
+
+    # Direct verify_generations(..., deep_verify=False) runs 1 single-pass row-hash per side (no EXCEPT ALL).
+    verify_generations(old, new, keys=['key'], engine=engine, work=tmp_path / 'fast-check')
+    fast_job = json.loads((tmp_path / 'fast-check/compare/job.json').read_text())
+    assert len(fast_job['queries']) == 2
+    assert all('EXCEPT ALL' not in q['sql'] for q in fast_job['queries'])
+
+    # Explicit deep_verify=True runs full bidirectional EXCEPT ALL.
+    verify_generations(old, new, keys=['key'], engine=engine, work=tmp_path / 'deep-check', deep_verify=True)
+    deep_job = json.loads((tmp_path / 'deep-check/compare/job.json').read_text())
+    assert sum('EXCEPT ALL' in q['sql'] for q in deep_job['queries']) == 2
+
+    # Tampered Iceberg metadata total-records is refused even if row contents match.
+    tampered_meta = tmp_path / 'tampered.metadata.json'
+    meta_doc = json.loads(open(new['metadata_location']).read())
+    meta_doc['snapshots'][0]['summary']['total-records'] = '999'
+    tampered_meta.write_text(json.dumps(meta_doc))
+    with pytest.raises(ValueError, match='total-records'):
+        verify_generations(
+            old, dict(new, metadata_location=str(tampered_meta)),
+            keys=['key'], engine=engine, work=tmp_path / 'bad-meta',
+        )
