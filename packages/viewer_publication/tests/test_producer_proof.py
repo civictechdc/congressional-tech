@@ -329,3 +329,42 @@ def test_require_producers_merges_table_scans_into_one_job(spec, tmp_path, monke
     assert len(calls) == 1 and calls[0] >= 2
     assert report['captures__mapping_version_null'] == 0
     assert report['readings__parser_version_null'] == 0
+
+
+def test_versions_at_fast_path_and_slim_archive_match_head(monkeypatch):
+    import subprocess
+    from viewer_publication import producer_proof as module
+
+    commit = head()
+    # Confirm slim producer tree paths omit A3-protected / non-producer trees
+    entries = module._producer_tree_entries(commit, module.ROOT)
+    paths = [path for path, _ in entries]
+    assert 'uv.lock' in paths
+    assert 'model/docspec-runtime-pin.json' in paths
+    assert all(not p.startswith('packages/news_lake/') for p in paths)
+    assert all(not p.startswith('packages/congress_docmeta/') for p in paths)
+
+    # Compare slim git-archive path against in-process computation (forcing archive path first)
+    monkeypatch.setattr(module, '_working_tree_clean_for', lambda _root, _paths: False)
+    archive_versions = module.versions_at(commit, cache={})
+
+    # Fast path on clean matching tree must skip git archive completely and match identically
+    real_run = subprocess.run
+    archive_calls = []
+
+    def spy_run(cmd, *args, **kwargs):
+        if isinstance(cmd, (list, tuple)) and 'archive' in cmd:
+            archive_calls.append(cmd)
+        return real_run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(subprocess, 'run', spy_run)
+    monkeypatch.setattr(module, '_working_tree_clean_for', lambda _root, _paths: True)
+    monkeypatch.setattr(module, '_local_poppler_matches', lambda _pinned: True)
+    fast_cache = {}
+    fast_versions = module.versions_at(commit, cache=fast_cache)
+    assert archive_calls == []
+    assert fast_versions == archive_versions
+    assert fast_versions == module._compute_versions_in_process()
+    # Subsequent call hits cache
+    assert module.versions_at(commit, cache=fast_cache) == archive_versions
+

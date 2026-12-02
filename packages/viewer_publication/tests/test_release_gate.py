@@ -3150,3 +3150,42 @@ def test_fetch_receipt_lines_parallel_reads_multiple_keys():
     for k, lines in result.items():
         assert set(lines) == {1, 3}
         assert json.loads(lines[1])['line'] == 1 and json.loads(lines[3])['line'] == 3
+
+
+def test_require_release_gates_reuses_single_diff_and_closes_duckdb(pair, tmp_path, monkeypatch):
+    """ct-9bze: require_release_gates constructs one shared Diff, passes it to automatic(), and closes DuckDB."""
+    import viewer_publication.release_comparison as rc
+
+    base, candidate = pair
+    created = []
+    closed = []
+    real_diff = rc.Diff
+
+    class TrackingDiff(real_diff):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            created.append(self)
+            real_close = self.con.close
+            self._real_close = real_close
+
+            def tracked_close():
+                closed.append(self)
+                return real_close()
+
+            self._tracked_close = tracked_close
+
+    monkeypatch.setattr(rc, 'Diff', TrackingDiff)
+    seen_diffs = []
+
+    def auto(report, *, diff=None):
+        seen_diffs.append(diff)
+        return None, ['automatic causes: test refusal']
+
+    with pytest.raises(ValueError, match='no recorded cause'):
+        require_release_gates(base, candidate, None, report_path=tmp_path / 'r.json', automatic=auto)
+    assert len(created) == 1
+    assert seen_diffs == [created[0]]
+    # Verify the DuckDB connection was closed in finally:
+    with pytest.raises(Exception):
+        created[0].con.execute('SELECT 1')
+

@@ -54,9 +54,20 @@ def _lit(value):
     return "'" + str(value).replace("'", "''") + "'"
 
 
+_COMPATIBLE_CACHE: dict[tuple[str, int, int], dict] = {}
+
+
 def compatible(parser, current, *, registry=REGISTRY):
     """Older versions registered as standing in for `current` (ct-deh9 entries)."""
-    value = json.loads(Path(registry).read_text())
+    path = Path(registry)
+    st = path.stat()
+    key = (str(path.resolve()), st.st_mtime_ns, st.st_size)
+    value = _COMPATIBLE_CACHE.get(key)
+    if value is None:
+        value = json.loads(path.read_text())
+        if len(_COMPATIBLE_CACHE) >= 32:
+            _COMPATIBLE_CACHE.clear()
+        _COMPATIBLE_CACHE[key] = value
     return {e['version'] for e in value.get('entries', []) if e.get('parser') == parser and e.get('current') == current}
 
 
@@ -124,6 +135,11 @@ print(json.dumps(out))
 """
 
 
+_EXCLUDED_ARCHIVE_PACKAGES = frozenset({'packages/news_lake', 'packages/congress_docmeta', 'packages/source-fetch'})
+_PRODUCER_MODEL_SUBTREES = ('model/sql', 'model/registries', 'model/lake')
+_POPPLER_VER_RE = __import__('re').compile(r'version\s+([0-9][0-9A-Za-z._-]*)')
+
+
 def _poppler_pin_at(commit, root):
     """The Poppler release `commit` pinned in test-suites.toml, or None before the pin existed."""
     import subprocess
@@ -134,12 +150,98 @@ def _poppler_pin_at(commit, root):
     return tomllib.loads(shown.stdout.decode()).get('environment', {}).get('poppler', {}).get('version')
 
 
+def _local_poppler_matches(pinned):
+    """Return True when local pdfinfo/pdftotext -v report the pinned Poppler version."""
+    import subprocess
+    if not pinned:
+        return True
+    for tool in ('pdfinfo', 'pdftotext'):
+        exe = shutil.which(tool)
+        if not exe:
+            return False
+        res = subprocess.run([exe, '-v'], capture_output=True, text=True)
+        match = _POPPLER_VER_RE.search((res.stderr or '') + '\n' + (res.stdout or ''))
+        if match is None or match.group(1) != pinned:
+            return False
+    return True
+
+
+def _producer_tree_entries(commit, root):
+    """Minimal git paths and object hashes needed to compute producer versions at `commit`.
+
+    Excludes unrelated large trees (news_lake, congress_docmeta, source-fetch, test fixtures,
+    model/jobs, model/inputs, model/fixtures) so blobless CI checkouts never fetch tens of MB
+    of unrelated historical blobs.
+    """
+    import subprocess
+    listed = subprocess.run(
+        ['git', '-C', str(root), 'ls-tree', commit, 'uv.lock', 'packages/', 'model/'],
+        capture_output=True, text=True, check=True,
+    ).stdout.splitlines()
+    candidates = []
+    pkg_dirs = []
+    for line in listed:
+        meta, path = line.split('\t', 1)
+        kind, obj = meta.split()[1], meta.split()[2]
+        if path == 'uv.lock' and kind == 'blob':
+            candidates.append((path, obj))
+        elif path in _PRODUCER_MODEL_SUBTREES and kind == 'tree':
+            candidates.append((path, obj))
+        elif path.startswith('model/') and kind == 'blob' and path.endswith('.json'):
+            candidates.append((path, obj))
+        elif path.startswith('packages/') and kind == 'tree' and path not in _EXCLUDED_ARCHIVE_PACKAGES:
+            pkg_dirs.append(f'{path}/src')
+    if pkg_dirs:
+        src_listed = subprocess.run(
+            ['git', '-C', str(root), 'ls-tree', commit, '--', *pkg_dirs],
+            capture_output=True, text=True, check=True,
+        ).stdout.splitlines()
+        for line in src_listed:
+            meta, path = line.split('\t', 1)
+            parts = meta.split()
+            if parts[1] == 'tree':
+                candidates.append((path, parts[2]))
+    candidates.sort()
+    return candidates
+
+
+def _compute_versions_in_process():
+    """Compute current producer versions directly in-process (exact parity with VERSIONS_AT_COMMIT)."""
+    import importlib
+    def version(module, call):
+        try:
+            return call(importlib.import_module('congress_api.lake.' + module))
+        except ImportError:
+            return None
+    out = dict(
+        captures=version('captures', lambda m: m.current_version()),
+        readings=version('readings', lambda m: {p: m.current_version(p)
+            for p in ('sniff', 'html', 'xml', 'json', *getattr(m, 'READ_AS', {}))}),
+        filename_readings=version('filenames', lambda m: m.current_version()),
+    )
+    for name in ['meeting_records', 'appearance_records', 'video_records', 'committee_records',
+                 'playlist_records', 'transcript_headings']:
+        out[name] = version(name, lambda m: m.current_versions())
+    return out
+
+
+def _working_tree_clean_for(root, paths):
+    import subprocess
+    if not paths:
+        return False
+    status = subprocess.run(
+        ['git', '-C', str(root), 'status', '--porcelain', '--', *paths],
+        capture_output=True, text=True,
+    )
+    return status.returncode == 0 and not status.stdout.strip()
+
+
 def versions_at(commit, *, root=ROOT, cache={}):
     """Each table's byte-hashed producer version computed from the code at `commit`.
 
-    The version functions hash their own source and registries, so the tree at that commit
-    is extracted (packages, model, uv.lock) and the functions run there. Never trusts
-    a version the record states.
+    The version functions hash their own source and registries, so the minimal producer tree
+    at that commit is inspected (or computed in-process when the commit's producer trees match
+    a clean checked-out HEAD). Never trusts a version the record states.
     """
     import subprocess
     import sys
@@ -147,9 +249,42 @@ def versions_at(commit, *, root=ROOT, cache={}):
     import tarfile
     import tempfile
     from io import BytesIO
+    root_key = str(Path(root).resolve())
+    if (root_key, commit) in cache:
+        return cache[root_key, commit]
     if (str(root), commit) in cache:
         return cache[str(root), commit]
-    archive = subprocess.run(['git', '-C', str(root), 'archive', commit, 'packages', 'model', 'uv.lock'],
+    resolved = subprocess.run(['git', '-C', str(root), 'rev-parse', '--verify', f'{commit}^{{commit}}'],
+                              capture_output=True, text=True)
+    full_commit = resolved.stdout.strip() if resolved.returncode == 0 else commit
+    if (root_key, full_commit) in cache:
+        cache[root_key, commit] = cache[root_key, full_commit]
+        return cache[root_key, full_commit]
+
+    pinned = _poppler_pin_at(full_commit, root)
+    entries = _producer_tree_entries(full_commit, root)
+    archive_paths = [path for path, _ in entries]
+    tree_key = (root_key, 'tree', tuple(entries), pinned)
+    if tree_key in cache:
+        value = cache[tree_key]
+        cache[root_key, full_commit] = cache[root_key, commit] = value
+        return value
+
+    # Fast path: when commit's producer trees equal HEAD's clean checked-out trees at ROOT,
+    # compute directly in-process (0 git archive, 0 tar extract, 0 subprocess spawn).
+    if Path(root).resolve() == ROOT.resolve() and archive_paths and _local_poppler_matches(pinned):
+        head_rev = subprocess.run(['git', '-C', str(root), 'rev-parse', '--verify', 'HEAD'],
+                                  capture_output=True, text=True)
+        if head_rev.returncode == 0:
+            head_sha = head_rev.stdout.strip()
+            head_entries = entries if full_commit == head_sha else _producer_tree_entries(head_sha, root)
+            if head_entries == entries and _working_tree_clean_for(root, archive_paths):
+                value = _compute_versions_in_process()
+                cache[tree_key] = cache[root_key, full_commit] = cache[root_key, commit] = value
+                return value
+
+    archive_targets = archive_paths or ['packages', 'model', 'uv.lock']
+    archive = subprocess.run(['git', '-C', str(root), 'archive', full_commit, '--', *archive_targets],
                              capture_output=True, check=True).stdout
     with tempfile.TemporaryDirectory(prefix='producer-versions-') as directory:
         with tarfile.open(fileobj=BytesIO(archive)) as tar:
@@ -160,7 +295,6 @@ def versions_at(commit, *, root=ROOT, cache={}):
         libraries = dict.fromkeys(sysconfig.get_path(key) for key in ('purelib', 'platlib'))
         src = os.pathsep.join([*map(str, sources), *libraries])
         env = dict(os.environ, PYTHONPATH=src)
-        pinned = _poppler_pin_at(commit, root)
         if pinned:
             # Older sniff versions hash `pdfinfo -v`/`pdftotext -v`; answer with the commit's own pin.
             shims = Path(directory) / '.poppler-pin'
@@ -179,7 +313,7 @@ def versions_at(commit, *, root=ROOT, cache={}):
         value = json.loads(result.stdout)
         if not Path(value.pop('module')).resolve().is_relative_to(Path(directory).resolve()):
             raise ValueError('producer proof: the version functions did not run from the extracted commit')
-    cache[str(root), commit] = value
+    cache[tree_key] = cache[root_key, full_commit] = cache[root_key, commit] = value
     return value
 
 

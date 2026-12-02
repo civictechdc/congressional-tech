@@ -1542,7 +1542,8 @@ def untraceable_groups(report):
 
 
 def automatic_causes(report, base_dir, candidate_dir, *, engine, captures, live_receipt_keys, read_receipt, work,
-                     candidate_receipt_keys=None, recording_export=None, read_object=None, qualification_files=()):
+                     candidate_receipt_keys=None, recording_export=None, read_object=None, qualification_files=(),
+                     diff=None):
     """Cause entries for a difference whose every row comes from receipts new to the release.
 
     Returns (entries, reasons); entries is empty unless every check passes: the proof is all or
@@ -1602,8 +1603,33 @@ def automatic_causes(report, base_dir, candidate_dir, *, engine, captures, live_
                                       check_added_recordings=publisher_adds, read_object=read_object)
         if reasons or not differences:
             return [], reasons
-    d = Diff(Path(base_dir), Path(candidate_dir))
-    d.documents = documents(d)
+    owns_diff = diff is None
+    if diff is None:
+        d = Diff(Path(base_dir), Path(candidate_dir))
+        d.documents = documents(d)
+    else:
+        d = diff
+        if not hasattr(d, 'documents'):
+            d.documents = documents(d)
+    try:
+        return _automatic_causes_with_diff(
+            d, report, base_dir, candidate_dir, engine=engine, captures=captures, held=held,
+            read_receipt=read_receipt, work=work, candidate_receipt_keys=candidate_receipt_keys,
+            recording_export=recording_export, read_object=read_object,
+            qualification_files=qualification_files, groups=groups, differences=differences,
+            url_state=url_state, recording_adds=recording_adds, version_key_adds=version_key_adds,
+            shared_addr_adds=shared_addr_adds, updated_events=updated_events, reasons=reasons,
+        )
+    finally:
+        if owns_diff:
+            d.con.close()
+
+
+def _automatic_causes_with_diff(d, report, base_dir, candidate_dir, *, engine, captures, held, read_receipt, work,
+                                candidate_receipt_keys, recording_export, read_object, qualification_files,
+                                groups, differences, url_state, recording_adds, version_key_adds,
+                                shared_addr_adds, updated_events, reasons):
+    d.con.execute('DROP TABLE IF EXISTS added_documents')
     d.table('added_documents', 'SELECT file_row_number::INT r FROM candidate_list ANTI JOIN pairs ON file_row_number=lr')
     added = d.one('SELECT count(*) FROM added_documents')
     reasons += over_cap(added, 'added documents', AUTOMATIC_ADDITION_CAP)
@@ -1868,24 +1894,36 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
     `automatic(report)` (ct-ud0b), when given, returns (entries, reasons) for an addition-only
     difference; its entries join the recorded causes for groups the record does not name.
     """
-    from viewer_publication.release_comparison import compare
+    import inspect
+    from viewer_publication.release_comparison import _compare_with_diff
     report_path = Path(report_path)
     if base_dir is None:
         report = dict(base_release=None, gates='vacuous: no live release to compare with', reasons=[])
         report_path.write_text(json.dumps(report, indent=1) + '\n')
         return report
-    report = compare(base_dir, candidate_dir, evidence_base=evidence_base, evidence_candidate=evidence_candidate, history=history)
-    if automatic is not None:
-        entries, report['automatic_reasons'] = automatic(report)
-        if entries:
-            named = {e['id'] for e in (causes or {}).get('groups', [])}
-            causes = dict(causes or dict(version=1, base_release_id=report['base_release'],
-                                          candidate_release_id=report['candidate_release'], groups=[]))
-            causes['groups'] = [*causes['groups'], *(e for e in entries if e['id'] not in named)]
-            report['automatic_causes'] = entries
+    report, diff = _compare_with_diff(
+        base_dir, candidate_dir, evidence_base=evidence_base, evidence_candidate=evidence_candidate, history=history
+    )
+    try:
+        if automatic is not None:
+            params = inspect.signature(automatic).parameters
+            accepts_diff = 'diff' in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
+            entries, report['automatic_reasons'] = automatic(report, diff=diff) if accepts_diff else automatic(report)
+            if entries:
+                named = {e['id'] for e in (causes or {}).get('groups', [])}
+                causes = dict(causes or dict(version=1, base_release_id=report['base_release'],
+                                              candidate_release_id=report['candidate_release'], groups=[]))
+                causes['groups'] = [*causes['groups'], *(e for e in entries if e['id'] not in named)]
+                report['automatic_causes'] = entries
+    finally:
+        diff.con.close()
     report['reasons'], report['named_corrections'] = verdict(report, causes)
-    _, proven, _, _ = named_corrections(report['link_rule'], [])
-    report['proven_corrections'] = {kind: dict(proven=len(keys), keys=keys) for kind, keys in proven.items()}
+    proven_entries = report['link_rule'].get('proven_corrections', [])
+    report['proven_corrections'] = {
+        kind: dict(proven=len(keys), keys=keys)
+        for kind in CORRECTED
+        for keys in [sorted({p['key'] for p in proven_entries if p['kind'] == kind})]
+    }
     if causes is None and not report['reasons']:
         # A verified comparison group can still be outside the unattended policy, and a re-fetch
         # group with neither automatic capture verification nor a cause record must not pass (ct-xyo9).

@@ -1193,3 +1193,30 @@ def test_scoped_recovery_uses_1pk_point_lookup_and_snapshot_metadata_without_exc
     deep_job = json.loads((deep_work / 'attempt-1/verify-append-captures/job.json').read_text())
     assert 'EXCEPT ALL' in deep_job['queries'][0]['sql']
     assert cap_row2['receipt_key'] in deep_result['receipt_keys']
+
+
+def test_producer_records_lineage_caches_immutable_metadata_reads():
+    """ct-9bze: immutable Iceberg metadata JSONs are parsed at most once per ProducerRecords instance."""
+    from io import BytesIO
+
+    payload = json.dumps({
+        'snapshots': [
+            {'snapshot-id': 1, 'summary': {'operation': 'append'}},
+            {'snapshot-id': 2, 'parent-snapshot-id': 1, 'summary': {'operation': 'append'}},
+        ],
+    }).encode()
+    reads = []
+
+    class FakeClient:
+        def get_object(self, *, Bucket, Key):
+            reads.append((Bucket, Key))
+            return {'Body': BytesIO(payload), 'ETag': '"etag-1"'}
+
+    records = ProducerRecords(client=FakeClient(), bucket='derived-bucket')
+    location = 's3://derived-bucket/warehouse/captures/metadata/v1.metadata.json'
+    first = records.lineage(location)
+    second = records.lineage(location)
+    assert first == {1: (None, 'append'), 2: (1, 'append')}
+    assert second == first
+    assert reads == [('derived-bucket', 'warehouse/captures/metadata/v1.metadata.json')]
+

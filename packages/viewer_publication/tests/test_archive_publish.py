@@ -699,3 +699,42 @@ def test_a_declared_first_release_is_checked_against_the_live_pointer_and_the_re
     with pytest.raises(ValueError,match='releases already exist'):
         publish_candidate(work=tmp_path/'lost',pointer=None,expected_etag=None,**common)
     assert 'viewer-publications/manifest.json' not in store.objects
+
+
+def test_publish_candidate_reuses_unchanged_base_parquets_from_candidate_dir(tmp_path, real_gates):
+    """ct-9bze: publish_candidate connects #297+#298 by passing candidate_dir+manifest to fetch_release()."""
+    store, live = live_store(tmp_path)
+    artifacts, cand_manifest = real_release(tmp_path / 'next', ['A', 'B', 'N'], retired=[])
+    live_manifest = json.loads(store.objects[f'viewer-publications/releases/{live}/manifest.json'])
+    live_by_name = {f['name']: f for f in live_manifest['files']}
+    unchanged_names = {
+        f['name'] for f in cand_manifest['files']
+        if f['name'] in live_by_name and live_by_name[f['name']]['sha256'] == f['sha256']
+        and live_by_name[f['name']]['size'] == f['size']
+    }
+    assert unchanged_names, 'fixture should share at least one unchanged file between live and candidate'
+
+    fetched_keys = []
+    real_get = store.get_object
+
+    def spy_get(**kwargs):
+        fetched_keys.append(kwargs['Key'])
+        return real_get(**kwargs)
+
+    store.get_object = spy_get
+    value, keys = record()
+    pointer, etag = read_pointer(store, bucket='derived-fixture')
+    def passed(**context): return dict(status='passed', releaseId=context['release_id'], targets='owner-approved')
+    base_dest = tmp_path / 'base-reused'
+    with pytest.raises(ValueError, match='no recorded cause'):
+        publish_candidate(
+            client=store, engine=Native(store), bucket='derived-fixture', work=tmp_path / 'work',
+            **artifacts, input_record=value, receipt_keys=keys, pointer=pointer, expected_etag=etag,
+            public_origin='https://archive.example.test', contract=passed, canary=passed,
+            base_release=base_dest,
+        )
+    # Every unchanged base file must exist in base_dest via candidate hardlink with ZERO R2 GETs!
+    for name in unchanged_names:
+        assert (base_dest / name).is_file()
+        assert f'viewer-publications/releases/{live}/{name}' not in fetched_keys
+
