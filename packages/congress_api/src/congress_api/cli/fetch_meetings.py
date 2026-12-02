@@ -95,6 +95,7 @@ def run_meeting_fetchers(
     user_agent=None,
     spool_limit=64 << 20,
     write_date=None,
+    receipt_batch_size=500,
 ):
     """Run B14 meeting fetchers through Fetcher + ReceiptWriter + BodyStore with no separate state files."""
     house_xml_targets = _house_xml_targets(house_xml_targets)
@@ -108,6 +109,7 @@ def run_meeting_fetchers(
         run_id=run_id,
         write_date=stamp_date,
         archive_limits=ZipLimits(),
+        batch_size=(receipt_batch_size or None),
     )
     pace = pace or HostPacer(PACING)
     if headers is None:
@@ -132,94 +134,97 @@ def run_meeting_fetchers(
         'receipt_keys': [],
     }
     watermarks = {}
-    with TemporaryDirectory(prefix='b14-meetings-') as spool:
-        fetcher = Fetcher(
-            scope=policy,
-            direct=direct,
-            provider=provider,
-            pace=pace,
-            directory=spool,
-            spool_limit=spool_limit,
-            headers=headers,
-        )
-        discovered_detail_urls = []
-        for item in congress_endpoints:
-            spec = item if isinstance(item, dict) else {'endpoint': item}
-            res = meetings_acq.relist_endpoint_window(
-                fetcher,
-                writer,
-                spec['endpoint'],
-                from_date_time=spec.get('from_date_time'),
-                to_date_time=spec.get('to_date_time'),
-                limit=int(spec.get('limit', 250)),
-                watermarks=watermarks,
+    try:
+        with TemporaryDirectory(prefix='b14-meetings-') as spool:
+            fetcher = Fetcher(
+                scope=policy,
+                direct=direct,
+                provider=provider,
+                pace=pace,
+                directory=spool,
+                spool_limit=spool_limit,
+                headers=headers,
             )
-            summary['congress_windows'].append(
-                {
-                    'endpoint': spec['endpoint'],
-                    'complete': res['complete'],
-                    'window_advanced': res['window_advanced'],
-                    'pages_fetched': res['pages_fetched'],
-                    'detail_count': len(res['detail_urls']),
-                    'receipt_keys': res['receipt_keys'],
-                }
-            )
-            summary['receipt_keys'].extend(res['receipt_keys'])
-            discovered_detail_urls.extend(res['detail_urls'])
-
-        seen_detail_urls = set()
-        for detail_url in [*discovered_detail_urls, *congress_detail_urls]:
-            canon_detail = str(detail_url).split('?', 1)[0].rstrip('/')
-            if canon_detail in seen_detail_urls:
-                continue
-            seen_detail_urls.add(canon_detail)
-            res = meetings_acq.fetch_detail_through_raw(fetcher, writer, detail_url)
-            summary['congress_details'].append(res)
-            summary['receipt_keys'].extend(res['receipt_keys'])
-
-        discovered_gpo_packages = []
-        if gpo_since:
-            key = api_key or os.environ.get('DATA_GOV_API_KEY') or ''
-            gpo_list_receipts = []
-            listed_pkgs = list(
-                gpo_acq.list_collection(
-                    gpo_since,
-                    key,
-                    fetcher=fetcher,
-                    receipt_writer=writer,
-                    receipt_keys=gpo_list_receipts,
+            discovered_detail_urls = []
+            for item in congress_endpoints:
+                spec = item if isinstance(item, dict) else {'endpoint': item}
+                res = meetings_acq.relist_endpoint_window(
+                    fetcher,
+                    writer,
+                    spec['endpoint'],
+                    from_date_time=spec.get('from_date_time'),
+                    to_date_time=spec.get('to_date_time'),
+                    limit=int(spec.get('limit', 250)),
+                    watermarks=watermarks,
                 )
-            )
-            summary['gpo_listed_count'] = len(listed_pkgs)
-            summary['receipt_keys'].extend(gpo_list_receipts)
-            discovered_gpo_packages.extend(
-                pkg['packageId'] for pkg in listed_pkgs if isinstance(pkg, dict) and pkg.get('packageId')
-            )
+                summary['congress_windows'].append(
+                    {
+                        'endpoint': spec['endpoint'],
+                        'complete': res['complete'],
+                        'window_advanced': res['window_advanced'],
+                        'pages_fetched': res['pages_fetched'],
+                        'detail_count': len(res['detail_urls']),
+                        'receipt_keys': res['receipt_keys'],
+                    }
+                )
+                summary['receipt_keys'].extend(res['receipt_keys'])
+                discovered_detail_urls.extend(res['detail_urls'])
 
-        seen_gpo_packages = set()
-        for package_id in [*discovered_gpo_packages, *gpo_packages]:
-            if package_id in seen_gpo_packages:
-                continue
-            seen_gpo_packages.add(package_id)
-            res = gpo_acq.fetch_package_through_raw(fetcher, writer, package_id)
-            summary['gpo_packages'].append(res)
-            summary['receipt_keys'].extend(res['receipt_keys'])
+            seen_detail_urls = set()
+            for detail_url in [*discovered_detail_urls, *congress_detail_urls]:
+                canon_detail = str(detail_url).split('?', 1)[0].rstrip('/')
+                if canon_detail in seen_detail_urls:
+                    continue
+                seen_detail_urls.add(canon_detail)
+                res = meetings_acq.fetch_detail_through_raw(fetcher, writer, detail_url)
+                summary['congress_details'].append(res)
+                summary['receipt_keys'].extend(res['receipt_keys'])
 
-        for meeting in house_meetings:
-            res = house_acq.fetch_through_raw(fetcher, writer, meeting)
-            summary['house_meetings'].append(res)
-            summary['receipt_keys'].extend(res['receipt_keys'])
+            discovered_gpo_packages = []
+            if gpo_since:
+                key = api_key or os.environ.get('DATA_GOV_API_KEY') or ''
+                gpo_list_receipts = []
+                listed_pkgs = list(
+                    gpo_acq.list_collection(
+                        gpo_since,
+                        key,
+                        fetcher=fetcher,
+                        receipt_writer=writer,
+                        receipt_keys=gpo_list_receipts,
+                    )
+                )
+                summary['gpo_listed_count'] = len(listed_pkgs)
+                summary['receipt_keys'].extend(gpo_list_receipts)
+                discovered_gpo_packages.extend(
+                    pkg['packageId'] for pkg in listed_pkgs if isinstance(pkg, dict) and pkg.get('packageId')
+                )
 
-        for target in house_xml_targets:
-            res = house_acq.fetch_meeting_xml_through_raw(fetcher, writer, **target)
-            summary['house_xml_targets'].append(res)
-            summary['receipt_keys'].extend(probe['receipt_key'] for probe in res['probes'])
+            seen_gpo_packages = set()
+            for package_id in [*discovered_gpo_packages, *gpo_packages]:
+                if package_id in seen_gpo_packages:
+                    continue
+                seen_gpo_packages.add(package_id)
+                res = gpo_acq.fetch_package_through_raw(fetcher, writer, package_id)
+                summary['gpo_packages'].append(res)
+                summary['receipt_keys'].extend(res['receipt_keys'])
 
-        for page_url in senate_urls:
-            res = senate_acq.fetch_page_through_raw(fetcher, writer, page_url)
-            summary['senate_pages'].append(res)
-            summary['receipt_keys'].extend(res['receipt_keys'])
+            for meeting in house_meetings:
+                res = house_acq.fetch_through_raw(fetcher, writer, meeting)
+                summary['house_meetings'].append(res)
+                summary['receipt_keys'].extend(res['receipt_keys'])
 
+            for target in house_xml_targets:
+                res = house_acq.fetch_meeting_xml_through_raw(fetcher, writer, **target)
+                summary['house_xml_targets'].append(res)
+                summary['receipt_keys'].extend(probe['receipt_key'] for probe in res['probes'])
+
+            for page_url in senate_urls:
+                res = senate_acq.fetch_page_through_raw(fetcher, writer, page_url)
+                summary['senate_pages'].append(res)
+                summary['receipt_keys'].extend(res['receipt_keys'])
+    finally:
+        writer.flush()
+    summary['receipt_keys'] = list(dict.fromkeys(summary['receipt_keys']))
     return summary
 
 
@@ -238,8 +243,13 @@ def main(argv=None):
                         help='Also relist committee meetings updated in the last N days (current Congress)')
     parser.add_argument('--gpo-since-days', type=int,
                         help='Also relist GovInfo CHRG packages modified in the last N days')
+    parser.add_argument('--receipt-batch-size', type=int,
+                        default=int(os.environ.get('CAPTURE_RECEIPT_BATCH_SIZE', '500')),
+                        help='Batch up to N capture receipt lines per family into one .jsonl.gz object (0 disables batching)')
     parser.add_argument('--apply', action='store_true')
     args = parser.parse_args(argv)
+    if args.receipt_batch_size < 0:
+        parser.error('--receipt-batch-size must be nonnegative')
 
     spec_data = json.loads(args.spec.read_text(encoding='utf-8')) if args.spec else {}
     if args.since_days is not None:
@@ -316,6 +326,7 @@ def main(argv=None):
             house_xml_targets=spec_data.get('house_xml_targets', ()),
             senate_urls=list(spec_data.get('senate_urls', ())) + list(args.senate_url),
             user_agent=args.user_agent,
+            receipt_batch_size=(args.receipt_batch_size or None),
         )
     print(json.dumps(result, indent=2, sort_keys=True))
     if (any(not w.get('complete') for w in result.get('congress_windows', ()))

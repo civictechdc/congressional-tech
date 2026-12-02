@@ -92,11 +92,15 @@ def main(argv=None):
     parser.add_argument('--fetcher-binary',type=Path,default=_default_fetcher_binary())
     parser.add_argument('--workers',type=int,default=int(os.environ.get('CAPTURE_WORKERS','1')))
     parser.add_argument('--files-per-second',type=int,default=int(os.environ.get('CAPTURE_FILES_PER_SECOND','60')))
+    parser.add_argument('--receipt-batch-size',type=int,default=int(os.environ.get('CAPTURE_RECEIPT_BATCH_SIZE','500')),
+        help='Batch up to N capture receipt lines per family into one .jsonl.gz object (0 disables batching)')
     parser.add_argument('--apply',action='store_true')
     args=parser.parse_args(argv)
     if not args.engine_config:parser.error('An explicit native engine configuration is required')
     if any(value<=0 for value in (args.request_budget,args.byte_budget,args.spool_budget,args.max_discovery_jobs,args.workers,args.files_per_second)):
         parser.error('Resource budgets must be positive')
+    if args.receipt_batch_size<0:
+        parser.error('--receipt-batch-size must be nonnegative')
     paid=args.zyte_cost_bound_micros is not None or args.firecrawl_cost_bound_micros is not None
     if (paid and args.spend_cap_micros is None) or any(value is not None and value<=0 for value in (args.spend_cap_micros,args.zyte_cost_bound_micros,args.firecrawl_cost_bound_micros)):
         parser.error('Paid capture needs a positive spend cap and a positive cost bound for each configured provider')
@@ -203,7 +207,8 @@ def main(argv=None):
                 store=store,identity=identity,direct=DirectAdapter(session),provider=provider,
                 seed_inventories=reconcile_seed,cutoff_urls=cutoffs,max_discovery_jobs=args.max_discovery_jobs,headers=headers,workers=workers,campaign=campaign,
                 only_family=only_family,admission=admission,provider_cost=args.zyte_cost_bound_micros,firecrawl=firecrawl,firecrawl_cost=args.firecrawl_cost_bound_micros,
-                qualification_cache=args.qualification_cache,qualifications=args.qualifications,qualification_store=store)
+                qualification_cache=args.qualification_cache,qualifications=args.qualifications,qualification_store=store,
+                receipt_batch_size=(args.receipt_batch_size or None))
     (args.work/'summary.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps(result,ensure_ascii=False,indent=2))
 

@@ -79,13 +79,23 @@ def _inspect_stored(body):
 
 
 class ReceiptWriter:
-    def __init__(self, store, *, identity, run_id, write_date, archive_limits, reconcile_budget=None):
+    _BATCH_KEY_RE = re.compile(r'-batch-(\d{6,})\.jsonl\.gz$')
+
+    def __init__(self, store, *, identity, run_id, write_date, archive_limits, reconcile_budget=None,
+                 batch_size=None, durable_fsync=None):
         self.identity = _identity(identity)
         if not _part(run_id) or date.fromisoformat(write_date).isoformat() != write_date:
             raise ValueError('Receipt needs a fresh run ID and UTC write date')
+        if batch_size is not None and (type(batch_size) is not int or batch_size < 1):
+            raise ValueError('Receipt batch_size must be a positive integer or None')
         self.store, self.run_id, self.write_date = store,run_id,write_date
         self.archive_limits, self.sequence = archive_limits,0
+        self.batch_size = batch_size
+        self.durable_fsync = durable_fsync
         self._lock, self._archive_lock = threading.Lock(), threading.Lock()
+        self._pending = {}
+        self._batch_seq = {}
+        self._flushed_keys = set()
         store_budget = getattr(store, 'reconcile_budget', None)
         if reconcile_budget is not None:
             budget = _coerce_reconcile_budget(reconcile_budget)
@@ -100,6 +110,71 @@ class ReceiptWriter:
             budget = ReconcileBudget()
         self.reconcile_budget = budget
 
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.flush()
+
+    @property
+    def flushed_keys(self):
+        with self._lock:
+            return frozenset(self._flushed_keys)
+
+    def advance_batch_sequence(self, existing_keys):
+        """Advance per-family batch counters past any prior batch keys from this run."""
+        prefix_tail = f'/{self.write_date}/{self.run_id}-batch-'
+        with self._lock:
+            for key in existing_keys:
+                if not isinstance(key, str) or not key.startswith('receipts/') or prefix_tail not in key:
+                    continue
+                family = key[len('receipts/'):].split(prefix_tail, 1)[0]
+                match = self._BATCH_KEY_RE.search(key)
+                if match is not None:
+                    seen = int(match.group(1))
+                    if seen >= self._batch_seq.get(family, 1):
+                        self._batch_seq[family] = seen + 1
+
+    def _batch_key_unlocked(self, family):
+        seq = self._batch_seq.get(family, 1)
+        return f'receipts/{family}/{self.write_date}/{self.run_id}-batch-{seq:06d}.jsonl.gz'
+
+    def _upload_batch(self, key, lines):
+        payload = ''.join(json.dumps(item, ensure_ascii=False, separators=(',', ':')) + '\n' for item in lines).encode()
+        raw = gzip.compress(payload, compresslevel=6, mtime=0)
+        expected = dict(md5=hashlib.md5(raw).hexdigest(), size=len(raw))
+        is_r2 = isinstance(self.store.adapter, R2Adapter)
+        with TemporaryDirectory(prefix='raw-receipt-batch-') as temporary:
+            path = Path(temporary) / 'receipt-batch.jsonl.gz'
+            path.write_bytes(raw)
+            try:
+                self.store.put(key, path, 'application/x-ndjson')
+            except RawNameCollision:
+                if not confirm_stored(self.store.adapter.head(key), key, **expected):
+                    raise
+            except Exception as error:
+                recoverable = _transient_r2_error(error) if is_r2 else not isinstance(error, ValueError)
+                if not recoverable or not self._settled(key, path, raw):
+                    raise
+        with self._lock:
+            self._flushed_keys.add(key)
+        return key
+
+    def flush(self):
+        """Upload all buffered multi-line receipt batches as one `.jsonl.gz` object per family."""
+        flushed = []
+        while True:
+            with self._lock:
+                ready_family = next((fam for fam in sorted(self._pending) if self._pending[fam]), None)
+                if ready_family is None:
+                    break
+                lines = self._pending.pop(ready_family)
+                key = self._batch_key_unlocked(ready_family)
+                self._batch_seq[ready_family] = self._batch_seq.get(ready_family, 1) + 1
+            self._upload_batch(key, lines)
+            flushed.append(key)
+        return flushed
+
     def write(self, result: FetchResult, *, family=None, observations=(), mode='fetch', recovery_evidence=None, fidelity=None,
               operation_id=None, freeze_dir=None):
         if (operation_id is None) != (freeze_dir is None):
@@ -112,7 +187,7 @@ class ReceiptWriter:
                 raw=(frozen/'receipt.gz').read_bytes()
                 prepared=json.loads(gzip.decompress(raw))
                 key=f"receipts/{prepared['family']}/{self.write_date}/{prepared['run_id']}-{operation_id}.jsonl.gz"
-                self._durable_file(frozen/'receipt.json',json.dumps(dict(key=key,sha256=hashlib.sha256(raw).hexdigest()),separators=(',',':')).encode())
+                self._durable_file(frozen/'receipt.json',json.dumps(dict(key=key,sha256=hashlib.sha256(raw).hexdigest()),separators=(',',':')).encode(),durable_fsync=self.durable_fsync)
             if (frozen/'receipt.json').exists():
                 return self._apply_frozen(frozen,result=result)
         final = result.final
@@ -151,11 +226,12 @@ class ReceiptWriter:
         # Captures added below carry only member names and URLs, which are never local paths.
         refuse_local_paths(line)
         final_write = None
+        batch_upload = None
         with TemporaryDirectory(prefix='raw-receipt-',dir=Path(freeze_dir).parent if freeze_dir is not None else None) as temporary:
             temporary = Path(temporary)
             if operation_id is not None:
                 from congress_api.retention.provenance import durable_json
-                durable_json(temporary/'capture-owner.json',dict(kind='receipt-scratch-v1',operation_id=operation_id))
+                durable_json(temporary/'capture-owner.json',dict(kind='receipt-scratch-v1',operation_id=operation_id),durable_fsync=self.durable_fsync)
             for attempt_index, attempt in enumerate(attempts):
                 if attempt.body is None:
                     continue
@@ -171,73 +247,77 @@ class ReceiptWriter:
                 if (body.path is not None and body.sniff_error is None and attempt.complete
                         and self.archive_limits is not None
                         and body.sniffed_format not in {'pdf','html','xml','json','text','image'}):
-                    if body.sniffed_format == 'zip':
-                        with self._archive_lock:
-                            expansion = expand_archive(body.path,directory=temporary/str(attempt_index),limits=self.archive_limits)
-                            capture['expansion'] = expansion.status
-                            for member in expansion.members:
-                                member_key = f'bodies/sha256/{member.body.sha256[:2]}/{member.body.sha256}'
-                                try:
-                                    retained = self.store.put(member_key,member.body.path,
-                                                              member.body.media_type or 'application/octet-stream')
-                                finally:
-                                    member.body.path.unlink(missing_ok=True)
-                                line['captures'].append(self._capture(member.body,attempt,attempt_index,retained,
-                                                                      member.member_path,member.entry_index,fidelity))
-                    else:
-                        with self._archive_lock:
-                            expansion = expand_archive(body.path,directory=temporary/str(attempt_index),limits=self.archive_limits)
-                            capture['expansion'] = expansion.status
-                            for member in expansion.members:
-                                member_key = f'bodies/sha256/{member.body.sha256[:2]}/{member.body.sha256}'
-                                try:
-                                    retained = self.store.put(member_key,member.body.path,
-                                                              member.body.media_type or 'application/octet-stream')
-                                finally:
-                                    member.body.path.unlink(missing_ok=True)
-                                line['captures'].append(self._capture(member.body,attempt,attempt_index,retained,
-                                                                      member.member_path,member.entry_index,fidelity))
+                    with self._archive_lock:
+                        expansion = expand_archive(body.path,directory=temporary/str(attempt_index),limits=self.archive_limits)
+                        capture['expansion'] = expansion.status
+                        for member in expansion.members:
+                            member_key = f'bodies/sha256/{member.body.sha256[:2]}/{member.body.sha256}'
+                            try:
+                                retained = self.store.put(member_key,member.body.path,
+                                                          member.body.media_type or 'application/octet-stream')
+                            finally:
+                                member.body.path.unlink(missing_ok=True)
+                            line['captures'].append(self._capture(member.body,attempt,attempt_index,retained,
+                                                                  member.member_path,member.entry_index,fidelity))
             line['outcome'] = outcome(final,final_write)
-            if operation_id is None:
+            if self.batch_size is not None:
                 with self._lock:
-                    self.sequence += 1
-                    seq = self.sequence
-                key = f'receipts/{family}/{self.write_date}/{self.run_id}-{seq:06d}.jsonl.gz'
+                    key = self._batch_key_unlocked(family)
+                    buf = self._pending.setdefault(family, [])
+                    buf.append(line)
+                    if len(buf) >= self.batch_size:
+                        batch_upload = (key, self._pending.pop(family))
+                        self._batch_seq[family] = self._batch_seq.get(family, 1) + 1
             else:
-                key = f'receipts/{family}/{self.write_date}/{self.run_id}-{operation_id}.jsonl.gz'
-            path = temporary/'receipt.jsonl.gz'
-            payload = (json.dumps(line,ensure_ascii=False,separators=(',',':'))+'\n').encode()
-            path.write_bytes(gzip.compress(payload,compresslevel=6,mtime=0))
-            if operation_id is not None:
-                frozen.mkdir(parents=True,exist_ok=True)
-                self._durable_file(frozen/'receipt.gz',path.read_bytes())
-                self._durable_file(frozen/'receipt.json',json.dumps(dict(key=key,sha256=hashlib.sha256(path.read_bytes()).hexdigest()),
-                    separators=(',',':')).encode())
-                directory=os.open(frozen,os.O_RDONLY)
-                try:os.fsync(directory)
-                finally:os.close(directory)
-                directory=os.open(frozen.parent,os.O_RDONLY)
-                try:os.fsync(directory)
-                finally:os.close(directory)
-            else:
-                self.store.put(key,path,'application/x-ndjson')
-        if operation_id is not None:
+                if operation_id is None:
+                    with self._lock:
+                        self.sequence += 1
+                        seq = self.sequence
+                    key = f'receipts/{family}/{self.write_date}/{self.run_id}-{seq:06d}.jsonl.gz'
+                else:
+                    key = f'receipts/{family}/{self.write_date}/{self.run_id}-{operation_id}.jsonl.gz'
+                path = temporary/'receipt.jsonl.gz'
+                payload = (json.dumps(line,ensure_ascii=False,separators=(',',':'))+'\n').encode()
+                raw_gz = gzip.compress(payload,compresslevel=6,mtime=0)
+                path.write_bytes(raw_gz)
+                if operation_id is not None:
+                    from congress_api.retention.provenance import ephemeral_fsync_enabled
+                    frozen.mkdir(parents=True,exist_ok=True)
+                    self._durable_file(frozen/'receipt.gz',raw_gz,durable_fsync=self.durable_fsync)
+                    self._durable_file(frozen/'receipt.json',json.dumps(dict(key=key,sha256=hashlib.sha256(raw_gz).hexdigest()),
+                        separators=(',',':')).encode(),durable_fsync=self.durable_fsync)
+                    if ephemeral_fsync_enabled(self.durable_fsync):
+                        directory=os.open(frozen,os.O_RDONLY)
+                        try:os.fsync(directory)
+                        finally:os.close(directory)
+                        directory=os.open(frozen.parent,os.O_RDONLY)
+                        try:os.fsync(directory)
+                        finally:os.close(directory)
+                else:
+                    self.store.put(key,path,'application/x-ndjson')
+        if batch_upload is not None:
+            self._upload_batch(*batch_upload)
+        elif self.batch_size is None and operation_id is not None:
             # Finish scratch cleanup before uploading the durable receipt.
             return self._apply_frozen(frozen)
         return key,line
 
     @staticmethod
-    def _durable_file(path, data):
+    def _durable_file(path, data, *, durable_fsync=None):
         from uuid import uuid4
+        from congress_api.retention.provenance import ephemeral_fsync_enabled
+        sync = ephemeral_fsync_enabled(durable_fsync)
         temporary=path.with_name(path.name+'.'+uuid4().hex+'.tmp')
         with temporary.open('xb') as stream:
             stream.write(data)
             stream.flush()
-            os.fsync(stream.fileno())
+            if sync:
+                os.fsync(stream.fileno())
         os.replace(temporary,path)
-        descriptor=os.open(path.parent,os.O_RDONLY)
-        try:os.fsync(descriptor)
-        finally:os.close(descriptor)
+        if sync:
+            descriptor=os.open(path.parent,os.O_RDONLY)
+            try:os.fsync(descriptor)
+            finally:os.close(descriptor)
 
     def _apply_frozen(self, frozen, *, result=None):
         metadata=json.loads((frozen/'receipt.json').read_text())

@@ -576,7 +576,7 @@ def test_b14_meeting_fetchers_and_url_state_capture_emit_stored_md5_and_suffix(t
         }],
         senate_urls=['https://www.banking.senate.gov/hearings/test-hearing'],
     )
-    assert len(b14_summary['receipt_keys']) == 6
+    assert len(b14_summary['receipt_keys']) == 5
     b14_lines = []
     for path in (tmp_path / 'b14-raw').rglob('*.jsonl.gz'):
         with gzip.open(path, 'rt') as stream:
@@ -1578,3 +1578,48 @@ def test_reviewed_root_chosen_repair_keeps_its_own_history(tmp_path,state):
         reviewed_only=True,attempted=attempted)
     assert reviewed==full
     assert [row['requested_url'] for row in reviewed]==([candidate] if state=='due' else [])
+
+
+def test_run_capture_batches_receipts_into_single_multiline_object_per_family(tmp_path):
+    """ct-9bze: capture scheduler batches per-family receipts into multi-line .jsonl.gz objects."""
+    from congress_api.acquisition.capture_scheduler import run_capture
+    urls = [f'https://fixture.test/batch-{i}.pdf' for i in range(3)]
+    cap_root = release(tmp_path, [dict(requested_url=u, attempts=0) for u in urls])
+    raw_root = tmp_path / 'raw'
+    store = BodyStore(LocalAdapter(raw_root))
+    responses = {
+        u: (200, f'%PDF-1.7\ndoc-{i}\n%%EOF'.encode(), {'content-type': 'application/pdf'})
+        for i, u in enumerate(urls)
+    }
+    res = run_capture(
+        load(cap_root, tmp_path / 'read'),
+        engine=engine(),
+        work=tmp_path / 'work',
+        as_of=ASOF,
+        request_budget=14,
+        byte_budget=2**30,
+        spool_budget=2**30,
+        store=store,
+        identity=IDENTITY,
+        direct=Adapter(responses),
+        resolve=lambda _: ['8.8.8.8'],
+        archive_limits=LIMITS,
+        pace=lambda *_: None,
+        receipt_batch_size=10,
+    )
+    assert res['captures'] == 3
+    assert len(res['receipts']) == 1
+    receipt_files = list(raw_root.rglob('*.jsonl.gz'))
+    assert len(receipt_files) == 1
+    with gzip.open(receipt_files[0], 'rt') as stream:
+        lines = [json.loads(line) for line in stream if line.strip()]
+    assert len(lines) == 3
+    assert {line['requested_url'] for line in lines} == set(urls)
+    for line in lines:
+        assert line['outcome'] == 'stored'
+        cap = line['captures'][0]
+        assert cap['stored_suffix'] == ''
+        body_path = raw_root / f"bodies/sha256/{cap['sha256'][:2]}/{cap['sha256']}"
+        assert body_path.is_file()
+        assert body_path.read_bytes().startswith(b'%PDF-1.7')
+

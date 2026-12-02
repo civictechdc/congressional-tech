@@ -118,9 +118,13 @@ def selected(files):
 def stored_body(item, scratch):
     """Read a file once: its identity, git blob ID and the bytes R2 will store.
 
-    Compressible files are gzipped into ``scratch``; others upload from their source.
+    Compressible files are gzipped into ``scratch``; incompressible binaries and
+    others upload uncompressed from their source.
     """
-    encoded = compressible(media_type(item.path))
+    from congress_api.retention.body_store import is_incompressible_binary
+    with item.source.open('rb') as probe:
+        head = probe.read(16)
+    encoded = compressible(media_type(item.path)) and not is_incompressible_binary(media_type(item.path), head=head)
     sha256, blob, md5 = hashlib.sha256(), hashlib.sha1(b'blob %d\0' % item.size), hashlib.md5()
     size = 0
     with contextlib.ExitStack() as stack:

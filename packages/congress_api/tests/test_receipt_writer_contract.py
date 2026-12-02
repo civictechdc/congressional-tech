@@ -556,3 +556,177 @@ def test_frozen_receipt_head_failures_and_shared_writer_budget(tmp_path, monkeyp
     second_receipt_key = 'receipts/documents/2026-11-18/run-op2.jsonl.gz'
     assert puts[second_receipt_key] == 1 and second_receipt_key not in stored
     assert waits == [0, 2, 5, 15] * 3 and sum(waits) == 66
+
+
+def test_batched_receipt_writer_flushes_by_family_threshold_and_resume_sequence(tmp_path):
+    """ct-9bze: ReceiptWriter(batch_size=N) emits multi-line per-family .jsonl.gz objects."""
+    from congress_api.models.raw_fetch import BodyFile, FetchAttempt, FetchResult
+    from congress_api.retention.body_store import BodyStore, LocalAdapter
+    from congress_api.retention.receipt_writer import ReceiptWriter
+
+    def make_result(idx: int) -> FetchResult:
+        data = f'%PDF-1.7\nbatch-{idx}\n%%EOF'.encode()
+        path = tmp_path / f'doc-{idx}.pdf'
+        path.write_bytes(data)
+        body = BodyFile(path, hashlib.sha256(data).hexdigest(), len(data), 'application/pdf', 'pdf', 'v1', True)
+        url = f'https://docs.house.gov/batch-{idx}.pdf'
+        return FetchResult(FetchAttempt(url, url, '2026-10-27T10:00:00Z', 'direct', 200, None, {}, (), True, body))
+
+    root = tmp_path / 'raw'
+    with ReceiptWriter(
+        BodyStore(LocalAdapter(root)),
+        identity=WRITER,
+        run_id='run',
+        write_date='2026-10-27',
+        archive_limits=None,
+        batch_size=2,
+    ) as writer:
+        k1, _ = writer.write(make_result(1), family='documents')
+        # First write stays buffered until threshold (2) or flush()
+        assert not (root / k1).exists()
+        k2, _ = writer.write(make_result(2), family='documents')
+        assert k1 == k2 == 'receipts/documents/2026-10-27/run-batch-000001.jsonl.gz'
+        assert (root / k1).is_file()
+
+        k3, _ = writer.write(make_result(3), family='documents')
+        k4, _ = writer.write(make_result(4), family='meetings')
+        assert k3 == 'receipts/documents/2026-10-27/run-batch-000002.jsonl.gz'
+        assert k4 == 'receipts/meetings/2026-10-27/run-batch-000001.jsonl.gz'
+        assert not (root / k3).exists() and not (root / k4).exists()
+
+    # Context manager exit flushes remaining per-family buffers
+    assert (root / k3).is_file() and (root / k4).is_file()
+    assert writer.flushed_keys == frozenset({k1, k3, k4})
+    with gzip.open(root / k1, 'rt') as f:
+        lines1 = [json.loads(line) for line in f if line.strip()]
+    assert [line['requested_url'] for line in lines1] == [
+        'https://docs.house.gov/batch-1.pdf',
+        'https://docs.house.gov/batch-2.pdf',
+    ]
+
+    # Resumed writer advances past prior per-family batch sequence without colliding
+    resumed = ReceiptWriter(
+        BodyStore(LocalAdapter(root)),
+        identity=WRITER,
+        run_id='run',
+        write_date='2026-10-27',
+        archive_limits=None,
+        batch_size=2,
+    )
+    resumed.advance_batch_sequence([k1, k3, k4])
+    k5, _ = resumed.write(make_result(5), family='documents')
+    resumed.flush()
+    assert k5 == 'receipts/documents/2026-10-27/run-batch-000003.jsonl.gz'
+    assert (root / k5).is_file()
+
+
+def test_incompressible_binaries_skip_gzip_prospectively_even_when_mislabeled(tmp_path):
+    """ct-9bze: incompressible binary MIME types & magic bytes never gzip-encode, while legacy .gz/.pdf stay readable."""
+    from congress_api.retention.body_store import BodyStore, LocalAdapter, compressible, is_incompressible_binary
+    from congress_api.retention.pipeline_raw import stored_body
+
+    samples = [
+        ('mislabeled.pdf', b'%PDF-1.7\n1 0 obj\n%%EOF', 'text/plain'),
+        ('mislabeled.zip', b'PK\x03\x04' + b'0' * 32, 'application/xml'),
+        ('mislabeled.png', b'\x89PNG\r\n\x1a\n' + b'0' * 32, 'text/html'),
+        ('mislabeled.jpg', b'\xff\xd8\xff\xe0' + b'0' * 32, 'application/octet-stream'),
+        ('mislabeled.mp4', b'\x00\x00\x00\x18ftypisom' + b'0' * 32, 'text/plain'),
+        ('mislabeled.gz', b'\x1f\x8b\x08\x00' + b'0' * 32, 'text/plain'),
+    ]
+    root = tmp_path / 'raw'
+    adapter = LocalAdapter(root)
+    store = BodyStore(adapter)
+
+    for filename, payload, media in samples:
+        assert is_incompressible_binary(media=media, head=payload[:16])
+        assert not compressible(media, head=payload[:16])
+        src = tmp_path / filename
+        src.write_bytes(payload)
+        digest = hashlib.sha256(payload).hexdigest()
+        key = f'bodies/sha256/{digest[:2]}/{digest}'
+        res = store.put(key, src, media)
+        assert res.outcome == 'stored'
+        assert res.suffix == ''
+        assert adapter.head(key).get('encoding') is None
+        assert (root / key).read_bytes() == payload
+        # pipeline_raw.stored_body agrees even if filename has a text extension (.txt)
+        from types import SimpleNamespace
+        blob_sha = hashlib.sha1(b'blob %d\0' % len(payload) + payload).hexdigest()
+        item = SimpleNamespace(source=src, path=f'{filename}.txt', size=len(payload),
+                               git_blob_sha=blob_sha, sha256=digest, commit='a' * 40)
+        got_sha, _, staged, _, encoded = stored_body(item, tmp_path / f'{filename}.gz.tmp')
+        assert got_sha == digest
+        assert encoded is False
+        assert staged == src
+
+    # Compressible text payloads are still gzipped
+    html = b'<html><body><h1>Congressional Hearing</h1>' + b'hello ' * 50 + b'</body></html>'
+    html_path = tmp_path / 'page.html'
+    html_path.write_bytes(html)
+    assert compressible('text/html', head=html[:16])
+    html_sha = hashlib.sha256(html).hexdigest()
+    html_key = f'bodies/sha256/{html_sha[:2]}/{html_sha}'
+    html_res = store.put(html_key, html_path, 'text/html')
+    assert html_res.outcome == 'stored'
+    assert html_res.suffix == ''
+    assert (root / html_key).read_bytes()[:2] == b'\x1f\x8b'
+    assert gzip.decompress((root / html_key).read_bytes()) == html
+
+    # Pre-existing legacy .gz objects are reused in-place via BodyStore.existing(), and legacy .pdf remains readable
+    legacy_gz_raw = b'%PDF-1.4\nlegacy-gz-body\n%%EOF'
+    legacy_gz_sha = hashlib.sha256(legacy_gz_raw).hexdigest()
+    legacy_gz_base = f'bodies/sha256/{legacy_gz_sha[:2]}/{legacy_gz_sha}'
+    legacy_gz_key = legacy_gz_base + '.gz'
+    (root / legacy_gz_key).parent.mkdir(parents=True, exist_ok=True)
+    (root / legacy_gz_key).write_bytes(gzip.compress(legacy_gz_raw, mtime=0))
+    found = store.existing(legacy_gz_base)
+    assert found is not None and found.suffix == '.gz'
+
+    legacy_pdf = b'%PDF-1.4\nlegacy-pdf-body\n%%EOF'
+    legacy_pdf_sha = hashlib.sha256(legacy_pdf).hexdigest()
+    legacy_pdf_key = f'bodies/sha256/{legacy_pdf_sha[:2]}/{legacy_pdf_sha}.pdf'
+    (root / legacy_pdf_key).parent.mkdir(parents=True, exist_ok=True)
+    (root / legacy_pdf_key).write_bytes(legacy_pdf)
+    assert adapter.head(legacy_pdf_key)['size'] == len(legacy_pdf)
+
+
+def test_ephemeral_ci_fsync_guard_preserves_atomic_replace(tmp_path, monkeypatch):
+    """ct-9bze: skip per-file os.fsync storms on GITHUB_ACTIONS=true unless CONGRESS_DURABLE_FSYNC=1."""
+    import os
+    from congress_api.acquisition.capture_journal import DurableCapture
+    from congress_api.models.raw_fetch import FetchResult
+    from congress_api.retention.body_store import BodyStore, LocalAdapter
+    from congress_api.retention.provenance import durable_json, ephemeral_fsync_enabled
+    from congress_api.retention.receipt_writer import ReceiptWriter
+
+    fsync_calls: list[int] = []
+    real_fsync = os.fsync
+
+    def spy_fsync(fd):
+        fsync_calls.append(fd)
+        return real_fsync(fd)
+
+    monkeypatch.setattr(os, 'fsync', spy_fsync)
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    monkeypatch.delenv('CONGRESS_DURABLE_FSYNC', raising=False)
+    assert ephemeral_fsync_enabled() is False
+
+    target = tmp_path / 'ci.json'
+    durable_json(target, {'ok': True})
+    assert json.loads(target.read_text()) == {'ok': True}
+
+    store = BodyStore(LocalAdapter(tmp_path / 'raw-ci'))
+    writer = ReceiptWriter(store, identity=WRITER, run_id='ci', write_date='2026-10-27', archive_limits=None)
+    key, _ = writer.write(FetchResult(attempt(tmp_path)), family='documents')
+    assert (tmp_path / 'raw-ci' / key).is_file()
+
+    DurableCapture(tmp_path / 'journal-ci', {'run': 'ci'})
+    assert (tmp_path / 'journal-ci' / 'binding.json').is_file()
+    assert fsync_calls == []
+
+    # Explicit opt-in via CONGRESS_DURABLE_FSYNC=1 re-enables fsync even in CI
+    monkeypatch.setenv('CONGRESS_DURABLE_FSYNC', '1')
+    assert ephemeral_fsync_enabled() is True
+    durable_json(tmp_path / 'durable.json', {'durable': True})
+    assert len(fsync_calls) >= 1
+

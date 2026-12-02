@@ -787,7 +787,8 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                 archive_limits=None,seed_inventories=(),cutoff_urls=(),
                 discover=None,max_discovery_jobs=8,headers=None,worker_factory=None,workers=1,campaign=None,only_family=None,
                 admission=None,provider_cost=None,firecrawl=None,firecrawl_cost=None,max_entity_bytes=16<<20,
-                qualify=None,qualification_cache=None,qualifications=None,qualification_store=None):
+                qualify=None,qualification_cache=None,qualifications=None,qualification_store=None,
+                receipt_batch_size=None,durable_fsync=None):
     """Bounded raw writer. No state/index or table writes occur here."""
     _require_capture_authority(release)
     if only_family is not None and (not isinstance(only_family,str) or not only_family.strip()):
@@ -878,11 +879,13 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
             continue
         _merge_loaded(load_qualification_facts(source))
     def _append_ledger_fact(fact):
+        from congress_api.retention.provenance import ephemeral_fsync_enabled
         repair_qualifications_ledger(qualifications_ledger)
         with qualifications_ledger.open('a', encoding='utf-8') as q_out:
             q_out.write(json.dumps(fact, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n')
             q_out.flush()
-            os.fsync(q_out.fileno())
+            if ephemeral_fsync_enabled(durable_fsync):
+                os.fsync(q_out.fileno())
     def _has_cached_sha(sha_hex):
         if not qual_cache_dir.is_dir():
             return False
@@ -934,13 +937,18 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
             entry = by_url.get(target_url)
             return dict(entry) if entry is not None else None
     from congress_api.acquisition.capture_journal import DurableCapture,durable_json
+    def _write_durable(path,value):
+        if durable_fsync is None:
+            durable_json(path,value)
+        else:
+            durable_json(path,value,durable_fsync=durable_fsync)
     binding=dict(release_id=release['release_id'],as_of=as_of,identity=identity,
                  budgets=stats['budgets'],campaign_id=getattr(campaign,'campaign_id',None),campaign_sha256=getattr(campaign,'descriptor_sha256',None),
                  only_family=only_family,provider_cost=provider_cost,firecrawl_cost=firecrawl_cost,
                  admission_path=str(Path(admission.path).resolve()),spend_cap=admission.spend_cap,
                  store_destination=str(getattr(store.adapter,'root',getattr(store.adapter,'bucket','unknown'))),
                  archive_limits=vars(archive_limits),workers=workers,max_entity_bytes=max_entity_bytes)
-    journal=DurableCapture(work/'attempts',binding)
+    journal=DurableCapture(work/'attempts',binding,durable_fsync=durable_fsync)
     def operation_for(url):
         return hashlib.sha256(json.dumps([binding,url],sort_keys=True,separators=(',',':')).encode()).hexdigest()
     protected_spool_bytes=sum(path.stat().st_size for path in (work/'attempts').glob('*/quarantine/*.body'))
@@ -961,10 +969,10 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
     if context.exists():run=json.loads(context.read_text())
     else:
         run=dict(run_id=stats['run_id'],write_date=datetime.now(timezone.utc).date().isoformat())
-        durable_json(context,run)
+        _write_durable(context,run)
     stats['run_id']=run['run_id']
     summary_path=work/'summary.json'
-    acknowledged={};completed_keys=set();discovery_paths={}
+    acknowledged={};completed_ops=set();completed_keys=set();restored_ops=set();restored_keys=set();discovery_paths={}
     if summary_path.exists():
         previous=json.loads(summary_path.read_text())
         pending_acknowledgements=previous.get('receipts_pending_completion',[])
@@ -974,10 +982,11 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         for attempt in pending_acknowledgements:
             operation=operation_for(attempt['url'])
             frozen=work/'frozen-receipts'/operation/'receipt.json'
-            if json.loads(frozen.read_text())['key']!=attempt['receipt_key']:
+            if frozen.exists() and json.loads(frozen.read_text())['key']!=attempt['receipt_key']:
                 raise ValueError('Pending receipt acknowledgement differs from its frozen key')
-            acknowledged[attempt['receipt_key']]=attempt
-    writer=ReceiptWriter(store,identity=identity,run_id=run['run_id'],write_date=run['write_date'],archive_limits=archive_limits)
+            acknowledged[operation]=attempt
+    writer=ReceiptWriter(store,identity=identity,run_id=run['run_id'],write_date=run['write_date'],
+                         archive_limits=archive_limits,batch_size=receipt_batch_size,durable_fsync=durable_fsync)
     # A fresh invocation has disposable plans; attempts and frozen receipts stay
     # under the original durable owner. Reconstruct continuation before planning.
     invocation=0
@@ -993,10 +1002,14 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         for p in (work/'attempts').glob('*/*.json') for row in [json.loads(p.read_text())])
     restored_links=[];disabled_providers=set();restored_qualifications=[]
     for committed in sorted((work/'attempts').glob('*/committed.json')):
-        journal.cleanup(committed.parent.name)
+        op_id=committed.parent.name
+        journal.cleanup(op_id)
         completed=json.loads(committed.read_text())
         line=completed['line'];url=line['requested_url']
+        completed_ops.add(op_id)
         completed_keys.add(completed['key'])
+        restored_ops.add(op_id)
+        restored_keys.add(completed['key'])
         if _provider_terminal(line['transport'],line['provider_status'],line.get('error_type')):disabled_providers.add(line['transport'])
         stats['captures']+=1;stats['receipts'].append(completed['key'])
         if line.get('error_type')=='validator_unchanged':
@@ -1020,6 +1033,8 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
             outcome=line['outcome'],http_status=line['http_status'],error_type=completed['result']['final']['error'],
             receipt_key=completed['key'])
         restored_links.extend(completed['links'])
+    if receipt_batch_size is not None:
+        writer.advance_batch_sequence(completed_keys | {item['receipt_key'] for item in acknowledged.values()})
     if restored_links:
         add_discovery('restored-discovery',restored_links)
     parser_workers={};worker_stack=ExitStack();parser_lock=threading.Lock()
@@ -1060,7 +1075,7 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         spool=journal.directory(operation_id)
         request_path=spool/'request.json'
         if request_path.exists():limit=json.loads(request_path.read_text())['limit']
-        else:durable_json(request_path,dict(url=url,limit=limit,row={name:row[name] for name in ('requested_url','priority','observations')}))
+        else:_write_durable(request_path,dict(url=url,limit=limit,row={name:row[name] for name in ('requested_url','priority','observations')}))
         def spool_guard():
             remaining=max(0,spool_budget-protected_spool_bytes)
             _,overhead=_allowance(0,0,archive_limits,hops)
@@ -1085,12 +1100,13 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                                   operation_id=operation_id,freeze_dir=work/'frozen-receipts')
         except LocalPathRefused:
             # This item fails with a recorded reason; the run continues (invariant 3).
-            return None,url,result,None,None,local_stats,[],[],0,None
+            return operation_id,row,url,result,None,None,local_stats,[],[],0,None
         # Acknowledgement precedes discovery and the local completion marker.
         # Keep its reporting facts even when either later step raises.
+        attempt_record=dict(url=url,attempted=True,complete=result.final.complete,outcome=line['outcome'],
+            http_status=line['http_status'],error_type=result.final.error,receipt_key=key)
         with acknowledgement_lock:
-            acknowledged[key]=dict(url=url,attempted=True,complete=result.final.complete,outcome=line['outcome'],
-                http_status=line['http_status'],error_type=result.final.error,receipt_key=key)
+            acknowledged[operation_id]=attempt_record
         body=result.final.body
         parser=line['captures'][0]['sniffed_format'] if (body is not None and line['captures']) else None
         qualification_fact=None
@@ -1160,16 +1176,19 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         committed_payload=dict(key=key,line=line,result=encode_result(result),links=links)
         if qualification_fact is not None:
             committed_payload['qualification']=qualification_fact
-        durable_json(completion_path,committed_payload)
+        _write_durable(completion_path,committed_payload)
         with acknowledgement_lock:
+            completed_ops.add(operation_id)
             completed_keys.add(key)
             if links:
-                discovery_paths[key]=completion_path
+                discovery_paths[operation_id]=completion_path
         journal.cleanup(operation_id)
-        return row,url,result,key,line,local_stats,links,disc_errors,disc_refused,qualification_fact
+        return operation_id,row,url,result,key,line,local_stats,links,disc_errors,disc_refused,qualification_fact
+
+    recorded_ops=set(completed_ops)
 
     def _commit(outcome_tuple):
-        row,url,result,key,line,local_stats,links,disc_errors,disc_refused,qualification_fact=outcome_tuple
+        operation_id,row,url,result,key,line,local_stats,links,disc_errors,disc_refused,qualification_fact=outcome_tuple
         stats['requests']+=local_stats['requests']
         stats['fetched_bytes']+=local_stats['fetched_bytes']
         if line is None:
@@ -1177,7 +1196,8 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
             _record_attempt(attempted,url,attempted=True,complete=result.final.complete,
                 http_status=result.final.http_status,error_type='local_path_in_receipt')
             return []
-        _record_attempt(attempted,**acknowledged[key])
+        _record_attempt(attempted,**acknowledged[operation_id])
+        recorded_ops.add(operation_id)
         stats['receipts'].append(key);stats['captures']+=1
         if line.get('error_type')=='validator_unchanged':
             stats['validator_unchanged']+=1
@@ -1292,15 +1312,36 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
         stats.update(stop_reason='error',error_type=type(error).__name__)
         raise
     finally:
-        # Drain writers before reading durable completions or closing parsers.
+        # Drain writers before flushing batched receipts, reading durable completions or closing parsers.
         if pool is not None:pool.shutdown(wait=True)
+        flush_error=None
+        if receipt_batch_size is not None:
+            try:
+                writer.flush()
+            except Exception as error:
+                flush_error=error
+                if stats['stop_reason']!='error':
+                    stats.update(stop_reason='error',error_type=type(error).__name__)
         stats['discovery_jobs']=generation
         # Include worker acknowledgements even if the dispatcher never received
         # their results. Committed records from previous invocations are already in stats.
-        recorded=set(stats['receipts'])
-        stats['receipts']=sorted(recorded | acknowledged.keys())
-        stats['captures']=len(stats['receipts'])
-        stats['receipts_pending_completion']=[acknowledged[key] for key in sorted(acknowledged.keys()-completed_keys)]
+        if receipt_batch_size is not None:
+            flushed=writer.flushed_keys | restored_keys
+            confirmed_acks={op:item for op,item in acknowledged.items() if item['receipt_key'] in flushed}
+        else:
+            confirmed_acks=acknowledged
+        recorded_keys=set(stats['receipts'])
+        stats['receipts']=sorted(recorded_keys | {item['receipt_key'] for item in confirmed_acks.values()})
+        if receipt_batch_size is not None:
+            flushed=writer.flushed_keys | restored_keys
+            stats['receipts']=[key for key in stats['receipts'] if key in flushed]
+            stats['captures']=len(restored_ops | confirmed_acks.keys())
+        else:
+            stats['captures']=len(completed_ops | confirmed_acks.keys())
+        stats['receipts_pending_completion']=[
+            confirmed_acks[op]
+            for op in sorted(confirmed_acks.keys()-completed_ops,key=lambda op:(confirmed_acks[op]['receipt_key'],op))
+        ]
         try:
             if qualification_store is not None:
                 qual_sources = [
@@ -1311,18 +1352,18 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                     imported_q = import_qualifications(qualification_store, qual_sources, decided_at=as_of)
                     if imported_q is not None:
                         stats['qualification_metrics']['provenance_key'] = imported_q['key']
-            if cutoff_urls and (unreported:=discovery_paths.keys()-discovered_receipts):
+            if cutoff_urls and (unreported:=[op for op,path in discovery_paths.items() if confirmed_acks.get(op,{}).get('receipt_key') not in discovered_receipts]):
                 # A worker can finish discovery while another fails, before the
                 # dispatcher has copied those links into a plan input.
-                links=(link for key in sorted(unreported)
-                    for link in json.loads(discovery_paths[key].read_text())['links'])
+                links=(link for op in sorted(unreported)
+                    for link in json.loads(discovery_paths[op].read_text())['links'])
                 terminal_discovery=json_input(plan_work,'unreported-discovery',links,
                     href='Utf8',base_href='Utf8',context='Utf8',source='Utf8',pointer='Utf8')
                 discovered.extend(terminal_discovery['files'])
             worker_stack.close()
             if cutoff_urls:
-                for key in sorted(acknowledged.keys()-recorded):
-                    _record_attempt(attempted,**acknowledged[key])
+                for op in sorted(confirmed_acks.keys()-recorded_ops):
+                    _record_attempt(attempted,**confirmed_acks[op])
             stats['fetched_bytes']=sum((row.get('transfer',{}).get('wire_bytes') or row.get('transfer',{}).get('size',0))
                 for p in (work/'attempts').glob('*/*.json') for row in [json.loads(p.read_text())])
             stats['wire_admission']=wire.totals()
@@ -1342,7 +1383,9 @@ def _run_capture(release,*,engine,work,as_of,request_budget,byte_budget,spool_bu
                 stats.update(stop_reason='error',error_type=type(error).__name__)
                 raise
         finally:
-            durable_json(summary_path,stats)
+            _write_durable(summary_path,stats)
+        if flush_error is not None:
+            raise flush_error
 
 
 def run_capture(release,**options):
