@@ -21,6 +21,7 @@ from . import archive_odcs, body_text_export, client as publication_client
 DEFAULT_PUBLIC_ORIGIN = 'https://congressional-data.spicygov.ai'
 DEFAULT_BUCKET = 'congressional-tech-raw'
 DEFAULT_SIDECAR_PREFIX = 'ddk-catalogs/congressional-tech'
+PUBLIC_POINTER_KEY = 'viewer-publications/manifest.json'
 PUBLIC_RELEASE_PREFIX = 'viewer-publications/releases'
 DEFAULT_DATASET = 'congressional-tech'
 DEFAULT_CATALOG_ID = 'urn:congressional-tech:catalog:archive'
@@ -1501,28 +1502,157 @@ def publish_sidecar(
 
 def _create_boto_client_from_env() -> Any:
     import os
+
+    endpoint_url = os.environ.get('CONGRESS_ARCHIVE_S3_ENDPOINT') or os.environ.get('R2_ENDPOINT_URL')
+    if os.environ.get('R2_ACCESS_KEY_ID') and os.environ.get('R2_SECRET_ACCESS_KEY') and (
+        endpoint_url or os.environ.get('CLOUDFLARE_ACCOUNT_ID')
+    ):
+        from congress_shared.storage import connect_r2
+
+        return connect_r2(
+            endpoint_url=endpoint_url,
+            retries={'total_max_attempts': 1},
+        )
     import boto3
     from botocore.config import Config
 
-    endpoint_url = os.environ.get('CONGRESS_ARCHIVE_S3_ENDPOINT') or os.environ.get('R2_ENDPOINT_URL')
     kwargs: dict[str, Any] = {'config': Config(retries={'total_max_attempts': 1})}
     if endpoint_url:
         kwargs['endpoint_url'] = endpoint_url
     return boto3.client('s3', **kwargs)
 
 
+def _fetch_public_json(url: str) -> dict[str, Any]:
+    from urllib.request import Request, urlopen
+
+    req = Request(url, headers={'User-Agent': 'congressional-tech-ddk-sidecar/1'})
+    with urlopen(req, timeout=60) as resp:
+        data = json.loads(resp.read().decode('utf-8'))
+    if not isinstance(data, dict):
+        raise ValueError(f'Remote JSON at {url!r} must be a JSON object')
+    return data
+
+
+def resolve_live_release_manifest(
+    *,
+    storage: Any | None = None,
+    public_origin: str = DEFAULT_PUBLIC_ORIGIN,
+    pointer_key: str = PUBLIC_POINTER_KEY,
+    release_id: str | None = None,
+    allow_insecure_http: bool = False,
+) -> dict[str, Any]:
+    """Read live ``viewer-publications/manifest.json`` and fetch its immutable release manifest."""
+    safe_pointer = _safe_rel_path(pointer_key, label='pointer_key')
+    clean_origin = validate_public_origin(public_origin, allow_insecure_http=allow_insecure_http)
+
+    def _read_json(key: str) -> dict[str, Any]:
+        if storage is not None and callable(getattr(storage, 'get_bytes', None)):
+            parsed = json.loads(storage.get_bytes(key).decode('utf-8'))
+            if not isinstance(parsed, dict):
+                raise ValueError(f'Remote JSON at {key!r} must be a JSON object')
+            return parsed
+        return _fetch_public_json(f'{clean_origin}/{key}')
+
+    live_pointer = _read_json(safe_pointer)
+    live_release_id = live_pointer.get('release_id')
+    if not isinstance(live_release_id, str) or not _HEX64_RE.fullmatch(live_release_id):
+        raise ValueError(f'Live archive pointer at {safe_pointer!r} lacks 64-hex release_id: {live_release_id!r}')
+    if release_id is not None and release_id != live_release_id:
+        raise ValueError(
+            f'Live archive pointer release_id {live_release_id!r} disagrees with expected {release_id!r}'
+        )
+    manifest_key = f'{PUBLIC_RELEASE_PREFIX}/{live_release_id}/manifest.json'
+    manifest = _read_json(manifest_key)
+    resolved, _ = resolve_release_manifest(manifest, release_id=live_release_id)
+    if (
+        storage is None
+        and not isinstance(resolved.get('capture_profile'), Mapping)
+        and any(isinstance(entry, Mapping) and entry.get('name') == 'capture_profile.json' for entry in resolved['files'])
+    ):
+        resolved['capture_profile'] = _read_json(f'{PUBLIC_RELEASE_PREFIX}/{live_release_id}/capture_profile.json')
+    return resolved
+
+
+def inspect_live_sidecar_pointer(
+    storage: Any,
+    *,
+    sidecar_prefix: str = DEFAULT_SIDECAR_PREFIX,
+    archive_release_id: str | None = None,
+    body_text_sha256: str | None = None,
+) -> dict[str, Any]:
+    """Inspect live ``<sidecar_prefix>/current.json`` for CAS chaining and idempotent already-current detection."""
+    clean_prefix = validate_sidecar_prefix(sidecar_prefix)
+    pointer_key = f'{clean_prefix}/current.json'
+    try:
+        raw = storage.get_bytes(pointer_key)
+    except Exception as exc:
+        if _is_missing_object_error(exc):
+            return {
+                'exists': False,
+                'pointer_key': pointer_key,
+                'prior_release_id': None,
+                'already_current': False,
+            }
+        raise
+    parsed = json.loads(raw.decode('utf-8'))
+    if not isinstance(parsed, dict):
+        raise ValueError(f'Live sidecar pointer at {pointer_key!r} must be a JSON object')
+    prior_release_id = parsed.get('release_id')
+    if not isinstance(prior_release_id, str) or not prior_release_id.strip():
+        raise ValueError(f'Live sidecar pointer at {pointer_key!r} lacks release_id')
+    prior_release_id = prior_release_id.strip()
+
+    already_current = False
+    if archive_release_id is not None:
+        catalog_key = f'{clean_prefix}/releases/{prior_release_id}/catalog.ddk.json'
+        try:
+            catalog_raw = storage.get_bytes(catalog_key)
+        except Exception as exc:
+            if not _is_missing_object_error(exc):
+                raise
+            catalog_raw = None
+        if catalog_raw is not None:
+            catalog = json.loads(catalog_raw.decode('utf-8'))
+            releases = catalog.get('releases') if isinstance(catalog, Mapping) else None
+            live_archive_id = None
+            if isinstance(releases, list) and releases and isinstance(releases[0], Mapping):
+                ref = releases[0].get('reference')
+                if isinstance(ref, Mapping):
+                    live_archive_id = ref.get('value')
+            live_bt_sha = None
+            products = catalog.get('products') if isinstance(catalog, Mapping) else None
+            if isinstance(products, list) and products and isinstance(products[0], Mapping):
+                for prop in products[0].get('customProperties') or ():
+                    if isinstance(prop, Mapping) and prop.get('property') == 'bodyTextSsot':
+                        val = prop.get('value')
+                        if isinstance(val, Mapping):
+                            live_bt_sha = val.get('sha256')
+                        break
+            if live_archive_id == archive_release_id and live_bt_sha == body_text_sha256:
+                already_current = True
+
+    return {
+        'exists': True,
+        'pointer_key': pointer_key,
+        'prior_release_id': prior_release_id,
+        'already_current': already_current,
+    }
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description='Build, dry-run, or publish a zero-copy DDK + Iceberg v2 sidecar bound to BodyTextSSOT (ct-0a35).'
     )
-    parser.add_argument('--release-dir', required=True, type=Path, help='Directory containing archive manifest.json (and optional capture_profile.json / .parquet files).')
+    parser.add_argument('--release-dir', default=None, type=Path, help='Directory containing archive manifest.json (and optional capture_profile.json / .parquet files).')
+    parser.add_argument('--from-live-pointer', action='store_true', help='Read live viewer-publications/manifest.json and its release manifest when --release-dir is omitted or absent.')
     parser.add_argument('--release-id', default=None, help='Expected 64-hex archive release_id (verified against manifest.json).')
     parser.add_argument('--body-text-pointer', default=None, help='Path or storage key to release-bound derived/body_text/current.json pointer.')
     parser.add_argument('--public-origin', default=DEFAULT_PUBLIC_ORIGIN, help=f'Public HTTPS origin (default: {DEFAULT_PUBLIC_ORIGIN}).')
     parser.add_argument('--sidecar-prefix', default=DEFAULT_SIDECAR_PREFIX, help=f'Isolated additive sidecar prefix (default: {DEFAULT_SIDECAR_PREFIX}).')
     parser.add_argument('--bucket', default=DEFAULT_BUCKET, help=f'Target S3/R2 bucket name (default: {DEFAULT_BUCKET}).')
-    parser.add_argument('--expected-prior-release-id', default=None, help='Expected live sidecar release_id for CAS writes (cannot be combined with --expect-absent).')
+    parser.add_argument('--expected-prior-release-id', default=None, help='Expected live sidecar release_id for CAS writes (cannot be combined with --expect-absent or --follow-live-sidecar).')
     parser.add_argument('--expect-absent', action='store_true', help='Require the live sidecar current.json pointer to be absent.')
+    parser.add_argument('--follow-live-sidecar', action='store_true', help='Re-read live <sidecar_prefix>/current.json before publishing: expect absent when 404, no-op when already current, or CAS-chain onto the live sidecar release_id.')
     parser.add_argument('--dry-run', action='store_true', help='Validate descriptor, schema parity, and DDK dry-run plan without publishing.')
     parser.add_argument('--publish', action='store_true', help='Publish sidecar metadata only (0 Parquet PUTs) and run readback verification.')
     parser.add_argument('--allow-insecure-http', action='store_true', help='Permit http://127.0.0.1 / localhost / ::1 origins for local testing.')
@@ -1547,10 +1677,17 @@ def _json_safe(value: Any) -> Any:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
+    if args.release_dir is None and not args.from_live_pointer:
+        parser.error('Either --release-dir or --from-live-pointer is required')
     if args.dry_run and args.publish:
         parser.error('Cannot specify both --dry-run and --publish')
-    if args.expect_absent and args.expected_prior_release_id is not None:
-        parser.error('Cannot specify both --expect-absent and --expected-prior-release-id')
+    cas_modes = sum([
+        bool(args.expect_absent),
+        args.expected_prior_release_id is not None,
+        bool(args.follow_live_sidecar),
+    ])
+    if cas_modes > 1:
+        parser.error('Cannot combine --expect-absent, --expected-prior-release-id, and --follow-live-sidecar')
 
     if args.expect_absent:
         exp_prior: Any = None
@@ -1569,13 +1706,56 @@ def main(argv: Sequence[str] | None = None) -> int:
             sidecar_prefix=args.sidecar_prefix,
         )
 
+    manifest_source: Mapping[str, Any] | Path
+    local_has_manifest = (
+        args.release_dir is not None
+        and (
+            (args.release_dir.is_dir() and (args.release_dir / 'manifest.json').is_file())
+            or (not args.release_dir.is_dir() and args.release_dir.is_file())
+        )
+    )
+    if args.from_live_pointer:
+        live_manifest = resolve_live_release_manifest(
+            storage=storage,
+            public_origin=args.public_origin,
+            release_id=args.release_id,
+            allow_insecure_http=args.allow_insecure_http,
+        )
+        if local_has_manifest:
+            assert args.release_dir is not None
+            try:
+                local_manifest, _ = resolve_release_manifest(args.release_dir)
+            except (OSError, ValueError):
+                local_manifest = None
+            manifest_source = (
+                args.release_dir
+                if local_manifest is not None and local_manifest['release_id'] == live_manifest['release_id']
+                else live_manifest
+            )
+        else:
+            manifest_source = live_manifest
+    else:
+        assert args.release_dir is not None
+        manifest_source = args.release_dir
+
+    body_text_input: Mapping[str, Any] | Path | str | None = args.body_text_pointer
+    if (
+        args.from_live_pointer
+        and storage is None
+        and isinstance(body_text_input, str)
+        and not Path(body_text_input).is_file()
+    ):
+        clean_origin = validate_public_origin(args.public_origin, allow_insecure_http=args.allow_insecure_http)
+        raw_bt_key = _safe_rel_path(body_text_input, label='body_text_pointer')
+        body_text_input = _fetch_public_json(f'{clean_origin}/{raw_bt_key}')
+
     descriptor = build_sidecar_descriptor(
-        args.release_dir,
+        manifest_source,
         release_id=args.release_id,
         public_origin=args.public_origin,
         sidecar_prefix=args.sidecar_prefix,
         bucket=args.bucket,
-        body_text_pointer=args.body_text_pointer,
+        body_text_pointer=body_text_input,
         allow_insecure_http=args.allow_insecure_http,
         storage=storage,
         verify_storage_schemas=bool(args.publish),
@@ -1598,25 +1778,43 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.publish:
         assert storage is not None
-        with tempfile.TemporaryDirectory(prefix='ct-ddk-sidecar-') as tmpdir:
-            tmp_path = Path(tmpdir)
-            bundle = build_sidecar_bundle(
-                descriptor,
-                output_dir=tmp_path / 'catalog',
-                bundle_dir=tmp_path / 'bundle',
-                expected_prior_release_id=exp_prior,
-                storage=storage,
-                allow_insecure_http=args.allow_insecure_http,
+        already_current = False
+        if args.follow_live_sidecar:
+            bt_sha = (descriptor.get('body_text_ssot') or {}).get('sha256')
+            live_state = inspect_live_sidecar_pointer(
+                storage,
+                sidecar_prefix=args.sidecar_prefix,
+                archive_release_id=descriptor['release_id'],
+                body_text_sha256=bt_sha,
             )
-            pub_receipt = publish_sidecar(
-                bundle,
-                storage=storage,
-                expected_prior_release_id=exp_prior,
-                verify_member_bytes=bool(args.verify_member_bytes),
-                allow_insecure_http=args.allow_insecure_http,
-            )
-        result['publication'] = pub_receipt
-        result['put_keys'] = list(storage.put_keys)
+            result['live_sidecar_before'] = live_state
+            if live_state['already_current']:
+                already_current = True
+                result['sidecar_status'] = 'already_current'
+                result['put_keys'] = []
+            else:
+                exp_prior = live_state['prior_release_id']
+        if not already_current:
+            with tempfile.TemporaryDirectory(prefix='ct-ddk-sidecar-') as tmpdir:
+                tmp_path = Path(tmpdir)
+                bundle = build_sidecar_bundle(
+                    descriptor,
+                    output_dir=tmp_path / 'catalog',
+                    bundle_dir=tmp_path / 'bundle',
+                    expected_prior_release_id=exp_prior,
+                    storage=storage,
+                    allow_insecure_http=args.allow_insecure_http,
+                )
+                pub_receipt = publish_sidecar(
+                    bundle,
+                    storage=storage,
+                    expected_prior_release_id=exp_prior,
+                    verify_member_bytes=bool(args.verify_member_bytes),
+                    allow_insecure_http=args.allow_insecure_http,
+                )
+            result['sidecar_status'] = 'published'
+            result['publication'] = pub_receipt
+            result['put_keys'] = list(storage.put_keys)
     elif args.dry_run:
         if not result['ddk_available']:
             if args.require_ddk:
@@ -1679,6 +1877,7 @@ __all__ = [
     'DEFAULT_PUBLIC_ORIGIN',
     'DEFAULT_SIDECAR_PREFIX',
     'DOCUMENTED_LIVE_SQL_DRIFT',
+    'PUBLIC_POINTER_KEY',
     'PUBLIC_RELEASE_PREFIX',
     'SERENEDB_ITERATOR_SYMBOL',
     'SchemaDriftError',
@@ -1690,10 +1889,12 @@ __all__ = [
     'ddk_bridge_available',
     'detect_capture_profile_v2',
     'dry_run_sidecar',
+    'inspect_live_sidecar_pointer',
     'inspect_table_schema_parity',
     'main',
     'make_remote_destination',
     'publish_sidecar',
+    'resolve_live_release_manifest',
     'resolve_release_manifest',
     'validate_body_text_ssot_binding',
     'validate_public_origin',

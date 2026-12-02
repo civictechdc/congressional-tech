@@ -19,7 +19,7 @@ on:
       operation:
         description: Run the committed job specification
         type: choice
-        options: [publish, backfill, maintenance]
+        options: [publish, backfill, maintenance, ddk-sidecar]
         default: publish
         required: true
       maintenance_mode:
@@ -203,6 +203,22 @@ jobs:
           SPICYENGINE_SYNC_TOKEN: ${{ secrets.SPICYENGINE_SYNC_TOKEN }}
           SPICYENGINE_SYNC_DISABLED: ${{ vars.SPICYENGINE_SYNC_DISABLED }}
         run: .venv/bin/python -I .github/scripts/run-archive-job.py publish --commit-staged
+      - name: Publish additive zero-copy DDK sidecar
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@1d077c929125779e37d614f6a39ea85b68d45063'
+        run: |
+          uv pip install --python .venv/bin/python --no-deps "$DDK_PACKAGE_SPEC"
+          .venv/bin/python -I scripts/publication/publish-ddk-sidecar.py \
+            --release-dir output/archive-release \
+            --from-live-pointer \
+            --body-text-pointer derived/body_text/current.json \
+            --follow-live-sidecar \
+            --publish \
+            --out "$RUNNER_TEMP/ddk-sidecar.json"
       - name: Retain run evidence (access follows repository)
         if: ${{ always() && steps.publisher_binding.outputs.publisher_work != '' }}
         uses: actions/upload-artifact@v7
@@ -225,6 +241,7 @@ jobs:
             output/archive-daily/daily-summary.json
             output/archive-release/manifest.json
             ${{ runner.temp }}/cited-search-pin.json
+            ${{ runner.temp }}/ddk-sidecar.json
             ${{ runner.temp }}/*-disk-admission.json
             ${{ runner.temp }}/*-watchdog.json
             ${{ runner.temp }}/*-watchdog.timeline.jsonl
@@ -365,3 +382,72 @@ jobs:
             ${{ runner.temp }}/*-disk-admission.json
             ${{ runner.temp }}/*-watchdog.json
             ${{ runner.temp }}/*-watchdog.timeline.jsonl
+
+  ddk-sidecar:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'ddk-sidecar'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: archive-publish
+    steps:
+      - name: Select the newest validated commit of main
+        id: validated
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY"
+          get() { curl -fsS --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$1"; }
+          sha=$(get "$api/actions/workflows/validate-explorer.yml/runs?branch=main&event=push&status=success&per_page=1" | jq -er '.workflow_runs[0].head_sha')
+          # Only ticket Markdown may advance without running validation. GitHub truncates
+          # comparisons at 300 files. Reject incomplete lists, rewrites and renames.
+          comparison=$(get "$api/compare/$sha...main" || true)
+          tip=$(jq -er '
+            if .status == "ahead" and .behind_by == 0 and (.files | length) > 0 and (.files | length) < 300
+              and all(.files[]; (.status == "added" or .status == "modified")
+                and all(.filename, (.previous_filename // .filename); test("^\\.tickets/[^/]+\\.md\\z")))
+            then .commits[-1].sha else empty end' <<< "$comparison" || true)
+          # The compare response omits modes. Read both ticket trees before treating a
+          # ticket as ordinary Markdown, including when its content did not change.
+          ticket_modes() {
+            local tree tickets
+            tree=$(jq -er "$1" <<< "$comparison") || return 1
+            tickets=$(get "$api/git/trees/$tree" | jq -er 'select(.truncated == false) | .tree[] |
+              select(.path == ".tickets" and .type == "tree") | .sha') || return 1
+            get "$api/git/trees/$tickets" | jq -e --argjson paths "$2" '
+              select(.truncated == false) | [.tree[] | select(.mode == "100644") | ".tickets/" + .path] as $regular |
+              ($paths - $regular) == []' >/dev/null
+          }
+          if [[ -n "$tip" ]] && ticket_modes '.base_commit.commit.tree.sha' "$(jq -c '[.files[] | select(.status == "modified") | .filename]' <<< "$comparison")" &&
+              ticket_modes '.commits[-1].commit.tree.sha' "$(jq -c '[.files[].filename]' <<< "$comparison")"; then
+            sha=$tip
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Validated commit: $sha" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.validated.outputs.sha }}
+          persist-credentials: false
+          filter: blob:none
+      - uses: ./.github/actions/setup-python-project
+        with:
+          poppler: false
+      - name: Publish additive zero-copy DDK sidecar from live pointer
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@1d077c929125779e37d614f6a39ea85b68d45063'
+        run: |
+          uv pip install --python .venv/bin/python --no-deps "$DDK_PACKAGE_SPEC"
+          .venv/bin/python -I scripts/publication/publish-ddk-sidecar.py \
+            --from-live-pointer \
+            --body-text-pointer derived/body_text/current.json \
+            --follow-live-sidecar \
+            --publish \
+            --out "$RUNNER_TEMP/ddk-sidecar.json"
+      - name: Retain DDK sidecar evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: archive-ddk-sidecar-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/ddk-sidecar.json

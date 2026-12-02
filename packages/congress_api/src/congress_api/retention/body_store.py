@@ -278,7 +278,66 @@ async def create_stored_async(adapter, key, source, media):
     return write_result(key, created, **facts)
 
 
-def compressible(media):
+INCOMPRESSIBLE_BINARY_MEDIA = frozenset({
+    'application/pdf',
+    'application/zip',
+    'application/x-zip-compressed',
+    'application/gzip',
+    'application/x-gzip',
+    'application/x-bzip2',
+    'application/x-xz',
+    'application/zstd',
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/gif',
+    'image/webp',
+    'image/avif',
+    'video/mp4',
+    'audio/mpeg',
+    'font/woff',
+    'font/woff2',
+})
+
+
+def is_incompressible_binary(media=None, head=None):
+    """Return True for already-compressed binary MIME types or magic-byte signatures.
+
+    Prevents prospective gzip double-encoding / redundant ``.gz`` copies when origins
+    serve PDFs, ZIPs, MP4s, JPEGs, PNGs, or pre-compressed archives (even if mislabeled
+    with a ``text/*`` Content-Type header). Existing live ``.gz``/``.pdf`` objects remain
+    untouched and readable in-place.
+    """
+    token = (media or '').split(';', 1)[0].strip().lower()
+    if token in INCOMPRESSIBLE_BINARY_MEDIA or token.startswith(('video/', 'audio/')):
+        return True
+    if head is not None:
+        raw = bytes(head[:16])
+        if (
+            raw.startswith((
+                b'%PDF-',
+                b'PK\x03\x04',
+                b'PK\x05\x06',
+                b'PK\x07\x08',
+                b'\x1f\x8b',
+                b'\xff\xd8\xff',
+                b'\x89PNG\r\n\x1a\n',
+                b'GIF87a',
+                b'GIF89a',
+                b'\x28\xb5\x2f\xfd',
+                b'\xfd7zXZ\x00',
+                b'BZh',
+            ))
+            or (len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP')
+            or (len(raw) >= 8 and raw[4:8] == b'ftyp')
+        ):
+            return True
+    return False
+
+
+def compressible(media, *, head=None):
+    if is_incompressible_binary(media, head=head):
+        return False
     media = (media or '').split(';', 1)[0].strip().lower()
     return media.startswith('text/') or media.endswith(('+xml', '+json')) or media in {
         'application/xml', 'application/json', 'application/x-ndjson', 'application/javascript'}
@@ -436,7 +495,9 @@ class BodyStore:
             raise ValueError('New body writes require a suffix-free identity')
         result = self.existing(key, qualify_metadata=True)
         if result is None:
-            if compressible(media):
+            with Path(file).open('rb') as probe:
+                head = probe.read(16)
+            if compressible(media, head=head):
                 with Path(file).open('rb') as source, tempfile.TemporaryFile() as prepared:
                     identity = hashlib.sha256()
                     with gzip.GzipFile(filename='', fileobj=prepared, mode='wb', compresslevel=6, mtime=0) as zipped:
@@ -569,8 +630,9 @@ class AsyncR2Adapter(R2Adapter):
 
 
 class LocalAdapter:
-    def __init__(self, root):
+    def __init__(self, root, *, durable_fsync=None):
         self.root = Path(root)
+        self.durable_fsync = durable_fsync
 
     def head(self, key):
         path = self.root / key
@@ -596,8 +658,10 @@ class LocalAdapter:
             raise
 
     def create(self, key, source, *, media, encoding, md5, size):
+        from congress_api.retention.provenance import ephemeral_fsync_enabled
         path = self.root / key
         path.parent.mkdir(parents=True, exist_ok=True)
+        sync = ephemeral_fsync_enabled(self.durable_fsync)
         fd, temporary = tempfile.mkstemp(dir=path.parent)
         try:
             hasher = hashlib.md5()
@@ -610,16 +674,18 @@ class LocalAdapter:
                 if hasher.hexdigest() != md5 or written != size:
                     raise ValueError('Local upload checksum mismatch')
                 destination.flush()
-                os.fsync(destination.fileno())
+                if sync:
+                    os.fsync(destination.fileno())
             try:
                 os.link(temporary, path)
             except FileExistsError:
                 return False
-            directory = os.open(path.parent, os.O_RDONLY)
-            try:
-                os.fsync(directory)
-            finally:
-                os.close(directory)
+            if sync:
+                directory = os.open(path.parent, os.O_RDONLY)
+                try:
+                    os.fsync(directory)
+                finally:
+                    os.close(directory)
             return True
         finally:
             Path(temporary).unlink(missing_ok=True)

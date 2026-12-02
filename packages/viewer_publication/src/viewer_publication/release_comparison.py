@@ -2454,8 +2454,41 @@ def link_rule(d: Diff, sample=100):
 def link_rule_only(base, candidate, *, history=(), now=None):
     """Run only document pairing and Gate 2's link rule (skipping full multi-table accounting)."""
     d = Diff(Path(base), Path(candidate), history, now)
-    d.documents = documents(d)
-    return link_rule(d)
+    try:
+        d.documents = documents(d)
+        return link_rule(d)
+    finally:
+        d.con.close()
+
+
+def _compare_with_diff(base, candidate, *, evidence_base=None, evidence_candidate=None, record_digest=(), removed_keys=None, history=(), now=None,
+                       verify_digests: bool = False):
+    """Compare two local release directories and return ``(report, diff)``; caller owns ``diff.con.close()``."""
+    if bool(evidence_base) != bool(evidence_candidate):
+        raise ValueError('--evidence-base and --evidence-candidate go together')
+    d = Diff(Path(base), Path(candidate), history, now)
+    try:
+        flips = add_evidence(d, evidence_base, evidence_candidate) if evidence_base else None
+        files = account(d, verify_digests=verify_digests)
+        rule = link_rule(d)
+        if rule['demoted'] and 'links.parquet' in files:
+            # ct-4qld review: the key still reaches its live file, but only as an alternate of a row
+            # that shows another body. A right join and a wrong one look the same, so a person decides.
+            files['links.parquet']['groups'].append(dict(group(
+                'live file now an alternate', 'the key reaches a row whose saved file is another body', rule['demoted']), value=True))
+        result = {'base_release': d.manifest['base']['release_id'], 'candidate_release': d.manifest['candidate']['release_id'],
+                  'compared_at': d.now.isoformat(), 'capture_flips': flips, 'files': files, 'link_rule': rule, 'cannot_see': d.cannot_see,
+                  'inputs': [digest(p) for p in [evidence_base, evidence_candidate, *record_digest] if p]}
+        if removed_keys:
+            result['removed_keys_written'] = write_removed_keys(d, removed_keys)
+        failing = [{'file': n, **g} for n, f in files.items() for g in f['groups'] if g['status'] != 'verified']
+        failed = [n for n, f in files.items() if not f['check']['ok']]
+        result['ok'] = not failing and not failed and result['link_rule']['ok']
+        result['failing'] = failing
+        return result, d
+    except BaseException:
+        d.con.close()
+        raise
 
 
 def compare(base, candidate, *, evidence_base=None, evidence_candidate=None, record_digest=(), removed_keys=None, history=(), now=None,
@@ -2464,27 +2497,16 @@ def compare(base, candidate, *, evidence_base=None, evidence_candidate=None, rec
 
     `now` is the moment of comparison (default: the clock), the upper bound for a check time.
     """
-    if bool(evidence_base) != bool(evidence_candidate):
-        raise ValueError('--evidence-base and --evidence-candidate go together')
-    d = Diff(Path(base), Path(candidate), history, now)
-    flips = add_evidence(d, evidence_base, evidence_candidate) if evidence_base else None
-    files = account(d, verify_digests=verify_digests)
-    rule = link_rule(d)
-    if rule['demoted'] and 'links.parquet' in files:
-        # ct-4qld review: the key still reaches its live file, but only as an alternate of a row
-        # that shows another body. A right join and a wrong one look the same, so a person decides.
-        files['links.parquet']['groups'].append(dict(group(
-            'live file now an alternate', 'the key reaches a row whose saved file is another body', rule['demoted']), value=True))
-    result = {'base_release': d.manifest['base']['release_id'], 'candidate_release': d.manifest['candidate']['release_id'],
-              'compared_at': d.now.isoformat(), 'capture_flips': flips, 'files': files, 'link_rule': rule, 'cannot_see': d.cannot_see,
-              'inputs': [digest(p) for p in [evidence_base, evidence_candidate, *record_digest] if p]}
-    if removed_keys:
-        result['removed_keys_written'] = write_removed_keys(d, removed_keys)
-    failing = [{'file': n, **g} for n, f in files.items() for g in f['groups'] if g['status'] != 'verified']
-    failed = [n for n, f in files.items() if not f['check']['ok']]
-    result['ok'] = not failing and not failed and result['link_rule']['ok']
-    result['failing'] = failing
+    result, d = _compare_with_diff(
+        base, candidate, evidence_base=evidence_base, evidence_candidate=evidence_candidate,
+        record_digest=record_digest, removed_keys=removed_keys, history=history, now=now,
+        verify_digests=verify_digests,
+    )
+    d.con.close()
     return result
+
+
+_DEFAULT_COMPARE = compare
 
 
 def main(argv=None):

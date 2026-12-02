@@ -739,7 +739,8 @@ def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pi
         if live is not None:
             if first_release:raise ValueError('A first release cannot replace a live release')
             if base_release is None:raise ValueError('Gates 1 and 2 require the fetched live release')
-            fetch_release(client_reader(client,bucket,live),live,base_release)
+            fetch_release(client_reader(client,bucket,live),live,base_release,
+                          candidate_dir=Path(release),candidate_manifest=manifest)
         elif not first_release:
             # A missing or legacy-format pointer is not proof that nothing was published:
             # the gates would check nothing. Only an explicit, recorded bootstrap may proceed.
@@ -772,7 +773,7 @@ def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pi
                 body=(receipt_client or client).get_object(Bucket=bucket,Key=key)['Body']
                 try:return body.read()
                 finally:body.close()
-            def automatic(report):
+            def automatic(report, *, diff=None):
                 # The traced proof decides every night it can read; a night that also changed existing
                 # rows goes to the data-only rule (ct-pz32). See data_only_night.unattended_causes.
                 from viewer_publication.data_only_night import data_only_causes,recaptured_pages,unattended_causes
@@ -785,7 +786,7 @@ def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pi
                     traced=lambda value:automatic_causes(value,base_release,Path(release),engine=engine,
                         captures=automatic_captures,live_receipt_keys=held,read_receipt=read_object,work=Path(work)/'automatic',
                         candidate_receipt_keys=receipt_keys,recording_export=recording_export,read_object=read_object,
-                        qualification_files=automatic_qualifications),
+                        qualification_files=automatic_qualifications,diff=diff),
                     data_only=lambda value:data_only_causes(value,candidate_record=input_record,live_records=entries,
                         candidate_receipt_keys=receipt_keys,base_dir=base_release,candidate_dir=Path(release),
                         qualification_files=automatic_qualifications,unreadable_files=automatic_unreadable,

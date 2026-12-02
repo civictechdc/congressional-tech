@@ -123,6 +123,7 @@ class ProducerRecords:
         self.client, self.bucket = client, bucket
         self.root = Path(root).resolve() if root is not None else None
         self._records = {}
+        self._lineages = {}
 
     def _read(self, key):
         """(bytes, version) or None; the version is the local bytes or the R2 ETag."""
@@ -257,7 +258,10 @@ class ProducerRecords:
         return dict(key=key, **identity(data))
 
     def lineage(self, location):
-        """{snapshot id: (parent id, operation)} from a table's Iceberg metadata file."""
+        """{snapshot id: (parent id, operation)} from a table's immutable Iceberg metadata file."""
+        cached = self._lineages.get(location)
+        if cached is not None:
+            return dict(cached)
         if location.startswith('s3://'):
             if self.client is None:
                 raise ValueError('Remote table metadata needs the R2 client')
@@ -275,8 +279,10 @@ class ProducerRecords:
         if len(data) > METADATA_BYTES:
             raise ValueError('Table metadata exceeds its size bound')
         value = json.loads(data)
-        return {s['snapshot-id']: (s.get('parent-snapshot-id'), (s.get('summary') or {}).get('operation'))
-                for s in value.get('snapshots') or []}
+        result = {s['snapshot-id']: (s.get('parent-snapshot-id'), (s.get('summary') or {}).get('operation'))
+                  for s in value.get('snapshots') or []}
+        self._lineages[location] = result
+        return dict(result)
 
 
 def appended_from(lineage, head, base):
@@ -324,6 +330,44 @@ def import_origin_problem(name, source, origin):
     return None
 
 
+_ANCESTOR_CACHE: dict[tuple[str, str, str], bool] = {}
+_CAT_FILE_CACHE: dict[tuple[str, str, str], bool] = {}
+
+
+def _is_ancestor(root, commit):
+    root_key = str(Path(root).resolve())
+    head_res = git(root, 'rev-parse', '--verify', 'HEAD')
+    if head_res.returncode == 0:
+        head_sha = head_res.stdout.strip()
+        if head_sha == commit:
+            return True
+        cache_key = (root_key, head_sha, commit)
+        cached = _ANCESTOR_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+        ok = git(root, 'merge-base', '--is-ancestor', commit, head_sha).returncode == 0
+        if ok:
+            if len(_ANCESTOR_CACHE) >= 256:
+                _ANCESTOR_CACHE.clear()
+            _ANCESTOR_CACHE[cache_key] = True
+        return ok
+    return git(root, 'merge-base', '--is-ancestor', commit, 'HEAD').returncode == 0
+
+
+def _blob_exists_at(root, commit, job):
+    root_key = str(Path(root).resolve())
+    cache_key = (root_key, commit, job)
+    cached = _CAT_FILE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+    ok = git(root, 'cat-file', '-e', f'{commit}:{job}').returncode == 0
+    if ok:
+        if len(_CAT_FILE_CACHE) >= 256:
+            _CAT_FILE_CACHE.clear()
+        _CAT_FILE_CACHE[cache_key] = True
+    return ok
+
+
 def record_problems(name, record, root, *, label, allow_delta=False, versions=None):
     """One record's refusals: not a staged delta, a known format, a job registered for the
     table, a full commit reachable from HEAD at `root` and the job checked in there; then,
@@ -337,9 +381,9 @@ def record_problems(name, record, root, *, label, allow_delta=False, versions=No
         return [f'producer proof: {label}: job {job!r} is not a producer registered for this table']
     if not isinstance(commit, str) or re.fullmatch('[0-9a-f]{40}', commit) is None:
         return [f'producer proof: {label}: the producer record has no full commit']
-    if git(root, 'merge-base', '--is-ancestor', commit, 'HEAD').returncode != 0:
+    if not _is_ancestor(root, commit):
         return [f'producer proof: {label}: producing commit {commit[:12]} is not reachable from HEAD']
-    if git(root, 'cat-file', '-e', f'{commit}:{job}').returncode != 0:
+    if not _blob_exists_at(root, commit, job):
         return [f'producer proof: {label}: job {job!r} is not a file checked in at {commit[:12]}']
     return versions(record, label) if versions else []
 

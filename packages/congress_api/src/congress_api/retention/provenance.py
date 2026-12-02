@@ -253,16 +253,39 @@ def record_review(store,record,*,timestamp):
     return write_records(store,'reviews',[record],timestamp=timestamp)[0]
 
 
-def durable_json(path, value):
+def ephemeral_fsync_enabled(durable_fsync=None):
+    """Whether local scratch/journal writes should call os.fsync().
+
+    Honors explicit booleans first, then ``CONGRESS_DURABLE_FSYNC`` (1/true/yes vs
+    0/false/no), and skips per-file fsync storms on ephemeral GitHub Actions runners
+    (``GITHUB_ACTIONS=true``) while keeping atomic temp-file ``os.replace()``.
+    """
+    if durable_fsync is not None:
+        return bool(durable_fsync)
+    env_val = os.environ.get('CONGRESS_DURABLE_FSYNC')
+    if env_val is not None:
+        token = env_val.strip().lower()
+        if token in {'1', 'true', 'yes', 'on'}:
+            return True
+        if token in {'0', 'false', 'no', 'off', ''}:
+            return False
+    return os.environ.get('GITHUB_ACTIONS') != 'true'
+
+
+def durable_json(path, value, *, durable_fsync=None):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+    sync=ephemeral_fsync_enabled(durable_fsync)
     temporary=path.with_name(path.name+'.'+uuid4().hex+'.tmp')
     with temporary.open('x') as target:
         json.dump(value,target,ensure_ascii=False,separators=(',',':'),sort_keys=True)
-        target.flush();os.fsync(target.fileno())
+        target.flush()
+        if sync:
+            os.fsync(target.fileno())
     os.replace(temporary,path)
-    descriptor=os.open(path.parent,os.O_RDONLY)
-    try:os.fsync(descriptor)
-    finally:os.close(descriptor)
+    if sync:
+        descriptor=os.open(path.parent,os.O_RDONLY)
+        try:os.fsync(descriptor)
+        finally:os.close(descriptor)
 
 
 def file_pin(path):

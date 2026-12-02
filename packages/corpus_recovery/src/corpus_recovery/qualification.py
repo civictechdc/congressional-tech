@@ -445,19 +445,23 @@ def _qualify_locked(body, cache, key, key_data, config):
         attempts.mkdir(exist_ok=True)
         path = attempts / (key + '-' + uuid.uuid4().hex + '.json')
     raw = _canonical(value) + b'\n'
+    from congress_api.retention.provenance import ephemeral_fsync_enabled
+    sync = ephemeral_fsync_enabled()
     with tempfile.NamedTemporaryFile(dir=cache, delete=False) as stream:
         temporary = Path(stream.name)
         stream.write(raw)
         stream.flush()
-        os.fsync(stream.fileno())
+        if sync:
+            os.fsync(stream.fileno())
     try:
         try:
             os.link(temporary, path)
-            descriptor = os.open(path.parent, os.O_RDONLY)
-            try:
-                os.fsync(descriptor)
-            finally:
-                os.close(descriptor)
+            if sync:
+                descriptor = os.open(path.parent, os.O_RDONLY)
+                try:
+                    os.fsync(descriptor)
+                finally:
+                    os.close(descriptor)
         except FileExistsError:
             return _read_record(path, key_data)
     finally:
