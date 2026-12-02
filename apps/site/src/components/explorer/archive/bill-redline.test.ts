@@ -1,0 +1,286 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  adaptBillRedlinePreview,
+  applyOffsetPatches,
+  diffRedlineTokens,
+  findNormalizedSpans,
+  isAmbiguousNeedle,
+} from './bill-redline.ts';
+
+test('findNormalizedSpans maps wrapped whitespace to exact original offsets and enforces word boundaries', () => {
+  const haystack = 'The standard deduction and   the\n  earned   income credit apply.';
+  // "and" must match only the standalone word, NEVER inside "standard".
+  const andSpans = findNormalizedSpans(haystack, 'and', true);
+  assert.equal(andSpans.length, 1);
+  assert.equal(haystack.slice(andSpans[0][0], andSpans[0][1]), 'and');
+
+  // Wrapped multi-line whitespace collapses cleanly back to original offsets.
+  const wrapped = findNormalizedSpans(haystack, 'the earned income credit', true);
+  assert.equal(wrapped.length, 1);
+  assert.equal(haystack.slice(wrapped[0][0], wrapped[0][1]), 'the\n  earned   income credit');
+
+  assert.equal(isAmbiguousNeedle('and'), true);
+  assert.equal(isAmbiguousNeedle('$1,000'), false);
+  assert.equal(isAmbiguousNeedle('10 percent'), false);
+  assert.equal(isAmbiguousNeedle('qualified transit facility'), false);
+});
+
+test('applyOffsetPatches applies non-overlapping patches in one pass and refuses overlapping or out-of-bounds spans', () => {
+  const before = 'The rate is 15 percent for fiscal year 2025.';
+  const startRate = before.indexOf('15 percent');
+  const endRate = startRate + '15 percent'.length;
+  const startYear = before.indexOf('2025');
+  const endYear = startYear + '2025'.length;
+
+  const result = applyOffsetPatches(before, [
+    {start_offset: startYear, end_offset: endYear, deleted: '2025', inserted: '2028'},
+    // Overlapping patch on rate: must be skipped with warning.
+    {start_offset: startRate + 2, end_offset: endRate, deleted: ' percent', inserted: ' pct'},
+    {start_offset: startRate, end_offset: endRate, deleted: '15 percent', inserted: '20 percent'},
+    // Out-of-bounds patch: refused cleanly.
+    {start_offset: 0, end_offset: 999, deleted: 'x', inserted: 'y'},
+    // Mismatched deleted text: refused cleanly.
+    {start_offset: 0, end_offset: 3, deleted: 'NOT', inserted: 'A'},
+  ]);
+
+  assert.equal(result.afterText, 'The rate is 20 percent for fiscal year 2028.');
+  assert.equal(result.appliedCount, 2);
+  assert.equal(result.warnings.length, 3);
+  assert.deepEqual(
+    result.outcomes.map(o => o.applied),
+    [true, false, true, false, false],
+  );
+  assert.match(result.outcomes[1].note, /overlapping/i);
+  assert.match(result.outcomes[3].note, /out-of-bounds/i);
+  assert.match(result.outcomes[4].note, /mismatched/i);
+  assert.equal(result.segments.filter(s => s.kind !== 'ins').map(s => s.text).join(''), before);
+  assert.equal(result.segments.filter(s => s.kind !== 'del').map(s => s.text).join(''), result.afterText);
+
+  // adaptBillRedlinePreview propagates exact per-patch applied/note outcomes and handles missing corpus text.
+  const adapted = adaptBillRedlinePreview([
+    {
+      target: '26 USC 1',
+      before_text: before,
+      patches: [
+        {start_offset: startRate, end_offset: endRate, deleted: '15 percent', inserted: '20 percent'},
+        {start_offset: startRate + 2, end_offset: endRate, deleted: ' percent', inserted: ' pct'},
+      ],
+    },
+    {
+      target: '26 USC 2',
+      before_text: null,
+      patches: [
+        {start_offset: 0, end_offset: 4, deleted: 'test', inserted: 'next'},
+      ],
+    },
+  ]);
+  assert.equal(adapted.blocks[0].status, 'partial');
+  assert.deepEqual(adapted.blocks[0].operations.map(o => o.applied), [true, false]);
+  assert.match(adapted.blocks[0].operations[1].note, /overlapping/i);
+  assert.equal(adapted.blocks[1].status, 'unapplied');
+  assert.equal(adapted.blocks[1].unappliedCount, 1);
+  assert.equal(adapted.blocks[1].operations[0].applied, false);
+});
+
+test('adaptBillRedlinePreview handles spicy-docs AppliedBlock payloads, heuristic sliced scopes, and conservative effective dates', () => {
+  const payload = {
+    effective_date_observation: {
+      effective_date: '2027-01-01',
+      status: 'unambiguous',
+      has_enactment_relative: false,
+    },
+    applied_blocks: [
+      {
+        target: '26 USC 32(a)',
+        before_text: 'In the case of an eligible individual, the credit is $500.',
+        after_text: 'In the case of an eligible individual, the credit is $750.',
+        block_scope_source: 'corpus',
+        block: {
+          target: '26 USC 32(a)',
+          target_kind: 'usc',
+          target_source: 'irc_1986',
+          act_name: 'Internal Revenue Code of 1986',
+          section: '32(a)',
+          parse_warnings: [],
+        },
+        applied: [
+          {kind: 'strike-insert', target: '26 USC 32(a)', needle: '$500', payload: '$750', scope_source: 'corpus'},
+        ],
+        unapplied: [],
+        notes: [],
+      },
+      {
+        target: '16 USC 1533(a)',
+        before_text: '(1) The Secretary shall list species. (2) Review every 5 years.',
+        after_text: '(1) The Secretary shall list threatened species. (2) Review every 5 years.',
+        block_scope_source: 'sliced',
+        block: {
+          target: '16 USC 1533(a)',
+          target_kind: 'usc',
+          target_source: 'usc_parenthetical',
+          section: '1533(a)',
+          parse_warnings: [],
+        },
+        applied: [
+          {kind: 'strike-insert', target: '16 USC 1533(a)(1)', needle: 'list species', payload: 'list threatened species', scope_source: 'sliced'},
+        ],
+        unapplied: [
+          {op: {kind: 'redesignate', target: '16 USC 1533(a)(2)', redesignate_to: '3', scope_source: 'sliced'}, note: 'redesignate recognized but not applied'},
+        ],
+        notes: ['scope for 16 USC 1533(a) came from marker heuristics, not a corpus row'],
+      },
+      {
+        target: 'act_relative:social-security-act:1902',
+        before_text: null,
+        after_text: null,
+        block: {
+          target: 'act_relative:social-security-act:1902',
+          target_kind: 'act_relative',
+          target_source: 'act_relative',
+          act_name: 'Social Security Act',
+          section: '1902',
+          raw: 'Section 1902 of the Social Security Act is amended by striking "10 percent" and inserting "15 percent".',
+          parse_warnings: [],
+        },
+        applied: [],
+        unapplied: [],
+        notes: ['Act-relative reference preserved without fabricating a 42 U.S.C. section number'],
+      },
+    ],
+  };
+
+  const model = adaptBillRedlinePreview(payload);
+  assert.equal(model.totalBlocks, 3);
+  assert.equal(model.truncatedBlocks, 0);
+  assert.equal(model.effectiveDate, '2027-01-01');
+  assert.equal(model.effectiveDateStatus, 'unambiguous');
+  assert.deepEqual(model.summary, {applied: 1, partial: 1, unapplied: 0, nonDiffable: 1});
+
+  const [irc, esa, ssa] = model.blocks;
+  assert.equal(irc.status, 'applied');
+  assert.equal(irc.scopeReliability, 'verified');
+  assert.ok(irc.segments.some(s => s.kind === 'del' && s.text.includes('$500')));
+  assert.ok(irc.segments.some(s => s.kind === 'ins' && s.text.includes('$750')));
+
+  assert.equal(esa.status, 'partial');
+  assert.equal(esa.scopeReliability, 'heuristic');
+  assert.equal(esa.appliedCount, 1);
+  assert.equal(esa.unappliedCount, 1);
+  assert.match(esa.unappliedReasons[0], /redesignate/i);
+
+  assert.equal(ssa.status, 'non_diffable');
+  assert.equal(ssa.isNonUscOrActRelative, true);
+  assert.equal(ssa.target, 'act_relative:social-security-act:1902');
+  assert.equal(ssa.actName, 'Social Security Act');
+});
+
+test('client-side fallback patching enforces short-needle ambiguity refusal and body_is_exact ancestor guard', () => {
+  // Short needle "and" occurring twice without narrowing must be refused, never guessed.
+  const ambiguous = adaptBillRedlinePreview([
+    {
+      target: '26 USC 63(b)',
+      before_text: 'First standard and second and third.',
+      body_is_exact: true,
+      operations: [
+        {kind: 'strike-insert', target: '26 USC 63(b)', needle: 'and', payload: 'or'},
+      ],
+    },
+  ]);
+  assert.equal(ambiguous.blocks[0].status, 'unapplied');
+  assert.equal(ambiguous.blocks[0].appliedCount, 0);
+  assert.equal(ambiguous.blocks[0].unappliedCount, 1);
+  assert.match(ambiguous.blocks[0].unappliedReasons[0], /ambiguous needle/i);
+  assert.equal(ambiguous.blocks[0].afterText, 'First standard and second and third.');
+
+  // body_is_exact === false refuses applying against an undelimited ancestor body.
+  const ancestorGuard = adaptBillRedlinePreview([
+    {
+      target: '26 USC 63(b)',
+      before_text: '(a) $500 credit. (b) Other text.',
+      body_is_exact: false,
+      operations: [
+        {kind: 'strike-insert', target: '26 USC 63(b)', needle: '$500', payload: '$900'},
+      ],
+    },
+  ]);
+  assert.equal(ancestorGuard.blocks[0].status, 'unapplied');
+  assert.equal(ancestorGuard.blocks[0].scopeReliability, 'unscoped');
+  assert.match(ancestorGuard.blocks[0].unappliedReasons[0], /refusing to apply/i);
+  assert.equal(ancestorGuard.blocks[0].afterText, '(a) $500 credit. (b) Other text.');
+
+  // Explicitly narrowed child target without verified scope refuses strike-insert (never edits a sibling).
+  const narrowedSibling = adaptBillRedlinePreview([
+    {
+      target: '26 USC 32(a)',
+      before_text: '(1) $500 credit. (2) Other text.',
+      body_is_exact: true,
+      operations: [
+        {kind: 'strike-insert', target: '26 USC 32(a)(2)', needle: '$500', payload: '$900'},
+      ],
+    },
+  ]);
+  assert.equal(narrowedSibling.blocks[0].status, 'unapplied');
+  assert.equal(narrowedSibling.blocks[0].scopeReliability, 'unscoped');
+  assert.equal(narrowedSibling.blocks[0].afterText, '(1) $500 credit. (2) Other text.');
+
+  // at_end refuses interior matches when needle is not actually at the end.
+  const atEndInterior = adaptBillRedlinePreview([
+    {
+      target: '26 USC 32(a)',
+      before_text: 'First period. Second sentence keeps going',
+      body_is_exact: true,
+      operations: [
+        {kind: 'strike-insert', target: '26 USC 32(a)', needle: 'period.', payload: 'comma,', at_end: true},
+      ],
+    },
+  ]);
+  assert.equal(atEndInterior.blocks[0].status, 'unapplied');
+  assert.match(atEndInterior.blocks[0].unappliedReasons[0], /not found at end/i);
+  assert.equal(atEndInterior.blocks[0].afterText, 'First period. Second sentence keeps going');
+});
+
+test('adaptBillRedlinePreview enforces strict block, op, character, and diff-token bounds and preserves multi-date uncertainty', () => {
+  const manyBlocks = Array.from({length: 12}, (_, i) => ({
+    target: `26 USC ${100 + i}`,
+    before_text: 'word '.repeat(200),
+    after_text: 'term '.repeat(200),
+    applied: Array.from({length: 10}, () => ({kind: 'strike-insert', target: `26 USC ${100 + i}`, scope_source: 'corpus'})),
+  }));
+
+  const model = adaptBillRedlinePreview(
+    {
+      blocks: manyBlocks,
+      effective_date_observation: {effective_date: null, status: 'multiple_dates', has_enactment_relative: true},
+    },
+    {maxBlocks: 4, maxOpsPerBlock: 3, maxCharsPerBlock: 300, maxDiffTokens: 80},
+  );
+
+  assert.equal(model.totalBlocks, 12);
+  assert.equal(model.blocks.length, 4);
+  assert.equal(model.truncatedBlocks, 8);
+  assert.equal(model.effectiveDate, null);
+  assert.equal(model.effectiveDateStatus, 'multiple_dates');
+  assert.equal(model.hasEnactmentRelativeDate, true);
+
+  const first = model.blocks[0];
+  assert.equal(first.truncated, true);
+  assert.ok(first.omittedChars > 0);
+  assert.equal(first.operations.length, 3);
+  assert.equal(first.omittedOpsCount, 7);
+  assert.ok(first.segments.reduce((n, s) => n + s.text.length, 0) <= 300);
+
+  // Confirm diffRedlineTokens falls back cleanly when exceeding maxTokens.
+  const largeDiff = diffRedlineTokens('a '.repeat(200), 'b '.repeat(200), 64);
+  assert.equal(largeDiff.fallbackUsed, true);
+  assert.equal(largeDiff.segments.filter(s => s.kind !== 'ins').map(s => s.text).join(''), 'a '.repeat(200));
+  assert.equal(largeDiff.segments.filter(s => s.kind !== 'del').map(s => s.text).join(''), 'b '.repeat(200));
+
+  // Non-finite options fall back to safe defaults rather than yielding NaN slices.
+  const nanSafe = adaptBillRedlinePreview(manyBlocks, {
+    maxBlocks: Number.NaN,
+    maxOpsPerBlock: Number.POSITIVE_INFINITY,
+    maxCharsPerBlock: Number.NaN,
+  });
+  assert.equal(nanSafe.blocks.length, 12);
+});

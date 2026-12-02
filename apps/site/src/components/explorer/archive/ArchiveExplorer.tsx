@@ -74,6 +74,8 @@ export type Navigation={
   sort:string;
   offset:number;
   key:string;
+  mark:string;
+  mt:string;
 };
 const emptyNavigation:Navigation={
   tab:'documents',
@@ -95,6 +97,8 @@ const emptyNavigation:Navigation={
   sort:'',
   offset:0,
   key:'',
+  mark:'',
+  mt:'',
 };
 export const readArchiveNavigation=(search:string=location.search):Navigation=>{
   const q=new URLSearchParams(search);
@@ -118,6 +122,8 @@ export const readArchiveNavigation=(search:string=location.search):Navigation=>{
     sort:q.get('sort')||'',
     offset:Math.max(0,Number(q.get('offset'))||0),
     key:q.get('key')||'',
+    mark:q.get('mark')||'',
+    mt:q.get('mt')||'',
   };
 };
 
@@ -156,6 +162,8 @@ export default function ArchiveExplorer({pointerUrl,rawBase}:{pointerUrl:string;
         sort:next.sort,
         offset:next.offset,
         key:next.key,
+        mark:next.mark,
+        mt:next.mt,
       }))if(value)url.searchParams.set(name,String(value));
       history[replace?'replaceState':'pushState']({},'',url);
       return next;
@@ -343,14 +351,14 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
     }
   },[selection,nav.key,nav.tab,nav.offset,nav.hearing,nav.committee,nav.witness,nav.org,nav.member,nav.subject]);
 
-  const select=(index:number)=>{setSelection(index);navigate({key:''});setSavedError('');};
-  const close=()=>{setSelection(null);navigate({key:''});};
+  const select=(index:number)=>{setSelection(index);navigate({key:'',mark:'',mt:''});setSavedError('');};
+  const close=()=>{setSelection(null);navigate({key:'',mark:'',mt:''});};
   async function openSaved(record:any){
     const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;
     try{const result=await client.request('saved',{...record,saved_body:keyHex(record.saved_body)});if(result.blob){if(!tab)throw new Error('Allow a new tab to open this saved file.');await openSavedBlob(tab,result.blob);}else if(tab)tab.location.href=result.url;}
     catch(error){tab?.close();setSavedError(error instanceof Error?error.message:String(error));}
   }
-  const filter=(change:Partial<Navigation>)=>{setSelection(null);navigate({...change,key:'',offset:0});};
+  const filter=(change:Partial<Navigation>)=>{setSelection(null);navigate({...change,key:'',mark:'',mt:'',offset:0});};
 
   const inspectHearing=(hearing:string)=>filter({tab:'hearings',hearing,committee:'',subject:'',witness:'',person:'',org:'',member:''});
   const inspectCommittee=(committee:string)=>filter({tab:'committees',committee,hearing:'',subject:'',witness:'',person:'',org:'',member:''});
@@ -591,7 +599,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
         onClose={()=>filter({committee:''})}
       />}
     </>}
-    {isDetail?<div className="archive-detail-view"><button type="button" className="explorer-button archive-back-button" onClick={close}>← Back to {isDocTab?'documents':activeTabMeta.noun}</button>{detail.status==='ready'&&detail.value?.removed?<RemovedDocumentNotice removed={detail.value.removed} onNavigate={key=>navigate({key})}/>:detail.status==='ready'?detail.value&&<>{redirectNote&&<p role="status" className="archive-redirect-note">{redirectNote}</p>}<ArchiveDetail entry={detail.value.entry} versions={detail.value.versions} meetings={detail.value.meetings} meetingDetails={detail.value.meetingDetails} relationStates={detail.value.relation_states} committees={detail.value.committees} subjects={detail.value.subjects} witnesses={detail.value.witnesses} members={detail.value.members} committeesCatalog={committeesCatalog} rawBase={rawBase} onSelectedText={(index,signal)=>client.request('selectedText',{index},signal)} onPageMetadata={(index,signal)=>client.request('pageMetadata',{index},signal)} onSelect={select} onHearing={hearing=>filter({hearing})} onMeasure={measure=>filter({subject:measure})} onSubject={subject=>filter({subject})} onCommittee={committee=>filter({committee})} onWitness={witness=>filter({witness})} onMember={member=>filter({member})} onOpenSaved={openSaved}/></>:<RequestMessage state={detail} retry={retryDetail} noun="this document"/>}</div>:
+    {isDetail?<div className="archive-detail-view"><button type="button" className="explorer-button archive-back-button" onClick={close}>← Back to {isDocTab?'documents':activeTabMeta.noun}</button>{detail.status==='ready'&&detail.value?.removed?<RemovedDocumentNotice removed={detail.value.removed} onNavigate={key=>navigate({key})}/>:detail.status==='ready'?detail.value&&<>{redirectNote&&<p role="status" className="archive-redirect-note">{redirectNote}</p>}<ArchiveDetail entry={detail.value.entry} versions={detail.value.versions} meetings={detail.value.meetings} meetingDetails={detail.value.meetingDetails} relationStates={detail.value.relation_states} committees={detail.value.committees} subjects={detail.value.subjects} witnesses={detail.value.witnesses} members={detail.value.members} committeesCatalog={committeesCatalog} rawBase={rawBase} mark={nav.mark||null} markText={nav.mt||null} onSelectedText={(index,signal)=>client.request('selectedText',{index},signal)} onPageMetadata={(index,signal)=>client.request('pageMetadata',{index},signal)} onSelect={select} onHearing={hearing=>filter({hearing})} onMeasure={measure=>filter({subject:measure})} onSubject={subject=>filter({subject})} onCommittee={committee=>filter({committee})} onWitness={witness=>filter({witness})} onMember={member=>filter({member})} onOpenSaved={openSaved}/></>:<RequestMessage state={detail} retry={retryDetail} noun="this document"/>}</div>:
       isAccountabilityTab?(
         accountabilityRows.status==='ready'&&accountabilityRows.value?<AccountabilityView
           data={accountabilityRows.value}

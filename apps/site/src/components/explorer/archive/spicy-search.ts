@@ -1,4 +1,5 @@
 import {SPICYENGINE_SEARCH_ORIGIN} from './search-config.ts';
+import {normalizeInlineCitations, type InlineCitationRef} from './inline-citations.ts';
 
 export interface PassageHit {
   id: string;
@@ -180,7 +181,14 @@ export async function readSpicySection(
     fetcher?: typeof fetch;
     signal?: AbortSignal;
   } = {},
-): Promise<{state: 'ready' | 'unavailable'; content?: string; title?: string; crumb?: string | null; reason?: string}> {
+): Promise<{
+  state: 'ready' | 'unavailable';
+  content?: string;
+  title?: string;
+  crumb?: string | null;
+  citations?: InlineCitationRef[];
+  reason?: string;
+}> {
   const origin = (options.origin || SPICYENGINE_SEARCH_ORIGIN).replace(/\/+$/, '');
   const fetcher = options.fetcher ?? fetch;
   let path = sectionUrl;
@@ -195,11 +203,20 @@ export async function readSpicySection(
       return {state: 'unavailable', reason: `Passage reader returned HTTP ${response.status}`};
     }
     const payload: any = await response.json();
+    const rawCitations = Array.isArray(payload?.citations)
+      ? payload.citations
+      : (Array.isArray(payload?.citation_occurrences) ? payload.citation_occurrences : undefined);
+    const citations: InlineCitationRef[] | undefined = rawCitations
+      ? normalizeInlineCitations(rawCitations, {
+          expectedSha256: typeof payload?.text_sha256 === 'string' ? payload.text_sha256 : null,
+        })
+      : undefined;
     return {
       state: 'ready',
       content: typeof payload?.content === 'string' ? payload.content : '',
       title: typeof payload?.title === 'string' ? payload.title : undefined,
       crumb: typeof payload?.crumb === 'string' ? payload.crumb : null,
+      citations,
     };
   } catch (error) {
     if (options.signal?.aborted) throw error;

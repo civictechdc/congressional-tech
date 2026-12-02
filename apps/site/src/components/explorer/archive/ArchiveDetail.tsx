@@ -23,6 +23,9 @@ import {PersonDetail} from './PersonDetail.tsx';
 import {OrganizationDetail} from './OrganizationDetail.tsx';
 import {MemberDetail} from './MemberDetail.tsx';
 import {SubjectDetail} from './SubjectDetail.tsx';
+import {InlineCitationText, CitationPreviewLayer} from './InlineCitationText.tsx';
+import {BillRedlinePreview} from './BillRedlinePreview.tsx';
+import {normalizeInlineCitations, type InlineCitationRef} from './inline-citations.ts';
 
 export {
   ArchiveRows,
@@ -33,6 +36,9 @@ export {
   OrganizationDetail,
   MemberDetail,
   SubjectDetail,
+  InlineCitationText,
+  CitationPreviewLayer,
+  BillRedlinePreview,
   siteBase,
 };
 
@@ -71,11 +77,27 @@ const declarationLabels: Record<string, string> = {
 
 type LoadSelectedText = (index: number, signal: AbortSignal) => Promise<string>;
 
-function SelectedText({index, load}: {index: number; load: LoadSelectedText}) {
+function SelectedText({
+  index,
+  load,
+  citations,
+  mark,
+  markText,
+}: {
+  index: number;
+  load: LoadSelectedText;
+  citations?: readonly InlineCitationRef[];
+  mark?: string | null;
+  markText?: string | null;
+}) {
   const [state, retry] = useRequest(signal => load(index, signal), [index]);
-  return state.status === 'ready'
-    ? <p style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{state.value}</p>
-    : <RequestMessage state={state} retry={retry} noun="selected text"/>;
+  if (state.status !== 'ready') {
+    return <RequestMessage state={state} retry={retry} noun="selected text"/>;
+  }
+  const hasRichCitations = (citations && citations.length > 0) || Boolean(mark);
+  return hasRichCitations
+    ? <InlineCitationText body={state.value} refs={citations} mark={mark} markText={markText}/>
+    : <p style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{state.value}</p>;
 }
 
 type LoadPageMetadata = (index: number, signal: AbortSignal) => Promise<any[]>;
@@ -93,13 +115,19 @@ function PublisherDeclarations({index, load}: {index: number; load: LoadPageMeta
   </li>)}</ul> : null;
 }
 
-function PublisherPage({entry, original, onSelectedText, onPageMetadata}: {
-  entry: any; original: React.ReactNode; onSelectedText?: LoadSelectedText; onPageMetadata?: LoadPageMetadata;
+function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, markText}: {
+  entry: any; original: React.ReactNode; onSelectedText?: LoadSelectedText; onPageMetadata?: LoadPageMetadata; mark?: string | null; markText?: string | null;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const {detail, releaseId, document} = entry;
   const content = detail.main_content;
+  const rawContentCitations = Array.isArray(content?.citations)
+    ? content.citations
+    : (Array.isArray(detail?.citations) ? detail.citations : []);
+  const contentCitations: InlineCitationRef[] = normalizeInlineCitations(rawContentCitations, {
+    expectedSha256: typeof content?.text_sha256 === 'string' ? content.text_sha256 : null,
+  });
   const labels = detail.publisher_labels ?? [];
   const hasEvidence = detail.description || detail.published_on || detail.modified_on || labels.length ||
     content?.selector || content?.reading_status === 'partial' || content?.evidence_limited ||
@@ -114,12 +142,16 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata}: {
     {labels.length ? <p><strong>Publisher sections</strong>{' '}{labels.join(', ')}</p> : null}
     {content?.snippet ? <section>
       <h4>Publisher-marked text</h4>
-      {!expanded ? <p style={{whiteSpace: 'pre-wrap'}}>{content.snippet}</p> : null}
+      {!expanded ? (
+        (contentCitations.length > 0 || Boolean(mark))
+          ? <InlineCitationText body={content.snippet} refs={contentCitations} mark={mark} markText={markText}/>
+          : <p style={{whiteSpace: 'pre-wrap'}}>{content.snippet}</p>
+      ) : null}
       {content.text_available && onSelectedText ? <>
         <button type="button" className="explorer-button" aria-expanded={expanded} onClick={() => setExpanded(open => !open)}>
           {expanded ? 'Hide selected text' : 'Read selected text'}
         </button>
-        {expanded ? <SelectedText index={document.list_row} load={onSelectedText}/> : null}
+        {expanded ? <SelectedText index={document.list_row} load={onSelectedText} citations={contentCitations} mark={mark} markText={markText}/> : null}
       </> : original}
     </section> : null}
     <details className="archive-provenance-details" onToggle={event => setEvidenceOpen(event.currentTarget.open)}>
@@ -166,6 +198,8 @@ export function ArchiveDetail({
   onOpenSaved,
   onSelectedText,
   onPageMetadata,
+  mark,
+  markText,
 }:{
   entry:any;
   meetings?:any[];
@@ -188,6 +222,8 @@ export function ArchiveDetail({
   onOpenSaved:(detail:any)=>void;
   onSelectedText?:LoadSelectedText;
   onPageMetadata?:LoadPageMetadata;
+  mark?:string|null;
+  markText?:string|null;
 }){
   const {document,detail,sources,recoveries}=entry,labels=dateLabels(document,detail);
   const catalog=committeesCatalog??committees;
@@ -270,8 +306,12 @@ export function ArchiveDetail({
       </p>}
       {labels.removed&&<p className="archive-removed-callout">{labels.removed}</p>}
     </div>
-    <PublisherPage key={document.list_row} entry={entry} onSelectedText={onSelectedText} onPageMetadata={onPageMetadata}
+    <PublisherPage key={document.list_row} entry={entry} onSelectedText={onSelectedText} onPageMetadata={onPageMetadata} mark={mark} markText={markText}
       original={detail.saved_body ? <CopyLink detail={primaryDetail} label="Open original saved page" rawBase={rawBase} onOpenSaved={onOpenSaved}/> : null}/>
+    {(Array.isArray(detail?.main_content?.citations) && detail.main_content.citations.length > 0)
+      || (Array.isArray(detail?.citations) && detail.citations.length > 0)
+      ? <CitationPreviewLayer/>
+      : null}
     <section><h3>Saved copies</h3>{detail.saved_body?<><ul><li><CopyLink detail={primaryDetail} label={`Open saved ${formatLabel(primaryFormat)}`} rawBase={rawBase} onOpenSaved={onOpenSaved} primary/></li>
       {(detail.alternates??[]).map((alternate:any,i:number)=><li key={i}><CopyLink detail={bodyDetail(alternate,alternate.format)} label={`Open alternate ${formatLabel(alternate.format)}`} rawBase={rawBase} onOpenSaved={onOpenSaved}/></li>)}</ul>
       <details className="archive-provenance-details">

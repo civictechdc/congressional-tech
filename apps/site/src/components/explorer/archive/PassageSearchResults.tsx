@@ -7,6 +7,8 @@ import {
 import {SPICYENGINE_SEARCH_ORIGIN} from './search-config.ts';
 import {PublicLink} from './ArchiveRows.tsx';
 import {integer} from '../view/request-state.tsx';
+import {CitationPreviewLayer, InlineCitationText} from './InlineCitationText.tsx';
+import type {InlineCitationRef} from './inline-citations.ts';
 
 export type SearchMode = 'metadata' | 'passages' | 'top_orgs';
 
@@ -106,7 +108,7 @@ function PassageHitCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [sectionState, setSectionState] = useState<{content?: string; reason?: string} | null>(null);
+  const [sectionState, setSectionState] = useState<{content?: string; citations?: InlineCitationRef[]; reason?: string} | null>(null);
 
   async function togglePassage() {
     if (expanded) {
@@ -118,7 +120,7 @@ function PassageHitCard({
     setLoading(true);
     const res = await readSpicySection(hit.url);
     setLoading(false);
-    setSectionState(res.state === 'ready' ? {content: res.content} : {reason: res.reason});
+    setSectionState(res.state === 'ready' ? {content: res.content, citations: res.citations} : {reason: res.reason});
   }
 
   return <li>
@@ -146,7 +148,11 @@ function PassageHitCard({
       </div>
       {expanded && <div className="archive-passage-expanded">
         {loading ? <p className="archive-source-meta">Loading passage…</p>
-          : sectionState?.content ? <p style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{sectionState.content}</p>
+          : sectionState?.content ? (
+            sectionState.citations && sectionState.citations.length > 0
+              ? <InlineCitationText body={sectionState.content} refs={sectionState.citations}/>
+              : <p style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{sectionState.content}</p>
+          )
             : <p className="archive-source-meta">{sectionState?.reason || 'Passage text is unavailable from the search service.'}</p>}
       </div>}
     </div>
@@ -216,6 +222,7 @@ export function PassageResults({
         {data.results.map((hit, idx) => <PassageHitCard key={`${hit.id}:${idx}`} hit={hit} onOpenKey={onOpenKey} />)}
       </ul>
     )}
+    <CitationPreviewLayer/>
   </section>;
 }
 

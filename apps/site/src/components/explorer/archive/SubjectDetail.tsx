@@ -14,6 +14,7 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
+import {BillRedlinePreview} from './BillRedlinePreview.tsx';
 
 export function SubjectDetail({
   subject,
@@ -237,6 +238,10 @@ export function SubjectDetail({
         })}
       </ul>}
     </div>}
+
+    {!compact&&!isNom&&(subject.redline_preview||subject.amendment_blocks)&&<BillRedlinePreview
+      payload={subject.redline_preview??subject.amendment_blocks}
+    />}
 
     {relatedBills.length>0&&<div className="archive-entity-section">
       <h3>Related Legislation ({relatedBills.length})</h3>
