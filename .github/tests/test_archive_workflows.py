@@ -442,6 +442,7 @@ def test_publish_retains_only_named_run_evidence_on_success_or_failure():
             ]
         ],
         'output/archive-daily/daily-summary.json',
+        'output/archive-model/invariant-failures.json',
         'output/archive-release/manifest.json',
         '${{ runner.temp }}/cited-search-pin.json',
         '${{ runner.temp }}/ddk-sidecar.json',

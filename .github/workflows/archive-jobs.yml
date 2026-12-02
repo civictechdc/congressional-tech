@@ -244,6 +244,7 @@ jobs:
             ${{ steps.publisher_binding.outputs.publisher_work }}/candidate-*/data-only-night.json
             ${{ steps.publisher_binding.outputs.publisher_work }}/candidate-*/meeting-updates.*
             output/archive-daily/daily-summary.json
+            output/archive-model/invariant-failures.json
             output/archive-release/manifest.json
             ${{ runner.temp }}/cited-search-pin.json
             ${{ runner.temp }}/ddk-sidecar.json

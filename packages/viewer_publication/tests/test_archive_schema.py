@@ -304,13 +304,16 @@ def test_null_in_declared_list_column_refuses_before_manifest(tmp_path):
     sql.write_text(text.replace(named, 'cast(NULL AS VARCHAR) AS filename,', 1))
     output = tmp_path / 'release'
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
-        with pytest.raises(ValueError, match='Release key invariant failed'):
+        with pytest.raises(ValueError, match=r'Release key invariant failed .*relationship_invariants\.null_list_filename'):
             build_release(**{name: spec[name]['path'] for name in ['captures', 'readings', 'filename_readings']},
                 parser_versions=spec['parser_versions'], catalog_version=spec['catalog_version'],
                 engine=engine, output=output, scratch=tmp_path / 'model', root=broken)
     assert not (output / 'manifest.json').exists()
     reports = {q['name']: q['data'] for q in json.loads((tmp_path / 'model/result.json').read_text())['queries']}
     assert reports['relationship_invariants'][0]['null_list_filename'] == 1
+    failure_report = json.loads((tmp_path / 'model/invariant-failures.json').read_text())
+    assert set(failure_report) == {'failed_checks'}
+    assert 'relationship_invariants.null_list_filename' in failure_report['failed_checks']
 
 
 def test_key_uniqueness_reuses_only_matching_native_export_order():
