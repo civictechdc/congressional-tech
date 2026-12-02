@@ -7,6 +7,8 @@ import json
 import os
 from pathlib import Path
 import re
+import resource
+import selectors
 import shutil
 import signal
 import tempfile
@@ -158,20 +160,13 @@ def _caption_units(text,fmt):
                    speakers=list(dict.fromkeys(re.findall(r'<v(?:\.[^\s>]*)?\s+([^>]+)>',content))))
 
 
-def extract_one(target_path, output, *, timeout, memory_mb):
-    """One isolated child owns one bounded raw spool and its complete reading."""
-    if sys.platform.startswith('linux'):
-        import resource
-        resource.setrlimit(resource.RLIMIT_AS,(memory_mb<<20,memory_mb<<20))
-    from .body_reader import _load_or_extract_pages, MAX_BODY_BYTES
-    from .caption_reader import cue_rows, _playlist
-    target=json.loads(Path(target_path).read_bytes())
-    definition=extraction_definition()
+def _extract_one_with_definition(target, output, *, timeout, definition):
+    from .body_reader import _load_or_extract_pages, _normalize_format, MAX_BODY_BYTES
+    from .caption_reader import _playlist
     if target.get('extraction_definition')!=definition['sha256']:
         raise IndexJobRefusal('Extraction child definition changed before opening a body')
     deadline=time.monotonic()+timeout
     kind=target['unit_kind']
-    from .body_reader import _normalize_format
     fmt=_normalize_format(target.get('format'),target.get('saved_media_type'),target.get('filename'))
     reading=definition['body_definitions'][fmt if kind=='document' and fmt in ('pdf','html','xml','text') else kind]
     scratch=Path(output).parent/'active-pdf'
@@ -219,26 +214,125 @@ def extract_one(target_path, output, *, timeout, memory_mb):
         shutil.rmtree(scratch,ignore_errors=True)
 
 
+def extract_one(target_path, output, *, timeout, memory_mb):
+    """One isolated child owns one bounded raw spool and its complete reading."""
+    if sys.platform.startswith('linux'):
+        resource.setrlimit(resource.RLIMIT_AS,(memory_mb<<20,memory_mb<<20))
+    target=json.loads(Path(target_path).read_bytes())
+    definition=extraction_definition()
+    _extract_one_with_definition(target,output,timeout=timeout,definition=definition)
+
+
+def _classify_worker_error(error):
+    from urllib.error import URLError
+    cause = error
+    retryable = False
+    while cause is not None:
+        retryable = retryable or isinstance(cause, URLError)
+        cause = cause.__cause__
+    from .large_body_reader import LargePDFError
+    if isinstance(error, LargePDFError):
+        retryable = error.code in ('timeout', 'archive_fetch_failed')
+    message = (str(error) or type(error).__name__)[-1200:]
+    retryable = retryable or 'body fetch timed out' in message.lower() or 'failed to fetch archived' in message.lower()
+    refusal = ('definition' if 'definition changed' in message.lower()
+               else ('integrity' if 'sha-256 does not match' in message.lower() or 'outside archive_origin' in message.lower() else None))
+    if isinstance(error, LargePDFError) and error.code not in ('backend_error', 'physical_page_mismatch', 'invalid_gzip', 'pdf_header_missing'):
+        refusal = error.code
+    if type(error).__name__ == 'IndexJobRefusal' or isinstance(error, MemoryError):
+        refusal = refusal or 'resource_or_policy'
+    return dict(message=message, retryable=retryable, refusal=refusal, evidence=getattr(error, 'evidence', None))
+
+
+def _self_peak_rss_bytes():
+    ru = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return int(ru) if sys.platform == 'darwin' else int(ru) * 1024
+
+
+def _worker_main(memory_mb):
+    """Persistent extraction worker loop: computes extraction_definition() and Poppler identity once."""
+    if sys.platform.startswith('linux'):
+        resource.setrlimit(resource.RLIMIT_AS, (memory_mb << 20, memory_mb << 20))
+    proto_fd = os.dup(1)
+    os.dup2(2, 1)
+    proto = os.fdopen(proto_fd, 'w', encoding='utf-8', buffering=1)
+    definition = extraction_definition()
+    for raw_line in sys.stdin:
+        raw_line = raw_line.strip()
+        if not raw_line:
+            continue
+        req = json.loads(raw_line)
+        try:
+            _extract_one_with_definition(
+                req['target'],
+                req['output'],
+                timeout=float(req['timeout']),
+                definition=definition,
+            )
+            proto.write(json.dumps(dict(ok=True, peak_rss_bytes=_self_peak_rss_bytes())) + '\n')
+        except Exception as error:
+            outcome = _classify_worker_error(error)
+            proto.write(json.dumps(dict(ok=False, outcome=outcome, peak_rss_bytes=_self_peak_rss_bytes())) + '\n')
+        proto.flush()
+
+
+def _process_family_rss_bytes(pgid):
+    """Total resident memory (bytes) of all processes in process group `pgid`."""
+    if sys.platform.startswith('linux') and os.path.isdir('/proc'):
+        page_size = os.sysconf('SC_PAGE_SIZE')
+        total = 0
+        try:
+            entries = os.listdir('/proc')
+        except OSError as error:
+            raise IndexJobRefusal('Could not enforce extraction process-family memory boundary') from error
+        for entry in entries:
+            if not entry.isdigit():
+                continue
+            try:
+                stat_text = Path(f'/proc/{entry}/stat').read_text()
+                fields = stat_text[stat_text.rfind(')') + 2:].split()
+                if int(fields[2]) != pgid:
+                    continue
+                statm = Path(f'/proc/{entry}/statm').read_text().split()
+                total += int(statm[1]) * page_size
+            except (OSError, ValueError, IndexError):
+                continue
+        return total
+    try:
+        observation = subprocess.run(['ps', '-axo', 'pid=,pgid=,rss='], capture_output=True, text=True, timeout=3, check=True)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise IndexJobRefusal('Could not enforce extraction process-family memory boundary') from error
+    return sum(
+        int(parts[2]) * 1024 for line in observation.stdout.splitlines()
+        if len(parts := line.split()) == 3 and int(parts[1]) == pgid
+    )
+
+
 def _run_child(command, *, timeout, memory_mb):
     """Enforce a process-family RSS and deadline boundary on macOS and Linux."""
     deadline=time.monotonic()+timeout
     peak=0
+    poll_interval=0.5 if not sys.platform.startswith('linux') else 0.1
     with tempfile.TemporaryFile() as diagnostics:
         process=subprocess.Popen(command,stdout=subprocess.DEVNULL,stderr=diagnostics,start_new_session=True)
         try:
+            # Fast-path brief wait avoids spawning /bin/ps at all for quick bodies.
+            try:
+                process.wait(timeout=min(0.05, max(0.0, deadline - time.monotonic())))
+            except subprocess.TimeoutExpired:
+                pass
             while process.poll() is None:
-                if time.monotonic()>deadline:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
                     raise IndexJobRefusal('Extraction process family exceeded its deadline')
-                try:
-                    observation=subprocess.run(['ps','-axo','pid=,pgid=,rss='],capture_output=True,text=True,timeout=3,check=True)
-                except (OSError,subprocess.SubprocessError) as error:
-                    raise IndexJobRefusal('Could not enforce extraction process-family memory boundary') from error
-                rss=sum(int(parts[2])*1024 for line in observation.stdout.splitlines()
-                        if len(parts:=line.split())==3 and int(parts[1])==process.pid)
+                rss=_process_family_rss_bytes(process.pid)
                 peak=max(peak,rss)
                 if rss>memory_mb<<20:
                     raise IndexJobRefusal(f'Extraction process family exceeded {memory_mb} MiB RSS')
-                time.sleep(.1)
+                try:
+                    process.wait(timeout=min(poll_interval, max(0.01, deadline - time.monotonic())))
+                except subprocess.TimeoutExpired:
+                    pass
             diagnostics.seek(0)
             detail=diagnostics.read(8193)
             if len(detail)>8192:
@@ -248,6 +342,145 @@ def _run_child(command, *, timeout, memory_mb):
             try:os.killpg(process.pid,signal.SIGKILL)
             except ProcessLookupError:pass
             process.wait()
+
+
+_DEFAULT_RUN_CHILD = _run_child
+
+
+class _ExtractionWorker:
+    """One persistent extraction subprocess isolated in its own process group."""
+
+    def __init__(self, memory_mb):
+        self.memory_mb = int(memory_mb)
+        self.diagnostics = tempfile.TemporaryFile()
+        cmd = [
+            sys.executable, '-c',
+            'from congressional_explorer_mcp.index_builder import _worker_main; '
+            f'_worker_main({self.memory_mb})',
+        ]
+        self.process = subprocess.Popen(
+            cmd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=self.diagnostics,
+            text=True,
+            bufsize=1,
+            start_new_session=True,
+        )
+        self.selector = selectors.DefaultSelector()
+        self.selector.register(self.process.stdout, selectors.EVENT_READ)
+
+    def alive(self):
+        return self.process.poll() is None
+
+    def close(self):
+        try:
+            self.selector.close()
+        except Exception:
+            pass
+        try:
+            if self.process.stdin:
+                self.process.stdin.close()
+        except OSError:
+            pass
+        try:
+            self.process.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            os.killpg(self.process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            self.process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        try:
+            if self.process.stdout:
+                self.process.stdout.close()
+        except OSError:
+            pass
+        self.diagnostics.close()
+
+    def run(self, target, output, *, timeout, outer_timeout):
+        deadline = time.monotonic() + outer_timeout
+        peak = 0
+        poll_interval = 0.5 if not sys.platform.startswith('linux') else 0.1
+        self.diagnostics.seek(0)
+        self.diagnostics.truncate(0)
+        payload = json.dumps(dict(target=target, output=str(output), timeout=timeout), separators=(',', ':')) + '\n'
+        try:
+            self.process.stdin.write(payload)
+            self.process.stdin.flush()
+        except (BrokenPipeError, OSError):
+            return self._dead_result(peak)
+        first_wait = True
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                self.close()
+                raise IndexJobRefusal('Extraction process family exceeded its deadline')
+            wait_for = min(0.05 if first_wait else poll_interval, remaining)
+            events = self.selector.select(timeout=wait_for)
+            first_wait = False
+            if events:
+                line = self.process.stdout.readline()
+                if not line:
+                    return self._dead_result(peak)
+                reply = json.loads(line)
+                peak = max(peak, int(reply.get('peak_rss_bytes') or 0))
+                if reply.get('ok'):
+                    return subprocess.CompletedProcess(['worker'], 0, '', ''), peak
+                outcome = reply.get('outcome') or dict(message='Extraction child failed')
+                if outcome.get('refusal') or 'MemoryError' in outcome.get('message', ''):
+                    self.close()
+                return subprocess.CompletedProcess(['worker'], 1, '', json.dumps(outcome)), peak
+            if self.process.poll() is not None:
+                return self._dead_result(peak)
+            rss = _process_family_rss_bytes(self.process.pid)
+            peak = max(peak, rss)
+            if rss > self.memory_mb << 20:
+                self.close()
+                raise IndexJobRefusal(f'Extraction process family exceeded {self.memory_mb} MiB RSS')
+
+    def _dead_result(self, peak):
+        self.process.wait(timeout=5)
+        code = self.process.returncode if self.process.returncode is not None else -9
+        self.diagnostics.seek(0)
+        detail = self.diagnostics.read(8193)
+        self.close()
+        if len(detail) > 8192:
+            raise IndexJobRefusal('Extraction diagnostics exceeded their bounded response; preserve the body as pending')
+        return subprocess.CompletedProcess(['worker'], code, '', detail.decode(errors='replace')), peak
+
+
+class _ExtractionWorkerPool:
+    """Reuse one persistent worker per memory limit across all bodies in a build."""
+
+    def __init__(self):
+        self._workers = {}
+
+    def run(self, target, output, *, timeout, outer_timeout, memory_mb):
+        worker = self._workers.get(memory_mb)
+        if worker is None or not worker.alive():
+            if worker is not None:
+                worker.close()
+            worker = _ExtractionWorker(memory_mb)
+            self._workers[memory_mb] = worker
+        try:
+            result, peak = worker.run(target, output, timeout=timeout, outer_timeout=outer_timeout)
+        except BaseException:
+            self._workers.pop(memory_mb, None)
+            worker.close()
+            raise
+        if not worker.alive():
+            self._workers.pop(memory_mb, None)
+        return result, peak
+
+    def close(self):
+        for worker in list(self._workers.values()):
+            worker.close()
+        self._workers.clear()
 
 
 def _consume(db, body_key, path):
@@ -513,7 +746,9 @@ def build(selection, work, output=None, *, expected_definition=None, limit=None,
                     db.execute("UPDATE bodies SET state='pending' WHERE state='unreadable' AND body_key IN (SELECT body_key FROM sources WHERE seen=?)", [identity])
             processed = reused = restored = 0
             _exclude_ineligible_pending(db,identity)
-            while limit is None or processed < limit:
+            worker_pool = _ExtractionWorkerPool() if _run_child is _DEFAULT_RUN_CHILD else None
+            try:
+              while limit is None or processed < limit:
                 row=db.execute(*_next_body_query(identity,only_sources)).fetchone()
                 if row is None:
                     break
@@ -548,12 +783,20 @@ def build(selection, work, output=None, *, expected_definition=None, limit=None,
                         if cached:
                             reused += 1
                         else:
-                            atomic_json(request, dict(target, extraction_definition=definition['sha256'],min_free_bytes=min_free_bytes))
+                            payload = dict(target, extraction_definition=definition['sha256'], min_free_bytes=min_free_bytes)
                             temporary = completed.with_suffix('.partial')
-                            command = [sys.executable, '-m', 'congressional_explorer_mcp.index_cli', 'extract-one',
-                                '--target', str(request), '--output', str(temporary), '--timeout', str(timeout), '--memory-mb', str(child_memory)]
+                            command = None
+                            if worker_pool is None:
+                                atomic_json(request, payload)
+                                command = [sys.executable, '-m', 'congressional_explorer_mcp.index_cli', 'extract-one',
+                                    '--target', str(request), '--output', str(temporary), '--timeout', str(timeout), '--memory-mb', str(child_memory)]
                             for attempt in range(3):
-                                result,child_peak = _run_child(command,timeout=timeout+5,memory_mb=child_memory)
+                                if worker_pool is not None:
+                                    result, child_peak = worker_pool.run(
+                                        payload, temporary, timeout=timeout, outer_timeout=timeout+5, memory_mb=child_memory
+                                    )
+                                else:
+                                    result, child_peak = _run_child(command, timeout=timeout+5, memory_mb=child_memory)
                                 if not result.returncode:
                                     break
                                 try:
@@ -612,6 +855,9 @@ def build(selection, work, output=None, *, expected_definition=None, limit=None,
                 processed += 1
                 if target['unit_kind']=='playlist':
                     qualify_caption_sources(db,identity,row['body_key'])
+            finally:
+                if worker_pool is not None:
+                    worker_pool.close()
             qualify_caption_sources(db, identity)
             pending = db.execute("SELECT count(*) FROM bodies WHERE state IN ('pending','retryable','refused') AND body_key IN (SELECT body_key FROM sources WHERE seen=? AND reason IS NULL)", [identity]).fetchone()[0]
             pending += db.execute("SELECT count(*) FROM sources WHERE seen=? AND reason LIKE 'pending:%'", [identity]).fetchone()[0]

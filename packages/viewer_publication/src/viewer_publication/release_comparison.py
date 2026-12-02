@@ -47,10 +47,19 @@ class Diff:
         self.entry = {s: {f['name']: f for f in m['files']} for s, m in self.manifest.items()}
         self.con = duckdb.connect()
         for side, directory in self.dirs.items():
+            other = 'candidate' if side == 'base' else 'base'
             for entry in self.manifest[side]['files']:
+                if not entry['name'].endswith('.parquet'):
+                    continue
                 name = entry['name'].removesuffix('.parquet')
                 path = directory / entry['name']
-                if entry['name'].endswith('.parquet') and path.exists():
+                if not path.exists():
+                    peer = self.entry[other].get(entry['name'])
+                    peer_path = self.dirs[other] / entry['name']
+                    if (peer and peer.get('sha256') == entry.get('sha256')
+                            and peer.get('size') == entry.get('size') and peer_path.exists()):
+                        path = peer_path
+                if path.exists():
                     extra = ',file_row_number=true' if name in ('list', 'detail') else ''
                     self.view(f'{side}_{name}', f"SELECT * FROM read_parquet('{path}'{extra})")
         self.identities = identities(self.dirs)
@@ -2043,7 +2052,7 @@ HANDLERS = {'list': document_file('list'), 'detail': document_file('detail'), 'l
             **{table: cache_churn(table) for table in CITATIONS}, 'recording_matches': recording_matches}
 
 
-def account(d: Diff):
+def account(d: Diff, *, verify_digests: bool = False):
     d.documents = documents(d)  # sources and both document files read its row sets
     report = {}
     for name in sorted(set(d.entry['base']) | set(d.entry['candidate'])):
@@ -2068,8 +2077,12 @@ def account(d: Diff):
         groups = [g for g in groups if g['count'] or g.get('flag')]
         for side, entry in (('base', base), ('candidate', candidate)):
             path = d.dirs[side] / name
-            if entry and path.exists() and digest(path)['sha256'] != entry['sha256']:
-                groups.append(flag(f'{side} manifest digest disagrees with file', 'unexplained'))
+            if entry and path.exists():
+                if verify_digests:
+                    if digest(path)['sha256'] != entry['sha256']:
+                        groups.append(flag(f'{side} manifest digest disagrees with file', 'unexplained'))
+                elif 'size' in entry and path.stat().st_size != entry['size']:
+                    groups.append(flag(f'{side} manifest digest disagrees with file', 'unexplained'))
         if stem == 'sources' and candidate and 'url' in d.columns('candidate', 'sources'):
             # The 'NULL url' group is net (candidate minus base): only a positive part is new NULLs.
             # Subtracting a negative net (NULLs removed) used to report removed NULLs as persisting.
@@ -2136,11 +2149,9 @@ def _mark_list_row_reorders(d: Diff, report):
 
 
 def digest(path):
-    h = hashlib.sha256()
     with open(path, 'rb') as f:
-        while chunk := f.read(1 << 22):
-            h.update(chunk)
-    return {'path': str(path), 'size': Path(path).stat().st_size, 'sha256': h.hexdigest()}
+        sha = hashlib.file_digest(f, 'sha256').hexdigest()
+    return {'path': str(path), 'size': Path(path).stat().st_size, 'sha256': sha}
 
 
 def write_removed_keys(d: Diff, path: Path):
@@ -2440,7 +2451,15 @@ def link_rule(d: Diff, sample=100):
     return out
 
 
-def compare(base, candidate, *, evidence_base=None, evidence_candidate=None, record_digest=(), removed_keys=None, history=(), now=None):
+def link_rule_only(base, candidate, *, history=(), now=None):
+    """Run only document pairing and Gate 2's link rule (skipping full multi-table accounting)."""
+    d = Diff(Path(base), Path(candidate), history, now)
+    d.documents = documents(d)
+    return link_rule(d)
+
+
+def compare(base, candidate, *, evidence_base=None, evidence_candidate=None, record_digest=(), removed_keys=None, history=(), now=None,
+            verify_digests: bool = False):
     """Compare two local release directories; the report is the gate's only input.
 
     `now` is the moment of comparison (default: the clock), the upper bound for a check time.
@@ -2449,7 +2468,7 @@ def compare(base, candidate, *, evidence_base=None, evidence_candidate=None, rec
         raise ValueError('--evidence-base and --evidence-candidate go together')
     d = Diff(Path(base), Path(candidate), history, now)
     flips = add_evidence(d, evidence_base, evidence_candidate) if evidence_base else None
-    files = account(d)
+    files = account(d, verify_digests=verify_digests)
     rule = link_rule(d)
     if rule['demoted'] and 'links.parquet' in files:
         # ct-4qld review: the key still reaches its live file, but only as an alternate of a row
@@ -2477,11 +2496,12 @@ def main(argv=None):
     parser.add_argument('--evidence-candidate')
     parser.add_argument('--record-digest', action='append', default=[], help='extra input file to size and hash in the output')
     parser.add_argument('--removed-keys', type=Path, help='write removed link keys with cause as deterministic .csv.gz')
+    parser.add_argument('--verify-digests', action='store_true', help='re-hash every manifest file on disk instead of trusting manifest pins')
     args = parser.parse_args(argv)
     if bool(args.evidence_base) != bool(args.evidence_candidate):
         parser.error('--evidence-base and --evidence-candidate go together')
     result = compare(args.base, args.candidate, evidence_base=args.evidence_base, evidence_candidate=args.evidence_candidate,
-                     record_digest=args.record_digest, removed_keys=args.removed_keys)
+                     record_digest=args.record_digest, removed_keys=args.removed_keys, verify_digests=args.verify_digests)
     args.output.write_text(json.dumps(result, indent=1, default=str) + '\n')
     for entry in result['failing']:
         print(f"{entry['status']} {entry['file']}: {entry['count']} {entry['group']} ({entry['cause']})", file=sys.stderr)

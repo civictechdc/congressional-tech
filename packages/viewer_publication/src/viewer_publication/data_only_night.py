@@ -259,6 +259,19 @@ def column_values(release):
 def _column_reasons(base_dir, candidate_dir):
     """A column that lost more of its values than a capture night loses, or that cannot be counted."""
     base, candidate = column_values(base_dir), column_values(candidate_dir)
+    base_manifest_path = Path(base_dir) / 'manifest.json'
+    cand_manifest_path = Path(candidate_dir) / 'manifest.json'
+    if base_manifest_path.is_file() and cand_manifest_path.is_file():
+        bm = {f['name']: f for f in json.loads(base_manifest_path.read_text()).get('files', [])}
+        cm = {f['name']: f for f in json.loads(cand_manifest_path.read_text()).get('files', [])}
+        for name, b_entry in bm.items():
+            if not name.endswith('.parquet') or (Path(base_dir) / name).is_file():
+                continue
+            c_entry = cm.get(name)
+            if c_entry and c_entry.get('sha256') == b_entry.get('sha256') and c_entry.get('size') == b_entry.get('size'):
+                for (cfile, col), val in candidate.items():
+                    if cfile == name:
+                        base[cfile, col] = val
     reasons = []
     for (file, column), held in sorted(base.items()):
         if file == QUEUE_FILE:
@@ -294,44 +307,74 @@ def recaptured_pages(rule, base_dir, candidate_dir, *, new_receipts, trace, read
     rule's `proven_corrections`, reasons, facts). O(pages) receipt reads and one capture scan.
     Cannot see: a publisher that changed the body under an unchanged title.
     """
-    import gzip
-    import json
     import pyarrow.parquet as pq
+    from viewer_publication.release_gate import _fetch_receipt_lines
     reasons = [f"data-only night: {rule[prefix + 'changed'] - len(rule[prefix + 'changed_answers'])} live {what}s that answer "
                "another file are beyond the report's sample, so nothing can prove them"
                for _, prefix, what in LINK_FINDINGS if rule[prefix + 'changed'] > len(rule[prefix + 'changed_answers'])]
     pages = [a for a in rule['address_changed_answers']
              if len(a['candidate_rows']) == 1 and len(a['candidate_bodies']) == 1 and a['candidate_bodies'][0]]
 
+    release_facts = {}
+
+    def _load_release(release):
+        key = Path(release)
+        if key not in release_facts:
+            titles = pq.read_table(key / 'list.parquet', columns=['title'])['title']
+            detail = pq.read_table(key / 'detail.parquet', columns=['title_source', 'saved_media_type'])
+            release_facts[key] = (titles, detail['title_source'], detail['saved_media_type'])
+        return release_facts[key]
+
     def facts_of(release, row):
         """(title, where the title came from, saved media type) of one document row."""
-        title = pq.read_table(Path(release) / 'list.parquet', columns=['title']).slice(row, 1).to_pylist()
-        saved = pq.read_table(Path(release) / 'detail.parquet', columns=['title_source', 'saved_media_type']).slice(row, 1).to_pylist()
-        return (title[0]['title'], saved[0]['title_source'], saved[0]['saved_media_type']) if title and saved else (None, None, None)
+        titles, sources, media_types = _load_release(release)
+        if isinstance(row, int) and 0 <= row < len(titles) and row < len(sources):
+            return (titles[row].as_py(), sources[row].as_py(), media_types[row].as_py())
+        return (None, None, None)
+
     lines = trace({a['candidate_bodies'][0][:16] for a in pages}) if pages else []
-    raw = {}
-
-    def stored(key, line):
-        """The raw receipt line as (address, HTTP status, bodies it stored); each receipt read once."""
-        if key not in raw:
-            raw[key] = gzip.decompress(read_receipt(key)).decode('utf-8', 'replace').splitlines()
-        if not isinstance(line, int) or not 1 <= line <= len(raw[key]):
-            return None, None, set()
-        row = json.loads(raw[key][line - 1])
-        row = row if 'captures' in row or not isinstance(row.get('record'), dict) else row['record']
-        return row.get('url'), row.get('http_status'), {c.get('sha256') for c in row.get('captures') or []}
-
-    moved, recaptures = {}, []
+    page_checks = []
+    wanted_receipts = defaultdict(set)
+    lines_by_body = defaultdict(list)
+    for row in lines:
+        if row['receipt_key'] in new_receipts:
+            lines_by_body[row['sha']].append(row)
     for answer in pages:
         address, body = answer['key'], answer['candidate_bodies'][0]
         old, new = facts_of(base_dir, answer['live_row']), facts_of(candidate_dir, answer['candidate_rows'][0])
-        page = old == new and bool(old[0]) and old[1] in PAGE_TITLES and old[2] == PAGE_MEDIA
+        is_page = old == new and bool(old[0]) and old[1] in PAGE_TITLES and old[2] == PAGE_MEDIA
+        page_checks.append((answer, address, body, old, is_page))
+        if is_page:
+            for row in lines_by_body.get(body, ()):
+                line_no = row['receipt_line']
+                if isinstance(line_no, int) and line_no >= 1:
+                    wanted_receipts[row['receipt_key']].add(line_no)
+    fetched_lines = _fetch_receipt_lines(read_receipt, wanted_receipts, errors='replace') if wanted_receipts else {}
+    parsed_lines = {}
+
+    def stored(key, line):
+        """The raw receipt line as (address, HTTP status, bodies it stored); each receipt read once."""
+        if (key, line) not in parsed_lines:
+            text = fetched_lines.get(key, {}).get(line) if isinstance(line, int) else None
+            if text is None:
+                parsed_lines[key, line] = (None, None, set())
+            else:
+                row = json.loads(text)
+                row = row if 'captures' in row or not isinstance(row.get('record'), dict) else row['record']
+                parsed_lines[key, line] = (
+                    row.get('url'), row.get('http_status'), {c.get('sha256') for c in row.get('captures') or []}
+                )
+        return parsed_lines[key, line]
+
+    moved, recaptures = {}, []
+    for answer, address, body, old, is_page in page_checks:
+        if not is_page:
+            continue
         def stores(row):
             url, status, bodies = stored(row['receipt_key'], row['receipt_line'])
             return url == address and status == 200 and body in bodies
-        receipt = next((row['receipt_key'] for row in lines
-                        if row['sha'] == body and row['receipt_key'] in new_receipts and stores(row)), None)
-        if receipt is not None and page:
+        receipt = next((row['receipt_key'] for row in lines_by_body.get(body, ()) if stores(row)), None)
+        if receipt is not None:
             moved[answer['live_body']] = body
             recaptures.append(dict(address=address, live_body=answer['live_body'], candidate_body=body, receipt=receipt, title=old[0]))
     proven = []

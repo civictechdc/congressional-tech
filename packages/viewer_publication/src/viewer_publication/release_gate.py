@@ -16,6 +16,7 @@ comparison cannot see.
 and, when the base has no ledger, the explicitly named earlier releases.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
 import gzip
 from io import BytesIO
@@ -102,12 +103,16 @@ def _sha(value, what):
     return value
 
 
-def fetch_release(read, release_id, dest, names=None):
+def fetch_release(read, release_id, dest, names=None, *, candidate_dir=None, candidate_manifest=None,
+                  include_search_index=False, skip_unchanged=False):
     """Copy a published release's files, each checked against its manifest entry.
 
     `read(name)` returns a binary stream for one file of the release. The manifest must
     hash to `release_id` (data model §8.3), so a wrong release or a changed file refuses.
     Existing identical files are kept, so a resumed publish does not download them again.
+    When `names` is omitted, `search_index.sqlite` is skipped by default unless
+    `include_search_index=True`. When `candidate_dir` or `candidate_manifest` is supplied,
+    files whose manifest SHA-256 and size match the candidate are not re-downloaded.
     """
     from congress_api.retention.derived_files import copy_checked
     from viewer_publication.archive_format import release_identity
@@ -120,7 +125,17 @@ def fetch_release(read, release_id, dest, names=None):
     if manifest.get('release_id') != release_id or release_identity(manifest['schema_version'], manifest['files']) != release_id:
         raise ValueError(f'Fetched manifest does not identify release {release_id}')
     entries = {item['name']: item for item in manifest['files']}
-    wanted = list(entries) if names is None else [n for n in names if n != 'manifest.json']
+    if names is None:
+        wanted = [name for name in entries if include_search_index or name != 'search_index.sqlite']
+    else:
+        wanted = [n for n in names if n != 'manifest.json']
+    candidate_entries = {}
+    if candidate_manifest is not None:
+        candidate_entries = {item['name']: item for item in candidate_manifest.get('files', [])}
+    elif candidate_dir is not None:
+        cand_manifest_path = Path(candidate_dir) / 'manifest.json'
+        if cand_manifest_path.is_file():
+            candidate_entries = {item['name']: item for item in json.loads(cand_manifest_path.read_text()).get('files', [])}
     for name in wanted:
         if name not in entries:
             if names is not None and name in LEDGER_FILES:
@@ -132,6 +147,20 @@ def fetch_release(read, release_id, dest, names=None):
             if file_pin(dest / name) == dict(sha256=item['sha256'], size=item['size']):
                 continue  # already held with the manifest's identity: no second download
             raise ValueError(f'Retained {release_id[:12]}/{name} differs from its manifest entry')
+        cand_item = candidate_entries.get(name)
+        if cand_item and cand_item.get('sha256') == item['sha256'] and cand_item.get('size') == item['size']:
+            if skip_unchanged or candidate_dir is None:
+                continue
+            cand_path = Path(candidate_dir) / name
+            if cand_path.is_file():
+                from congress_shared.custody import hardlink_verified_file
+                try:
+                    hardlink_verified_file(cand_path, dest / name,
+                                           expected_sha256=item['sha256'], expected_bytes=item['size'])
+                except ValueError:
+                    pass
+                else:
+                    continue
         with read(name) as stream:
             copy_checked(stream, dest / name, size=item['size'], expected=dict(sha256=item['sha256'], bytes=item['size']),
                          key=f'{release_id[:12]}/{name}', exclusive=True)
@@ -578,6 +607,45 @@ def _recording_page_bodies(recordings, export):
     return links
 
 
+RECEIPT_FETCH_WORKERS = 16
+
+
+def _read_receipt_selected_lines(read_receipt, key, wanted_lines, *, errors='strict'):
+    """Fetch and gunzip one raw receipt, keeping only requested 1-based line numbers."""
+    selected = {}
+    if not wanted_lines:
+        return selected
+    max_line = max(wanted_lines)
+    with gzip.open(BytesIO(read_receipt(key)), 'rt', encoding='utf-8', errors=errors) as stream:
+        for number, line in enumerate(stream, 1):
+            if number in wanted_lines:
+                selected[number] = line.rstrip('\r\n')
+                if number >= max_line:
+                    break
+            elif number > max_line:
+                break
+    return selected
+
+
+def _fetch_receipt_lines(read_receipt, wanted_lines_by_key, *, max_workers=RECEIPT_FETCH_WORKERS, errors='strict'):
+    """Fetch selected lines from raw receipts in parallel with a bounded worker pool."""
+    items = [(key, {n for n in lines if isinstance(n, int) and n >= 1})
+             for key, lines in sorted(wanted_lines_by_key.items())]
+    if not items:
+        return {}
+    if len(items) == 1 or max_workers <= 1:
+        return {key: _read_receipt_selected_lines(read_receipt, key, lines, errors=errors)
+                for key, lines in items}
+    workers = min(max_workers, len(items))
+    out = {}
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {pool.submit(_read_receipt_selected_lines, read_receipt, key, lines, errors=errors): key
+                   for key, lines in items}
+        for future in as_completed(futures):
+            out[futures[future]] = future.result()
+    return out
+
+
 def _prove_recording_pages(recordings, links, lines, new_receipts, read_receipt, read_object, meetings=None):
     from collections import defaultdict
     from viewer_publication.recording_pages import captured_body, meeting_calendar, recording_page_events
@@ -591,29 +659,29 @@ def _prove_recording_pages(recordings, links, lines, new_receipts, read_receipt,
     event_keys = {video for video, events in recordings.items() if events}
     calendar = meeting_calendar(meetings) if event_keys else {}
     parsed = {}
+    fetched = _fetch_receipt_lines(read_receipt, {key: set(wanted) for key, wanted in by_receipt.items()})
     for key, wanted in sorted(by_receipt.items()):
-        with gzip.open(BytesIO(read_receipt(key)), 'rt') as stream:
-            for number, line in enumerate(stream, 1):
-                if number not in wanted:
+        for number, line in sorted(fetched.get(key, {}).items()):
+            if number not in wanted:
+                continue
+            receipt = json.loads(line)
+            if not isinstance(receipt, dict):
+                continue
+            record = receipt if 'mode' in receipt else receipt.get('record')
+            if (not isinstance(record, dict) or record.get('mode') != 'fetch' or record.get('http_status') != 200
+                    or record.get('outcome') not in ('stored', 'unchanged')):
+                continue
+            for capture in receipt.get('captures') or ():
+                if not isinstance(capture, dict):
                     continue
-                receipt = json.loads(line)
-                if not isinstance(receipt, dict):
-                    continue
-                record = receipt if 'mode' in receipt else receipt.get('record')
-                if (not isinstance(record, dict) or record.get('mode') != 'fetch' or record.get('http_status') != 200
-                        or record.get('outcome') not in ('stored', 'unchanged')):
-                    continue
-                for capture in receipt.get('captures') or ():
-                    if not isinstance(capture, dict):
-                        continue
-                    body = capture.get('sha256')
-                    if body in wanted[number] and capture.get('complete') is True and capture.get('sniffed_format') == 'html':
-                        url = record.get('url') or record.get('requested_url') or ''
-                        if (body, url) not in parsed:
-                            parsed[body, url] = recording_page_events(captured_body(capture, read_object), url,
-                                calendar, links[body] & event_keys, links[body] - event_keys)
-                        for video, events in parsed[body, url].items():
-                            proven[video].setdefault(body, dict(receipt_key=key, receipt_line=number, event_ids=events))
+                body = capture.get('sha256')
+                if body in wanted[number] and capture.get('complete') is True and capture.get('sniffed_format') == 'html':
+                    url = record.get('url') or record.get('requested_url') or ''
+                    if (body, url) not in parsed:
+                        parsed[body, url] = recording_page_events(captured_body(capture, read_object), url,
+                            calendar, links[body] & event_keys, links[body] - event_keys)
+                    for video, events in parsed[body, url].items():
+                        proven[video].setdefault(body, dict(receipt_key=key, receipt_line=number, event_ids=events))
     return proven
 
 
@@ -1640,16 +1708,26 @@ def automatic_causes(report, base_dir, candidate_dir, *, engine, captures, live_
                           ('queued link page', sorted(pages - traced))):
         if missing:
             reasons.append(f'automatic causes: {len(missing)} {kind} keys have no capture to trace (first {missing[:3]})')
-    raw, facts = {}, {}
+    wanted_receipts = {}
+    for row in lines:
+        key = row['receipt_key']
+        if key not in held:
+            line_no = row['receipt_line']
+            wanted_receipts.setdefault(key, set())
+            if isinstance(line_no, int) and line_no >= 1:
+                wanted_receipts[key].add(line_no)
+    for key, line_no, _ in url_lines:
+        wanted_receipts.setdefault(key, set())
+        if isinstance(line_no, int) and line_no >= 1:
+            wanted_receipts[key].add(line_no)
+    fetched_lines = _fetch_receipt_lines(read_receipt, wanted_receipts)
+    facts = {}
 
     def line_facts(key, line):
         """One raw receipt line's bodies and strings, each receipt read once."""
-        if key not in raw:
-            with gzip.open(BytesIO(read_receipt(key)), 'rt') as stream:
-                raw[key] = stream.read().splitlines()
         if (key, line) not in facts:
-            text = raw[key]
-            facts[key, line] = _raw_line_facts(text[line - 1]) if isinstance(line, int) and 1 <= line <= len(text) else (set(), set())
+            text = fetched_lines.get(key, {}).get(line) if isinstance(line, int) else None
+            facts[key, line] = _raw_line_facts(text) if text is not None else (set(), None)
         return facts[key, line]
     for row in lines:
         key = row['receipt_key']
@@ -1666,7 +1744,7 @@ def automatic_causes(report, base_dir, candidate_dir, *, engine, captures, live_
     if reasons:
         return [], sorted(set(reasons))
     evidence = work / 'automatic-trace.json'
-    supporting_receipts = raw.keys() | {source['receipt_key'] for source in recording_pages.values()}
+    supporting_receipts = wanted_receipts.keys() | {source['receipt_key'] for source in recording_pages.values()}
     evidence.write_text(json.dumps(dict(live_receipts=len(held), new_receipts=len(supporting_receipts), lines=lines,
                                         recording_pages=recording_pages,
                                         url_state=dict(groups=summary, lines=len(url_lines), queued_link_pages=sorted(pages))),
@@ -1838,12 +1916,14 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
     return report
 
 
-def render_notes(causes, base_dir, candidate_dir):
+def render_notes(causes, base_dir, candidate_dir, *, report=None):
     """Release notes from the accepted cause record and the candidate's ledger: one source each."""
     candidate = json.loads((Path(candidate_dir) / 'manifest.json').read_text())['release_id']
     base = json.loads((Path(base_dir) / 'manifest.json').read_text())['release_id']
     if (causes['base_release_id'], causes['candidate_release_id']) != (base, candidate):
         raise ValueError('Cause record is bound to other releases')
+    if report is not None and (report.get('base_release'), report.get('candidate_release')) != (base, candidate):
+        raise ValueError('Comparison report is bound to other releases')
     ledger = Path(candidate_dir) / 'retired_links.parquet'
     retired = pq.read_table(ledger, columns=['successor_key']) if ledger.exists() else RETIRED.empty_table()
     redirected = len(retired) - retired['successor_key'].null_count
@@ -1894,10 +1974,15 @@ def render_notes(causes, base_dir, candidate_dir):
     corrections = causes.get('corrections', [])
     named_keys = {(c['kind'], c['key'], c['live_body']) for c in corrections}
     proven_list = []
-    if (Path(candidate_dir) / 'corrections.parquet').exists():
-        from viewer_publication.release_comparison import compare
-        proven_list = [p for p in compare(base_dir, candidate_dir)['link_rule'].get('proven_corrections', [])
+    if report is not None:
+        proven_list = [p for p in report.get('link_rule', {}).get('proven_corrections', [])
                        if (p['kind'], p['key'], p['live_body']) not in named_keys]
+    else:
+        corr_path = Path(candidate_dir) / 'corrections.parquet'
+        if corr_path.exists() and pq.read_metadata(corr_path).num_rows > 0:
+            from viewer_publication.release_comparison import link_rule_only
+            proven_list = [p for p in link_rule_only(base_dir, candidate_dir).get('proven_corrections', [])
+                           if (p['kind'], p['key'], p['live_body']) not in named_keys]
     if proven_list:
         lines += [f'{len(proven_list)} keys and addresses now answer another file on purpose, proven from published '
                   '`corrections.parquet` rejection records (ct-faan):', '',
@@ -1931,6 +2016,8 @@ def main(argv=None):
     fetch.add_argument('--release', required=True)
     fetch.add_argument('--out', type=Path, required=True)
     fetch.add_argument('--names', nargs='*')
+    fetch.add_argument('--candidate', type=Path, help='skip downloading files unchanged from this candidate release directory')
+    fetch.add_argument('--include-search-index', action='store_true', help='also download search_index.sqlite when --names is omitted')
     check = commands.add_parser('compare', help='the publish-path gates, offline, with no status write')
     check.add_argument('--base', type=Path, required=True)
     check.add_argument('--candidate', type=Path, required=True)
@@ -1942,11 +2029,13 @@ def main(argv=None):
     notes.add_argument('--causes', type=Path, required=True)
     notes.add_argument('--base', type=Path, required=True)
     notes.add_argument('--candidate', type=Path, required=True)
+    notes.add_argument('--report', type=Path, help='precomputed comparison report JSON to avoid re-running the link rule')
     notes.add_argument('--output-dir', type=Path, default=ROOT / 'docs/releases')
     args = parser.parse_args(argv)
     try:
         if args.command == 'fetch':
-            fetch_release(origin_reader(args.origin, args.release), args.release, args.out, args.names)
+            fetch_release(origin_reader(args.origin, args.release), args.release, args.out, args.names,
+                          candidate_dir=args.candidate, include_search_index=args.include_search_index)
             print(args.out)
             return 0
         if args.command == 'compare':
@@ -1965,7 +2054,8 @@ def main(argv=None):
             return 0
         from congress_api.retention.provenance import file_pin
         causes = load_causes(dict(path=str(args.causes), **file_pin(args.causes)))
-        text = render_notes(causes, args.base, args.candidate)
+        report = json.loads(args.report.read_text()) if args.report else None
+        text = render_notes(causes, args.base, args.candidate, report=report)
         target = args.output_dir / f'{date.today().isoformat()}-{causes["candidate_release_id"][:12]}.md'
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text)

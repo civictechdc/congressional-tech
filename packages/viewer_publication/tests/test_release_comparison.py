@@ -945,3 +945,31 @@ def test_recording_linked_from_newly_eligible_page_is_verified_via_kept_evidence
     }
 
 
+def test_account_skips_rehash_by_default_and_checks_with_verify_digests(tmp_path, monkeypatch):
+    import viewer_publication.release_comparison as rc
+
+    prev = release(tmp_path / 'prev', documents=['A'])
+    live = release(tmp_path / 'live', documents=['A'])
+    digest_calls = []
+    real_digest = rc.digest
+
+    def spy_digest(path):
+        digest_calls.append(Path(path).name)
+        return real_digest(path)
+
+    monkeypatch.setattr(rc, 'digest', spy_digest)
+    res_fast = rc.compare(prev, live)
+    assert res_fast['ok'] and digest_calls == []
+
+    # False manifest digest matching on both sides is caught when verify_digests=True.
+    for side in (prev, live):
+        manifest = json.loads((side / 'manifest.json').read_text())
+        next(f for f in manifest['files'] if f['name'] == 'bills.parquet')['sha256'] = '0' * 64
+        (side / 'manifest.json').write_text(json.dumps(manifest))
+    res_checked = rc.compare(prev, live, verify_digests=True)
+    assert not res_checked['ok']
+    assert 'bills.parquet' in digest_calls
+    assert any(g['group'] == 'candidate manifest digest disagrees with file'
+               for g in res_checked['files']['bills.parquet']['groups'])
+
+

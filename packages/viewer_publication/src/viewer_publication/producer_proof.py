@@ -301,23 +301,38 @@ def require_producers(model, *, engine, work, mapping_current=None, records=None
         selector = model[name]
         source = selector['path'] if selector.get('kind') == 'parquet' else {k: v for k, v in selector.items() if k != 'kind'}
         inputs.append(table_input(name, source))
+    queries = proof_queries(model, present, mapping_current=mapping_current)
     report, reasons = {}, snapshot_reasons(model, records, root=root, mapping_current=mapping_current, ledger=ledger,
                                            full_chain=full_chain)
-    for query in proof_queries(model, present, mapping_current=mapping_current):
+    if queries:
         try:
-            rows = run_job(Path(work) / query['name'], engine, inputs=[i for i in inputs if i['name'] == query['name']],
-                           steps=[], outputs=[], queries=[query])[query['name']]
+            results = run_job(Path(work) / 'proof', engine, inputs=inputs, steps=[], outputs=[], queries=queries)
         except DocSpecFailure as error:
-            column = 'mapping_version' if query['name'] == 'captures' else ROW_VERSIONED[query['name']]
-            if column in str(error):
-                reasons.append(f'producer proof: {query["name"]} has no {column} column; every row must carry its producer version')
+            version_columns = {'mapping_version', *ROW_VERSIONED.values()}
+            if not any(col in str(error) for col in version_columns):
+                raise
+            results = {}
+            for query in queries:
+                try:
+                    results[query['name']] = run_job(
+                        Path(work) / query['name'], engine,
+                        inputs=[i for i in inputs if i['name'] == query['name']],
+                        steps=[], outputs=[], queries=[query])[query['name']]
+                except DocSpecFailure as qerror:
+                    column = 'mapping_version' if query['name'] == 'captures' else ROW_VERSIONED[query['name']]
+                    if column in str(qerror):
+                        reasons.append(f'producer proof: {query["name"]} has no {column} column; every row must carry its producer version')
+                        continue
+                    raise
+        for query in queries:
+            rows = results.get(query['name'])
+            if not rows:
                 continue
-            raise
-        for key, count in rows[0].items():
-            table, rule = key.split('__', 1)
-            report[key] = count
-            if count and rule in RULES:
-                reasons.append(f'producer proof: {table}: {count} rows: {RULES[rule]}')
+            for key, count in rows[0].items():
+                table, rule = key.split('__', 1)
+                report[key] = count
+                if count and rule in RULES:
+                    reasons.append(f'producer proof: {table}: {count} rows: {RULES[rule]}')
     if reasons:
         raise ValueError('Publication refused by gate 5:\n' + '\n'.join(reasons))
     return report

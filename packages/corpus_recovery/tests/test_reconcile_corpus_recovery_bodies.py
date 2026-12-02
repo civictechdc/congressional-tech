@@ -33,37 +33,46 @@ def setup(raw=b'current exact body'):
     return SimpleNamespace(client=client, bucket='test'), {key: dict(sha256=sha, bytes=len(raw))}, key
 
 
-def test_full_then_prior_reuses_only_fresh_matching_version():
+def test_default_reconcile_uses_head_without_get():
     store, inventory, key = setup()
     first = reconcile(store, inventory)
     assert first['results'][key]['status'] == 'verified_exact_body'
+    assert first['results'][key]['verification'] == 'head_metadata'
+    assert first['results'][key]['upload_required'] is False
+    assert store.client.heads == 1 and store.client.gets == 0
+
+
+def test_full_then_prior_reuses_only_fresh_matching_version():
+    store, inventory, key = setup()
+    first = reconcile(store, inventory, verify_bytes=True)
+    assert first['results'][key]['status'] == 'verified_exact_body'
     assert store.client.gets == 1
-    assert reconcile(store, inventory, prior=first)['results'][key]['verification'].startswith('prior_full')
+    assert reconcile(store, inventory, prior=first, verify_bytes=True)['results'][key]['verification'].startswith('prior_full')
     assert store.client.gets == 1
     store.client.data = gzip.compress(b'current exact body', compresslevel=1, mtime=23)
-    assert reconcile(store, inventory, prior=first)['results'][key]['verification'] == 'full_body_sha256'
+    assert reconcile(store, inventory, prior=first, verify_bytes=True)['results'][key]['verification'] == 'full_body_sha256'
     assert store.client.gets == 2
 
 
 @pytest.mark.parametrize('change', [dict(sha256='wrong'), dict(raw_bytes=1), dict(stored_sha256='broken'), dict(stored_bytes=True)])
 def test_corrupt_prior_falls_back_to_full_bytes(change):
     store, inventory, key = setup()
-    prior = reconcile(store, inventory)
+    prior = reconcile(store, inventory, verify_bytes=True)
     prior['results'][key].update(change)
-    assert reconcile(store, inventory, prior=prior)['results'][key]['status'] == 'verified_exact_body'
+    assert reconcile(store, inventory, prior=prior, verify_bytes=True)['results'][key]['status'] == 'verified_exact_body'
     assert store.client.gets == 2
 
 
 def test_current_wrong_body_is_conflict():
     store, inventory, key = setup()
     store.client.data = gzip.compress(b'wrong retained body', mtime=0)
-    assert reconcile(store, inventory)['results'][key]['status'] == 'conflict'
+    assert reconcile(store, inventory, verify_bytes=True)['results'][key]['status'] == 'conflict'
 
 
 def test_unknown_read_failure_stays_unresolved():
     store, inventory, key = setup()
     store.client.get_object = Mock(side_effect=TimeoutError('uncertain'))
-    assert reconcile(store, inventory)['results'][key]['status'] == 'unresolved'
+    assert reconcile(store, inventory, verify_bytes=True)['results'][key]['status'] == 'unresolved'
 
 
 def test_pinned_prior_rejects_changed_file_before_network(tmp_path):

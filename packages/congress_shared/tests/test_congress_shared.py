@@ -266,8 +266,37 @@ def test_require_rejects_same_size_rewrite_when_timestamps_do_not_change(tmp_pat
     verified.require(target)
     target.write_bytes(b"replaced")
     assert custody.custody_identity(target) == verified.custody
+    # Default require() trusts verified stat identity without re-hashing; verify_bytes=True re-hashes.
+    assert verified.require(target) is verified
     with pytest.raises(ValueError, match="custody"):
-        verified.require(target)
+        verified.require(target, verify_bytes=True)
+
+
+def test_hardlink_verified_file_rebinds_custody_and_falls_back_on_exdev(tmp_path, monkeypatch):
+    import errno
+    import os
+    import congress_shared.custody as custody
+
+    src = tmp_path / "immutable.jsonl"
+    payload = b'{"ok":true}\n'
+    src.write_bytes(payload)
+    digest = sha256(payload).hexdigest()
+    proof = custody.verify_local_file(src, digest, len(payload))
+    dst = tmp_path / "gate" / "0-immutable.jsonl"
+    linked = custody.hardlink_verified_file(src, dst, expected_sha256=digest, expected_bytes=len(payload))
+    assert os.stat(src).st_ino == os.stat(dst).st_ino
+    assert proof.require(src) is proof
+    assert linked.require(dst) is linked
+
+    # Cross-device EXDEV falls back to copy_checked while preserving custody verification.
+    dst_copy = tmp_path / "gate" / "1-immutable.jsonl"
+    def raise_exdev(_src, _dst):
+        raise OSError(errno.EXDEV, "Invalid cross-device link")
+    monkeypatch.setattr(os, "link", raise_exdev)
+    copied = custody.hardlink_verified_file(src, dst_copy, expected_sha256=digest, expected_bytes=len(payload))
+    assert os.stat(src).st_ino != os.stat(dst_copy).st_ino
+    assert dst_copy.read_bytes() == payload
+    assert copied.require(dst_copy) is copied
 
 
 def test_require_does_not_turn_an_unchecked_digest_into_byte_authority(tmp_path):

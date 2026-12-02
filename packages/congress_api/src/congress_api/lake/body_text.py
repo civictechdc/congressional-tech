@@ -26,9 +26,8 @@ candidate set); one ranged GET per origin body, and a one-byte GET before it for
 captured MD5; O(B) worker time per body in its bytes; O(T) disk per batch in its text, freed once
 the batch commits.
 """
+from contextlib import nullcontext
 from functools import lru_cache
-import gzip
-import io
 from hashlib import sha256
 import json
 import os
@@ -69,6 +68,7 @@ PAGE_DEADLINE_SECONDS = 60
 MAX_CACHE_BYTES = 8 << 30
 MAX_BATCH_ITEMS = 4096
 STAGE_TEXT_BYTES = 64 << 20
+INLINE_TEXT_MAX_BYTES = 256 << 10
 ORIGIN = 'https://' + PUBLIC_HOSTNAME
 USER_AGENT = 'ct-body-text/1'
 ORDINARY_STRATEGIES = frozenset({
@@ -459,13 +459,9 @@ def _read_remote(request):
                                     body_store=_origin_store(remote['origin']))
     try:
         stored = source.read(0, source.size)
-        if request.get('unlimited_body_bytes'):
-            stream = io.BytesIO(stored)
-            compressed = readings._storage_gzip(stream, request['body_sha'], verify_plain=True)
-            stream.seek(0)
-            data = gzip.GzipFile(fileobj=stream).read() if compressed else stored
-        else:
-            data, _ = readings._page_entity(stored, request['body_sha'])
+        max_decoded = (1 << 62) if request.get('unlimited_body_bytes') else MAX_DECODED_BYTES
+        data, _, _ = readings._decode_and_verify(stored, request['body_sha'], max_decoded=max_decoded,
+                                                 raw_io=nullcontext, verify_plain=True)
     finally:
         source.close()
     return data
@@ -488,7 +484,7 @@ def _observed_etag(remote, stored_bytes):
 
 
 def _read_local(request):
-    """One open of the local copy: the storage rule decides gzip by hash, then a bounded read."""
+    """One open of the local copy: single-pass gzip decode and hash verification."""
     path = Path(request['path'])
     with reading_input():
         stream = path.open('rb')
@@ -497,16 +493,10 @@ def _read_local(request):
             observed = os.fstat(stream.fileno())
         if not stat.S_ISREG(observed.st_mode) or observed.st_size != request['stored_bytes']:
             raise OSError('changed_input')
-        stored_gzip = readings._storage_gzip(stream, request['body_sha'], verify_plain=bool(request.get('unpinned')))
-        with reading_input():
-            stream.seek(0)
-            entity = gzip.GzipFile(fileobj=stream) if stored_gzip else stream
-            try:
-                data = entity.read() if request.get('unlimited_body_bytes') else entity.read(MAX_DECODED_BYTES + 1)
-            finally:
-                if entity is not stream:
-                    entity.close()
-    return None if not request.get('unlimited_body_bytes') and len(data) > MAX_DECODED_BYTES else data
+        max_decoded = (1 << 62) if request.get('unlimited_body_bytes') else MAX_DECODED_BYTES
+        data, _, _ = readings._decode_and_verify(stream, request['body_sha'], max_decoded=max_decoded,
+                                                 raw_io=reading_input, verify_plain=bool(request.get('unpinned')))
+    return data
 
 
 def _sniff_format(payload):
@@ -686,11 +676,16 @@ def _parse_payload(payload):
         value['error'] = reading.diagnostic[-32768:]
     if reading.text is not None:
         encoded = reading.text.encode()
-        target = Path(request['texts']) / (request['body_sha'] + '.txt')
-        partial = target.with_suffix('.partial')
-        partial.write_bytes(encoded)
-        partial.replace(target)
-        value.update(text=dict(path=str(target), bytes=len(encoded), sha256=sha256(encoded).hexdigest()),
+        digest_hex = sha256(encoded).hexdigest()
+        if len(encoded) <= INLINE_TEXT_MAX_BYTES or not request.get('texts'):
+            text_info = dict(inline=reading.text, bytes=len(encoded), sha256=digest_hex)
+        else:
+            target = Path(request['texts']) / (request['body_sha'] + '.txt')
+            partial = target.with_suffix('.partial')
+            partial.write_bytes(encoded)
+            partial.replace(target)
+            text_info = dict(path=str(target), bytes=len(encoded), sha256=digest_hex)
+        value.update(text=text_info,
                      page_offsets=list(reading.page_offsets), ocr_pages=list(reading.ocr_pages),
                      macos_build=reading.macos_build)
     return value
@@ -706,27 +701,45 @@ def _text_schema():
         pa.field('macos_build', pa.string())])
 
 
-def _write_texts(path, texts):
-    """Stage completed texts sorted by PK, checking each file against the worker's report.
+def _write_texts(path, texts, *, spool_path=None):
+    """Stage completed texts sorted by PK without redundant per-body temp files or double hashing.
 
-    Holds one bounded row batch of text at a time; O(T) read once.
+    Holds one bounded row batch of text at a time; inline texts under the parent cap stay in RAM,
+    overflow uses one sequential spool file, and large worker-spilled files are verified on read.
     """
     import pyarrow as pa
     import pyarrow.parquet as pq
     schema = _text_schema()
     rows, held = [], 0
-    with pq.ParquetWriter(path, schema, compression='zstd') as writer:
+    spool_ctx = Path(spool_path).open('rb') if spool_path is not None and Path(spool_path).is_file() else nullcontext(None)
+    with spool_ctx as spool_stream, pq.ParquetWriter(path, schema, compression='zstd') as writer:
         for key in sorted(texts):
             value = texts[key]
-            source = Path(value['text']['path'])
-            encoded = source.read_bytes()
-            if len(encoded) != value['text']['bytes'] or sha256(encoded).hexdigest() != value['text']['sha256']:
-                raise ValueError('Staged text changed after its worker reported it')
+            info = value['text']
+            if 'inline' in info:
+                decoded_text = info['inline']
+                byte_len = info['bytes']
+            elif 'spool_offset' in info:
+                if spool_stream is None:
+                    raise ValueError('Staged text spool missing')
+                spool_stream.seek(info['spool_offset'])
+                encoded = spool_stream.read(info['bytes'])
+                if len(encoded) != info['bytes']:
+                    raise ValueError('Staged text changed after its worker reported it')
+                decoded_text = encoded.decode()
+                byte_len = len(encoded)
+            else:
+                source = Path(info['path'])
+                encoded = source.read_bytes()
+                if len(encoded) != info['bytes'] or sha256(encoded).hexdigest() != info['sha256']:
+                    raise ValueError('Staged text changed after its worker reported it')
+                decoded_text = encoded.decode()
+                byte_len = len(encoded)
             body_hex, parser, version = key
             rows.append(dict(body_sha=bytes.fromhex(body_hex), parser=parser, parser_version=version,
-                text=encoded.decode(), page_offsets=value['page_offsets'], ocr_pages=value['ocr_pages'],
-                text_sha256=bytes.fromhex(value['text']['sha256']), macos_build=value['macos_build']))
-            held += len(encoded)
+                text=decoded_text, page_offsets=value['page_offsets'], ocr_pages=value['ocr_pages'],
+                text_sha256=bytes.fromhex(info['sha256']), macos_build=value['macos_build']))
+            held += byte_len
             if held >= STAGE_TEXT_BYTES:
                 writer.write_table(pa.Table.from_pylist(rows, schema=schema))
                 rows, held = [], 0
@@ -909,65 +922,85 @@ def stage(planned, items, *, engine, work, worker_factory=ParserWorker, unreadab
             if 'cache' in request:
                 shutil.rmtree(request['cache'], ignore_errors=True)
 
-    with ParserWorkerPool('body_text', json.dumps(planned['versions'], sort_keys=True),
-            'congress_api.lake.body_text:parse_payload', workers=parser_workers,
-            memory_budget=parser_memory_bytes, worker_factory=worker_factory, **worker_limits(worker_memory_bytes)) as pool:
-        for item, request, outcome, resources in pool.map(invoke, jobs()):
-            body_hex, parser, version = request['body_sha'], item['parser'], item['parser_version']
-            peak_rss = resources.get('peak_rss_bytes')
-            if outcome['status'] == 'read_error':
-                pending_read(outcome['reason'])
-                record_outcome(body_hex, parser, version, 'pending', reason=outcome['reason'],
-                               error=outcome.get('error') or outcome['reason'], **resources)
-                continue
-            if outcome['status'] == 'unreadable':
-                identity = json.dumps([body_hex, parser, version, decided_at], separators=(',', ':'))
-                decisions.append(dict(id=sha256(identity.encode()).hexdigest(), body_sha256=body_hex,
-                    parser=parser, parser_version=version, reason=outcome['reason'],
-                    decided_by='body_text', decided_at=decided_at, supersedes=None))
-                err_msg = outcome.get('error') or (
-                    f"{outcome['reason']} (peak_rss_bytes={peak_rss})" if peak_rss else outcome['reason']
-                )
-                diagnostic = Path(request['diagnostics'])
-                if diagnostic.is_file():
-                    err_msg = diagnostic.read_text()[-32768:]
-                record_outcome(body_hex, parser, version, 'unreadable', reason=outcome['reason'],
-                               error=err_msg, **resources)
-                continue
-            if outcome['status'] != 'completed':
-                raise ValueError('Invalid body-text worker outcome')
-            value = outcome['value']
-            if value.get('read_error'):
-                pending_read(value['read_error'])
-                record_outcome(body_hex, parser, version, 'pending', reason=value['read_error'],
-                               error=value.get('error') or value['read_error'],
-                               raw_read_diagnostic=value.get('raw_read_diagnostic'), **resources)
-                continue
-            if value.get('pending'):
-                counters['ocr_pending'] += 1
-                record_outcome(body_hex, parser, version, 'pending', reason=value['pending'],
-                               error=value.get('error') or value['pending'], **resources)
-                continue
-            if value['row']['status'] == 'completed':
-                if 'text' not in value:
-                    raise ValueError('A completed body-text reading must name its text file')
-                texts[(body_hex, parser, version)] = value
-                counters['ocr_pages'] += len(value['ocr_pages'])
-            row_status = value['row']['status']
-            row_err = value['row'].get('error_type')
-            record_outcome(body_hex, parser, version, 'read', reading_status=row_status,
-                           reason=row_err, error=value.get('error') or row_err, **resources)
-            row = dict(value['row'], body_hex=body_hex, parser=parser, parser_version=version,
-                       named_meetings=[], links=[])
-            row['fingerprint_hex'] = row.pop('fingerprint', None)
-            row.setdefault('fields', [])
-            rows.append(row)
+    inline_bytes = 0
+    spool_path = texts_dir / 'spool.bin'
+    spool_writer = None
+    try:
+        with ParserWorkerPool('body_text', json.dumps(planned['versions'], sort_keys=True),
+                'congress_api.lake.body_text:parse_payload', workers=parser_workers,
+                memory_budget=parser_memory_bytes, worker_factory=worker_factory, **worker_limits(worker_memory_bytes)) as pool:
+            for item, request, outcome, resources in pool.map(invoke, jobs()):
+                body_hex, parser, version = request['body_sha'], item['parser'], item['parser_version']
+                peak_rss = resources.get('peak_rss_bytes')
+                if outcome['status'] == 'read_error':
+                    pending_read(outcome['reason'])
+                    record_outcome(body_hex, parser, version, 'pending', reason=outcome['reason'],
+                                   error=outcome.get('error') or outcome['reason'], **resources)
+                    continue
+                if outcome['status'] == 'unreadable':
+                    identity = json.dumps([body_hex, parser, version, decided_at], separators=(',', ':'))
+                    decisions.append(dict(id=sha256(identity.encode()).hexdigest(), body_sha256=body_hex,
+                        parser=parser, parser_version=version, reason=outcome['reason'],
+                        decided_by='body_text', decided_at=decided_at, supersedes=None))
+                    err_msg = outcome.get('error') or (
+                        f"{outcome['reason']} (peak_rss_bytes={peak_rss})" if peak_rss else outcome['reason']
+                    )
+                    diagnostic = Path(request['diagnostics'])
+                    if diagnostic.is_file():
+                        err_msg = diagnostic.read_text()[-32768:]
+                    record_outcome(body_hex, parser, version, 'unreadable', reason=outcome['reason'],
+                                   error=err_msg, **resources)
+                    continue
+                if outcome['status'] != 'completed':
+                    raise ValueError('Invalid body-text worker outcome')
+                value = outcome['value']
+                if value.get('read_error'):
+                    pending_read(value['read_error'])
+                    record_outcome(body_hex, parser, version, 'pending', reason=value['read_error'],
+                                   error=value.get('error') or value['read_error'],
+                                   raw_read_diagnostic=value.get('raw_read_diagnostic'), **resources)
+                    continue
+                if value.get('pending'):
+                    counters['ocr_pending'] += 1
+                    record_outcome(body_hex, parser, version, 'pending', reason=value['pending'],
+                                   error=value.get('error') or value['pending'], **resources)
+                    continue
+                if value['row']['status'] == 'completed':
+                    if 'text' not in value:
+                        raise ValueError('A completed body-text reading must name its text file')
+                    info = value['text']
+                    if 'inline' in info:
+                        if inline_bytes + info['bytes'] <= STAGE_TEXT_BYTES:
+                            inline_bytes += info['bytes']
+                        else:
+                            if spool_writer is None:
+                                spool_writer = spool_path.open('wb')
+                            offset = spool_writer.tell()
+                            raw_text = info['inline'].encode()
+                            if len(raw_text) != info['bytes']:
+                                raise ValueError('Staged text changed after its worker reported it')
+                            spool_writer.write(raw_text)
+                            value['text'] = dict(spool_offset=offset, bytes=info['bytes'], sha256=info['sha256'])
+                    texts[(body_hex, parser, version)] = value
+                    counters['ocr_pages'] += len(value['ocr_pages'])
+                row_status = value['row']['status']
+                row_err = value['row'].get('error_type')
+                record_outcome(body_hex, parser, version, 'read', reading_status=row_status,
+                               reason=row_err, error=value.get('error') or row_err, **resources)
+                row = dict(value['row'], body_hex=body_hex, parser=parser, parser_version=version,
+                           named_meetings=[], links=[])
+                row['fingerprint_hex'] = row.pop('fingerprint', None)
+                row.setdefault('fields', [])
+                rows.append(row)
+    finally:
+        if spool_writer is not None:
+            spool_writer.close()
     parsed = work / 'parsed'
     parsed.mkdir()
     source = json_input(parsed, 'parsed_readings', rows, **readings._reading_fields())
     run_job(parsed, engine, inputs=[source], steps=[], outputs=[parquet_output(work, 'readings',
         f'SELECT {readings._LAKE_READING_COLUMNS} FROM parsed_readings', PK)])
-    text_rows = _write_texts(work / 'body-text.parquet', texts)
+    text_rows = _write_texts(work / 'body-text.parquet', texts, spool_path=spool_path if spool_writer is not None else None)
     shutil.rmtree(texts_dir)
     shutil.rmtree(bodies_dir, ignore_errors=True)
     staged = dict(readings=work / 'readings.parquet', body_text=work / 'body-text.parquet',

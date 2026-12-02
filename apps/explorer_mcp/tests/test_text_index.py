@@ -608,3 +608,24 @@ def test_freeze_admits_bounded_mutation_without_reserving_a_database_copy(tmp_pa
         assert build(selected,tmp_path/'freeze',root/'search_index.sqlite',snapshot_mode='freeze')['state']=='complete'
         with pytest.raises(ExplorerError,match='disk budget'):
             build(selected,tmp_path/'copy',snapshot_mode='copy')
+
+
+def test_build_reuses_persistent_extraction_worker_across_bodies(tmp_path, monkeypatch):
+    import congressional_explorer_mcp.index_builder as builder
+
+    routes = {}
+    with local_archive_server(routes) as (origin, _):
+        _, selected, _ = source_fixture(tmp_path, origin, routes)
+        spawned = []
+        orig_worker = builder._ExtractionWorker
+
+        class SpyWorker(orig_worker):
+            def __init__(self, memory_mb):
+                spawned.append(memory_mb)
+                super().__init__(memory_mb)
+
+        monkeypatch.setattr(builder, '_ExtractionWorker', SpyWorker)
+        report = build(selected, tmp_path / 'work')
+        assert report['state'] == 'complete' and report['processed_bodies'] >= 2
+        # Persistent worker pool spawns at most one worker per distinct memory tier.
+        assert len(spawned) == len(set(spawned)) and len(spawned) < report['processed_bodies']

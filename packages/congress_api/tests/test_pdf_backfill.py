@@ -164,7 +164,7 @@ def test_local_body_store_pdf_backfill_dry_run_and_verification_records(tmp_path
     assert second['provenance_key'] is None
 
 
-def test_r2_pdf_backfill_no_pre_upload_head_and_412_checks_expected_md5():
+def test_r2_pdf_backfill_pre_upload_head_skips_reupload_and_412_checks_expected_md5(tmp_path: Path):
     s3 = _MockR2S3Client()
     bucket = 'congressional-tech-raw'
     store = BodyStore(R2Adapter(s3, bucket))
@@ -182,24 +182,46 @@ def test_r2_pdf_backfill_no_pre_upload_head_and_412_checks_expected_md5():
 
     result = backfill_uncompressed_pdfs(store, [pdf_sha], checked_at='2026-10-30T00:00:00Z')
     assert result['backfilled'] == [pdf_key]
-    assert s3.head_calls == []
+    assert s3.head_calls == [(bucket, pdf_key)]
+    assert [c['Key'] for c in s3.put_calls if c['Key'] == pdf_key] == [pdf_key]
     stored_pdf = s3.objects[(bucket, pdf_key)]
     assert stored_pdf['Body'] == pdf_bytes
     assert stored_pdf['ContentType'] == 'application/pdf'
     assert stored_pdf['CacheControl'] == 'public, max-age=31536000, immutable'
     assert stored_pdf['ContentDisposition'] == 'inline'
 
-    # Re-running without prior verification hits 412 and verifies MD5 with exactly one HEAD.
+    # Re-running without prior verification checks HEAD first and skips uploading the .pdf completely.
     s3.head_calls.clear()
+    s3.put_calls.clear()
     again = backfill_uncompressed_pdfs(store, [pdf_sha], checked_at='2026-10-30T00:01:00Z')
     assert again['already_present'] == [pdf_key]
     assert again['backfilled'] == []
     assert s3.head_calls == [(bucket, pdf_key)]
+    assert [c['Key'] for c in s3.put_calls if c['Key'] == pdf_key] == []
 
-    # If the existing .pdf object on 412 has a wrong MD5, the single HEAD check refuses it.
+    # If the existing .pdf object has a wrong MD5, the pre-upload HEAD check refuses it without uploading.
+    s3.put_calls.clear()
     s3.objects[(bucket, pdf_key)]['ETag'] = '"' + ('0' * 32) + '"'
     with pytest.raises(ValueError, match='Existing PDF copy differs from expected MD5 or size'):
         backfill_uncompressed_pdfs(store, [pdf_sha], checked_at='2026-10-30T00:02:00Z')
+    assert [c['Key'] for c in s3.put_calls if c['Key'] == pdf_key] == []
+
+    # Concurrent race: pre-upload HEAD sees 404 while PUT returns 412 -> post-412 HEAD verifies MD5.
+    s3.objects[(bucket, pdf_key)]['ETag'] = f'"{md5(pdf_bytes).hexdigest()}"'
+    orig_head = s3.head_object
+    calls = {'n': 0}
+
+    def racing_head(**kwargs):
+        calls['n'] += 1
+        if calls['n'] == 1:
+            raise ClientError({'Error': {'Code': '404', 'Message': 'Not Found'}}, 'HeadObject')
+        return orig_head(**kwargs)
+
+    s3.head_object = racing_head
+    pdf_file = tmp_path / 'race.pdf'
+    pdf_file.write_bytes(pdf_bytes)
+    raced = store.put_pdf_copy(pdf_key, pdf_file, expected_md5=md5(pdf_bytes).hexdigest(), expected_size=len(pdf_bytes))
+    assert raced.outcome == 'unchanged' and raced.md5 == md5(pdf_bytes).hexdigest() and calls['n'] == 2
 
 
 def test_pdf_backfill_records_key_mismatch_and_continues(tmp_path: Path):

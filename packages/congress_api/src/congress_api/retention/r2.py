@@ -617,7 +617,7 @@ class R2Store:
         with Path(path).open('rb') as source:
             return create_stored(R2Adapter(self.client, self.bucket), key, source,
                 'application/pdf' if key.endswith('.pdf') else content_type,
-                encoding=content_encoding).outcome == 'stored'
+                encoding=content_encoding, expected_md5=md5).outcome == 'stored'
 
     def put_pdf_file(self, key_or_sha256, path):
         """Stream an uncompressed PDF file to bodies/sha256/<xx>/<sha256>.pdf."""

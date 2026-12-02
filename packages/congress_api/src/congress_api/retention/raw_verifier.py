@@ -75,20 +75,25 @@ def check_body(store, listing, *, checked_at):
         with closing(response['Body']) as stream:
             hashed=_HashedReader(stream)
             zipped=key.endswith('.gz') or response.get('ContentEncoding')=='gzip'
-            entity=gzip.GzipFile(fileobj=hashed) if zipped else hashed
-            digest=hashlib.sha256()
-            try:
-                while chunk:=entity.read(1024**2):
-                    digest.update(chunk)
-            finally:
-                if zipped:
+            if zipped:
+                entity=gzip.GzipFile(fileobj=hashed)
+                digest=hashlib.sha256()
+                try:
+                    while chunk:=entity.read(1024**2):
+                        digest.update(chunk)
+                finally:
                     entity.close()
+                entity_sha=digest.hexdigest()
+            else:
+                while hashed.read(1024**2):
+                    pass
+                entity_sha=hashed.sha.hexdigest()
             etag=response['ETag'].strip('"')
             error=('listing_changed' if etag!=listing['etag'] or hashed.size!=listing['size']
                    or response['ContentLength']!=hashed.size else
                    'stored_md5_mismatch' if re.fullmatch('[a-fA-F0-9]{32}',etag)
                    and hashed.md5.hexdigest()!=etag.lower() else
-                   'identity_mismatch' if digest.hexdigest()!=match[2] else None)
+                   'identity_mismatch' if entity_sha!=match[2] else None)
             return dict(result,stored_sha256=hashed.sha.hexdigest(),sha256_verified=error is None,error=error)
     except (OSError,EOFError,ValueError) as error:
         return dict(result,error=type(error).__name__)

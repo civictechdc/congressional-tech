@@ -97,6 +97,7 @@ jobs:
           ref: ${{ steps.validated.outputs.sha }}
           persist-credentials: false
           fetch-depth: 0  # gate 5 checks each producing commit is reachable from HEAD
+          filter: blob:none
       - uses: ./.github/actions/setup-python-project
         with:
           tesseract: true
@@ -149,11 +150,12 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           ARCHIVE_STAGE_ONLY: 'true'
         run: .venv/bin/python -I .github/scripts/run-archive-job.py publish --keep-candidate
-      # Saved whenever a completed model exists, above all when the gates stopped the run. The key is
-      # the checkpoint's content, so a resumed run saves nothing new. GitHub evicts an entry unused
+      # Saved on failure when a completed model exists (e.g. when the gates stopped the run) so a
+      # re-run can resume without rebuilding, while passing runs skip 178 MiB of cache churn. The key
+      # is the checkpoint's content, so a resumed run saves nothing new. GitHub evicts an entry unused
       # for 7 days and the oldest first past the repository's 10 GB; only the newest is ever restored.
       - name: Keep the built candidate for a re-run
-        if: ${{ always() && hashFiles('output/archive-publish/completed-model.json') != '' }}
+        if: ${{ failure() && hashFiles('output/archive-publish/completed-model.json') != '' }}
         uses: actions/cache/save@v6
         continue-on-error: true  # A lost save costs the next re-run one rebuild, nothing more.
         with:
@@ -271,6 +273,7 @@ jobs:
           ref: ${{ steps.validated.outputs.sha }}
           persist-credentials: false
           fetch-depth: 0  # gate 5 checks each producing commit is reachable from HEAD
+          filter: blob:none
       - uses: ./.github/actions/setup-python-project
       - name: Admit the backfill binding before runtime or storage access
         run: .venv/bin/python -I .github/scripts/run-archive-job.py backfill --check-binding
@@ -322,6 +325,7 @@ jobs:
           ref: ${{ steps.validated.outputs.sha }}
           persist-credentials: false
           fetch-depth: 0  # maintenance full producer-chain walk checks commit reachability
+          filter: blob:none
       - uses: ./.github/actions/setup-python-project
         with:
           poppler: ${{ (github.event_name == 'workflow_dispatch' && inputs.maintenance_mode == 'full') && 'true' || 'false' }}

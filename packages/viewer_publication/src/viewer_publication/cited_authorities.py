@@ -548,19 +548,32 @@ class CitationGeneration:
         return schema.append(pa.field("cited_reference", pa.list_(pa.string()))).append(
             pa.field("citation_occurrences", pa.string()))
 
-    def warm_parallel_reads(self, batch):
-        digests = batch.column("text_sha256").to_pylist()
+    def warm_parallel_reads(self, batch, *, digests=None, bodies=None):
+        if digests is None:
+            digests = batch.column("text_sha256").to_pylist()
+        if bodies is None:
+            bodies = batch.column("body").to_pylist()
         existing = {digest for digest, in self.db.execute(
             "SELECT text_sha256 FROM cache.reads WHERE reader_version=? "
             "AND text_sha256 IN (SELECT value FROM json_each(?))", (self.read_key, dumps(digests)),
         )}
         candidates = {}
-        for digest, text in zip(digests, batch.column("body").to_pylist(), strict=True):
-            if (digest and text is not None and digest not in existing and digest not in candidates
-                    and sha256(text.encode("utf-8")).hexdigest() == digest):
+        verified_by_row = {}
+        verified_text_by_digest = {}
+        for row_idx, (digest, text) in enumerate(zip(digests, bodies, strict=True)):
+            if not digest or text is None or digest in existing:
+                continue
+            seen = verified_text_by_digest.get(digest)
+            if seen is not None and seen == text:
+                verified_by_row[row_idx] = True
+                continue
+            ok = sha256(text.encode("utf-8")).hexdigest() == digest
+            verified_by_row[row_idx] = ok
+            if ok and digest not in candidates:
                 candidates[digest] = text
+                verified_text_by_digest[digest] = text
         if not candidates:
-            return
+            return verified_by_row
         if self.reader_pool is None:
             self.reader_pool = ProcessPoolExecutor(
                 max_workers=self.read_workers, mp_context=get_context("spawn"),
@@ -573,21 +586,32 @@ class CitationGeneration:
                 for digest, encoded in self.reader_pool.map(_read_parallel_text, window)
                 if encoded is not None
             ))
+        return verified_by_row
 
     def add_batch(self, batch, shard, schema):
-        if self.read_workers > 1:
-            self.warm_parallel_reads(batch)
+        digests = batch.column("text_sha256").to_pylist()
+        bodies = batch.column("body").to_pylist()
+        verified_by_row = self.warm_parallel_reads(batch, digests=digests, bodies=bodies) if self.read_workers > 1 else {}
+        verified_texts = {}
+        for row_idx, (digest, text) in enumerate(zip(digests, bodies, strict=True)):
+            if verified_by_row.get(row_idx) is True and digest and text is not None:
+                verified_texts.setdefault(digest, text)
         columns = ("source_id", "member_key", "body", "source_url", "pdf_url", "identifiers", "format", "member_path",
                    "saved_body_sha256", "text_sha256", "page_offsets", "edition_id", "record_aliases",
                    "citation_versions")
         fields = zip(*(batch.column(key) for key in columns), strict=True)
         facets, occurrences, versions = [], [], []
-        for values in fields:
+        for row_idx, values in enumerate(fields):
             source, key, text, url, pdf_url, ids, fmt, path, saved, digest, pages, edition, aliases, existing = (
                 value.as_py() for value in values
             )
             package_id = ids[0] if ids else None
-            status, error, entries = self.find(text, saved, digest, pages, pdf=fmt == "pdf")
+            verified = verified_by_row.get(row_idx)
+            if verified is None and digest and text is not None and verified_texts.get(digest) == text:
+                verified = True
+            status, error, entries = self.find(text, saved, digest, pages, pdf=fmt == "pdf", verified_digest=verified)
+            if verified is None and status in {"completed", "partial"} and digest and text is not None:
+                verified_texts.setdefault(digest, text)
             metadata = is_govinfo_mods(fmt, url)
             if metadata:
                 bind_publisher_metadata(entries)
@@ -654,10 +678,12 @@ class CitationGeneration:
             schema=schema,
         )
 
-    def find(self, text, saved, digest, pages, *, pdf):
+    def find(self, text, saved, digest, pages, *, pdf, verified_digest=None):
         if text is None:
             return "missing", None, []
-        if not digest or sha256(text.encode("utf-8")).hexdigest() != digest:
+        if not digest or (verified_digest is False) or (
+            verified_digest is None and sha256(text.encode("utf-8")).hexdigest() != digest
+        ):
             return "failed", "Selected text digest did not match", []
         found = self.db.execute("SELECT occurrences FROM cache.reads WHERE reader_version=? AND text_sha256=?",
                                 (self.read_key, digest)).fetchone()

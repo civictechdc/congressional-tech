@@ -1374,3 +1374,48 @@ def test_combined_sitting_page_keeps_multiple_corroborated_explicit_events():
         <a href="https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=115491">Two</a>
         <iframe src="https://www.youtube.com/embed/6KsIx80B3ik"></iframe></div></main>'''
     assert recording_page_events(uncorroborated, url, calendar, {video}, set()) == {video: []}
+
+
+def test_recaptured_pages_reads_list_and_detail_once_across_multiple_pages(tmp_path, monkeypatch):
+    import gzip
+
+    n = 5
+    live_dir, cand_dir = tmp_path / 'live', tmp_path / 'candidate'
+    live_dir.mkdir(); cand_dir.mkdir()
+    titles = [f'Hearing {i}' for i in range(n)]
+    for d in (live_dir, cand_dir):
+        pq.write_table(pa.table({'title': titles}), d / 'list.parquet')
+        pq.write_table(pa.table({'title_source': ['page_title'] * n, 'saved_media_type': ['text/html'] * n}), d / 'detail.parquet')
+
+    raw_receipts = {}
+    addr_answers, link_answers, lookup_answers, trace_rows = [], [], [], []
+    for i in range(n):
+        live_b = f'{i:064x}'
+        cand_b = f'{(i + 100):064x}'
+        url = f'https://committee.house.gov/calendar/eventsingle.aspx?EventID={i}'
+        rkey = f'receipts/house/pages/2026-11-17/run-{i}.jsonl.gz'
+        raw_receipts[rkey] = gzip.compress((json.dumps(dict(url=url, http_status=200, captures=[dict(sha256=cand_b)])) + '\n').encode())
+        trace_rows.append(dict(prefix=cand_b[:16], receipt_key=rkey, receipt_line=1, sha=cand_b))
+        addr_answers.append(dict(key=url, live_row=i, live_body=live_b, candidate_rows=[i], candidate_bodies=[cand_b]))
+        link_answers.append(dict(key=f'{i:016x}', live_row=i, live_body=live_b, candidate_row=i, candidate_body=cand_b))
+        lookup_answers.append(dict(key=f'{(i + 50):016x}', live_row=i, live_body=live_b, candidate_rows=[i], candidate_bodies=[cand_b]))
+
+    read_calls = []
+    real_read_table = pq.read_table
+
+    def spy_read_table(path, *args, **kwargs):
+        read_calls.append((Path(path).parent.name, Path(path).name))
+        return real_read_table(path, *args, **kwargs)
+
+    monkeypatch.setattr(pq, 'read_table', spy_read_table)
+    rule = link_rule(False, changed=n, changed_answers=link_answers,
+                     lookup_changed=n, lookup_changed_answers=lookup_answers,
+                     address_changed=n, address_changed_answers=addr_answers)
+    proven, reasons, facts = recaptured_pages(
+        rule, live_dir, cand_dir, new_receipts=set(raw_receipts),
+        trace=lambda _keys: trace_rows, read_receipt=lambda k: raw_receipts[k],
+    )
+    assert reasons == [] and len(facts['recaptures']) == n and len(proven) == 3 * n
+    # Each release's list.parquet and detail.parquet are loaded once, not once per page.
+    assert sorted(read_calls) == [('candidate', 'detail.parquet'), ('candidate', 'list.parquet'),
+                                  ('live', 'detail.parquet'), ('live', 'list.parquet')]

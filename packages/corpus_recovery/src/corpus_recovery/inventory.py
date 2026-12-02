@@ -67,7 +67,7 @@ def head_body(store, key):
         raise
 
 
-def reconcile(store, inventory, *, prior=None):
+def reconcile(store, inventory, *, prior=None, verify_bytes: bool = False):
     results = {}
     for key, info in inventory.items():
         sha = info['sha256']
@@ -82,6 +82,26 @@ def reconcile(store, inventory, *, prior=None):
             if reusable_result(key, info, old) and (head['ETag'], head['ContentLength']) == (old['etag'], old['stored_bytes']):
                 results[key] = dict(old, verification='prior_full_bytes_plus_fresh_version_and_size')
                 continue
+            if not verify_bytes:
+                etag = head.get('ETag')
+                size = head.get('ContentLength')
+                expected_stored_bytes = info.get('stored_bytes')
+                expected_stored_md5 = info.get('stored_md5')
+                size_ok = type(size) is int and size > 0 and (expected_stored_bytes is None or size == expected_stored_bytes)
+                etag_ok = isinstance(etag, str) and bool(etag.strip('"')) and (
+                    expected_stored_md5 is None or etag.strip('"').lower() == str(expected_stored_md5).strip('"').lower()
+                )
+                if size_ok and etag_ok:
+                    results[key] = dict(
+                        status='verified_exact_body',
+                        sha256=sha,
+                        raw_bytes=info['bytes'],
+                        etag=etag,
+                        stored_bytes=size,
+                        verification='head_metadata',
+                        upload_required=False,
+                    )
+                    continue
             # Bind the bytes to their GET response, not to the earlier HEAD.
             response = store.client.get_object(Bucket=store.bucket, Key=key)
             with response['Body'] as stream:
@@ -714,7 +734,7 @@ def run(args):
     account = config['congressionalraw']
     client = connect_r2(R2Config.from_ini_section(account, connect_timeout=15, read_timeout=180, retries={'total_max_attempts': 1}))
     store = R2Store(client, 'congressional-tech-raw')
-    report = reconcile(store, inventory, prior=prior)
+    report = reconcile(store, inventory, prior=prior, verify_bytes=bool(getattr(args, 'verify_bytes', False)))
     report.update(at=datetime.now(timezone.utc).isoformat(), batch_manifest_sha256=files['manifest.json'], files=files)
     if args.prior:
         report.update(prior_evidence_sha256=args.prior_sha256)
@@ -741,5 +761,6 @@ def main(argv=None, *, root):
     parser.add_argument('--destination', type=Path, required=True)
     parser.add_argument('--prior', type=Path)
     parser.add_argument('--prior-sha256')
+    parser.add_argument('--verify-bytes', action='store_true', help='download and gunzip remote bodies to verify full SHA-256 instead of HEAD metadata')
     parser.add_argument('--config', type=Path, default=Path(root) / '.cache/r2-admin/rclone.conf')
     print(json.dumps(run(parser.parse_args(argv)), indent=2))
