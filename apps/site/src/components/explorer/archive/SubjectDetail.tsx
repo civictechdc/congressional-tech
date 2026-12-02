@@ -239,6 +239,8 @@ export function SubjectDetail({
       </ul>}
     </div>}
 
+    {/* Additive optional producer boundary: current bill SQL emits legislative metadata + amendments;
+        `redline_preview` / `amendment_blocks` activates automatically once publications emit structured redline blocks. */}
     {!compact&&!isNom&&(subject.redline_preview||subject.amendment_blocks)&&<BillRedlinePreview
       payload={subject.redline_preview??subject.amendment_blocks}
     />}

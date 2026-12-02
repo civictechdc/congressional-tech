@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useId, useRef, useState} from 'react';
 import type {MouseEvent as ReactMouseEvent} from 'react';
 import {
   DEFAULT_PREVIEW_CARD_WIDTH,
@@ -26,7 +26,10 @@ export interface InlineCitationTextProps {
   markText?: string | null;
   resolveHref?: (ref: InlineCitationRef) => string | null | undefined;
   onCitationClick?: (ref: InlineCitationRef, event: ReactMouseEvent<HTMLAnchorElement>) => void;
+  /** Opt-in stale-offset repair; defaults to `false` so verified rendition coordinates never relocate onto other occurrences. */
   reanchor?: boolean;
+  /** Show an accessible status notice when a valid `?mark=` range cannot resolve in `body`. Defaults to `true`. */
+  showUnavailableMarkNotice?: boolean;
   className?: string;
 }
 
@@ -52,7 +55,8 @@ export function InlineCitationText({
   markText,
   resolveHref,
   onCitationClick,
-  reanchor = true,
+  reanchor = false,
+  showUnavailableMarkNotice = true,
   className,
 }: InlineCitationTextProps) {
   const firstMarkRef = useRef<HTMLElement | null>(null);
@@ -61,6 +65,7 @@ export function InlineCitationText({
   const rawMarkText = markText !== undefined ? markText : (windowParams?.markText ?? null);
   const parsedMark = parseMarkParam(rawMark);
   const resolvedMark = resolveMarkRange(parsedMark, rawMarkText, body);
+  const markUnavailable = Boolean(parsedMark && !resolvedMark);
 
   useEffect(() => {
     if (!resolvedMark || typeof window === 'undefined') return;
@@ -136,6 +141,11 @@ export function InlineCitationText({
       data-inline-citation-body
       style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}
     >
+      {markUnavailable && showUnavailableMarkNotice && (
+        <p role="status" className="archive-source-meta" data-citation-mark-unavailable>
+          Linked passage highlight ({rawMark}) is unavailable in this text.
+        </p>
+      )}
       {runs.map(run => {
         if (run.kind === 'plain') {
           const {seg} = run;
@@ -225,10 +235,32 @@ function previewFromElement(
   return {citeKey, href, heading, snippet, effectiveDate, kind};
 }
 
+function attachDescribedBy(anchor: HTMLElement, tooltipId: string): void {
+  const existing = (anchor.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
+  if (!existing.includes(tooltipId)) {
+    existing.push(tooltipId);
+    anchor.setAttribute('aria-describedby', existing.join(' '));
+  }
+}
+
+function detachDescribedBy(anchor: HTMLElement | null, tooltipId: string): void {
+  if (!anchor) return;
+  const remaining = (anchor.getAttribute('aria-describedby') ?? '')
+    .split(/\s+/)
+    .filter(token => token && token !== tooltipId);
+  if (remaining.length > 0) {
+    anchor.setAttribute('aria-describedby', remaining.join(' '));
+  } else {
+    anchor.removeAttribute('aria-describedby');
+  }
+}
+
 /**
- * Single event-delegating hover & keyboard-focus preview card for any
- * `a[data-cite]` link on the page, with caching, stale-hover protection,
- * Escape dismissal, and XSS-safe rendering.
+ * Single event-delegating WAI-ARIA non-interactive `role="tooltip"` preview
+ * card for any `a[data-cite]` link on the page. Navigation stays on the
+ * citation `<a>` trigger itself so keyboard Tab traversal never traps focus;
+ * links trigger and tooltip via `aria-describedby` and guards async preview
+ * loads by both anchor identity and monotonic request generation.
  */
 export function CitationPreviewLayer({
   loadPreview,
@@ -236,13 +268,15 @@ export function CitationPreviewLayer({
   showDelayMs = SHOW_DELAY_MS,
   hideGraceMs = HIDE_GRACE_MS,
 }: CitationPreviewLayerProps) {
+  const tooltipId = useId();
   const [card, setCard] = useState<CardState | null>(null);
   const cacheRef = useRef(new Map<string, CitationPreviewData | null>());
   const inFlightRef = useRef(new Map<string, Promise<CitationPreviewData | null>>());
   const showTimerRef = useRef<number | null>(null);
   const hideTimerRef = useRef<number | null>(null);
-  const activeKeyRef = useRef<string | null>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
+  const activeAnchorRef = useRef<HTMLElement | null>(null);
+  const describedAnchorRef = useRef<HTMLElement | null>(null);
+  const requestGenRef = useRef(0);
 
   useEffect(() => {
     cacheRef.current.clear();
@@ -259,9 +293,10 @@ export function CitationPreviewLayer({
       hideTimerRef.current = null;
     };
 
-    const attachAnchorHref = (data: CitationPreviewData | null, anchor: HTMLElement): CitationPreviewData | null => {
-      if (!data) return null;
-      return data.href ? data : {...data, href: sanitizeCitationHref(anchor.getAttribute('href'))};
+    const closeCard = () => {
+      detachDescribedBy(describedAnchorRef.current, tooltipId);
+      describedAnchorRef.current = null;
+      setCard(null);
     };
 
     const resolvePreview = async (citeKey: string, anchor: HTMLElement): Promise<CitationPreviewData | null> => {
@@ -271,12 +306,12 @@ export function CitationPreviewLayer({
       }
       if (cacheRef.current.has(citeKey)) {
         const cached = cacheRef.current.get(citeKey) ?? null;
-        return attachAnchorHref(cached, anchor) ?? previewFromElement(citeKey, anchor, previewsByCite);
+        return cached ?? previewFromElement(citeKey, anchor, previewsByCite);
       }
       const pending = inFlightRef.current.get(citeKey);
       if (pending) {
         const awaited = await pending;
-        return attachAnchorHref(awaited, anchor) ?? previewFromElement(citeKey, anchor, previewsByCite);
+        return awaited ?? previewFromElement(citeKey, anchor, previewsByCite);
       }
 
       const task = (async (): Promise<CitationPreviewData | null> => {
@@ -303,19 +338,26 @@ export function CitationPreviewLayer({
 
       inFlightRef.current.set(citeKey, task);
       const awaited = await task;
-      return attachAnchorHref(awaited, anchor) ?? previewFromElement(citeKey, anchor, previewsByCite);
+      return awaited ?? previewFromElement(citeKey, anchor, previewsByCite);
     };
 
     const scheduleOpen = (anchor: HTMLElement) => {
       const citeKey = anchor.getAttribute('data-cite');
       if (!citeKey) return;
       clearTimers();
-      activeKeyRef.current = citeKey;
+      if (describedAnchorRef.current && describedAnchorRef.current !== anchor) {
+        detachDescribedBy(describedAnchorRef.current, tooltipId);
+        describedAnchorRef.current = null;
+      }
+      activeAnchorRef.current = anchor;
+      const gen = ++requestGenRef.current;
       showTimerRef.current = window.setTimeout(async () => {
         const data = await resolvePreview(citeKey, anchor);
-        if (activeKeyRef.current !== citeKey) return;
+        if (requestGenRef.current !== gen || activeAnchorRef.current !== anchor || !anchor.isConnected) {
+          return;
+        }
         if (!data || (!data.heading && !data.snippet)) {
-          setCard(null);
+          closeCard();
           return;
         }
         const rect = anchor.getBoundingClientRect();
@@ -324,16 +366,18 @@ export function CitationPreviewLayer({
           {width: window.innerWidth || 1024, height: window.innerHeight || 768},
           DEFAULT_PREVIEW_CARD_WIDTH,
         );
+        attachDescribedBy(anchor, tooltipId);
+        describedAnchorRef.current = anchor;
         setCard({...data, ...pos});
       }, showDelayMs);
     };
 
-    const scheduleClose = (relatedTarget: EventTarget | null) => {
-      const into = relatedTarget as Node | null;
-      if (into && cardRef.current?.contains(into)) return;
+    const scheduleClose = (fromAnchor: HTMLElement | null) => {
+      if (fromAnchor && activeAnchorRef.current && fromAnchor !== activeAnchorRef.current) return;
       clearTimers();
-      activeKeyRef.current = null;
-      hideTimerRef.current = window.setTimeout(() => setCard(null), hideGraceMs);
+      requestGenRef.current += 1;
+      activeAnchorRef.current = null;
+      hideTimerRef.current = window.setTimeout(closeCard, hideGraceMs);
     };
 
     const onOver = (event: MouseEvent) => {
@@ -342,8 +386,9 @@ export function CitationPreviewLayer({
     };
 
     const onOut = (event: MouseEvent) => {
-      const from = (event.target as Element | null)?.closest?.('a[data-cite]');
-      if (from) scheduleClose(event.relatedTarget);
+      const from = (event.target as Element | null)?.closest?.('a[data-cite]') as HTMLElement | null;
+      const to = (event.relatedTarget as Element | null)?.closest?.('a[data-cite]') as HTMLElement | null;
+      if (from && to !== from) scheduleClose(from);
     };
 
     const onFocusIn = (event: FocusEvent) => {
@@ -352,15 +397,22 @@ export function CitationPreviewLayer({
     };
 
     const onFocusOut = (event: FocusEvent) => {
-      const from = (event.target as Element | null)?.closest?.('a[data-cite]');
-      if (from) scheduleClose(event.relatedTarget);
+      const from = (event.target as Element | null)?.closest?.('a[data-cite]') as HTMLElement | null;
+      if (from) {
+        // Immediate clean close on Tab/blur away from trigger so focus moves unimpeded.
+        clearTimers();
+        requestGenRef.current += 1;
+        activeAnchorRef.current = null;
+        closeCard();
+      }
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         clearTimers();
-        activeKeyRef.current = null;
-        setCard(null);
+        requestGenRef.current += 1;
+        activeAnchorRef.current = null;
+        closeCard();
       }
     };
 
@@ -372,22 +424,23 @@ export function CitationPreviewLayer({
 
     return () => {
       clearTimers();
-      activeKeyRef.current = null;
+      requestGenRef.current += 1;
+      activeAnchorRef.current = null;
+      detachDescribedBy(describedAnchorRef.current, tooltipId);
+      describedAnchorRef.current = null;
       document.removeEventListener('mouseover', onOver);
       document.removeEventListener('mouseout', onOut);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [loadPreview, previewsByCite, showDelayMs, hideGraceMs]);
+  }, [loadPreview, previewsByCite, showDelayMs, hideGraceMs, tooltipId]);
 
   if (!card) return null;
 
-  const isExternal = Boolean(card.href && /^https?:\/\//i.test(card.href));
-
   return (
     <div
-      ref={cardRef}
+      id={tooltipId}
       role="tooltip"
       data-citation-preview
       className="archive-citation-preview"
@@ -397,22 +450,7 @@ export function CitationPreviewLayer({
         left: card.left,
         width: card.width,
         transform: card.above ? 'translateY(-100%)' : undefined,
-      }}
-      onMouseEnter={() => {
-        if (hideTimerRef.current !== null) {
-          window.clearTimeout(hideTimerRef.current);
-          hideTimerRef.current = null;
-        }
-      }}
-      onMouseLeave={() => {
-        activeKeyRef.current = null;
-        setCard(null);
-      }}
-      onBlur={event => {
-        const next = event.relatedTarget as Node | null;
-        if (next && cardRef.current?.contains(next)) return;
-        activeKeyRef.current = null;
-        setCard(null);
+        pointerEvents: 'none',
       }}
     >
       <div className="archive-citation-preview-head">
@@ -420,16 +458,6 @@ export function CitationPreviewLayer({
           {card.citeKey}
           {card.kind ? ` · ${card.kind}` : ''}
         </span>
-        {card.href && (
-          <a
-            href={card.href}
-            className="archive-citation-preview-open"
-            target={isExternal ? '_blank' : undefined}
-            rel={isExternal ? 'noreferrer' : undefined}
-          >
-            Open →
-          </a>
-        )}
       </div>
       {card.heading && <p className="archive-citation-preview-heading">{card.heading}</p>}
       {card.snippet && <p className="archive-citation-preview-snippet">{card.snippet}</p>}

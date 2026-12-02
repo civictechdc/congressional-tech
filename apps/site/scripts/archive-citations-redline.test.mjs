@@ -33,6 +33,7 @@ const {
   SubjectDetail,
 } = await compile('ArchiveDetail.tsx');
 const {readArchiveNavigation} = await compile('ArchiveExplorer.tsx');
+const {readSpicySection} = await compile('spicy-search.ts');
 
 test('InlineCitationText renders clickable citations, ?mark=start-end highlights, and neutralizes XSS payloads', () => {
   const body = 'See <script>alert(1)</script> and 26 U.S.C. 32(a) plus <img src=x onerror=alert(2)>.';
@@ -192,26 +193,44 @@ test('CitationPreviewLayer delegates hover/focus previews with caching, stale-ho
     const preview = dom.window.document.querySelector('[data-citation-preview]');
     assert.ok(preview, 'Hover should open delegated preview card');
     assert.equal(preview.getAttribute('role'), 'tooltip');
+    assert.ok(preview.id, 'Tooltip must expose an id for aria-describedby');
+    assert.equal(anchor.getAttribute('aria-describedby'), preview.id, 'Active trigger must link tooltip via aria-describedby');
+    assert.equal(preview.querySelector('a, button'), null, 'Non-interactive tooltip must not trap keyboard focus');
     assert.equal(preview.querySelector('script'), null, 'Preview card must never inject script nodes');
     assert.match(preview.textContent, /Earned income <script>alert\(1\)<\/script>/);
     assert.match(preview.textContent, /Effective 2027-01-01/);
     assert.deepEqual(loads, ['usc:26:32(a)']);
 
-    // Escape closes tooltip immediately.
+    // Escape closes tooltip immediately and removes aria-describedby.
     await act(async () => {
       dom.window.document.dispatchEvent(new dom.window.KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
     });
     assert.equal(dom.window.document.querySelector('[data-citation-preview]'), null);
+    assert.equal(anchor.getAttribute('aria-describedby'), null);
 
-    // Focus re-opens tooltip from cache without re-invoking loadPreview.
+    // Focus re-opens tooltip from cache without re-invoking loadPreview, and Tab/focusout closes cleanly.
     await act(async () => {
       anchor.dispatchEvent(new dom.window.FocusEvent('focusin', {bubbles: true}));
       await new Promise(resolve => setTimeout(resolve, 30));
     });
-    assert.ok(dom.window.document.querySelector('[data-citation-preview]'));
+    const focusedPreview = dom.window.document.querySelector('[data-citation-preview]');
+    assert.ok(focusedPreview);
+    assert.equal(anchor.getAttribute('aria-describedby'), focusedPreview.id);
     assert.deepEqual(loads, ['usc:26:32(a)'], 'Second open should serve cached preview');
 
+    // Simulating Tab away (focusout) closes immediately and clears aria-describedby.
+    await act(async () => {
+      anchor.dispatchEvent(new dom.window.FocusEvent('focusout', {bubbles: true}));
+    });
+    assert.equal(dom.window.document.querySelector('[data-citation-preview]'), null);
+    assert.equal(anchor.getAttribute('aria-describedby'), null);
+
     // Hovering a preview-less anchor clears any previously open preview card cleanly.
+    await act(async () => {
+      anchor.dispatchEvent(new dom.window.MouseEvent('mouseover', {bubbles: true}));
+      await new Promise(resolve => setTimeout(resolve, 30));
+    });
+    assert.ok(dom.window.document.querySelector('[data-citation-preview]'));
     const emptyAnchor = dom.window.document.createElement('a');
     emptyAnchor.setAttribute('href', '/archive/');
     emptyAnchor.setAttribute('data-cite', 'usc:empty:0');
@@ -221,6 +240,144 @@ test('CitationPreviewLayer delegates hover/focus previews with caching, stale-ho
       await new Promise(resolve => setTimeout(resolve, 30));
     });
     assert.equal(dom.window.document.querySelector('[data-citation-preview]'), null);
+    assert.equal(anchor.getAttribute('aria-describedby'), null);
+  } finally {
+    await act(async () => {
+      root.unmount();
+    });
+    Object.assign(globalThis, prevGlobals);
+    dom.window.close();
+  }
+});
+
+test('F10/F7 regressions: out-of-order async preview stays bound to active anchor+generation and ArchiveDetail auto-expands post-excerpt ?mark=', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
+    url: 'https://civictechdc.github.io/congressional-tech/archive/',
+  });
+  const prevGlobals = {
+    window: globalThis.window,
+    document: globalThis.document,
+    HTMLElement: globalThis.HTMLElement,
+    Element: globalThis.Element,
+    Node: globalThis.Node,
+    MouseEvent: globalThis.MouseEvent,
+    FocusEvent: globalThis.FocusEvent,
+    KeyboardEvent: globalThis.KeyboardEvent,
+    requestAnimationFrame: globalThis.requestAnimationFrame,
+    cancelAnimationFrame: globalThis.cancelAnimationFrame,
+    IS_REACT_ACT_ENVIRONMENT: globalThis.IS_REACT_ACT_ENVIRONMENT,
+  };
+  Object.assign(globalThis, {
+    window: dom.window,
+    document: dom.window.document,
+    HTMLElement: dom.window.HTMLElement,
+    Element: dom.window.Element,
+    Node: dom.window.Node,
+    MouseEvent: dom.window.MouseEvent,
+    FocusEvent: dom.window.FocusEvent,
+    KeyboardEvent: dom.window.KeyboardEvent,
+    IS_REACT_ACT_ENVIRONMENT: true,
+  });
+  dom.window.requestAnimationFrame = cb => dom.window.setTimeout(() => cb(0), 0);
+  dom.window.cancelAnimationFrame = id => dom.window.clearTimeout(id);
+  globalThis.requestAnimationFrame = dom.window.requestAnimationFrame;
+  globalThis.cancelAnimationFrame = dom.window.cancelAnimationFrame;
+
+  const resolvers = new Map();
+  const loadPreview = citeKey => new Promise(resolve => {
+    resolvers.set(citeKey, resolve);
+  });
+
+  const container = dom.window.document.getElementById('root');
+  const root = createRoot(container);
+  try {
+    // 1. Out-of-order async preview loads across two anchors (including same citeKey at different positions).
+    const body = 'Compare 26 U.S.C. 10 and 26 U.S.C. 20 carefully.';
+    const start1 = body.indexOf('26 U.S.C. 10');
+    const start2 = body.indexOf('26 U.S.C. 20');
+    await act(async () => {
+      root.render(
+        React.createElement(React.Fragment, null,
+          React.createElement(InlineCitationText, {
+            body,
+            refs: [
+              {start_offset: start1, end_offset: start1 + 12, target_path: 'usc:26:10', href: '/a'},
+              {start_offset: start2, end_offset: start2 + 12, target_path: 'usc:26:20', href: '/b'},
+            ],
+          }),
+          React.createElement(CitationPreviewLayer, {loadPreview, showDelayMs: 5, hideGraceMs: 5}),
+        ),
+      );
+    });
+    const a1 = dom.window.document.querySelector('a[data-cite="usc:26:10"]');
+    const a2 = dom.window.document.querySelector('a[data-cite="usc:26:20"]');
+    a1.getBoundingClientRect = () => ({top: 80, bottom: 100, left: 20, right: 120, width: 100, height: 20, x: 20, y: 80, toJSON: () => ({})});
+    a2.getBoundingClientRect = () => ({top: 300, bottom: 320, left: 20, right: 120, width: 100, height: 20, x: 20, y: 300, toJSON: () => ({})});
+
+    // Hover a1 (slow load starts), then immediately hover a2 before a1 resolves.
+    await act(async () => {
+      a1.dispatchEvent(new dom.window.MouseEvent('mouseover', {bubbles: true}));
+      await new Promise(resolve => setTimeout(resolve, 15));
+      a2.dispatchEvent(new dom.window.MouseEvent('mouseover', {bubbles: true}));
+      await new Promise(resolve => setTimeout(resolve, 15));
+    });
+    // Resolve a2 first, then resolve stale a1 AFTER a2!
+    await act(async () => {
+      resolvers.get('usc:26:20')({citeKey: 'usc:26:20', href: '/b', heading: 'Second Section', snippet: 'Active target'});
+      await new Promise(resolve => setTimeout(resolve, 10));
+      resolvers.get('usc:26:10')({citeKey: 'usc:26:10', href: '/a', heading: 'Stale First Section', snippet: 'Must not overwrite'});
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    const activePreview = dom.window.document.querySelector('[data-citation-preview]');
+    assert.ok(activePreview);
+    assert.match(activePreview.textContent, /Second Section/);
+    assert.doesNotMatch(activePreview.textContent, /Stale First Section/);
+    assert.equal(a1.getAttribute('aria-describedby'), null);
+    assert.equal(a2.getAttribute('aria-describedby'), activePreview.id);
+
+    // 2. F7: ArchiveDetail auto-expands verified SelectedText when ?mark= exceeds the initial snippet.
+    const fullBody = 'Intro excerpt mentions 26 U.S.C. 32. ' + 'Filler words '.repeat(8) + 'Target passage: 42 U.S.C. 1396a applies here.';
+    const targetStart = fullBody.indexOf('42 U.S.C. 1396a');
+    const targetEnd = targetStart + '42 U.S.C. 1396a'.length;
+    let selectedTextLoads = 0;
+    await act(async () => {
+      root.render(
+        React.createElement(ArchiveDetail, {
+          entry: {
+            document: {list_row: 7, filename: 'Hearing.html', title: 'Hearing', format: 'html', date_kind: 'captured', first_captured: '2025-01-02', hidden: false},
+            detail: {
+              link_key: new Uint8Array(8).fill(1),
+              saved_body: new Uint8Array(32).fill(2),
+              saved_suffix: '.gz',
+              saved_bytes: 1200,
+              saved_media_type: 'text/html',
+              main_content: {
+                selector: 'main',
+                snippet: fullBody.slice(0, 36),
+                text_available: true,
+              },
+            },
+            sources: [],
+            recoveries: [],
+          },
+          mark: `${targetStart}-${targetEnd}`,
+          markText: '42 U.S.C. 1396a',
+          rawBase: 'https://raw.test/',
+          onSelectedText: async () => {
+            selectedTextLoads += 1;
+            return fullBody;
+          },
+          onSelect: () => {},
+          onHearing: () => {},
+          onOpenSaved: () => {},
+        }),
+      );
+      await new Promise(resolve => setTimeout(resolve, 30));
+    });
+    assert.equal(selectedTextLoads, 1, 'Post-excerpt ?mark= must auto-load verified SelectedText');
+    const expandedMark = dom.window.document.querySelector('mark[data-citation-mark]');
+    assert.ok(expandedMark, 'Expected <mark> inside auto-loaded full selected text');
+    assert.equal(expandedMark.textContent, '42 U.S.C. 1396a');
   } finally {
     await act(async () => {
       root.unmount();
@@ -333,4 +490,88 @@ test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and
   assert(docHtml.includes('data-inline-citation-body="true"'));
   assert(docHtml.includes('data-cite="usc:26:32(a)"'));
   assert(docHtml.includes('<mark data-citation-mark="true" class="archive-citation-mark">'));
+
+  // F4 UI check: mixed_enactment_relative never renders "Effective on enactment".
+  const mixedDateHtml = renderToStaticMarkup(React.createElement(BillRedlinePreview, {
+    payload: {
+      effective_date_observation: {
+        effective_date: null,
+        status: 'mixed_enactment_relative',
+        has_enactment_relative: true,
+      },
+      applied_blocks: [
+        {target: '26 USC 32(a)', before_text: '$500', after_text: '$750', applied: [{kind: 'strike-insert'}]},
+      ],
+    },
+  }));
+  assert(mixedDateHtml.includes('Mixed calendar and enactment-relative dates (see section text)'));
+  assert(!mixedDateHtml.includes('Effective on enactment'));
+
+  // F7 unavailable-mark check: post-excerpt ?mark= without text_available shows explicit notice and never mis-highlights excerpt.
+  const unavailableMarkHtml = renderToStaticMarkup(React.createElement(ArchiveDetail, {
+    entry: {
+      document: {list_row: 1, filename: 'Short.html', title: 'Short', format: 'html', date_kind: 'captured', first_captured: '2025-01-02', hidden: false},
+      detail: {
+        link_key: new Uint8Array(8).fill(1),
+        saved_body: new Uint8Array(32).fill(2),
+        saved_suffix: '.gz',
+        saved_bytes: 200,
+        saved_media_type: 'text/html',
+        main_content: {
+          selector: 'main',
+          snippet: 'Excerpt mentions section 5 once.',
+          text_available: false,
+        },
+      },
+      sources: [],
+      recoveries: [],
+    },
+    mark: '200-209',
+    markText: 'section 5',
+    rawBase: 'https://raw.test/',
+    onSelect: () => {},
+    onHearing: () => {},
+    onOpenSaved: () => {},
+  }));
+  assert(unavailableMarkHtml.includes('data-citation-mark-unavailable="true"'));
+  assert(!unavailableMarkHtml.includes('<mark '), 'Must not mis-highlight repeated mt quote inside truncated excerpt');
+});
+
+test('F3 producer check: readSpicySection handles current SpicyEngine /v1/section payloads and additive windowed citation_occurrences', async () => {
+  // 1. Live SpicyEngine /v1/section shape (no citations array yet) degrades cleanly.
+  const liveNoCite = await readSpicySection('/page?id=1', {
+    origin: 'https://search.example.test',
+    fetcher: async () => new Response(JSON.stringify({
+      title: 'Committee Hearing',
+      content: 'Witness testified on transit safety.',
+      start_char: 0,
+      truncated: false,
+      release_id: 'abc123',
+    }), {status: 200, headers: {'Content-Type': 'application/json'}}),
+  });
+  assert.equal(liveNoCite.state, 'ready');
+  assert.equal(liveNoCite.content, 'Witness testified on transit safety.');
+  assert.equal(liveNoCite.citations, undefined);
+
+  // 2. Additive SpicyEngine response with start_char=100 projects in-window citation_occurrences and drops out-of-window/stale digest entries.
+  const windowed = await readSpicySection('/page?id=2', {
+    origin: 'https://search.example.test',
+    fetcher: async () => new Response(JSON.stringify({
+      title: 'Hearing Section',
+      content: 'See 26 U.S.C. 32(a) for details.',
+      start_char: 100,
+      text_sha256: 'deadbeef',
+      source_field: 'content',
+      citation_occurrences: [
+        {span_start: 104, span_end: 119, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:26:32(a)', url: '/archive/?q=32', source_field: 'content', text_sha256: 'deadbeef'},
+        {span_start: 10, span_end: 20, matched_text: 'before window', cited_reference: 'usc:1:1', source_field: 'content', text_sha256: 'deadbeef'},
+        {span_start: 104, span_end: 119, matched_text: 'stale sha', cited_reference: 'usc:1:2', source_field: 'content', text_sha256: '00000000'},
+      ],
+    }), {status: 200, headers: {'Content-Type': 'application/json'}}),
+  });
+  assert.equal(windowed.state, 'ready');
+  assert.equal(windowed.citations?.length, 1);
+  assert.equal(windowed.citations?.[0].start_offset, 4);
+  assert.equal(windowed.citations?.[0].end_offset, 19);
+  assert.equal(windowed.citations?.[0].target_path, 'usc:26:32(a)');
 });

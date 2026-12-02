@@ -92,6 +92,56 @@ export interface PreviewPosition {
 
 export const DEFAULT_PREVIEW_SNIPPET_LENGTH = 300;
 export const DEFAULT_PREVIEW_CARD_WIDTH = 380;
+export const MAX_REANCHOR_REPAIRS = 64;
+
+/**
+ * Truncate `text` to at most `maxChars` UTF-16 code units without bisecting a
+ * trailing high/low surrogate pair.
+ */
+export function sliceUtf16Safe(text: string, maxChars: number): string {
+  if (maxChars <= 0) return '';
+  if (text.length <= maxChars) return text;
+  let end = maxChars;
+  if (end > 0 && isSurrogatePairMiddle(text, end)) {
+    end -= 1;
+  }
+  return text.slice(0, end);
+}
+
+/**
+ * Map full-document citation coordinates onto a displayed excerpt or section
+ * window `[windowStart, windowStart + windowLength)`, dropping refs that fall
+ * outside the displayed slice instead of relocating them.
+ */
+export function sliceCitationsForWindow(
+  refs: readonly InlineCitationRef[],
+  windowStart: number,
+  windowLength: number,
+): InlineCitationRef[] {
+  if (!Number.isSafeInteger(windowStart) || windowStart < 0 || !Number.isSafeInteger(windowLength) || windowLength <= 0) {
+    return [];
+  }
+  const windowEnd = windowStart + windowLength;
+  const out: InlineCitationRef[] = [];
+  for (const ref of refs) {
+    if (ref.direction === 'incoming') continue;
+    if (
+      !Number.isSafeInteger(ref.start_offset)
+      || !Number.isSafeInteger(ref.end_offset)
+      || ref.start_offset < windowStart
+      || ref.end_offset > windowEnd
+      || ref.end_offset <= ref.start_offset
+    ) {
+      continue;
+    }
+    out.push({
+      ...ref,
+      start_offset: ref.start_offset - windowStart,
+      end_offset: ref.end_offset - windowStart,
+    });
+  }
+  return out;
+}
 
 const SAFE_RELATIVE_HREF_RE = /^(?:\/(?!\/)|\?|#)/;
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
@@ -107,16 +157,18 @@ const TRUSTED_RELATIVE_ORIGIN = 'https://example.invalid';
  */
 export function normalizeInlineCitationRef(
   raw: RawCitationOccurrence | null | undefined,
-  options: {expectedField?: string; expectedSha256?: string | null} = {},
+  options: {expectedField?: string | readonly string[]; expectedSha256?: string | null} = {},
 ): InlineCitationRef | null {
   if (!raw || typeof raw !== 'object') return null;
   if (
     options.expectedField
     && typeof raw.source_field === 'string'
     && raw.source_field.trim()
-    && raw.source_field.trim() !== options.expectedField
   ) {
-    return null;
+    const allowed = Array.isArray(options.expectedField) ? options.expectedField : [options.expectedField];
+    if (!allowed.includes(raw.source_field.trim())) {
+      return null;
+    }
   }
   if (
     options.expectedSha256
@@ -148,7 +200,7 @@ export function normalizeInlineCitationRef(
 
 export function normalizeInlineCitations(
   rawList: readonly RawCitationOccurrence[] | null | undefined,
-  options: {expectedField?: string; expectedSha256?: string | null} = {},
+  options: {expectedField?: string | readonly string[]; expectedSha256?: string | null} = {},
 ): InlineCitationRef[] {
   if (!Array.isArray(rawList)) return [];
   const out: InlineCitationRef[] = [];
@@ -349,10 +401,13 @@ export function resolveMarkRange(
   let bestDist = Number.POSITIVE_INFINITY;
   let idx = body.indexOf(expected);
   while (idx !== -1) {
-    const dist = Math.abs(idx - anchorHint);
-    if (dist < bestDist) {
-      best = idx;
-      bestDist = dist;
+    const end = idx + expected.length;
+    if (!isSurrogatePairMiddle(body, idx) && !isSurrogatePairMiddle(body, end)) {
+      const dist = Math.abs(idx - anchorHint);
+      if (dist < bestDist) {
+        best = idx;
+        bestDist = dist;
+      }
     }
     idx = body.indexOf(expected, idx + 1);
   }
@@ -372,40 +427,74 @@ function isValidUtf16Span(start: number, end: number, body: string): boolean {
   );
 }
 
-function overlapsAny(claimed: readonly TextRange[], start: number, end: number): boolean {
-  for (let i = 0; i < claimed.length; i += 1) {
-    const r = claimed[i];
-    if (start < r.end && end > r.start) return true;
+/**
+ * Binary-search overlap check against a sorted, non-overlapping interval list.
+ */
+function overlapsSorted(claimed: readonly TextRange[], start: number, end: number): boolean {
+  let lo = 0;
+  let hi = claimed.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const item = claimed[mid];
+    if (item.end <= start) {
+      lo = mid + 1;
+    } else if (item.start >= end) {
+      hi = mid - 1;
+    } else {
+      return true;
+    }
   }
   return false;
 }
 
+function insertSortedRange(claimed: TextRange[], range: TextRange): void {
+  let lo = 0;
+  let hi = claimed.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (claimed[mid].start < range.start) lo = mid + 1;
+    else hi = mid;
+  }
+  claimed.splice(lo, 0, range);
+}
+
 /**
- * Re-anchor citation refs against `body`:
- * 1. Reserves verified spans first (converting Python code-point offsets cleanly
- *    to UTF-16 and rejecting surrogate-pair bisection).
- * 2. Recovers drifted spans in order using `citation_text` with per-text scan
- *    cursors (avoiding O(N²) rescans) and without overlapping claimed spans.
- * 3. Refs whose `citation_text` cannot be located receive sentinel `(-1, -1)`
- *    offsets so the splicer omits them instead of attaching a link to wrong text.
+ * Re-anchor citation refs against `body` in O(N log N):
+ * 1. Reserves verified direct spans using a linear moving boundary (never O(N²)).
+ *    Known overlapping/duplicate verified spans are dropped immediately rather
+ *    than relocated onto unrelated later occurrences of the same words.
+ * 2. Recovers genuinely drifted spans (when offsets no longer match `body`) up
+ *    to `maxRepairs` using per-text cursors and O(log N) overlap checks.
+ * 3. Unlocatable or dropped refs receive sentinel `(-1, -1)` offsets.
  */
 export function reanchorInlineCitations(
   body: string,
   refs: readonly InlineCitationRef[],
-  options: {offsetUnit?: OffsetUnit} = {},
+  options: {offsetUnit?: OffsetUnit; maxRepairs?: number} = {},
 ): InlineCitationRef[] {
   if (!body || refs.length === 0) return [];
   const offsetUnit = options.offsetUnit ?? 'auto';
+  const maxRepairs = typeof options.maxRepairs === 'number' && Number.isFinite(options.maxRepairs)
+    ? Math.max(0, Math.floor(options.maxRepairs))
+    : MAX_REANCHOR_REPAIRS;
   const cpMap = buildCodePointToUtf16Map(body);
 
   const sorted = refs
-    .map((ref, index) => ({ref, index}))
+    .map((ref, index) => {
+      const expectedText = typeof ref.citation_text === 'string' && ref.citation_text.length > 0
+        ? ref.citation_text
+        : null;
+      const direct = ref.direction === 'incoming'
+        ? null
+        : resolveSpanToUtf16(body, ref.start_offset, ref.end_offset, cpMap, expectedText, offsetUnit);
+      return {ref, index, expectedText, direct};
+    })
     .sort((a, b) => {
-      const aStart = Number.isFinite(a.ref.start_offset) ? a.ref.start_offset : Number.MAX_SAFE_INTEGER;
-      const bStart = Number.isFinite(b.ref.start_offset) ? b.ref.start_offset : Number.MAX_SAFE_INTEGER;
+      const aStart = a.direct ? a.direct.start : (Number.isFinite(a.ref.start_offset) ? a.ref.start_offset : Number.MAX_SAFE_INTEGER);
+      const bStart = b.direct ? b.direct.start : (Number.isFinite(b.ref.start_offset) ? b.ref.start_offset : Number.MAX_SAFE_INTEGER);
       if (aStart !== bStart) return aStart - bStart;
-      const aLen = Number.isFinite(a.ref.end_offset) ? a.ref.end_offset - aStart : 0;
-      const bLen = Number.isFinite(b.ref.end_offset) ? b.ref.end_offset - bStart : 0;
+      const aLen = a.direct ? a.direct.end - a.direct.start : (Number.isFinite(a.ref.end_offset) ? a.ref.end_offset - aStart : 0);
+      const bLen = b.direct ? b.direct.end - b.direct.start : (Number.isFinite(b.ref.end_offset) ? b.ref.end_offset - bStart : 0);
       if (aLen !== bLen) return bLen - aLen;
       return a.index - b.index;
     });
@@ -413,42 +502,49 @@ export function reanchorInlineCitations(
   const claimed: TextRange[] = [];
   const resolved: Array<InlineCitationRef | null> = new Array(sorted.length).fill(null);
 
-  // Pass 1: Reserve all verified non-overlapping spans first.
+  // Pass 1: Linear moving-boundary reservation for verified spans.
+  // Any verified span that overlaps a higher-priority verified span is dropped
+  // as a duplicate rather than sent to Pass 2 for relocation.
+  let lastEnd = 0;
   for (let i = 0; i < sorted.length; i += 1) {
-    const {ref} = sorted[i];
+    const {ref, direct} = sorted[i];
     if (ref.direction === 'incoming') {
       resolved[i] = ref;
       continue;
     }
-    const expectedText = typeof ref.citation_text === 'string' && ref.citation_text.length > 0
-      ? ref.citation_text
-      : null;
-    const direct = resolveSpanToUtf16(body, ref.start_offset, ref.end_offset, cpMap, expectedText, offsetUnit);
-    if (direct && !overlapsAny(claimed, direct.start, direct.end)) {
+    if (!direct) continue;
+    if (direct.start >= lastEnd) {
       claimed.push(direct);
+      lastEnd = direct.end;
       resolved[i] = direct.start === ref.start_offset && direct.end === ref.end_offset
         ? ref
         : {...ref, start_offset: direct.start, end_offset: direct.end};
+    } else {
+      // Known overlapping/duplicate verified span: drop rather than relocating.
+      resolved[i] = {...ref, start_offset: -1, end_offset: -1};
     }
   }
 
-  // Pass 2: Recover drifted spans using per-text scan cursors (linear total scan per distinct text).
+  // Pass 2: Bounded recovery for genuinely drifted spans using per-text cursors + O(log N) overlap check.
   const cursorByText = new Map<string, number>();
+  let repairsAttempted = 0;
   for (let i = 0; i < sorted.length; i += 1) {
     if (resolved[i] !== null) continue;
-    const {ref} = sorted[i];
-    const expectedText = typeof ref.citation_text === 'string' && ref.citation_text.length > 0
-      ? ref.citation_text
-      : null;
-    if (!expectedText) {
+    const {ref, expectedText} = sorted[i];
+    if (!expectedText || repairsAttempted >= maxRepairs) {
       resolved[i] = {...ref, start_offset: -1, end_offset: -1};
       continue;
     }
+    repairsAttempted += 1;
     let idx = body.indexOf(expectedText, cursorByText.get(expectedText) ?? 0);
     let found: TextRange | null = null;
     while (idx !== -1) {
       const end = idx + expectedText.length;
-      if (!overlapsAny(claimed, idx, end)) {
+      if (
+        !isSurrogatePairMiddle(body, idx)
+        && !isSurrogatePairMiddle(body, end)
+        && !overlapsSorted(claimed, idx, end)
+      ) {
         found = {start: idx, end};
         cursorByText.set(expectedText, end);
         break;
@@ -456,7 +552,7 @@ export function reanchorInlineCitations(
       idx = body.indexOf(expectedText, idx + 1);
     }
     if (found) {
-      claimed.push(found);
+      insertSortedRange(claimed, found);
       resolved[i] = {...ref, start_offset: found.start, end_offset: found.end};
     } else {
       cursorByText.set(expectedText, body.length);
@@ -636,7 +732,7 @@ export function buildPreviewSnippet(
   const flat = body.replace(/\s+/g, ' ').trim();
   if (!flat) return null;
   if (flat.length <= maxLen) return flat;
-  const cut = flat.slice(0, maxLen);
+  const cut = sliceUtf16Safe(flat, maxLen);
   const lastSpace = cut.lastIndexOf(' ');
   return `${lastSpace > 0 ? cut.slice(0, lastSpace) : cut}…`;
 }

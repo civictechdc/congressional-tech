@@ -1,5 +1,6 @@
 import {
   adaptBillRedlinePreview,
+  boundBillRedlinePreviewModel,
   type BillRedlineBlock,
   type BillRedlinePayloadInput,
   type BillRedlinePreviewModel,
@@ -25,7 +26,10 @@ function effectiveDateLabel(
   if (status === 'multiple_dates') {
     return 'Multiple effective dates (see section text)';
   }
-  if (hasEnactmentRelative) {
+  if (status === 'mixed_enactment_relative') {
+    return 'Mixed calendar and enactment-relative dates (see section text)';
+  }
+  if (status === 'none' && hasEnactmentRelative) {
     return 'Effective on enactment';
   }
   return null;
@@ -50,7 +54,8 @@ export interface BillRedlinePreviewProps {
 
 /**
  * Bounded, XSS-safe React preview of structured statutory bill amendment blocks
- * and offset-mapped redline diffs.
+ * and offset-mapped redline diffs. Always enforces adapter bounds even on
+ * prebuilt `BillRedlinePreviewModel` inputs.
  */
 export function BillRedlinePreview({
   payload,
@@ -58,7 +63,9 @@ export function BillRedlinePreview({
   heading = 'Statutory Amendment Redline Preview',
 }: BillRedlinePreviewProps) {
   if (!payload) return null;
-  const model = isPreviewModel(payload) ? payload : adaptBillRedlinePreview(payload, options);
+  const model = isPreviewModel(payload)
+    ? boundBillRedlinePreviewModel(payload, options)
+    : adaptBillRedlinePreview(payload, options);
   if (model.blocks.length === 0) return null;
 
   const billEffective = effectiveDateLabel(

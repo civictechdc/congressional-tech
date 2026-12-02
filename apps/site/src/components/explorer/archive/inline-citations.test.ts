@@ -11,6 +11,8 @@ import {
   resolveCitationTarget,
   resolveMarkRange,
   sanitizeCitationHref,
+  sliceCitationsForWindow,
+  sliceUtf16Safe,
   spliceInlineCitations,
   type InlineCitationRef,
 } from './inline-citations.ts';
@@ -283,4 +285,56 @@ test('normalizeInlineCitations adapts SpicyEngine and SpicyRegs producer shapes 
     source_field: 'body',
     text_sha256: 'abc123',
   });
+});
+
+test('F6/F11/F12 regressions: duplicate overlaps drop instead of relocating, window slicing drops out-of-slice refs, lone-surrogate mt refused', () => {
+  // F6: Two refs declared at the SAME first occurrence of "section 5" must NOT relocate the duplicate onto a later "section 5".
+  const body = 'See section 5 first, and unrelated section 5 later.';
+  const firstStart = body.indexOf('section 5');
+  const firstEnd = firstStart + 'section 5'.length;
+  const duplicateRefs: InlineCitationRef[] = [
+    {start_offset: firstStart, end_offset: firstEnd, citation_text: 'section 5', target_path: 'usc:26:5#primary', href: '/a'},
+    {start_offset: firstStart, end_offset: firstEnd, citation_text: 'section 5', target_path: 'usc:26:5#duplicate', href: '/b'},
+  ];
+  const anchored = reanchorInlineCitations(body, duplicateRefs);
+  const spliced = spliceInlineCitations(body, anchored);
+  assert.equal(spliced.map(s => s.text).join(''), body);
+  assert.deepEqual(
+    spliced.filter(s => s.kind === 'citation').map(s => [s.offset, s.ref?.target_path]),
+    [[firstStart, 'usc:26:5#primary']],
+  );
+
+  // Window slicing shifts coordinates onto excerpt/section slice and drops refs outside it.
+  const windowed = sliceCitationsForWindow(
+    [
+      {start_offset: 10, end_offset: 20, target_path: 'before'},
+      {start_offset: 105, end_offset: 120, target_path: 'inside'},
+      {start_offset: 250, end_offset: 270, target_path: 'after'},
+    ],
+    100,
+    50,
+  );
+  assert.deepEqual(
+    windowed.map(r => [r.target_path, r.start_offset, r.end_offset]),
+    [['inside', 5, 20]],
+  );
+
+  // F12: Lone-surrogate quote fallback in resolveMarkRange must NOT bisect a valid surrogate pair.
+  const emojiText = 'A😀BC';
+  const highSurrogate = emojiText.slice(1, 2);
+  assert.equal(resolveMarkRange({start: 0, end: 1}, highSurrogate, emojiText), null);
+  assert.equal(sliceUtf16Safe(emojiText, 2), 'A');
+
+  // F11: Large non-overlapping ref set runs in O(N log N) linearly without quadratic blowup.
+  const count = 4000;
+  const chunk = '26 USC 1; ';
+  const bigBody = chunk.repeat(count);
+  const bigRefs: InlineCitationRef[] = Array.from({length: count}, (_, i) => ({
+    start_offset: i * chunk.length,
+    end_offset: i * chunk.length + 8,
+    citation_text: '26 USC 1',
+    target_path: `usc:26:${i}`,
+  }));
+  const bigSpliced = spliceInlineCitations(bigBody, bigRefs, {reanchor: true});
+  assert.equal(bigSpliced.filter(s => s.kind === 'citation').length, count);
 });

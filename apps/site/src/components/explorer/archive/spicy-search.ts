@@ -1,5 +1,9 @@
 import {SPICYENGINE_SEARCH_ORIGIN} from './search-config.ts';
-import {normalizeInlineCitations, type InlineCitationRef} from './inline-citations.ts';
+import {
+  normalizeInlineCitations,
+  sliceCitationsForWindow,
+  type InlineCitationRef,
+} from './inline-citations.ts';
 
 export interface PassageHit {
   id: string;
@@ -203,17 +207,29 @@ export async function readSpicySection(
       return {state: 'unavailable', reason: `Passage reader returned HTTP ${response.status}`};
     }
     const payload: any = await response.json();
+    const content = typeof payload?.content === 'string' ? payload.content : '';
+    const startChar = Number.isSafeInteger(payload?.start_char) && payload.start_char > 0
+      ? payload.start_char
+      : 0;
+    // Additive optional consumer boundary: current SpicyEngine /v1/section returns
+    // bounded `content` + `start_char`; `citations`/`citation_occurrences` activates
+    // automatically when emitted, projecting full-text coords into the section window.
     const rawCitations = Array.isArray(payload?.citations)
       ? payload.citations
       : (Array.isArray(payload?.citation_occurrences) ? payload.citation_occurrences : undefined);
-    const citations: InlineCitationRef[] | undefined = rawCitations
-      ? normalizeInlineCitations(rawCitations, {
-          expectedSha256: typeof payload?.text_sha256 === 'string' ? payload.text_sha256 : null,
-        })
-      : undefined;
+    let citations: InlineCitationRef[] | undefined;
+    if (rawCitations) {
+      const normalized = normalizeInlineCitations(rawCitations, {
+        expectedField: typeof payload?.source_field === 'string' ? payload.source_field : undefined,
+        expectedSha256: typeof payload?.text_sha256 === 'string' ? payload.text_sha256 : null,
+      });
+      citations = startChar > 0
+        ? sliceCitationsForWindow(normalized, startChar, content.length)
+        : normalized;
+    }
     return {
       state: 'ready',
-      content: typeof payload?.content === 'string' ? payload.content : '',
+      content,
       title: typeof payload?.title === 'string' ? payload.title : undefined,
       crumb: typeof payload?.crumb === 'string' ? payload.crumb : null,
       citations,

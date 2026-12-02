@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useState} from 'react';
 import {RequestMessage, useRequest} from '../view/request-state.tsx';
 import type {RelationState} from '../reader/archive-entities.ts';
 import {witnessLabel} from '../reader/archive-entities.ts';
@@ -25,7 +25,12 @@ import {MemberDetail} from './MemberDetail.tsx';
 import {SubjectDetail} from './SubjectDetail.tsx';
 import {InlineCitationText, CitationPreviewLayer} from './InlineCitationText.tsx';
 import {BillRedlinePreview} from './BillRedlinePreview.tsx';
-import {normalizeInlineCitations, type InlineCitationRef} from './inline-citations.ts';
+import {
+  normalizeInlineCitations,
+  parseMarkParam,
+  sliceCitationsForWindow,
+  type InlineCitationRef,
+} from './inline-citations.ts';
 
 export {
   ArchiveRows,
@@ -118,16 +123,42 @@ function PublisherDeclarations({index, load}: {index: number; load: LoadPageMeta
 function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, markText}: {
   entry: any; original: React.ReactNode; onSelectedText?: LoadSelectedText; onPageMetadata?: LoadPageMetadata; mark?: string | null; markText?: string | null;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const [evidenceOpen, setEvidenceOpen] = useState(false);
   const {detail, releaseId, document} = entry;
   const content = detail.main_content;
+  const parsedMark = parseMarkParam(mark);
+  const snippetText = typeof content?.snippet === 'string' ? content.snippet : '';
+  const markExceedsExcerpt = Boolean(parsedMark && snippetText && parsedMark.end > snippetText.length);
+  const canAutoExpandForMark = Boolean(markExceedsExcerpt && content?.text_available && onSelectedText);
+
+  const [expanded, setExpanded] = useState(() => canAutoExpandForMark);
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
+
+  useEffect(() => {
+    if (canAutoExpandForMark) setExpanded(true);
+  }, [canAutoExpandForMark]);
+
+  // Additive optional consumer boundary: current document-page-metadata.sql emits
+  // `main_content.{snippet,text_sha256,text_available}`; `citations` activates
+  // automatically once producers attach rendition-bound occurrence arrays.
   const rawContentCitations = Array.isArray(content?.citations)
     ? content.citations
     : (Array.isArray(detail?.citations) ? detail.citations : []);
-  const contentCitations: InlineCitationRef[] = normalizeInlineCitations(rawContentCitations, {
-    expectedSha256: typeof content?.text_sha256 === 'string' ? content.text_sha256 : null,
+  const textSha = typeof content?.text_sha256 === 'string' ? content.text_sha256 : null;
+  const fullTextCitations: InlineCitationRef[] = normalizeInlineCitations(rawContentCitations, {
+    expectedField: ['body', 'text', 'selected_text'],
+    expectedSha256: textSha,
   });
+  // Map full-text coordinates onto the displayed excerpt window and drop refs outside it.
+  const excerptCitations: InlineCitationRef[] = snippetText
+    ? sliceCitationsForWindow(
+        normalizeInlineCitations(rawContentCitations, {
+          expectedField: ['snippet', 'body', 'text', 'selected_text'],
+          expectedSha256: textSha,
+        }),
+        0,
+        snippetText.length,
+      )
+    : [];
   const labels = detail.publisher_labels ?? [];
   const hasEvidence = detail.description || detail.published_on || detail.modified_on || labels.length ||
     content?.selector || content?.reading_status === 'partial' || content?.evidence_limited ||
@@ -143,15 +174,20 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
     {content?.snippet ? <section>
       <h4>Publisher-marked text</h4>
       {!expanded ? (
-        (contentCitations.length > 0 || Boolean(mark))
-          ? <InlineCitationText body={content.snippet} refs={contentCitations} mark={mark} markText={markText}/>
+        (excerptCitations.length > 0 || Boolean(mark))
+          ? <InlineCitationText
+              body={content.snippet}
+              refs={excerptCitations}
+              mark={mark}
+              markText={markExceedsExcerpt ? null : markText}
+            />
           : <p style={{whiteSpace: 'pre-wrap'}}>{content.snippet}</p>
       ) : null}
       {content.text_available && onSelectedText ? <>
         <button type="button" className="explorer-button" aria-expanded={expanded} onClick={() => setExpanded(open => !open)}>
           {expanded ? 'Hide selected text' : 'Read selected text'}
         </button>
-        {expanded ? <SelectedText index={document.list_row} load={onSelectedText} citations={contentCitations} mark={mark} markText={markText}/> : null}
+        {expanded ? <SelectedText index={document.list_row} load={onSelectedText} citations={fullTextCitations} mark={mark} markText={markText}/> : null}
       </> : original}
     </section> : null}
     <details className="archive-provenance-details" onToggle={event => setEvidenceOpen(event.currentTarget.open)}>
