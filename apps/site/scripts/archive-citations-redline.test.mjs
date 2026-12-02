@@ -353,6 +353,64 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
     assert.equal(dom.window.document.querySelector('[data-citation-preview]'), null, 'Leaving tooltip must close it');
     assert.equal(a2.getAttribute('aria-describedby'), null);
 
+    // 1b. F9 (r3): Same-anchor rendition change at IDENTICAL offsets must invalidate cached preview AND discard in-flight stale preview!
+    const renditionResolvers = new Map();
+    const renditionLoads = [];
+    const renditionLoader = (citeKey, anchor) => {
+      const sha = anchor.getAttribute('data-cite-sha256') || '';
+      const key = `${citeKey}::${sha}`;
+      renditionLoads.push(key);
+      return new Promise(resolve => {
+        renditionResolvers.set(key, resolve);
+      });
+    };
+    const renderRendition = (sha, href, label) => root.render(
+      React.createElement(React.Fragment, null,
+        React.createElement(InlineCitationText, {
+          body: 'See 26 U.S.C. 32(a) here.',
+          refs: [{start_offset: 4, end_offset: 19, target_path: 'usc:26:32(a)', href, text_sha256: sha, label}],
+        }),
+        React.createElement(CitationPreviewLayer, {loadPreview: renditionLoader, showDelayMs: 5, hideGraceMs: 10}),
+      ),
+    );
+    await act(async () => {
+      renderRendition('sha-v1', '/v1', 'Edition 1');
+    });
+    const sameAnchor = dom.window.document.querySelector('a[data-cite="usc:26:32(a)"]');
+    assert.ok(sameAnchor);
+    sameAnchor.getBoundingClientRect = () => ({top: 100, bottom: 120, left: 20, right: 120, width: 100, height: 20, x: 20, y: 100, toJSON: () => ({})});
+    await act(async () => {
+      sameAnchor.dispatchEvent(new dom.window.MouseEvent('mouseover', {bubbles: true}));
+      await new Promise(resolve => setTimeout(resolve, 15));
+    });
+    await act(async () => {
+      renditionResolvers.get('usc:26:32(a)::sha-v1')({citeKey: 'usc:26:32(a)', href: '/v1', heading: 'Edition 1 Preview', snippet: 'Old text'});
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    assert.match(dom.window.document.querySelector('[data-citation-preview]')?.textContent ?? '', /Edition 1 Preview/);
+
+    // Re-render SAME offsets with Edition 2 (React reuses the exact same DOM anchor element!).
+    await act(async () => {
+      sameAnchor.dispatchEvent(new dom.window.MouseEvent('mouseout', {bubbles: true, relatedTarget: dom.window.document.body}));
+      await new Promise(resolve => setTimeout(resolve, 20));
+      renderRendition('sha-v2', '/v2', 'Edition 2');
+    });
+    assert.equal(dom.window.document.querySelector('a[data-cite="usc:26:32(a)"]'), sameAnchor, 'Expected React to reuse anchor DOM node at same offsets');
+    await act(async () => {
+      sameAnchor.dispatchEvent(new dom.window.MouseEvent('mouseover', {bubbles: true}));
+      await new Promise(resolve => setTimeout(resolve, 15));
+    });
+    assert.deepEqual(renditionLoads, ['usc:26:32(a)::sha-v1', 'usc:26:32(a)::sha-v2'], 'Rendition change on same anchor must bypass Edition 1 cache');
+    // Before Edition 2 resolves, transition SAME anchor to Edition 3 -> late Edition 2 resolution MUST NOT display on Edition 3!
+    await act(async () => {
+      renderRendition('sha-v3', '/v3', 'Edition 3');
+    });
+    await act(async () => {
+      renditionResolvers.get('usc:26:32(a)::sha-v2')({citeKey: 'usc:26:32(a)', href: '/v2', heading: 'Stale Edition 2 Preview', snippet: 'Must not show on Edition 3'});
+      await new Promise(resolve => setTimeout(resolve, 15));
+    });
+    assert.equal(dom.window.document.querySelector('[data-citation-preview]'), null, 'Late Edition 2 load must be discarded after same-anchor rendition switched to Edition 3');
+
     // 2. F7: ArchiveDetail auto-expands verified SelectedText when ?mark= fails exact excerpt resolution
     // on supplementary Unicode ('😀x' vs full '😀xy' with code-point mark 2-3 for 'y') AND when snippet is absent!
     let emojiLoads = 0;
@@ -445,10 +503,11 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
 });
 
 test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and preserves ArchiveExplorer ?mark navigation', () => {
-  const nav = readArchiveNavigation('?key=1111111111111111&mark=12-30&mt=26+U.S.C.+32');
+  const nav = readArchiveNavigation('?key=1111111111111111&mark=12-30&mt=26+U.S.C.+32&mu=utf16');
   assert.equal(nav.key, '1111111111111111');
   assert.equal(nav.mark, '12-30');
   assert.equal(nav.mt, '26 U.S.C. 32');
+  assert.equal(nav.mu, 'utf16');
 
   const billHtml = renderToStaticMarkup(React.createElement(SubjectDetail, {
     subject: {
@@ -618,7 +677,92 @@ test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and
   assert(unavailableMarkHtml.includes('data-citation-mark-unavailable="true"'));
   assert(!unavailableMarkHtml.includes('<mark '), 'Must not mis-highlight repeated mt quote inside truncated excerpt');
 
-  // F2 UI check: oversized append beyond excerpt cap renders ZERO <del>/<ins> tags and explicit "Diff omitted" badge.
+  // F1 (r3 BLOCKER): In-bounds ?mark=0-3 with mismatched ?mt=new on excerpt="old" (no full text)
+  // MUST NOT drop markText and highlight "old"; must refuse and render data-citation-mark-unavailable!
+  const inBoundsQuoteMismatchHtml = renderToStaticMarkup(React.createElement(ArchiveDetail, {
+    entry: {
+      document: {list_row: 2, filename: 'Mismatch.html', title: 'Mismatch', format: 'html', date_kind: 'captured', first_captured: '2025-01-02', hidden: false},
+      detail: {
+        link_key: new Uint8Array(8).fill(1),
+        saved_body: new Uint8Array(32).fill(2),
+        saved_suffix: '.gz',
+        saved_bytes: 50,
+        saved_media_type: 'text/html',
+        main_content: {
+          selector: 'main',
+          snippet: 'old',
+          text_available: false,
+        },
+      },
+      sources: [],
+      recoveries: [],
+    },
+    mark: '0-3',
+    markText: 'new',
+    rawBase: 'https://raw.test/',
+    onSelect: () => {},
+    onHearing: () => {},
+    onOpenSaved: () => {},
+  }));
+  assert(inBoundsQuoteMismatchHtml.includes('data-citation-mark-unavailable="true"'));
+  assert(!inBoundsQuoteMismatchHtml.includes('<mark '), 'In-bounds quote mismatch must never highlight unrelated excerpt text');
+
+  // F1/F5 (r3): Declared markUnit disambiguates '😀XX' mark=2-3 mt='X', AND declared UTF-16 citation works in ArchiveDetail excerpt!
+  const makeUnicodeEntry = (snippet, citations = []) => ({
+    document: {list_row: 3, filename: 'DualUnit.html', title: 'DualUnit', format: 'html', date_kind: 'captured', first_captured: '2025-01-02', hidden: false},
+    detail: {
+      link_key: new Uint8Array(8).fill(1),
+      saved_body: new Uint8Array(32).fill(2),
+      saved_suffix: '.gz',
+      saved_bytes: 50,
+      saved_media_type: 'text/html',
+      main_content: {selector: 'main', snippet, text_sha256: 'uni123', text_available: false, citations},
+    },
+    sources: [],
+    recoveries: [],
+  });
+  const cpUnitHtml = renderToStaticMarkup(React.createElement(ArchiveDetail, {
+    entry: makeUnicodeEntry('😀XX'),
+    mark: '2-3',
+    markText: 'X',
+    markUnit: 'codepoints',
+    rawBase: 'https://raw.test/',
+    onSelect: () => {},
+    onHearing: () => {},
+    onOpenSaved: () => {},
+  }));
+  const utf16UnitHtml = renderToStaticMarkup(React.createElement(ArchiveDetail, {
+    entry: makeUnicodeEntry('😀XX'),
+    mark: '2-3',
+    markText: 'X',
+    markUnit: 'utf16',
+    rawBase: 'https://raw.test/',
+    onSelect: () => {},
+    onHearing: () => {},
+    onOpenSaved: () => {},
+  }));
+  assert(cpUnitHtml.includes('<span>😀X</span><mark data-citation-mark="true" class="archive-citation-mark">X</mark>'));
+  assert(utf16UnitHtml.includes('<span>😀</span><mark data-citation-mark="true" class="archive-citation-mark">X</mark><span>X</span>'));
+
+  const utf16CiteHtml = renderToStaticMarkup(React.createElement(ArchiveDetail, {
+    entry: makeUnicodeEntry('A😀BC', [{
+      start_offset: 3,
+      end_offset: 5,
+      offset_unit: 'utf16',
+      citation_text: 'BC',
+      target_path: 'usc:utf16:bc',
+      href: '/archive/?q=bc',
+      source_field: 'snippet',
+      text_sha256: 'uni123',
+    }]),
+    rawBase: 'https://raw.test/',
+    onSelect: () => {},
+    onHearing: () => {},
+    onOpenSaved: () => {},
+  }));
+  assert(utf16CiteHtml.includes('data-cite="usc:utf16:bc"'), 'Verified UTF-16 citation must survive ArchiveDetail excerpt window');
+
+  // F2/F3 UI checks: oversized append renders ZERO <del>/<ins> + Diff omitted badge; early-stopped prebuilt model shows unspecified truncation notice.
   const huge = 'Section text remains unchanged here. '.repeat(40);
   const oversizedHtml = renderToStaticMarkup(React.createElement(BillRedlinePreview, {
     payload: [{target: '26 USC 900', before_text: huge, after_text: huge + ' Appended later.', applied: [{kind: 'add-end'}]}],
@@ -628,6 +772,46 @@ test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and
   assert(oversizedHtml.includes('Diff omitted (exceeds preview budget)'));
   assert(!oversizedHtml.includes('<del '), 'Oversized append must never render <del> on identical prefix');
   assert(!oversizedHtml.includes('<ins '), 'Oversized append must never render <ins> on identical prefix');
+
+  const prebuiltEarlyStopHtml = renderToStaticMarkup(React.createElement(BillRedlinePreview, {
+    payload: {
+      blocks: [{
+        target: '26 USC 901',
+        targetKind: 'usc',
+        targetSource: 'usc',
+        actName: null,
+        section: '',
+        status: 'applied',
+        scopeReliability: 'verified',
+        isNonUscOrActRelative: false,
+        segments: Array.from({length: 1500}, () => ({kind: 'equal', text: 'x'})),
+        beforeText: null,
+        afterText: null,
+        truncated: false,
+        omittedChars: 0,
+        appliedCount: 1,
+        unappliedCount: 0,
+        operations: [],
+        omittedOpsCount: 0,
+        unappliedReasons: [],
+        parseWarnings: [],
+        notes: [],
+        effectiveDate: null,
+        effectiveDateStatus: 'none',
+        hasEnactmentRelativeDate: false,
+        rawExcerpt: '',
+      }],
+      totalBlocks: 1,
+      truncatedBlocks: 0,
+      effectiveDate: null,
+      effectiveDateStatus: 'none',
+      hasEnactmentRelativeDate: false,
+      summary: {applied: 1, partial: 0, unapplied: 0, nonDiffable: 0},
+    },
+    options: {maxCharsPerBlock: 256},
+  }));
+  assert(prebuiltEarlyStopHtml.includes('additional text omitted for bounded preview'));
+  assert(!prebuiltEarlyStopHtml.includes('1 more characters omitted'));
 });
 
 test('F3/F5/F6 producer check: readSpicySection handles live SpicyEngine /v1/section, resolves producer-relative links, and respects physical-page vs document scope', async () => {
@@ -646,18 +830,19 @@ test('F3/F5/F6 producer check: readSpicySection handles live SpicyEngine /v1/sec
   assert.equal(liveNoCite.content, 'Witness testified on transit safety.');
   assert.equal(liveNoCite.citations, undefined);
 
-  // 2. Document-wide /v1/record section with start_char=100 + non-ASCII char resolves producer-relative /passage URL against origin.
+  // 2. Document-wide /v1/record section with start_char=100 + non-ASCII char resolves producer-relative /passage AND /v1/record URLs against origin.
   const windowed = await readSpicySection('/v1/record?id=2', {
     origin: 'https://search.example.test',
     fetcher: async () => new Response(JSON.stringify({
       title: 'Hearing Section',
-      content: 'A😀 26 U.S.C. 32(a) for details.',
+      content: 'A😀 26 U.S.C. 32(a) and 42 U.S.C. 1396a details.',
       start_char: 100,
       text_sha256: 'deadbeef',
       source_field: 'content',
       citation_occurrences: [
-        // Python code-point offset in document: 'A'(100) '😀'(101) ' '(102) '26 U.S.C. 32(a)'(103..118)
+        // Python code-point offset in document: 'A'(100) '😀'(101) ' '(102) '26 U.S.C. 32(a)'(103..118) ' and '(118..123) '42 U.S.C. 1396a'(123..138)
         {span_start: 103, span_end: 118, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:26:32(a)', url: '/passage?id=9', source_field: 'content', text_sha256: 'deadbeef'},
+        {span_start: 123, span_end: 138, matched_text: '42 U.S.C. 1396a', cited_reference: 'usc:42:1396a', url: '/v1/record?id=10', source_field: 'content', text_sha256: 'deadbeef'},
         {span_start: 10, span_end: 20, matched_text: 'before window', cited_reference: 'usc:1:1', url: '/page?id=1', source_field: 'content', text_sha256: 'deadbeef'},
         {span_start: 103, span_end: 118, matched_text: 'stale sha', cited_reference: 'usc:1:2', url: '/page?id=2', source_field: 'content', text_sha256: '00000000'},
         {span_start: 103, span_end: 118, matched_text: 'missing digest', cited_reference: 'usc:1:3', url: '/page?id=3', source_field: 'content'},
@@ -665,11 +850,32 @@ test('F3/F5/F6 producer check: readSpicySection handles live SpicyEngine /v1/sec
     }), {status: 200, headers: {'Content-Type': 'application/json'}}),
   });
   assert.equal(windowed.state, 'ready');
-  assert.equal(windowed.citations?.length, 1);
+  assert.equal(windowed.citations?.length, 2);
   assert.equal(windowed.citations?.[0].start_offset, 3);
   assert.equal(windowed.citations?.[0].end_offset, 18);
   assert.equal(windowed.citations?.[0].target_path, 'usc:26:32(a)');
   assert.equal(windowed.citations?.[0].href, 'https://search.example.test/passage?id=9');
+  assert.equal(windowed.citations?.[1].href, 'https://search.example.test/v1/record?id=10');
+
+  // 2b. F5 (r3): Missing start_char, missing source_field, or missing text_sha256 degrades cleanly to plain text (citations === undefined).
+  for (const incomplete of [
+    {label: 'missing start_char', body: {content: 'See 26 U.S.C. 32(a).', source_field: 'content', text_sha256: 'deadbeef'}},
+    {label: 'missing source_field', body: {content: 'See 26 U.S.C. 32(a).', start_char: 0, text_sha256: 'deadbeef'}},
+    {label: 'missing text_sha256', body: {content: 'See 26 U.S.C. 32(a).', start_char: 0, source_field: 'content'}},
+  ]) {
+    const res = await readSpicySection('/v1/record?id=99', {
+      origin: 'https://search.example.test',
+      fetcher: async () => new Response(JSON.stringify({
+        title: 'Incomplete',
+        ...incomplete.body,
+        citation_occurrences: [
+          {span_start: 4, span_end: 19, matched_text: '26 U.S.C. 32(a)', cited_reference: 'usc:26:32(a)', url: '/passage?id=9', source_field: 'content', text_sha256: 'deadbeef'},
+        ],
+      }), {status: 200, headers: {'Content-Type': 'application/json'}}),
+    });
+    assert.equal(res.state, 'ready', incomplete.label);
+    assert.equal(res.citations, undefined, `Incomplete section identity (${incomplete.label}) must not emit rich citations`);
+  }
 
   // 3. Physical /page read supports SpicyEngine's real page + UTF-8 page_byte_start/page_byte_end (including multibyte '§'/'😀'),
   // checks page/field/digest from URL params when omitted in payload, declines doc-only spans and wrong pages, and fails closed at start_char > 0.

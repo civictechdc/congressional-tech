@@ -76,6 +76,7 @@ export type Navigation={
   key:string;
   mark:string;
   mt:string;
+  mu:string;
 };
 const emptyNavigation:Navigation={
   tab:'documents',
@@ -99,6 +100,7 @@ const emptyNavigation:Navigation={
   key:'',
   mark:'',
   mt:'',
+  mu:'',
 };
 export const readArchiveNavigation=(search:string=location.search):Navigation=>{
   const q=new URLSearchParams(search);
@@ -124,6 +126,7 @@ export const readArchiveNavigation=(search:string=location.search):Navigation=>{
     key:q.get('key')||'',
     mark:q.get('mark')||'',
     mt:q.get('mt')||'',
+    mu:q.get('mu')||'',
   };
 };
 
@@ -164,6 +167,7 @@ export default function ArchiveExplorer({pointerUrl,rawBase}:{pointerUrl:string;
         key:next.key,
         mark:next.mark,
         mt:next.mt,
+        mu:next.mu,
       }))if(value)url.searchParams.set(name,String(value));
       history[replace?'replaceState':'pushState']({},'',url);
       return next;
@@ -599,7 +603,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
         onClose={()=>filter({committee:''})}
       />}
     </>}
-    {isDetail?<div className="archive-detail-view"><button type="button" className="explorer-button archive-back-button" onClick={close}>← Back to {isDocTab?'documents':activeTabMeta.noun}</button>{detail.status==='ready'&&detail.value?.removed?<RemovedDocumentNotice removed={detail.value.removed} onNavigate={key=>navigate({key})}/>:detail.status==='ready'?detail.value&&<>{redirectNote&&<p role="status" className="archive-redirect-note">{redirectNote}</p>}<ArchiveDetail entry={detail.value.entry} versions={detail.value.versions} meetings={detail.value.meetings} meetingDetails={detail.value.meetingDetails} relationStates={detail.value.relation_states} committees={detail.value.committees} subjects={detail.value.subjects} witnesses={detail.value.witnesses} members={detail.value.members} committeesCatalog={committeesCatalog} rawBase={rawBase} mark={nav.mark||null} markText={nav.mt||null} onSelectedText={(index,signal)=>client.request('selectedText',{index},signal)} onPageMetadata={(index,signal)=>client.request('pageMetadata',{index},signal)} onSelect={select} onHearing={hearing=>filter({hearing})} onMeasure={measure=>filter({subject:measure})} onSubject={subject=>filter({subject})} onCommittee={committee=>filter({committee})} onWitness={witness=>filter({witness})} onMember={member=>filter({member})} onOpenSaved={openSaved}/></>:<RequestMessage state={detail} retry={retryDetail} noun="this document"/>}</div>:
+    {isDetail?<div className="archive-detail-view"><button type="button" className="explorer-button archive-back-button" onClick={close}>← Back to {isDocTab?'documents':activeTabMeta.noun}</button>{detail.status==='ready'&&detail.value?.removed?<RemovedDocumentNotice removed={detail.value.removed} onNavigate={key=>navigate({key})}/>:detail.status==='ready'?detail.value&&<>{redirectNote&&<p role="status" className="archive-redirect-note">{redirectNote}</p>}<ArchiveDetail entry={detail.value.entry} versions={detail.value.versions} meetings={detail.value.meetings} meetingDetails={detail.value.meetingDetails} relationStates={detail.value.relation_states} committees={detail.value.committees} subjects={detail.value.subjects} witnesses={detail.value.witnesses} members={detail.value.members} committeesCatalog={committeesCatalog} rawBase={rawBase} mark={nav.mark||null} markText={nav.mt||null} markUnit={nav.mu||null} onSelectedText={(index,signal)=>client.request('selectedText',{index},signal)} onPageMetadata={(index,signal)=>client.request('pageMetadata',{index},signal)} onSelect={select} onHearing={hearing=>filter({hearing})} onMeasure={measure=>filter({subject:measure})} onSubject={subject=>filter({subject})} onCommittee={committee=>filter({committee})} onWitness={witness=>filter({witness})} onMember={member=>filter({member})} onOpenSaved={openSaved}/></>:<RequestMessage state={detail} retry={retryDetail} noun="this document"/>}</div>:
       isAccountabilityTab?(
         accountabilityRows.status==='ready'&&accountabilityRows.value?<AccountabilityView
           data={accountabilityRows.value}

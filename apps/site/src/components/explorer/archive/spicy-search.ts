@@ -208,9 +208,8 @@ export async function readSpicySection(
     }
     const payload: any = await response.json();
     const content = typeof payload?.content === 'string' ? payload.content : '';
-    const startChar = Number.isSafeInteger(payload?.start_char) && payload.start_char > 0
-      ? payload.start_char
-      : 0;
+    const hasValidStartChar = Number.isSafeInteger(payload?.start_char) && payload.start_char >= 0;
+    const startChar = hasValidStartChar ? payload.start_char : 0;
     const isPhysicalPageRead = /^\/?page(?:\?|$)/i.test(path);
     const coordinateScope: 'document' | 'page' = isPhysicalPageRead ? 'page' : 'document';
     let urlParams: URLSearchParams | null = null;
@@ -228,8 +227,8 @@ export async function readSpicySection(
       : (parsedUrlPage !== null && Number.isSafeInteger(parsedUrlPage) && parsedUrlPage > 0 ? parsedUrlPage : null);
     // Additive optional consumer boundary: current SpicyEngine /v1/section returns
     // bounded `content` + `start_char`; `citations`/`citation_occurrences` activates
-    // automatically when emitted, resolving producer-relative URLs against `origin`
-    // and translating code-point or page UTF-8 byte spans strictly in the declared scope.
+    // ONLY when the response/URL establishes an explicit window origin (`start_char`),
+    // source field, and text SHA-256 digest, resolving producer-relative URLs against `origin`.
     const rawCitations = Array.isArray(payload?.citations)
       ? payload.citations
       : (Array.isArray(payload?.citation_occurrences) ? payload.citation_occurrences : undefined);
@@ -241,20 +240,22 @@ export async function readSpicySection(
       const expectedSha256 = (typeof payload?.text_sha256 === 'string' && payload.text_sha256.trim())
         ? payload.text_sha256.trim()
         : urlSha;
-      const normalized = normalizeInlineCitations(rawCitations, {
-        expectedField,
-        expectedSha256,
-        expectedPage: isPhysicalPageRead ? expectedPage : null,
-        requireFieldMatch: Boolean(expectedField),
-        requireDigestMatch: Boolean(expectedSha256),
-        requireCitationText: true,
-        baseOrigin: origin,
-        coordinateScope,
-      });
-      citations = sliceCitationsForWindow(normalized, startChar, content, {
-        offsetUnit: 'codepoints',
-        requireCitationText: true,
-      });
+      if (hasValidStartChar && expectedField && expectedSha256) {
+        const normalized = normalizeInlineCitations(rawCitations, {
+          expectedField,
+          expectedSha256,
+          expectedPage: isPhysicalPageRead ? expectedPage : null,
+          requireFieldMatch: true,
+          requireDigestMatch: true,
+          requireCitationText: true,
+          baseOrigin: origin,
+          coordinateScope,
+        });
+        citations = sliceCitationsForWindow(normalized, startChar, content, {
+          offsetUnit: 'codepoints',
+          requireCitationText: true,
+        });
+      }
     }
     return {
       state: 'ready',

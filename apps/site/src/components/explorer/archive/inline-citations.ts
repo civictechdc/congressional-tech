@@ -168,6 +168,19 @@ export function sliceCitationsForWindow(
       });
       continue;
     }
+    if (ref.offset_unit === 'utf16' && unit === 'codepoints') {
+      // At window origin 0, UTF-16 offsets apply directly against windowText without unit-mixing subtraction.
+      if (windowStart !== 0 || windowText === null) continue;
+      const mapped = resolveSpanToUtf16(windowText, ref.start_offset, ref.end_offset, cpMap, expectedText, 'utf16');
+      if (!mapped) continue;
+      out.push({
+        ...ref,
+        start_offset: mapped.start,
+        end_offset: mapped.end,
+        offset_unit: 'utf16',
+      });
+      continue;
+    }
     if (ref.offset_unit && ref.offset_unit !== unit) continue;
     if (
       !Number.isSafeInteger(ref.start_offset)
@@ -195,7 +208,7 @@ export function sliceCitationsForWindow(
 }
 
 const SAFE_RELATIVE_HREF_RE = /^(?:\/(?!\/)|\?|#)/;
-const PRODUCER_RELATIVE_PATH_RE = /^\/(?:page|passage|v1\/)(?:[/?#]|$)/i;
+const PRODUCER_RELATIVE_PATH_RE = /^\/(?:(?:page|passage)(?:[/?#]|$)|v1\/)/i;
 const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f]/;
 const MARK_PARAM_RE = /^(\d+)-(\d+)$/;
 const TRUSTED_RELATIVE_ORIGIN = 'https://example.invalid';
@@ -394,13 +407,24 @@ export function parseMarkParam(raw: string | null | undefined): TextRange | null
 }
 
 /**
- * Build a `?mark=start-end` (plus optional `&mt=...`) query string for
- * deep-linking to an exact citing passage.
+ * Parse an optional `?mu=codepoints|utf16` mark coordinate-unit query parameter.
+ */
+export function parseMarkUnitParam(raw: string | null | undefined): 'codepoints' | 'utf16' | null {
+  if (typeof raw !== 'string') return null;
+  const clean = raw.trim().toLowerCase();
+  if (clean === 'codepoints' || clean === 'utf16') return clean;
+  return null;
+}
+
+/**
+ * Build a `?mark=start-end` (plus optional `&mt=...` and `&mu=codepoints|utf16`)
+ * query string for deep-linking to an exact citing passage.
  */
 export function buildMarkQuery(
   startOffset: number,
   endOffset: number,
   citationText?: string | null,
+  offsetUnit?: 'codepoints' | 'utf16' | null,
 ): string {
   if (
     !Number.isSafeInteger(startOffset)
@@ -413,7 +437,10 @@ export function buildMarkQuery(
   const text = typeof citationText === 'string' && citationText.length > 0
     ? `&mt=${encodeURIComponent(citationText)}`
     : '';
-  return `?mark=${startOffset}-${endOffset}${text}`;
+  const unit = offsetUnit === 'codepoints' || offsetUnit === 'utf16'
+    ? `&mu=${offsetUnit}`
+    : '';
+  return `?mark=${startOffset}-${endOffset}${text}${unit}`;
 }
 
 /**
@@ -897,7 +924,8 @@ export function resolveCitationTarget(
   const rawCandidate = resolveHref ? resolveHref(ref) : ref.href;
   let candidate = sanitizeCitationHref(rawCandidate);
   if (candidate && ref.direction === 'incoming') {
-    const query = buildMarkQuery(ref.start_offset, ref.end_offset, ref.citation_text);
+    const unit = ref.offset_unit === 'codepoints' || ref.offset_unit === 'utf16' ? ref.offset_unit : null;
+    const query = buildMarkQuery(ref.start_offset, ref.end_offset, ref.citation_text, unit);
     if (query && !/[?&]mark=/.test(candidate)) {
       const hashIdx = candidate.indexOf('#');
       const base = hashIdx >= 0 ? candidate.slice(0, hashIdx) : candidate;

@@ -166,6 +166,7 @@ export interface BillRedlineBlock {
   truncated: boolean;
   diffOmitted?: boolean;
   omittedChars: number;
+  omittedCharsExact?: boolean;
   appliedCount: number;
   unappliedCount: number;
   operations: RedlineOpSummary[];
@@ -614,14 +615,21 @@ export function diffRedlineTokens(
   return {segments: mergeAdjacentSegments(segments), fallbackUsed: false};
 }
 
+function safeString(value: unknown, fallback: string = ''): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  if (typeof value === 'boolean') return String(value);
+  return fallback;
+}
+
 function applyOneClientOp(
   op: AmendmentOpInput,
   body: string,
   blockTarget: string,
   bodyIsExact: boolean,
 ): {body: string; applied: boolean; scopeSource: ScopeSource; note: string} {
-  const kind = String(op.kind ?? op.op ?? 'unknown');
-  const opTarget = String(op.target ?? blockTarget);
+  const kind = safeString(op.kind ?? op.op, 'unknown');
+  const opTarget = safeString(op.target, blockTarget);
   if (!bodyIsExact) {
     return {
       body,
@@ -630,8 +638,17 @@ function applyOneClientOp(
       note: `corpus has no exact row for ${blockTarget} — refusing to apply ${kind} against an undelimited ancestor`,
     };
   }
+  const declaredOpScope = safeString(op.scope_source, '');
+  if (INEXACT_SCOPE_SOURCES.has(declaredOpScope)) {
+    return {
+      body,
+      applied: false,
+      scopeSource: declaredOpScope,
+      note: `operation declared inexact scope "${declaredOpScope}" for ${opTarget} — refusing to apply ${kind} against an inexact body`,
+    };
+  }
   const narrowedUnscoped = opTarget !== blockTarget;
-  const scopeSource: ScopeSource = op.scope_source || (narrowedUnscoped ? 'unscoped' : 'block');
+  const scopeSource: ScopeSource = declaredOpScope || (narrowedUnscoped ? 'unscoped' : 'block');
 
   if (narrowedUnscoped) {
     return {
@@ -775,8 +792,10 @@ function clampSegments(
   return {segments: out, truncated: true, omittedChars: Math.max(0, total - emitted)};
 }
 
+const DEFAULT_MAX_EFFECTIVE_DATE_CHARS = 64;
+
 function clampLabel(raw: unknown, fallback: string = '', maxChars: number = DEFAULT_MAX_LABEL_CHARS): string {
-  const clean = typeof raw === 'string' ? raw.trim() : (raw == null ? '' : String(raw).trim());
+  const clean = safeString(raw, '').trim();
   const val = clean || fallback;
   return val.length > maxChars ? `${sliceUtf16Safe(val, maxChars)}…` : val;
 }
@@ -789,20 +808,26 @@ function clampStringList(
   const unique: string[] = [];
   const seen = new Set<string>();
   let omitted = 0;
-  for (let i = 0; i < items.length; i += 1) {
+  // Bound total raw entries inspected so adversarial arrays of identical duplicates stay O(1).
+  const maxInspect = Math.max(maxCount * 8, 64);
+  const scanLimit = Math.min(items.length, maxInspect);
+  for (let i = 0; i < scanLimit; i += 1) {
     const raw = items[i];
     if (raw == null) continue;
     if (unique.length >= maxCount) {
-      // Stop inserting into Set once display quota is filled so memory & work stay bounded.
       omitted += items.length - i;
-      break;
+      return {items: unique, omitted};
     }
-    const rawStr = typeof raw === 'string' ? raw : String(raw);
+    const rawStr = safeString(raw, '');
+    if (!rawStr) continue;
     const clipped = rawStr.length > maxItemChars ? `${sliceUtf16Safe(rawStr, maxItemChars)}…` : rawStr;
     const clean = clipped.trim();
     if (!clean || seen.has(clean)) continue;
     seen.add(clean);
     unique.push(clean);
+  }
+  if (items.length > scanLimit) {
+    omitted += items.length - scanLimit;
   }
   return {items: unique, omitted};
 }
@@ -826,8 +851,8 @@ function normalizeEffectiveDate(
   dateStr?: string | null,
   obs?: EffectiveDateObservationInput | null,
 ): {effectiveDate: string | null; status: EffectiveDateStatus; hasEnactmentRelative: boolean} {
-  if (obs) {
-    const rawStatus = String(obs.status ?? 'none');
+  if (obs && typeof obs === 'object') {
+    const rawStatus = safeString(obs.status, 'none');
     const status: EffectiveDateStatus = (
       rawStatus === 'unambiguous'
       || rawStatus === 'multiple_dates'
@@ -835,8 +860,9 @@ function normalizeEffectiveDate(
     )
       ? rawStatus
       : 'none';
-    const effectiveDate = status === 'unambiguous' && typeof obs.effective_date === 'string' && obs.effective_date.trim()
-      ? obs.effective_date.trim()
+    const rawEff = typeof obs.effective_date === 'string' ? obs.effective_date.trim() : '';
+    const effectiveDate = status === 'unambiguous' && rawEff
+      ? clampLabel(rawEff, '', DEFAULT_MAX_EFFECTIVE_DATE_CHARS)
       : null;
     return {
       effectiveDate,
@@ -845,33 +871,38 @@ function normalizeEffectiveDate(
     };
   }
   if (typeof dateStr === 'string' && dateStr.trim()) {
-    return {effectiveDate: dateStr.trim(), status: 'unambiguous', hasEnactmentRelative: false};
+    return {
+      effectiveDate: clampLabel(dateStr.trim(), '', DEFAULT_MAX_EFFECTIVE_DATE_CHARS),
+      status: 'unambiguous',
+      hasEnactmentRelative: false,
+    };
   }
   return {effectiveDate: null, status: 'none', hasEnactmentRelative: false};
 }
 
 function normalizeUnappliedEntry(entry: UnappliedEntryInput): {op: AmendmentOpInput; note: string} {
   if (Array.isArray(entry)) {
-    return {op: entry[0] ?? {}, note: String(entry[1] ?? '')};
+    const opObj = entry[0] && typeof entry[0] === 'object' ? entry[0] : {};
+    return {op: opObj, note: safeString(entry[1], '')};
   }
-  if ('op' in entry && typeof entry.op === 'object' && entry.op !== null) {
+  if (entry && typeof entry === 'object' && 'op' in entry && typeof entry.op === 'object' && entry.op !== null) {
     const rec = entry as {op: AmendmentOpInput; note?: string; reason?: string};
-    return {op: rec.op, note: String(rec.note ?? rec.reason ?? '')};
+    return {op: rec.op, note: safeString(rec.note ?? rec.reason, '')};
   }
-  const op = entry as AmendmentOpInput;
-  return {op, note: String(op.note ?? op.reason ?? 'operation could not be applied')};
+  const op = (entry && typeof entry === 'object' ? entry : {}) as AmendmentOpInput;
+  return {op, note: safeString(op.note ?? op.reason, 'operation could not be applied')};
 }
 
 function adaptOneBlock(
   input: AmendmentBlockInput,
   options: Required<RedlineAdapterOptions>,
 ): BillRedlineBlock {
-  const nested = input.block;
+  const nested = input.block && typeof input.block === 'object' ? input.block : undefined;
   const target = clampLabel(input.target ?? nested?.target, 'unresolved');
   const targetKind = inferTargetKind(target, input.target_kind ?? nested?.target_kind);
   const targetSource = clampLabel(input.target_source ?? nested?.target_source, String(targetKind));
   const rawActName = input.act_name ?? nested?.act_name ?? null;
-  const actName = rawActName ? clampLabel(rawActName) : null;
+  const actName = rawActName ? clampLabel(rawActName) || null : null;
   const section = clampLabel(input.section ?? nested?.section, '');
   const isNonUscOrActRelative = targetKind !== 'usc'
     || NON_DIFFABLE_PREFIXES.some(prefix => target.toLowerCase().startsWith(prefix));
@@ -891,7 +922,7 @@ function adaptOneBlock(
   const inputNotesSlice = Array.isArray(input.notes) ? input.notes : [];
   const initialNotes = clampStringList(inputNotesSlice, options.maxNotesPerBlock);
   const notes: string[] = [...initialNotes.items];
-  const rawText = String(input.raw ?? nested?.raw ?? '');
+  const rawText = safeString(input.raw ?? nested?.raw, '');
   const rawExcerpt = rawText.length > options.maxRawExcerptChars
     ? `${sliceUtf16Safe(rawText, options.maxRawExcerptChars)}…`
     : rawText;
@@ -900,7 +931,7 @@ function adaptOneBlock(
 
   const fullBeforeText = typeof input.before_text === 'string' ? input.before_text : null;
   let fullAfterText = typeof input.after_text === 'string' ? input.after_text : null;
-  const blockScope = String(input.block_scope_source ?? '');
+  const blockScope = safeString(input.block_scope_source, '');
   // F1: Resolve BOTH boolean body_is_exact AND block_scope_source ('ancestor'|'unscoped') before applying edits.
   const bodyIsExact = input.body_is_exact !== false && !INEXACT_SCOPE_SOURCES.has(blockScope);
 
@@ -1263,6 +1294,24 @@ function resolveAdapterOptions(options: RedlineAdapterOptions = {}): Required<Re
   };
 }
 
+function collectBoundedObjects<T>(raw: readonly unknown[], maxItems: number): {items: T[]; totalValidApprox: number} {
+  const items: T[] = [];
+  const maxInspect = Math.max(maxItems * 8, 128);
+  const scanLimit = Math.min(raw.length, maxInspect);
+  let validCount = 0;
+  for (let i = 0; i < scanLimit; i += 1) {
+    const entry = raw[i];
+    if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+      validCount += 1;
+      if (items.length < maxItems) {
+        items.push(entry as T);
+      }
+    }
+  }
+  const uninspected = Math.max(0, raw.length - scanLimit);
+  return {items, totalValidApprox: validCount + uninspected};
+}
+
 /**
  * Enforce block, segment, text, and note bounds on an already-constructed
  * `BillRedlinePreviewModel` so untrusted prebuilt models cannot bypass bounds
@@ -1274,11 +1323,11 @@ export function boundBillRedlinePreviewModel(
 ): BillRedlinePreviewModel {
   const resolved = resolveAdapterOptions(options);
   const rawBlocks = Array.isArray(model.blocks) ? model.blocks : [];
-  const validRawBlocks = rawBlocks.filter((item): item is BillRedlineBlock => Boolean(item && typeof item === 'object'));
-  const totalBlocks = Number.isSafeInteger(model.totalBlocks) && model.totalBlocks >= validRawBlocks.length
+  const {items: selectedRawBlocks, totalValidApprox} = collectBoundedObjects<BillRedlineBlock>(rawBlocks, resolved.maxBlocks);
+  const totalBlocks = Number.isSafeInteger(model.totalBlocks) && model.totalBlocks >= totalValidApprox
     ? model.totalBlocks
-    : validRawBlocks.length;
-  const boundedBlocks: BillRedlineBlock[] = validRawBlocks.slice(0, resolved.maxBlocks).map(block => {
+    : totalValidApprox;
+  const boundedBlocks: BillRedlineBlock[] = selectedRawBlocks.map(block => {
     const rawSegs: RedlineSegment[] = [];
     let segCharsSeen = 0;
     let segBudgetClipped = false;
@@ -1292,7 +1341,7 @@ export function boundBillRedlinePreviewModel(
         rawSegs.push({kind: s.kind, text: s.text, startOffset: s.startOffset, endOffset: s.endOffset});
         segCharsSeen += s.text.length;
         if (segCharsSeen > resolved.maxCharsPerBlock) {
-          segBudgetClipped = true;
+          if (i + 1 < block.segments.length) segBudgetClipped = true;
           break;
         }
       }
@@ -1322,11 +1371,12 @@ export function boundBillRedlinePreviewModel(
       || block.scopeReliability === 'heuristic'
       || block.scopeReliability === 'unscoped'
     ) ? block.scopeReliability : 'unknown';
+    const omittedCharsExact = !segBudgetClipped && block.omittedCharsExact !== false;
     return {
       ...block,
       target: clampLabel(block.target, 'unresolved'),
       targetSource: clampLabel(block.targetSource, ''),
-      actName: block.actName ? clampLabel(block.actName) : null,
+      actName: block.actName ? clampLabel(block.actName) || null : null,
       section: clampLabel(block.section, ''),
       status: safeStatus,
       scopeReliability: safeScope,
@@ -1335,7 +1385,10 @@ export function boundBillRedlinePreviewModel(
       afterText: typeof block.afterText === 'string' ? sliceUtf16Safe(block.afterText, resolved.maxCharsPerBlock) : null,
       truncated: Boolean(block.truncated) || clamped.truncated || segBudgetClipped,
       diffOmitted: Boolean(block.diffOmitted),
-      omittedChars: (Number.isFinite(block.omittedChars) ? Math.max(0, Math.floor(block.omittedChars)) : 0) + clamped.omittedChars,
+      omittedChars: omittedCharsExact
+        ? (Number.isFinite(block.omittedChars) ? Math.max(0, Math.floor(block.omittedChars)) : 0) + clamped.omittedChars
+        : 0,
+      omittedCharsExact,
       operations: Array.isArray(block.operations) ? block.operations.slice(0, resolved.maxOpsPerBlock) : [],
       parseWarnings: boundedWarnings.items,
       unappliedReasons: boundedReasons.items,
@@ -1394,15 +1447,14 @@ export function adaptBillRedlinePreview(
   const rawBlocksRaw = isBlockArray(payload)
     ? payload
     : (payload.blocks ?? payload.applied_blocks ?? payload.amendment_blocks ?? []);
-  const rawBlocks: readonly AmendmentBlockInput[] = Array.isArray(rawBlocksRaw)
-    ? rawBlocksRaw.filter((item): item is AmendmentBlockInput => Boolean(item && typeof item === 'object'))
-    : [];
+  const {items: bounded, totalValidApprox} = Array.isArray(rawBlocksRaw)
+    ? collectBoundedObjects<AmendmentBlockInput>(rawBlocksRaw, resolvedOptions.maxBlocks)
+    : {items: [], totalValidApprox: 0};
 
   const topEff = isBlockArray(payload)
     ? normalizeEffectiveDate(null, null)
     : normalizeEffectiveDate(payload.effective_date, payload.effective_date_observation);
 
-  const bounded = rawBlocks.slice(0, resolvedOptions.maxBlocks);
   const blocks = bounded.map(item => adaptOneBlock(item, resolvedOptions));
 
   const summary = {
@@ -1414,8 +1466,8 @@ export function adaptBillRedlinePreview(
 
   return {
     blocks,
-    totalBlocks: rawBlocks.length,
-    truncatedBlocks: Math.max(0, rawBlocks.length - blocks.length),
+    totalBlocks: totalValidApprox,
+    truncatedBlocks: Math.max(0, totalValidApprox - blocks.length),
     effectiveDate: topEff.effectiveDate,
     effectiveDateStatus: topEff.status,
     hasEnactmentRelativeDate: topEff.hasEnactmentRelative,

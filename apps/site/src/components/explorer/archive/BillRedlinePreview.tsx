@@ -184,8 +184,10 @@ export function BillRedlinePreview({
                     return <span key={segIdx}>{seg.text}</span>;
                   })}
                   {block.truncated && (
-                    <span className="archive-source-meta">
-                      {' '}… ({block.omittedChars.toLocaleString('en-US')} more characters omitted)
+                    <span className="archive-source-meta" data-redline-truncated>
+                      {block.omittedCharsExact !== false && block.omittedChars > 0
+                        ? ` … (${block.omittedChars.toLocaleString('en-US')} more characters omitted)`
+                        : ' … (additional text omitted for bounded preview)'}
                     </span>
                   )}
                 </div>

@@ -322,6 +322,27 @@ test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailin
     assert.match(ancestorOffset.blocks[0].unappliedReasons[0], /refus/i, variant.label);
   }
 
+  // F2 (r3): Same-target raw client operations explicitly declaring scope_source:'ancestor' or 'unscoped'
+  // MUST also be refused before modifying text, even when body_is_exact:true and needle matches!
+  for (const opScope of ['ancestor', 'unscoped'] as const) {
+    const rawOpInexact = adaptBillRedlinePreview([
+      {
+        target: '26 USC 32(b)',
+        before_text: ancestorText,
+        body_is_exact: true,
+        operations: [
+          {kind: 'strike-insert', target: '26 USC 32(b)', needle: '$500', payload: '$900', scope_source: opScope},
+        ],
+      },
+    ]);
+    assert.equal(rawOpInexact.blocks[0].status, 'unapplied', opScope);
+    assert.equal(rawOpInexact.blocks[0].appliedCount, 0, opScope);
+    assert.equal(rawOpInexact.blocks[0].unappliedCount, 1, opScope);
+    assert.equal(rawOpInexact.blocks[0].afterText, ancestorText, opScope);
+    assert.equal(rawOpInexact.blocks[0].scopeReliability, 'unscoped', opScope);
+    assert.match(rawOpInexact.blocks[0].unappliedReasons[0], /refus/i, opScope);
+  }
+
   // F2/F4: Trailing strike for "and" must NEVER edit "standard", combining-mark "e\u0301and", or supplementary-letter "𝐀and",
   // while a line-wrapped trailing match succeeds.
   for (const midWordText of ['Applies to the standard', 'Applies to cafe\u0301and', 'Applies to \u{1D400}and']) {
@@ -445,6 +466,50 @@ test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailin
   assert.ok(prebuiltBounded.blocks[0].target.length <= 241);
   assert.ok((prebuiltBounded.blocks[0].actName?.length ?? 0) <= 241);
   assert.ok(prebuiltBounded.blocks[0].segments.reduce((n, s) => n + s.text.length, 0) <= 256);
+  assert.equal(prebuiltBounded.blocks[0].truncated, true);
+  assert.equal(prebuiltBounded.blocks[0].omittedCharsExact, false, 'Early-stopped prebuilt clipping must mark omittedCharsExact=false rather than reporting 1 char omitted');
+
+  // F3 (r3): Adversarial duplicate-note arrays, objects with {toString: null}, and huge effective dates are bounded without throwing.
+  const hostileToString = Object.assign(Object.create(null), {toString: null});
+  const hostile = adaptBillRedlinePreview({
+    effective_date: '2027-01-01 ' + 'X'.repeat(500),
+    applied_blocks: [
+      ...Array.from({length: 500}, () => null as any),
+      {
+        target: hostileToString,
+        act_name: hostileToString,
+        raw: hostileToString,
+        before_text: 'Credit is $500.',
+        after_text: 'Credit is $750.',
+        effective_date: '2027-01-01 ' + 'Y'.repeat(500),
+        notes: Array.from({length: 10_000}, () => 'duplicate review note'),
+        applied: [{kind: 'strike-insert'}],
+      },
+    ],
+  }, {maxBlocks: 3, maxNotesPerBlock: 4});
+  assert.equal(hostile.blocks.length, 0, '500 leading nulls exceeds inspection cap without scanning unbounded tail');
+  assert.ok((hostile.effectiveDate?.length ?? 0) <= 65);
+
+  const hostileValid = adaptBillRedlinePreview({
+    applied_blocks: [
+      {
+        target: hostileToString,
+        act_name: hostileToString,
+        raw: hostileToString,
+        before_text: 'Credit is $500.',
+        after_text: 'Credit is $750.',
+        effective_date: '2027-01-01 ' + 'Y'.repeat(500),
+        notes: Array.from({length: 10_000}, () => 'duplicate review note'),
+        applied: [{kind: 'strike-insert'}],
+      },
+    ],
+  }, {maxNotesPerBlock: 4});
+  assert.equal(hostileValid.blocks.length, 1);
+  assert.equal(hostileValid.blocks[0].target, 'unresolved');
+  assert.equal(hostileValid.blocks[0].actName, null);
+  assert.ok((hostileValid.blocks[0].effectiveDate?.length ?? 0) <= 65);
+  assert.ok(hostileValid.blocks[0].notes.length <= 4);
+  assert.ok(hostileValid.blocks[0].notes.some(n => /omitted/i.test(n)));
 
   // F12: Refuse UTF-16 surrogate-pair bisection (including zero-width insertions) and support code-point offsets + safe segment clipping.
   const emojiBody = 'A😀BC';

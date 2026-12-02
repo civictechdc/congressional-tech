@@ -6,12 +6,14 @@ import {
   buildPreviewSnippet,
   computePreviewPosition,
   parseMarkParam,
+  parseMarkUnitParam,
   resolveCitationTarget,
   resolveMarkRange,
   sanitizeCitationHref,
   spliceInlineCitations,
   type CitationPreviewData,
   type InlineCitationRef,
+  type OffsetUnit,
 } from './inline-citations.ts';
 
 const SHOW_DELAY_MS = 250;
@@ -24,6 +26,10 @@ export interface InlineCitationTextProps {
   mark?: string | null;
   /** Explicit `?mt=` text anchor; defaults to reading `window.location.search` in the browser. */
   markText?: string | null;
+  /** Explicit coordinate unit (`'codepoints' | 'utf16' | 'auto'`); defaults to `?mu=` param or `'auto'`. */
+  markOffsetUnit?: OffsetUnit;
+  /** Whether `?mt=` may relocate a drifted `?mark=` span when direct coordinates do not match (default `true`). */
+  allowMarkQuoteFallback?: boolean;
   resolveHref?: (ref: InlineCitationRef) => string | null | undefined;
   onCitationClick?: (ref: InlineCitationRef, event: ReactMouseEvent<HTMLAnchorElement>) => void;
   /** Opt-in stale-offset repair; defaults to `false` so verified rendition coordinates never relocate onto other occurrences. */
@@ -33,13 +39,17 @@ export interface InlineCitationTextProps {
   className?: string;
 }
 
-function readWindowMarkParams(): {mark: string | null; markText: string | null} {
-  if (typeof window === 'undefined') return {mark: null, markText: null};
+function readWindowMarkParams(): {mark: string | null; markText: string | null; markUnit: 'codepoints' | 'utf16' | null} {
+  if (typeof window === 'undefined') return {mark: null, markText: null, markUnit: null};
   try {
     const params = new URLSearchParams(window.location.search);
-    return {mark: params.get('mark'), markText: params.get('mt')};
+    return {
+      mark: params.get('mark'),
+      markText: params.get('mt'),
+      markUnit: parseMarkUnitParam(params.get('mu')),
+    };
   } catch {
-    return {mark: null, markText: null};
+    return {mark: null, markText: null, markUnit: null};
   }
 }
 
@@ -53,6 +63,8 @@ export function InlineCitationText({
   refs = [],
   mark,
   markText,
+  markOffsetUnit,
+  allowMarkQuoteFallback = true,
   resolveHref,
   onCitationClick,
   reanchor = false,
@@ -60,11 +72,16 @@ export function InlineCitationText({
   className,
 }: InlineCitationTextProps) {
   const firstMarkRef = useRef<HTMLElement | null>(null);
-  const windowParams = mark === undefined && markText === undefined ? readWindowMarkParams() : null;
+  const windowParams = mark === undefined && markText === undefined && markOffsetUnit === undefined
+    ? readWindowMarkParams()
+    : null;
   const rawMark = mark !== undefined ? mark : (windowParams?.mark ?? null);
   const rawMarkText = markText !== undefined ? markText : (windowParams?.markText ?? null);
+  const effectiveMarkUnit: OffsetUnit = markOffsetUnit ?? windowParams?.markUnit ?? 'auto';
   const parsedMark = parseMarkParam(rawMark);
-  const resolvedMark = resolveMarkRange(parsedMark, rawMarkText, body);
+  const resolvedMark = resolveMarkRange(parsedMark, rawMarkText, body, effectiveMarkUnit, {
+    allowQuoteFallback: allowMarkQuoteFallback,
+  });
   const markUnavailable = Boolean(parsedMark && !resolvedMark);
 
   useEffect(() => {
@@ -175,6 +192,7 @@ export function InlineCitationText({
               data-cite-snippet={ref.snippet || undefined}
               data-cite-effective={ref.effective_date || undefined}
               data-cite-kind={ref.kind || undefined}
+              data-cite-sha256={ref.text_sha256 || undefined}
               target={isExternal ? '_blank' : undefined}
               rel={isExternal ? 'noreferrer' : undefined}
               onClick={onCitationClick ? event => {
@@ -318,19 +336,34 @@ export function CitationPreviewLayer({
       return map;
     };
 
-    const resolvePreview = async (citeKey: string, anchor: HTMLElement): Promise<CitationPreviewData | null> => {
-      // Cache and in-flight state are always isolated per (anchor, citeKey) via WeakMap
-      // so two triggers sharing the same citation key never cross-pollinate preview content.
+    const getAnchorRenditionKey = (citeKey: string, anchor: HTMLElement): string => [
+      citeKey,
+      anchor.getAttribute('href') ?? '',
+      anchor.getAttribute('data-cite-sha256') ?? '',
+      anchor.getAttribute('data-cite-label') ?? '',
+      anchor.getAttribute('data-cite-snippet') ?? '',
+      anchor.getAttribute('data-cite-effective') ?? '',
+      anchor.getAttribute('data-cite-kind') ?? '',
+      anchor.textContent ?? '',
+    ].join('\u0000');
+
+    const resolvePreview = async (
+      citeKey: string,
+      anchor: HTMLElement,
+      renditionKey: string,
+    ): Promise<CitationPreviewData | null> => {
+      // Cache and in-flight state are isolated per (anchor, renditionKey) via WeakMap
+      // so neither distinct anchors nor same-anchor rendition changes cross-pollinate preview content.
       if (!loadPreview) {
         return previewFromElement(citeKey, anchor, previewsByCite);
       }
       const cache = getCacheFor(anchor);
       const inFlight = getInFlightFor(anchor);
-      if (cache.has(citeKey)) {
-        const cached = cache.get(citeKey) ?? null;
+      if (cache.has(renditionKey)) {
+        const cached = cache.get(renditionKey) ?? null;
         return cached ?? previewFromElement(citeKey, anchor, previewsByCite);
       }
-      const pending = inFlight.get(citeKey);
+      const pending = inFlight.get(renditionKey);
       if (pending) {
         const awaited = await pending;
         return awaited ?? previewFromElement(citeKey, anchor, previewsByCite);
@@ -349,16 +382,16 @@ export function CitationPreviewLayer({
                 kind: loaded.kind ?? null,
               }
             : null;
-          cache.set(citeKey, sanitized);
+          cache.set(renditionKey, sanitized);
           return sanitized;
         } catch {
           return null;
         } finally {
-          inFlight.delete(citeKey);
+          inFlight.delete(renditionKey);
         }
       })();
 
-      inFlight.set(citeKey, task);
+      inFlight.set(renditionKey, task);
       const awaited = await task;
       return awaited ?? previewFromElement(citeKey, anchor, previewsByCite);
     };
@@ -372,10 +405,26 @@ export function CitationPreviewLayer({
         describedAnchorRef.current = null;
       }
       activeAnchorRef.current = anchor;
+      const expectedRendition = getAnchorRenditionKey(citeKey, anchor);
       const gen = ++requestGenRef.current;
       showTimerRef.current = window.setTimeout(async () => {
-        const data = await resolvePreview(citeKey, anchor);
-        if (requestGenRef.current !== gen || activeAnchorRef.current !== anchor || !anchor.isConnected) {
+        const currentCite = anchor.getAttribute('data-cite') ?? '';
+        if (
+          requestGenRef.current !== gen
+          || activeAnchorRef.current !== anchor
+          || !anchor.isConnected
+          || getAnchorRenditionKey(currentCite, anchor) !== expectedRendition
+        ) {
+          return;
+        }
+        const data = await resolvePreview(citeKey, anchor, expectedRendition);
+        const settledCite = anchor.getAttribute('data-cite') ?? '';
+        if (
+          requestGenRef.current !== gen
+          || activeAnchorRef.current !== anchor
+          || !anchor.isConnected
+          || getAnchorRenditionKey(settledCite, anchor) !== expectedRendition
+        ) {
           return;
         }
         if (!data || (!data.heading && !data.snippet)) {

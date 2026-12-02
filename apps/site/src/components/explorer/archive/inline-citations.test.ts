@@ -7,6 +7,7 @@ import {
   computePreviewPosition,
   normalizeInlineCitations,
   parseMarkParam,
+  parseMarkUnitParam,
   reanchorInlineCitations,
   resolveCitationTarget,
   resolveMarkRange,
@@ -135,7 +136,11 @@ test('parseMarkParam, resolveMarkRange, and applyMarkRange highlight passages an
   assert.equal(resolveMarkRange({start: 0, end: body.length + 10}, null, body), null);
 
   assert.equal(buildMarkQuery(12, 27, '26 U.S.C. 32(a)'), '?mark=12-27&mt=26%20U.S.C.%2032(a)');
+  assert.equal(buildMarkQuery(12, 27, '26 U.S.C. 32(a)', 'utf16'), '?mark=12-27&mt=26%20U.S.C.%2032(a)&mu=utf16');
   assert.equal(buildMarkQuery(12, 12), '');
+  assert.equal(parseMarkUnitParam('codepoints'), 'codepoints');
+  assert.equal(parseMarkUnitParam('UTF16'), 'utf16');
+  assert.equal(parseMarkUnitParam('bytes'), null);
 });
 
 test('sanitizeCitationHref rejects XSS and unsafe URLs while preserving safe relative and http(s) links', () => {
@@ -235,6 +240,13 @@ test('spliceInlineCitations and resolveMarkRange convert Unicode code-point offs
   const markRange = resolveMarkRange(parseMarkParam('2-4'), 'BC', 'A😀BC');
   assert.deepEqual(markRange, {start: 3, end: 5});
   assert.equal('A😀BC'.slice(markRange.start, markRange.end), 'BC');
+
+  // F1 (r3): Declared mark unit disambiguates two copies of the same quote in supplementary Unicode ('😀XX', mark=2-3, mt='X'):
+  // codepoints -> second 'X' (UTF-16 [3, 4)), utf16 -> first 'X' (UTF-16 [2, 3)).
+  const cpSecondX = resolveMarkRange({start: 2, end: 3}, 'X', '😀XX', 'codepoints', {allowQuoteFallback: false});
+  const utf16FirstX = resolveMarkRange({start: 2, end: 3}, 'X', '😀XX', 'utf16', {allowQuoteFallback: false});
+  assert.deepEqual(cpSecondX, {start: 3, end: 4});
+  assert.deepEqual(utf16FirstX, {start: 2, end: 3});
 });
 
 test('normalizeInlineCitations adapts SpicyEngine and SpicyRegs producer shapes and enforces field/digest binding', () => {
@@ -287,25 +299,31 @@ test('normalizeInlineCitations adapts SpicyEngine and SpicyRegs producer shapes 
     offset_unit: 'codepoints',
   });
 
-  // F5/F6: Omitted source_field/text_sha256 are refused when expected values are required;
-  // producer-relative /page & /passage links resolve against baseOrigin (or become null without baseOrigin).
+  // F4/F5/F6: Omitted source_field/text_sha256 are refused when expected values are required;
+  // producer-relative /page, /passage, AND /v1/record links resolve against baseOrigin (or become null without baseOrigin).
   const omittedIdentity = normalizeInlineCitations(
     [
       {span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:1', url: '/page?id=1'},
       {span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:2', url: '/passage?id=2', source_field: 'body', text_sha256: 'abc123'},
+      {span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:3', url: '/v1/record?id=3', source_field: 'body', text_sha256: 'abc123'},
     ],
     {expectedField: 'body', expectedSha256: 'abc123', baseOrigin: 'https://search.example.test'},
   );
-  assert.equal(omittedIdentity.length, 1);
+  assert.equal(omittedIdentity.length, 2);
   assert.equal(omittedIdentity[0].href, 'https://search.example.test/passage?id=2');
+  assert.equal(omittedIdentity[1].href, 'https://search.example.test/v1/record?id=3');
 
   const noOrigin = normalizeInlineCitations(
-    [{span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:2', url: '/passage?id=2', source_field: 'body', text_sha256: 'abc123'}],
+    [
+      {span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:2', url: '/passage?id=2', source_field: 'body', text_sha256: 'abc123'},
+      {span_start: 0, span_end: 5, matched_text: 'foo', cited_reference: 'usc:1:3', url: '/v1/record?id=3', source_field: 'body', text_sha256: 'abc123'},
+    ],
     {expectedField: 'body', expectedSha256: 'abc123'},
   );
   assert.equal(noOrigin[0].href, null, 'Producer-relative /passage must not leak onto archive origin when baseOrigin is absent');
+  assert.equal(noOrigin[1].href, null, 'Producer-relative /v1/record must not leak onto archive origin when baseOrigin is absent');
 
-  // F6: Non-ASCII code-point window slicing measures window length in code points, not UTF-16 units.
+  // F5/F6: Non-ASCII code-point window slicing measures window length in code points, AND origin-0 windows support declared utf16 refs.
   const nonAsciiWindow = sliceCitationsForWindow(
     [{start_offset: 12, end_offset: 14, citation_text: 'BC', target_path: 'cp-bc'}],
     10,
@@ -315,6 +333,24 @@ test('normalizeInlineCitations adapts SpicyEngine and SpicyRegs producer shapes 
   assert.equal(nonAsciiWindow.length, 1);
   assert.equal(nonAsciiWindow[0].start_offset, 2);
   assert.equal(nonAsciiWindow[0].end_offset, 4);
+
+  const utf16Origin0 = sliceCitationsForWindow(
+    [{start_offset: 3, end_offset: 5, citation_text: 'BC', target_path: 'utf16-bc', offset_unit: 'utf16'}],
+    0,
+    'A😀BC',
+    {offsetUnit: 'codepoints', requireCitationText: true},
+  );
+  assert.equal(utf16Origin0.length, 1);
+  assert.equal(utf16Origin0[0].offset_unit, 'utf16');
+  assert.equal('A😀BC'.slice(utf16Origin0[0].start_offset, utf16Origin0[0].end_offset), 'BC');
+  // Non-zero code-point window origin still refuses mixed utf16 refs.
+  const utf16NonZero = sliceCitationsForWindow(
+    [{start_offset: 13, end_offset: 15, citation_text: 'BC', target_path: 'utf16-bc', offset_unit: 'utf16'}],
+    10,
+    'A😀BC',
+    {offsetUnit: 'codepoints', requireCitationText: true},
+  );
+  assert.equal(utf16NonZero.length, 0);
 
   // F6: Quotationless spans are rejected when requireCitationText is true; physical page UTF-8 byte offsets
   // (page_byte_start/page_byte_end) map multibyte '§' (2B) and '😀' (4B) accurately at start_char=0 and fail closed at start_char>0.

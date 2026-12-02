@@ -28,9 +28,11 @@ import {BillRedlinePreview} from './BillRedlinePreview.tsx';
 import {
   normalizeInlineCitations,
   parseMarkParam,
+  parseMarkUnitParam,
   resolveMarkRange,
   sliceCitationsForWindow,
   type InlineCitationRef,
+  type OffsetUnit,
 } from './inline-citations.ts';
 
 export {
@@ -89,20 +91,23 @@ function SelectedText({
   citations,
   mark,
   markText,
+  markUnit,
 }: {
   index: number;
   load: LoadSelectedText;
   citations?: readonly InlineCitationRef[];
   mark?: string | null;
   markText?: string | null;
+  markUnit?: string | null;
 }) {
   const [state, retry] = useRequest(signal => load(index, signal), [index]);
   if (state.status !== 'ready') {
     return <RequestMessage state={state} retry={retry} noun="selected text"/>;
   }
   const hasRichCitations = (citations && citations.length > 0) || Boolean(mark);
+  const resolvedMarkUnit: OffsetUnit = parseMarkUnitParam(markUnit) ?? 'auto';
   return hasRichCitations
-    ? <InlineCitationText body={state.value} refs={citations} mark={mark} markText={markText}/>
+    ? <InlineCitationText body={state.value} refs={citations} mark={mark} markText={markText} markOffsetUnit={resolvedMarkUnit}/>
     : <p style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{state.value}</p>;
 }
 
@@ -121,17 +126,18 @@ function PublisherDeclarations({index, load}: {index: number; load: LoadPageMeta
   </li>)}</ul> : null;
 }
 
-function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, markText}: {
-  entry: any; original: React.ReactNode; onSelectedText?: LoadSelectedText; onPageMetadata?: LoadPageMetadata; mark?: string | null; markText?: string | null;
+function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, markText, markUnit}: {
+  entry: any; original: React.ReactNode; onSelectedText?: LoadSelectedText; onPageMetadata?: LoadPageMetadata; mark?: string | null; markText?: string | null; markUnit?: string | null;
 }) {
   const {detail, releaseId, document} = entry;
   const content = detail.main_content;
   const parsedMark = parseMarkParam(mark);
+  const resolvedMarkUnit: OffsetUnit = parseMarkUnitParam(markUnit) ?? 'auto';
   const snippetText = typeof content?.snippet === 'string' ? content.snippet : '';
-  // F7: Attempt exact direct excerpt resolution (without quote-fallback relocation)
-  // in the declared coordinate unit so supplementary chars & post-excerpt marks expand cleanly.
+  // F1/F7: Attempt exact direct excerpt resolution (without quote-fallback relocation)
+  // in the declared coordinate unit so supplementary chars, quote mismatches, & post-excerpt marks expand cleanly.
   const excerptResolvedMark = parsedMark && snippetText
-    ? resolveMarkRange(parsedMark, markText, snippetText, 'auto', {allowQuoteFallback: false})
+    ? resolveMarkRange(parsedMark, markText, snippetText, resolvedMarkUnit, {allowQuoteFallback: false})
     : null;
   const markUnresolvedInExcerpt = Boolean(parsedMark && !excerptResolvedMark);
   const canAutoExpandForMark = Boolean(markUnresolvedInExcerpt && content?.text_available && onSelectedText);
@@ -195,7 +201,9 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
                 body={snippetText}
                 refs={excerptCitations}
                 mark={mark}
-                markText={markUnresolvedInExcerpt ? null : markText}
+                markText={markText}
+                markOffsetUnit={resolvedMarkUnit}
+                allowMarkQuoteFallback={false}
               />
             : <p style={{whiteSpace: 'pre-wrap'}}>{snippetText}</p>
         ) : (
@@ -210,7 +218,7 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
         <button type="button" className="explorer-button" aria-expanded={expanded} onClick={() => setExpanded(open => !open)}>
           {expanded ? 'Hide selected text' : 'Read selected text'}
         </button>
-        {expanded ? <SelectedText index={document.list_row} load={onSelectedText} citations={fullTextCitations} mark={mark} markText={markText}/> : null}
+        {expanded ? <SelectedText index={document.list_row} load={onSelectedText} citations={fullTextCitations} mark={mark} markText={markText} markUnit={markUnit}/> : null}
       </> : original}
     </section> : null}
     <details className="archive-provenance-details" onToggle={event => setEvidenceOpen(event.currentTarget.open)}>
@@ -259,6 +267,7 @@ export function ArchiveDetail({
   onPageMetadata,
   mark,
   markText,
+  markUnit,
 }:{
   entry:any;
   meetings?:any[];
@@ -283,6 +292,7 @@ export function ArchiveDetail({
   onPageMetadata?:LoadPageMetadata;
   mark?:string|null;
   markText?:string|null;
+  markUnit?:string|null;
 }){
   const {document,detail,sources,recoveries}=entry,labels=dateLabels(document,detail);
   const catalog=committeesCatalog??committees;
@@ -365,7 +375,7 @@ export function ArchiveDetail({
       </p>}
       {labels.removed&&<p className="archive-removed-callout">{labels.removed}</p>}
     </div>
-    <PublisherPage key={document.list_row} entry={entry} onSelectedText={onSelectedText} onPageMetadata={onPageMetadata} mark={mark} markText={markText}
+    <PublisherPage key={document.list_row} entry={entry} onSelectedText={onSelectedText} onPageMetadata={onPageMetadata} mark={mark} markText={markText} markUnit={markUnit}
       original={detail.saved_body ? <CopyLink detail={primaryDetail} label="Open original saved page" rawBase={rawBase} onOpenSaved={onOpenSaved}/> : null}/>
     {(Array.isArray(detail?.main_content?.citations) && detail.main_content.citations.length > 0)
       || (Array.isArray(detail?.citations) && detail.citations.length > 0)
