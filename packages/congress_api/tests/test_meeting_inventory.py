@@ -100,6 +100,7 @@ def test_print_date_alone_does_not_assign_two_proceedings():
 def test_dates_bill_names_and_nominees():
     assert text_sources.title_dates("June 28, 2013 Full Committee Business Meeting") == {dt.date(2013, 6, 28)}
     assert text_sources.bills("H.R. 2810 and S.J.Res. 7") == {("HR", "2810"), ("SJRES", "7")}
+    assert text_sources.bills("HR123 and H.R. 2810 under U.S. 2023") == {("HR", "123"), ("HR", "2810")}
     assert completeness.nominees("Hearings to examine the nominations of Thomas Peter Feddo, of Virginia, to be Assistant Secretary of the Treasury for Investment Security.") == [("Thomas Peter Feddo", "Assistant Secretary of the Treasury for Investment Security")]
 
 

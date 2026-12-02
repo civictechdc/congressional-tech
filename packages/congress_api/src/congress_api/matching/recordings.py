@@ -30,6 +30,7 @@ JOINT_WITH_SENATE = re.compile(r"\bjoint\b.*\bsenate\b|\bsenate\b.*\bjoint\b", r
 
 
 BILL = re.compile(BILL_NUMBER_PATTERN, re.I)
+_COMPACT_BILL = re.compile(r"\b(?:H(?:J|Con)?Res|HR|S(?:J|Con)?Res)\d{1,5}\b", re.I)
 
 
 ## Dates in upload titles: "10-29-13 Full Committee Business Meeting", "June 28, 2013 Full Committee Business Meeting".
@@ -57,11 +58,12 @@ def senate_comms(m, codes):
 def bills(title):
     """Bill numbers named in a title, normalised: {("HR", "2810"), ("SJRES", "7")}."""
     out = set()
-    for match in BILL.finditer(title):
-        parts = bill_type_and_number(match.group(0))
-        if parts is not None:
-            kind, num = parts
-            out.add((kind.upper(), num))
+    for pattern in (BILL, _COMPACT_BILL):
+        for match in pattern.finditer(title):
+            parts = bill_type_and_number(match.group(0))
+            if parts is not None:
+                kind, num = parts
+                out.add((kind.upper(), num))
     return out
 
 

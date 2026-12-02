@@ -3326,7 +3326,7 @@ name = "spicy-docs-citations"
 version = "1.1.0"
 source = { path = "vendor/spicy_docs_citations-1.1.0-py3-none-any.whl" }
 wheels = [
-    { filename = "spicy_docs_citations-1.1.0-py3-none-any.whl", hash = "sha256:86cb30c31e962c1f877e9bc1b4dda10f40192b7b561bbc996ae7b0941b891cf6" },
+    { filename = "spicy_docs_citations-1.1.0-py3-none-any.whl", hash = "sha256:48fb7aca50f44e46a54c8c9916ed5f29e63d68c25cdb0f3d16f2aeb2fcd6191e" },
 ]
 
 [[package]]
