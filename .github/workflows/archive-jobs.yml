@@ -508,6 +508,13 @@ jobs:
             --follow-live-sidecar \
             --publish \
             --out "$RUNNER_TEMP/ddk-sidecar.json"
+      - name: Retain commit-staged DDK sidecar evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: archive-commit-staged-ddk-sidecar-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/ddk-sidecar.json
       - name: Confirm the hosted MCP serves the selected release
         env:
           ARCHIVE_POINTER_URL: ${{ vars.ARCHIVE_POINTER_URL }}

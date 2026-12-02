@@ -873,6 +873,7 @@ def commit_remote_staged(
     spicyengine_sync_token=None,
     spicyengine_timeout=120.0,
     skip_body_text_check=False,
+    allow_missing_spicyengine_origin=False,
     health_fetcher=None,
     sync_trigger=None,
     clock=None,
@@ -902,10 +903,15 @@ def commit_remote_staged(
         wait_for_spicyengine_sync,
         write_status,
     )
-    from viewer_publication.client import idle_evicting, publish_manifest_pointer
+    from viewer_publication.client import VerifiedTransfer, idle_evicting, publish_manifest_pointer
 
     if expected_release_id is not None:
         _sha(expected_release_id)
+    if not spicyengine_origin and not allow_missing_spicyengine_origin:
+        raise ValueError(
+            'SpicyEngine origin is required for commit_remote_staged '
+            '(pass --spicyengine-origin / SPICYENGINE_ORIGIN or set SPICYENGINE_SYNC_DISABLED=true)'
+        )
 
     acceptance = None
     if 'comparison_acceptance' in spec:
@@ -942,17 +948,33 @@ def commit_remote_staged(
     remote_raw, _ = _read(client, bucket, PREFIX + release_id + '/manifest.json')
     remote_manifest = json.loads(remote_raw)
     if (
+        not isinstance(remote_manifest, dict)
+        or not isinstance(remote_manifest.get('files'), list)
+        or not all(isinstance(item, dict) for item in remote_manifest['files'])
+        or 'schema_version' not in remote_manifest
+    ):
+        raise ValueError('Staged remote archive manifest has invalid shape')
+    if (
         remote_manifest.get('release_id') != release_id
         or release_identity(remote_manifest['schema_version'], remote_manifest['files']) != release_id
     ):
         raise ValueError('Staged remote archive manifest differs from expected release_id')
-    detail_entry = next((f for f in remote_manifest['files'] if f['name'] == 'detail.parquet'), None)
+    detail_entry = next((f for f in remote_manifest['files'] if f.get('name') == 'detail.parquet'), None)
     staged_detail = staged.get('detail')
-    if isinstance(staged_detail, dict):
+    if staged_detail is not None:
+        if (
+            not isinstance(staged_detail, dict)
+            or set(staged_detail) != {'sha256', 'size'}
+            or type(staged_detail['size']) is not int
+            or staged_detail['size'] < 0
+        ):
+            raise ValueError('Staged pointer detail pin has invalid shape')
+        _sha(staged_detail['sha256'])
         if (
             detail_entry is None
-            or detail_entry.get('sha256') != staged_detail.get('sha256')
-            or int(detail_entry.get('size', -1)) != int(staged_detail.get('size', -2))
+            or detail_entry.get('sha256') != staged_detail['sha256']
+            or type(detail_entry.get('size')) is not int
+            or detail_entry['size'] != staged_detail['size']
         ):
             raise ValueError('Staged pointer detail pin differs from remote release manifest')
 
@@ -995,28 +1017,59 @@ def commit_remote_staged(
                 sleep=sleep,
             )
 
+    rows_map = {item['name']: item['rows'] for item in remote_manifest['files']}
+    total_bytes = sum(item['size'] for item in remote_manifest['files'])
+
     if live_release == release_id:
         ensure_synced()
-        promoted = None
-        if not skip_body_text_check:
-            staged_bt, _ = body_text_publish._read_optional_pointer(
-                client, bucket=bucket, key=body_text_publish.STAGED_POINTER_KEY
-            )
-            if isinstance(staged_bt, dict) and staged_bt.get('release_id') == release_id:
-                promoted = body_text_publish.promote_staged_body_text(
-                    client,
-                    bucket=bucket,
-                    release_id=release_id,
-                    detail_entry=detail_entry,
-                    definition=definition,
-                )
-        clear_staged_pointer(client, bucket=bucket)
-        return dict(
-            status='already_published',
+        started = perf_counter()
+        status = dict(
+            status='failed',
             release_id=release_id,
             live_release=release_id,
-            body_text=promoted,
+            live_release_basis='selected_pointer_reconciled',
+            rows=rows_map,
+            bytes=total_bytes,
+            durations={},
         )
+        if isinstance(expected_etag, str) and expected_etag.strip():
+            status['pointer_etag'] = expected_etag
+        failure = None
+        try:
+            promoted = None
+            if not skip_body_text_check:
+                staged_bt, _ = body_text_publish._read_optional_pointer(
+                    client, bucket=bucket, key=body_text_publish.STAGED_POINTER_KEY
+                )
+                if isinstance(staged_bt, dict) and staged_bt.get('release_id') == release_id:
+                    promoted = body_text_publish.promote_staged_body_text(
+                        client,
+                        bucket=bucket,
+                        release_id=release_id,
+                        detail_entry=detail_entry,
+                        definition=definition,
+                    )
+            clear_staged_pointer(client, bucket=bucket)
+            status['status'] = 'published'
+            return dict(
+                status='already_published',
+                release_id=release_id,
+                live_release=release_id,
+                pointer_etag=status.get('pointer_etag'),
+                body_text=promoted,
+            )
+        except BaseException as error:
+            failure = error
+            status['error_type'] = type(error).__name__
+            raise
+        finally:
+            status['durations']['total'] = perf_counter() - started
+            try:
+                write_status(client, bucket=bucket, status=status, comparison_acceptance=acceptance)
+            except BaseException:
+                if failure is None:
+                    raise
+                failure.add_note('Archive status update also failed')
 
     if live_release != previous_release_id:
         raise ValueError(
@@ -1032,8 +1085,8 @@ def commit_remote_staged(
         release_id=release_id,
         live_release=previous_release_id,
         live_release_basis='staged_before_flip',
-        rows={item['name']: item['rows'] for item in remote_manifest['files']},
-        bytes=sum(item['size'] for item in remote_manifest['files']),
+        rows=rows_map,
+        bytes=total_bytes,
         durations={},
     )
     started = perf_counter()
@@ -1044,17 +1097,41 @@ def commit_remote_staged(
             'previous_release_id': previous_release_id,
             'published_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
         }
-        transfer = publish_manifest_pointer(
-            client, bucket=bucket, pointer=pointer, expected_etag=expected_etag
-        )
+        try:
+            transfer = publish_manifest_pointer(
+                client, bucket=bucket, pointer=pointer, expected_etag=expected_etag
+            )
+            if not isinstance(transfer.etag, str) or not transfer.etag.strip():
+                raise ValueError('Pointer PUT returned no ETag')
+        except Exception as error:
+            # Reconcile an unacknowledged conditional PUT matching archive_gate.gate_and_flip.
+            try:
+                selected, observed_etag = read_pointer(client, bucket=bucket)
+            except Exception as read_error:
+                status.update(live_release=None, live_release_basis='unacknowledged_pointer_write')
+                error.add_note('Pointer reconciliation failed: ' + type(read_error).__name__)
+                raise error
+            if selected != pointer:
+                raise
+            raw = json.dumps(
+                pointer, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False
+            ).encode('utf-8')
+            transfer = VerifiedTransfer(
+                bucket=bucket,
+                key='viewer-publications/manifest.json',
+                bytes=len(raw),
+                sha256=sha256(raw).hexdigest(),
+                etag=observed_etag,
+                reconciled=True,
+            )
         if not isinstance(transfer.etag, str) or not transfer.etag.strip():
             status.update(live_release=None, live_release_basis='unacknowledged_pointer_write')
             raise ValueError('Publication requires an acknowledged pointer ETag')
-        clear_staged_pointer(client, bucket=bucket)
         status.update(
-            status='published',
             live_release=release_id,
-            live_release_basis='remote_staged_commit_acknowledged',
+            live_release_basis=(
+                'selected_pointer_reconciled' if transfer.reconciled else 'remote_staged_commit_acknowledged'
+            ),
             pointer_etag=transfer.etag,
         )
         promoted = None
@@ -1066,6 +1143,8 @@ def commit_remote_staged(
                 detail_entry=detail_entry,
                 definition=definition,
             )
+        clear_staged_pointer(client, bucket=bucket)
+        status['status'] = 'published'
         return dict(status, body_text=promoted)
     except BaseException as error:
         failure = error
@@ -1134,12 +1213,13 @@ def main(argv=None):
             if args.commit_remote_staged:
                 result = commit_remote_staged(
                     spec,
-                    expected_release_id=(args.expected_release_id or None),
+                    expected_release_id=args.expected_release_id,
                     spicyengine_origin=origin,
                     spicyengine_sync_url=sync_url,
                     spicyengine_sync_token=os.environ.get('SPICYENGINE_SYNC_TOKEN') or None,
                     spicyengine_timeout=args.spicyengine_sync_timeout,
                     skip_body_text_check=args.skip_body_text_check,
+                    allow_missing_spicyengine_origin=disabled,
                 )
             else:
                 result = commit_staged(

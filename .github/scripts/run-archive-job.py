@@ -168,6 +168,8 @@ def main():
         args.operation != 'publish' or args.check_binding or args.check_disk
     ):
         parser.error('--stage-only, --commit-staged and --commit-remote-staged require a publish execution')
+    if (args.commit_staged or args.commit_remote_staged) and (args.nightly_work is not None or args.keep_candidate):
+        parser.error('--commit-staged and --commit-remote-staged cannot be combined with --nightly-work or --keep-candidate')
     if sum(bool(x) for x in (args.stage_only, args.commit_staged, args.commit_remote_staged)) > 1:
         parser.error('--stage-only, --commit-staged and --commit-remote-staged are mutually exclusive')
     if args.expected_release_id is not None and not args.commit_remote_staged:
@@ -196,7 +198,7 @@ def main():
         raise_file_limit()
         flag = '--commit-remote-staged' if args.commit_remote_staged else '--commit-staged'
         commit_cmd = [sys.executable, '-I', '-m', binding['module'], '--spec', str(spec), flag]
-        if args.expected_release_id:
+        if args.expected_release_id is not None:
             commit_cmd.extend(['--expected-release-id', args.expected_release_id])
         return subprocess.run(commit_cmd, cwd=ROOT).returncode
     if args.nightly_work is not None:

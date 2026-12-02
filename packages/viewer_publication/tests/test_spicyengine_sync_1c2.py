@@ -464,3 +464,165 @@ def test_commit_remote_staged_fails_closed_without_flipping(tmp_path, failure_mo
     assert json.loads(store.objects['derived/body_text/current.json'])['release_id'] == r_old
     if failure_mode != 'live_drifted':
         assert json.loads(store.objects['viewer-publications/manifest.json'])['release_id'] == r_old
+
+
+def test_commit_remote_staged_recovers_after_body_text_promotion_failure_and_lost_ack(tmp_path, monkeypatch):
+    store = SyncStore()
+    native = Native(store)
+
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    r_old = first_manifest['release_id']
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+    first_detail = dict(name='detail.parquet', sha256=sha256(b'detail-1').hexdigest(),
+                        md5=md5(b'detail-1').hexdigest(), size=8, rows=1)
+    _stage_body_text_export(store, bucket='derived-fixture', release_id=r_old,
+                            detail_entry=first_detail, payload=b'PAR1-bt-1-PAR1', live=True)
+
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    second_detail = second_manifest['files'][0]
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+    bt_new_ptr = _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_new, detail_entry=second_detail,
+        payload=b'PAR1-bt-2-PAR1', live=False,
+    )
+
+    job_dir = tmp_path / 'fresh-runner'
+    job_dir.mkdir(parents=True, exist_ok=True)
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+
+    # 1. Simulate lost ACK on manifest flip + transient body_text promotion failure.
+    orig_put = store.put_object
+    lost_ack = {'done': False}
+    def flaky_put(**kwargs):
+        resp = orig_put(**kwargs)
+        if kwargs.get('Key') == 'viewer-publications/manifest.json' and not lost_ack['done']:
+            lost_ack['done'] = True
+            raise RuntimeError('simulated lost ack after server write')
+        return resp
+    monkeypatch.setattr(store, 'put_object', flaky_put)
+
+    orig_promote = body_text_publish.promote_staged_body_text
+    monkeypatch.setattr(
+        body_text_publish, 'promote_staged_body_text',
+        lambda *a, **kw: (_ for _ in ()).throw(RuntimeError('transient promote failure')),
+    )
+
+    with pytest.raises(RuntimeError, match='transient promote failure'):
+        archive_publish_job.commit_remote_staged(
+            spec,
+            expected_release_id=r_new,
+            storage_factory=lambda **_: store,
+            spicyengine_origin='https://spicyengine.example.test',
+            spicyengine_timeout=10.0,
+            health_fetcher=lambda url, timeout: {'release_id': r_new, 'serenedb': {'connected': True}},
+        )
+
+    # Manifest flip was reconciled, staged.json is STILL retained for recovery, status is NOT 'published'!
+    assert json.loads(store.objects['viewer-publications/manifest.json'])['release_id'] == r_new
+    assert archive_publish.STAGED_POINTER in store.objects
+    failed_status = json.loads(store.objects['viewer-publications/status.json'])
+    assert failed_status['status'] == 'failed'
+    assert failed_status['live_release'] == r_new
+    assert failed_status['live_release_basis'] == 'selected_pointer_reconciled'
+
+    # 2. Retry succeeds via already_published recovery: promotes body_text, clears staged.json, updates status.json!
+    monkeypatch.setattr(body_text_publish, 'promote_staged_body_text', orig_promote)
+    recovered = archive_publish_job.commit_remote_staged(
+        spec,
+        expected_release_id=r_new,
+        storage_factory=lambda **_: store,
+        spicyengine_origin='https://spicyengine.example.test',
+        spicyengine_timeout=10.0,
+        health_fetcher=lambda url, timeout: {'release_id': r_new, 'serenedb': {'connected': True}},
+    )
+    assert recovered['status'] == 'already_published'
+    assert recovered['body_text']['status'] == 'promoted'
+    assert json.loads(store.objects['derived/body_text/current.json']) == bt_new_ptr
+    assert archive_publish.STAGED_POINTER not in store.objects
+    final_status = json.loads(store.objects['viewer-publications/status.json'])
+    assert final_status['status'] == 'published'
+    assert final_status['live_release'] == r_new
+
+
+def test_commit_remote_staged_validates_origin_detail_pin_manifest_and_cli(tmp_path):
+    import subprocess
+    import sys
+
+    store = SyncStore()
+    native = Native(store)
+
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    r_old = first_manifest['release_id']
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+
+    job_dir = tmp_path / 'fresh-runner'
+    job_dir.mkdir(parents=True, exist_ok=True)
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+
+    # Missing spicyengine_origin fails closed unless allow_missing_spicyengine_origin=True.
+    with pytest.raises(ValueError, match='SpicyEngine origin is required'):
+        archive_publish_job.commit_remote_staged(
+            spec, expected_release_id=r_new, storage_factory=lambda **_: store,
+        )
+
+    # Non-64-hex / empty expected_release_id fails closed.
+    with pytest.raises(ValueError):
+        archive_publish_job.commit_remote_staged(
+            spec, expected_release_id='', storage_factory=lambda **_: store,
+            spicyengine_origin='https://spicyengine.example.test',
+        )
+
+    # Malformed staged['detail'] (non-dict or bool size) fails closed.
+    staged_obj = json.loads(store.objects[archive_publish.STAGED_POINTER])
+    store.objects[archive_publish.STAGED_POINTER] = json.dumps({**staged_obj, 'detail': 'corrupt'}).encode()
+    with pytest.raises(ValueError, match='invalid shape'):
+        archive_publish_job.commit_remote_staged(
+            spec, expected_release_id=r_new, storage_factory=lambda **_: store,
+            spicyengine_origin='https://spicyengine.example.test',
+        )
+
+    # CLI validation on run-archive-job.py rejects incompatible flags and empty --expected-release-id.
+    root = Path(__file__).resolve().parents[3]
+    runner = root / '.github/scripts/run-archive-job.py'
+    for bad_args in (
+        ['publish', '--commit-remote-staged', '--keep-candidate'],
+        ['publish', '--commit-staged', '--nightly-work', str(tmp_path)],
+        ['publish', '--expected-release-id', r_new],
+    ):
+        proc = subprocess.run([sys.executable, '-I', str(runner), *bad_args], capture_output=True, text=True)
+        assert proc.returncode == 2, (bad_args, proc.stderr)
