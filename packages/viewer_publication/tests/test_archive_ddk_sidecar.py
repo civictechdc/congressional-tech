@@ -989,6 +989,232 @@ def test_sidecar_verify_member_bytes_defaults_false_and_preserves_passthrough(mo
     ]
 
 
+def test_create_boto_client_from_env_uses_connect_r2_for_r2_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    import congress_shared.storage as shared_storage
+
+    captured: list[dict[str, object]] = []
+    sentinel = object()
+
+    def fake_connect_r2(**kwargs):
+        captured.append(kwargs)
+        return sentinel
+
+    monkeypatch.setattr(shared_storage, 'connect_r2', fake_connect_r2)
+    monkeypatch.setenv('R2_ACCESS_KEY_ID', 'key-id')
+    monkeypatch.setenv('R2_SECRET_ACCESS_KEY', 'secret-key')
+    monkeypatch.setenv('CLOUDFLARE_ACCOUNT_ID', 'acct-123')
+    monkeypatch.delenv('CONGRESS_ARCHIVE_S3_ENDPOINT', raising=False)
+    monkeypatch.delenv('R2_ENDPOINT_URL', raising=False)
+
+    assert sidecar._create_boto_client_from_env() is sentinel
+    assert captured == [{'endpoint_url': None, 'retries': {'total_max_attempts': 1}}]
+
+
+def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path: Path) -> None:
+    rel_dir, manifest = _build_fixture_five_table_dir(tmp_path)
+    release_id = manifest['release_id']
+    bt_sha = 'a' * 64
+    store: dict[str, dict[str, object]] = {
+        'viewer-publications/manifest.json': {
+            'body': json.dumps({'release_id': release_id}).encode('utf-8'),
+            'etag': 'ptr-etag',
+            'content_type': 'application/json',
+            'cache_control': 'no-store',
+        },
+        f'viewer-publications/releases/{release_id}/manifest.json': {
+            'body': json.dumps(manifest).encode('utf-8'),
+            'etag': 'man-etag',
+            'content_type': 'application/json',
+            'cache_control': 'public,max-age=31536000,immutable',
+        },
+    }
+    boto_client = _InMemoryBotoClient(store)
+    storage = sidecar._BotoSidecarStorage(boto_client, bucket='test-bucket')
+
+    resolved = sidecar.resolve_live_release_manifest(storage=storage)
+    assert resolved['release_id'] == release_id
+
+    # Also resolves via public HTTP when storage is None
+    with _LoopbackR2Server(store) as srv:
+        resolved_http = sidecar.resolve_live_release_manifest(
+            public_origin=srv.base_url,
+            allow_insecure_http=True,
+        )
+    assert resolved_http['release_id'] == release_id
+
+    # Absent sidecar pointer
+    absent = sidecar.inspect_live_sidecar_pointer(storage, archive_release_id=release_id, body_text_sha256=bt_sha)
+    assert absent == {
+        'exists': False,
+        'pointer_key': 'ddk-catalogs/congressional-tech/current.json',
+        'prior_release_id': None,
+        'already_current': False,
+    }
+
+    # Present sidecar pointer matching both release_id and bodyTextSsot sha256 -> already_current
+    ddk_rel = 'ddk-rel-1'
+    store['ddk-catalogs/congressional-tech/current.json'] = {
+        'body': json.dumps({'release_id': ddk_rel}).encode('utf-8'),
+        'etag': 'ddk-ptr',
+        'content_type': 'application/json',
+        'cache_control': 'no-store',
+    }
+    store[f'ddk-catalogs/congressional-tech/releases/{ddk_rel}/catalog.ddk.json'] = {
+        'body': json.dumps({
+            'releases': [{'reference': {'value': release_id}}],
+            'products': [{'customProperties': [{'property': 'bodyTextSsot', 'value': {'sha256': bt_sha}}]}],
+        }).encode('utf-8'),
+        'etag': 'cat-etag',
+        'content_type': 'application/json',
+        'cache_control': 'public,max-age=31536000,immutable',
+    }
+    current = sidecar.inspect_live_sidecar_pointer(storage, archive_release_id=release_id, body_text_sha256=bt_sha)
+    assert current['exists'] is True
+    assert current['prior_release_id'] == ddk_rel
+    assert current['already_current'] is True
+
+    # Different body_text_sha256 triggers update
+    changed_bt = sidecar.inspect_live_sidecar_pointer(storage, archive_release_id=release_id, body_text_sha256='b' * 64)
+    assert changed_bt['already_current'] is False
+    assert changed_bt['prior_release_id'] == ddk_rel
+
+
+def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    rel_dir, manifest = _build_fixture_five_table_dir(tmp_path)
+    release_id = manifest['release_id']
+    bt_payload = b'LIVE_POINTER_BODY_TEXT'
+    pointer = _sample_body_text_pointer(release_id, payload=bt_payload)
+
+    store: dict[str, dict[str, object]] = {
+        'viewer-publications/manifest.json': {
+            'body': json.dumps({'release_id': release_id}).encode('utf-8'),
+            'etag': 'live-ptr',
+            'content_type': 'application/json',
+            'cache_control': 'no-store',
+        },
+        f'viewer-publications/releases/{release_id}/manifest.json': {
+            'body': json.dumps(manifest).encode('utf-8'),
+            'etag': 'live-man',
+            'content_type': 'application/json',
+            'cache_control': 'public,max-age=31536000,immutable',
+        },
+        'derived/body_text/current.json': {
+            'body': json.dumps(pointer).encode('utf-8'),
+            'etag': 'bt-ptr',
+            'content_type': 'application/json',
+            'cache_control': 'no-store',
+        },
+        pointer['key']: {
+            'body': bt_payload,
+            'etag': md5(bt_payload).hexdigest(),
+            'content_type': 'application/vnd.apache.parquet',
+            'cache_control': 'public,max-age=31536000,immutable',
+        },
+    }
+    for entry in manifest['files']:
+        raw = (rel_dir / entry['name']).read_bytes()
+        store[f'viewer-publications/releases/{release_id}/{entry["name"]}'] = {
+            'body': raw,
+            'etag': md5(raw).hexdigest(),
+            'content_type': 'application/vnd.apache.parquet',
+            'cache_control': 'public,max-age=31536000,immutable',
+        }
+
+    boto_cli = _InMemoryBotoClient(store)
+    monkeypatch.setattr(sidecar, '_create_boto_client_from_env', lambda: boto_cli)
+
+    recorded_priors: list[object] = []
+
+    class FakeDDKPub:
+        @staticmethod
+        def RemoteDestination(**kwargs):
+            return SimpleNamespace(**kwargs)
+
+        def build_external_generation_bundle(self, **kwargs):
+            return SimpleNamespace(
+                destination='dest',
+                plan=SimpleNamespace(external_member_keys=(), remote_keys=('ddk-catalogs/congressional-tech/current.json',)),
+            )
+
+        def publish_and_verify_remote_publication(self, bundle, **kwargs):
+            recorded_priors.append(kwargs.get('expected_prior_release_id'))
+            return {'status': 'committed', 'verify_member_bytes': kwargs['verify_member_bytes']}
+
+    monkeypatch.setattr(sidecar, '_load_ddk_publication', lambda: FakeDDKPub())
+
+    # 1) Live sidecar absent -> publishes with expected_prior_release_id=None and prefers live manifest over stale local dir
+    stale_dir = tmp_path / 'stale-local'
+    stale_dir.mkdir()
+    stale_manifest = deepcopy(manifest)
+    stale_manifest['release_id'] = '0' * 64
+    (stale_dir / 'manifest.json').write_text(json.dumps(stale_manifest), encoding='utf-8')
+
+    out1 = tmp_path / 'out1.json'
+    rc1 = sidecar.main([
+        '--release-dir', str(stale_dir),
+        '--from-live-pointer',
+        '--body-text-pointer', 'derived/body_text/current.json',
+        '--follow-live-sidecar',
+        '--publish',
+        '--out', str(out1),
+    ])
+    assert rc1 == 0
+    rep1 = json.loads(out1.read_text(encoding='utf-8'))
+    assert rep1['release_id'] == release_id
+    assert rep1['sidecar_status'] == 'published'
+    assert rep1['live_sidecar_before']['exists'] is False
+    assert recorded_priors == [None]
+
+    # 2) Live sidecar already matches archive release_id + body_text sha256 -> idempotent no-op, 0 publish calls
+    store['ddk-catalogs/congressional-tech/current.json'] = {
+        'body': json.dumps({'release_id': 'ddk-v1'}).encode('utf-8'),
+        'etag': 'ddk-v1',
+        'content_type': 'application/json',
+        'cache_control': 'no-store',
+    }
+    store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json'] = {
+        'body': json.dumps({
+            'releases': [{'reference': {'value': release_id}}],
+            'products': [{'customProperties': [{'property': 'bodyTextSsot', 'value': {'sha256': pointer['sha256']}}]}],
+        }).encode('utf-8'),
+        'etag': 'cat-v1',
+        'content_type': 'application/json',
+        'cache_control': 'public,max-age=31536000,immutable',
+    }
+    out2 = tmp_path / 'out2.json'
+    rc2 = sidecar.main([
+        '--from-live-pointer',
+        '--body-text-pointer', 'derived/body_text/current.json',
+        '--follow-live-sidecar',
+        '--publish',
+        '--out', str(out2),
+    ])
+    assert rc2 == 0
+    rep2 = json.loads(out2.read_text(encoding='utf-8'))
+    assert rep2['sidecar_status'] == 'already_current'
+    assert rep2['put_keys'] == []
+    assert recorded_priors == [None]  # Did not re-publish!
+
+    # 3) Live sidecar points to older archive release -> CAS-chains onto prior DDK release_id
+    store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json']['body'] = json.dumps({
+        'releases': [{'reference': {'value': '1' * 64}}],
+        'products': [{'customProperties': []}],
+    }).encode('utf-8')
+    out3 = tmp_path / 'out3.json'
+    rc3 = sidecar.main([
+        '--from-live-pointer',
+        '--body-text-pointer', 'derived/body_text/current.json',
+        '--follow-live-sidecar',
+        '--publish',
+        '--out', str(out3),
+    ])
+    assert rc3 == 0
+    rep3 = json.loads(out3.read_text(encoding='utf-8'))
+    assert rep3['sidecar_status'] == 'published'
+    assert recorded_priors == [None, 'ddk-v1']
+
+
+
 # ---------------------------------------------------------------------------
 # Cross-repo DDK E2E tests (run when ddk.publication external bridge is available)
 # ---------------------------------------------------------------------------
@@ -1069,7 +1295,8 @@ def test_ddk_e2e_loopback_publication_iceberg_v2_cas_and_zero_parquet_puts(tmp_p
         )
         assert receipt1['status'] == 'committed'
         assert len(receipt1['readback']['verified_iceberg_snapshots']) == 5
-        assert len(receipt1['readback']['verified_members']) == 5
+        # Fast default verify_member_bytes=False skips full-Parquet re-download during publish.
+        assert receipt1['readback']['verified_members'] == []
 
         # Assert ZERO .parquet PUTs occurred anywhere in boto3 put calls or storage log
         assert storage.put_keys

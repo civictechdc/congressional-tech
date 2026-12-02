@@ -32,11 +32,14 @@ def test_publish_backfill_maintenance_share_one_non_canceling_group():
     value = workflow('archive-jobs.yml')
     for name in ['archive-jobs.yml','update-data.yml']:
         assert workflow(name)['concurrency'] == {'group': 'raw-source-mirror', 'cancel-in-progress': 'false', 'queue': 'max'}
-    assert set(value['jobs']) == {'publish', 'backfill', 'maintenance'}
+    assert set(value['jobs']) == {'publish', 'backfill', 'maintenance', 'ddk-sidecar'}
     assert value['permissions'] == {'contents': 'read', 'actions': 'read'}  # actions: the validated-commit lookup
     for operation, job in value['jobs'].items():
         commands = '\n'.join(step.get('run', '') for step in job['steps'])
-        assert f'run-archive-job.py {operation}' in commands
+        if operation == 'ddk-sidecar':
+            assert 'scripts/publication/publish-ddk-sidecar.py' in commands
+        else:
+            assert f'run-archive-job.py {operation}' in commands
         assert 'gh ' not in commands and 'git push' not in commands
         assert 'github.ref' in job['if'] or 'head_branch' in job['if']
     steps = value['jobs']['publish']['steps']
@@ -439,6 +442,7 @@ def test_publish_retains_only_named_run_evidence_on_success_or_failure():
         'output/archive-daily/daily-summary.json',
         'output/archive-release/manifest.json',
         '${{ runner.temp }}/cited-search-pin.json',
+        '${{ runner.temp }}/ddk-sidecar.json',
         '${{ runner.temp }}/*-disk-admission.json',
         '${{ runner.temp }}/*-watchdog.json',
         '${{ runner.temp }}/*-watchdog.timeline.jsonl',
@@ -473,6 +477,37 @@ def test_publish_ends_by_checking_the_hosted_mcp_against_the_pointer():
     wrangler=(ROOT/'apps/explorer_mcp/cloudflare/wrangler.jsonc').read_text()
     assert '"ARCHIVE_POINTER": "https://congressional-data.spicygov.ai/viewer-publications/manifest.json"' in wrangler
     assert '/releases/' not in wrangler, 'the Worker follows the pointer; no release is pinned by hand'
+
+
+def test_ddk_sidecar_runs_after_pointer_commit_and_via_workflow_dispatch():
+    wf = workflow('archive-jobs.yml')
+    dispatch_ops = wf['on']['workflow_dispatch']['inputs']['operation']['options']
+    assert 'ddk-sidecar' in dispatch_ops
+
+    pub_steps = wf['jobs']['publish']['steps']
+    commit_idx = next(i for i, s in enumerate(pub_steps) if '--commit-staged' in s.get('run', ''))
+    sidecar_idx = next(i for i, s in enumerate(pub_steps) if 'publish-ddk-sidecar.py' in s.get('run', ''))
+    evidence_idx = next(i for i, s in enumerate(pub_steps) if s.get('uses', '').startswith('actions/upload-artifact@'))
+    mcp_idx = len(pub_steps) - 1
+    assert commit_idx < sidecar_idx < evidence_idx < mcp_idx
+    step = pub_steps[sidecar_idx]
+    assert step.get('continue-on-error') == 'true'
+    assert step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
+    assert 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@' in step['env']['DDK_PACKAGE_SPEC']
+    assert '--follow-live-sidecar' in step['run'] and '--from-live-pointer' in step['run']
+    assert '--body-text-pointer derived/body_text/current.json' in step['run']
+    assert '--verify-member-bytes' not in step['run']
+
+    job = wf['jobs']['ddk-sidecar']
+    assert "inputs.operation == 'ddk-sidecar'" in job['if']
+    assert job['environment'] == 'archive-publish'
+    setup = next(s for s in job['steps'] if s.get('uses') == './.github/actions/setup-python-project')
+    assert setup['with']['poppler'] == 'false'
+    dispatch_step = next(s for s in job['steps'] if 'publish-ddk-sidecar.py' in s.get('run', ''))
+    assert 'continue-on-error' not in dispatch_step
+    assert dispatch_step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
+    assert '--from-live-pointer' in dispatch_step['run'] and '--follow-live-sidecar' in dispatch_step['run']
+    assert '--verify-member-bytes' not in dispatch_step['run']
 
 
 def test_publish_installs_the_local_job_runtime_before_the_publisher():
