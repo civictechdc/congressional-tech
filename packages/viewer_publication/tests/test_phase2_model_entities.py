@@ -2657,6 +2657,7 @@ def test_printed_hearing_date_and_conflicting_bill_packages_reach_the_export(tmp
     ])
     build_release(
         **staged, engine=engine, output=tmp_path/'release', scratch=tmp_path/'model',
+        emit_debug_evidence=True,
         spicy_regs=spicy_input(spicy_committees=[dict(system_code='HSGO00', name='Oversight', chamber='House')]),
         meeting_records=[dict(
             record_sha='dd'*32, source='congress_gov', meetings=[dict(

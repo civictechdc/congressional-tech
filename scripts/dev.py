@@ -76,7 +76,7 @@ def baseline(config, *, fetch=False):
     return f'{commit} parser sha256={actual}'
 
 
-def inventory(config):
+def inventory(config, *, quiet=False):
     """Include untracked, nonignored tests so new files cannot evade enrollment."""
     names = run(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z']).stdout.split('\0')
     tests = {name for name in names if Path(name).match('test_*.py') or Path(name).match('*_test.py')}
@@ -89,14 +89,33 @@ def inventory(config):
                 errors.append(f'{name}: missing suite root {root}')
             covered |= {path for path in tests if path == root or path.startswith(root.rstrip('/') + '/')}
         assigned |= covered
-        print(f'{name}: {len(covered)} files; {lane["purpose"]}')
+        if not quiet:
+            print(f'{name}: {len(covered)} files; {lane["purpose"]}')
         if not lane['roots'] and not all(lane.get(key) for key in ('owner', 'rationale')):
             errors.append(f'{name}: an empty/retained lane needs an owner and rationale')
     errors += [f'Unassigned test: {path}' for path in sorted(tests - assigned)]
     if errors:
         raise ValueError('\n'.join(errors))
-    print(f'Inventory complete: {len(tests)} test files assigned (marker lanes may share files).')
+    if not quiet:
+        print(f'Inventory complete: {len(tests)} test files assigned (marker lanes may share files).')
     return tests
+
+
+def shard_needs_tesseract(config, shard, *, lane_name='production-offline', durations=None):
+    """Return True if the selected shard includes any test declared under [environment.tesseract]."""
+    tesseract_tests = set(config['environment']['tesseract'].get('tests', ()))
+    if not tesseract_tests:
+        return False
+    files = inventory(config, quiet=True)
+    roots = config['lanes'][lane_name]['roots']
+    enrolled = {
+        path for path in files if any(path == root or path.startswith(root.rstrip('/') + '/') for root in roots)
+    }
+    missing = sorted(tesseract_tests - enrolled)
+    if missing:
+        raise ValueError(f'[environment.tesseract].tests names files outside {lane_name}: {", ".join(missing)}')
+    selected = shard_files(files, roots, shard, durations=load_shard_durations() if durations is None else durations)
+    return bool(tesseract_tests.intersection(selected))
 
 
 def doctor(config, lane_name=None):
@@ -900,6 +919,10 @@ def main(argv=None):
     refresh.add_argument('--merge', action='store_true',
                          help='Keep existing enrolled production-offline entries not present in the supplied XML files')
     refresh.add_argument('--out', type=Path, default=SHARD_DURATIONS_FILE)
+    tess_shard = sub.add_parser('shard-needs-tesseract',
+                                help='Print true or false depending on whether a shard includes declared Tesseract OCR tests')
+    tess_shard.add_argument('lane', choices=config['lanes'], nargs='?', default='production-offline')
+    tess_shard.add_argument('--shard', type=parse_shard, required=True, metavar='INDEX/COUNT')
     values = list(sys.argv[1:] if argv is None else argv)
     extra = []
     if '--' in values:
@@ -949,6 +972,8 @@ def main(argv=None):
             updated = dict(sorted({**existing, **junit_shard_durations(args.xml, enrolled)}.items()))
             args.out.write_text(json.dumps(updated, indent=2, sort_keys=True) + '\n')
             print(f'Wrote {len(updated)} durations to {args.out}')
+        elif args.command == 'shard-needs-tesseract':
+            print('true' if shard_needs_tesseract(config, args.shard, lane_name=args.lane) else 'false')
         else:
             if args.fast or args.workers is not None or args.max_file_ms is not None:
                 eff_max_ms = 5_000 if (args.fast and args.max_file_ms is None) else args.max_file_ms

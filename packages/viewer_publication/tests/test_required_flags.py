@@ -52,7 +52,7 @@ def test_six_published_flags_are_required_in_their_footers(tmp_path):
         filename_readings=staged['filename_readings'],
         parser_versions={p: staged['parser_versions'][p] for p in ['sniff', 'html', 'xml', 'json']},
         catalog_version=staged['catalog_version'], engine=engine, output=tmp_path / 'release',
-        scratch=tmp_path / 'model')
+        scratch=tmp_path / 'model', emit_debug_evidence=True)
     # The reader tells the two apart: a document's title may be absent.
     assert _repetition(tmp_path / 'release/list.parquet', 'title') == 'optional'
     assert pq.ParquetFile(tmp_path / 'release/list.parquet').metadata.num_rows == 1

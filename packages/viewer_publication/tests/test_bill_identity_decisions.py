@@ -73,7 +73,7 @@ def test_reviewed_bill_reaches_final_export_and_recovery_fill_cannot_restore_it(
 
     with monkeypatch.context() as baseline:
         baseline.setattr(archive_model, 'registry_inputs', without_adjudication)
-        before = archive_model.build_release(**staged, engine=engine, output=tmp_path/'before', scratch=tmp_path/'baseline-model')
+        before = archive_model.build_release(**staged, engine=engine, output=tmp_path/'before', scratch=tmp_path/'baseline-model', emit_debug_evidence=True)
     old = pq.read_table(tmp_path/'before/detail.parquet').to_pylist()
     assert len(old) == 1
     assert old[0]['package_id'] == 'BILLS-118hr4775ih'
@@ -97,7 +97,7 @@ def test_reviewed_bill_reaches_final_export_and_recovery_fill_cannot_restore_it(
                     FROM document_bill_decisions'''
         return steps
 
-    after = archive_model.build_release(**staged, engine=engine, output=tmp_path/'after', scratch=tmp_path/'candidate-model')
+    after = archive_model.build_release(**staged, engine=engine, output=tmp_path/'after', scratch=tmp_path/'candidate-model', emit_debug_evidence=True)
     with monkeypatch.context() as candidate:
         candidate.setattr(archive_model, '_sql_steps', with_wrong_fill)
         adversarial = archive_model.build_release(**staged, engine=engine, output=tmp_path/'adversarial', scratch=tmp_path/'refill-model')

@@ -760,3 +760,31 @@ def test_include_wikidata_links_validation_and_passthrough(tmp_path,monkeypatch)
     execute(validated)
     assert captured['include_wikidata_links'] is True
     assert captured['include_org_entities'] is True
+    assert captured['emit_debug_evidence'] is False
+
+
+def test_emit_debug_evidence_cli_flag_defaults_false_and_opts_in(tmp_path,monkeypatch,capsys):
+    from archive_job_fixture import real_model_spec
+    from viewer_publication import archive_model as model
+    from viewer_publication.archive_model_job import main
+
+    value,_,_=real_model_spec(tmp_path)
+    spec_path=tmp_path/'model.json'
+    spec_path.write_text(json.dumps(value))
+
+    # --emit-debug-evidence requires --execute.
+    with pytest.raises(SystemExit) as err:
+        main(['--spec',str(spec_path),'--plan','--emit-debug-evidence'])
+    assert err.value.code==2
+
+    calls=[]
+    def fake_build(**kwargs):
+        calls.append(kwargs['emit_debug_evidence'])
+        return dict(release_id='ab'*32,files=[dict(name='list.parquet',rows=1)])
+    monkeypatch.setattr(model,'build_release',fake_build)
+
+    assert main(['--spec',str(spec_path),'--execute'])==0
+    capsys.readouterr()
+    assert main(['--spec',str(spec_path),'--execute','--emit-debug-evidence'])==0
+    capsys.readouterr()
+    assert calls==[False,True]

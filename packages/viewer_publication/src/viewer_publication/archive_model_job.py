@@ -469,7 +469,7 @@ def ledger_files(spec,*,ready=None,base=None):
     return prior_links(base,[],folder)
 
 
-def execute(spec,*,prior_links=None,base_retired=None,verified_files=None):
+def execute(spec,*,prior_links=None,base_retired=None,verified_files=None,emit_debug_evidence=False):
     """Verify inputs, then invoke the one maintained model producer.
 
     prior_links/base_retired are the retired-link ledger (ledger_files); without them the
@@ -494,7 +494,8 @@ def execute(spec,*,prior_links=None,base_retired=None,verified_files=None):
                 prior_links=prior_links,base_retired=base_retired,
                 include_org_entities=bool(spec.get('include_org_entities') or spec.get('publish_org_entities') or spec.get('include_wikidata_links')),
                 publish_org_entities=bool(spec.get('publish_org_entities')),
-                include_wikidata_links=bool(spec.get('include_wikidata_links')))
+                include_wikidata_links=bool(spec.get('include_wikidata_links')),
+                emit_debug_evidence=emit_debug_evidence)
     if spec.get('text_index'):
         from viewer_publication.archive_text_index import finish_text_index
         manifest=finish_text_index(spec,spec['output'])
@@ -528,9 +529,11 @@ def main(argv=None):
     ledger.add_argument('--ledger',type=Path,help='folder with ready-made prior_links, prior_sources and base_retired Parquet')
     ledger.add_argument('--ledger-base',type=Path,help='release folder carrying retired_links.parquet to derive the ledger from')
     parser.add_argument('--expect-release-id',help='fail unless the built release id starts with these 12 to 64 hex characters')
+    parser.add_argument('--emit-debug-evidence',action='store_true',
+                        help='emit diagnostic Parquet files under scratch/evidence/ in addition to recording_video_links.parquet')
     args=parser.parse_args(argv)
     if args.retire_build is not None:
-        if args.build or args.runtime or args.ledger or args.ledger_base or args.expect_release_id:
+        if args.build or args.runtime or args.ledger or args.ledger_base or args.expect_release_id or args.emit_debug_evidence:
             parser.error('--retire-build takes only --plan or --execute')
         import runpy
         from viewer_publication.archive_publish_job import ROOT
@@ -543,8 +546,8 @@ def main(argv=None):
         return 0
     if args.from_candidate is None and (args.build or args.runtime) or args.from_candidate and not (args.build and args.runtime):
         parser.error('--from-candidate needs --build and --runtime, and --spec takes neither')
-    if not args.execute and (args.ledger or args.ledger_base or args.expect_release_id):
-        parser.error('--ledger, --ledger-base and --expect-release-id apply only with --execute')
+    if not args.execute and (args.ledger or args.ledger_base or args.expect_release_id or args.emit_debug_evidence):
+        parser.error('--ledger, --ledger-base, --expect-release-id and --emit-debug-evidence apply only with --execute')
     if args.expect_release_id is not None and not RELEASE_ID.fullmatch(args.expect_release_id):
         parser.error('An expected release id is 12 to 64 lowercase hex characters')
     if args.from_candidate and args.execute and not (args.ledger or args.ledger_base):
@@ -560,7 +563,8 @@ def main(argv=None):
         if args.execute:
             if verified is None:verified=preflight(spec)
             prior,retired=ledger_files(spec,ready=args.ledger,base=args.ledger_base)
-            result=execute(spec,prior_links=prior,base_retired=retired,verified_files=verified)
+            result=execute(spec,prior_links=prior,base_retired=retired,verified_files=verified,
+                           emit_debug_evidence=args.emit_debug_evidence)
         else:
             if verified is None:verified=check_inputs(spec)
             files={id(identity):identity for identity in verified.values()}  # aliases share one identity

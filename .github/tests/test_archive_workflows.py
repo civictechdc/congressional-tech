@@ -518,6 +518,27 @@ def test_keep_candidate_is_a_hosted_publish_execution_only(tmp_path):
         assert result.returncode == 2 and '--keep-candidate requires a hosted publish execution' in result.stderr
 
 
+def test_weekly_maintenance_runs_metadata_only_release_pruning_without_native_runtime(tmp_path):
+    wf = workflow('archive-jobs.yml')
+    assert wf['on']['schedule'] == [{'cron': '17 7 * * 0'}]
+    dispatch_inputs = wf['on']['workflow_dispatch']['inputs']
+    assert dispatch_inputs['maintenance_mode']['default'] == 'prune-only'
+    assert dispatch_inputs['maintenance_mode']['options'] == ['prune-only', 'full']
+    steps = wf['jobs']['maintenance']['steps']
+    native = next(s for s in steps if 'setup-native-runtime.py' in s.get('run', ''))
+    assert "inputs.maintenance_mode == 'full'" in native['if']
+    prune = next(s for s in steps if 'run-archive-job.py maintenance --prune-only' in s.get('run', ''))
+    assert "github.event_name == 'schedule'" in prune['if']
+    assert 'DOCSPEC_ENGINE_CREDENTIALS' not in prune['env']
+    assert prune['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
+    full = next(s for s in steps if s.get('run', '').endswith('run-archive-job.py maintenance'))
+    assert "inputs.maintenance_mode == 'full'" in full['if']
+    for args in (['publish', '--prune-only'], ['backfill', '--prune-only'], ['maintenance', '--check-binding', '--prune-only']):
+        result = subprocess.run([sys.executable, '-I', str(ROOT / '.github/scripts/run-archive-job.py'), *args],
+            cwd=tmp_path, capture_output=True, text=True, timeout=15)
+        assert result.returncode == 2 and '--prune-only requires a maintenance execution' in result.stderr
+
+
 def test_production_jobs_run_the_newest_validated_commit_of_main_and_never_the_tip():
     """Owner decision 2026-11-17: capture, publish, backfill and maintenance check out the newest
     commit whose push validation passed. One identical lookup, placed before the checkout."""

@@ -914,3 +914,89 @@ def test_execute_qualify_wikidata_reconcile_ingests_receipts_before_qualifying(t
         ('readings_plan', 'wikidata_reconcile'),
     ]
 
+
+def test_prune_only_mode_skips_raw_verification_and_engine_and_prunes_only_expired_releases(
+    tmp_path, monkeypatch, capsys
+):
+    """Metadata-only R2 release pruning never downloads receipts/verification or starts DocSpec."""
+    import congress_api.retention.raw_verifier as raw_verifier
+    from congress_shared import storage
+    from viewer_publication import archive_maintenance
+    from viewer_publication.archive_publish import SPICY_PINS
+
+    store, _ = fixture()
+    # Add raw receipts and a simulated huge verification history object to prove prune-only ignores them.
+    store.create('receipts/documents/2026-10-27/run.jsonl.gz', b'must-not-download')
+    store.create('provenance/verification/huge-history.jsonl', b'must-not-download')
+
+    get_keys = []
+
+    class TrackingS3(RecordingS3):
+        def _get_object(self, *, Bucket, Key, **_):
+            get_keys.append(Key)
+            if Key.startswith(('receipts/', 'provenance/verification/')):
+                raise AssertionError(f'prune-only must never download {Key}')
+            return super()._get_object(Bucket=Bucket, Key=Key)
+
+        def _delete_object(self, *, Bucket, Key, **_):
+            self.store.deleted.append(Key)
+            return {}
+
+    def forbidden_verify(*_a, **_k):
+        raise AssertionError('prune-only must never run raw_verifier.verify')
+
+    def forbidden_runtime(*_a, **_k):
+        raise AssertionError('prune-only must never start native DocSpec runtime')
+
+    monkeypatch.setattr(raw_verifier, 'verify', forbidden_verify)
+    spec = committed_maintenance()
+    spec.pop('external_pins_source')
+    spec.update(external_pins=[PINNED])
+
+    # 1. Dry-run: ReadOnlyClient, zero writes, zero receipt/verification reads.
+    dry_work = tmp_path / 'prune-dry'
+    dry_spec = dict(spec, work=str(dry_work))
+    dry_client = TrackingS3(store)
+    dry_result = archive_maintenance.execute(
+        dry_spec,
+        runtime_factory=forbidden_runtime,
+        storage_factory=lambda **_: dry_client,
+        now=NOW,
+        execute=False,
+        prune_only=True,
+    )
+    assert dry_result['status'] == 'dry_run'
+    assert dry_result['mode'] == 'prune_only'
+    assert dry_result['executed'] is False
+    assert dry_result['engine_runtime'] is None
+    assert dry_result['raw_verification'] is None
+    assert [c for c in dry_client.calls if WRITE_CALL.search(c)] == []
+    assert store.deleted == []
+    assert dry_result['releases']['delete_releases'] == [OLD]
+    assert dry_result['releases']['delete_keys'] == [PREFIX + OLD + '/list.parquet', PREFIX + OLD + '/manifest.json']
+    assert (dry_work / 'maintenance-report.json').is_file()
+    assert not any(k.startswith(('receipts/', 'provenance/')) for k in get_keys)
+
+    # 2. CLI --prune-only --execute: deletes only expired unpinned OLD release; keeps LIVE, PREVIOUS, PINNED, RECENT, BOUNDARY.
+    exec_work = tmp_path / 'prune-exec'
+    exec_spec = dict(spec, work=str(exec_work))
+    spec_path = tmp_path / 'maintenance.json'
+    spec_path.write_text(json.dumps(exec_spec))
+    exec_client = TrackingS3(store)
+    monkeypatch.setattr(storage, 'connect_r2', lambda **_: exec_client)
+    monkeypatch.setattr(archive_maintenance, '_now', lambda: NOW)
+    assert archive_maintenance.main(['--spec', str(spec_path), '--prune-only', '--execute']) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report['status'] == 'executed'
+    assert report['mode'] == 'prune_only'
+    assert report['executed'] is True
+    assert report['raw_verification'] is None
+    assert report['engine_runtime'] is None
+    assert report['releases']['delete_releases'] == [OLD]
+    assert store.deleted == [PREFIX + OLD + '/list.parquet', PREFIX + OLD + '/manifest.json']
+    assert all(key.startswith(PREFIX + OLD + '/') for key in store.deleted)
+    assert not any(k.startswith(('receipts/', 'provenance/')) for k in get_keys)
+    assert 'put_object' in exec_client.calls  # SPICY_PINS update
+    assert (exec_work / 'maintenance-report.json').is_file()
+    assert SPICY_PINS not in store.deleted
+

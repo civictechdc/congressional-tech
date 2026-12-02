@@ -61,7 +61,7 @@ def test_raw_lake_model_exports_one_group_and_keeps_download_names(tmp_path):
     manifest=build_release(captures=captures,readings=pages['readings'],filename_readings=names['readings'],
         parser_versions={p:readings.current_version(p) for p in ['sniff','html','xml','json']},catalog_version=names['catalog_version'],
         variant_files=variant_files,recovery_files=recovery_files,
-        engine=engine,output=tmp_path/'release',scratch=tmp_path/'model')
+        engine=engine,output=tmp_path/'release',scratch=tmp_path/'model',emit_debug_evidence=True)
     listed=pq.read_table(tmp_path/'release/list.parquet').to_pylist()
     detail=pq.read_table(tmp_path/'release/detail.parquet').to_pylist()
     assert len(listed)==len(detail)==1
@@ -92,7 +92,9 @@ def test_raw_lake_model_exports_one_group_and_keeps_download_names(tmp_path):
     lookups=pq.read_table(tmp_path/'release/urls.parquet').to_pylist()
     assert hashlib.sha256(b'lookup:fixture.test/redirect/report.pdf').digest()[:8] in {r['lookup_key'] for r in lookups}
 
-    # Identical pinned inputs must produce byte-identical content at a fresh path.
+    # Identical pinned inputs must produce byte-identical content at a fresh path,
+    # and default emit_debug_evidence=False skips the 18 debug Parquets while keeping recording_video_links.parquet.
+    from viewer_publication.archive_model import DEBUG_EVIDENCE_FILES
     arguments=dict(captures=captures,readings=pages['readings'],filename_readings=names['readings'],
         parser_versions={p:readings.current_version(p) for p in ['sniff','html','xml','json']},
         catalog_version=names['catalog_version'],engine=engine,variant_files=variant_files,recovery_files=recovery_files)
@@ -100,6 +102,8 @@ def test_raw_lake_model_exports_one_group_and_keeps_download_names(tmp_path):
     assert repeated==manifest
     for item in manifest['files']:
         assert (tmp_path/'release'/item['name']).read_bytes()==(tmp_path/'repeat-release'/item['name']).read_bytes()
+    assert sorted(p.name for p in (tmp_path/'repeat-model/evidence').glob('*.parquet'))==['recording_video_links.parquet']
+    assert set(p.name for p in (tmp_path/'model/evidence').glob('*.parquet'))=={'recording_video_links.parquet',*DEBUG_EVIDENCE_FILES}
 
     # All readers share one readings selection. The same rows at older pins, each covered by a
     # registry entry, build the same release; a reader still joined on parser_versions (or a

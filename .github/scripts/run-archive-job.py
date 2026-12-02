@@ -151,6 +151,8 @@ def main():
                         help='Stage a candidate release without flipping the live manifest pointer')
     parser.add_argument('--commit-staged', action='store_true',
                         help='Verify staged body_text and SpicyEngine sync, then commit the live manifest pointer')
+    parser.add_argument('--prune-only', action='store_true',
+                        help='Run metadata-only R2 release pruning without raw verification or native runtime')
     args = parser.parse_args()
     if args.check_disk and args.check_binding:
         parser.error('--check-disk and --check-binding are separate checks')
@@ -162,6 +164,8 @@ def main():
         parser.error('--stage-only and --commit-staged require a publish execution')
     if args.stage_only and args.commit_staged:
         parser.error('--stage-only and --commit-staged are mutually exclusive')
+    if args.prune_only and (args.operation != 'maintenance' or args.check_binding):
+        parser.error('--prune-only requires a maintenance execution')
     if args.github_output is not None and (not args.check_binding or args.operation != 'publish'):
         parser.error('--github-output requires publish --check-binding')
     binding = json.loads((ROOT / '.github/archive-jobs.json').read_text())[args.operation]
@@ -190,9 +194,12 @@ def main():
         command.append('--stage-only')
     if args.keep_candidate:
         command.append('--keep-candidate')
+    if args.prune_only:
+        command.append('--prune-only')
     temp = os.environ.get('RUNNER_TEMP') or tempfile.gettempdir()
     disk = runpy.run_path(str(ROOT / 'scripts/archive_disk.py'))
-    admission = disk['job_admission'](ROOT, args.operation, spec, temp=temp, nightly_work=args.nightly_work)
+    admission_mode = 'maintenance-prune' if args.prune_only else None
+    admission = disk['job_admission'](ROOT, args.operation, spec, temp=temp, nightly_work=args.nightly_work, mode=admission_mode)
     print(json.dumps(dict(disk_admission=admission), sort_keys=True), flush=True)
     if not args.check_disk:
         report = Path(temp) / f'{args.operation}-disk-admission.json'

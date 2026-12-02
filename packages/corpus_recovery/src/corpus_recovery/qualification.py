@@ -12,8 +12,10 @@ threshold before termination. This module does not claim a hard RSS ceiling.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import asdict, dataclass
 import fcntl
+import functools
 import hashlib
 import importlib.metadata
 import importlib.util
@@ -27,6 +29,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
 
@@ -79,19 +82,73 @@ def _hash(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+_CACHE_MAX_ENTRIES = 64
+_CACHE_LOCK = threading.Lock()
+_TOOL_VERSION_CACHE: OrderedDict = OrderedDict()
+_IDENTITY_TOOLS_CACHE: OrderedDict = OrderedDict()
+
+
+def _cache_key(*parts):
+    try:
+        hash(parts)
+    except TypeError:
+        return None
+    return parts
+
+
+def _cache_get(store: OrderedDict, key):
+    if key is None:
+        return None
+    with _CACHE_LOCK:
+        value = store.get(key)
+        if value is not None:
+            store.move_to_end(key)
+        return value
+
+
+def _cache_set(store: OrderedDict, key, value):
+    if key is None:
+        return
+    with _CACHE_LOCK:
+        store[key] = value
+        store.move_to_end(key)
+        while len(store) > _CACHE_MAX_ENTRIES:
+            store.popitem(last=False)
+
+
+def _probe_tool_version(resolved_path: str) -> str:
+    key = _cache_key(resolved_path, subprocess.run, subprocess.Popen)
+    cached = _cache_get(_TOOL_VERSION_CACHE, key)
+    if cached is not None:
+        return cached
+    try:
+        result = subprocess.run([resolved_path, '-v'], capture_output=True, timeout=5)
+        version = (result.stdout + result.stderr).decode('utf-8', 'replace').splitlines()[0]
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return 'unavailable'
+    if version and version not in ('missing', 'unavailable'):
+        _cache_set(_TOOL_VERSION_CACHE, key, version)
+    return version
+
+
 def _tool_version(name):
     path = shutil.which(name)
     if not path:
         return {'path': None, 'version': 'missing'}
-    try:
-        result = subprocess.run([path, '-v'], capture_output=True, timeout=5)
-        version = (result.stdout + result.stderr).decode('utf-8', 'replace').splitlines()[0]
-    except (OSError, subprocess.SubprocessError, IndexError):
-        version = 'unavailable'
-    return {'path': str(Path(path).resolve()), 'version': version}
+    resolved = str(Path(path).resolve())
+    return {'path': resolved, 'version': _probe_tool_version(resolved)}
 
 
-def _identity():
+def _clear_tool_version_cache():
+    with _CACHE_LOCK:
+        _TOOL_VERSION_CACHE.clear()
+
+
+_tool_version.cache_clear = _clear_tool_version_cache
+
+
+@functools.lru_cache(maxsize=1)
+def _static_identity():
     try:
         pypdf = importlib.metadata.version('pypdf')
     except importlib.metadata.PackageNotFoundError:
@@ -100,10 +157,55 @@ def _identity():
         lxml = importlib.metadata.version('lxml')
     except importlib.metadata.PackageNotFoundError:
         lxml = 'missing'
-    return {'version': VERSION, 'implementation_sha256': _hash(Path(__file__).read_bytes()),
-            'classifier_sha256': _hash(Path(__file__).with_name('html.py').read_bytes()),
-            'python': sys.version, 'platform': sys.platform, 'pypdf': pypdf, 'lxml': lxml,
-            'pdfinfo': _tool_version('pdfinfo'), 'pdftoppm': _tool_version('pdftoppm')}
+    return (
+        VERSION,
+        _hash(Path(__file__).read_bytes()),
+        _hash(Path(__file__).with_name('html.py').read_bytes()),
+        sys.version,
+        sys.platform,
+        pypdf,
+        lxml,
+    )
+
+
+def _tool_ok(info) -> bool:
+    return bool(info.get('path')) and info.get('version') not in ('missing', 'unavailable')
+
+
+def _identity():
+    version, impl_sha, clf_sha, python_ver, plat, pypdf, lxml = _static_identity()
+    key = _cache_key(os.environ.get('PATH'), shutil.which, subprocess.run, subprocess.Popen)
+    cached = _cache_get(_IDENTITY_TOOLS_CACHE, key)
+    if cached is not None:
+        pdfinfo, pdftoppm = cached
+    else:
+        pdfinfo_dict = _tool_version('pdfinfo')
+        pdftoppm_dict = _tool_version('pdftoppm')
+        pdfinfo = tuple(pdfinfo_dict.items())
+        pdftoppm = tuple(pdftoppm_dict.items())
+        if _tool_ok(pdfinfo_dict) and _tool_ok(pdftoppm_dict):
+            _cache_set(_IDENTITY_TOOLS_CACHE, key, (pdfinfo, pdftoppm))
+    return {
+        'version': version,
+        'implementation_sha256': impl_sha,
+        'classifier_sha256': clf_sha,
+        'python': python_ver,
+        'platform': plat,
+        'pypdf': pypdf,
+        'lxml': lxml,
+        'pdfinfo': dict(pdfinfo),
+        'pdftoppm': dict(pdftoppm),
+    }
+
+
+def _clear_identity_cache():
+    _static_identity.cache_clear()
+    with _CACHE_LOCK:
+        _IDENTITY_TOOLS_CACHE.clear()
+        _TOOL_VERSION_CACHE.clear()
+
+
+_identity.cache_clear = _clear_identity_cache
 
 
 def _finish(value):

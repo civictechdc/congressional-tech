@@ -38,7 +38,12 @@ on:
       - "conftest.py"
       - "test-suites.toml"
       - "scripts/dev.py"
-      - "docs/**"
+      - "docs/data/**"
+      - "docs/experiments/**"
+      - "docs/measurements/**"
+      - "docs/release-relationships.md"
+      - "docs/releases/**"
+      - "docs/youtube-coverage/research/scripts/**"
       - ".github/actions/**"
   # Production can advance over changes confined to top-level ticket Markdown.
   push:
@@ -126,10 +131,15 @@ jobs:
           # Gate 5 needs producing ancestors, without historical data blobs.
           fetch-depth: 0
           filter: blob:none
+      - name: Check whether this shard runs Tesseract OCR regressions
+        id: shard-tools
+        run: |
+          need=$(python3 scripts/dev.py shard-needs-tesseract --shard ${{ matrix.shard }}/6)
+          echo "tesseract=$need" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup-python-project
         with:
-          # test_pdf_opt_in reads scans through the declared libtesseract 5.5.4.
-          tesseract: true
+          # Only shards carrying declared Tesseract OCR tests need libtesseract 5.5.4 (test-suites.toml).
+          tesseract: ${{ steps.shard-tools.outputs.tesseract }}
       - uses: ./.github/actions/setup-local-job-runtime
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
@@ -179,10 +189,34 @@ jobs:
           python -I .github/scripts/definition-change.py --base "$BASE_SHA"
       - name: Test active experiment fixtures and historical PDF worker
         run: python scripts/dev.py test active-experiment-regression
+      - name: Restore Cargo cache for source-fetch
+        id: cargo-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            packages/source-fetch/target
+          key: cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-${{ hashFiles('packages/source-fetch/Cargo.lock') }}-${{ hashFiles('packages/source-fetch/Cargo.toml', 'packages/source-fetch/**/*.rs') }}
+          restore-keys: |
+            cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-${{ hashFiles('packages/source-fetch/Cargo.lock') }}-
+            cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-
       - name: Build the native loopback transport
         run: |
           rustup toolchain install 1.89.0 --profile minimal
           cargo +1.89.0 build --locked --release --manifest-path packages/source-fetch/Cargo.toml --bin source-fetch
+      - name: Save Cargo cache for source-fetch
+        if: steps.cargo-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            packages/source-fetch/target
+          key: cargo-source-fetch-${{ runner.os }}-${{ runner.arch }}-1.89.0-${{ hashFiles('packages/source-fetch/Cargo.lock') }}-${{ hashFiles('packages/source-fetch/Cargo.toml', 'packages/source-fetch/**/*.rs') }}
       - uses: ./.github/actions/setup-node-project
       - name: Test browser data loading and model type generation
         working-directory: apps/site
