@@ -19,7 +19,7 @@ on:
       operation:
         description: Run the committed job specification
         type: choice
-        options: [publish, backfill, maintenance, ddk-sidecar]
+        options: [publish, backfill, maintenance, ddk-sidecar, commit-staged]
         default: publish
         required: true
       maintenance_mode:
@@ -27,6 +27,11 @@ on:
         type: choice
         options: [prune-only, full]
         default: prune-only
+        required: false
+      expected_release_id:
+        description: Optional 64-hex staged release ID to require when operation is commit-staged
+        type: string
+        default: ''
         required: false
 
 permissions:
@@ -451,3 +456,75 @@ jobs:
           name: archive-ddk-sidecar-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: ignore
           path: ${{ runner.temp }}/ddk-sidecar.json
+
+  commit-staged:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'commit-staged'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: archive-publish
+    steps:
+      - name: Select the newest validated commit of main
+        id: validated
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: *select_validated_main
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.validated.outputs.sha }}
+          persist-credentials: false
+          filter: blob:none
+      - uses: ./.github/actions/setup-python-project
+        with:
+          poppler: false
+      - name: Commit already-staged archive and body_text pointers after SpicyEngine sync
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          SPICYENGINE_ORIGIN: ${{ vars.SPICYENGINE_ORIGIN || 'https://spicyengine.45.55.61.191.sslip.io' }}
+          SPICYENGINE_SYNC_URL: ${{ vars.SPICYENGINE_SYNC_URL }}
+          SPICYENGINE_SYNC_TOKEN: ${{ secrets.SPICYENGINE_SYNC_TOKEN }}
+          SPICYENGINE_SYNC_DISABLED: ${{ vars.SPICYENGINE_SYNC_DISABLED }}
+          SPICYENGINE_SYNC_TIMEOUT: '120'
+          EXPECTED_RELEASE_ID: ${{ inputs.expected_release_id }}
+        run: |
+          args=(publish --commit-remote-staged)
+          if [ -n "$EXPECTED_RELEASE_ID" ]; then
+            args+=(--expected-release-id "$EXPECTED_RELEASE_ID")
+          fi
+          .venv/bin/python -I .github/scripts/run-archive-job.py "${args[@]}"
+      - name: Publish additive zero-copy DDK sidecar from live pointer
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@1d077c929125779e37d614f6a39ea85b68d45063'
+        run: |
+          uv pip install --python .venv/bin/python --no-deps "$DDK_PACKAGE_SPEC"
+          .venv/bin/python -I scripts/publication/publish-ddk-sidecar.py \
+            --from-live-pointer \
+            --body-text-pointer derived/body_text/current.json \
+            --follow-live-sidecar \
+            --publish \
+            --out "$RUNNER_TEMP/ddk-sidecar.json"
+      - name: Retain commit-staged DDK sidecar evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: archive-commit-staged-ddk-sidecar-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/ddk-sidecar.json
+      - name: Confirm the hosted MCP serves the selected release
+        env:
+          ARCHIVE_POINTER_URL: ${{ vars.ARCHIVE_POINTER_URL }}
+          MCP_READY_URL: https://congress-explorer-mcp.mdeeb.workers.dev/ready
+        run: |
+          release=$(curl -fsS "$ARCHIVE_POINTER_URL" | jq -er .release_id)
+          for attempt in $(seq 1 30); do
+            served=$(curl -fsS -m 120 "$MCP_READY_URL" | jq -r '.release_id // empty' 2>/dev/null || true)
+            if [ "$served" = "$release" ]; then echo "Hosted MCP serves $release"; exit 0; fi
+            sleep 10
+          done
+          echo "Hosted MCP serves '$served'; the pointer names $release" >&2
+          exit 1
