@@ -12,6 +12,8 @@ import collections
 import datetime as dt
 import re
 
+from spicy_docs_citations import BILL_NUMBER_PATTERN, bill_type_and_number
+
 from congress_api.matching.captions import text_source
 from congress_api.matching.committees import codes_of
 from congress_api.matching.gpo_videos import EVENT_ID
@@ -27,7 +29,7 @@ SENATE_COUNTERPART = {"hsvr00": "vetaff", "hsas00": "armed", "hsfa00": "foreign"
 JOINT_WITH_SENATE = re.compile(r"\bjoint\b.*\bsenate\b|\bsenate\b.*\bjoint\b", re.I | re.S)
 
 
-BILL = re.compile(r"\b(H\.?\s?R\.?|H\.?\s?J\.?\s?Res\.?|H\.?\s?Con\.?\s?Res\.?|H\.?\s?Res\.?|S\.?\s?J\.?\s?Res\.?|S\.?\s?Con\.?\s?Res\.?|S\.?\s?Res\.?|S\.)\s?(\d{1,5})\b", re.I)
+BILL = re.compile(BILL_NUMBER_PATTERN, re.I)
 
 
 ## Dates in upload titles: "10-29-13 Full Committee Business Meeting", "June 28, 2013 Full Committee Business Meeting".
@@ -54,7 +56,13 @@ def senate_comms(m, codes):
 
 def bills(title):
     """Bill numbers named in a title, normalised: {("HR", "2810"), ("SJRES", "7")}."""
-    return {(re.sub(r"[\s.]", "", kind).upper(), num) for kind, num in BILL.findall(title)}
+    out = set()
+    for match in BILL.finditer(title):
+        parts = bill_type_and_number(match.group(0))
+        if parts is not None:
+            kind, num = parts
+            out.add((kind.upper(), num))
+    return out
 
 
 def title_dates(title):

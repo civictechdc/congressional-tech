@@ -673,7 +673,7 @@ requires-dist = [
     { name = "requests" },
     { name = "rulespec-artifacts", marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/rulespec_artifacts-1.1.2-py3-none-any.whl" },
     { name = "spicy-docs", marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/spicy_docs-0.85.0+ctmain.20261118-py3-none-any.whl" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.0.0-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.1.0-py3-none-any.whl" },
     { name = "surt", marker = "extra == 'archive'", specifier = ">=0.3.1,<0.4" },
     { name = "trafilatura", marker = "extra == 'archive'", specifier = "==2.0.0" },
     { name = "warcio", marker = "extra == 'archive'", specifier = "==1.7.5" },
@@ -704,7 +704,7 @@ requires-dist = [
     { name = "pyarrow", specifier = ">=15" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "pyyaml", specifier = ">=6,<7" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.0.0-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.1.0-py3-none-any.whl" },
     { name = "viewer-publication", editable = "packages/viewer_publication" },
 ]
 
@@ -3323,10 +3323,10 @@ provides-extras = ["acquisition", "bill-diff", "courtlistener-local", "html", "p
 
 [[package]]
 name = "spicy-docs-citations"
-version = "1.0.0"
-source = { path = "vendor/spicy_docs_citations-1.0.0-py3-none-any.whl" }
+version = "1.1.0"
+source = { path = "vendor/spicy_docs_citations-1.1.0-py3-none-any.whl" }
 wheels = [
-    { filename = "spicy_docs_citations-1.0.0-py3-none-any.whl", hash = "sha256:a59843f34540650a380aba491792c0b6de8f37ee522fac90ffb791a21def566b" },
+    { filename = "spicy_docs_citations-1.1.0-py3-none-any.whl", hash = "sha256:86cb30c31e962c1f877e9bc1b4dda10f40192b7b561bbc996ae7b0941b891cf6" },
 ]
 
 [[package]]
@@ -3557,7 +3557,7 @@ dependencies = [
 requires-dist = [
     { name = "congress-api", extras = ["archive"], editable = "packages/congress_api" },
     { name = "congress-shared", editable = "packages/congress_shared" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.0.0-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.1.0-py3-none-any.whl" },
 ]
 
 [[package]]

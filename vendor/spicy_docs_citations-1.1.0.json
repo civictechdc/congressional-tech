@@ -1,21 +1,24 @@
 {
-  "byte_size": 146317,
+  "byte_size": 148424,
   "package": "spicy-docs-citations",
   "reader_sources_sha256": {
-    "spicy_docs_citations/__init__.py": "c7b9d0c7be66513508ab919b2fe64794a58326efb4397bd0f2e2546797c8dd17",
-    "spicy_docs_citations/_common.py": "7dd7a893b6959fa2294cdc9f2c757573dc13888fe3ac905f47e3685350096bfb",
-    "spicy_docs_citations/api.py": "ff028e7eddfec8799fc267502aa227ccf4a4447da3e9ca54ae8304d1f7922878",
-    "spicy_docs_citations/authority.py": "12e8fe07475b0a0aa0ef73c66d8d5833500883c5acb979b11974889a8b3297fb",
+    "spicy_docs_citations/__init__.py": "91a1b58be7e6e22c8cd4e0e2113bc2e7eb9fc29799d2c71bacacf20d11a7758a",
+    "spicy_docs_citations/_common.py": "d3e3a000e86d5eac44d83661e8432f3207338f62d5f218a6b990e6ae7d96ea46",
+    "spicy_docs_citations/api.py": "74a4f4becdd9fbbdda03d183d989d268fc00105e9c6b7093111a50b9df850d73",
+    "spicy_docs_citations/authority.py": "1513e9851a0b9fa6bf53f0a1e080735dff96fdeed0c27927fd0652ca74ee2b0f",
     "spicy_docs_citations/bills.py": "6239523dea53e3c84d8f97d966e377679676e5a03d87b37e82f322cfe42649dc",
     "spicy_docs_citations/catalog.py": "d2e3f5db2d0be258401aa75f1de38dfe4e7b4442816c9f87186f6e81f0a97ff0",
     "spicy_docs_citations/executive_orders.py": "431d3cca46c9a728083eec289ca46da6369061d1c671b1973652e3fbc1cd30aa",
     "spicy_docs_citations/govinfo.py": "1defb338e77083866b73cbbcbcf6a49f2a4bc40076dc05268f4e96e26b17d94e",
-    "spicy_docs_citations/grammars/__init__.py": "fcbcd25999f364cd5216f93e8007273a9ba350fe88695161b236a28a182284b0",
+    "spicy_docs_citations/grammars/__init__.py": "609d31ad9b3d594dc657bb235c23b805e1769fb8685caa712126491f159293e1",
+    "spicy_docs_citations/grammars/act_relative.py": "798ee125ebabce23a092e1a5b679760c5d784e2fddffe95a17fb8aa2548329b5",
     "spicy_docs_citations/grammars/cases.py": "edf9f12c3ae81ede8a39bdc8fdca35aba84be8d41ae39f309bb0a5a390739dc5",
     "spicy_docs_citations/grammars/catalog_shapes.py": "cb9736a8610bd974da82dbe0e1a8b34e58672e49885c02787b9498c64a790e54",
     "spicy_docs_citations/grammars/cfr.py": "c1ee5378ce8e2cb4255e1007d5ebb62e2edee03616801edee20f5f58304452b5",
     "spicy_docs_citations/grammars/congressional.py": "3d638b39c98b28b33c8b80346e3443299551f695094198207c8116edddd52a53",
     "spicy_docs_citations/grammars/federal_register.py": "7f16dac569ef3ebb6d1b8179263ce12f782bfd99a60544391b38f3bed3909108",
+    "spicy_docs_citations/grammars/fiscal_years.py": "cf33690aacc2099e53966c7b36b5c15d6d09dab3e8102fe266fd9e03c9144f91",
+    "spicy_docs_citations/grammars/proposed_usc.py": "70142777185da873b660a982963d79bb6a183dbc80cf9b3bc7ea3d3a86c87b6e",
     "spicy_docs_citations/grammars/reports.py": "9f8289ff554eb3e2ef25ffa9a62167867a48d340955a013c414ae4506745386e",
     "spicy_docs_citations/identifier_shapes.py": "bb9eba8731716adc6afa6990a5618136a1f2739111bd965509e93b2852280d9b",
     "spicy_docs_citations/keys.py": "1002853509f913f4fbac5e66cc08dcd9ed4c8cf1317af50b72c62f3d5478116b",
@@ -26,9 +29,9 @@
     "spicy_docs_citations/repair/timetable.py": "aa45524e62985a08002cdf0298f366fcd39f81255ed96dd687a97865829a4749",
     "spicy_docs_citations/report_sources.py": "8303968b2526756c22bbb359e78ce54f915f470692f4bad57d3ec5bcee72e96e"
   },
-  "source_commit": "d8770ac7813f93ffead32ba7d163406246ee22c0",
+  "source_commit": "4f3167a609fdac36e8c1419a80a497b636ab1479",
   "source_path": "src/spicy_docs_citations",
   "source_repository": "https://github.com/mikewolfd/spicy-docs",
-  "version": "1.0.0",
-  "wheel_sha256": "a59843f34540650a380aba491792c0b6de8f37ee522fac90ffb791a21def566b"
+  "version": "1.1.0",
+  "wheel_sha256": "86cb30c31e962c1f877e9bc1b4dda10f40192b7b561bbc996ae7b0941b891cf6"
 }
