@@ -49,15 +49,29 @@ def test_server_registers_profile_prompts_and_renders_them_over_mcp(selection):
         async with Client(server) as client:
             listed = await client.list_prompts()
             assert [p.name for p in listed] == [c.name for c in expected]
+            listed_by_name = {p.name: p for p in listed}
             tools = {t.name for t in await client.list_tools()}
             for contract in expected:
                 drift = diff_prompt_contract(contract, sample_args(contract), registered=tools)
                 assert drift.ok, f'{contract.name}: {drift}'
+                # Verify FastMCP publishes declared PromptArg descriptions and required flags on the wire.
+                wire_args = {a.name: a for a in (listed_by_name[contract.name].arguments or ())}
+                assert set(wire_args) == {a.name for a in contract.args}
+                for declared in contract.args:
+                    assert wire_args[declared.name].description == declared.description
+                    assert bool(wire_args[declared.name].required) is declared.required
                 rendered = await client.get_prompt(contract.name, sample_args(contract))
                 text = rendered.messages[0].content.text
                 assert text == render_prompt(contract, sample_args(contract))
                 for tool_name in contract.tools:
                     assert tool_name in text
+
+            # Verify and document FastMCP 4.1.4 wire behavior: extra unknown keys are ignored by
+            # FastMCP's FunctionPrompt parameter filter, whereas blank required args fail over the wire.
+            with_extra = await client.get_prompt('research_bill_dossier', {'bill_id': '119-hr-1', 'extra': 'ignored'})
+            assert '119-hr-1' in with_extra.messages[0].content.text
+            with pytest.raises(Exception, match='non-empty'):
+                await client.get_prompt('research_bill_dossier', {'bill_id': '   '})
 
     asyncio.run(check(None))
     asyncio.run(check('https://search.example.test'))

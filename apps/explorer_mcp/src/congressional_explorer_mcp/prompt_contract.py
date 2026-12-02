@@ -364,6 +364,14 @@ def prompts_for_profile(*, include_archive_search: bool = False) -> tuple[Prompt
     return tuple(contract for contract in PROMPT_CONTRACTS if contract.profile == 'local')
 
 
+def _format_prompt_docstring(contract: PromptContract) -> str:
+    """Build a Google-style docstring so FastMCP publishes every PromptArg description on the wire."""
+    if not contract.args:
+        return contract.description
+    arg_lines = '\n'.join(f'    {arg.name}: {arg.description}' for arg in contract.args)
+    return f'{contract.description}\n\nArgs:\n{arg_lines}'
+
+
 def _make_prompt_callable(
     contract: PromptContract,
     *,
@@ -383,7 +391,7 @@ def _make_prompt_callable(
         return render_prompt(contract, kwargs, allowed_tools=allowed_tools)
 
     handler.__name__ = contract.name
-    handler.__doc__ = contract.description
+    handler.__doc__ = _format_prompt_docstring(contract)
     handler.__signature__ = inspect.Signature(params, return_annotation=str)  # type: ignore[attr-defined]
     handler.__annotations__ = {arg.name: str for arg in contract.args} | {'return': str}
     return handler
@@ -395,7 +403,14 @@ def register_prompts(
     include_archive_search: bool = False,
     allowed_tools: AbstractSet[str] | None = None,
 ) -> tuple[str, ...]:
-    """Register every active PromptContract on a FastMCP server instance."""
+    """Register every active PromptContract on a FastMCP server instance.
+
+    Note on argument validation boundaries:
+    - Direct ``render_prompt()`` calls enforce strict rejection of unknown argument keys.
+    - At the MCP ``prompts/get`` wire boundary, pinned FastMCP ``FunctionPrompt`` filters
+      unrecognized extra argument keys before invoking the handler while enforcing required
+      and non-empty string checks inside ``render_prompt()``.
+    """
     expected_tools = (
         allowed_tools
         if allowed_tools is not None

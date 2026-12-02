@@ -2,15 +2,17 @@
 
 Connects to a real Congress Explorer FastMCP server in-memory, computes exact
 ground truth first via direct MCP tool calls, renders each registered prompt
-from the server, passes it to a pluggable driver, deterministically grades the
-driver's tool usage and factual output, and refuses 0-graded runs.
+from the server, passes it to a pluggable driver through a recording MCP client
+proxy (so tool-call and argument checks grade *observed* protocol calls rather
+than trusting driver self-reports), deterministically grades labeled facts, and
+refuses 0-graded runs or driver/cleanup failures.
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence, Set as AbstractSet
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 import json
 from pathlib import Path
 import re
@@ -26,7 +28,15 @@ _MCP_TOOL_PREFIX_RE = re.compile(r'^mcp__[^_]+(?:_[^_]+)*__')
 
 
 class PromptEvalError(RuntimeError):
-    """Raised when a prompt evaluation fails checks or grades zero cases."""
+    """Raised when a prompt evaluation fails checks, cleanup, or grades zero cases."""
+
+
+@dataclass(frozen=True, slots=True)
+class ObservedToolCall:
+    """One live MCP tool call observed by ``EvalContext`` during a driver run."""
+
+    name: str
+    arguments: Mapping[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,11 +50,18 @@ class EvalCheck:
 
 @dataclass(frozen=True, slots=True)
 class RunOutcome:
-    """Driver result graded by the harness."""
+    """Driver result graded by the harness.
+
+    ``observed_calls`` is populated by ``EvalContext.run_prompt`` from actual MCP
+    wire calls intercepted on the client proxy; graders never rely solely on the
+    driver's self-reported ``tools_called``.
+    """
 
     ok: bool
     text: str = ''
     tools_called: frozenset[str] = frozenset()
+    observed_calls: tuple[ObservedToolCall, ...] = ()
+    facts: Mapping[str, Any] = field(default_factory=dict)
     reason: str = ''
     input_tokens: int = 0
     output_tokens: int = 0
@@ -59,6 +76,7 @@ class CaseResult:
     prompt: str
     status: Literal['pass', 'fail', 'skipped']
     checks: tuple[EvalCheck, ...] = ()
+    observed_tools: tuple[str, ...] = ()
     reason: str = ''
     answer: str = ''
     input_tokens: int = 0
@@ -78,7 +96,7 @@ class PromptDriver(Protocol):
         prompt_name: str,
         prompt_text: str,
         user_message: str,
-        client: Client,
+        client: Any,
     ) -> RunOutcome: ...
 
     async def close(self) -> None: ...
@@ -92,6 +110,9 @@ class EvalReport:
     ungraded_prompts: tuple[str, ...]
     driver_name: str
     driver_billing: str = 'in-memory'
+    unselected_prompts: tuple[str, ...] = ()
+    uncovered_capabilities: tuple[str, ...] = ()
+    cleanup_error: str | None = None
 
     @property
     def passed(self) -> int:
@@ -139,14 +160,20 @@ class EvalReport:
             f'({self.total_input_tokens} in / {self.total_output_tokens} out tokens, '
             f'driver={self.driver_name}, billing={self.driver_billing}, ${self.total_cost_usd:.2f}).'
         )
+        if self.unselected_prompts:
+            lines.append(f"Unselected prompts: {', '.join(self.unselected_prompts)}.")
         if self.ungraded_prompts:
             lines.append(f"Ungraded prompts: {', '.join(self.ungraded_prompts)}.")
+        if self.uncovered_capabilities:
+            lines.append(f"Explicitly uncovered capabilities: {', '.join(self.uncovered_capabilities)}.")
         if self.skipped:
             lines.append(f'{self.skipped} case(s) were skipped. A skip is not a pass.')
+        if self.cleanup_error:
+            lines.append(f'Driver cleanup error: {self.cleanup_error}')
         return '\n'.join(lines)
 
     def assert_passed(self) -> None:
-        """Fail if zero cases were graded or if any graded case failed."""
+        """Fail if zero cases were graded, any graded case failed, or driver cleanup failed."""
         if self.graded == 0:
             raise PromptEvalError(
                 'prompt eval graded nothing: every case was skipped, so this run says '
@@ -155,6 +182,8 @@ class EvalReport:
         failures = [item.prompt for item in self.results if item.status == 'fail']
         if failures:
             raise PromptEvalError(f"prompt eval failed: {', '.join(failures)}")
+        if self.cleanup_error:
+            raise PromptEvalError(f'prompt eval driver cleanup failed: {self.cleanup_error}')
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -164,12 +193,16 @@ class EvalReport:
             'failed': self.failed,
             'skipped': self.skipped,
             'graded': self.graded,
+            'unselected_prompts': list(self.unselected_prompts),
             'ungraded_prompts': list(self.ungraded_prompts),
+            'uncovered_capabilities': list(self.uncovered_capabilities),
+            'cleanup_error': self.cleanup_error,
             'results': [
                 {
                     'prompt': item.prompt,
                     'status': item.status,
                     'reason': item.reason,
+                    'observed_tools': list(item.observed_tools),
                     'checks': [{'name': c.name, 'ok': c.ok, 'detail': c.detail} for c in item.checks],
                     'iterations': item.iterations,
                 }
@@ -216,15 +249,36 @@ def names_token(text: str, token: str) -> bool:
     return all(re.search(rf'\b{re.escape(word)}\b', text, re.IGNORECASE) for word in words)
 
 
-def release_id_check(text: str, release_id: str, *, label: str = 'reports release identity') -> EvalCheck:
-    """Accept either the full 64-char release_id or its standard 12-char prefix."""
+def release_id_check(
+    text: str,
+    release_id: str,
+    *,
+    label: str = 'reports release identity',
+    facts: Mapping[str, Any] | None = None,
+    fact_key: str = 'release_id',
+) -> EvalCheck:
+    """Require release identity paired with a release label (or structured fact) accepting 64-char hash or 12-char prefix."""
     full = release_id.strip()
     prefix = full[:12]
-    ok = bool(full) and (names_token(text, full) or names_token(text, prefix))
+    fact_val = facts.get(fact_key) if isinstance(facts, Mapping) else None
+    fact_ok = isinstance(fact_val, str) and fact_val.strip() in (full, prefix)
+    if fact_val is not None:
+        ok = fact_ok
+    else:
+        ok = False
+        if full:
+            for candidate in (full, prefix):
+                if re.search(
+                    rf'\brelease(?:_id)?\b[^.\n;]{{0,30}}(?<![A-Za-z0-9_-]){re.escape(candidate)}(?![A-Za-z0-9_-])',
+                    text,
+                    re.IGNORECASE,
+                ):
+                    ok = True
+                    break
     return EvalCheck(
         name=label,
         ok=ok,
-        detail=f'expected answer to include release_id {prefix}… (or full 64-char hash)',
+        detail=f'expected labeled release_id {prefix}… (or full 64-char hash)',
     )
 
 
@@ -236,21 +290,131 @@ def answer_excerpt(text: str, limit: int = ANSWER_EXCERPT_LIMIT) -> str:
     return f'{trimmed[:limit]}… ({cut} more characters)'
 
 
-def tool_check(called: AbstractSet[str], tool: str) -> EvalCheck:
-    normalized = {normalize_tool_name(item) for item in called}
+def _argument_matches(call_args: Mapping[str, Any], required_args: Mapping[str, Any]) -> bool:
+    nested = call_args.get('query') if isinstance(call_args.get('query'), Mapping) else {}
+    for key, expected in required_args.items():
+        if key in call_args and call_args[key] == expected:
+            continue
+        if key in nested and nested[key] == expected:
+            continue
+        return False
+    return True
+
+
+def tool_check(
+    observed: Sequence[ObservedToolCall] | AbstractSet[str],
+    tool: str,
+    *,
+    required_args: Mapping[str, Any] | None = None,
+) -> EvalCheck:
+    """Verify an observed MCP tool call (and optional key arguments).
+
+    When ``observed`` is a sequence of ``ObservedToolCall`` (as supplied by
+    ``EvalContext``), checks real intercepted wire calls and arguments. Passing a
+    bare set of tool names is supported only for direct unit helper tests when
+    ``required_args`` is omitted.
+    """
+    calls: list[ObservedToolCall] = []
+    for item in observed:
+        if isinstance(item, ObservedToolCall):
+            calls.append(ObservedToolCall(name=normalize_tool_name(item.name), arguments=item.arguments))
+        else:
+            calls.append(ObservedToolCall(name=normalize_tool_name(str(item)), arguments={}))
+    matching = [call for call in calls if call.name == tool]
+    if not matching:
+        seen = ', '.join(sorted({call.name for call in calls})) or 'none'
+        return EvalCheck(name=f'calls {tool}', ok=False, detail=f'observed MCP tool calls: {seen}')
+    if required_args:
+        arg_ok = any(_argument_matches(call.arguments, required_args) for call in matching)
+        return EvalCheck(
+            name=f'calls {tool}',
+            ok=arg_ok,
+            detail=(
+                f'observed {tool} with required args {dict(required_args)}'
+                if arg_ok
+                else f'observed {tool} calls {[dict(c.arguments) for c in matching]} did not match {dict(required_args)}'
+            ),
+        )
     return EvalCheck(
         name=f'calls {tool}',
-        ok=tool in normalized,
-        detail=f"tools called: {', '.join(sorted(normalized)) or 'none'}",
+        ok=True,
+        detail=f"observed MCP tool calls: {', '.join(sorted({call.name for call in calls}))}",
     )
 
 
 def value_check(text: str, expected: int | float, *, label: str = 'reports the computed value') -> EvalCheck:
-    digits = str(int(abs(expected)))
+    token = str(expected) if isinstance(expected, float) and not expected.is_integer() else str(int(expected))
     return EvalCheck(
         name=label,
         ok=reports_number(text, expected),
-        detail=f'expected answer to report {digits} as its own number',
+        detail=f'expected answer to report {token} as its own number',
+    )
+
+
+def labeled_value_check(
+    text: str,
+    label_pattern: str,
+    expected: int | float,
+    *,
+    label: str,
+    facts: Mapping[str, Any] | None = None,
+    fact_key: str | None = None,
+) -> EvalCheck:
+    """Require ``expected`` to be bound to a semantic label (or exact structured fact), not any stray number."""
+    if isinstance(expected, bool):
+        return EvalCheck(name=label, ok=False, detail='boolean is not a numeric value')
+    token = str(expected) if isinstance(expected, float) and not expected.is_integer() else str(int(expected))
+    if facts is not None and fact_key and fact_key in facts:
+        actual = facts[fact_key]
+        ok = (not isinstance(actual, bool)) and actual == expected
+        return EvalCheck(
+            name=label,
+            ok=ok,
+            detail=f'expected structured fact {fact_key}={token} (got {actual!r})',
+        )
+    normalized = re.sub(r'(?<=\d)[,_](?=\d)', '', text)
+    prefix = r'(?<![\d.])' if token.startswith('-') else r'(?<![\d.-])'
+    num_pat = rf'{prefix}{re.escape(token)}(?!\d|\.\d)'
+    forward = re.search(rf'(?:{label_pattern})[^.\n;]{{0,40}}{num_pat}', normalized, re.IGNORECASE)
+    backward = re.search(rf'{num_pat}[^.\n;]{{0,30}}(?:{label_pattern})', normalized, re.IGNORECASE)
+    return EvalCheck(
+        name=label,
+        ok=bool(forward or backward),
+        detail=f'expected labeled numeric value {token} paired with /{label_pattern}/',
+    )
+
+
+def labeled_token_check(
+    text: str,
+    label_pattern: str,
+    expected: str,
+    *,
+    label: str,
+    facts: Mapping[str, Any] | None = None,
+    fact_key: str | None = None,
+) -> EvalCheck:
+    """Require ``expected`` identifier/token paired with its semantic label (or exact structured fact)."""
+    clean = expected.strip()
+    if facts is not None and fact_key and fact_key in facts:
+        actual = str(facts[fact_key]).strip()
+        ok = bool(clean) and actual.lower() == clean.lower()
+        return EvalCheck(
+            name=label,
+            ok=ok,
+            detail=f'expected structured fact {fact_key}={clean!r} (got {actual!r})',
+        )
+    if not clean:
+        return EvalCheck(name=label, ok=False, detail='empty expected token')
+    if re.fullmatch(r'[A-Za-z0-9_.-]+', clean):
+        tok_pat = rf'(?<![A-Za-z0-9_-]){re.escape(clean)}(?![A-Za-z0-9_-])'
+    else:
+        tok_pat = re.escape(clean)
+    forward = re.search(rf'(?:{label_pattern})[^.\n;]{{0,50}}{tok_pat}', text, re.IGNORECASE)
+    backward = re.search(rf'{tok_pat}[^.\n;]{{0,30}}(?:{label_pattern})', text, re.IGNORECASE)
+    return EvalCheck(
+        name=label,
+        ok=bool(forward or backward),
+        detail=f'expected {clean!r} paired with /{label_pattern}/',
     )
 
 
@@ -264,10 +428,12 @@ def text_check(text: str, expected: str, *, label: str) -> EvalCheck:
 
 def _graded(prompt: str, outcome: RunOutcome, checks: Sequence[EvalCheck]) -> CaseResult:
     check_tuple = tuple(checks)
+    observed = tuple(sorted({normalize_tool_name(call.name) for call in outcome.observed_calls}))
     return CaseResult(
         prompt=prompt,
         status='pass' if all(check.ok for check in check_tuple) else 'fail',
         checks=check_tuple,
+        observed_tools=observed,
         answer=outcome.text,
         input_tokens=outcome.input_tokens,
         output_tokens=outcome.output_tokens,
@@ -277,10 +443,16 @@ def _graded(prompt: str, outcome: RunOutcome, checks: Sequence[EvalCheck]) -> Ca
 
 
 def _failed(prompt: str, reason: str, outcome: RunOutcome | None = None) -> CaseResult:
+    observed = (
+        tuple(sorted({normalize_tool_name(call.name) for call in outcome.observed_calls}))
+        if outcome
+        else ()
+    )
     return CaseResult(
         prompt=prompt,
         status='fail',
         checks=(),
+        observed_tools=observed,
         reason=reason,
         answer=outcome.text if outcome else '',
         input_tokens=outcome.input_tokens if outcome else 0,
@@ -291,10 +463,16 @@ def _failed(prompt: str, reason: str, outcome: RunOutcome | None = None) -> Case
 
 
 def _skipped(prompt: str, reason: str, outcome: RunOutcome | None = None) -> CaseResult:
+    observed = (
+        tuple(sorted({normalize_tool_name(call.name) for call in outcome.observed_calls}))
+        if outcome
+        else ()
+    )
     return CaseResult(
         prompt=prompt,
         status='skipped',
         checks=(),
+        observed_tools=observed,
         reason=reason,
         input_tokens=outcome.input_tokens if outcome else 0,
         output_tokens=outcome.output_tokens if outcome else 0,
@@ -303,12 +481,29 @@ def _skipped(prompt: str, reason: str, outcome: RunOutcome | None = None) -> Cas
     )
 
 
+class _RecordingClient:
+    """Proxy around a FastMCP ``Client`` that records every live tool call & argument mapping."""
+
+    def __init__(self, inner: Client):
+        self._inner = inner
+        self.calls: list[ObservedToolCall] = []
+
+    async def call_tool(self, name: str, arguments: Mapping[str, Any] | None = None, **kwargs: Any) -> Any:
+        args_copy = dict(arguments or {})
+        self.calls.append(ObservedToolCall(name=normalize_tool_name(name), arguments=args_copy))
+        return await self._inner.call_tool(name, args_copy, **kwargs)
+
+    def __getattr__(self, attr: str) -> Any:
+        return getattr(self._inner, attr)
+
+
 class EvalContext:
     """Direct in-memory MCP client wrapper used by case builders to compute ground truth."""
 
-    def __init__(self, client: Client, driver: PromptDriver):
+    def __init__(self, client: Client, driver: PromptDriver, *, prompt_transform: Callable[[str, str], str] | None = None):
         self.client = client
         self.driver = driver
+        self._prompt_transform = prompt_transform
 
     async def call_tool(self, name: str, arguments: Mapping[str, Any] | None = None) -> Any:
         result = await self.client.call_tool(name, dict(arguments or {}), raise_on_error=False)
@@ -329,7 +524,11 @@ class EvalContext:
             for message in prompt.messages
             if getattr(message.content, 'type', None) == 'text'
         )
-        return await self.driver.run(prompt_name, prompt_text, user_message, self.client)
+        if self._prompt_transform is not None:
+            prompt_text = self._prompt_transform(prompt_name, prompt_text)
+        recorder = _RecordingClient(self.client)
+        outcome = await self.driver.run(prompt_name, prompt_text, user_message, recorder)
+        return replace(outcome, observed_calls=tuple(recorder.calls))
 
 
 CaseBuilder = Callable[[str, EvalContext], Awaitable[CaseResult]]
@@ -358,25 +557,62 @@ async def _research_bill_dossier_case(name: str, ctx: EvalContext) -> CaseResult
         return _failed(name, outcome.reason or 'driver returned no answer', outcome)
 
     checks: list[EvalCheck] = [
-        tool_check(outcome.tools_called, 'get_entity'),
-        tool_check(outcome.tools_called, 'get_bill_actions'),
-        tool_check(outcome.tools_called, 'get_roll_calls'),
-        tool_check(outcome.tools_called, 'search_documents'),
-        text_check(outcome.text, bill_id, label='names bill_id'),
+        tool_check(outcome.observed_calls, 'get_entity', required_args={'table': 'bills', 'id': bill_id}),
+        tool_check(outcome.observed_calls, 'get_bill_actions', required_args={'bill_id': bill_id}),
+        tool_check(outcome.observed_calls, 'get_roll_calls', required_args={'bill_id': bill_id}),
+        tool_check(outcome.observed_calls, 'search_documents', required_args={'measure_key': bill_id}),
+        labeled_token_check(outcome.text, r'\bbill\b', bill_id, label='names bill_id', facts=outcome.facts, fact_key='bill_id'),
     ]
     title = bill_row.get('title')
     if isinstance(title, str) and title.strip():
         checks.append(text_check(outcome.text, title, label='reports bill title'))
     if actions.get('rows'):
-        checks.append(value_check(outcome.text, len(actions['rows']), label='reports action count'))
+        action_label = 'reports sampled action count (limit=50)' if actions.get('next_cursor') else 'reports action count'
+        checks.append(
+            labeled_value_check(
+                outcome.text,
+                r'\bactions?(?:\s+recorded|\s+count)?\b',
+                len(actions['rows']),
+                label=action_label,
+                facts=outcome.facts,
+                fact_key='action_count',
+            )
+        )
     if votes.get('rows'):
         first_vote = votes['rows'][0]
         if first_vote.get('vote_id'):
-            checks.append(text_check(outcome.text, str(first_vote['vote_id']), label='names recorded vote_id'))
-        if isinstance(first_vote.get('yea'), int) and first_vote['yea'] >= 10:
-            checks.append(value_check(outcome.text, first_vote['yea'], label='reports yea tally'))
+            checks.append(
+                labeled_token_check(
+                    outcome.text,
+                    r'\b(?:roll\s*call|vote(?:_id)?)\b',
+                    str(first_vote['vote_id']),
+                    label='names recorded vote_id',
+                    facts=outcome.facts,
+                    fact_key='vote_id',
+                )
+            )
+        if isinstance(first_vote.get('yea'), int):
+            checks.append(
+                labeled_value_check(
+                    outcome.text,
+                    r'\byea(?:s)?\b',
+                    first_vote['yea'],
+                    label='reports yea tally',
+                    facts=outcome.facts,
+                    fact_key='yea',
+                )
+            )
     if docs.get('rows') and docs['rows'][0].get('filename'):
-        checks.append(text_check(outcome.text, str(docs['rows'][0]['filename']), label='names linked document filename'))
+        checks.append(
+            labeled_token_check(
+                outcome.text,
+                r'\b(?:linked\s+)?document\b',
+                str(docs['rows'][0]['filename']),
+                label='names linked document filename',
+                facts=outcome.facts,
+                fact_key='filename',
+            )
+        )
     return _graded(name, outcome, checks)
 
 
@@ -401,14 +637,30 @@ async def _inspect_hearing_dossier_case(name: str, ctx: EvalContext) -> CaseResu
         return _failed(name, outcome.reason or 'driver returned no answer', outcome)
 
     checks: list[EvalCheck] = [
-        tool_check(outcome.tools_called, 'get_hearing_bundle'),
-        tool_check(outcome.tools_called, 'get_transcript'),
-        value_check(outcome.text, int(event_id), label='reports event_id'),
-        release_id_check(outcome.text, bundle['release_id']),
+        tool_check(outcome.observed_calls, 'get_hearing_bundle', required_args={'event_id': int(event_id)}),
+        tool_check(outcome.observed_calls, 'get_transcript', required_args={'event_id': int(event_id)}),
+        labeled_value_check(
+            outcome.text,
+            r'\b(?:hearing|event_id)\b',
+            int(event_id),
+            label='reports event_id',
+            facts=outcome.facts,
+            fact_key='event_id',
+        ),
+        release_id_check(outcome.text, bundle['release_id'], facts=outcome.facts),
     ]
     captions = inventory.get('captions') or {}
     if isinstance(captions.get('basis'), str) and captions['basis']:
-        checks.append(text_check(outcome.text, captions['basis'], label='reports caption coverage basis'))
+        checks.append(
+            labeled_token_check(
+                outcome.text,
+                r'\bcaption\s+(?:coverage\s+)?basis\b',
+                captions['basis'],
+                label='reports caption coverage basis',
+                facts=outcome.facts,
+                fact_key='caption_basis',
+            )
+        )
     return _graded(name, outcome, checks)
 
 
@@ -454,14 +706,34 @@ async def _investigate_organization_testimony_case(name: str, ctx: EvalContext) 
         return _failed(name, outcome.reason or 'driver returned no answer', outcome)
 
     checks: list[EvalCheck] = [
-        tool_check(outcome.tools_called, 'run_research_query'),
-        tool_check(outcome.tools_called, 'get_entity'),
+        tool_check(
+            outcome.observed_calls,
+            'run_research_query',
+            required_args={'name': 'organization_dossier', 'org_id': query_org_id},
+        ),
+        tool_check(outcome.observed_calls, 'get_entity', required_args={'table': 'organizations', 'id': canonical_id}),
         text_check(outcome.text, canonical_id, label='reports canonical org_id'),
         text_check(outcome.text, display_name, label='reports organization display_name'),
-        value_check(outcome.text, distinct_witnesses, label='reports distinct witness count'),
+        labeled_value_check(
+            outcome.text,
+            r'\b(?:distinct\s+)?witness(?:es|(?:\s+appearances?))?\b',
+            distinct_witnesses,
+            label='reports distinct witness count',
+            facts=outcome.facts,
+            fact_key='distinct_witnesses',
+        ),
     ]
     if expected_redirect_from:
-        checks.append(text_check(outcome.text, expected_redirect_from, label='reports redirected_from org_id'))
+        checks.append(
+            labeled_token_check(
+                outcome.text,
+                r'\bredirected(?:_from|\s+from)\b',
+                expected_redirect_from,
+                label='reports redirected_from org_id',
+                facts=outcome.facts,
+                fact_key='redirected_from',
+            )
+        )
     return _graded(name, outcome, checks)
 
 
@@ -474,10 +746,10 @@ async def _audit_document_accountability_case(name: str, ctx: EvalContext) -> Ca
     )
     rows = acct.get('rows') or []
     if not rows:
-        return _skipped(name, 'selected release has no accountability_documents rows to verify')
+        return _skipped(name, 'first 10 accountability_documents rows were empty in selected release')
     first_with_ref = next((row for row in rows if row.get('reference')), None)
     if first_with_ref is None:
-        return _skipped(name, 'accountability_documents rows have no document reference to verify')
+        return _skipped(name, 'sampled accountability_documents rows had no document reference to verify')
     doc = await ctx.call_tool('get_document', {'query': first_with_ref['reference']})
     filename = str(doc['rows'][0]['filename'])
 
@@ -490,11 +762,22 @@ async def _audit_document_accountability_case(name: str, ctx: EvalContext) -> Ca
         return _failed(name, outcome.reason or 'driver returned no answer', outcome)
 
     checks = [
-        tool_check(outcome.tools_called, 'get_dataset_status'),
-        tool_check(outcome.tools_called, 'run_research_query'),
-        tool_check(outcome.tools_called, 'get_document'),
-        release_id_check(outcome.text, release_id, label='reports release_id'),
-        text_check(outcome.text, filename, label='reports audited document filename'),
+        tool_check(outcome.observed_calls, 'get_dataset_status'),
+        tool_check(
+            outcome.observed_calls,
+            'run_research_query',
+            required_args={'name': 'accountability_documents', 'churn_kind': 'all'},
+        ),
+        tool_check(outcome.observed_calls, 'get_document'),
+        release_id_check(outcome.text, release_id, label='reports release_id', facts=outcome.facts),
+        labeled_token_check(
+            outcome.text,
+            r'\b(?:verified\s+)?document\b',
+            filename,
+            label='reports audited document filename',
+            facts=outcome.facts,
+            fact_key='filename',
+        ),
     ]
     return _graded(name, outcome, checks)
 
@@ -520,7 +803,7 @@ async def _run_bill_documents_sql_recipe_case(name: str, ctx: EvalContext) -> Ca
             matched_row = sql_res['rows'][0]
             break
     if chosen_bill is None or matched_row is None:
-        return _skipped(name, 'bill_documents recipe returned no matching rows in selected release')
+        return _skipped(name, f'first {len(bill_rows)} sampled bill(s) returned no bill_documents recipe rows')
 
     doc = await ctx.call_tool(
         'get_document',
@@ -537,12 +820,26 @@ async def _run_bill_documents_sql_recipe_case(name: str, ctx: EvalContext) -> Ca
         return _failed(name, outcome.reason or 'driver returned no answer', outcome)
 
     checks = [
-        tool_check(outcome.tools_called, 'get_dataset_info'),
-        tool_check(outcome.tools_called, 'query_sql'),
-        tool_check(outcome.tools_called, 'get_document'),
-        text_check(outcome.text, chosen_bill, label='names bill_id'),
-        text_check(outcome.text, filename, label='reports verified document filename'),
-        release_id_check(outcome.text, info['release_id'], label='reports release_id'),
+        tool_check(outcome.observed_calls, 'get_dataset_info', required_args={'recipe': 'bill_documents'}),
+        tool_check(outcome.observed_calls, 'query_sql', required_args={'parameters': [chosen_bill]}),
+        tool_check(outcome.observed_calls, 'get_document', required_args={'link_key': matched_row['link_key']}),
+        labeled_token_check(
+            outcome.text,
+            r'\b(?:recipe\s+bill_documents\s+for|bill(?:_id)?)\b',
+            chosen_bill,
+            label='names bill_id',
+            facts=outcome.facts,
+            fact_key='bill_id',
+        ),
+        labeled_token_check(
+            outcome.text,
+            r'\b(?:verified(?:\s+document)?|document)\b',
+            filename,
+            label='reports verified document filename',
+            facts=outcome.facts,
+            fact_key='filename',
+        ),
+        release_id_check(outcome.text, info['release_id'], label='reports release_id', facts=outcome.facts),
     ]
     return _graded(name, outcome, checks)
 
@@ -556,12 +853,16 @@ EVAL_CASES: tuple[tuple[str, CaseBuilder], ...] = (
 )
 
 
-class InMemoryToolDriver:
-    """Deterministic offline driver that executes real MCP tools against the in-memory server.
+def _prompt_instructs_tool(prompt_text: str, tool_name: str) -> bool:
+    return bool(re.search(rf'(?<![A-Za-z0-9_]){re.escape(tool_name)}(?![A-Za-z0-9_])', prompt_text))
 
-    Used in unit/CI verification to prove that every prompt contract renders cleanly,
-    names real working tools, and yields exact ground-truth outputs end-to-end without
-    external LLM spend or network access.
+
+class InMemoryToolDriver:
+    """Deterministic offline driver that follows rendered prompt instructions over MCP.
+
+    Only invokes tools actually named in the rendered ``prompt_text``, so mutating
+    or corrupting a prompt contract's tool references or argument templates causes
+    evaluation checks to fail deterministically.
     """
 
     name = 'in-memory-deterministic'
@@ -572,11 +873,13 @@ class InMemoryToolDriver:
         prompt_name: str,
         prompt_text: str,
         user_message: str,
-        client: Client,
+        client: Any,
     ) -> RunOutcome:
         called: set[str] = set()
 
-        async def call(tool_name: str, args: Mapping[str, Any] | None = None) -> Any:
+        async def call_if_instructed(tool_name: str, args: Mapping[str, Any] | None = None) -> Any | None:
+            if not _prompt_instructs_tool(prompt_text, tool_name):
+                return None
             called.add(tool_name)
             res = await client.call_tool(tool_name, dict(args or {}))
             return res.data
@@ -586,82 +889,115 @@ class InMemoryToolDriver:
             if not match:
                 return RunOutcome(ok=False, reason='could not parse bill_id from rendered prompt')
             bill_id = match.group(1)
-            bill = (await call('get_entity', {'query': {'table': 'bills', 'id': bill_id}}))['rows'][0]
-            actions = await call('get_bill_actions', {'query': {'bill_id': bill_id, 'limit': 50}})
-            votes = await call('get_roll_calls', {'query': {'bill_id': bill_id, 'limit': 50}})
-            docs = await call('search_documents', {'query': {'measure_key': bill_id, 'limit': 10}})
-            parts = [
-                f"Bill {bill_id}: {bill.get('title', '')}.",
-                f"Actions recorded: {len(actions.get('rows', ()))}.",
-            ]
-            if votes.get('rows'):
+            bill_res = await call_if_instructed('get_entity', {'query': {'table': 'bills', 'id': bill_id}})
+            actions = await call_if_instructed('get_bill_actions', {'query': {'bill_id': bill_id, 'limit': 50}})
+            votes = await call_if_instructed('get_roll_calls', {'query': {'bill_id': bill_id, 'limit': 50}})
+            docs = await call_if_instructed('search_documents', {'query': {'measure_key': bill_id, 'limit': 10}})
+            bill = (bill_res.get('rows') or [{}])[0] if bill_res else {}
+            parts = [f"Bill {bill_id}: {bill.get('title', '')}."]
+            facts: dict[str, Any] = {'bill_id': bill_id}
+            if actions is not None:
+                action_count = len(actions.get('rows', ()))
+                facts['action_count'] = action_count
+                parts.append(f'Actions recorded: {action_count}.')
+            if votes and votes.get('rows'):
                 v0 = votes['rows'][0]
+                facts['vote_id'] = v0.get('vote_id')
+                facts['yea'] = v0.get('yea')
                 parts.append(f"Roll call {v0.get('vote_id')} yea {v0.get('yea')} nay {v0.get('nay')}.")
-            if docs.get('rows'):
+            if docs and docs.get('rows'):
+                facts['filename'] = docs['rows'][0].get('filename')
                 parts.append(f"Linked document: {docs['rows'][0].get('filename')}.")
-            return RunOutcome(ok=True, text=' '.join(parts), tools_called=frozenset(called), iterations=1)
+            return RunOutcome(ok=True, text=' '.join(parts), tools_called=frozenset(called), facts=facts, iterations=1)
 
         if prompt_name == 'inspect_hearing_dossier':
             match = re.search(r'event_id=(\d+)', prompt_text)
             if not match:
                 return RunOutcome(ok=False, reason='could not parse event_id from rendered prompt')
             event_id = int(match.group(1))
-            bundle = await call('get_hearing_bundle', {'event_id': event_id, 'limit': 10})
-            inv = await call('get_transcript', {'event_id': event_id, 'limit': 10})
-            basis = (inv.get('captions') or {}).get('basis', 'unknown')
+            bundle = await call_if_instructed('get_hearing_bundle', {'event_id': event_id, 'limit': 10})
+            inv = await call_if_instructed('get_transcript', {'event_id': event_id, 'limit': 10})
+            release_id = bundle['release_id'] if bundle else ''
+            basis = ((inv or {}).get('captions') or {}).get('basis', 'unknown')
             text = (
-                f"Hearing {event_id} in release {bundle['release_id']}: "
-                f"{len(inv.get('rows', ()))} transcript source(s), caption basis {basis}."
+                f"Hearing {event_id} in release {release_id}: "
+                f"{len((inv or {}).get('rows', ()))} transcript source(s), caption basis {basis}."
             )
-            return RunOutcome(ok=True, text=text, tools_called=frozenset(called), iterations=1)
+            facts = {'event_id': event_id, 'release_id': release_id, 'caption_basis': basis}
+            return RunOutcome(ok=True, text=text, tools_called=frozenset(called), facts=facts, iterations=1)
 
         if prompt_name == 'investigate_organization_testimony':
             match = re.search(r"org_id='([^']+)'", prompt_text)
             if not match:
                 return RunOutcome(ok=False, reason='could not parse org_id from rendered prompt')
             org_id = match.group(1)
-            dossier_res = await call('run_research_query', {'query': {'name': 'organization_dossier', 'org_id': org_id}})
+            dossier_res = await call_if_instructed(
+                'run_research_query',
+                {'query': {'name': 'organization_dossier', 'org_id': org_id}},
+            )
+            if not dossier_res or not dossier_res.get('rows'):
+                return RunOutcome(ok=True, text=f'Organization {org_id} could not be queried.', tools_called=frozenset(called), iterations=1)
             dossier = dossier_res['rows'][0]
             canonical = dossier['organization']['org_id']
-            entity = (await call('get_entity', {'query': {'table': 'organizations', 'id': canonical}}))['rows'][0]
-            await call('search_documents', {'query': {'limit': 5}})
+            entity_res = await call_if_instructed('get_entity', {'query': {'table': 'organizations', 'id': canonical}})
+            entity = (entity_res.get('rows') or [{}])[0] if entity_res else dossier['organization']
+            await call_if_instructed('search_documents', {'query': {'limit': 5}})
             redirect = dossier_res.get('redirected_from')
+            distinct = dossier['witness_breakdown']['distinct_witnesses']
             text = (
-                f"Organization {entity['display_name']} ({canonical}), "
-                f"distinct witnesses: {dossier['witness_breakdown']['distinct_witnesses']}"
+                f"Organization {entity.get('display_name', '')} ({canonical}), "
+                f'distinct witnesses: {distinct}'
                 + (f', redirected_from {redirect}.' if redirect else '.')
             )
-            return RunOutcome(ok=True, text=text, tools_called=frozenset(called), iterations=1)
+            facts = {'canonical_org_id': canonical, 'distinct_witnesses': distinct}
+            if redirect:
+                facts['redirected_from'] = redirect
+            return RunOutcome(ok=True, text=text, tools_called=frozenset(called), facts=facts, iterations=1)
 
         if prompt_name == 'audit_document_accountability':
             match = re.search(r"churn_kind='([^']+)'", prompt_text)
             churn_kind = match.group(1) if match else 'all'
-            status = await call('get_dataset_status')
-            acct = await call('run_research_query', {'query': {'name': 'accountability_documents', 'churn_kind': churn_kind, 'limit': 10}})
-            ref_row = next((row for row in acct.get('rows', ()) if row.get('reference')), None)
-            if ref_row is None:
-                return RunOutcome(ok=False, reason='no document reference returned by accountability_documents')
-            doc = await call('get_document', {'query': ref_row['reference']})
-            text = (
-                f"Release {status['release_id']}: audited {len(acct.get('rows', ()))} record(s), "
-                f"verified document {doc['rows'][0]['filename']}."
+            status = await call_if_instructed('get_dataset_status')
+            acct = await call_if_instructed(
+                'run_research_query',
+                {'query': {'name': 'accountability_documents', 'churn_kind': churn_kind, 'limit': 10}},
             )
-            return RunOutcome(ok=True, text=text, tools_called=frozenset(called), iterations=1)
+            ref_row = next((row for row in (acct or {}).get('rows', ()) if row.get('reference')), None)
+            doc = await call_if_instructed('get_document', {'query': ref_row['reference']}) if ref_row else None
+            release_id = status['release_id'] if status else ''
+            filename = doc['rows'][0]['filename'] if doc and doc.get('rows') else ''
+            text = (
+                f"Release {release_id}: audited {len((acct or {}).get('rows', ()))} record(s), "
+                f'verified document {filename}.'
+            )
+            facts = {'release_id': release_id, 'filename': filename}
+            return RunOutcome(ok=True, text=text, tools_called=frozenset(called), facts=facts, iterations=1)
 
         if prompt_name == 'run_bill_documents_sql_recipe':
             match = re.search(r"parameters=\['([^']+)'\]", prompt_text)
             if not match:
                 return RunOutcome(ok=False, reason='could not parse bill_id parameter from rendered prompt')
             bill_id = match.group(1)
-            recipe = await call('get_dataset_info', {'recipe': 'bill_documents'})
-            sql_res = await call('query_sql', {'query': {'sql': recipe['sql'], 'parameters': [bill_id]}})
-            row0 = sql_res['rows'][0]
-            doc = await call('get_document', {'query': {'release_id': recipe['release_id'], 'link_key': row0['link_key']}})
-            text = (
-                f"Recipe bill_documents for {bill_id} in release {recipe['release_id']} "
-                f"verified {doc['rows'][0]['filename']}."
+            recipe = await call_if_instructed('get_dataset_info', {'recipe': 'bill_documents'})
+            sql_res = (
+                await call_if_instructed('query_sql', {'query': {'sql': recipe['sql'], 'parameters': [bill_id]}})
+                if recipe
+                else None
             )
-            return RunOutcome(ok=True, text=text, tools_called=frozenset(called), iterations=1)
+            row0 = sql_res['rows'][0] if sql_res and sql_res.get('rows') else None
+            doc = (
+                await call_if_instructed('get_document', {'query': {'release_id': recipe['release_id'], 'link_key': row0['link_key']}})
+                if recipe and row0
+                else None
+            )
+            release_id = recipe['release_id'] if recipe else ''
+            filename = doc['rows'][0]['filename'] if doc and doc.get('rows') else ''
+            text = (
+                f'Recipe bill_documents for {bill_id} in release {release_id} '
+                f'verified document {filename}.'
+            )
+            facts = {'bill_id': bill_id, 'release_id': release_id, 'filename': filename}
+            return RunOutcome(ok=True, text=text, tools_called=frozenset(called), facts=facts, iterations=1)
 
         return RunOutcome(ok=False, reason=f'unsupported prompt {prompt_name!r}')
 
@@ -682,39 +1018,68 @@ async def evaluate_prompts(
     *,
     case_names: Iterable[str] | None = None,
     include_archive_search: bool = False,
+    prompt_transform: Callable[[str, str], str] | None = None,
 ) -> EvalReport:
-    """Evaluate prompt contracts against a live in-memory FastMCP server or Client."""
-    selected_cases = list(EVAL_CASES)
-    if case_names is not None:
-        wanted = list(case_names)
-        by_name = dict(EVAL_CASES)
-        unknown = [name for name in wanted if name not in by_name]
-        if unknown:
-            raise ValueError(f'Unknown prompt eval case(s): {", ".join(unknown)}')
-        selected_cases = [(name, by_name[name]) for name in wanted]
+    """Evaluate prompt contracts against a live in-memory FastMCP server or Client.
 
-    active_contracts = prompts_for_profile(include_archive_search=include_archive_search)
+    Always closes ``driver`` (even if ``case_names`` validation raises). If
+    ``driver.close()`` fails after cases complete, the completed verdicts are
+    preserved in the returned ``EvalReport`` with ``cleanup_error`` populated.
+    """
     results: list[CaseResult] = []
+    cleanup_error: str | None = None
+    active_contracts = prompts_for_profile(include_archive_search=include_archive_search)
+    had_primary_error = False
+
     try:
+        selected_cases = list(EVAL_CASES)
+        if case_names is not None:
+            wanted = list(case_names)
+            by_name = dict(EVAL_CASES)
+            unknown = [name for name in wanted if name not in by_name]
+            if unknown:
+                raise ValueError(f'Unknown prompt eval case(s): {", ".join(unknown)}')
+            selected_cases = [(name, by_name[name]) for name in wanted]
+
         if isinstance(server_or_client, Client):
-            ctx = EvalContext(server_or_client, driver)
+            ctx = EvalContext(server_or_client, driver, prompt_transform=prompt_transform)
             for name, builder in selected_cases:
                 results.append(await _run_case(name, builder, ctx))
         else:
             async with Client(server_or_client) as client:
-                ctx = EvalContext(client, driver)
+                ctx = EvalContext(client, driver, prompt_transform=prompt_transform)
                 for name, builder in selected_cases:
                     results.append(await _run_case(name, builder, ctx))
+    except BaseException:
+        had_primary_error = True
+        raise
     finally:
-        await driver.close()
+        try:
+            await driver.close()
+        except Exception as error:
+            if not had_primary_error:
+                cleanup_error = str(error)
 
-    covered = {item.prompt for item in results}
-    ungraded = tuple(contract.name for contract in active_contracts if contract.name not in covered)
+    attempted = {item.prompt for item in results}
+    graded_names = {item.prompt for item in results if item.status in ('pass', 'fail')}
+    unselected = tuple(contract.name for contract in active_contracts if contract.name not in attempted)
+    ungraded = tuple(contract.name for contract in active_contracts if contract.name not in graded_names)
+
+    observed_all = {tool for item in results for tool in item.observed_tools}
+    uncovered: list[str] = []
+    if 'resolve_citation' not in observed_all:
+        uncovered.append('resolve_citation')
+    if include_archive_search and 'search_archived_passages' not in graded_names:
+        uncovered.append('search_archived_passages')
+
     return EvalReport(
         results=tuple(results),
+        unselected_prompts=unselected,
         ungraded_prompts=ungraded,
+        uncovered_capabilities=tuple(uncovered),
         driver_name=driver.name,
         driver_billing=getattr(driver, 'billing', 'in-memory'),
+        cleanup_error=cleanup_error,
     )
 
 
@@ -752,12 +1117,15 @@ __all__ = [
     'EvalContext',
     'EvalReport',
     'InMemoryToolDriver',
+    'ObservedToolCall',
     'PROMPT_CONTRACTS',
     'PromptDriver',
     'PromptEvalError',
     'RunOutcome',
     'answer_excerpt',
     'evaluate_prompts',
+    'labeled_token_check',
+    'labeled_value_check',
     'main',
     'names_token',
     'normalize_tool_name',

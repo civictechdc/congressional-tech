@@ -170,32 +170,49 @@ MANIFEST_LOCAL_TOOLS: frozenset[str] = frozenset(LOCAL_TOOL_CAPABILITIES)
 MANIFEST_ARCHIVE_SEARCH_TOOLS: frozenset[str] = frozenset(ARCHIVE_SEARCH_TOOL_CAPABILITIES)
 MANIFEST_ALL_TOOLS: frozenset[str] = MANIFEST_LOCAL_TOOLS | MANIFEST_ARCHIVE_SEARCH_TOOLS
 
-# Upstream SpicyEngine routes wrapped by the hosted archive-search profile.
+# Upstream SpicyEngine routes wrapped by the hosted archive-search profile (`archive_search.py`).
 WRAPPED_ARCHIVE_SEARCH_ROUTES: Mapping[str, str] = MappingProxyType({
     'GET /v1/health': 'docs_health',
     'POST /v1/search': 'search_docs',
     'GET /v1/section': 'read_section',
 })
 
-# HTTP routes served by the FastMCP HTTP runtime and Cloudflare Worker gateway.
+# Opaque upstream SpicyEngine target paths permitted inside `archive_search.py:section_path`
+# (always accessed indirectly via `read_section`, never exposed as raw URL fetch tools).
+OPAQUE_ARCHIVE_SEARCH_TARGETS: Mapping[str, str] = MappingProxyType({
+    'GET /page': (
+        'Opaque SpicyEngine section target path accepted by archive_search.section_path; must pass through '
+        'read_section so release_id matching and the 128 KiB byte cap stay enforced.'
+    ),
+    'GET /v1/record': (
+        'Opaque SpicyEngine record target path accepted by archive_search.section_path; must pass through '
+        'read_section so release_id matching and the 128 KiB byte cap stay enforced.'
+    ),
+})
+
+# HTTP routes served directly by the stateless FastMCP HTTP app (`cli.py:serve(..., stateless_http=True)`).
 SERVER_HTTP_ROUTES: Mapping[str, str] = MappingProxyType({
     'GET /ready': 'readiness_probe',
     'POST /mcp': 'mcp_transport',
-    'GET /mcp': 'mcp_transport',
     'DELETE /mcp': 'mcp_transport',
-    'OPTIONS /mcp': 'mcp_cors_preflight',
 })
 
+# Additional routes accepted at the Cloudflare Worker gateway (`cloudflare/src/gateway.ts`)
+# rather than served by the stateless FastMCP container itself.
 GATEWAY_ONLY_HTTP_ROUTES: Mapping[str, str] = MappingProxyType({
     'GET /': 'gateway_discovery',
+    'GET /mcp': 'gateway_mcp_proxy',
+    'OPTIONS /mcp': 'gateway_cors_preflight',
 })
 
-EXPOSED_HTTP_ROUTES: Mapping[str, str] = MappingProxyType({
+GATEWAY_HTTP_ROUTES: Mapping[str, str] = MappingProxyType({
     **GATEWAY_ONLY_HTTP_ROUTES,
     **SERVER_HTTP_ROUTES,
 })
 
-# HTTP and upstream routes deliberately NOT exposed as MCP tools.
+EXPOSED_HTTP_ROUTES: Mapping[str, str] = GATEWAY_HTTP_ROUTES
+
+# HTTP routes deliberately NOT exposed as MCP tools (server + gateway transport/lifecycle routes).
 # Every entry requires a substantive rationale because silence reads as drift.
 UNEXPOSED_ROUTES: Mapping[str, str] = MappingProxyType({
     'GET /': (
@@ -210,22 +227,17 @@ UNEXPOSED_ROUTES: Mapping[str, str] = MappingProxyType({
         'Stateless Streamable HTTP JSON-RPC transport carrying MCP protocol frames rather than an application tool.'
     ),
     'GET /mcp': (
-        'Streamable HTTP transport route managed by FastMCP for protocol traffic rather than a direct tool.'
+        'Accepted by Cloudflare gateway for transport forwarding; stateless FastMCP container returns 405 because '
+        'stateless Streamable HTTP serves POST and DELETE only.'
     ),
     'DELETE /mcp': (
-        'Streamable HTTP session teardown route handled by FastMCP rather than an application research tool.'
+        'Stateless Streamable HTTP session teardown route served by FastMCP rather than an application research tool.'
     ),
     'OPTIONS /mcp': (
-        'CORS preflight handler for approved browser origins in the Cloudflare gateway; protocol negotiation only.'
+        'CORS preflight handler served directly in the Cloudflare Worker gateway for approved browser origins; '
+        'never forwarded to the FastMCP container.'
     ),
-    'GET /page': (
-        'Opaque SpicyEngine section target path returned inside search_docs hits; must pass through read_section '
-        'so release_id matching and the 128 KiB byte cap stay enforced.'
-    ),
-    'GET /v1/record': (
-        'Opaque SpicyEngine record target path returned inside search_docs hits; must pass through read_section '
-        'so release_id matching and the 128 KiB byte cap stay enforced.'
-    ),
+    **OPAQUE_ARCHIVE_SEARCH_TARGETS,
 })
 
 # Worker IPC methods dispatched from server/passage_reader that back a public MCP tool directly.
@@ -366,13 +378,25 @@ def diff_http_routes(
     include_gateway_routes: bool = True,
     include_archive_search_upstream: bool = False,
 ) -> SurfaceDrift:
-    """Compare observed public HTTP routes (admin excluded) against the manifest."""
+    """Compare observed public HTTP routes (admin excluded) against the manifest.
+
+    - ``include_gateway_routes=False`` checks the stateless FastMCP container app routes only.
+    - ``include_gateway_routes=True`` checks the combined Cloudflare Worker gateway surface.
+    - ``include_archive_search_upstream=True`` includes only the upstream SpicyEngine endpoints
+      in scope for ``archive_search.py`` (``WRAPPED_ARCHIVE_SEARCH_ROUTES`` + ``OPAQUE_ARCHIVE_SEARCH_TARGETS``).
+    """
     accounted = set(SERVER_HTTP_ROUTES)
     if include_gateway_routes:
         accounted |= set(GATEWAY_ONLY_HTTP_ROUTES)
     if include_archive_search_upstream:
         accounted |= set(WRAPPED_ARCHIVE_SEARCH_ROUTES)
-        accounted |= {'GET /page', 'GET /v1/record'}
+        accounted |= set(OPAQUE_ARCHIVE_SEARCH_TARGETS)
+    return diff_surface(observed_routes, accounted, exclude_prefixes=(ADMIN_ROUTE_PREFIX,))
+
+
+def diff_archive_search_upstream_routes(observed_routes: Iterable[str]) -> SurfaceDrift:
+    """Compare upstream SpicyEngine routes observed in ``archive_search.py`` against the manifest."""
+    accounted = set(WRAPPED_ARCHIVE_SEARCH_ROUTES) | set(OPAQUE_ARCHIVE_SEARCH_TARGETS)
     return diff_surface(observed_routes, accounted, exclude_prefixes=(ADMIN_ROUTE_PREFIX,))
 
 
@@ -398,28 +422,97 @@ def public_routes_from_openapi(
     return tuple(sorted(set(routes)))
 
 
-def extract_fastmcp_http_routes(mcp: Any, *, mcp_path: str = '/mcp') -> tuple[str, ...]:
-    """Inspect a FastMCP server instance's custom HTTP routes alongside its Streamable HTTP endpoint."""
-    routes: set[str] = {
-        f'POST {mcp_path}',
-        f'GET {mcp_path}',
-        f'DELETE {mcp_path}',
-        f'OPTIONS {mcp_path}',
-    }
-    for route in getattr(mcp, '_additional_http_routes', ()):
+def extract_fastmcp_http_routes(
+    mcp: Any,
+    *,
+    mcp_path: str = '/mcp',
+    stateless_http: bool = True,
+    json_response: bool = True,
+) -> tuple[str, ...]:
+    """Inspect the real FastMCP Starlette HTTP app route table without seeding synthetic methods.
+
+    Filters out Starlette's synthetic ``HEAD`` method attached to ``GET`` routes and fails closed
+    if an unmodeled mount or route without explicit HTTP methods appears.
+    """
+    app = mcp.http_app(path=mcp_path, stateless_http=stateless_http, json_response=json_response)
+    routes: set[str] = set()
+    for route in getattr(app, 'routes', ()):
         path = getattr(route, 'path', None)
-        methods = getattr(route, 'methods', None) or ()
-        if not isinstance(path, str):
-            continue
+        methods = getattr(route, 'methods', None)
+        if not isinstance(path, str) or not path.startswith('/'):
+            raise ValueError(f'Unrecognized FastMCP HTTP route without path: {route!r}')
+        if not methods:
+            raise ValueError(f'Unrecognized FastMCP HTTP route without explicit methods: {path!r} ({route!r})')
+        matched = False
         for method in methods:
             upper = str(method).upper()
-            if upper in _STANDARD_HTTP_METHODS:
-                routes.add(f'{upper} {path}')
+            if upper == 'HEAD':
+                continue
+            if upper not in _STANDARD_HTTP_METHODS:
+                raise ValueError(f'Unrecognized HTTP method {upper!r} on FastMCP route {path!r}')
+            routes.add(f'{upper} {path}')
+            matched = True
+        if not matched:
+            raise ValueError(f'FastMCP route {path!r} exposed no non-HEAD standard HTTP methods')
     return tuple(sorted(routes))
 
 
+def extract_archive_search_upstream_routes(source_path: Path | None = None) -> tuple[str, ...]:
+    """AST-scan ``archive_search.py`` for every upstream HTTP call and permitted opaque target prefix.
+
+    Fails closed if ``request(...)`` uses a dynamic HTTP method/path or ``section_path`` uses a
+    non-literal prefix tuple.
+    """
+    path = source_path if source_path is not None else Path(__file__).resolve().parent / 'archive_search.py'
+    tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
+    routes: set[str] = set()
+    found_section_guard = False
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        if isinstance(func, ast.Name) and func.id == 'request':
+            if len(node.args) < 4:
+                raise ValueError(f'Unrecognized archive_search request() call shape at line {node.lineno}')
+            method_arg, path_arg = node.args[2], node.args[3]
+            if (
+                not isinstance(method_arg, ast.Constant)
+                or not isinstance(method_arg.value, str)
+                or not isinstance(path_arg, ast.Constant)
+                or not isinstance(path_arg.value, str)
+            ):
+                raise ValueError(f'Dynamic upstream route in archive_search.request() at line {node.lineno}')
+            routes.add(f'{method_arg.value.upper()} {path_arg.value}')
+        elif (
+            isinstance(func, ast.Attribute)
+            and isinstance(func.value, ast.Name)
+            and func.value.id == 'path'
+            and func.attr == 'startswith'
+            and len(node.args) == 1
+        ):
+            found_section_guard = True
+            arg = node.args[0]
+            items = arg.elts if isinstance(arg, (ast.Tuple, ast.List)) else [arg]
+            for item in items:
+                if not isinstance(item, ast.Constant) or not isinstance(item.value, str):
+                    raise ValueError(f'Dynamic section_path prefix in archive_search.py at line {node.lineno}')
+                target = '/' + item.value.rstrip('?').lstrip('/')
+                routes.add(f'GET {target}')
+    if not found_section_guard:
+        raise ValueError('Could not locate archive_search.section_path prefix guard')
+    return tuple(sorted(routes))
+
+
+_ALLOWED_WORKER_NON_RPC_ATTRS = frozenset({'close'})
+
+
 def extract_worker_dispatch_methods(source_paths: Iterable[Path] | None = None) -> tuple[str, ...]:
-    """AST-scan server and passage_reader for every worker IPC method invoked at runtime."""
+    """AST-scan server and passage_reader for every worker IPC method invoked at runtime.
+
+    Fails closed on dynamic ``call(var, ...)`` / ``worker.call(var, ...)`` invocations (other than
+    the single forwarding helper ``async def call(method, query): return await worker.call(method, query)``)
+    or unrecognized ``worker.<method>(...)`` calls.
+    """
     package_dir = Path(__file__).resolve().parent
     paths = list(source_paths) if source_paths is not None else [
         package_dir / 'server.py',
@@ -428,51 +521,159 @@ def extract_worker_dispatch_methods(source_paths: Iterable[Path] | None = None) 
     methods: set[str] = set()
     for path in paths:
         tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
+        parents: dict[ast.AST, ast.AST] = {}
+        for parent in ast.walk(tree):
+            for child in ast.iter_child_nodes(parent):
+                parents[child] = parent
+
+        def _inside_call_forwarding_wrapper(call_node: ast.AST) -> bool:
+            cur: ast.AST | None = call_node
+            while cur is not None:
+                if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef)) and cur.name == 'call':
+                    arg_names = [a.arg for a in cur.args.args]
+                    return len(arg_names) >= 2 and arg_names[0] == 'method'
+                cur = parents.get(cur)
+            return False
+
         for node in ast.walk(tree):
             if not isinstance(node, ast.Call):
                 continue
             func = node.func
-            if isinstance(func, ast.Name) and func.id == 'call' and node.args:
-                arg0 = node.args[0]
-                if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
-                    methods.add(arg0.value)
-            elif (
-                isinstance(func, ast.Attribute)
-                and isinstance(func.value, ast.Name)
-                and func.value.id == 'worker'
-                and func.attr == 'call'
-                and node.args
-            ):
-                arg0 = node.args[0]
-                if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
-                    methods.add(arg0.value)
-            elif (
-                isinstance(func, ast.Attribute)
-                and isinstance(func.value, ast.Name)
-                and func.value.id == 'worker'
-                and func.attr == 'warm'
-            ):
-                methods.add('warm')
+            if isinstance(func, ast.Name) and func.id == 'call':
+                if not node.args or not isinstance(node.args[0], ast.Constant) or not isinstance(node.args[0].value, str):
+                    raise ValueError(f'Dynamic worker RPC dispatch via call() in {path.name}:{node.lineno}')
+                methods.add(node.args[0].value)
+            elif isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == 'worker':
+                if func.attr == 'call':
+                    if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                        methods.add(node.args[0].value)
+                    elif (
+                        _inside_call_forwarding_wrapper(node)
+                        and node.args
+                        and isinstance(node.args[0], ast.Name)
+                        and node.args[0].id == 'method'
+                    ):
+                        continue
+                    else:
+                        raise ValueError(f'Dynamic worker RPC dispatch via worker.call() in {path.name}:{node.lineno}')
+                elif func.attr == 'warm':
+                    methods.add('warm')
+                elif func.attr in _ALLOWED_WORKER_NON_RPC_ATTRS:
+                    continue
+                else:
+                    raise ValueError(f'Unrecognized worker method call worker.{func.attr}() in {path.name}:{node.lineno}')
     return tuple(sorted(methods))
 
 
 def extract_cli_commands(cli_path: Path | None = None) -> tuple[str, ...]:
-    """AST-scan ``cli.py`` for declared subcommands (``cli.<name>`` excluding ``cli.serve``)."""
+    """AST-scan ``cli.py`` for declared subcommands (``cli.<name>`` excluding ``cli.serve``).
+
+    Fails closed if ``descriptions`` is missing, uses dynamic keys/unpacking, or if any
+    ``sub.add_parser(...)`` call registers a command outside the declared ``descriptions`` loop.
+    """
     path = cli_path if cli_path is not None else Path(__file__).resolve().parent / 'cli.py'
     tree = ast.parse(path.read_text(encoding='utf-8'), filename=str(path))
     commands: set[str] = set()
+    found_descriptions = False
     for node in ast.walk(tree):
         if (
             isinstance(node, ast.Assign)
             and any(isinstance(t, ast.Name) and t.id == 'descriptions' for t in node.targets)
-            and isinstance(node.value, ast.Call)
-            and isinstance(node.value.func, ast.Name)
-            and node.value.func.id == 'dict'
         ):
-            for kw in node.value.keywords:
-                if kw.arg and kw.arg != 'serve':
-                    commands.add(f'cli.{kw.arg}')
+            found_descriptions = True
+            if (
+                isinstance(node.value, ast.Call)
+                and isinstance(node.value.func, ast.Name)
+                and node.value.func.id == 'dict'
+            ):
+                if node.value.args:
+                    raise ValueError(f'Positional/dynamic arguments in CLI descriptions at {path.name}:{node.lineno}')
+                for kw in node.value.keywords:
+                    if kw.arg is None:
+                        raise ValueError(f'Dynamic **kwargs in CLI descriptions at {path.name}:{node.lineno}')
+                    if kw.arg != 'serve':
+                        commands.add(f'cli.{kw.arg}')
+            elif isinstance(node.value, ast.Dict):
+                for key in node.value.keys:
+                    if not isinstance(key, ast.Constant) or not isinstance(key.value, str):
+                        raise ValueError(f'Dynamic key in CLI descriptions dict at {path.name}:{node.lineno}')
+                    if key.value != 'serve':
+                        commands.add(f'cli.{key.value}')
+            else:
+                raise ValueError(f'Unrecognized CLI descriptions assignment at {path.name}:{node.lineno}')
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == 'add_parser'
+        ):
+            if not node.args:
+                raise ValueError(f'add_parser() without command name at {path.name}:{node.lineno}')
+            arg0 = node.args[0]
+            is_descriptions_loop_name = (
+                isinstance(arg0, ast.Call)
+                and isinstance(arg0.func, ast.Attribute)
+                and isinstance(arg0.func.value, ast.Name)
+                and arg0.func.value.id == 'name'
+                and arg0.func.attr == 'replace'
+            )
+            if isinstance(arg0, ast.Constant) and isinstance(arg0.value, str):
+                normalized = arg0.value.replace('-', '_')
+                if normalized != 'serve':
+                    commands.add(f'cli.{normalized}')
+            elif not is_descriptions_loop_name:
+                raise ValueError(f'Unrecognized add_parser() dispatch shape at {path.name}:{node.lineno}')
+    if not found_descriptions:
+        raise ValueError(f'Could not locate CLI descriptions mapping in {path.name}')
     return tuple(sorted(commands))
+
+
+def extract_gateway_http_routes(gateway_path: Path | None = None) -> tuple[str, ...]:
+    """Parse ``cloudflare/src/gateway.ts`` route and method guards cleanly, failing closed on drift."""
+    path = gateway_path if gateway_path is not None else Path(__file__).resolve().parents[2] / 'cloudflare/src/gateway.ts'
+    source = path.read_text(encoding='utf-8')
+    routes: set[str] = set()
+
+    root_match = re.search(r'url\.pathname\s*===\s*"([^"]+)"\s*&&\s*request\.method\s*===\s*"([A-Z]+)"', source)
+    if not root_match:
+        raise ValueError('Could not locate root discovery route guard in gateway.ts')
+    routes.add(f'{root_match.group(2)} {root_match.group(1)}')
+
+    allowed_paths_match = re.search(r'!\s*\[([^\]]+)\]\.includes\(\s*url\.pathname\s*\)', source)
+    if not allowed_paths_match:
+        raise ValueError('Could not locate allowed pathname list in gateway.ts')
+    allowed_paths = re.findall(r'"([^"]+)"', allowed_paths_match.group(1))
+    if not allowed_paths:
+        raise ValueError('Gateway allowed pathname list is empty')
+
+    ready_guard = re.search(r'url\.pathname\s*===\s*"(/ready)"\s*&&\s*request\.method\s*!==\s*"([A-Z]+)"', source)
+    if not ready_guard:
+        raise ValueError('Could not locate /ready method guard in gateway.ts')
+    ready_path, ready_method = ready_guard.group(1), ready_guard.group(2)
+
+    options_guard = bool(re.search(r'request\.method\s*===\s*"OPTIONS"', source))
+    methods_match = re.search(r'!\s*\[([^\]]+)\]\.includes\(\s*request\.method\s*\)', source)
+    if not methods_match:
+        raise ValueError('Could not locate allowed method list in gateway.ts')
+    forwarded_methods = re.findall(r'"([A-Z]+)"', methods_match.group(1))
+    if not forwarded_methods:
+        raise ValueError('Gateway allowed method list is empty')
+
+    # Fail closed if any extra pathname comparison appears outside the recognized guards.
+    all_checked_paths = set(re.findall(r'url\.pathname\s*===?\s*"([^"]+)"', source))
+    expected_checked_paths = {root_match.group(1), ready_path}
+    extra_paths = sorted(all_checked_paths - expected_checked_paths)
+    if extra_paths:
+        raise ValueError(f'Unrecognized pathname guard(s) in gateway.ts: {", ".join(extra_paths)}')
+
+    for allowed_path in allowed_paths:
+        if allowed_path == ready_path:
+            routes.add(f'{ready_method} {ready_path}')
+            continue
+        for method in forwarded_methods:
+            routes.add(f'{method} {allowed_path}')
+        if options_guard:
+            routes.add(f'OPTIONS {allowed_path}')
+    return tuple(sorted(routes))
 
 
 def diff_cli_capabilities(observed_commands: Iterable[str]) -> SurfaceDrift:
@@ -514,6 +715,10 @@ def validate_surface_manifest() -> tuple[str, ...]:
     for method, tool_name in WRAPPED_WORKER_METHODS.items():
         if tool_name not in MANIFEST_LOCAL_TOOLS:
             errors.append(f'WRAPPED_WORKER_METHODS[{method!r}] points to unknown tool {tool_name!r}')
+
+    overlap_http = set(SERVER_HTTP_ROUTES) & set(GATEWAY_ONLY_HTTP_ROUTES)
+    if overlap_http:
+        errors.append(f'HTTP routes listed as both server and gateway-only: {sorted(overlap_http)}')
 
     overlap_routes = set(WRAPPED_ARCHIVE_SEARCH_ROUTES) & set(UNEXPOSED_ROUTES)
     if overlap_routes:

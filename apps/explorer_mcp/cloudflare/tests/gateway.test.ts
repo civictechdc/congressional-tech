@@ -90,3 +90,32 @@ test("a failed container produces a retryable error without exposing its excepti
   assert.equal(response.headers.get("Retry-After"), "10");
   assert.doesNotMatch(await response.text(), /internal container details/);
 });
+
+test("closed-world gateway route matrix matches manifest exactly", async () => {
+  const methods = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const;
+  const paths = ["/", "/mcp", "/ready", "/admin", "/v1/health"] as const;
+  const accepted: string[] = [];
+  for (const path of paths) {
+    for (const method of methods) {
+      const response = await handleRequest(
+        new Request(`https://congress.example${path}`, {
+          method,
+          headers: method === "OPTIONS" ? { Origin: "https://chatgpt.com" } : undefined,
+        }),
+        env,
+        async () => Response.json({ ok: true }),
+      );
+      if (response.status !== 404 && response.status !== 405) {
+        accepted.push(`${method} ${path}`);
+      }
+    }
+  }
+  assert.deepEqual(accepted.sort(), [
+    "DELETE /mcp",
+    "GET /",
+    "GET /mcp",
+    "GET /ready",
+    "OPTIONS /mcp",
+    "POST /mcp",
+  ]);
+});

@@ -5,10 +5,13 @@ import pytest
 
 from congressional_explorer_mcp.prompt_eval import (
     InMemoryToolDriver,
+    ObservedToolCall,
     PromptEvalError,
     RunOutcome,
     answer_excerpt,
     evaluate_prompts,
+    labeled_token_check,
+    labeled_value_check,
     main as eval_main,
     names_token,
     normalize_tool_name,
@@ -22,17 +25,20 @@ from conftest import CURRENT
 
 
 class _FixedDriver:
-    def __init__(self, handler, *, name='fixed-test-driver', billing='test'):
+    def __init__(self, handler, *, name='fixed-test-driver', billing='test', close_error: Exception | None = None):
         self._handler = handler
         self.name = name
         self.billing = billing
         self.closed = False
+        self._close_error = close_error
 
     async def run(self, prompt_name, prompt_text, user_message, client):
         return await self._handler(prompt_name, prompt_text, user_message, client)
 
     async def close(self):
         self.closed = True
+        if self._close_error is not None:
+            raise self._close_error
 
 
 def test_in_memory_prompt_eval_passes_end_to_end_against_phase2_release(selection):
@@ -41,8 +47,13 @@ def test_in_memory_prompt_eval_passes_end_to_end_against_phase2_release(selectio
     report.assert_passed()
     assert report.failed == 0
     assert report.graded == 5
+    assert report.ungraded_prompts == ()
+    assert report.unselected_prompts == ()
+    # Citation reopening is not yet covered by an automated case and stays explicitly disclosed.
+    assert 'resolve_citation' in report.uncovered_capabilities
     by_prompt = {item.prompt: item for item in report.results}
     assert by_prompt['research_bill_dossier'].status == 'pass'
+    assert 'get_entity' in by_prompt['research_bill_dossier'].observed_tools
     assert by_prompt['inspect_hearing_dossier'].status == 'pass'
     assert by_prompt['investigate_organization_testimony'].status == 'pass'
     assert by_prompt['audit_document_accountability'].status == 'pass'
@@ -54,14 +65,14 @@ def test_in_memory_prompt_eval_passes_end_to_end_against_phase2_release(selectio
     assert 'PASS research_bill_dossier' in report.format_summary()
 
 
-def test_prompt_eval_fails_when_driver_misses_tool_or_fabricates_ground_truth(selection):
+def test_prompt_eval_records_observed_calls_and_rejects_fabricated_claims_or_unlabeled_numbers(selection):
     server = create_server(selection)
 
     async def sloppy(prompt_name, prompt_text, user_message, client):
-        # Calls only get_entity and invents a wrong title/vote tally.
+        # Claims get_entity in tools_called WITHOUT actually invoking MCP, and puts a stray number in prose.
         return RunOutcome(
             ok=True,
-            text='Bill 119-hr-1: Fabricated Bill Name, yea 999.',
+            text='Bill 119-hr-1: Fabricated Bill Name. Unrelated section 220 mentions text; yea tally 999.',
             tools_called=frozenset({'mcp__congress__get_entity'}),
             iterations=1,
         )
@@ -73,13 +84,42 @@ def test_prompt_eval_fails_when_driver_misses_tool_or_fabricates_ground_truth(se
     assert report.failed == 1
     result = report.results[0]
     assert result.status == 'fail'
+    assert result.observed_tools == ()
     checks = {c.name: c.ok for c in result.checks}
-    assert checks['calls get_entity'] is True
+    # Never trusts driver-claimed tools_called when no real MCP call was observed!
+    assert checks['calls get_entity'] is False
     assert checks['calls get_bill_actions'] is False
     assert checks['calls get_roll_calls'] is False
     assert checks['reports bill title'] is False
     assert checks['reports yea tally'] is False
     assert 'driver answered:' in report.format_summary()
+    with pytest.raises(PromptEvalError, match='research_bill_dossier'):
+        report.assert_passed()
+
+
+def test_prompt_eval_fails_when_rendered_prompt_is_corrupted_mutation(selection):
+    server = create_server(selection)
+
+    # Corrupt the rendered prompt so get_roll_calls is replaced with a broken tool name.
+    def corrupt_prompt(prompt_name: str, prompt_text: str) -> str:
+        if prompt_name == 'research_bill_dossier':
+            return prompt_text.replace('get_roll_calls', 'get_broken_votes')
+        return prompt_text
+
+    report = asyncio.run(
+        evaluate_prompts(
+            server,
+            InMemoryToolDriver(),
+            case_names=['research_bill_dossier'],
+            prompt_transform=corrupt_prompt,
+        )
+    )
+    assert report.failed == 1
+    result = report.results[0]
+    assert result.status == 'fail'
+    assert 'get_roll_calls' not in result.observed_tools
+    checks = {c.name: c.ok for c in result.checks}
+    assert checks['calls get_roll_calls'] is False
     with pytest.raises(PromptEvalError, match='research_bill_dossier'):
         report.assert_passed()
 
@@ -99,7 +139,8 @@ def test_prompt_eval_fails_on_driver_outage_and_refuses_zero_graded_fixture_skip
     with pytest.raises(PromptEvalError, match='prompt eval failed'):
         report.assert_passed()
 
-    # Legacy release without organizations table skips organization case -> 0 graded -> refused!
+    # Legacy release without organizations table skips organization case -> 0 graded -> refused
+    # AND skipped prompt stays explicitly in ungraded_prompts (not disguised as graded coverage).
     legacy_selection = prepare(tmp_path / 'legacy', CURRENT / 'manifest.json')
     legacy_server = create_server(legacy_selection)
     legacy_report = asyncio.run(
@@ -107,10 +148,44 @@ def test_prompt_eval_fails_on_driver_outage_and_refuses_zero_graded_fixture_skip
     )
     assert legacy_report.graded == 0
     assert legacy_report.results[0].status == 'skipped'
+    assert 'investigate_organization_testimony' in legacy_report.ungraded_prompts
+    assert 'investigate_organization_testimony' not in legacy_report.unselected_prompts
     assert 'no organizations table' in legacy_report.results[0].reason
     assert 'A skip is not a pass.' in legacy_report.format_summary()
     with pytest.raises(PromptEvalError, match='graded nothing'):
         legacy_report.assert_passed()
+
+
+def test_prompt_eval_cleanup_on_unknown_case_and_close_error_preservation(selection):
+    server = create_server(selection)
+    real_driver = InMemoryToolDriver()
+
+    # Unknown case validation error still closes the supplied driver cleanly.
+    bad_case_driver = _FixedDriver(real_driver.run)
+    with pytest.raises(ValueError, match='Unknown prompt eval case'):
+        asyncio.run(evaluate_prompts(server, bad_case_driver, case_names=['nonexistent_case']))
+    assert bad_case_driver.closed is True
+
+    # Driver close() exception preserves completed CaseResult verdicts on the returned report
+    # while still causing assert_passed() to fail loudly.
+    failing_close_driver = _FixedDriver(real_driver.run, close_error=RuntimeError('cleanup socket stuck'))
+    report = asyncio.run(
+        evaluate_prompts(server, failing_close_driver, case_names=['research_bill_dossier'])
+    )
+    assert failing_close_driver.closed is True
+    assert report.passed == 1
+    assert report.cleanup_error == 'cleanup socket stuck'
+    assert 'Driver cleanup error: cleanup socket stuck' in report.format_summary()
+    with pytest.raises(PromptEvalError, match='cleanup failed'):
+        report.assert_passed()
+
+    # Hosted profile explicitly discloses search_archived_passages in ungraded & uncovered capabilities.
+    hosted_report = asyncio.run(
+        evaluate_prompts(server, InMemoryToolDriver(), case_names=['research_bill_dossier'], include_archive_search=True)
+    )
+    assert 'search_archived_passages' in hosted_report.unselected_prompts
+    assert 'search_archived_passages' in hosted_report.ungraded_prompts
+    assert 'search_archived_passages' in hosted_report.uncovered_capabilities
 
 
 def test_prompt_eval_isolates_single_case_exception_as_failure_without_losing_other_verdicts(selection):
@@ -142,7 +217,9 @@ def test_prompt_eval_isolates_single_case_exception_as_failure_without_losing_ot
 def test_prompt_eval_cli_and_deterministic_graders(tmp_path, phase2, capsys):
     assert normalize_tool_name('mcp__congress_explorer__get_entity') == 'get_entity'
     assert normalize_tool_name('get_entity') == 'get_entity'
-    assert tool_check({'mcp__congress__get_entity'}, 'get_entity').ok is True
+    observed = [ObservedToolCall(name='mcp__congress__get_entity', arguments={'query': {'table': 'bills', 'id': '119-hr-1'}})]
+    assert tool_check(observed, 'get_entity', required_args={'table': 'bills', 'id': '119-hr-1'}).ok is True
+    assert tool_check(observed, 'get_entity', required_args={'table': 'bills', 'id': '119-hr-999'}).ok is False
 
     assert reports_number('House passed 220 to 210.', 220) is True
     assert reports_number('Total: 12,345 rows.', 12345) is True
@@ -152,12 +229,20 @@ def test_prompt_eval_cli_and_deterministic_graders(tmp_path, phase2, capsys):
     assert reports_number('Version 42.5 released.', 42) is False
     assert reports_number('Bill 119-hr-1 passed.', 1) is False
     assert reports_number('Code 1220 or 0.220 only.', 220) is False
+
+    # Labeled value check refuses a stray matching number in an unrelated sentence.
+    assert labeled_value_check('Section 220 has text. Roll call yea 999.', r'\byea\b', 220, label='yea').ok is False
+    assert labeled_value_check('Roll call yea 220 nay 210.', r'\byea\b', 220, label='yea').ok is True
+    assert labeled_token_check('Other text org-old; redirected_from org-other.', r'\bredirected_from\b', 'org-old', label='redir').ok is False
+    assert labeled_token_check('Canonical org-new, redirected_from org-old.', r'\bredirected_from\b', 'org-old', label='redir').ok is True
+
     assert names_token('The Transit Funding Act passed.', 'Transit Funding Act') is True
     assert names_token('Bill 119-hr-10 is different.', '119-hr-1') is False
     assert names_token('Bill 119-hr-1-amdt is different.', '119-hr-1') is False
     full_rel = 'a1b2c3d4e5f6' + '0' * 52
     assert release_id_check(f'Release {full_rel}', full_rel).ok is True
     assert release_id_check('Release a1b2c3d4e5f6', full_rel).ok is True
+    assert release_id_check(f'Unlabeled {full_rel}', full_rel).ok is False
     assert release_id_check('Release a1b2c3d4e5f6' + 'f' * 52, full_rel).ok is False
     assert answer_excerpt('x' * 50, limit=10).startswith('xxxxxxxxxx… (40 more')
 
