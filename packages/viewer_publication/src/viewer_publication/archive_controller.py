@@ -397,16 +397,16 @@ def run_publish(model_spec,*,client,engine,bucket,work,receipt_keys,provenance,r
             def retain_gate_files(prefix, pairs, default_key):
                 if not pairs:
                     return ()
-                from congress_api.retention.derived_files import copy_checked
+                from congress_shared.custody import hardlink_verified_file
                 gate_dir=work/(prefix+uuid4().hex)
+                gate_dir.mkdir(parents=True,exist_ok=True)
                 retained=[]
                 for idx,(spec_item,arg_item) in enumerate(pairs):
                     src_path=Path(arg_item['path'])
                     dest_path=gate_dir/f'{idx}-{src_path.name}'
-                    with src_path.open('rb') as src_file:
-                        owned=copy_checked(src_file,dest_path,size=spec_item['size'],
-                            expected=dict(bytes=spec_item['size'],sha256=spec_item['sha256']),
-                            key=spec_item.get('key',default_key),exclusive=True)
+                    owned=hardlink_verified_file(src_path,dest_path,
+                        expected_sha256=spec_item['sha256'],
+                        expected_bytes=spec_item['size'])
                     retained.append(dict(spec_item,path=str(owned.path)))
                 return tuple(retained)
 

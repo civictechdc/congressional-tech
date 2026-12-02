@@ -3050,3 +3050,103 @@ def test_changed_version_keys_outside_added_documents_refuses_unattended(tmp_pat
         require_release_gates(base, candidate, None, report_path=tmp_path / 'r.json', automatic=automatic)
     report = json.loads((tmp_path / 'r.json').read_text())
     assert 'automatic causes: 1 list rows changed version_keys outside added documents' in report['automatic_reasons']
+
+
+def test_fetch_release_skips_search_index_and_unchanged_candidate_files(pair, tmp_path):
+    import shutil
+    from viewer_publication.archive_format import release_identity
+
+    base, candidate = pair
+    # Add a synthetic search_index.sqlite entry to base manifest to confirm default skip.
+    base_dir = tmp_path / 'base-with-idx'
+    shutil.copytree(base, base_dir)
+    idx_bytes = b'SQLite format 3\x00' + b'x' * 64
+    (base_dir / 'search_index.sqlite').write_bytes(idx_bytes)
+    manifest = json.loads((base_dir / 'manifest.json').read_text())
+    manifest['files'].append(dict(
+        name='search_index.sqlite', rows=0, size=len(idx_bytes),
+        sha256=sha256(idx_bytes).hexdigest(),
+    ))
+    manifest['release_id'] = release_identity(manifest['schema_version'], manifest['files'])
+    (base_dir / 'manifest.json').write_text(json.dumps(manifest))
+
+    downloaded = []
+    dest = tmp_path / 'fetched'
+    fetch_release(reader(base_dir, downloaded), manifest['release_id'], dest, candidate_dir=candidate)
+    assert 'search_index.sqlite' not in downloaded
+    assert not (dest / 'search_index.sqlite').exists()
+    # Files identical between base and candidate were hardlinked/reused without network download.
+    cand_manifest = {f['name']: f for f in json.loads((candidate / 'manifest.json').read_text())['files']}
+    for entry in manifest['files']:
+        name = entry['name']
+        if name == 'search_index.sqlite':
+            continue
+        assert (dest / name).is_file()
+        cand_entry = cand_manifest.get(name)
+        if cand_entry and cand_entry['sha256'] == entry['sha256'] and cand_entry['size'] == entry['size']:
+            assert name not in downloaded
+
+    # Explicitly naming search_index.sqlite still downloads it.
+    explicit = []
+    fetch_release(reader(base_dir, explicit), manifest['release_id'], tmp_path / 'only-idx', names=['search_index.sqlite'])
+    assert 'search_index.sqlite' in explicit and (tmp_path / 'only-idx' / 'search_index.sqlite').read_bytes() == idx_bytes
+
+
+def test_render_notes_uses_precomputed_report_without_recomparing(pair, tmp_path, monkeypatch):
+    import viewer_publication.release_comparison as rc
+
+    base, candidate = pair
+    report = rc.compare(base, candidate)
+    causes = dict(base_release_id=report['base_release'], candidate_release_id=report['candidate_release'], groups=[])
+    monkeypatch.setattr(rc, 'compare', lambda *a, **kw: pytest.fail('render_notes should not re-run compare()'))
+    monkeypatch.setattr(rc, 'link_rule_only', lambda *a, **kw: pytest.fail('render_notes should reuse passed report'))
+    text = render_notes(causes, base, candidate, report=report)
+    assert f'# Release {report["candidate_release"][:12]}' in text
+
+
+def test_render_notes_with_data_only_report_filters_recaptured_pages_proven_corrections(pair):
+    import viewer_publication.release_comparison as rc
+
+    base, candidate = pair
+    report = rc.compare(base, candidate)
+    report['link_rule']['proven_corrections'] = [
+        dict(
+            kind='link_key',
+            key='1111111111111111',
+            live_body='a' * 64,
+            candidate_body='b' * 64,
+            decision_id='dec-42',
+            decided_at='2026-11-17T00:00:00Z',
+        ),
+        # Data-only night recaptured_pages entry lacks decision_id / decided_at.
+        dict(
+            kind='address',
+            key='https://committee.house.gov/event/1',
+            live_body='c' * 64,
+            candidate_body='d' * 64,
+        ),
+    ]
+    causes = dict(base_release_id=report['base_release'], candidate_release_id=report['candidate_release'], groups=[])
+    text = render_notes(causes, base, candidate, report=report)
+    assert '1 keys and addresses now answer another file on purpose' in text
+    assert '`dec-42`' in text
+    assert '1111111111111111' in text
+    assert 'https://committee.house.gov/event/1' not in text
+
+
+def test_fetch_receipt_lines_parallel_reads_multiple_keys():
+    import gzip
+    from viewer_publication.release_gate import _fetch_receipt_lines
+
+    payloads = {
+        f'receipts/test/2026-11-17/r{i}.jsonl.gz': gzip.compress(
+            f'{{"line":1,"k":{i}}}\n{{"line":2,"k":{i}}}\n{{"line":3,"k":{i}}}\n'.encode()
+        )
+        for i in range(6)
+    }
+    wanted = {k: {1, 3} for k in payloads}
+    result = _fetch_receipt_lines(lambda k: payloads[k], wanted, max_workers=4)
+    assert set(result) == set(payloads)
+    for k, lines in result.items():
+        assert set(lines) == {1, 3}
+        assert json.loads(lines[1])['line'] == 1 and json.loads(lines[3])['line'] == 3

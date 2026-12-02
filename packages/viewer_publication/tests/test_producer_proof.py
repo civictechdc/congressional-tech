@@ -310,3 +310,22 @@ def test_readings_import_origin_must_support_selected_html_metadata():
     assert reasons(capable, dict(leaves, html_metadata=current)) == []
     assert f'origin: the code at {capable[:12]} computes another version' in reasons(
         capable, dict(leaves, html_metadata='f' * 64))[0]
+
+
+def test_require_producers_merges_table_scans_into_one_job(spec, tmp_path, monkeypatch):
+    import viewer_publication.producer_proof as module
+
+    mapped = with_mapping(spec, tmp_path, [CURRENT])
+    records = records_for(mapped)
+    real_run_job = module.run_job
+    calls = []
+
+    def spy_run_job(*args, **kwargs):
+        calls.append(len(kwargs.get('queries') or ()))
+        return real_run_job(*args, **kwargs)
+
+    monkeypatch.setattr(module, 'run_job', spy_run_job)
+    report = run(mapped, tmp_path, 'merged', records=records)
+    assert len(calls) == 1 and calls[0] >= 2
+    assert report['captures__mapping_version_null'] == 0
+    assert report['readings__parser_version_null'] == 0

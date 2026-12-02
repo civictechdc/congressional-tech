@@ -496,7 +496,7 @@ def test_publish_keeps_its_built_candidate_for_a_rerun():
     assert restore['with']['key'] == 'archive-publish-candidate-run-${{ github.run_id }}-${{ github.run_attempt }}'
     assert restore['with']['restore-keys'] == 'archive-publish-candidate-'
     checkpoint = "hashFiles('output/archive-publish/completed-model.json')"
-    assert save['if'] == "${{ always() && " + checkpoint + " != '' }}"
+    assert save['if'] == "${{ failure() && " + checkpoint + " != '' }}"
     assert save['with']['key'] == 'archive-publish-candidate-${{ ' + checkpoint + ' }}'
     assert save['continue-on-error'] == 'true'
     # A different path list is a different cache version: restore and save name the same paths,
@@ -610,9 +610,11 @@ def test_selector_checks_ticket_modes_on_both_commits(tmp_path, old_mode, new_mo
 
 def test_publish_checks_out_full_history_for_producer_commits():
     """Gate 5: a shallow checkout cannot answer whether a producing commit is reachable."""
-    steps = workflow('archive-jobs.yml')['jobs']['publish']['steps']
-    checkout = next(step for step in steps if step.get('uses', '').startswith('actions/checkout'))
-    assert checkout['with']['fetch-depth'] == '0'
+    jobs = workflow('archive-jobs.yml')['jobs']
+    for name in ('publish', 'backfill', 'maintenance'):
+        checkout = next(step for step in jobs[name]['steps'] if step.get('uses', '').startswith('actions/checkout'))
+        assert checkout['with']['fetch-depth'] == '0', name
+        assert checkout['with']['filter'] == 'blob:none', name
 
 
 def test_daily_publish_spec_explains_new_receipt_additions_unattended():

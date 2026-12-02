@@ -608,3 +608,110 @@ def test_freeze_admits_bounded_mutation_without_reserving_a_database_copy(tmp_pa
         assert build(selected,tmp_path/'freeze',root/'search_index.sqlite',snapshot_mode='freeze')['state']=='complete'
         with pytest.raises(ExplorerError,match='disk budget'):
             build(selected,tmp_path/'copy',snapshot_mode='copy')
+
+
+def test_build_reuses_persistent_extraction_worker_across_bodies(tmp_path, monkeypatch):
+    import congressional_explorer_mcp.index_builder as builder
+
+    routes = {}
+    with local_archive_server(routes) as (origin, _):
+        _, selected, _ = source_fixture(tmp_path, origin, routes)
+        spawned = []
+        orig_worker = builder._ExtractionWorker
+
+        class SpyWorker(orig_worker):
+            def __init__(self, memory_mb):
+                spawned.append(memory_mb)
+                super().__init__(memory_mb)
+
+        monkeypatch.setattr(builder, '_ExtractionWorker', SpyWorker)
+        report = build(selected, tmp_path / 'work')
+        assert report['state'] == 'complete' and report['processed_bodies'] >= 2
+        # Persistent worker pool spawns at most one worker per distinct memory tier.
+        assert len(spawned) == len(set(spawned)) and len(spawned) < report['processed_bodies']
+
+
+def test_worker_truncated_stdout_json_refuses_not_unreadable(tmp_path, monkeypatch):
+    import os
+    import selectors
+    import subprocess
+    import tempfile
+    import congressional_explorer_mcp.index_builder as builder
+
+    frozen = extraction_definition()
+    routes = {}
+    with local_archive_server(routes) as (origin, _):
+        root, selected, _ = source_fixture(tmp_path, origin, routes)
+        work = tmp_path / 'work'
+
+        class TruncatedWorker(builder._ExtractionWorker):
+            def __init__(self, memory_mb):
+                self.memory_mb = int(memory_mb)
+                self.diagnostics = tempfile.TemporaryFile()
+                self._buffer = bytearray()
+                self._closed = False
+                # Write truncated JSON without trailing newline and exit 1 (simulating mid-line crash).
+                script = 'import sys; sys.stdin.readline(); sys.stdout.write(\'{"ok": tru\'); sys.stdout.flush(); sys.exit(1)'
+                self.process = subprocess.Popen(
+                    [sys.executable, '-c', script],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.diagnostics,
+                    bufsize=0, start_new_session=True,
+                )
+                os.set_blocking(self.process.stdout.fileno(), False)
+                self.selector = selectors.DefaultSelector()
+                self.selector.register(self.process.stdout, selectors.EVENT_READ)
+
+        monkeypatch.setattr(builder, 'extraction_definition', lambda: frozen)
+        monkeypatch.setattr(builder, '_ExtractionWorker', TruncatedWorker)
+        link = pq.read_table(root / 'detail.parquet')['link_key'][0].as_py().hex()
+        with pytest.raises(ExplorerError, match='still refused'):
+            build(selected, work, only_sources=['document:' + link])
+        with connect(work / 'work.sqlite') as db:
+            assert db.execute("SELECT count(*) FROM bodies WHERE state='refused'").fetchone()[0] == 1
+            assert db.execute("SELECT count(*) FROM bodies WHERE state='unreadable'").fetchone()[0] == 0
+
+
+def test_worker_partial_line_timeout_and_rss_overrun_force_immediate_kill(tmp_path, monkeypatch):
+    import os
+    import selectors
+    import subprocess
+    import tempfile
+    import time
+    import congressional_explorer_mcp.index_builder as builder
+
+    def make_stalled_worker(memory_mb=128):
+        worker = object.__new__(builder._ExtractionWorker)
+        worker.memory_mb = int(memory_mb)
+        worker.diagnostics = tempfile.TemporaryFile()
+        worker._buffer = bytearray()
+        worker._closed = False
+        # Emit partial JSON with no newline and stall ignoring stdin EOF.
+        script = 'import sys, time; sys.stdout.write(\'{"ok": \'); sys.stdout.flush(); time.sleep(30)'
+        worker.process = subprocess.Popen(
+            [sys.executable, '-c', script],
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=worker.diagnostics,
+            bufsize=0, start_new_session=True,
+        )
+        os.set_blocking(worker.process.stdout.fileno(), False)
+        worker.selector = selectors.DefaultSelector()
+        worker.selector.register(worker.process.stdout, selectors.EVENT_READ)
+        return worker
+
+    # 1. Partial line without newline must not hang readline() and must force-kill immediately (no 1s wait).
+    w_timeout = make_stalled_worker()
+    t0 = time.monotonic()
+    with pytest.raises(builder.IndexJobRefusal, match='deadline'):
+        w_timeout.run({}, tmp_path / 'out1.gz', timeout=1, outer_timeout=0.2)
+    elapsed = time.monotonic() - t0
+    assert elapsed < 0.9, f'forced kill took {elapsed:.2f}s (should skip 1s graceful wait)'
+    assert w_timeout.process.poll() is not None
+
+    # 2. RSS overrun must also force-kill immediately without 1s graceful wait.
+    w_rss = make_stalled_worker(memory_mb=128)
+    monkeypatch.setattr(builder, '_process_family_rss_bytes', lambda _pgid: 256 << 20)
+    t1 = time.monotonic()
+    with pytest.raises(builder.IndexJobRefusal, match='RSS'):
+        w_rss.run({}, tmp_path / 'out2.gz', timeout=10, outer_timeout=10)
+    elapsed_rss = time.monotonic() - t1
+    assert elapsed_rss < 0.9, f'RSS forced kill took {elapsed_rss:.2f}s'
+    assert w_rss.process.poll() is not None

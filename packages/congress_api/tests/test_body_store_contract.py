@@ -621,3 +621,59 @@ def test_r2_create_per_writer_reconciliation_budget_stops_further_waits(tmp_path
             store.put(key, path, 'application/pdf')
         assert puts[key] == 1 and key not in poll_heads and key not in stored
     assert waits == [0, 2, 5, 15] * 3 and sum(waits) == 66
+
+
+def test_r2_put_file_honors_caller_md5_without_rehashing(tmp_path, monkeypatch):
+    from congress_api.retention.r2 import R2Store
+
+    body = b'%PDF-1.7\ncaller already hashed this body\n%%EOF\n'
+    sha = hashlib.sha256(body).hexdigest()
+    md5_hex = hashlib.md5(body).hexdigest()
+    key = f'bodies/sha256/{sha[:2]}/{sha}.pdf'
+    src = tmp_path / 'sample.pdf'
+    src.write_bytes(body)
+
+    uploaded = {}
+
+    class Client:
+        meta = SimpleNamespace(
+            config=SimpleNamespace(retries={'total_max_attempts': 1}),
+            events=SimpleNamespace(register_first=lambda *a, **kw: None),
+        )
+
+        def put_object(self, **kwargs):
+            raw = kwargs['Body'].read() if hasattr(kwargs['Body'], 'read') else bytes(kwargs['Body'])
+            uploaded[kwargs['Key']] = (raw, kwargs['ContentMD5'])
+            return {'ETag': f'"{hashlib.md5(raw).hexdigest()}"'}
+
+    monkeypatch.setattr(hashlib, 'file_digest', lambda *a, **kw: pytest.fail('put_file should honor caller md5'))
+    store = R2Store(Client(), 'raw')
+    assert store.put_file(key, src, content_type='application/pdf', md5=md5_hex) is True
+    assert uploaded[key][0] == body
+
+
+def test_restore_missing_reads_source_in_single_verify_pass_plus_upload(tmp_path):
+    from congress_api.retention.raw_repair import restore_missing
+    from congress_api.retention.raw_verifier import check_body
+
+    raw_body = b'restored verbatim payload'
+    sha = hashlib.sha256(raw_body).hexdigest()
+    gz_bytes = gzip.compress(raw_body, mtime=0)
+    stored_sha = hashlib.sha256(gz_bytes).hexdigest()
+    key = f'bodies/sha256/{sha[:2]}/{sha}.gz'
+    src = tmp_path / 'restore.gz'
+    src.write_bytes(gz_bytes)
+
+    # Uncompressed check_body computes a single SHA-256 and still verifies identity.
+    uncompressed_key = f'bodies/sha256/{sha[:2]}/{sha}.pdf'
+    plain_md5 = hashlib.md5(raw_body).hexdigest()
+    class PlainStore:
+        def get(self, _k):
+            return dict(Body=io.BytesIO(raw_body), ContentLength=len(raw_body), ETag=f'"{plain_md5}"')
+    verified = check_body(PlainStore(), dict(key=uncompressed_key, size=len(raw_body), etag=plain_md5),
+                          checked_at='2026-11-17T00:00:00Z')
+    assert verified['sha256_verified'] is True and verified['stored_sha256'] == sha
+
+    store = BodyStore(LocalAdapter(tmp_path / 'local-raw'))
+    result = restore_missing(store, key, src, expected_stored_sha256=stored_sha)
+    assert result.outcome == 'stored' and (tmp_path / 'local-raw' / key).read_bytes() == gz_bytes

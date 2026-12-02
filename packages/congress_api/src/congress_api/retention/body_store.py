@@ -8,7 +8,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import tempfile
 import threading
 import time
@@ -206,8 +205,14 @@ def validate_record(value):
     walk(value)
 
 
-def prepare_stored(key, source, *, operation='create'):
-    """Validate and hash already prepared bytes before storage I/O."""
+def prepare_stored(key, source, *, operation='create', expected_md5=None, expected_size=None, trust_expected=False):
+    """Validate and hash already prepared bytes before storage I/O.
+
+    For content-addressed `bodies/` keys, when `trust_expected=True` and the caller
+    supplies a valid `expected_md5`, skip the redundant local MD5 scan and rely on
+    the adapter's wire/copy checksum verification (`Content-MD5` + ETag on R2,
+    in-flight copy digest on LocalAdapter).
+    """
     validate_key(key, operation)
     if key.startswith(('receipts/', 'provenance/')):
         source.seek(0)
@@ -224,11 +229,24 @@ def prepare_stored(key, source, *, operation='create'):
             if reader is not source:
                 reader.close()
         source.seek(0)
+    else:
+        size = source.seek(0, os.SEEK_END)
+        source.seek(0)
+        if size > 5 * 1024**3:
+            raise ValueError('Single-PUT size limit exceeded')
+        if expected_size is not None and size != expected_size:
+            raise ValueError('Prepared bytes differ from their qualified checksum or size')
+        if expected_md5 is not None and trust_expected:
+            md5 = single_put_md5(expected_md5)
+            return dict(md5=md5, size=size)
     digest = hashlib.file_digest(source, 'md5')
     size = source.seek(0, os.SEEK_END)
     source.seek(0)
     if size > 5 * 1024**3:
         raise ValueError('Single-PUT size limit exceeded')
+    if ((expected_md5 is not None and digest.hexdigest() != expected_md5.lower())
+            or (expected_size is not None and size != expected_size)):
+        raise ValueError('Prepared bytes differ from their qualified checksum or size')
     return dict(md5=digest.hexdigest(), size=size)
 
 
@@ -241,11 +259,15 @@ def write_result(key, created, *, md5, size):
 
 
 def create_stored(adapter, key, source, media, *, encoding=None, operation='create',
-                  expected_md5=None, expected_size=None):
-    facts = prepare_stored(key, source, operation=operation)
-    if ((expected_md5 is not None and facts['md5'] != expected_md5)
-            or (expected_size is not None and facts['size'] != expected_size)):
-        raise ValueError('Prepared bytes differ from their qualified checksum or size')
+                  expected_md5=None, expected_size=None, trust_expected=None):
+    if trust_expected is None:
+        trust_expected = bool(
+            expected_md5 is not None
+            and key.startswith('bodies/')
+            and isinstance(adapter, (R2Adapter, LocalAdapter))
+        )
+    facts = prepare_stored(key, source, operation=operation, expected_md5=expected_md5,
+                           expected_size=expected_size, trust_expected=trust_expected)
     created = adapter.create(key, source, media=media, encoding=encoding, **facts)
     return write_result(key, created, **facts)
 
@@ -373,22 +395,31 @@ class BodyStore:
         return result
 
     def put_pdf_copy(self, key, file, *, expected_md5, expected_size, operation='create'):
-        """Create an uncompressed .pdf copy without a pre-upload HEAD; verify 412 against expected MD5."""
+        """Create an uncompressed .pdf copy after checking HEAD; skip upload if already valid."""
         validate_key(key, operation)
         if not key.startswith('bodies/') or not key.endswith('.pdf'):
             raise ValueError('PDF copy requires a .pdf body key')
         if (not isinstance(expected_md5, str) or re.fullmatch('[0-9a-f]{32}', expected_md5) is None
                 or type(expected_size) is not int or expected_size < 0):
             raise ValueError('PDF copy requires an explicit lowercase MD5 and byte size')
+
+        def _verify_existing(metadata):
+            try:
+                observed_md5 = single_put_md5(metadata.get('etag')) if metadata is not None else None
+            except ValueError as error:
+                raise ValueError('Existing PDF copy differs from expected MD5 or size') from error
+            if metadata is None or metadata.get('size') != expected_size or observed_md5 != expected_md5:
+                raise ValueError('Existing PDF copy differs from expected MD5 or size')
+            return WriteResult('unchanged', '.pdf', expected_md5, expected_size)
+
+        existing = self.adapter.head(key)
+        if existing is not None:
+            return _verify_existing(existing)
         with Path(file).open('rb') as source:
             result = create_stored(self.adapter, key, source, 'application/pdf', operation=operation,
                                    expected_md5=expected_md5, expected_size=expected_size)
         if result.outcome == 'unchanged':
-            existing = self.adapter.head(key)
-            if (existing is None or existing.get('size') != expected_size
-                    or single_put_md5(existing.get('etag')) != expected_md5):
-                raise ValueError('Existing PDF copy differs from expected MD5 or size')
-            result = WriteResult('unchanged', '.pdf', expected_md5, expected_size)
+            return _verify_existing(self.adapter.head(key))
         return result
 
     def put(self, key, file, media, *, operation='create'):
@@ -569,13 +600,17 @@ class LocalAdapter:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, temporary = tempfile.mkstemp(dir=path.parent)
         try:
+            hasher = hashlib.md5()
+            written = 0
             with os.fdopen(fd, 'wb') as destination:
-                shutil.copyfileobj(source, destination, 1024**2)
+                while chunk := source.read(1024**2):
+                    hasher.update(chunk)
+                    destination.write(chunk)
+                    written += len(chunk)
+                if hasher.hexdigest() != md5 or written != size:
+                    raise ValueError('Local upload checksum mismatch')
                 destination.flush()
                 os.fsync(destination.fileno())
-            with open(temporary, 'rb') as check:
-                if hashlib.file_digest(check, 'md5').hexdigest() != md5 or check.tell() != size:
-                    raise ValueError('Local upload checksum mismatch')
             try:
                 os.link(temporary, path)
             except FileExistsError:

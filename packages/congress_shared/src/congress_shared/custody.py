@@ -6,6 +6,7 @@ side effects, safe to import from any package or CLI entrypoint.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+import errno
 from hashlib import sha256
 import json
 import os
@@ -48,6 +49,7 @@ class VerifiedFile(dict):
         pid: int | None = None,
         target: Path | str | None = None,
         identity: tuple[int, int, int, int, int, int] | None = None,
+        bytes_verified: bool = False,
     ) -> None:
         if isinstance(path_or_value, Mapping):
             super().__init__(path_or_value)
@@ -96,6 +98,7 @@ class VerifiedFile(dict):
         object.__setattr__(self, "identity", identity)
         object.__setattr__(self, "custody", identity)
         object.__setattr__(self, "facts", (self.get("bytes"), self.get("sha256")))
+        object.__setattr__(self, "_bytes_verified", bool(bytes_verified))
         if pid is not None:
             self._issued[id(self)] = self
 
@@ -130,9 +133,11 @@ class VerifiedFile(dict):
         return self
 
 
-    def require(self, path: Path | str) -> VerifiedFile:
-        """Verify current bytes as well as process, path and file metadata."""
+    def require(self, path: Path | str, *, verify_bytes: bool = False) -> VerifiedFile:
+        """Verify process, path, and stat custody; re-hash bytes only if unverified or requested."""
         self._require_custody(path)
+        if not verify_bytes and self._bytes_verified:
+            return self
         try:
             current = verify_local_file(path, expected_sha256=self["sha256"],
                 expected_size=self["bytes"], sha256_factory=sha256, identity_fn=custody_identity)
@@ -140,10 +145,16 @@ class VerifiedFile(dict):
             raise ValueError(f"Verified catalog file custody or bytes changed: {path}") from error
         if current.custody != self.custody:
             raise ValueError(f"Verified catalog file custody changed: {path}")
+        object.__setattr__(self, "_bytes_verified", True)
         return self
 
 
-def issue_verified_file(path: Path | str, facts: Mapping[str, Any]) -> VerifiedFile:
+def issue_verified_file(
+    path: Path | str,
+    facts: Mapping[str, Any],
+    *,
+    bytes_verified: bool = False,
+) -> VerifiedFile:
     """Issue a :class:`VerifiedFile` preserving all metadata keys in ``facts``."""
     resolved = Path(path)
     return VerifiedFile(
@@ -151,6 +162,7 @@ def issue_verified_file(path: Path | str, facts: Mapping[str, Any]) -> VerifiedF
         pid=os.getpid(),
         target=resolved,
         identity=custody_identity(resolved),
+        bytes_verified=bytes_verified,
     )
 
 
@@ -197,6 +209,7 @@ def verify_local_file(
         pid=os.getpid(),
         target=resolved_path.resolve(),
         identity=after,
+        bytes_verified=True,
     )
 
 
@@ -276,6 +289,7 @@ def write_atomic_bytes(
         pid=os.getpid(),
         target=target.resolve(),
         identity=identity,
+        bytes_verified=True,
     )
 
 
@@ -477,6 +491,99 @@ def copy_checked(
         pid=os.getpid(),
         target=target.resolve(),
         identity=custody_identity(target),
+        bytes_verified=True,
+    )
+
+
+def hardlink_verified_file(
+    src: Path | str,
+    dst: Path | str,
+    *,
+    expected_sha256: str | None = None,
+    expected_bytes: int | None = None,
+    fsync_dir: bool = False,
+) -> VerifiedFile:
+    """Hardlink an immutable verified file into ``dst``, falling back to ``copy_checked`` on EXDEV.
+
+    Reuses an existing process-local verified custody record on ``src`` when its inode identity
+    and expected digest/size match, and updates that inode's link count/ctime on matching
+    process-local ``VerifiedFile`` records so enclosing custody checks stay intact.
+    """
+    resolved_src = Path(src)
+    target = Path(dst)
+    before = custody_identity(resolved_src)
+    if expected_bytes is not None and before[2] != expected_bytes:
+        raise ValueError(
+            f"File size mismatch for {src}: expected {expected_bytes}, got {before[2]}"
+        )
+    pid = os.getpid()
+    src_resolved = resolved_src.resolve()
+    matched = [
+        vf for vf in list(VerifiedFile._issued.values())
+        if vf.process == pid and vf.custody == before
+    ]
+    proof = next(
+        (
+            vf for vf in matched
+            if vf._bytes_verified
+            and (expected_sha256 is None or vf.sha256 == expected_sha256)
+            and (expected_bytes is None or vf.size_bytes == expected_bytes)
+        ),
+        None,
+    )
+    if proof is None:
+        proof = verify_local_file(
+            resolved_src,
+            expected_sha256=expected_sha256,
+            expected_size=expected_bytes,
+        )
+        before = proof.custody
+        matched = [
+            vf for vf in list(VerifiedFile._issued.values())
+            if vf.process == pid and vf.custody == before
+        ]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.link(src_resolved, target)
+    except OSError as error:
+        if error.errno not in (
+            errno.EXDEV, errno.EMLINK, errno.EPERM, errno.EACCES,
+            errno.ENOTSUP, errno.EOPNOTSUPP,
+        ):
+            raise
+        return copy_checked(
+            resolved_src,
+            target,
+            expected_sha256=proof.sha256,
+            expected_bytes=proof.size_bytes,
+            fsync_dir=fsync_dir,
+        )
+    after_src = custody_identity(src_resolved)
+    after_dst = custody_identity(target)
+    if (
+        after_src[:4] != before[:4]
+        or after_src[5] != before[5] + 1
+        or after_dst != after_src
+    ):
+        target.unlink(missing_ok=True)
+        raise ValueError(f"Source file changed during checked hardlink: {src}")
+    for vf in matched:
+        if vf.custody == before:
+            vf._rebind_custody(after_src)
+    if fsync_dir:
+        descriptor = os.open(target.parent, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+    return VerifiedFile(
+        target,
+        proof.sha256,
+        proof.size_bytes,
+        pid=pid,
+        target=target.resolve(),
+        identity=after_dst,
+        bytes_verified=True,
     )
 
 

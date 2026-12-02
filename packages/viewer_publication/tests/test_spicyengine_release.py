@@ -1171,3 +1171,62 @@ def test_deploy_healthcheck_pack_status(tmp_path):
         "catalog_config_version_mismatch",
         "vocabulary_pack_sha256_mismatch",
     ]
+
+
+def test_prepare_documents_opens_body_text_once_across_multiple_shards(tmp_path, monkeypatch):
+    from pathlib import Path
+    work = tmp_path / "work"
+    work.mkdir()
+    src_dir = tmp_path / "inputs"
+    src_dir.mkdir()
+    shards = [b"\x00", b"\x11", b"\x22", b"\xff"]
+    detail_rows, source_rows, body_tables = [], [], []
+    body_schema = pa.schema([
+        ("saved_body", pa.binary()),
+        ("text", pa.string()),
+        ("page_offsets", pa.list_(pa.int32())),
+        ("text_sha256", pa.binary()),
+    ])
+    for idx, prefix in enumerate(shards):
+        body = prefix + bytes([idx]) * 31
+        text = f"shard {prefix.hex()} testimony body"
+        link_key = prefix + bytes([idx + 10]) * 7
+        detail_rows.append(dict(
+            link_key=link_key, saved_body=body, hidden=False, saved_suffix=".gz",
+            title=f"Title {idx}", filename=f"doc-{idx}.pdf", package_id=f"PKG-{idx}",
+            format="pdf", document_date="2026-01-01", document_date_status="accepted", congress=119,
+            chambers=["house"], committee_keys=["hsag"], document_kind="testimony",
+            document_family="hearing", src_start=idx, src_len=1,
+        ))
+        source_rows.append(dict(
+            ordinal=0, url=f"https://docs.house.gov/doc-{idx}.pdf", member_path="",
+            is_saved=True, listed_on="https://docs.house.gov/meetings/", link_text=f"Doc {idx}",
+        ))
+        body_tables.append(pa.Table.from_pylist([dict(
+            saved_body=body, text=text, page_offsets=[0],
+            text_sha256=sha256(text.encode()).digest(),
+        )], schema=body_schema))
+    pq.write_table(pa.Table.from_pylist(detail_rows), src_dir / "detail.parquet")
+    pq.write_table(pa.Table.from_pylist(source_rows), src_dir / "sources.parquet")
+    body_path = src_dir / "body_text.parquet"
+    with pq.ParquetWriter(body_path, body_schema) as writer:
+        for tbl in body_tables:
+            writer.write_table(tbl)
+
+    opens = []
+    real_pf = pq.ParquetFile
+
+    def spy_pf(path, *args, **kwargs):
+        if Path(path) == body_path:
+            opens.append(str(path))
+        return real_pf(path, *args, **kwargs)
+
+    monkeypatch.setattr(pq, "ParquetFile", spy_pf)
+    locate = lambda name: str(src_dir / name) if (src_dir / name).is_file() else None
+    total = release.prepare_documents(work, locate)
+    assert total == len(shards)
+    assert len(opens) == 1
+    for prefix in shards:
+        shard_hex = prefix.hex()
+        rows = pq.read_table(work / "prepared" / f"archive-{shard_hex}.parquet").to_pylist()
+        assert len(rows) == 1 and rows[0]["body"] == f"shard {shard_hex} testimony body"

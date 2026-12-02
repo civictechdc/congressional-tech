@@ -38,6 +38,9 @@ def test_actual_byte_consumer_require_hashes_current_file(tmp_path):
     proof=verify_local_file(target)
     with opened_paths(target) as opened:
         assert proof.require(target) is proof
+    assert opened==[]
+    with opened_paths(target) as opened:
+        assert proof.require(target,verify_bytes=True) is proof
     assert len(opened)==1
     assert proof['sha256']==sha256(payload).hexdigest()
 

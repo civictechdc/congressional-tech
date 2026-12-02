@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import duckdb
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 from congress_shared.custody import write_atomic_bytes
@@ -200,6 +201,116 @@ PARTITION_WITH_EDITIONS = PARTITION.format(
       LEFT JOIN edition_aliases a ON e.format = 'html' AND a.list_row = d.archive_list_row""",
 )
 PARTITION = PARTITION.format(edition_url="", pdf_url="d.pdf_url", edition_fields="", edition_links="")
+_PARTITION_VIEW = PARTITION.replace(
+    """(SELECT * FROM read_parquet(?)
+            WHERE saved_body BETWEEN from_hex(?) AND from_hex(?))""",
+    "_shard_body",
+)
+_PARTITION_WITH_EDITIONS_VIEW = PARTITION_WITH_EDITIONS.replace(
+    """(SELECT * FROM read_parquet(?)
+            WHERE saved_body BETWEEN from_hex(?) AND from_hex(?))""",
+    "_shard_body",
+)
+
+
+class _BodyTextShardStream:
+    """Single-pass sequential reader over a `saved_body`-sorted Parquet export.
+
+    Opens `body_text.parquet` once (1 footer scan instead of 256), skips row groups
+    whose min/max first-byte stats fall before remaining shards, and yields one
+    shard's Arrow slice at a time with O(1-shard) peak buffer memory.
+    """
+
+    BODY_COLUMNS = ("saved_body", "text", "text_sha256", "page_offsets")
+
+    def __init__(self, path, needed_shards):
+        self.pf = pq.ParquetFile(path)
+        schema = self.pf.schema_arrow
+        self.columns = [name for name in self.BODY_COLUMNS if name in schema.names]
+        self.proj_schema = pa.schema([schema.field(name) for name in self.columns])
+        self.empty = self.proj_schema.empty_table()
+        self.needed_set = set(needed_shards)
+        self.num_rgs = self.pf.metadata.num_row_groups
+        self.rg_ranges = self._read_rg_ranges()
+        self.sorted_rgs = self._is_sorted_by_stats()
+        self.rg_cursor = 0
+        self.buffers = {}
+        self._loaded_all = False
+
+    def _read_rg_ranges(self):
+        col_idx = self.pf.metadata.schema.names.index("saved_body")
+        ranges = []
+        for idx in range(self.num_rgs):
+            stats = self.pf.metadata.row_group(idx).column(col_idx).statistics
+            if stats is None or not stats.has_min_max:
+                ranges.append(None)
+                continue
+            lo, hi = stats.min, stats.max
+            if isinstance(lo, bytes) and isinstance(hi, bytes) and lo and hi:
+                ranges.append((lo[0], hi[0]))
+            else:
+                ranges.append(None)
+        return ranges
+
+    def _is_sorted_by_stats(self):
+        if self.num_rgs <= 1:
+            return True
+        prev_hi = None
+        for item in self.rg_ranges:
+            if item is None:
+                return False
+            lo, hi = item
+            if lo > hi or (prev_hi is not None and lo < prev_hi):
+                return False
+            prev_hi = hi
+        return True
+
+    def _ingest_row_group(self, rg_idx, active_shards):
+        table = self.pf.read_row_group(rg_idx, columns=self.columns)
+        if table.num_rows == 0:
+            return
+        rg_range = self.rg_ranges[rg_idx]
+        if rg_range is not None and rg_range[0] == rg_range[1] and table.column("saved_body").null_count == 0:
+            shard = f"{rg_range[0]:02x}"
+            if shard in active_shards:
+                self.buffers.setdefault(shard, []).append(table)
+            return
+        by_shard = {}
+        for row_idx, body in enumerate(table.column("saved_body").to_pylist()):
+            if body:
+                shard = f"{body[0]:02x}"
+                if shard in active_shards:
+                    by_shard.setdefault(shard, []).append(row_idx)
+        for shard, indices in by_shard.items():
+            if indices[-1] - indices[0] + 1 == len(indices):
+                self.buffers.setdefault(shard, []).append(table.slice(indices[0], len(indices)))
+            else:
+                self.buffers.setdefault(shard, []).append(table.take(indices))
+
+    def next_shard(self, shard):
+        shard_byte = int(shard, 16)
+        active = {s for s in self.needed_set if s >= shard}
+        if self.sorted_rgs:
+            while self.rg_cursor < self.num_rgs:
+                rg_range = self.rg_ranges[self.rg_cursor]
+                if rg_range is not None:
+                    lo, hi = rg_range
+                    if hi < shard_byte:
+                        self.rg_cursor += 1
+                        continue
+                    if lo > shard_byte:
+                        break
+                self._ingest_row_group(self.rg_cursor, active)
+                self.rg_cursor += 1
+        elif not self._loaded_all:
+            for idx in range(self.num_rgs):
+                self._ingest_row_group(idx, self.needed_set)
+            self._loaded_all = True
+        self.needed_set.discard(shard)
+        parts = self.buffers.pop(shard, None)
+        if not parts:
+            return self.empty
+        return parts[0] if len(parts) == 1 else pa.concat_tables(parts)
 
 
 def open_object(origin, key, offset=0):
@@ -368,19 +479,19 @@ def load_documents(db, locate, *, include_meetings=True):
 
 
 def prepare_documents(work, locate, *, include_hearing_editions=False, citations=None):
-    body = None
     output = work / "prepared"
     output.mkdir(exist_ok=True)
     with closing(duckdb.connect(config={"threads": 1, "preserve_insertion_order": False})) as db:
         load_documents(db, locate, include_meetings=True)
-        partition = PARTITION
+        partition = _PARTITION_VIEW
         if include_hearing_editions:
             hearing_editions.load(db, locate("links.parquet"))
-            partition = PARTITION_WITH_EDITIONS
+            partition = _PARTITION_WITH_EDITIONS_VIEW
         counts = dict(db.execute("SELECT shard, count(*) FROM documents GROUP BY shard").fetchall())
         total = sum(counts.values())
         if total != db.execute("SELECT count(DISTINCT link_key) FROM documents").fetchone()[0]:
             raise ValueError("Visible document identities are missing or duplicated")
+        pending_shards = []
         for shard, expected in sorted((counts or {"00": 0}).items()):
             if not re.fullmatch("[0-9a-f]{2}", shard):
                 raise ValueError("Invalid document identity")
@@ -389,26 +500,33 @@ def prepare_documents(work, locate, *, include_hearing_editions=False, citations
                 if pq.read_metadata(target).num_rows != expected:
                     raise ValueError(f"Incomplete retained partition {shard}")
                 continue
+            pending_shards.append((shard, expected, target))
+        body_stream = (
+            _BodyTextShardStream(locate("body_text.parquet"), [s for s, _, _ in pending_shards])
+            if pending_shards else None
+        )
+        for shard, expected, target in pending_shards:
             tmp = target.with_suffix(".partial")
-            if body is None:
-                body = locate("body_text.parquet")
-            reader = db.execute(partition, [body, shard + "00" * 31, shard + "ff" * 31, shard]).to_arrow_reader(8)
-            schema = reader.schema
-            if citations is not None:
-                target.unlink(missing_ok=True)
-                citations.begin_shard(shard)
-                schema = citations.schema(schema)
-            rows = 0
-            with pq.ParquetWriter(tmp, schema, compression="zstd", compression_level=3) as writer:
-                for batch in reader:
-                    if citations is not None:
-                        batch = citations.add_batch(batch, shard, schema)
-                    writer.write_batch(batch)
-                    rows += batch.num_rows
+            shard_body = body_stream.next_shard(shard)
+            db.register("_shard_body", shard_body)
+            try:
+                reader = db.execute(partition, [shard]).to_arrow_reader(8)
+                schema = reader.schema
+                if citations is not None:
+                    target.unlink(missing_ok=True)
+                    citations.begin_shard(shard)
+                    schema = citations.schema(schema)
+                rows = 0
+                with pq.ParquetWriter(tmp, schema, compression="zstd", compression_level=3) as writer:
+                    for batch in reader:
+                        if citations is not None:
+                            batch = citations.add_batch(batch, shard, schema)
+                        writer.write_batch(batch)
+                        rows += batch.num_rows
+            finally:
+                db.unregister("_shard_body")
             if rows != expected:
                 raise ValueError(f"Partition {shard} produced {rows} of {expected} document identities")
-            with tmp.open("rb") as completed:
-                os.fsync(completed.fileno())
             if citations is not None and not citations.commit_shard(shard):
                 tmp.unlink()
                 continue

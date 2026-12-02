@@ -1,7 +1,7 @@
 """Explicit, pinned repairs for the temporary old capture index and missing raw keys."""
 from copy import deepcopy
-from datetime import datetime,timezone
 import fcntl
+import gzip
 import hashlib
 import json
 import os
@@ -13,9 +13,9 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from congress_shared.custody import canonical_json_bytes
-from congress_api.retention.body_store import create_stored
+from congress_api.retention.body_store import BODY,create_stored
 from congress_api.retention.provenance import file_pin,parquet_output,run_job
-from congress_api.retention.raw_verifier import check_body
+from congress_api.retention.raw_verifier import _HashedReader
 
 
 def encoded(value):
@@ -158,18 +158,33 @@ def apply_flat(work,captures):
 def restore_missing(store,key,source,*,expected_stored_sha256):
     """Only owner-supplied exact stored bytes may restore an absent physical key."""
     source=Path(source)
-    pin=file_pin(source)
-    if pin['sha256']!=expected_stored_sha256:
-        raise ValueError('Restoration source checksum differs from its pinned stored bytes')
+    match=BODY.fullmatch(key)
+    zipped=key.endswith('.gz')
     with source.open('rb') as stream:
-        md5=hashlib.file_digest(stream,'md5').hexdigest()
-    class Source:
-        def get(self,unused):
-            return dict(Body=source.open('rb'),ContentLength=pin['size'],ETag=md5)
-    measured=check_body(Source(),dict(key=key,size=pin['size'],etag=md5),
-                        checked_at=datetime.now(timezone.utc).isoformat())
-    if not measured['sha256_verified'] or measured['stored_sha256']!=expected_stored_sha256:
-        raise ValueError('Restoration source identity or checksum differs from its raw key')
-    with source.open('rb') as stream:
-        return create_stored(store.adapter,key,stream,'application/gzip' if key.endswith('.gz') else 'application/octet-stream',
-                             expected_md5=md5,expected_size=pin['size'])
+        hashed=_HashedReader(stream)
+        entity_sha=None
+        decode_error=None
+        try:
+            if zipped:
+                decoded=hashlib.sha256()
+                with gzip.GzipFile(fileobj=hashed) as entity:
+                    while chunk:=entity.read(1024**2):
+                        decoded.update(chunk)
+                entity_sha=decoded.hexdigest()
+            else:
+                while hashed.read(1024**2):
+                    pass
+                entity_sha=hashed.sha.hexdigest()
+        except (OSError,EOFError,ValueError) as error:
+            decode_error=error
+        while hashed.read(1024**2):
+            pass
+        if hashed.sha.hexdigest()!=expected_stored_sha256:
+            raise ValueError('Restoration source checksum differs from its pinned stored bytes')
+        if not match or match[1]!=match[2][:2] or decode_error is not None or entity_sha!=match[2]:
+            raise ValueError('Restoration source identity or checksum differs from its raw key')
+        md5=hashed.md5.hexdigest()
+        size=hashed.size
+        stream.seek(0)
+        return create_stored(store.adapter,key,stream,'application/gzip' if zipped else 'application/octet-stream',
+                             expected_md5=md5,expected_size=size)

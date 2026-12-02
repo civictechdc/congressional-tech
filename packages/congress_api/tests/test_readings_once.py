@@ -341,3 +341,25 @@ def test_a_capture_with_no_stored_size_is_read_locally_and_verified_by_hash(tmp_
     assert read == {(hashlib.sha256(good).hexdigest(), 'sniff', 'completed'), (hashlib.sha256(good).hexdigest(), 'json', 'completed')}
     # The file that does not hash to its body is not read, and stays pending.
     assert staged['pending_reads'] == 1
+
+
+def test_decode_and_verify_single_pass_gzip_oversized_and_literal():
+    import io
+
+    body = b'{"hello": "world"}' * 100
+    body_sha = hashlib.sha256(body).hexdigest()
+    gz = gzip.compress(body, mtime=0)
+    data, stored_gzip, read_bytes = readings._decode_and_verify(gz, body_sha)
+    assert data == body and stored_gzip is True and read_bytes == len(gz)
+
+    # Verified gzip exceeding max_decoded returns (None, True) without mistaking it for mismatch.
+    over_data, over_gz, _ = readings._decode_and_verify(io.BytesIO(gz), body_sha, max_decoded=32)
+    assert over_data is None and over_gz is True
+
+    # Literal .gz body stored plain matches plain SHA-256 and returns stored_gzip=False.
+    lit_data, lit_gz, _ = readings._decode_and_verify(gz, hashlib.sha256(gz).hexdigest())
+    assert lit_data == gz and lit_gz is False
+
+    # Corrupt/wrong bytes refuse even with verify_plain=False when gzip magic is present.
+    with pytest.raises(OSError, match='decoded_sha_mismatch'):
+        readings._decode_and_verify(io.BytesIO(gzip.compress(b'other', mtime=0)), body_sha, verify_plain=False)

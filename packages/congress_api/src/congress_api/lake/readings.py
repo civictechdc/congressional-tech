@@ -1,6 +1,7 @@
 """Native body work lists, bounded parser invocations and typed reading stages."""
 from hashlib import sha256
 import gzip
+import io
 import json
 import os
 from pathlib import Path
@@ -119,6 +120,94 @@ def read_body(data,parser):
     return read_page(data,parser)
 
 
+def _decode_and_verify(source,body_sha,*,max_decoded=MAX_DECODED_BYTES,raw_io=nullcontext,verify_plain=True):
+    """Decode and verify stored bytes against body_sha in a single streaming pass.
+
+    `source` may be bytes-like or a seekable binary stream. Returns
+    `(data, stored_gzip, read_bytes)` where `data` is `None` iff the verified
+    decoded payload exceeded `max_decoded` bytes (O(1) memory once exceeded).
+    """
+    is_bytes=isinstance(source,(bytes,bytearray,memoryview))
+    if is_bytes:
+        raw_bytes=bytes(source)
+        head=raw_bytes[:2]
+        read_bytes=len(raw_bytes)
+    else:
+        with raw_io():
+            source.seek(0)
+            head=source.read(2)
+        read_bytes=len(head)
+    if head==b'\x1f\x8b':
+        digest=sha256()
+        chunks=[]
+        total=0
+        oversized=False
+        try:
+            if is_bytes:
+                with gzip.GzipFile(fileobj=io.BytesIO(raw_bytes)) as decoded:
+                    while True:
+                        chunk=decoded.read(1<<20)
+                        if not chunk:break
+                        digest.update(chunk)
+                        total+=len(chunk)
+                        if not oversized:
+                            if total>max_decoded:
+                                oversized=True
+                                chunks.clear()
+                            else:
+                                chunks.append(chunk)
+            else:
+                with raw_io():
+                    source.seek(0)
+                    with gzip.GzipFile(fileobj=source) as decoded:
+                        while True:
+                            chunk=decoded.read(1<<20)
+                            if not chunk:break
+                            digest.update(chunk)
+                            total+=len(chunk)
+                            if not oversized:
+                                if total>max_decoded:
+                                    oversized=True
+                                    chunks.clear()
+                                else:
+                                    chunks.append(chunk)
+                    read_bytes=source.tell()
+            if digest.hexdigest()==body_sha:
+                return (None if oversized else b''.join(chunks)),True,read_bytes
+        except (OSError,EOFError,zlib.error):
+            pass
+    must_verify=verify_plain or head==b'\x1f\x8b'
+    if is_bytes:
+        if must_verify and sha256(raw_bytes).hexdigest()!=body_sha:
+            raise OSError('decoded_sha_mismatch')
+        return (None if len(raw_bytes)>max_decoded else raw_bytes),False,len(raw_bytes)
+    chunks=[]
+    total=0
+    oversized=False
+    digest=sha256() if must_verify else None
+    with raw_io():
+        source.seek(0)
+        while True:
+            chunk=source.read(1<<20)
+            if not chunk:break
+            if digest is not None:digest.update(chunk)
+            total+=len(chunk)
+            if not oversized:
+                if total>max_decoded:
+                    oversized=True
+                    chunks.clear()
+                    if digest is None:
+                        read_bytes=source.tell()
+                        break
+                else:
+                    chunks.append(chunk)
+        else:
+            read_bytes=source.tell()
+    if digest is not None and digest.hexdigest()!=body_sha:
+        raise OSError('decoded_sha_mismatch')
+    return (None if oversized else b''.join(chunks)),False,read_bytes
+
+
 def parse_payload(payload):
     """Read only a named local body; read failures remain pending, not verdicts."""
     source=json.loads(payload)
@@ -132,8 +221,8 @@ def parse_payload(payload):
                 observed=os.fstat(stream.fileno())
             if not stat.S_ISREG(observed.st_mode) or observed.st_size!=source['stored_bytes']:
                 return dict(read_error='changed_input',read_bytes=0)
-            stored_gzip=_storage_gzip(stream,source['body_sha'],verify_plain=bool(source.get('unpinned')))
             if source['parser']=='sniff':
+                stored_gzip=_storage_gzip(stream,source['body_sha'],verify_plain=bool(source.get('unpinned')))
                 from congress_api.retention.sniff import read_sniff
                 def read(start,length):
                     nonlocal count
@@ -146,15 +235,9 @@ def parse_payload(payload):
                 # fallback already uses the bounded external reader.
                 row=read_sniff(read,stored_size=observed.st_size,stored_gzip=stored_gzip)
             else:
-                with reading_input():
-                    stream.seek(0)
-                    entity=gzip.GzipFile(fileobj=stream) if stored_gzip else stream
-                    try:
-                        data=entity.read(MAX_DECODED_BYTES+1)
-                        count=stream.tell()
-                    finally:
-                        if entity is not stream:entity.close()
-                if len(data)>MAX_DECODED_BYTES:
+                data,_,count=_decode_and_verify(stream,source['body_sha'],raw_io=reading_input,
+                                                verify_plain=bool(source.get('unpinned')))
+                if data is None:
                     return dict(row=dict(status='error',error_type='decoded_size_limit'),read_bytes=count)
                 _bound_page_parse(data,source['parser'])
         if source['parser']!='sniff':
@@ -878,10 +961,12 @@ def run(*,engine,work,mode,execute=False,max_work_items=None,batch_size=None,bat
 
 class _ReadOnceBody:
     """Keep disjoint bounded byte ranges for supervised parser retries."""
-    def __init__(self,path,cache,stored_bytes,*,remote=None,body_store=None,stored_gzip=False,max_read_bytes=None,request_timings=False):
+    def __init__(self,path,cache,stored_bytes,*,remote=None,body_store=None,stored_gzip=False,
+                 max_read_bytes=None,request_timings=False,prefetched=False):
         import re
         self.path=Path(path) if remote is None else None
         self.remote,self.body_store,self.stored_gzip=remote,body_store,stored_gzip
+        self.prefetched=bool(prefetched)
         self.encoding=None
         self.max_read_bytes=max_read_bytes
         self.timings=[] if request_timings else None;self.omitted_timings=0
@@ -971,8 +1056,32 @@ class _ReadOnceBody:
                             if current!=self.identity:raise OSError('changed_input')
                         self.source.seek(cursor);piece=self.source.read(stop-cursor)
                     if len(piece)!=stop-cursor:raise OSError('short_read')
-                    path=self.cache/f'{cursor}-{stop}.bin';pending=path.with_suffix('.pending')
-                    pending.write_bytes(piece);pending.replace(path)
+                    path=self.cache/f'{cursor}-{stop}.bin'
+                    linked=False
+                    if (self.remote is None and self.prefetched and cursor==0 and stop==self.size
+                            and not self.ranges and not self.path.is_symlink()):
+                        try:
+                            os.link(self.path,path)
+                        except OSError:
+                            pass
+                        else:
+                            observed=os.fstat(self.source.fileno())
+                            linked_stat=os.lstat(path)
+                            updated=[observed.st_dev,observed.st_ino,observed.st_size,
+                                     observed.st_mtime_ns,observed.st_ctime_ns]
+                            if (updated[:4]!=self.identity[:4]
+                                    or (linked_stat.st_dev,linked_stat.st_ino,
+                                        linked_stat.st_size,linked_stat.st_mtime_ns)!=tuple(updated[:4])):
+                                path.unlink(missing_ok=True)
+                                raise OSError('changed_input')
+                            self.identity=updated
+                            pending_pin=self.cache/'identity.json.pending'
+                            pending_pin.write_text(json.dumps(self.identity))
+                            pending_pin.replace(self.cache/'identity.json')
+                            linked=True
+                    if not linked:
+                        pending=path.with_suffix('.pending')
+                        pending.write_bytes(piece);pending.replace(path)
                 self.ranges.append((cursor,stop,path));self.ranges.sort()
             pieces.append(piece);cursor=stop
         return b''.join(pieces)
@@ -987,14 +1096,9 @@ def _ranged_store(bucket):
 
 
 def _page_entity(stored,body_sha):
-    """Decode in-memory stored bytes by the one storage rule; None data above the decode bound."""
-    import io
-    if not _storage_gzip(io.BytesIO(stored),body_sha,raw_io=nullcontext):
-        # In memory the plain hash is cheap, so plain bytes are verified too, as before.
-        if sha256(stored).hexdigest()!=body_sha:raise OSError('decoded_sha_mismatch')
-        return stored,False
-    with gzip.GzipFile(fileobj=io.BytesIO(stored)) as stream:data=stream.read(MAX_DECODED_BYTES+1)
-    return (None,True) if len(data)>MAX_DECODED_BYTES else (data,True)
+    """Decode in-memory stored bytes in one pass by the one storage rule; None data above the decode bound."""
+    data,stored_gzip,_=_decode_and_verify(stored,body_sha,raw_io=nullcontext,verify_plain=True)
+    return data,stored_gzip
 
 
 def parse_once_payload(payload,*,body_store=None):
@@ -1007,24 +1111,35 @@ def parse_once_payload(payload,*,body_store=None):
                 omitted_request_timings=0 if source is None else source.omitted_timings)
         return value
     try:
-        versions=request['versions'];skip=set(request['skip_parsers']);rows=[];data=None;gzip_rule=None
+        versions=request['versions'];skip=set(request['skip_parsers']);rows=[];data=None;decoded_ready=False;gzip_rule=None
         known=request['known_format']
-        def open_source():
+        def open_source(*,detect_gzip=True):
+            nonlocal data,decoded_ready
             opened=_ReadOnceBody(request['path'],request['cache'],request['stored_bytes'],
                 remote=request.get('remote'),body_store=body_store,
+                prefetched=bool(request.get('prefetched')),
                 max_read_bytes=request.get('max_read_bytes'),request_timings=request.get('request_timings',False))
             # Remote storage encoding comes from the object's Content-Encoding; a local object's
             # from the one hash rule over the same open source, never its name.
-            if request.get('remote') is None:
-                opened.stored_gzip=_storage_gzip(_SourceStream(opened),request['body_sha'],verify_plain=bool(request.get('unpinned')))
+            if detect_gzip and request.get('remote') is None:
+                stream=_SourceStream(opened)
+                head=stream.read(2)
+                if head==b'\x1f\x8b' and opened.size<=MAX_STORED_BYTES:
+                    data,opened.stored_gzip,_=_decode_and_verify(stream,request['body_sha'],raw_io=nullcontext,verify_plain=True)
+                    decoded_ready=True
+                elif head==b'\x1f\x8b' or request.get('unpinned'):
+                    opened.stored_gzip=_storage_gzip(stream,request['body_sha'],verify_plain=bool(request.get('unpinned')))
+                else:
+                    opened.stored_gzip=False
             return opened
         if request.get('remote') and body_object_digest(request['remote']['key'])!=request['body_sha']:
             raise OSError('body_key_mismatch')
         if request.get('prefetched'):
-            source=open_source()
+            source=open_source(detect_gzip=False)
             data,source.stored_gzip=_page_entity(source.read(0,source.size),request['body_sha'])
+            decoded_ready=True
         elif known is None:
-            source=open_source()
+            source=open_source(detect_gzip=True)
             head=source.read(0,min(source.size,8192))
             if request.get('remote'):
                 if not head.startswith(b'\x1f\x8b'):
@@ -1032,6 +1147,7 @@ def parse_once_payload(payload,*,body_store=None):
                 elif not source.stored_gzip:
                     if source.size<=len(head):
                         data,source.stored_gzip=_page_entity(head,request['body_sha'])
+                        decoded_ready=True
                         if data is None:raise OSError('ambiguous_gzip_decoded_size_limit')
                     else:
                         gzip_rule=4;original=request.get('original_bytes')
@@ -1047,6 +1163,7 @@ def parse_once_payload(payload,*,body_store=None):
                         if gzip_rule==4:
                             if source.size>MAX_STORED_BYTES:raise OSError('ambiguous_storage_gzip')
                             data,source.stored_gzip=_page_entity(source.read(0,source.size),request['body_sha'])
+                            decoded_ready=True
         sniff=(dict(status='completed',format=known) if known is not None else
             read_sniff(source.read,stored_size=source.size,stored_gzip=source.stored_gzip))
         if 'sniff' not in skip:
@@ -1058,9 +1175,10 @@ def parse_once_payload(payload,*,body_store=None):
             if request['stored_bytes']>MAX_STORED_BYTES:
                 row=dict(status='size_limit',error_type='stored_size_limit')
             else:
-                if source is None:source=open_source()
-                if not request.get('prefetched') and data is None:
+                if source is None:source=open_source(detect_gzip=False)
+                if not decoded_ready:
                     data,source.stored_gzip=_page_entity(source.read(0,source.size),request['body_sha'])
+                    decoded_ready=True
                 if data is not None:_bound_page_parse(data,parser)
                 row=(dict(status='error',error_type='decoded_size_limit') if data is None else read_body(data,parser))
             rows.append(dict(row,parser=parser,parser_version=versions[parser]))
