@@ -455,7 +455,9 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
     assert.equal(utf16FallbackLoads, 1);
     const utf16BodyHtml = dom.window.document.querySelector('[data-inline-citation-body]')?.innerHTML ?? '';
     assert(
-      utf16BodyHtml.includes('<span>😀</span><mark data-citation-mark="true" class="archive-citation-mark">X</mark><span>abX</span>'),
+      /<span>😀<\/span><mark data-citation-mark="true" class="archive-citation-mark(?:\s+archive-citation-mark-flash)?">X<\/mark><span>abX<\/span>/.test(
+        utf16BodyHtml,
+      ),
       `Expected UTF-16 fallback to highlight closer first X at [2,3), got: ${utf16BodyHtml}`,
     );
     let emojiLoads = 0;
