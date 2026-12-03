@@ -1,10 +1,11 @@
 {
-  "byte_size": 200679,
+  "byte_size": 200967,
   "package": "spicy-docs-citations",
   "reader_sources_sha256": {
+    "spicy_docs_citations/README.md": "6d718fb3522249815abbb06bc0534842dd38556bef67869b1c369a65e12825ba",
     "spicy_docs_citations/__init__.py": "fd30e0c9c67685be461e861bd291ce98e138b1985050cbaed3ebaf0f24242d70",
-    "spicy_docs_citations/_common.py": "7afad9c0a75241ae4da9a1a5fb7f8a48ea20855ba552705f2b714c812a5341ff",
-    "spicy_docs_citations/api.py": "c9d088a736535b695d330276a12b0d563da5ac6907820bfe95030b8a734de23b",
+    "spicy_docs_citations/_common.py": "b606bafc5f481aee54d790fe5d38865eeae95cfd2c012893a2aab3097ca39170",
+    "spicy_docs_citations/api.py": "d7308891c524dc8e7f8556002002aa3b2d861f199295148ef65ad514779fb431",
     "spicy_docs_citations/authority.py": "cab7e9d5a8ec1c6a930e6eeb9cfe8c5bc99dda77d777ee6d8eee754d7cad8feb",
     "spicy_docs_citations/bills.py": "f3735604831fc72033891dc116506531349af49c33ce5e8e8b3437621e8bd8fd",
     "spicy_docs_citations/catalog.py": "8fd4650a63d24bd5aa106cf954fb3dfc650bb3e19ebd6b09c56e0d9bc11f0146",
@@ -30,9 +31,9 @@
     "spicy_docs_citations/repair/timetable.py": "aa45524e62985a08002cdf0298f366fcd39f81255ed96dd687a97865829a4749",
     "spicy_docs_citations/report_sources.py": "8303968b2526756c22bbb359e78ce54f915f470692f4bad57d3ec5bcee72e96e"
   },
-  "source_commit": "a12bd0ec9f0c48f37141c685523d6ede2ce16259",
+  "source_commit": "c42b3123846121836f3a38bab7e8593fd5885369",
   "source_path": "src/spicy_docs_citations",
   "source_repository": "https://github.com/mikewolfd/spicy-docs",
-  "version": "1.2.1",
-  "wheel_sha256": "24bd788afbfe32a1cd79d673e4b3a163a498e71667f97833026e27f2c66ad88c"
+  "version": "1.2.2",
+  "wheel_sha256": "177a8bbe503d544019fe6634de72c01b4987bfd8c25fe2f6ee67913be1241914"
 }

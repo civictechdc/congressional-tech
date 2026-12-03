@@ -957,3 +957,72 @@ def test_pdf_repagination_preserves_truncation_and_drop_counts_in_triage_report(
         assert report["dropped_references"] == 4
     finally:
         generation.close()
+
+
+def test_w504_ig_docket_us_reports_bounds_and_parenthetical_act_names(tmp_path, monkeypatch):
+    popular_dir = tmp_path / "refspec"
+    popular_dir.mkdir()
+    act_name = "William M. (Mac) Thornberry National Defense Authorization Act for Fiscal Year 2021"
+    pq.write_table(
+        pa.Table.from_pylist([{"name_key": act_name.lower(), "see_also_key": None}]),
+        popular_dir / "usc-popular-names.parquet",
+    )
+
+    doc_sha = b"4" * 32
+    text = (
+        "Inspector General report DODIG-2022-081 and docket PHMSA-2011-0023 appear alongside "
+        "invalid cite 33 U.S. 2283 and valid cite 463 U.S. 29, as well as Section 1299Q of the "
+        f"{act_name}."
+    )
+    source, pin = _make_citation_source(tmp_path, [
+        dict(link_key=b"w504doc!", saved_body=doc_sha, text=text, format="pdf", page_offsets=[0]),
+    ])
+    monkeypatch.setattr(release, "resolve", lambda *args, **kwargs: pin)
+    monkeypatch.setattr(release, "source_files", lambda *args: lambda name: (
+        str(source / name) if (source / name).exists() else None))
+    root = tmp_path / "search"
+
+    triage_path = tmp_path / "triage-w504.json"
+    bal_work = release.update(
+        root,
+        include_cited_authorities=True,
+        citation_rigor="balanced",
+        citation_triage_report=triage_path,
+    )
+    bal_row = pq.read_table(bal_work / "prepared").to_pylist()[0]
+    refs = set(bal_row["cited_reference"])
+
+    assert "docket_number:DODIG-2022-081" not in refs
+    assert "docket_number:PHMSA-2011-0023" in refs
+    assert "us_reports_cite:33-2283" not in refs
+    assert "us_reports_cite:463-29" in refs
+    expected_act = f"act_relative:{act_name.lower()}"
+    assert expected_act in refs
+    assert f"{expected_act}:1299q" in refs
+
+    report = json.loads(triage_path.read_text())
+    assert any(
+        g["kind"] == "us_reports_cite"
+        and g["reason"] == "page_out_of_range"
+        and any(s.get("matched_text") == "33 U.S. 2283" for s in g.get("samples", []))
+        for g in report["groups"]
+    )
+    assert any(
+        g["kind"] == "docket_number"
+        and g["reason"] == "context_refused"
+        and any(s.get("matched_text") == "DODIG-2022-081" for s in g.get("samples", []))
+        for g in report["groups"]
+    )
+
+    strict_work = release.update(
+        root,
+        include_cited_authorities=True,
+        citation_rigor="strict",
+        citation_act_names=popular_dir,
+    )
+    strict_row = pq.read_table(strict_work / "prepared").to_pylist()[0]
+    strict_refs = set(strict_row["cited_reference"])
+    assert "docket_number:DODIG-2022-081" not in strict_refs
+    assert "us_reports_cite:33-2283" not in strict_refs
+    assert expected_act in strict_refs
+    assert f"{expected_act}:1299q" in strict_refs

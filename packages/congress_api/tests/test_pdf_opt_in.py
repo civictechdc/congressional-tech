@@ -52,7 +52,7 @@ def test_tesseract_backend_identity_and_selective_scan_ocr():
         ]
     )
     rule = tesseract_300dpi()
-    assert rule.checkpoint_identity['backend_implementation'] == 'spicy-docs-0.85.0+readers.20261203.1'
+    assert rule.checkpoint_identity['backend_implementation'] == 'spicy-docs-0.85.0+readers.20261203.2'
     reading = body_text.pdf_text(pdf_bytes, strategy=rule, page_deadline_seconds=30)
     assert reading.status == "completed"
     assert reading.ocr_pages == (1,)
