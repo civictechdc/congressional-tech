@@ -39,7 +39,7 @@ _SENTINEL = object()
 
 _VALID_TABLE_LAYERS = frozenset({'original', 'source', 'extracted', 'linked', 'answers'})
 _VALID_TABLE_ROLES = frozenset({'original', 'source_record', 'derived', 'evidence', 'application'})
-_VALID_TABLE_ORIGINS = frozenset({'publisher', 'third_party', 'rule', 'model', 'human', 'mixed'})
+_VALID_TABLE_ORIGINS = frozenset({'publisher', 'third_party', 'rule', 'human', 'model'})
 
 
 @dataclass(frozen=True)
@@ -79,7 +79,7 @@ ARCHIVE_TABLE_LAYERS: dict[str, TableLayerClassification] = {
     'url_variants': TableLayerClassification('original', 'evidence', 'rule'),
     # L1 Source (1:1 publisher feeds, codebooks, rosters, channels, and channel upload caches)
     'bill_actions': TableLayerClassification('source', 'source_record', 'publisher'),
-    'channels': TableLayerClassification('source', 'source_record', 'mixed'),
+    'channels': TableLayerClassification('source', 'source_record', 'human'),
     'committees': TableLayerClassification('source', 'source_record', 'publisher'),
     'member_votes': TableLayerClassification('source', 'source_record', 'publisher'),
     'members': TableLayerClassification('source', 'source_record', 'third_party'),
@@ -91,16 +91,16 @@ ARCHIVE_TABLE_LAYERS: dict[str, TableLayerClassification] = {
     'witnesses': TableLayerClassification('extracted', 'derived', 'rule'),
     # L3 Linked (cross-source canonical entities, legislative profiles, and reconciliation maps)
     'bills': TableLayerClassification('linked', 'derived', 'rule'),
-    'detail': TableLayerClassification('linked', 'derived', 'mixed'),
+    'detail': TableLayerClassification('linked', 'derived', 'rule'),
     'historical_recording_matches': TableLayerClassification('linked', 'evidence', 'rule'),
-    'meetings': TableLayerClassification('linked', 'derived', 'mixed'),
+    'meetings': TableLayerClassification('linked', 'derived', 'rule'),
     'nominations': TableLayerClassification('linked', 'derived', 'rule'),
     'organization_ids': TableLayerClassification('linked', 'evidence', 'rule'),
     'organization_redirects': TableLayerClassification('linked', 'evidence', 'rule'),
-    'organizations': TableLayerClassification('linked', 'derived', 'mixed'),
-    'people': TableLayerClassification('linked', 'derived', 'mixed'),
-    'person_aliases': TableLayerClassification('linked', 'evidence', 'mixed'),
-    'recording_matches': TableLayerClassification('linked', 'evidence', 'mixed'),
+    'organizations': TableLayerClassification('linked', 'derived', 'rule'),
+    'people': TableLayerClassification('linked', 'derived', 'rule'),
+    'person_aliases': TableLayerClassification('linked', 'evidence', 'rule'),
+    'recording_matches': TableLayerClassification('linked', 'evidence', 'rule'),
     'recordings': TableLayerClassification('linked', 'derived', 'rule'),
     'retired_links': TableLayerClassification('linked', 'evidence', 'rule'),
     'witness_key_map': TableLayerClassification('linked', 'evidence', 'rule'),

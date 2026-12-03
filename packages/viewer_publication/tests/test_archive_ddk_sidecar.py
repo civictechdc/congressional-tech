@@ -347,6 +347,8 @@ def test_archive_table_layer_classifications_cover_all_canonical_tables(tmp_path
         sidecar.TableLayerClassification('source', 'invalid_role', 'publisher')
     with pytest.raises(ValueError, match='Invalid table origin'):
         sidecar.TableLayerClassification('source', 'source_record', 'invalid_origin')
+    with pytest.raises(ValueError, match='Invalid table origin'):
+        sidecar.TableLayerClassification('linked', 'derived', 'mixed')
     with pytest.raises(ValueError, match="role='original'"):
         sidecar.TableLayerClassification('original', 'original', 'rule')
     with pytest.raises(KeyError, match='unknown_table'):
@@ -1656,3 +1658,33 @@ def test_ddk_parity_bridge_handles_documented_sql_drift_tables_without_faking_pa
     assert [r['status'] for r in bundle.schema_parity] == ['passed', 'passed', 'passed']
     cat_ddk = json.loads((Path(bundle.catalog_dir) / 'catalog.ddk.json').read_text(encoding='utf-8'))
     assert any('schema-drift' in vs['tags'] for vs in cat_ddk['products'][0]['context']['verifiedStatements'])
+
+
+@pytest.mark.skipif(not _HAS_DDK_BRIDGE, reason='ddk.publication external generation bridge not installed in pure-CT venv')
+def test_ddk_external_table_spec_accepts_all_35_archive_table_classifications() -> None:
+    dp = sidecar._load_ddk_publication()
+    assert sidecar._VALID_TABLE_LAYERS == dp._VALID_DATASET_LAYERS
+    assert sidecar._VALID_TABLE_ROLES == dp._VALID_DATASET_ROLES
+    assert sidecar._VALID_TABLE_ORIGINS == dp._VALID_DATASET_ORIGINS
+
+    contracts = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
+    assert len(contracts) == 35
+    for tname, contract in sorted(contracts.items()):
+        cls = sidecar.classify_table_layer(tname)
+        spec = dp.ExternalTableSpec(
+            table_name=tname,
+            contract=contract,
+            members=(
+                dp.ExternalParquetObjectSpec(
+                    table_name=tname,
+                    remote_key=f'viewer-publications/releases/{"a" * 64}/{tname}.parquet',
+                    sha256='a' * 64,
+                    size=128,
+                    rows=1,
+                ),
+            ),
+            role=cls.role,
+            origin=cls.origin,
+            layer=cls.layer,
+        )
+        assert (spec.layer, spec.role, spec.origin) == (cls.layer, cls.role, cls.origin)
