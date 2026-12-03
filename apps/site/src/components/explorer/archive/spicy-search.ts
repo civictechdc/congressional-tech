@@ -222,24 +222,35 @@ export async function readSpicySection(
     const urlSha = urlParams?.get('sha256')?.trim() || null;
     const rawUrlPage = urlParams?.get('page')?.trim() || '';
     const parsedUrlPage = /^\d+$/.test(rawUrlPage) ? Number(rawUrlPage) : null;
-    const expectedPage = Number.isSafeInteger(payload?.page) && payload.page > 0
-      ? payload.page
-      : (parsedUrlPage !== null && Number.isSafeInteger(parsedUrlPage) && parsedUrlPage > 0 ? parsedUrlPage : null);
+    const validUrlPage = parsedUrlPage !== null && Number.isSafeInteger(parsedUrlPage) && parsedUrlPage > 0
+      ? parsedUrlPage
+      : null;
+    const payloadField = typeof payload?.source_field === 'string' && payload.source_field.trim()
+      ? payload.source_field.trim()
+      : undefined;
+    const payloadSha = typeof payload?.text_sha256 === 'string' && payload.text_sha256.trim()
+      ? payload.text_sha256.trim()
+      : null;
+    const payloadPage = Number.isSafeInteger(payload?.page) && payload.page > 0 ? payload.page : null;
+    // F7: When both the response and the requested URL pin source_field, text_sha256, or page,
+    // require agreement before emitting rich citations (degrading cleanly to plain text on conflict).
+    const identityConflict = Boolean(
+      (payloadField && urlField && payloadField !== urlField)
+      || (payloadSha && urlSha && payloadSha.toLowerCase() !== urlSha.toLowerCase())
+      || (isPhysicalPageRead && payloadPage !== null && validUrlPage !== null && payloadPage !== validUrlPage),
+    );
+    const expectedPage = payloadPage ?? validUrlPage;
     // Additive optional consumer boundary: current SpicyEngine /v1/section returns
     // bounded `content` + `start_char`; `citations`/`citation_occurrences` activates
-    // ONLY when the response/URL establishes an explicit window origin (`start_char`),
+    // ONLY when the response/URL establishes a consistent window origin (`start_char`),
     // source field, and text SHA-256 digest, resolving producer-relative URLs against `origin`.
     const rawCitations = Array.isArray(payload?.citations)
       ? payload.citations
       : (Array.isArray(payload?.citation_occurrences) ? payload.citation_occurrences : undefined);
     let citations: InlineCitationRef[] | undefined;
-    if (rawCitations) {
-      const expectedField = (typeof payload?.source_field === 'string' && payload.source_field.trim())
-        ? payload.source_field.trim()
-        : urlField;
-      const expectedSha256 = (typeof payload?.text_sha256 === 'string' && payload.text_sha256.trim())
-        ? payload.text_sha256.trim()
-        : urlSha;
+    if (rawCitations && !identityConflict) {
+      const expectedField = payloadField ?? urlField;
+      const expectedSha256 = payloadSha ?? urlSha;
       if (hasValidStartChar && expectedField && expectedSha256) {
         const normalized = normalizeInlineCitations(rawCitations, {
           expectedField,

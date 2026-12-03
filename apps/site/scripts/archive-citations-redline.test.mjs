@@ -260,6 +260,7 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
     HTMLElement: globalThis.HTMLElement,
     Element: globalThis.Element,
     Node: globalThis.Node,
+    MutationObserver: globalThis.MutationObserver,
     MouseEvent: globalThis.MouseEvent,
     FocusEvent: globalThis.FocusEvent,
     KeyboardEvent: globalThis.KeyboardEvent,
@@ -273,6 +274,7 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
     HTMLElement: dom.window.HTMLElement,
     Element: dom.window.Element,
     Node: dom.window.Node,
+    MutationObserver: dom.window.MutationObserver,
     MouseEvent: dom.window.MouseEvent,
     FocusEvent: dom.window.FocusEvent,
     KeyboardEvent: dom.window.KeyboardEvent,
@@ -388,14 +390,18 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
       await new Promise(resolve => setTimeout(resolve, 10));
     });
     assert.match(dom.window.document.querySelector('[data-citation-preview]')?.textContent ?? '', /Edition 1 Preview/);
+    assert.ok(sameAnchor.getAttribute('aria-describedby'), 'Open tooltip must set aria-describedby on active anchor');
 
-    // Re-render SAME offsets with Edition 2 (React reuses the exact same DOM anchor element!).
+    // F3 (r4): Re-render SAME offsets to Edition 2 WITHOUT firing mouseout/focusout while Edition 1 card is STILL OPEN!
+    // The open tooltip MUST close immediately and strip aria-describedby from the reused anchor.
     await act(async () => {
-      sameAnchor.dispatchEvent(new dom.window.MouseEvent('mouseout', {bubbles: true, relatedTarget: dom.window.document.body}));
-      await new Promise(resolve => setTimeout(resolve, 20));
       renderRendition('sha-v2', '/v2', 'Edition 2');
+      await new Promise(resolve => setTimeout(resolve, 15));
     });
     assert.equal(dom.window.document.querySelector('a[data-cite="usc:26:32(a)"]'), sameAnchor, 'Expected React to reuse anchor DOM node at same offsets');
+    assert.equal(dom.window.document.querySelector('[data-citation-preview]'), null, 'Open tooltip must close immediately when reused anchor changes rendition');
+    assert.equal(sameAnchor.getAttribute('aria-describedby'), null, 'aria-describedby must be stripped when active anchor changes rendition');
+
     await act(async () => {
       sameAnchor.dispatchEvent(new dom.window.MouseEvent('mouseover', {bubbles: true}));
       await new Promise(resolve => setTimeout(resolve, 15));
@@ -411,8 +417,47 @@ test('F10/F7 regressions: out-of-order async preview stays bound to active ancho
     });
     assert.equal(dom.window.document.querySelector('[data-citation-preview]'), null, 'Late Edition 2 load must be discarded after same-anchor rendition switched to Edition 3');
 
-    // 2. F7: ArchiveDetail auto-expands verified SelectedText when ?mark= fails exact excerpt resolution
-    // on supplementary Unicode ('😀x' vs full '😀xy' with code-point mark 2-3 for 'y') AND when snippet is absent!
+    // 2. F1/F7: ArchiveDetail auto-expands verified SelectedText when ?mark= fails exact excerpt resolution:
+    // (a) supplementary Unicode ('😀x' vs full '😀xy' with code-point mark 2-3 for 'y');
+    // (b) F1 (r4 BLOCKER): stale UTF-16 deep link ('😀XabX', mark=3-4, mt='X', mu='utf16') picks closer first 'X' at [2,3), NOT second 'X' at [5,6)!
+    let utf16FallbackLoads = 0;
+    await act(async () => {
+      root.render(
+        React.createElement(ArchiveDetail, {
+          entry: {
+            document: {list_row: 6, filename: 'Utf16Fallback.html', title: 'Utf16Fallback', format: 'html', date_kind: 'captured', first_captured: '2025-01-02', hidden: false},
+            detail: {
+              link_key: new Uint8Array(8).fill(1),
+              saved_body: new Uint8Array(32).fill(2),
+              saved_suffix: '.gz',
+              saved_bytes: 1200,
+              saved_media_type: 'text/html',
+              main_content: {selector: 'main', snippet: '😀Xa', text_available: true},
+            },
+            sources: [],
+            recoveries: [],
+          },
+          mark: '3-4',
+          markText: 'X',
+          markUnit: 'utf16',
+          rawBase: 'https://raw.test/',
+          onSelectedText: async () => {
+            utf16FallbackLoads += 1;
+            return '😀XabX';
+          },
+          onSelect: () => {},
+          onHearing: () => {},
+          onOpenSaved: () => {},
+        }),
+      );
+      await new Promise(resolve => setTimeout(resolve, 30));
+    });
+    assert.equal(utf16FallbackLoads, 1);
+    const utf16BodyHtml = dom.window.document.querySelector('[data-inline-citation-body]')?.innerHTML ?? '';
+    assert(
+      utf16BodyHtml.includes('<span>😀</span><mark data-citation-mark="true" class="archive-citation-mark">X</mark><span>abX</span>'),
+      `Expected UTF-16 fallback to highlight closer first X at [2,3), got: ${utf16BodyHtml}`,
+    );
     let emojiLoads = 0;
     await act(async () => {
       root.render(
@@ -812,6 +857,18 @@ test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and
   }));
   assert(prebuiltEarlyStopHtml.includes('additional text omitted for bounded preview'));
   assert(!prebuiltEarlyStopHtml.includes('1 more characters omitted'));
+
+  // F2 (r4) UI check: uninspected trailing blocks show generic omission notice instead of inflated total count.
+  const uninspectedBlocksHtml = renderToStaticMarkup(React.createElement(BillRedlinePreview, {
+    payload: [
+      {target: '26 USC 902', before_text: '$10', after_text: '$20', applied: [{kind: 'strike-insert'}]},
+      ...Array.from({length: 200}, () => null),
+    ],
+    options: {maxBlocks: 1},
+  }));
+  assert(uninspectedBlocksHtml.includes('(1+)'));
+  assert(uninspectedBlocksHtml.includes('Showing first 1 amendment blocks (additional blocks omitted for bounded preview).'));
+  assert(!uninspectedBlocksHtml.includes('of 74 amendment blocks'));
 });
 
 test('F3/F5/F6 producer check: readSpicySection handles live SpicyEngine /v1/section, resolves producer-relative links, and respects physical-page vs document scope', async () => {
@@ -922,4 +979,36 @@ test('F3/F5/F6 producer check: readSpicySection handles live SpicyEngine /v1/sec
   });
   assert.equal(midPageSection.state, 'ready');
   assert.equal(midPageSection.citations?.length, 0);
+
+  // 4. F7 (r4): Conflicting response vs /page URL pins (source_field, text_sha256, or page) degrade cleanly to plain text.
+  for (const conflict of [
+    {label: 'conflicting source_field', body: {source_field: 'other_field', text_sha256: 'feedface', page: 4}},
+    {label: 'conflicting text_sha256', body: {source_field: 'body', text_sha256: '00000000', page: 4}},
+    {label: 'conflicting page', body: {source_field: 'body', text_sha256: 'feedface', page: 9}},
+  ]) {
+    const res = await readSpicySection('/page?id=3&field=body&page=4&sha256=feedface', {
+      origin: 'https://search.example.test',
+      fetcher: async () => new Response(JSON.stringify({
+        title: 'Conflicting Page',
+        content: pageContent,
+        start_char: 0,
+        ...conflict.body,
+        citation_occurrences: [
+          {
+            page: conflict.body.page,
+            page_byte_start: 12,
+            page_byte_end: 27,
+            matched_text: '26 U.S.C. 32(a)',
+            cited_reference: 'usc:conflict',
+            url: '/page?id=9',
+            source_field: conflict.body.source_field,
+            text_sha256: conflict.body.text_sha256,
+          },
+        ],
+      }), {status: 200, headers: {'Content-Type': 'application/json'}}),
+    });
+    assert.equal(res.state, 'ready', conflict.label);
+    assert.equal(res.content, pageContent, conflict.label);
+    assert.equal(res.citations, undefined, `Response vs URL ${conflict.label} must degrade to plain text`);
+  }
 });

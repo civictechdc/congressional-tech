@@ -78,7 +78,7 @@ export function BillRedlinePreview({
     <section className="archive-entity-section archive-redline" aria-label={heading} data-bill-redline-preview>
       <div className="archive-redline-header">
         <h3>
-          {heading} ({model.totalBlocks})
+          {heading} ({model.totalBlocksExact === false ? `${model.blocks.length}+` : model.totalBlocks})
         </h3>
         <div className="archive-pill-list">
           {model.summary.applied > 0 && (
@@ -109,7 +109,9 @@ export function BillRedlinePreview({
 
       {model.truncatedBlocks > 0 && (
         <p role="status" className="archive-source-meta">
-          Showing first {model.blocks.length} of {model.totalBlocks} amendment blocks ({model.truncatedBlocks} omitted for bounded preview).
+          {model.totalBlocksExact === false
+            ? `Showing first ${model.blocks.length} amendment blocks (additional blocks omitted for bounded preview).`
+            : `Showing first ${model.blocks.length} of ${model.totalBlocks} amendment blocks (${model.truncatedBlocks} omitted for bounded preview).`}
         </p>
       )}
 

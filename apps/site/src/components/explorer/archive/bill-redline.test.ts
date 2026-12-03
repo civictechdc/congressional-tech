@@ -511,6 +511,29 @@ test('F1/F2/F4/F5/F12 regressions: ancestor offset refusal, word-bounded trailin
   assert.ok(hostileValid.blocks[0].notes.length <= 4);
   assert.ok(hostileValid.blocks[0].notes.some(n => /omitted/i.test(n)));
 
+  // F2 (r4): Malformed nested operations (null, explicit non-string target, non-string needle) must NOT throw
+  // and explicit non-string target must NEVER inherit blockTarget to edit the block; uninspected nulls set totalBlocksExact=false.
+  const nestedMalformed = adaptBillRedlinePreview([
+    {
+      target: '26 USC 32(b)',
+      before_text: ancestorText,
+      body_is_exact: true,
+      operations: [
+        null as any,
+        {kind: 'strike-insert', target: hostileToString, needle: '$500', payload: '$900'},
+        {kind: 'strike-insert', target: '26 USC 32(b)', needle: hostileToString, payload: '$900'},
+      ],
+    },
+    ...Array.from({length: 200}, () => null as any),
+  ], {maxBlocks: 1});
+  assert.equal(nestedMalformed.blocks.length, 1);
+  assert.equal(nestedMalformed.totalBlocksExact, false);
+  assert.equal(nestedMalformed.totalBlocks, 1, 'Uninspected trailing nulls must not inflate totalBlocks to a bogus count');
+  assert.equal(nestedMalformed.blocks[0].status, 'unapplied');
+  assert.equal(nestedMalformed.blocks[0].appliedCount, 0);
+  assert.equal(nestedMalformed.blocks[0].unappliedCount, 3);
+  assert.equal(nestedMalformed.blocks[0].afterText, ancestorText);
+
   // F12: Refuse UTF-16 surrogate-pair bisection (including zero-width insertions) and support code-point offsets + safe segment clipping.
   const emojiBody = 'A😀BC';
   const bisectedInsert = applyOffsetPatches(emojiBody, [

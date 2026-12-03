@@ -280,6 +280,19 @@ function detachDescribedBy(anchor: HTMLElement | null, tooltipId: string): void 
  * links trigger and tooltip via `aria-describedby` and guards async preview
  * loads by both anchor identity and monotonic request generation.
  */
+function getAnchorRenditionKey(citeKey: string, anchor: HTMLElement): string {
+  return [
+    citeKey,
+    anchor.getAttribute('href') ?? '',
+    anchor.getAttribute('data-cite-sha256') ?? '',
+    anchor.getAttribute('data-cite-label') ?? '',
+    anchor.getAttribute('data-cite-snippet') ?? '',
+    anchor.getAttribute('data-cite-effective') ?? '',
+    anchor.getAttribute('data-cite-kind') ?? '',
+    anchor.textContent ?? '',
+  ].join('\u0000');
+}
+
 export function CitationPreviewLayer({
   loadPreview,
   previewsByCite,
@@ -294,6 +307,7 @@ export function CitationPreviewLayer({
   const hideTimerRef = useRef<number | null>(null);
   const activeAnchorRef = useRef<HTMLElement | null>(null);
   const describedAnchorRef = useRef<HTMLElement | null>(null);
+  const activeRenditionRef = useRef<string | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const requestGenRef = useRef(0);
 
@@ -315,6 +329,7 @@ export function CitationPreviewLayer({
     const closeCard = () => {
       detachDescribedBy(describedAnchorRef.current, tooltipId);
       describedAnchorRef.current = null;
+      activeRenditionRef.current = null;
       setCard(null);
     };
 
@@ -335,17 +350,6 @@ export function CitationPreviewLayer({
       }
       return map;
     };
-
-    const getAnchorRenditionKey = (citeKey: string, anchor: HTMLElement): string => [
-      citeKey,
-      anchor.getAttribute('href') ?? '',
-      anchor.getAttribute('data-cite-sha256') ?? '',
-      anchor.getAttribute('data-cite-label') ?? '',
-      anchor.getAttribute('data-cite-snippet') ?? '',
-      anchor.getAttribute('data-cite-effective') ?? '',
-      anchor.getAttribute('data-cite-kind') ?? '',
-      anchor.textContent ?? '',
-    ].join('\u0000');
 
     const resolvePreview = async (
       citeKey: string,
@@ -439,6 +443,7 @@ export function CitationPreviewLayer({
         );
         attachDescribedBy(anchor, tooltipId);
         describedAnchorRef.current = anchor;
+        activeRenditionRef.current = expectedRendition;
         setCard({...data, ...pos});
       }, showDelayMs);
     };
@@ -501,6 +506,7 @@ export function CitationPreviewLayer({
       clearTimers();
       requestGenRef.current += 1;
       activeAnchorRef.current = null;
+      activeRenditionRef.current = null;
       detachDescribedBy(describedAnchorRef.current, tooltipId);
       describedAnchorRef.current = null;
       document.removeEventListener('mouseover', onOver);
@@ -510,6 +516,52 @@ export function CitationPreviewLayer({
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [loadPreview, previewsByCite, showDelayMs, hideGraceMs, tooltipId]);
+
+  // F3: Immediately close any visible tooltip & strip aria-describedby if the reused
+  // active anchor changes rendition attributes or text without firing mouseout/focusout.
+  useEffect(() => {
+    if (!card || typeof MutationObserver === 'undefined') return;
+    const anchor = describedAnchorRef.current;
+    const expectedRendition = activeRenditionRef.current;
+    if (!anchor || expectedRendition === null) return;
+    const invalidateIfChanged = () => {
+      const currentCite = anchor.getAttribute('data-cite') ?? '';
+      if (!anchor.isConnected || getAnchorRenditionKey(currentCite, anchor) !== expectedRendition) {
+        if (showTimerRef.current !== null) {
+          window.clearTimeout(showTimerRef.current);
+          showTimerRef.current = null;
+        }
+        if (hideTimerRef.current !== null) {
+          window.clearTimeout(hideTimerRef.current);
+          hideTimerRef.current = null;
+        }
+        requestGenRef.current += 1;
+        activeAnchorRef.current = null;
+        activeRenditionRef.current = null;
+        detachDescribedBy(anchor, tooltipId);
+        if (describedAnchorRef.current === anchor) describedAnchorRef.current = null;
+        setCard(null);
+      }
+    };
+    invalidateIfChanged();
+    const observer = new MutationObserver(invalidateIfChanged);
+    observer.observe(anchor, {
+      attributes: true,
+      attributeFilter: [
+        'data-cite',
+        'href',
+        'data-cite-sha256',
+        'data-cite-label',
+        'data-cite-snippet',
+        'data-cite-effective',
+        'data-cite-kind',
+      ],
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [card, tooltipId]);
 
   if (!card) return null;
 
@@ -553,6 +605,7 @@ export function CitationPreviewLayer({
         }
         requestGenRef.current += 1;
         activeAnchorRef.current = null;
+        activeRenditionRef.current = null;
         detachDescribedBy(describedAnchorRef.current, tooltipId);
         describedAnchorRef.current = null;
         setCard(null);

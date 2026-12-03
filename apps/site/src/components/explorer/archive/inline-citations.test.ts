@@ -247,6 +247,11 @@ test('spliceInlineCitations and resolveMarkRange convert Unicode code-point offs
   const utf16FirstX = resolveMarkRange({start: 2, end: 3}, 'X', '😀XX', 'utf16', {allowQuoteFallback: false});
   assert.deepEqual(cpSecondX, {start: 3, end: 4});
   assert.deepEqual(utf16FirstX, {start: 2, end: 3});
+
+  // F1 (r4 BLOCKER): Stale UTF-16 fallback hint must stay in UTF-16 (never mapped through cpMap):
+  // In '😀XabX', X occurs at UTF-16 offsets 2 and 5. Hint 3 is closer to 2 (dist 1) than 5 (dist 2).
+  const utf16FallbackCloser = resolveMarkRange({start: 3, end: 4}, 'X', '😀XabX', 'utf16');
+  assert.deepEqual(utf16FallbackCloser, {start: 2, end: 3});
 });
 
 test('normalizeInlineCitations adapts SpicyEngine and SpicyRegs producer shapes and enforces field/digest binding', () => {

@@ -183,6 +183,8 @@ export interface BillRedlineBlock {
 export interface BillRedlinePreviewModel {
   blocks: BillRedlineBlock[];
   totalBlocks: number;
+  /** False when raw block inspection hit the bounded scan cap before counting all remaining entries. */
+  totalBlocksExact?: boolean;
   truncatedBlocks: number;
   effectiveDate: string | null;
   effectiveDateStatus: EffectiveDateStatus;
@@ -391,13 +393,14 @@ export function applyOffsetPatches(
   const outcomes: OffsetPatchOutcome[] = patches.map(patch => ({patch, applied: false, note: ''}));
 
   const indexed = patches.map((patch, idx) => {
-    const rawStart = patch.start_offset ?? patch.start ?? -1;
-    const rawEnd = patch.end_offset ?? patch.end ?? -1;
-    const unitRaw = patch.offset_unit ?? defaultUnit;
+    const validObj = Boolean(patch && typeof patch === 'object');
+    const rawStart = validObj ? (patch.start_offset ?? patch.start ?? -1) : -1;
+    const rawEnd = validObj ? (patch.end_offset ?? patch.end ?? -1) : -1;
+    const unitRaw = validObj ? (patch.offset_unit ?? defaultUnit) : defaultUnit;
     const unitSupported = typeof unitRaw === 'string' && VALID_OFFSET_UNITS.has(unitRaw);
     let start = rawStart;
     let end = rawEnd;
-    let unitValid = unitSupported && Number.isSafeInteger(rawStart) && Number.isSafeInteger(rawEnd) && rawStart >= 0 && rawStart <= rawEnd;
+    let unitValid = validObj && unitSupported && Number.isSafeInteger(rawStart) && Number.isSafeInteger(rawEnd) && rawStart >= 0 && rawStart <= rawEnd;
     if (unitValid && unitRaw === 'codepoints' && cpMap !== null) {
       if (rawEnd >= cpMap.length) {
         unitValid = false;
@@ -406,7 +409,7 @@ export function applyOffsetPatches(
         end = cpMap[rawEnd];
       }
     }
-    return {patch, idx, rawStart, rawEnd, start, end, unitRaw, unitSupported, unitValid};
+    return {patch, validObj, idx, rawStart, rawEnd, start, end, unitRaw, unitSupported, unitValid};
   });
 
   indexed.sort((a, b) => {
@@ -420,9 +423,15 @@ export function applyOffsetPatches(
   let afterText = '';
   let appliedCount = 0;
 
-  for (const {patch, idx, rawStart, rawEnd, start, end, unitRaw, unitSupported, unitValid} of indexed) {
+  for (const {patch, validObj, idx, rawStart, rawEnd, start, end, unitRaw, unitSupported, unitValid} of indexed) {
+    if (!validObj) {
+      const note = 'Skipped malformed offset patch entry';
+      warnings.push(note);
+      outcomes[idx] = {patch, applied: false, note};
+      continue;
+    }
     // F1: Refuse any patch explicitly marked as ancestral or unscoped.
-    const patchScope = String(patch.scope_source ?? '');
+    const patchScope = safeString(patch.scope_source, '');
     if (INEXACT_SCOPE_SOURCES.has(patchScope)) {
       const note = `Refused offset patch [${rawStart}, ${rawEnd}] with inexact scope_source "${patchScope}"`;
       warnings.push(note);
@@ -431,7 +440,7 @@ export function applyOffsetPatches(
     }
     // F4: Fail closed on unrecognized runtime offset_unit values.
     if (!unitSupported) {
-      const note = `Skipped offset patch [${rawStart}, ${rawEnd}] with unsupported offset_unit "${String(unitRaw)}"`;
+      const note = `Skipped offset patch [${rawStart}, ${rawEnd}] with unsupported offset_unit "${safeString(unitRaw, 'invalid')}"`;
       warnings.push(note);
       outcomes[idx] = {patch, applied: false, note};
       continue;
@@ -628,8 +637,25 @@ function applyOneClientOp(
   blockTarget: string,
   bodyIsExact: boolean,
 ): {body: string; applied: boolean; scopeSource: ScopeSource; note: string} {
+  if (!op || typeof op !== 'object') {
+    return {
+      body,
+      applied: false,
+      scopeSource: 'unscoped',
+      note: 'refused malformed non-object amendment operation',
+    };
+  }
   const kind = safeString(op.kind ?? op.op, 'unknown');
-  const opTarget = safeString(op.target, blockTarget);
+  // Inherit blockTarget ONLY when op.target is omitted (undefined/null); refuse explicit non-string targets.
+  if (op.target !== undefined && op.target !== null && typeof op.target !== 'string') {
+    return {
+      body,
+      applied: false,
+      scopeSource: 'unscoped',
+      note: `operation declared invalid non-string target — refusing to apply ${kind} against ${blockTarget}`,
+    };
+  }
+  const opTarget = typeof op.target === 'string' && op.target.trim() ? op.target : blockTarget;
   if (!bodyIsExact) {
     return {
       body,
@@ -660,14 +686,20 @@ function applyOneClientOp(
   }
 
   if (kind === 'strike-insert' || kind === 'strike') {
-    const needle = String(op.needle ?? '');
+    if (op.needle !== undefined && op.needle !== null && typeof op.needle !== 'string') {
+      return {body, applied: false, scopeSource, note: 'refused strike operation with malformed non-string needle'};
+    }
+    if (kind === 'strike-insert' && op.payload !== undefined && op.payload !== null && typeof op.payload !== 'string') {
+      return {body, applied: false, scopeSource, note: 'refused strike-insert operation with malformed non-string payload'};
+    }
+    const needle = safeString(op.needle, '');
     if (needle.length > DEFAULT_MAX_NEEDLE_CHARS) {
       return {body, applied: false, scopeSource, note: `needle exceeded bounded search limit (${DEFAULT_MAX_NEEDLE_CHARS} chars)`};
     }
     if (hasLoneSurrogate(needle)) {
       return {body, applied: false, scopeSource, note: 'refused needle containing an unpaired UTF-16 surrogate'};
     }
-    const payload = kind === 'strike-insert' ? String(op.payload ?? '') : '';
+    const payload = kind === 'strike-insert' ? safeString(op.payload, '') : '';
     const shown = sliceUtf16Safe(normalizeWhitespace(needle), 60);
     if (op.at_end) {
       const trailing = replaceTrailing(body, needle, payload);
@@ -693,19 +725,28 @@ function applyOneClientOp(
   }
 
   if (kind === 'add-end') {
-    const payload = String(op.payload ?? '');
+    if (op.payload !== undefined && op.payload !== null && typeof op.payload !== 'string') {
+      return {body, applied: false, scopeSource, note: 'refused add-end operation with malformed non-string payload'};
+    }
+    const payload = safeString(op.payload, '');
     return {body: `${body.trimEnd()}\n\n${payload}`, applied: true, scopeSource, note: ''};
   }
 
   if (kind === 'insert-after') {
-    const anchor = String(op.anchor ?? '');
+    if (op.anchor !== undefined && op.anchor !== null && typeof op.anchor !== 'string') {
+      return {body, applied: false, scopeSource, note: 'refused insert-after operation with malformed non-string anchor'};
+    }
+    if (op.payload !== undefined && op.payload !== null && typeof op.payload !== 'string') {
+      return {body, applied: false, scopeSource, note: 'refused insert-after operation with malformed non-string payload'};
+    }
+    const anchor = safeString(op.anchor, '');
     if (anchor.length > DEFAULT_MAX_NEEDLE_CHARS) {
       return {body, applied: false, scopeSource, note: `insert-after anchor exceeded bounded search limit (${DEFAULT_MAX_NEEDLE_CHARS} chars)`};
     }
     if (hasLoneSurrogate(anchor)) {
       return {body, applied: false, scopeSource, note: 'refused insert-after anchor containing an unpaired UTF-16 surrogate'};
     }
-    const payload = String(op.payload ?? '');
+    const payload = safeString(op.payload, '');
     const spans = findNormalizedSpans(body, anchor, true);
     const shown = sliceUtf16Safe(normalizeWhitespace(anchor), 60);
     if (spans.length === 0) {
@@ -720,7 +761,10 @@ function applyOneClientOp(
   }
 
   if (kind === 'amend-to-read') {
-    return {body: String(op.payload ?? ''), applied: true, scopeSource, note: ''};
+    if (op.payload !== undefined && op.payload !== null && typeof op.payload !== 'string') {
+      return {body, applied: false, scopeSource, note: 'refused amend-to-read operation with malformed non-string payload'};
+    }
+    return {body: safeString(op.payload, ''), applied: true, scopeSource, note: ''};
   }
 
   if (kind === 'repeal') {
@@ -728,7 +772,7 @@ function applyOneClientOp(
   }
 
   if (kind === 'redesignate') {
-    const to = String(op.redesignate_to ?? '');
+    const to = safeString(op.redesignate_to, '');
     return {
       body,
       applied: false,
@@ -974,10 +1018,11 @@ function adaptOneBlock(
       unappliedReasons.push(refusal);
       notes.push(refusal);
       for (const p of boundedPatches) {
+        const patchObj = p && typeof p === 'object' ? p : null;
         unappliedCount += 1;
         operations.push({
-          kind: String(p.kind ?? 'strike-insert'),
-          target: clampLabel(p.target, target),
+          kind: safeString(patchObj?.kind, 'strike-insert'),
+          target: clampLabel(patchObj?.target, target),
           scopeSource: refusalScope,
           applied: false,
           note: refusal,
@@ -992,11 +1037,12 @@ function adaptOneBlock(
       notes.push(omittedPreview.note);
       unappliedReasons.push(omittedPreview.note);
       for (const p of boundedPatches) {
+        const patchObj = p && typeof p === 'object' ? p : null;
         unappliedCount += 1;
         operations.push({
-          kind: String(p.kind ?? 'strike-insert'),
-          target: clampLabel(p.target, target),
-          scopeSource: p.scope_source ?? 'block',
+          kind: safeString(patchObj?.kind, 'strike-insert'),
+          target: clampLabel(patchObj?.target, target),
+          scopeSource: safeString(patchObj?.scope_source, 'block'),
           applied: false,
           note: omittedPreview.note,
         });
@@ -1015,12 +1061,13 @@ function adaptOneBlock(
         notes.push(warning);
       }
       for (const outcome of patched.outcomes) {
-        const p = outcome.patch;
-        if (p.scope_source) scopeSources.push(p.scope_source);
+        const p = outcome.patch && typeof outcome.patch === 'object' ? outcome.patch : null;
+        const pScope = safeString(p?.scope_source, '');
+        if (pScope) scopeSources.push(pScope);
         operations.push({
-          kind: String(p.kind ?? 'strike-insert'),
-          target: clampLabel(p.target, target),
-          scopeSource: p.scope_source ?? 'block',
+          kind: safeString(p?.kind, 'strike-insert'),
+          target: clampLabel(p?.target, target),
+          scopeSource: pScope || 'block',
           applied: outcome.applied,
           note: outcome.note,
         });
@@ -1038,14 +1085,16 @@ function adaptOneBlock(
     }
   } else if (Array.isArray(input.patches) && input.patches.length > 0 && fullBeforeText === null) {
     for (const p of input.patches.slice(0, options.maxOpsPerBlock)) {
-      if (p.scope_source) scopeSources.push(p.scope_source);
+      const patchObj = p && typeof p === 'object' ? p : null;
+      const pScope = safeString(patchObj?.scope_source, '');
+      if (pScope) scopeSources.push(pScope);
       unappliedCount += 1;
       const note = 'no corpus text available to apply offset patch against';
       unappliedReasons.push(note);
       operations.push({
-        kind: String(p.kind ?? 'strike-insert'),
-        target: clampLabel(p.target, target),
-        scopeSource: p.scope_source ?? '',
+        kind: safeString(patchObj?.kind, 'strike-insert'),
+        target: clampLabel(patchObj?.target, target),
+        scopeSource: pScope,
         applied: false,
         note,
       });
@@ -1057,11 +1106,13 @@ function adaptOneBlock(
     unappliedCount = unappliedList.length;
 
     for (const op of appliedList.slice(0, options.maxOpsPerBlock)) {
-      if (op.scope_source) scopeSources.push(op.scope_source);
+      const opObj = op && typeof op === 'object' ? op : null;
+      const opScope = safeString(opObj?.scope_source, '');
+      if (opScope) scopeSources.push(opScope);
       operations.push({
-        kind: String(op.kind ?? op.op ?? 'unknown'),
-        target: clampLabel(op.target, target),
-        scopeSource: op.scope_source ?? '',
+        kind: safeString(opObj?.kind ?? opObj?.op, 'unknown'),
+        target: clampLabel(opObj?.target, target),
+        scopeSource: opScope,
         applied: true,
         note: '',
       });
@@ -1069,12 +1120,13 @@ function adaptOneBlock(
     const remainingBudget = Math.max(0, options.maxOpsPerBlock - operations.length);
     for (const entry of unappliedList.slice(0, remainingBudget)) {
       const {op, note} = normalizeUnappliedEntry(entry);
-      if (op.scope_source) scopeSources.push(op.scope_source);
+      const opScope = safeString(op?.scope_source, '');
+      if (opScope) scopeSources.push(opScope);
       if (note) unappliedReasons.push(note);
       operations.push({
-        kind: String(op.kind ?? op.op ?? 'unknown'),
-        target: clampLabel(op.target, target),
-        scopeSource: op.scope_source ?? '',
+        kind: safeString(op?.kind ?? op?.op, 'unknown'),
+        target: clampLabel(op?.target, target),
+        scopeSource: opScope,
         applied: false,
         note,
       });
@@ -1111,19 +1163,22 @@ function adaptOneBlock(
       }
     }
     for (const op of rawOps.slice(0, options.maxOpsPerBlock)) {
-      if (op.scope_source) scopeSources.push(op.scope_source);
-      const isApplied = op.applied !== false;
+      const opObj = op && typeof op === 'object' ? op : null;
+      const opScope = safeString(opObj?.scope_source, '');
+      if (opScope) scopeSources.push(opScope);
+      const isApplied = Boolean(opObj) && opObj!.applied !== false;
+      const opNote = safeString(opObj?.note ?? opObj?.reason, '');
       if (isApplied) appliedCount += 1;
       else {
         unappliedCount += 1;
-        if (op.note || op.reason) unappliedReasons.push(String(op.note ?? op.reason));
+        if (opNote) unappliedReasons.push(opNote);
       }
       operations.push({
-        kind: String(op.kind ?? op.op ?? 'unknown'),
-        target: clampLabel(op.target, target),
-        scopeSource: op.scope_source ?? '',
+        kind: safeString(opObj?.kind ?? opObj?.op, 'unknown'),
+        target: clampLabel(opObj?.target, target),
+        scopeSource: opScope,
         applied: isApplied,
-        note: String(op.note ?? op.reason ?? ''),
+        note: opNote,
       });
     }
     if (rawOps.length === 0 && fullBeforeText !== fullAfterText) {
@@ -1138,11 +1193,12 @@ function adaptOneBlock(
       notes.push(omittedPreview.note);
       unappliedReasons.push(omittedPreview.note);
       for (const op of rawOps.slice(0, options.maxOpsPerBlock)) {
+        const opObj = op && typeof op === 'object' ? op : null;
         unappliedCount += 1;
         operations.push({
-          kind: String(op.kind ?? op.op ?? 'unknown'),
-          target: clampLabel(op.target, target),
-          scopeSource: op.scope_source ?? '',
+          kind: safeString(opObj?.kind ?? opObj?.op, 'unknown'),
+          target: clampLabel(opObj?.target, target),
+          scopeSource: safeString(opObj?.scope_source, ''),
           applied: false,
           note: omittedPreview.note,
         });
@@ -1152,6 +1208,20 @@ function adaptOneBlock(
     } else {
       let current = fullBeforeText;
       for (const op of rawOps.slice(0, options.maxOpsPerBlock)) {
+        if (!op || typeof op !== 'object') {
+          const note = 'refused malformed non-object amendment operation';
+          unappliedCount += 1;
+          unappliedReasons.push(note);
+          notes.push(note);
+          operations.push({
+            kind: 'unknown',
+            target,
+            scopeSource: 'unscoped',
+            applied: false,
+            note,
+          });
+          continue;
+        }
         const payloadLen = typeof op.payload === 'string' ? op.payload.length : 0;
         if (current.length + payloadLen > options.maxInputCharsPerBlock) {
           const note = `Skipped operation that would exceed bounded redline budget (${options.maxInputCharsPerBlock} chars).`;
@@ -1159,9 +1229,9 @@ function adaptOneBlock(
           unappliedReasons.push(note);
           notes.push(note);
           operations.push({
-            kind: String(op.kind ?? op.op ?? 'unknown'),
+            kind: safeString(op.kind ?? op.op, 'unknown'),
             target: clampLabel(op.target, target),
-            scopeSource: op.scope_source ?? '',
+            scopeSource: safeString(op.scope_source, ''),
             applied: false,
             note,
           });
@@ -1180,7 +1250,7 @@ function adaptOneBlock(
           }
         }
         operations.push({
-          kind: String(op.kind ?? op.op ?? 'unknown'),
+          kind: safeString(op.kind ?? op.op, 'unknown'),
           target: clampLabel(op.target, target),
           scopeSource: res.scopeSource,
           applied: res.applied,
@@ -1199,14 +1269,16 @@ function adaptOneBlock(
     }
   } else {
     for (const op of rawOps.slice(0, options.maxOpsPerBlock)) {
-      if (op.scope_source) scopeSources.push(op.scope_source);
+      const opObj = op && typeof op === 'object' ? op : null;
+      const opScope = safeString(opObj?.scope_source, '');
+      if (opScope) scopeSources.push(opScope);
       unappliedCount += 1;
       operations.push({
-        kind: String(op.kind ?? op.op ?? 'unknown'),
-        target: clampLabel(op.target, target),
-        scopeSource: op.scope_source ?? '',
+        kind: safeString(opObj?.kind ?? opObj?.op, 'unknown'),
+        target: clampLabel(opObj?.target, target),
+        scopeSource: opScope,
         applied: false,
-        note: String(op.note ?? op.reason ?? 'no corpus text available to diff against'),
+        note: safeString(opObj?.note ?? opObj?.reason, 'no corpus text available to diff against'),
       });
     }
   }
@@ -1294,7 +1366,7 @@ function resolveAdapterOptions(options: RedlineAdapterOptions = {}): Required<Re
   };
 }
 
-function collectBoundedObjects<T>(raw: readonly unknown[], maxItems: number): {items: T[]; totalValidApprox: number} {
+function collectBoundedObjects<T>(raw: readonly unknown[], maxItems: number): {items: T[]; totalValid: number; exact: boolean} {
   const items: T[] = [];
   const maxInspect = Math.max(maxItems * 8, 128);
   const scanLimit = Math.min(raw.length, maxInspect);
@@ -1308,8 +1380,7 @@ function collectBoundedObjects<T>(raw: readonly unknown[], maxItems: number): {i
       }
     }
   }
-  const uninspected = Math.max(0, raw.length - scanLimit);
-  return {items, totalValidApprox: validCount + uninspected};
+  return {items, totalValid: validCount, exact: scanLimit === raw.length};
 }
 
 /**
@@ -1323,10 +1394,11 @@ export function boundBillRedlinePreviewModel(
 ): BillRedlinePreviewModel {
   const resolved = resolveAdapterOptions(options);
   const rawBlocks = Array.isArray(model.blocks) ? model.blocks : [];
-  const {items: selectedRawBlocks, totalValidApprox} = collectBoundedObjects<BillRedlineBlock>(rawBlocks, resolved.maxBlocks);
-  const totalBlocks = Number.isSafeInteger(model.totalBlocks) && model.totalBlocks >= totalValidApprox
+  const {items: selectedRawBlocks, totalValid, exact} = collectBoundedObjects<BillRedlineBlock>(rawBlocks, resolved.maxBlocks);
+  const totalBlocksExact = exact && model.totalBlocksExact !== false;
+  const totalBlocks = totalBlocksExact && Number.isSafeInteger(model.totalBlocks) && model.totalBlocks >= totalValid
     ? model.totalBlocks
-    : totalValidApprox;
+    : totalValid;
   const boundedBlocks: BillRedlineBlock[] = selectedRawBlocks.map(block => {
     const rawSegs: RedlineSegment[] = [];
     let segCharsSeen = 0;
@@ -1409,7 +1481,10 @@ export function boundBillRedlinePreviewModel(
   return {
     blocks: boundedBlocks,
     totalBlocks,
-    truncatedBlocks: Math.max(0, totalBlocks - boundedBlocks.length),
+    totalBlocksExact,
+    truncatedBlocks: totalBlocksExact
+      ? Math.max(0, totalBlocks - boundedBlocks.length)
+      : Math.max(1, totalValid - boundedBlocks.length),
     effectiveDate: topEff.effectiveDate,
     effectiveDateStatus: topEff.status,
     hasEnactmentRelativeDate: topEff.hasEnactmentRelative,
@@ -1436,6 +1511,7 @@ export function adaptBillRedlinePreview(
     return {
       blocks: [],
       totalBlocks: 0,
+      totalBlocksExact: true,
       truncatedBlocks: 0,
       effectiveDate: null,
       effectiveDateStatus: 'none',
@@ -1447,9 +1523,9 @@ export function adaptBillRedlinePreview(
   const rawBlocksRaw = isBlockArray(payload)
     ? payload
     : (payload.blocks ?? payload.applied_blocks ?? payload.amendment_blocks ?? []);
-  const {items: bounded, totalValidApprox} = Array.isArray(rawBlocksRaw)
+  const {items: bounded, totalValid, exact} = Array.isArray(rawBlocksRaw)
     ? collectBoundedObjects<AmendmentBlockInput>(rawBlocksRaw, resolvedOptions.maxBlocks)
-    : {items: [], totalValidApprox: 0};
+    : {items: [], totalValid: 0, exact: true};
 
   const topEff = isBlockArray(payload)
     ? normalizeEffectiveDate(null, null)
@@ -1466,8 +1542,11 @@ export function adaptBillRedlinePreview(
 
   return {
     blocks,
-    totalBlocks: totalValidApprox,
-    truncatedBlocks: Math.max(0, totalValidApprox - blocks.length),
+    totalBlocks: totalValid,
+    totalBlocksExact: exact,
+    truncatedBlocks: exact
+      ? Math.max(0, totalValid - blocks.length)
+      : Math.max(1, totalValid - blocks.length),
     effectiveDate: topEff.effectiveDate,
     effectiveDateStatus: topEff.status,
     hasEnactmentRelativeDate: topEff.hasEnactmentRelative,

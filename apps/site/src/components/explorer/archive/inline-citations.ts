@@ -610,7 +610,10 @@ export function resolveMarkRange(
   if (direct) return direct;
   if (!expected || options.allowQuoteFallback === false) return null;
 
-  const anchorHint = cpMap && range.start >= 0 && range.start < cpMap.length ? cpMap[range.start] : range.start;
+  // F1: Preserve declared UTF-16 offset hints directly without remapping through cpMap.
+  const anchorHint = offsetUnit === 'utf16'
+    ? Math.min(Math.max(0, range.start), body.length)
+    : (cpMap && range.start >= 0 && range.start < cpMap.length ? cpMap[range.start] : range.start);
   let best = -1;
   let bestDist = Number.POSITIVE_INFINITY;
   let idx = body.indexOf(expected);
