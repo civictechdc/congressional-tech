@@ -1099,6 +1099,8 @@ def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path
         for name in ('committees', 'links', 'recoveries', 'sources', 'urls')
     }
     ddk_rel = 'ddk-rel-1'
+    expected_rels = ['urn:congressional-tech:relationship:committee_parent']
+    expected_concepts = ['urn:ddk:legislative:concept:committee-code']
     store['ddk-catalogs/congressional-tech/current.json'] = {
         'body': json.dumps({'release_id': ddk_rel}).encode('utf-8'),
         'etag': 'ddk-ptr',
@@ -1118,6 +1120,8 @@ def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path
                 }
                 for alias, vals in expected_classifications.items()
             ],
+            'relationships': [{'id': rid} for rid in expected_rels],
+            'concepts': [{'concept': ciri} for ciri in expected_concepts],
         }).encode('utf-8'),
         'etag': 'cat-etag',
         'content_type': 'application/json',
@@ -1128,10 +1132,32 @@ def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path
         archive_release_id=release_id,
         body_text_sha256=bt_sha,
         expected_table_classifications=expected_classifications,
+        expected_relationship_ids=expected_rels,
+        expected_concept_iris=expected_concepts,
     )
     assert current['exists'] is True
     assert current['prior_release_id'] == ddk_rel
     assert current['already_current'] is True
+
+    # Missing/changed relationships or concepts triggers update even on matching archive release + bodyText sha256
+    changed_rels = sidecar.inspect_live_sidecar_pointer(
+        storage,
+        archive_release_id=release_id,
+        body_text_sha256=bt_sha,
+        expected_table_classifications=expected_classifications,
+        expected_relationship_ids=[],
+        expected_concept_iris=expected_concepts,
+    )
+    assert changed_rels['already_current'] is False
+    changed_concepts = sidecar.inspect_live_sidecar_pointer(
+        storage,
+        archive_release_id=release_id,
+        body_text_sha256=bt_sha,
+        expected_table_classifications=expected_classifications,
+        expected_relationship_ids=expected_rels,
+        expected_concept_iris=[],
+    )
+    assert changed_concepts['already_current'] is False
 
     # Missing or stale table layer tags triggers update even on matching archive release + bodyText sha256
     stale_layer_classifications = {
@@ -1245,7 +1271,7 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     assert rep1['live_sidecar_before']['exists'] is False
     assert recorded_priors == [None]
 
-    # 2) Live sidecar already matches archive release_id + body_text sha256 + layer metadata -> idempotent no-op, 0 publish calls
+    # 2) Live sidecar already matches archive release_id + body_text sha256 + layer metadata + relationships + concepts -> idempotent no-op, 0 publish calls
     store['ddk-catalogs/congressional-tech/current.json'] = {
         'body': json.dumps({'release_id': 'ddk-v1'}).encode('utf-8'),
         'etag': 'ddk-v1',
@@ -1261,12 +1287,25 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
         }
         for name in ('committees', 'links', 'recoveries', 'sources', 'urls')
     ]
+    contracts_bundle = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
+    five_tables = ('committees', 'links', 'recoveries', 'sources', 'urls')
+    fixture_rels = [
+        {'id': r['id']}
+        for r in sidecar._build_ddk_relationships(five_tables, contracts_by_table=contracts_bundle)
+    ]
+    fixture_concepts = [
+        {'concept': iri}
+        for iri in sidecar._extract_descriptor_concept_iris([{'contract': contracts_bundle[t]} for t in five_tables])
+    ]
+    live_catalog_doc = {
+        'releases': [{'reference': {'value': release_id}}],
+        'products': [{'customProperties': [{'property': 'bodyTextSsot', 'value': {'sha256': pointer['sha256']}}]}],
+        'datasets': fixture_datasets_with_layers,
+        'relationships': fixture_rels,
+        'concepts': fixture_concepts,
+    }
     store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json'] = {
-        'body': json.dumps({
-            'releases': [{'reference': {'value': release_id}}],
-            'products': [{'customProperties': [{'property': 'bodyTextSsot', 'value': {'sha256': pointer['sha256']}}]}],
-            'datasets': fixture_datasets_with_layers,
-        }).encode('utf-8'),
+        'body': json.dumps(live_catalog_doc).encode('utf-8'),
         'etag': 'cat-v1',
         'content_type': 'application/json',
         'cache_control': 'public,max-age=31536000,immutable',
@@ -1298,6 +1337,8 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
             }
             for name in ('committees', 'links', 'recoveries', 'sources', 'urls')
         ],
+        'relationships': fixture_rels,
+        'concepts': fixture_concepts,
     }).encode('utf-8')
     out2b = tmp_path / 'out2b.json'
     rc2b = sidecar.main([
@@ -1312,11 +1353,31 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     assert rep2b['sidecar_status'] == 'published'
     assert recorded_priors == [None, 'ddk-v1']
 
+    # 2c) Same archive release_id + layers, but empty relationships (pre-relationship live catalog) -> republishes with CAS!
+    store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json']['body'] = json.dumps({
+        **live_catalog_doc,
+        'relationships': [],
+    }).encode('utf-8')
+    out2c = tmp_path / 'out2c.json'
+    rc2c = sidecar.main([
+        '--from-live-pointer',
+        '--body-text-pointer', 'derived/body_text/current.json',
+        '--follow-live-sidecar',
+        '--publish',
+        '--out', str(out2c),
+    ])
+    assert rc2c == 0
+    rep2c = json.loads(out2c.read_text(encoding='utf-8'))
+    assert rep2c['sidecar_status'] == 'published'
+    assert recorded_priors == [None, 'ddk-v1', 'ddk-v1']
+
     # 3) Live sidecar points to older archive release -> CAS-chains onto prior DDK release_id
     store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json']['body'] = json.dumps({
         'releases': [{'reference': {'value': '1' * 64}}],
         'products': [{'customProperties': []}],
         'datasets': fixture_datasets_with_layers,
+        'relationships': fixture_rels,
+        'concepts': fixture_concepts,
     }).encode('utf-8')
     out3 = tmp_path / 'out3.json'
     rc3 = sidecar.main([
@@ -1329,7 +1390,7 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     assert rc3 == 0
     rep3 = json.loads(out3.read_text(encoding='utf-8'))
     assert rep3['sidecar_status'] == 'published'
-    assert recorded_priors == [None, 'ddk-v1', 'ddk-v1']
+    assert recorded_priors == [None, 'ddk-v1', 'ddk-v1', 'ddk-v1']
 
 
 
@@ -1447,6 +1508,13 @@ def test_ddk_e2e_loopback_publication_iceberg_v2_cas_and_zero_parquet_puts(tmp_p
 
         catalog_key = next(k for k in storage.put_keys if k.endswith('/catalog.ddk.json'))
         catalog_ddk = json.loads(bytes(store[catalog_key]['body']))
+        from ddk.documents import validate_document
+        assert validate_document(catalog_ddk, 'catalog') == []
+        assert len(catalog_ddk['relationships']) == 6
+        assert {c['concept'] for c in catalog_ddk['concepts']} == {
+            'urn:congressional-tech:concept:link-key',
+            'urn:ddk:legislative:concept:committee-code',
+        }
         assert catalog_ddk['releases'][0]['reference']['value'] == release_id
         prod = catalog_ddk['products'][0]
         assert any('ct-0a35' in vs['tags'] for vs in prod['context']['verifiedStatements'])
@@ -1688,3 +1756,44 @@ def test_ddk_external_table_spec_accepts_all_35_archive_table_classifications() 
             layer=cls.layer,
         )
         assert (spec.layer, spec.role, spec.origin) == (cls.layer, cls.role, cls.origin)
+
+
+def test_build_ddk_relationships_and_concept_enrichment() -> None:
+    contracts = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
+    rels = sidecar._build_ddk_relationships(list(contracts), contracts_by_table=contracts)
+    assert len(rels) == 80
+    internal = [r for r in rels if 'dataset' in r['target']]
+    external = [r for r in rels if 'external' in r['target']]
+    assert len(internal) == 52
+    assert len(external) == 28
+    assert not any('list_row' in step.get('field', '') for r in rels for step in r['source']['paths'][0])
+
+    # person_member downgraded from one_to_one -> many_to_one because people PK is person_key
+    person_member = next(r for r in internal if r['id'].endswith(':person_member'))
+    assert person_member['cardinality'] == 'many_to_one'
+
+    # decimal_string_to_integer / shared_list_value mapped to project_rule
+    doc_meetings = next(r for r in internal if r['id'].endswith(':document_meetings'))
+    assert doc_meetings['match'] == 'project_rule'
+    assert doc_meetings['rule']['id'] == 'urn:congressional-tech:rule:decimal-string-to-integer'
+
+    # Enriching conceptDescription does not mutate canonical_tables when called on a deepcopy
+    bills_copy = deepcopy(contracts['bills'])
+    sidecar._enrich_contract_concept_descriptions(bills_copy)
+    bill_id_prop = next(p for p in bills_copy['schema'][0]['properties'] if p['name'] == 'bill_id')
+    assert any(
+        cp.get('vendor') == 'ddk' and cp.get('property') == 'conceptDescription' and cp.get('value')
+        for cp in bill_id_prop.get('customProperties', ())
+    )
+    orig_bill_id = next(p for p in contracts['bills']['schema'][0]['properties'] if p['name'] == 'bill_id')
+    assert not any(
+        cp.get('property') == 'conceptDescription' for cp in orig_bill_id.get('customProperties', ())
+    )
+
+    # Subset filtering drops cross-table links outside selected tables
+    subset_rels = sidecar._build_ddk_relationships(['bills', 'committees'], contracts_by_table=contracts)
+    assert all(
+        r['source']['dataset'] in {'bills', 'committees'}
+        and ('external' in r['target'] or r['target']['dataset'] in {'bills', 'committees'})
+        for r in subset_rels
+    )

@@ -17,7 +17,7 @@ import tempfile
 from typing import Any
 from urllib.parse import urlsplit
 
-from . import archive_odcs, body_text_export, client as publication_client
+from . import archive_odcs, archive_schema, body_text_export, client as publication_client
 
 DEFAULT_PUBLIC_ORIGIN = 'https://congressional-data.spicygov.ai'
 DEFAULT_BUCKET = 'congressional-tech-raw'
@@ -1074,6 +1074,234 @@ def _normalize_port_alias(table_name: str) -> str:
     return re.sub(r'[^a-z0-9-]+', '-', table_name.lower()).strip('-')
 
 
+def _parse_ct_field_path(raw_field: str) -> list[dict[str, Any]]:
+    steps: list[dict[str, Any]] = []
+    for part in raw_field.split('.'):
+        if part.endswith('[]'):
+            steps.append({'field': part[:-2]})
+            steps.append({'each': True})
+        else:
+            steps.append({'field': part})
+    return steps
+
+
+def _odcs_pk_paths(schema_obj: Mapping[str, Any]) -> list[list[dict[str, Any]]] | None:
+    primary = [
+        prop
+        for prop in (schema_obj.get('properties') or ())
+        if isinstance(prop, Mapping) and prop.get('primaryKey') is True and isinstance(prop.get('name'), str)
+    ]
+    if not primary:
+        return None
+    ordered = sorted(primary, key=lambda prop: prop.get('primaryKeyPosition', -1))
+    return [[{'field': str(prop['name'])}] for prop in ordered]
+
+
+def _downgrade_ct_cardinality(
+    raw_cardinality: str,
+    src_paths: list[list[dict[str, Any]]],
+    tgt_paths: list[list[dict[str, Any]]],
+    src_pk: list[list[dict[str, Any]]] | None,
+    tgt_pk: list[list[dict[str, Any]]] | None,
+) -> str:
+    card = raw_cardinality.replace('-', '_')
+    if card not in {'one_to_one', 'one_to_many', 'many_to_one', 'many_to_many', 'unknown'}:
+        card = 'many_to_many'
+    if src_pk is not None and src_paths != src_pk:
+        if card == 'one_to_one':
+            card = 'many_to_one'
+        elif card == 'one_to_many':
+            card = 'many_to_many'
+    if tgt_pk is not None and tgt_paths != tgt_pk:
+        if card == 'one_to_one':
+            card = 'one_to_many'
+        elif card == 'many_to_one':
+            card = 'many_to_many'
+    return card
+
+
+def _build_ddk_relationships(
+    selected_tables: Sequence[str] | set[str],
+    *,
+    contracts_by_table: Mapping[str, Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Translate DDK-compatible relationships from canonical ``archive_schema`` for selected tables."""
+    selected_set = set(selected_tables)
+    schema = archive_schema.build_schema()
+    pks_by_table = {
+        tname: _odcs_pk_paths(_schema_object_from_contract(contracts_by_table[tname], tname))
+        for tname in selected_set
+        if tname in contracts_by_table
+    }
+    ddk_rels: list[dict[str, Any]] = []
+    for rel in schema.get('relationships', ()):
+        src = rel.get('source') or {}
+        tgt = rel.get('target') or {}
+        src_table = src.get('table')
+        src_fields = list(src.get('fields') or ())
+        if not src_table or src_table not in selected_set or not src_fields:
+            continue
+        if any(f == 'list_row' for f in src_fields):
+            continue
+
+        src_paths = [_parse_ct_field_path(f) for f in src_fields]
+        raw_card = str(rel.get('cardinality') or 'many-to-many')
+
+        if 'external' in tgt:
+            ext_label = str(tgt['external']).strip()
+            ext_slug = re.sub(r'[^a-z0-9-]+', '-', ext_label.lower()).strip('-') or 'external'
+            ddk_rels.append({
+                'id': f"urn:congressional-tech:relationship:{rel['id']}",
+                'source': {
+                    'dataset': _normalize_port_alias(src_table),
+                    'paths': src_paths,
+                },
+                'target': {
+                    'external': f'urn:congressional-tech:external:{ext_slug}',
+                    'externalDataset': ext_label,
+                },
+                'match': 'equal',
+                'cardinality': _downgrade_ct_cardinality(
+                    raw_card, src_paths, [], pks_by_table.get(src_table), None,
+                ),
+                'scope': 'external',
+                'resolution': 'external',
+                'meaning': str(rel.get('meaning') or f'{src_table} links to external {ext_label}.'),
+                'nulls': 'skip',
+            })
+            continue
+
+        tgt_table = tgt.get('table')
+        tgt_fields = list(tgt.get('fields') or ())
+        if not tgt_table or tgt_table not in selected_set or not tgt_fields:
+            continue
+        if any(f == 'list_row' for f in tgt_fields):
+            continue
+
+        tgt_paths = [_parse_ct_field_path(f) for f in tgt_fields]
+        raw_match = str(rel.get('match') or 'equal')
+        if raw_match == 'equal':
+            ddk_match = 'equal'
+            rule_obj = None
+        else:
+            ddk_match = 'project_rule'
+            rule_slug = re.sub(r'[^a-z0-9-]+', '-', raw_match.lower()).strip('-') or 'custom-rule'
+            rule_obj = {'id': f'urn:congressional-tech:rule:{rule_slug}', 'version': '1.0.0'}
+
+        raw_res = str(rel.get('resolution') or 'unresolved_allowed')
+        resolution = raw_res if raw_res in {'required', 'unresolved_allowed'} else 'unresolved_allowed'
+
+        rel_entry: dict[str, Any] = {
+            'id': f"urn:congressional-tech:relationship:{rel['id']}",
+            'source': {
+                'dataset': _normalize_port_alias(src_table),
+                'paths': src_paths,
+            },
+            'target': {
+                'dataset': _normalize_port_alias(tgt_table),
+                'paths': tgt_paths,
+            },
+            'match': ddk_match,
+            'cardinality': _downgrade_ct_cardinality(
+                raw_card,
+                src_paths,
+                tgt_paths,
+                pks_by_table.get(src_table),
+                pks_by_table.get(tgt_table),
+            ),
+            'scope': 'same_release',
+            'resolution': resolution,
+            'meaning': str(rel.get('meaning') or f'{src_table} references {tgt_table}.'),
+            'nulls': 'skip',
+        }
+        if rule_obj is not None:
+            rel_entry['rule'] = rule_obj
+        ddk_rels.append(rel_entry)
+    return ddk_rels
+
+
+def _enrich_contract_concept_descriptions(
+    contract: dict[str, Any],
+    *,
+    concept_meta: Mapping[str, Mapping[str, Any]] = archive_odcs.CANONICAL_CONCEPTS,
+) -> None:
+    """Attach canonical ``conceptDescription`` entries onto deep-copied sidecar ODCS contracts."""
+
+    def _walk(node: dict[str, Any]) -> None:
+        cp_list = node.get('customProperties')
+        if isinstance(cp_list, list):
+            concept_urn = next(
+                (
+                    str(cp.get('value')).strip()
+                    for cp in cp_list
+                    if isinstance(cp, Mapping)
+                    and cp.get('vendor') == 'ddk'
+                    and cp.get('property') == 'concept'
+                    and isinstance(cp.get('value'), str)
+                    and cp.get('value').strip()
+                ),
+                None,
+            )
+            has_desc = any(
+                isinstance(cp, Mapping) and cp.get('vendor') == 'ddk' and cp.get('property') == 'conceptDescription'
+                for cp in cp_list
+            )
+            if concept_urn and not has_desc:
+                desc = (concept_meta.get(concept_urn) or {}).get('description')
+                if isinstance(desc, str) and desc.strip():
+                    cp_list.append({
+                        'vendor': 'ddk',
+                        'property': 'conceptDescription',
+                        'value': desc.strip(),
+                    })
+        if isinstance(node.get('items'), dict):
+            _walk(node['items'])
+        if isinstance(node.get('properties'), list):
+            for child in node['properties']:
+                if isinstance(child, dict):
+                    _walk(child)
+
+    for entry in contract.get('schema') or ():
+        if isinstance(entry, dict):
+            for prop in entry.get('properties') or ():
+                if isinstance(prop, dict):
+                    _walk(prop)
+
+
+def _extract_descriptor_concept_iris(tables: Sequence[Mapping[str, Any]]) -> list[str]:
+    found: set[str] = set()
+
+    def _walk(node: Mapping[str, Any]) -> None:
+        for cp in node.get('customProperties') or ():
+            if (
+                isinstance(cp, Mapping)
+                and cp.get('vendor') == 'ddk'
+                and cp.get('property') == 'concept'
+                and isinstance(cp.get('value'), str)
+                and cp.get('value').strip()
+            ):
+                found.add(cp['value'].strip())
+        items = node.get('items')
+        if isinstance(items, Mapping):
+            _walk(items)
+        props = node.get('properties')
+        if isinstance(props, Sequence):
+            for child in props:
+                if isinstance(child, Mapping):
+                    _walk(child)
+
+    for t in tables:
+        contract = t.get('contract')
+        if not isinstance(contract, Mapping):
+            continue
+        for entry in contract.get('schema') or ():
+            if isinstance(entry, Mapping):
+                for prop in entry.get('properties') or ():
+                    if isinstance(prop, Mapping):
+                        _walk(prop)
+    return sorted(found)
+
+
 def _build_odps_product(
     *,
     release_id: str,
@@ -1360,6 +1588,7 @@ def build_sidecar_descriptor(
             documented_drift_tables.append(tname)
 
         classification = classify_table_layer(tname)
+        _enrich_contract_concept_descriptions(contract_for_sidecar)
         parity_by_table[tname] = table_parity
         table_descriptors.append({
             'table_name': tname,
@@ -1395,6 +1624,12 @@ def build_sidecar_descriptor(
         'unverified_tables': sorted(t for t, v in parity_by_table.items() if v['status'] == 'not_verified_locally'),
         'tables': parity_by_table,
     }
+
+    sidecar_contracts_by_table = {td['table_name']: td['contract'] for td in table_descriptors}
+    ddk_relationships = _build_ddk_relationships(
+        list(sidecar_contracts_by_table),
+        contracts_by_table=sidecar_contracts_by_table,
+    )
 
     product = _build_odps_product(
         release_id=eff_release_id,
@@ -1435,6 +1670,7 @@ def build_sidecar_descriptor(
         'product': product,
         'parity_summary': parity_summary,
         'local_parquet_paths': resolved_local_paths,
+        'relationships': ddk_relationships,
         'tables': table_descriptors,
     }
     if observed_at is not None:
@@ -1493,6 +1729,7 @@ def build_sidecar_bundle(
         'output_dir': Path(output_dir),
         'bundle_dir': Path(bundle_dir) if bundle_dir is not None else None,
         'product': descriptor.get('product'),
+        'relationships': descriptor.get('relationships') or (),
         'verify_schema_parity': verify_schema_parity,
         'normalize_arrow_encodings': True,
         'check_column_order': False,
@@ -1691,6 +1928,8 @@ def inspect_live_sidecar_pointer(
     archive_release_id: str | None = None,
     body_text_sha256: str | None = None,
     expected_table_classifications: Mapping[str, Mapping[str, Any]] | None = None,
+    expected_relationship_ids: Sequence[str] | None = None,
+    expected_concept_iris: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Inspect live ``<sidecar_prefix>/current.json`` for CAS chaining and idempotent already-current detection."""
     clean_prefix = validate_sidecar_prefix(sidecar_prefix)
@@ -1756,10 +1995,28 @@ def inspect_live_sidecar_pointer(
                     else {}
                 )
                 classifications_match = live_classifications == normalized_expected
+            relationships_match = True
+            if expected_relationship_ids is not None:
+                live_rel_ids = sorted({
+                    str(rel['id'])
+                    for rel in ((catalog.get('relationships') or ()) if isinstance(catalog, Mapping) else ())
+                    if isinstance(rel, Mapping) and isinstance(rel.get('id'), str)
+                })
+                relationships_match = live_rel_ids == sorted(set(expected_relationship_ids))
+            concepts_match = True
+            if expected_concept_iris is not None:
+                live_concept_iris = sorted({
+                    str(c['concept'])
+                    for c in ((catalog.get('concepts') or ()) if isinstance(catalog, Mapping) else ())
+                    if isinstance(c, Mapping) and isinstance(c.get('concept'), str)
+                })
+                concepts_match = live_concept_iris == sorted(set(expected_concept_iris))
             if (
                 live_archive_id == archive_release_id
                 and live_bt_sha == body_text_sha256
                 and classifications_match
+                and relationships_match
+                and concepts_match
             ):
                 already_current = True
 
@@ -1921,12 +2178,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 }
                 for t in descriptor.get('tables', ())
             }
+            expected_relationship_ids = sorted({
+                str(r['id'])
+                for r in descriptor.get('relationships', ())
+                if isinstance(r, Mapping) and isinstance(r.get('id'), str)
+            })
+            expected_concept_iris = _extract_descriptor_concept_iris(descriptor.get('tables', ()))
             live_state = inspect_live_sidecar_pointer(
                 storage,
                 sidecar_prefix=args.sidecar_prefix,
                 archive_release_id=descriptor['release_id'],
                 body_text_sha256=bt_sha,
                 expected_table_classifications=expected_classifications,
+                expected_relationship_ids=expected_relationship_ids,
+                expected_concept_iris=expected_concept_iris,
             )
             result['live_sidecar_before'] = live_state
             if live_state['already_current']:
