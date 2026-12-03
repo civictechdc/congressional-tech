@@ -140,4 +140,20 @@ test("gateway route matrix drives from single GATEWAY_ROUTE_SURFACE table and ve
     "GET /ready",
     "POST /mcp",
   ]);
+  // Verify exact rejection statuses and Allow / preflight headers derived from GATEWAY_ROUTE_SURFACE.
+  const rootPost = await handleRequest(new Request("https://congress.example/", { method: "POST" }), env, mustNotForward);
+  assert.equal(rootPost.status, 405);
+  assert.equal(rootPost.headers.get("Allow"), "GET");
+  const mcpPut = await handleRequest(new Request("https://congress.example/mcp", { method: "PUT" }), env, mustNotForward);
+  assert.equal(mcpPut.status, 405);
+  assert.equal(mcpPut.headers.get("Allow"), "POST, GET, DELETE, OPTIONS");
+  const mcpPreflight = await handleRequest(
+    new Request("https://congress.example/mcp", { method: "OPTIONS", headers: { Origin: "https://chatgpt.com" } }),
+    env,
+    mustNotForward,
+  );
+  assert.equal(mcpPreflight.status, 204);
+  assert.equal(mcpPreflight.headers.get("Access-Control-Allow-Methods"), "POST, GET, DELETE, OPTIONS");
+  const unknownGet = await handleRequest(new Request("https://congress.example/admin", { method: "GET" }), env, mustNotForward);
+  assert.equal(unknownGet.status, 404);
 });

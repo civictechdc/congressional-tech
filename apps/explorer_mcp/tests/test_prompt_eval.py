@@ -164,14 +164,40 @@ def test_prompt_eval_fails_when_rendered_prompt_is_corrupted_mutation(selection)
     assert hearing_checks['calls get_hearing_bundle'] is True
     assert hearing_checks['calls get_transcript'] is False
 
-    # 4. F8: Post-call mutation of nested query dict by the driver cannot alter recorded wire arguments.
+    # 3b. F4 (r4): Deleting the second hearing tool's event_id entirely (without borrowing the first prompt ID) MUST fail!
+    def delete_second_hearing_event_id(prompt_name: str, prompt_text: str) -> str:
+        if prompt_name == 'inspect_hearing_dossier':
+            return re.sub(r'(get_transcript\b[^.\n]*?)for event_id=\d+', r'\1', prompt_text)
+        return prompt_text
+
+    deleted_hearing_report = asyncio.run(
+        evaluate_prompts(
+            create_server(selection),
+            InMemoryToolDriver(),
+            case_names=['inspect_hearing_dossier'],
+            prompt_transform=delete_second_hearing_event_id,
+        )
+    )
+    assert deleted_hearing_report.failed == 1
+    deleted_hearing_checks = {c.name: c.ok for c in deleted_hearing_report.results[0].checks}
+    assert deleted_hearing_checks['calls get_hearing_bundle'] is True
+    assert deleted_hearing_checks['calls get_transcript'] is False
+
+    # 4. F8/F9: Post-call mutation of nested query dict on SUCCESSFUL calls cannot alter recorded wire arguments
+    # (both directions: mutating a valid call to a wrong ID still passes; mutating a wrong successful search to real ID still fails).
     async def post_call_mutating_driver(prompt_name, prompt_text, user_message, client):
         id_match = re.search(r"id='([^']+)'", prompt_text)
         real_bill_id = id_match.group(1) if id_match else '119-hr-1'
-        mutable_query = {'table': 'bills', 'id': 'wrong-bill-id'}
-        await client.call_tool('get_entity', {'query': mutable_query}, raise_on_error=False)
-        # Mutate nested dict AFTER wire call completes to attempt forgery.
-        mutable_query['id'] = real_bill_id
+        # Valid successful get_entity call, then mutated post-call to a bogus ID -> MUST STILL RECEIVE CREDIT!
+        valid_query = {'table': 'bills', 'id': real_bill_id}
+        res_ok = await client.call_tool('get_entity', {'query': valid_query}, raise_on_error=False)
+        assert getattr(res_ok, 'is_error', False) is False
+        valid_query['id'] = 'mutated-bogus-id'
+        # Wrong-argument successful search_documents call (returns 0 rows, is_error=False), then mutated post-call -> MUST FAIL!
+        wrong_search_query = {'measure_key': 'wrong-bill-id', 'limit': 5}
+        res_search = await client.call_tool('search_documents', {'query': wrong_search_query}, raise_on_error=False)
+        assert getattr(res_search, 'is_error', False) is False
+        wrong_search_query['measure_key'] = real_bill_id
         return RunOutcome(ok=True, text=f'Bill {real_bill_id}.', iterations=1)
 
     mutation_report = asyncio.run(
@@ -182,7 +208,8 @@ def test_prompt_eval_fails_when_rendered_prompt_is_corrupted_mutation(selection)
         )
     )
     mutation_checks = {c.name: c.ok for c in mutation_report.results[0].checks}
-    assert mutation_checks['calls get_entity'] is False
+    assert mutation_checks['calls get_entity'] is True
+    assert mutation_checks['calls search_documents'] is False
 
     # 5. F8: Low-level call_tool_mcp returning is_error=True with OTHERWISE-MATCHING valid arguments MUST fail tool_check.
     class _ErroringLowLevelClient:
@@ -332,16 +359,20 @@ def test_prompt_eval_cli_and_deterministic_graders(tmp_path, phase2, capsys):
     assert reports_number('Bill 119-hr-1 passed.', 1) is False
     assert reports_number('Code 1220 or 0.220 only.', 220) is False
 
-    # Labeled value check refuses stray numbers, forward tally confusion, AND reversed tally confusion ("nay 220 yea 999")!
+    # Labeled value check refuses stray numbers, signed-value sign loss ("yea -220"), forward/reversed tally confusion!
     assert labeled_value_check('Section 220 has text. Roll call yea 999.', r'\byea\b', 220, label='yea').ok is False
+    assert labeled_value_check('Roll call yea -220.', r'\byea(?:s)?\b', 220, label='yea').ok is False
+    assert labeled_value_check('Roll call yea -220.', r'\byea(?:s)?\b', -220, label='yea').ok is True
     assert labeled_value_check('Roll call yea 999 nay 220.', r'\byea(?:s)?\b', 220, label='yea').ok is False
     assert labeled_value_check('Roll call nay 220 yea 999.', r'\byea(?:s)?\b', 220, label='yea').ok is False
     assert labeled_value_check('Roll call nay 220 yea.', r'\byea(?:s)?\b', 220, label='yea').ok is False
     assert labeled_value_check('Roll call yea 220 nay 210.', r'\byea(?:s)?\b', 220, label='yea').ok is True
     assert labeled_value_check('Roll call: 220 yea, 210 nay.', r'\byea(?:s)?\b', 220, label='yea').ok is True
-    # Sampling qualifier must be bound to the action count itself, never credited from an unrelated sentence.
+    # Sampling qualifier must modify the action-count phrase itself (not another sentence OR a trailing comma-conjunction clause).
     assert sampled_action_count_check('We sampled one document. Actions recorded: 3.', 3).ok is False
+    assert sampled_action_count_check('Actions recorded: 3, and we sampled one document.', 3).ok is False
     assert sampled_action_count_check('Actions sampled (first page, limit 50): 3.', 3).ok is True
+    assert sampled_action_count_check('Actions recorded: 3 (first page, limit 50).', 3).ok is True
     assert labeled_token_check('Other text org-old; redirected_from org-other.', r'\bredirected_from\b', 'org-old', label='redir').ok is False
     assert labeled_token_check('Canonical org-new, redirected_from org-old.', r'\bredirected_from\b', 'org-old', label='redir').ok is True
     errored_call = [ObservedToolCall(name='get_entity', arguments={'query': {'table': 'bills', 'id': '119-hr-1'}}, is_error=True)]

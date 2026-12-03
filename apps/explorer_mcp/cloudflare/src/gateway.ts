@@ -7,33 +7,32 @@ export interface GatewayRouteEntry {
   readonly method: string;
   readonly path: string;
   readonly action: GatewayRouteAction;
-  readonly allowHeader?: string;
 }
 
 export const GATEWAY_ROUTE_SURFACE: readonly GatewayRouteEntry[] = [
-  { method: "GET", path: "/", action: "discovery", allowHeader: "GET" },
-  { method: "OPTIONS", path: "/mcp", action: "preflight", allowHeader: "POST, GET, DELETE, OPTIONS" },
-  { method: "POST", path: "/mcp", action: "forward", allowHeader: "POST, GET, DELETE, OPTIONS" },
-  { method: "GET", path: "/mcp", action: "forward", allowHeader: "POST, GET, DELETE, OPTIONS" },
-  { method: "DELETE", path: "/mcp", action: "forward", allowHeader: "POST, GET, DELETE, OPTIONS" },
-  { method: "GET", path: "/ready", action: "forward", allowHeader: "GET" },
+  { method: "GET", path: "/", action: "discovery" },
+  { method: "POST", path: "/mcp", action: "forward" },
+  { method: "GET", path: "/mcp", action: "forward" },
+  { method: "DELETE", path: "/mcp", action: "forward" },
+  { method: "OPTIONS", path: "/mcp", action: "preflight" },
+  { method: "GET", path: "/ready", action: "forward" },
 ] as const;
+
+export function allowedMethodsForPath(pathname: string): readonly string[] {
+  return GATEWAY_ROUTE_SURFACE.filter((entry) => entry.path === pathname).map((entry) => entry.method);
+}
 
 export type GatewayDispatchResult =
   | { readonly kind: "matched"; readonly entry: GatewayRouteEntry }
-  | { readonly kind: "method_not_allowed"; readonly allow?: string }
+  | { readonly kind: "method_not_allowed"; readonly allow: string }
   | { readonly kind: "not_found" };
 
 export function dispatchGatewayRoute(method: string, pathname: string): GatewayDispatchResult {
-  let pathKnown = false;
-  let allowHeader: string | undefined;
-  for (const entry of GATEWAY_ROUTE_SURFACE) {
-    if (entry.path !== pathname) continue;
-    pathKnown = true;
-    if (entry.allowHeader) allowHeader = entry.allowHeader;
-    if (entry.method === method) return { kind: "matched", entry };
-  }
-  return pathKnown ? { kind: "method_not_allowed", allow: allowHeader } : { kind: "not_found" };
+  const allowed = allowedMethodsForPath(pathname);
+  if (allowed.length === 0) return { kind: "not_found" };
+  const entry = GATEWAY_ROUTE_SURFACE.find((item) => item.path === pathname && item.method === method);
+  if (entry) return { kind: "matched", entry };
+  return { kind: "method_not_allowed", allow: allowed.join(", ") };
 }
 
 export async function handleRequest(
@@ -56,7 +55,7 @@ export async function handleRequest(
   const dispatch = dispatchGatewayRoute(request.method, url.pathname);
   if (dispatch.kind === "not_found") return reply("Not found", 404);
   if (dispatch.kind === "method_not_allowed") {
-    if (dispatch.allow) headers.set("Allow", dispatch.allow);
+    headers.set("Allow", dispatch.allow);
     return reply("Method not allowed", 405);
   }
   if (dispatch.entry.action === "discovery") {
@@ -64,7 +63,7 @@ export async function handleRequest(
     return Response.json({ name: "Congress Explorer", mcp: "/mcp", publication }, { headers });
   }
   if (dispatch.entry.action === "preflight") {
-    headers.set("Access-Control-Allow-Methods", "POST, GET, DELETE, OPTIONS");
+    headers.set("Access-Control-Allow-Methods", allowedMethodsForPath(dispatch.entry.path).join(", "));
     headers.set("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id");
     return new Response(null, { status: 204, headers });
   }

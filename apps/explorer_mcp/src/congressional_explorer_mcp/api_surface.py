@@ -663,9 +663,9 @@ def extract_cli_commands(cli_path: Path | None = None) -> tuple[str, ...]:
 def extract_gateway_http_routes(gateway_path: Path | None = None) -> tuple[str, ...]:
     """Extract routes from ``cloudflare/src/gateway.ts``'s single ``GATEWAY_ROUTE_SURFACE`` table.
 
-    Fails closed if ``GATEWAY_ROUTE_SURFACE`` or ``dispatchGatewayRoute`` is missing/malformed,
-    or if ``handleRequest`` introduces any direct ``url.pathname`` literal, switch, or
-    prefix/pattern guard bypassing the single dispatch table.
+    Guards against missing/malformed ``GATEWAY_ROUTE_SURFACE`` or ``dispatchGatewayRoute``
+    declarations and recognized direct ``url.pathname`` source patterns (literal comparisons,
+    ``switch (url.pathname)``, or ``startsWith``/``endsWith``/``match``/``includes``/``search``).
     """
     path = gateway_path if gateway_path is not None else Path(__file__).resolve().parents[2] / 'cloudflare/src/gateway.ts'
     source = path.read_text(encoding='utf-8')

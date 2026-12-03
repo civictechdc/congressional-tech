@@ -388,10 +388,11 @@ def labeled_value_check(
             detail=f'expected structured fact {fact_key}={token} (got {actual!r})',
         )
     normalized = re.sub(r'(?<=\d)[,_](?=\d)', '', text)
+    # Preserve leading minus signs on signed numbers: never consume '-' immediately preceding a digit as separator.
     forward_values = [
         m.group(1)
         for m in re.finditer(
-            rf'(?:{label_pattern})[\s:=-]{{0,12}}(?:(?:is|are|was|were|total(?:ed|s)?|of|recorded|equals?)\s+){{0,2}}(-?\d+(?:\.\d+)?)(?!\d|\.\d)',
+            rf'(?:{label_pattern})(?:[\s:=]|-(?!\d)){{0,12}}(?:(?:is|are|was|were|total(?:ed|s)?|of|recorded|equals?)\s+){{0,2}}(-?\d+(?:\.\d+)?)(?!\d|\.\d)',
             normalized,
             re.IGNORECASE,
         )
@@ -416,6 +417,7 @@ def labeled_value_check(
 
 
 _ACTION_COUNT_LABEL_RE = r'\bactions?(?:\s+(?:recorded\b|sampled\b(?:\s*\([^)]*\))?|count\b)|\b)'
+_SAMPLING_QUALIFIER_PHRASE_RE = r'(?:sampled|first[\s-]+page|limit\s*=?\s*50|truncated)'
 
 
 def sampled_action_count_check(
@@ -425,7 +427,7 @@ def sampled_action_count_check(
     label: str = 'qualifies sampled action total',
     facts: Mapping[str, Any] | None = None,
 ) -> EvalCheck:
-    """Require the sampling qualifier to be bound to the action count itself (not an unrelated sentence)."""
+    """Require the sampling qualifier to modify the action-count phrase itself (never an unrelated clause)."""
     if facts is not None and 'action_count_sampled' in facts:
         ok = facts['action_count_sampled'] is True and facts.get('action_count') == expected_count
         return EvalCheck(
@@ -434,17 +436,26 @@ def sampled_action_count_check(
             detail=f'expected structured fact action_count_sampled=True with action_count={expected_count}',
         )
     normalized = re.sub(r'(?<=\d)[,_](?=\d)', '', text)
-    clauses = re.split(r'[.;!\n]+', normalized)
-    qualifier_re = re.compile(r'\b(?:sampled|first\s+page|limit\s*=?\s*50|truncated)\b', re.IGNORECASE)
-    ok = any(
-        bool(qualifier_re.search(clause))
-        and labeled_value_check(clause, _ACTION_COUNT_LABEL_RE, expected_count, label=label).ok
-        for clause in clauses
+    num_pat = rf'(?<![\d.-]){re.escape(str(expected_count))}(?!\d|\.\d)'
+    # Pattern A: qualifier directly inside the action-count phrase before the count, e.g.
+    # "Actions sampled (first page, limit 50): 3" or "First-page actions: 3".
+    before_count = re.search(
+        rf'(?:\b{_SAMPLING_QUALIFIER_PHRASE_RE}\b[\s,-]{{1,8}}\bactions?\b|\bactions?\b[\s:(,-]{{1,6}}(?:[^.,;!\n()]|\([^)]*\)){{0,32}}\b{_SAMPLING_QUALIFIER_PHRASE_RE}\b(?:\s*\([^)]*\))?)(?:[\s:=]|-(?!\d)){{0,12}}(?:(?:is|are|was|were|total(?:ed|s)?|of|recorded|equals?)\s+){{0,2}}{num_pat}',
+        normalized,
+        re.IGNORECASE,
     )
+    # Pattern B: qualifier directly modifying the reported action count right after the number, e.g.
+    # "Actions recorded: 3 (first page, limit 50)" or "3 sampled actions".
+    after_count = re.search(
+        rf'(?:\bactions?(?:\s+(?:recorded|count))?(?:[\s:=]|-(?!\d)){{1,8}}{num_pat}\s*\([^)]*\b{_SAMPLING_QUALIFIER_PHRASE_RE}\b[^)]*\)|(?:^|[,;:(\n]|\band)\s*{num_pat}\s+\b{_SAMPLING_QUALIFIER_PHRASE_RE}\b\s+\bactions?\b)',
+        normalized,
+        re.IGNORECASE,
+    )
+    ok = bool(before_count or after_count)
     return EvalCheck(
         name=label,
         ok=ok,
-        detail='expected sampling qualifier (sampled / first page / limit 50) bound to the reported action count',
+        detail='expected sampling qualifier (sampled / first page / limit 50) directly bound to the action-count phrase',
     )
 
 
@@ -1055,20 +1066,28 @@ class InMemoryToolDriver:
         if prompt_name == 'inspect_hearing_dossier':
             bundle_match = re.search(r'get_hearing_bundle\b[^.\n]*?event_id=(\d+)', prompt_text)
             transcript_match = re.search(r'get_transcript\b[^.\n]*?event_id=(\d+)', prompt_text)
-            fallback_match = re.search(r'event_id=(\d+)', prompt_text)
-            if not (bundle_match or transcript_match or fallback_match):
-                return RunOutcome(ok=False, reason='could not parse event_id from rendered prompt')
-            bundle_event_id = int((bundle_match or fallback_match).group(1))  # type: ignore[union-attr]
-            transcript_event_id = int((transcript_match or fallback_match).group(1))  # type: ignore[union-attr]
-            bundle = await call_if_instructed('get_hearing_bundle', {'event_id': bundle_event_id, 'limit': 10})
-            inv = await call_if_instructed('get_transcript', {'event_id': transcript_event_id, 'limit': 10})
+            if not (bundle_match or transcript_match):
+                return RunOutcome(ok=False, reason='could not parse tool-specific event_id from rendered prompt')
+            bundle_event_id = int(bundle_match.group(1)) if bundle_match else None
+            transcript_event_id = int(transcript_match.group(1)) if transcript_match else None
+            bundle = (
+                await call_if_instructed('get_hearing_bundle', {'event_id': bundle_event_id, 'limit': 10})
+                if bundle_event_id is not None
+                else None
+            )
+            inv = (
+                await call_if_instructed('get_transcript', {'event_id': transcript_event_id, 'limit': 10})
+                if transcript_event_id is not None
+                else None
+            )
             release_id = bundle['release_id'] if bundle else ''
             basis = ((inv or {}).get('captions') or {}).get('basis', 'unknown')
+            reported_event_id = bundle_event_id if bundle_event_id is not None else transcript_event_id
             text = (
-                f"Hearing {bundle_event_id} in release {release_id}: "
+                f"Hearing {reported_event_id} in release {release_id}: "
                 f"{len((inv or {}).get('rows', ()))} transcript source(s), caption basis {basis}."
             )
-            facts = {'event_id': bundle_event_id, 'release_id': release_id, 'caption_basis': basis}
+            facts = {'event_id': reported_event_id, 'release_id': release_id, 'caption_basis': basis}
             return RunOutcome(ok=True, text=text, tools_called=frozenset(called), facts=facts, iterations=1)
 
         if prompt_name == 'investigate_organization_testimony':

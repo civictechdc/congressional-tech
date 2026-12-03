@@ -1,7 +1,9 @@
 {
   "upstream_repo": "spicyengine",
-  "upstream_source": "src/spicyengine/web/api_surface.py",
-  "description": "Independently sourced pinned snapshot of SpicyEngine public HTTP served routes (WRAPPED_ROUTES + UNWRAPPED_ROUTES) verified against live sibling spicyengine checkout when present.",
+  "upstream_commit": "a1ad1458d7823d347fc29254323f57e665abf2ba",
+  "upstream_source": "src/spicyengine/web/api_surface.py (verified in spicyengine against served_routes_from_server)",
+  "regeneration": "python3 -c 'from spicyengine.web.api_surface import ACCOUNTED_ROUTES; import json; print(json.dumps(sorted(ACCOUNTED_ROUTES), indent=2))'",
+  "description": "Pinned snapshot of SpicyEngine public HTTP served routes at upstream_commit, cross-checked against live sibling spicyengine checkout when present.",
   "routes": [
     "GET /",
     "GET /assets/app.css",
