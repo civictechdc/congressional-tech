@@ -66,7 +66,9 @@ def install(checkout):
         "https://fas.org/sgp/crs/row/R43895.pdf; RIN 0945–AA10; RAMSEYER-R43895.xml; C:R43895.xml\n13GAO-04-394G.\n"
         "https://sgp.fas.org/crs/weapons/\nRL31675.pdf (accessed February 15, 2023).\n"
         "Relating to consideration of HOUSE REPORT\n117–152.\n"
-        "FAR Case 2009-005. http://edocket.access.gpo.gov/2010/pdf/2010-\n8118.pdf."
+        "FAR Case 2009-005. http://edocket.access.gpo.gov/2010/pdf/2010-\n8118.pdf. "
+        "DODIG-2022-081. 33 U.S. 2283. 410 U.S. 113. "
+        "Section 101 of the William M. (Mac) Thornberry National Defense Authorization Act for Fiscal Year 2021."
     )
     evidence = extract_document_citation_evidence({"body": sample}, kinds=BULK_CITATION_KINDS, rigor="balanced")
     expected_refs = {
@@ -87,11 +89,14 @@ def install(checkout):
         "rin:0945-AA10",
         "committee_report:117-hrpt-152",
         "federal_register_document:2010-8118",
+        "us_reports_cite:410-113",
+        "act_relative:william m. (mac) thornberry national defense authorization act for fiscal year 2021:101",
     }
     if not expected_refs <= set(evidence.cited_references):
         raise RuntimeError(f"Installed citation reader missed expected references: {sorted(expected_refs - set(evidence.cited_references))}")
-    if "federal_register_document:2009-005" in evidence.cited_references:
-        raise RuntimeError("Installed citation reader emitted a refused FAR Case collision")
+    for refused in ("federal_register_document:2009-005", "docket_number:DODIG-2022-081", "us_reports_cite:33-2283"):
+        if refused in evidence.cited_references:
+            raise RuntimeError(f"Installed citation reader emitted a refused citation: {refused}")
 
     projected = project_passage_citations(evidence, [("body", 0, 46), ("body", 47, 69)])
     if projected != [
