@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Mapping, Sequence
 from copy import deepcopy
+from dataclasses import dataclass
 from hashlib import sha256
 import importlib
 import io
@@ -35,6 +36,88 @@ _HEX32_RE = re.compile(r'^[0-9a-f]{32}$')
 _SAFE_PART_RE = re.compile(r'^[A-Za-z0-9._-]+$')
 _RESERVED_ARCHIVE_PREFIXES = ('viewer-publications', 'derived')
 _SENTINEL = object()
+
+_VALID_TABLE_LAYERS = frozenset({'original', 'source', 'extracted', 'linked', 'answers'})
+_VALID_TABLE_ROLES = frozenset({'original', 'source_record', 'derived', 'evidence', 'application'})
+_VALID_TABLE_ORIGINS = frozenset({'publisher', 'third_party', 'rule', 'model', 'human', 'mixed'})
+
+
+@dataclass(frozen=True)
+class TableLayerClassification:
+    """Explicit L0-L4 layer, DDK role, and provenance origin for an archive table."""
+
+    layer: str
+    role: str
+    origin: str
+
+    def __post_init__(self) -> None:
+        if self.layer not in _VALID_TABLE_LAYERS:
+            raise ValueError(
+                f'Invalid table layer {self.layer!r}; expected one of {sorted(_VALID_TABLE_LAYERS)}'
+            )
+        if self.role not in _VALID_TABLE_ROLES:
+            raise ValueError(
+                f'Invalid table role {self.role!r}; expected one of {sorted(_VALID_TABLE_ROLES)}'
+            )
+        if self.origin not in _VALID_TABLE_ORIGINS:
+            raise ValueError(
+                f'Invalid table origin {self.origin!r}; expected one of {sorted(_VALID_TABLE_ORIGINS)}'
+            )
+        if self.role == 'original' and self.origin not in {'publisher', 'third_party'}:
+            raise ValueError(
+                f"role='original' requires origin in ('publisher', 'third_party'), got {self.origin!r}"
+            )
+
+
+ARCHIVE_TABLE_LAYERS: dict[str, TableLayerClassification] = {
+    # L0 Original (capture/recovery custody, playlist assets, and human recovery rejections)
+    'caption_resources': TableLayerClassification('original', 'evidence', 'rule'),
+    'corrections': TableLayerClassification('original', 'evidence', 'human'),
+    'recoveries': TableLayerClassification('original', 'evidence', 'rule'),
+    'sources': TableLayerClassification('original', 'evidence', 'rule'),
+    'url_state': TableLayerClassification('original', 'evidence', 'rule'),
+    'url_variants': TableLayerClassification('original', 'evidence', 'rule'),
+    # L1 Source (1:1 publisher feeds, codebooks, rosters, channels, and channel upload caches)
+    'bill_actions': TableLayerClassification('source', 'source_record', 'publisher'),
+    'channels': TableLayerClassification('source', 'source_record', 'mixed'),
+    'committees': TableLayerClassification('source', 'source_record', 'publisher'),
+    'member_votes': TableLayerClassification('source', 'source_record', 'publisher'),
+    'members': TableLayerClassification('source', 'source_record', 'third_party'),
+    'roll_call_votes': TableLayerClassification('source', 'source_record', 'publisher'),
+    'rosters': TableLayerClassification('source', 'source_record', 'publisher'),
+    'videos': TableLayerClassification('source', 'source_record', 'publisher'),
+    # L2 Extracted (single-source structural extraction from XML/packages/pages)
+    'committee_records': TableLayerClassification('extracted', 'derived', 'rule'),
+    'witnesses': TableLayerClassification('extracted', 'derived', 'rule'),
+    # L3 Linked (cross-source canonical entities, legislative profiles, and reconciliation maps)
+    'bills': TableLayerClassification('linked', 'derived', 'rule'),
+    'detail': TableLayerClassification('linked', 'derived', 'mixed'),
+    'historical_recording_matches': TableLayerClassification('linked', 'evidence', 'rule'),
+    'meetings': TableLayerClassification('linked', 'derived', 'mixed'),
+    'nominations': TableLayerClassification('linked', 'derived', 'rule'),
+    'organization_ids': TableLayerClassification('linked', 'evidence', 'rule'),
+    'organization_redirects': TableLayerClassification('linked', 'evidence', 'rule'),
+    'organizations': TableLayerClassification('linked', 'derived', 'mixed'),
+    'people': TableLayerClassification('linked', 'derived', 'mixed'),
+    'person_aliases': TableLayerClassification('linked', 'evidence', 'mixed'),
+    'recording_matches': TableLayerClassification('linked', 'evidence', 'mixed'),
+    'recordings': TableLayerClassification('linked', 'derived', 'rule'),
+    'retired_links': TableLayerClassification('linked', 'evidence', 'rule'),
+    'witness_key_map': TableLayerClassification('linked', 'evidence', 'rule'),
+    'witness_organizations': TableLayerClassification('linked', 'evidence', 'rule'),
+    # L4 Answers (consumer-facing search/coverage views and release lookup indexes)
+    'links': TableLayerClassification('answers', 'application', 'rule'),
+    'list': TableLayerClassification('answers', 'application', 'rule'),
+    'meeting_coverage': TableLayerClassification('answers', 'application', 'rule'),
+    'urls': TableLayerClassification('answers', 'application', 'rule'),
+}
+
+
+def classify_table_layer(table_name: str) -> TableLayerClassification:
+    """Return the validated L0-L4 classification for a canonical archive table, failing closed if unknown."""
+    if table_name not in ARCHIVE_TABLE_LAYERS:
+        raise KeyError(f'Unknown archive table for DDK layer classification: {table_name!r}')
+    return ARCHIVE_TABLE_LAYERS[table_name]
 
 DOCUMENTED_LIVE_SQL_DRIFT: dict[str, dict[str, Any]] = {
     'organization_ids': {
@@ -1276,12 +1359,16 @@ def build_sidecar_descriptor(
         if table_parity['status'] == 'documented_sql_drift':
             documented_drift_tables.append(tname)
 
+        classification = classify_table_layer(tname)
         parity_by_table[tname] = table_parity
         table_descriptors.append({
             'table_name': tname,
             'contract_object': tname,
             'contract': contract_for_sidecar,
             'members': members_desc,
+            'layer': classification.layer,
+            'role': classification.role,
+            'origin': classification.origin,
             'normalize_arrow_encodings': True,
             'check_column_order': False,
             'canonical_parity_status': table_parity['status'],
@@ -1573,12 +1660,37 @@ def resolve_live_release_manifest(
     return resolved
 
 
+def _extract_catalog_table_classifications(catalog: Mapping[str, Any]) -> dict[str, dict[str, str | None]]:
+    out: dict[str, dict[str, str | None]] = {}
+    for ds in catalog.get('datasets') or ():
+        if not isinstance(ds, Mapping):
+            continue
+        alias = ds.get('alias') or ds.get('id')
+        if not isinstance(alias, str) or not alias:
+            continue
+        tags = ds.get('tags')
+        if not isinstance(tags, list):
+            contract = ds.get('contract')
+            tags = contract.get('tags') if isinstance(contract, Mapping) else ()
+        layer = next(
+            (t.split(':', 1)[1] for t in (tags or ()) if isinstance(t, str) and t.startswith('layer:')),
+            None,
+        )
+        out[alias] = {
+            'layer': layer,
+            'role': ds.get('role') if isinstance(ds.get('role'), str) else None,
+            'origin': ds.get('origin') if isinstance(ds.get('origin'), str) else None,
+        }
+    return out
+
+
 def inspect_live_sidecar_pointer(
     storage: Any,
     *,
     sidecar_prefix: str = DEFAULT_SIDECAR_PREFIX,
     archive_release_id: str | None = None,
     body_text_sha256: str | None = None,
+    expected_table_classifications: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Inspect live ``<sidecar_prefix>/current.json`` for CAS chaining and idempotent already-current detection."""
     clean_prefix = validate_sidecar_prefix(sidecar_prefix)
@@ -1628,7 +1740,27 @@ def inspect_live_sidecar_pointer(
                         if isinstance(val, Mapping):
                             live_bt_sha = val.get('sha256')
                         break
-            if live_archive_id == archive_release_id and live_bt_sha == body_text_sha256:
+            classifications_match = True
+            if expected_table_classifications is not None:
+                normalized_expected = {
+                    k: {
+                        'layer': v.get('layer'),
+                        'role': v.get('role'),
+                        'origin': v.get('origin'),
+                    }
+                    for k, v in expected_table_classifications.items()
+                }
+                live_classifications = (
+                    _extract_catalog_table_classifications(catalog)
+                    if isinstance(catalog, Mapping)
+                    else {}
+                )
+                classifications_match = live_classifications == normalized_expected
+            if (
+                live_archive_id == archive_release_id
+                and live_bt_sha == body_text_sha256
+                and classifications_match
+            ):
                 already_current = True
 
     return {
@@ -1781,11 +1913,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         already_current = False
         if args.follow_live_sidecar:
             bt_sha = (descriptor.get('body_text_ssot') or {}).get('sha256')
+            expected_classifications = {
+                _normalize_port_alias(str(t['table_name'])): {
+                    'layer': t['layer'],
+                    'role': t['role'],
+                    'origin': t['origin'],
+                }
+                for t in descriptor.get('tables', ())
+            }
             live_state = inspect_live_sidecar_pointer(
                 storage,
                 sidecar_prefix=args.sidecar_prefix,
                 archive_release_id=descriptor['release_id'],
                 body_text_sha256=bt_sha,
+                expected_table_classifications=expected_classifications,
             )
             result['live_sidecar_before'] = live_state
             if live_state['already_current']:
@@ -1872,6 +2013,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 __all__ = [
+    'ARCHIVE_TABLE_LAYERS',
     'CT_0A35_TICKET',
     'DEFAULT_BUCKET',
     'DEFAULT_PUBLIC_ORIGIN',
@@ -1881,11 +2023,13 @@ __all__ = [
     'PUBLIC_RELEASE_PREFIX',
     'SERENEDB_ITERATOR_SYMBOL',
     'SchemaDriftError',
+    'TableLayerClassification',
     '_BotoSidecarStorage',
     '_StorageRangeFile',
     'build_arg_parser',
     'build_sidecar_bundle',
     'build_sidecar_descriptor',
+    'classify_table_layer',
     'ddk_bridge_available',
     'detect_capture_profile_v2',
     'dry_run_sidecar',

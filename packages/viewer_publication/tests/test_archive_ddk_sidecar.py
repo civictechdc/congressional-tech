@@ -331,6 +331,42 @@ def test_build_sidecar_descriptor_deterministic_zero_copy_and_body_text_binding(
     assert pointer['key'] in product['context']['instructions']
 
 
+def test_archive_table_layer_classifications_cover_all_canonical_tables(tmp_path: Path) -> None:
+    from collections import Counter
+
+    canonical = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
+    assert set(sidecar.ARCHIVE_TABLE_LAYERS) == set(canonical)
+    assert len(sidecar.ARCHIVE_TABLE_LAYERS) == 35
+
+    counts = Counter(spec.layer for spec in sidecar.ARCHIVE_TABLE_LAYERS.values())
+    assert dict(counts) == {'original': 6, 'source': 8, 'extracted': 2, 'linked': 15, 'answers': 4}
+
+    with pytest.raises(ValueError, match='Invalid table layer'):
+        sidecar.TableLayerClassification('bronze', 'source_record', 'publisher')
+    with pytest.raises(ValueError, match='Invalid table role'):
+        sidecar.TableLayerClassification('source', 'invalid_role', 'publisher')
+    with pytest.raises(ValueError, match='Invalid table origin'):
+        sidecar.TableLayerClassification('source', 'source_record', 'invalid_origin')
+    with pytest.raises(ValueError, match="role='original'"):
+        sidecar.TableLayerClassification('original', 'original', 'rule')
+    with pytest.raises(KeyError, match='unknown_table'):
+        sidecar.classify_table_layer('unknown_table')
+
+    rel_dir, _ = _build_fixture_five_table_dir(tmp_path)
+    desc = sidecar.build_sidecar_descriptor(rel_dir)
+    actual_by_table = {
+        t['table_name']: (t['layer'], t['role'], t['origin'])
+        for t in desc['tables']
+    }
+    assert actual_by_table == {
+        'committees': ('source', 'source_record', 'publisher'),
+        'links': ('answers', 'application', 'rule'),
+        'recoveries': ('original', 'evidence', 'rule'),
+        'sources': ('original', 'evidence', 'rule'),
+        'urls': ('answers', 'application', 'rule'),
+    }
+
+
 def test_validate_public_origin_and_manifest_edge_guards(tmp_path: Path) -> None:
     assert sidecar.validate_public_origin('https://congressional-data.spicygov.ai/') == 'https://congressional-data.spicygov.ai'
     assert sidecar.validate_public_origin('http://127.0.0.1:8080', allow_insecure_http=True) == 'http://127.0.0.1:8080'
@@ -1052,6 +1088,14 @@ def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path
     }
 
     # Present sidecar pointer matching both release_id and bodyTextSsot sha256 -> already_current
+    expected_classifications = {
+        sidecar._normalize_port_alias(name): {
+            'layer': sidecar.classify_table_layer(name).layer,
+            'role': sidecar.classify_table_layer(name).role,
+            'origin': sidecar.classify_table_layer(name).origin,
+        }
+        for name in ('committees', 'links', 'recoveries', 'sources', 'urls')
+    }
     ddk_rel = 'ddk-rel-1'
     store['ddk-catalogs/congressional-tech/current.json'] = {
         'body': json.dumps({'release_id': ddk_rel}).encode('utf-8'),
@@ -1063,18 +1107,52 @@ def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path
         'body': json.dumps({
             'releases': [{'reference': {'value': release_id}}],
             'products': [{'customProperties': [{'property': 'bodyTextSsot', 'value': {'sha256': bt_sha}}]}],
+            'datasets': [
+                {
+                    'alias': alias,
+                    'role': vals['role'],
+                    'origin': vals['origin'],
+                    'tags': [f"layer:{vals['layer']}"],
+                }
+                for alias, vals in expected_classifications.items()
+            ],
         }).encode('utf-8'),
         'etag': 'cat-etag',
         'content_type': 'application/json',
         'cache_control': 'public,max-age=31536000,immutable',
     }
-    current = sidecar.inspect_live_sidecar_pointer(storage, archive_release_id=release_id, body_text_sha256=bt_sha)
+    current = sidecar.inspect_live_sidecar_pointer(
+        storage,
+        archive_release_id=release_id,
+        body_text_sha256=bt_sha,
+        expected_table_classifications=expected_classifications,
+    )
     assert current['exists'] is True
     assert current['prior_release_id'] == ddk_rel
     assert current['already_current'] is True
 
+    # Missing or stale table layer tags triggers update even on matching archive release + bodyText sha256
+    stale_layer_classifications = {
+        **expected_classifications,
+        'links': {'layer': 'source', 'role': 'source_record', 'origin': 'publisher'},
+    }
+    changed_layers = sidecar.inspect_live_sidecar_pointer(
+        storage,
+        archive_release_id=release_id,
+        body_text_sha256=bt_sha,
+        expected_table_classifications=stale_layer_classifications,
+    )
+    assert changed_layers['exists'] is True
+    assert changed_layers['prior_release_id'] == ddk_rel
+    assert changed_layers['already_current'] is False
+
     # Different body_text_sha256 triggers update
-    changed_bt = sidecar.inspect_live_sidecar_pointer(storage, archive_release_id=release_id, body_text_sha256='b' * 64)
+    changed_bt = sidecar.inspect_live_sidecar_pointer(
+        storage,
+        archive_release_id=release_id,
+        body_text_sha256='b' * 64,
+        expected_table_classifications=expected_classifications,
+    )
     assert changed_bt['already_current'] is False
     assert changed_bt['prior_release_id'] == ddk_rel
 
@@ -1165,17 +1243,27 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     assert rep1['live_sidecar_before']['exists'] is False
     assert recorded_priors == [None]
 
-    # 2) Live sidecar already matches archive release_id + body_text sha256 -> idempotent no-op, 0 publish calls
+    # 2) Live sidecar already matches archive release_id + body_text sha256 + layer metadata -> idempotent no-op, 0 publish calls
     store['ddk-catalogs/congressional-tech/current.json'] = {
         'body': json.dumps({'release_id': 'ddk-v1'}).encode('utf-8'),
         'etag': 'ddk-v1',
         'content_type': 'application/json',
         'cache_control': 'no-store',
     }
+    fixture_datasets_with_layers = [
+        {
+            'alias': sidecar._normalize_port_alias(name),
+            'role': sidecar.classify_table_layer(name).role,
+            'origin': sidecar.classify_table_layer(name).origin,
+            'tags': [f'layer:{sidecar.classify_table_layer(name).layer}'],
+        }
+        for name in ('committees', 'links', 'recoveries', 'sources', 'urls')
+    ]
     store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json'] = {
         'body': json.dumps({
             'releases': [{'reference': {'value': release_id}}],
             'products': [{'customProperties': [{'property': 'bodyTextSsot', 'value': {'sha256': pointer['sha256']}}]}],
+            'datasets': fixture_datasets_with_layers,
         }).encode('utf-8'),
         'etag': 'cat-v1',
         'content_type': 'application/json',
@@ -1195,10 +1283,38 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     assert rep2['put_keys'] == []
     assert recorded_priors == [None]  # Did not re-publish!
 
+    # 2b) Same archive release_id + body_text sha256, but missing layer tags / stale role -> republishes with CAS!
+    store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json']['body'] = json.dumps({
+        'releases': [{'reference': {'value': release_id}}],
+        'products': [{'customProperties': [{'property': 'bodyTextSsot', 'value': {'sha256': pointer['sha256']}}]}],
+        'datasets': [
+            {
+                'alias': sidecar._normalize_port_alias(name),
+                'role': 'source_record',
+                'origin': 'publisher',
+                'tags': [],
+            }
+            for name in ('committees', 'links', 'recoveries', 'sources', 'urls')
+        ],
+    }).encode('utf-8')
+    out2b = tmp_path / 'out2b.json'
+    rc2b = sidecar.main([
+        '--from-live-pointer',
+        '--body-text-pointer', 'derived/body_text/current.json',
+        '--follow-live-sidecar',
+        '--publish',
+        '--out', str(out2b),
+    ])
+    assert rc2b == 0
+    rep2b = json.loads(out2b.read_text(encoding='utf-8'))
+    assert rep2b['sidecar_status'] == 'published'
+    assert recorded_priors == [None, 'ddk-v1']
+
     # 3) Live sidecar points to older archive release -> CAS-chains onto prior DDK release_id
     store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json']['body'] = json.dumps({
         'releases': [{'reference': {'value': '1' * 64}}],
         'products': [{'customProperties': []}],
+        'datasets': fixture_datasets_with_layers,
     }).encode('utf-8')
     out3 = tmp_path / 'out3.json'
     rc3 = sidecar.main([
@@ -1211,7 +1327,7 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     assert rc3 == 0
     rep3 = json.loads(out3.read_text(encoding='utf-8'))
     assert rep3['sidecar_status'] == 'published'
-    assert recorded_priors == [None, 'ddk-v1']
+    assert recorded_priors == [None, 'ddk-v1', 'ddk-v1']
 
 
 
@@ -1295,8 +1411,14 @@ def test_ddk_e2e_loopback_publication_iceberg_v2_cas_and_zero_parquet_puts(tmp_p
         )
         assert receipt1['status'] == 'committed'
         assert len(receipt1['readback']['verified_iceberg_snapshots']) == 5
-        # Fast default verify_member_bytes=False skips full-Parquet re-download during publish.
-        assert receipt1['readback']['verified_members'] == []
+        # Fast default verify_member_bytes=False uses HEAD checks only and skips full-Parquet re-download.
+        verified_members = receipt1['readback']['verified_members']
+        assert len(verified_members) == 5
+        assert all(m.get('verification') == 'head' for m in verified_members)
+        assert not any(
+            str(c['Key']).endswith('.parquet') and c['Range'] is None
+            for c in boto_client.get_calls
+        )
 
         # Assert ZERO .parquet PUTs occurred anywhere in boto3 put calls or storage log
         assert storage.put_keys
@@ -1327,6 +1449,13 @@ def test_ddk_e2e_loopback_publication_iceberg_v2_cas_and_zero_parquet_puts(tmp_p
         prod = catalog_ddk['products'][0]
         assert any('ct-0a35' in vs['tags'] for vs in prod['context']['verifiedStatements'])
         assert pointer['key'] in prod['context']['instructions']
+        assert sidecar._extract_catalog_table_classifications(catalog_ddk) == {
+            'committees': {'layer': 'source', 'role': 'source_record', 'origin': 'publisher'},
+            'links': {'layer': 'answers', 'role': 'application', 'origin': 'rule'},
+            'recoveries': {'layer': 'original', 'role': 'evidence', 'origin': 'rule'},
+            'sources': {'layer': 'original', 'role': 'evidence', 'origin': 'rule'},
+            'urls': {'layer': 'answers', 'role': 'application', 'origin': 'rule'},
+        }
 
         # Anonymous loopback HTTP consumer readback (zero credentials)
         dp = sidecar._load_ddk_publication()
