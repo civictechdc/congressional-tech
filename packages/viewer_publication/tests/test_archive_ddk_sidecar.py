@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from graphlib import TopologicalSorter
 from hashlib import md5, sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import inspect
@@ -367,6 +368,45 @@ def test_archive_table_layer_classifications_cover_all_canonical_tables(tmp_path
         'sources': ('original', 'evidence', 'rule'),
         'urls': ('answers', 'application', 'rule'),
     }
+
+
+def test_archive_discovery_metadata(tmp_path: Path) -> None:
+    manifest = json.loads((FIXTURE_RELEASE_DIR / 'manifest.json').read_text())
+    # Metadata-only manifest exercises every current table without claiming Parquet parity.
+    manifest['files'] = [
+        {**manifest['files'][0], 'name': f'{name}.parquet'}
+        for name in sidecar.ARCHIVE_TABLE_LAYERS
+    ]
+    descriptor = sidecar.build_sidecar_descriptor(manifest)
+    presets = descriptor['read_presets']
+    assert len({preset['id'] for preset in presets}) == len(presets) == 6
+    fields = {
+        t['table_name']: {f['name']: f['logicalType'] for f in t['contract']['schema'][0]['properties']}
+        for t in descriptor['tables']
+    }
+    for preset in presets:
+        columns = preset['columns'] + [item['column'] for item in preset.get('filters', []) + preset['sort']]
+        assert all(fields[preset['dataset']][c] not in {'array', 'object'} for c in columns)
+    graph = TopologicalSorter()
+    for edge in descriptor['derivations']:
+        graph.add(edge['downstream'], edge['upstream'])
+    assert 'meeting-coverage' in tuple(graph.static_order())
+    assert descriptor['extensions']['urn:ddk:search:source-map'] == {
+        'archive-documents': {
+            'dataset': 'detail', 'keyFields': ['link_key'], 'keyEncoding': 'hex', 'allowSnippetFields': ['body'],
+        },
+    }
+    subset = sidecar.build_sidecar_descriptor(manifest, tables=['meetings', 'bills'])
+    assert subset['extensions'] == {}
+    assert subset['derivations'] == [{'upstream': 'meetings', 'downstream': 'bills'}]
+    assert [p['dataset'] for p in subset['read_presets']] == ['meetings']
+
+    if _HAS_DDK_BRIDGE:
+        bundle = sidecar.build_sidecar_bundle(descriptor, output_dir=tmp_path / 'catalog', verify_schema_parity=False)
+        catalog = json.loads((bundle.catalog_dir / 'catalog.ddk.json').read_text())
+        project, = catalog['extensions']['urn:ddk:catalog:assembly']['projectExtensions']
+        assert project['extensions']['urn:ddk:read-presets'] == presets
+        assert project['extensions']['urn:ddk:lineage:derivations'] == descriptor['derivations']
 
 
 def test_validate_public_origin_and_manifest_edge_guards(tmp_path: Path) -> None:
@@ -1158,6 +1198,11 @@ def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path
         expected_concept_iris=[],
     )
     assert changed_concepts['already_current'] is False
+    missing_presets = sidecar.inspect_live_sidecar_pointer(
+        storage, archive_release_id=release_id, body_text_sha256=bt_sha,
+        expected_project_extensions={'urn:ddk:read-presets': [{'id': 'house-hearings'}]},
+    )
+    assert missing_presets['already_current'] is False
 
     # Missing or stale table layer tags triggers update even on matching archive release + bodyText sha256
     stale_layer_classifications = {
