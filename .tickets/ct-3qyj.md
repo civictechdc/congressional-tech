@@ -1,0 +1,29 @@
+---
+id: ct-3qyj
+status: open
+deps: []
+links: [ct-k93r]
+created: 2026-12-04T18:46:07Z
+type: task
+priority: 2
+assignee: mikewolfd
+tags: [archive-release, source-review]
+---
+# Expose source-linked Banking member statements as public documents where supported
+
+Retained Senate Banking cards contain direct document links that users cannot currently follow through the public document-to-witness relationship. The frozen review identified 217 distinct publisher URLs on the named statement cards.
+
+Review evidence in the main Congressional Tech checkout: .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/identity-review/final/statement-document-coverage.json.
+
+Deferred from this candidate. The current review preserves the original links and checks for lost public associations. Acquiring or promoting the unrepresented documents is separate coverage work.
+
+## Acceptance Criteria
+
+Account for each retained statement URL against the selected source catalog and archive. Reuse existing source bytes, record unavailable documents explicitly, and expose verified links under their actual statement role. Keep testimony counts accurate.
+
+
+## Notes
+
+**2026-12-04T19:02:20Z**
+
+Final coverage confirms 218 named member rows, 217 distinct raw statement URLs, zero exact matches in the public document source table and zero lost prior document associations. Evidence base in the main checkout: .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review.
