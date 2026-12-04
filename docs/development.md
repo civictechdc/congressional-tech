@@ -396,6 +396,18 @@ this bounded decision does not establish equivalence for every OCR input or
 authorize selection of new results. The wheel receipt is in `vendor/` and the
 comparison is under `.cache/archive-release/ticket-fixes-20261117/pdf/`.
 
+The 2026-12-03 pin of `spicy-docs==0.85.0+readers.20261203.5` (wheel SHA-256
+`f8521e9bd57b89fcc086eac779483d818cabc141eba7ee709c9cf9098b5f6f43`) is a
+deliberate `pdf_text` bump. spicy-docs#103 maps the GPO `BGsddV01` bold minus
+glyph to hyphen-minus and moves body-text derivation to `007`; its
+`DERIVATION_READS_AS` declares htm, xml, uslm and txt output-equivalent to
+`006`, so `html_text` and `xml_text` keep their IDs while `pdf_text` and `warc`
+(which names the `pdf_text` ID) are redeclared. All fixed reader-fixture sample
+digests are unchanged, so the fixture PDF carries no affected glyph; the
+refreshed `model/reading-version-diagnostics.json` records the new evidence.
+The opt-in Tesseract and native-spacing recovery versions are not redeclared.
+Re-reading PDF bodies under the new ID is part of the full-corpus rebuild.
+
 The 2026-11-16 opt-in CMS selection and PDF recovery policies also retain all
 default reading versions. `markup_text` routes `select_publisher_content` to
 `congressional-cms-main-content/001` only when explicitly requested, and
