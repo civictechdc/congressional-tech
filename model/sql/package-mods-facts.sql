@@ -9,7 +9,7 @@ SELECT nullif(trim(r.package_id),'') AS package_id,
  max(r.title) AS title,
  array_sort(array_distinct(flatten(array_agg(coalesce(r.committees,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')))))) AS committees,
  array_sort(array_distinct(flatten(array_agg(coalesce(r.committee_members,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')))))) AS committee_members
-FROM selected_appearance_records r
+FROM unrelated_mods_errata e RIGHT ANTI JOIN selected_appearance_records r ON e.record_sha_hex=r.record_sha_hex
 LEFT JOIN page_facts p ON p.body_sha=arrow_cast(decode(r.record_sha_hex,'hex'),'FixedSizeBinary(32)') AND p.status='completed'
 WHERE r.source='mods' AND r.status='completed' AND nullif(trim(r.package_id),'') IS NOT NULL
 GROUP BY 1
