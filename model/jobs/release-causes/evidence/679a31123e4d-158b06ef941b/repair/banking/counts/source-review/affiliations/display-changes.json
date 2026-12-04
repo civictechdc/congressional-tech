@@ -1,0 +1,1866 @@
+[
+ {
+  "org_id": "1095b91df351d199",
+  "was": "Center for Financial Markets, Milken Institute",
+  "now": "Milken Institute Center for Financial Markets",
+  "anchor": "bag:541ffc3ec59e7ceb",
+  "spellings": [
+   {
+    "raw_text": "Milken Institute Center for Financial Markets",
+    "edges": 5,
+    "directory_cards": 2,
+    "example": "0ba2237df23c8f00",
+    "sha": "19e58f9b92b831222b5a3f3a5d00744961180193b48adeef7bd0c6e8f2fecc38",
+    "locator": "senate_page:directory[collapse2838]"
+   },
+   {
+    "raw_text": "Center for Financial Markets, Milken Institute",
+    "edges": 4,
+    "directory_cards": 0,
+    "example": "0502f610642f8bfa",
+    "sha": "11dacf4e7569f48c433bab0887f6c1116fc9ff18eab9f689eb5e10e405b4f1d2",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "1467e2a10d8d244d",
+  "was": "Structured Finance Industry Group",
+  "now": "The Structured Finance Industry Group",
+  "anchor": "bag:5d9629a8f9334891",
+  "spellings": [
+   {
+    "raw_text": "The Structured Finance Industry Group",
+    "edges": 6,
+    "directory_cards": 4,
+    "example": "4ce285b5d40048fe",
+    "sha": "ae0f5cb2f94053378359e72e50cd1d9ac8429e3aae8634d062ee710630199ebe",
+    "locator": "senate_page:witness[2]"
+   },
+   {
+    "raw_text": "Structured Finance Industry Group",
+    "edges": 5,
+    "directory_cards": 0,
+    "example": "14906f9069953fb6",
+    "sha": "ee22f6ab55cc9b15d355eb40bca4ee54b56b62957a05b26d15ee35287ee2d9cf",
+    "locator": "mods:witness[1]"
+   },
+   {
+    "raw_text": "the Structured Finance Industry Group",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "b44527ee87854e21",
+    "sha": "025c8760208964a6a0b1bd48e2279bba323f2cb7c4d2238ce2382d7b10676d8f",
+    "locator": "house_xml:panel[1]/witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "15823067035264b7",
+  "was": "NYSE Regulation, Inc",
+  "now": "NYSE Regulation, Inc.",
+  "anchor": "bag:2deca54ad291dfbf",
+  "spellings": [
+   {
+    "raw_text": "NYSE Regulation, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "4ee0a0c32f65fd0c",
+    "sha": "38d1f608e8369b8d4cb2e1b5447ea7191b35f9f8beaaebe7ced6433b22e2f0ec",
+    "locator": "senate_page:directory[collapse1974]"
+   },
+   {
+    "raw_text": "NYSE Regulation, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "e3d39bdcf3ea1a56",
+    "sha": "1679595b550acccbbd81ebedb91eb42e4b2aa00a993f9455ac9399ce2b580d29",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "17a7c07d3e37fe69",
+  "was": "Richard A. Harpootlian P.A",
+  "now": "Richard A. Harpootlian P.A.",
+  "anchor": "bag:8a4d6020d511a88a",
+  "spellings": [
+   {
+    "raw_text": "Richard A. Harpootlian P.A.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "188cc3b5adca3b2d",
+    "sha": "76c063edb16925d4ac260afd7044a39e6f16f5f0a94550f811e7bee289750cb3",
+    "locator": "senate_page:witness[3]"
+   },
+   {
+    "raw_text": "Richard A. Harpootlian P.A",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "af8b18c5ccea0d25",
+    "sha": "e2a2730a2baabab36cf9455e65e27704da7f0271dc6095eb82b3d1ba1307b304",
+    "locator": "mods:witness[6]"
+   }
+  ]
+ },
+ {
+  "org_id": "1d3317d82548de10",
+  "was": "SunTrust Mortgage, Inc",
+  "now": "SunTrust Mortgage, Inc.",
+  "anchor": "bag:7da78cbcb8c4322f",
+  "spellings": [
+   {
+    "raw_text": "SunTrust Mortgage, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "100790b0f53ac8f1",
+    "sha": "ae0f5cb2f94053378359e72e50cd1d9ac8429e3aae8634d062ee710630199ebe",
+    "locator": "senate_page:witness[3]"
+   },
+   {
+    "raw_text": "SunTrust Mortgage, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "c18a9e71fb23c746",
+    "sha": "6a032dd6d795b46ad3ef119ac3305d895dd9421f82f784b81cff568acd161210",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "1ddc607e716f462e",
+  "was": "PwC",
+  "now": "PwC US",
+  "anchor": "bag:da9981c113582ed4",
+  "spellings": [
+   {
+    "raw_text": "PwC US",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "6aa9582ffb6d284a",
+    "sha": "694f0a82a81874eaaba75baec7b26f4d4c6c1ed9b7825b087af06d88c4c1d7a4",
+    "locator": "senate_page:directory[collapse605]"
+   },
+   {
+    "raw_text": "PwC",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "98cbf0be35536a90",
+    "sha": "5a9299e7008990f5d4fe8385cc987ccfafe4193f411fb6bb6ff697f1d9d44dbe",
+    "locator": "senate_page:witness[4]"
+   },
+   {
+    "raw_text": "PwC, Washington, DC",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "1c6adc32505b25e4",
+    "sha": "baa509cdb3eac6a602eb362edee82ef1ae201b9c50c3bfc1c3499c2bcad3102c",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "23ea54130f499906",
+  "was": "Financial Regulations Heritage Foundation",
+  "now": "Financial Regulations, Heritage Foundation",
+  "anchor": "bag:644358e64acb86a2",
+  "spellings": [
+   {
+    "raw_text": "Financial Regulations, Heritage Foundation",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "4d87cbc27f320ab9",
+    "sha": "4bdab59edfebfc46d0e15389f89561e1050ec2590ebff41438aa3cef9451cd81",
+    "locator": "mods:witness[1]"
+   },
+   {
+    "raw_text": "Financial Regulations, Heritage Foundation, Washington, DC",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "22082e90e864d2f0",
+    "sha": "7797e2db19882a80e62df5b98d2e168872b41b006cb87c7d94da7a98ad9d4cb6",
+    "locator": "mods:witness[3]"
+   },
+   {
+    "raw_text": "Financial Regulations, The Heritage Foundation",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "39392d508e889a42",
+    "sha": "97461dc8db5d2451a8eee8779a994273c24e971898e342563c997868a75d7845",
+    "locator": "mods:witness[3]"
+   },
+   {
+    "raw_text": "Financial Regulations, The Heritage Foundation, Washington, DC",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "e054d57f19516c9d",
+    "sha": "c1ab6860ed2be5f1dcb6e52a12188559e48203459f7c7983fd7dcfedd0453c41",
+    "locator": "mods:witness[2]"
+   },
+   {
+    "raw_text": "Financial Regulations, the Heritage Foundation",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "375b901af1d7efa7",
+    "sha": "e6e45b7051ed23bd3884052208b2040b28e7f1873ea081709584884e91307e24",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "24794132eb981b80",
+  "was": "Deloitte & Touche, LLP",
+  "now": "Deloitte & Touche LLP",
+  "anchor": "bag:82e92861bcbe0879",
+  "spellings": [
+   {
+    "raw_text": "Deloitte & Touche LLP",
+    "edges": 7,
+    "directory_cards": 4,
+    "example": "0460762f5bb6f59d",
+    "sha": "be1fb28316211c7fd080e14f8837426bb12db7affcc50f9748b09e1ed60c27c1",
+    "locator": "senate_page:witness[5]"
+   },
+   {
+    "raw_text": "Deloitte & Touche, LLP",
+    "edges": 4,
+    "directory_cards": 0,
+    "example": "0b103b7c876b0f70",
+    "sha": "21f7955224a37ce7738bc842d86618e3745a95f42e51e172a97382e67fad1fd5",
+    "locator": "mods:witness[102]"
+   },
+   {
+    "raw_text": "Deloitte and Touche LLP",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "3ac8a1acd4575319",
+    "sha": "155874c192049a9b3885365772e31e44e4c975447c1ab5ef2e3b2ee5dfd08071",
+    "locator": "mods:witness[1]"
+   },
+   {
+    "raw_text": "and Deloitte & Touche LLP",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "a4c6e99d1be428cf",
+    "sha": "af61dd08d40d5ac2f2262c97edebcf936ebe81d3b0c5a947093ba92149133ab1",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "25b096d3527ed18e",
+  "was": "Petillon, Hiraide & Loomis, LLP",
+  "now": "Petillon, Hiraide, Loomis, LLP.",
+  "anchor": "bag:d09133ce618c17c6",
+  "spellings": [
+   {
+    "raw_text": "Petillon, Hiraide, Loomis, LLP.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "194b614786809998",
+    "sha": "e2108688379e988b00221a7f875a2eb9cc1a321cd467b71f18665be6664ca0f4",
+    "locator": "senate_page:witness[6]"
+   },
+   {
+    "raw_text": "Petillon, Hiraide & Loomis, LLP",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "aeff1441413ded78",
+    "sha": "a599a94fb88b972d19957a42bdec8a49503150171b878c154e21ac3369d45281",
+    "locator": "mods:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "27c8b62f94c830f9",
+  "was": "Sudan Divestment Task Force",
+  "now": "Sudan Divestment task Force",
+  "anchor": "bag:ff80e589993f802d",
+  "spellings": [
+   {
+    "raw_text": "Sudan Divestment task Force",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "74ce8fc1b9fd41fa",
+    "sha": "23029af94720fcf7d90df7c8146179d3267a88d79f927bb5a008f846cd5e6775",
+    "locator": "senate_page:directory[collapse3470]"
+   },
+   {
+    "raw_text": "Sudan Divestment Task Force",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "1e2e8abe5210ad92",
+    "sha": "e076ce98257b31399b2ffa4d29a62b5e11e3efae826266c5bdfc915a2b0fde36",
+    "locator": "mods:witness[10]"
+   }
+  ]
+ },
+ {
+  "org_id": "2a5b34abc8c51a72",
+  "was": "Government Relations The Pew Charitable Trusts",
+  "now": "Government Relations, The Pew Charitable Trusts",
+  "anchor": "bag:01bc47c9e9eb80a8",
+  "spellings": [
+   {
+    "raw_text": "Government Relations, The Pew Charitable Trusts",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "819d5270a9145840",
+    "sha": "ccb3f1d1fa885795505884aac8e0c58b54dc039097f4628e8506d4cbba05cc41",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "2f1ebea53f3c2582",
+  "was": "Related Management Company, LLC, representing the National Multi Housing Council and the National Leased Housing Association",
+  "now": "Related Management Company, representing the National Multi Housing Council and the National Leased Housing Association",
+  "anchor": "bag:e6e703ed5e83e664",
+  "spellings": [
+   {
+    "raw_text": "Related Management Company, representing the National Multi Housing Council and the National Leased Housing Association",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0e8763bf04bec0b7",
+    "sha": "19e58f9b92b831222b5a3f3a5d00744961180193b48adeef7bd0c6e8f2fecc38",
+    "locator": "senate_page:directory[collapse2828]"
+   },
+   {
+    "raw_text": "Related Management Company, LLC, representing the National Multi Housing Council and the National Leased Housing Association",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "d7070fb51d70619f",
+    "sha": "33a72238377aa2bca92a363f0b47f46ed13a82b3b3de7850d91a5d133cedfc8f",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "2f8dba75a3dd58bf",
+  "was": "Marsh & McLennan",
+  "now": "Marsh McLennan",
+  "anchor": "bag:37830a21a7c6ce80",
+  "spellings": [
+   {
+    "raw_text": "Marsh McLennan",
+    "edges": 4,
+    "directory_cards": 2,
+    "example": "2dba08008bd39406",
+    "sha": "a3e4187c33fb52233df8345ba0b27464fcf10e83c8a7043a797705f8fbbf4b67",
+    "locator": "senate_page:directory[collapse1931]"
+   },
+   {
+    "raw_text": "Marsh & McLennan",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "e2a361ce9b996bdc",
+    "sha": "048d53806c69bc10b059b3b0ffc6a38b9a3f545cf17944c16b40434c7d298446",
+    "locator": "congress_gov:witness[1]"
+   },
+   {
+    "raw_text": "Marsh McLennan:",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "9ddea36fd2c99f98",
+    "sha": "3f7984cd1338b4b5180760a85b19a77c0abad3b253a2fd20b0414eb8f7a91e5b",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "33548f6c93d5d99d",
+  "was": "Garcia Hamilton & Associates, L.P",
+  "now": "Garcia Hamilton & Associates, L.P.",
+  "anchor": "bag:6d96b1a97e5c42d7",
+  "spellings": [
+   {
+    "raw_text": "Garcia Hamilton & Associates, L.P.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "283fbc0df66009f2",
+    "sha": "85c224331d5a16d97ed987839dee8a7a954a33f35f676c335e05a18a843a241c",
+    "locator": "senate_page:witness[1]"
+   },
+   {
+    "raw_text": "Garcia Hamilton & Associates, L.P",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "d109e43ec582152d",
+    "sha": "a403db9950127c0ca49126751744a39fd361a4b52621fd01336f6a37ed57c272",
+    "locator": "mods:witness[1]"
+   }
+  ]
+ },
+ {
+  "org_id": "3654af82f96ab11e",
+  "was": "Land of Sky Regional Council",
+  "now": "Land-of-Sky Regional Council",
+  "anchor": "bag:ea33d58c2d1a0203",
+  "spellings": [
+   {
+    "raw_text": "Land-of-Sky Regional Council",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "2b8f63455f2e215a",
+    "sha": "c05558c99b1bcce4e8fc276320d09d4b91b3ed2678c74d74543198dfeb37bfcb",
+    "locator": "senate_page:witness[2]"
+   },
+   {
+    "raw_text": "Land of Sky Regional Council",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "57488462468087e1",
+    "sha": "8e4e6e5eb96935251ce6dc2a150750ee050c7cd091ad40eed3107a56b5afb997",
+    "locator": "congress_gov:witness[2]"
+   },
+   {
+    "raw_text": "Land-of-Sky Regional Council, Asheville, North Carolina",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "3c7cd8cd7d08c58a",
+    "sha": "f31fc851f6f0f1556fc50fe040cc807c1a2c8c6554d2110e66dc3f9520339c55",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "3695c233f54d2b1a",
+  "was": "Center On Federal Financial Institutions",
+  "now": "Center on Federal Financial Institutions",
+  "anchor": "bag:ff9b49fdc1b99084",
+  "spellings": [
+   {
+    "raw_text": "Center on Federal Financial Institutions",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "53a1a0ce557ca958",
+    "sha": "771a3fe71e915b84c2611829f6e20e23e87f54c03fe547ab0eaccdfd47713466",
+    "locator": "senate_page:directory[collapse1060]"
+   },
+   {
+    "raw_text": "Center On Federal Financial Institutions",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "140efa647e081065",
+    "sha": "70fbf26fd4c944a2c7f39d7f82e071baa04f7fc6b4305e9cc2671933db2161fe",
+    "locator": "mods:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "36c856de1d2bff02",
+  "was": "Young and Company LLC, and Former FASB Board Member",
+  "now": "Young and Company LLC, and former FASB Board Member",
+  "anchor": "bag:cced28f74db0a921",
+  "spellings": [
+   {
+    "raw_text": "Young and Company LLC, and former FASB Board Member",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "28e83f13b7f1fadc",
+    "sha": "4b663cb7e81bb36ae56906631273cb33349882f787c2a5ead4adc88e7aba0ab6",
+    "locator": "senate_page:witness[7]"
+   },
+   {
+    "raw_text": "Young and Company LLC, and Former FASB Board Member",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "7185d08c523d0e90",
+    "sha": "03492dbdc3b98be11763b1b2d67512bf3acae82fb9370be45f969dfd0edc7506",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "373ca48aeca0ea29",
+  "was": "NetSpend Holdings, Inc",
+  "now": "NetSpend Holdings, Inc.",
+  "anchor": "bag:4ae2b1a7cc6756c3",
+  "spellings": [
+   {
+    "raw_text": "NetSpend Holdings, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0e1cd9f67a5c441b",
+    "sha": "d69b07883038024773aa7e1800ba22f4531f5cae00e1ad9b0441cb63194b0ce3",
+    "locator": "senate_page:witness[2]"
+   },
+   {
+    "raw_text": "NetSpend Holdings, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "ad29cada34b8d769",
+    "sha": "0ee6278779c7532c9dc0d5621120ab98718055183a4fbd88d2b6f44022ea3924",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "3f6b8384f51fff72",
+  "was": "Lancaster County, Pennsylvania",
+  "now": "Lancaster County, PA",
+  "anchor": "bag:a8cabe74e8a2bd0d",
+  "spellings": [
+   {
+    "raw_text": "Lancaster County, PA",
+    "edges": 4,
+    "directory_cards": 2,
+    "example": "802dc460cb3f26a7",
+    "sha": "f82a4f0702e6b9cab538301ec105c6618d021eb105dbc744567cc3fc8c1af985",
+    "locator": "senate_page:witness[4]"
+   },
+   {
+    "raw_text": "Lancaster County, Pennsylvania",
+    "edges": 4,
+    "directory_cards": 0,
+    "example": "1e20fe3b717ca387",
+    "sha": "6a63c114725dcc7beda479f3bff55d86105bfbad6e48ebad636cb7a659d96ede",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "43cd7c07ab83aa9d",
+  "was": "State Street Corporation",
+  "now": "State Street",
+  "anchor": "bag:99a4eb7583d9821d",
+  "spellings": [
+   {
+    "raw_text": "State Street",
+    "edges": 4,
+    "directory_cards": 2,
+    "example": "35ee4124678b4fc5",
+    "sha": "6b4d8609c1803782e1c447622268d9dc0894d06daddd5d478d049b872aa27731",
+    "locator": "senate_page:witness[5]"
+   },
+   {
+    "raw_text": "State Street Corporation",
+    "edges": 3,
+    "directory_cards": 0,
+    "example": "4bd0c4256567b5a2",
+    "sha": "fbaa87b343a6fb9b7ac6b51189c8a4a6101c3145282c0fad49dc3ba0a2867df5",
+    "locator": "congress_gov:witness[2]"
+   },
+   {
+    "raw_text": "The State Street Corporation",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "30b0f87bc69c1b98",
+    "sha": "2d2ebd8f09b4c2128e882335f83bb1fa2c17778a9a5c89ae72b4b7430459b9cb",
+    "locator": "mods:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "47c8872b457badf5",
+  "was": "Crowdfund Capital Advisors LLC",
+  "now": "Crowdfund Capital Advisors, LLC",
+  "anchor": "bag:a6a5ada7b2767559",
+  "spellings": [
+   {
+    "raw_text": "Crowdfund Capital Advisors, LLC",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "4413233591ca8e2e",
+    "sha": "13a14b4e970039b30c6c3e12e9d5a7dcaab35639dc2d13ca0996cd3c13d01ac0",
+    "locator": "senate_page:witness[1]"
+   },
+   {
+    "raw_text": "Crowdfund Capital Advisors LLC",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "2a4a4e3acdb63616",
+    "sha": "a1fb39fc6ad6979a34e5161d1f414b47e85b07e00aa144d099e41b22f1b1e8e2",
+    "locator": "mods:witness[5]"
+   },
+   {
+    "raw_text": "Crowdfund Capital Advisors, San Francisco, CA",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "efc039342f6ef8d7",
+    "sha": "0867faf9f04de1e9ab136a359e70efe53dc2d5a85aa02708463e3d9cfe950434",
+    "locator": "mods:witness[1]"
+   }
+  ]
+ },
+ {
+  "org_id": "486db982d9f7bfe5",
+  "was": "ChoicePoint Services, Inc",
+  "now": "ChoicePoint Services, Inc.",
+  "anchor": "bag:c841e8732c0f30f0",
+  "spellings": [
+   {
+    "raw_text": "ChoicePoint Services, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0bb5614fccc74631",
+    "sha": "18712560776be85a0a13ea6984d253c5d602064abf47e8dd2e8b4af6ca19dbc9",
+    "locator": "senate_page:witness[3]"
+   },
+   {
+    "raw_text": "ChoicePoint Services, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "fac489d5df752134",
+    "sha": "9f2652e9a9fa0ece636b669aa4ca71766200d54596e50918cf616a36937afcaf",
+    "locator": "mods:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "487c0a0f952368b5",
+  "was": "City of Jersey City, New Jersey",
+  "now": "City of Jersey City",
+  "anchor": "bag:f2531d628702fcc9",
+  "spellings": [
+   {
+    "raw_text": "City of Jersey City",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "3453df32f56f053e",
+    "sha": "e9fab50afb0ab19d81171aa13b58159134e50fab3d50e031df15e4e498d558b3",
+    "locator": "senate_page:directory[collapse1234]"
+   },
+   {
+    "raw_text": "City of Jersey City, New Jersey",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "8da065fbd4911d28",
+    "sha": "c2ae86feeffa737bd7016fa31c8b82ad686b4e911bc2115e7f95b64a37cee546",
+    "locator": "congress_gov:witness[6]"
+   }
+  ]
+ },
+ {
+  "org_id": "49271f2cb3420cf5",
+  "was": "Assembly & Test Worldwide, Inc.",
+  "now": "Assembly and Test Worldwide, Inc.",
+  "anchor": "bag:3da409d3873c6817",
+  "spellings": [
+   {
+    "raw_text": "Assembly and Test Worldwide, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "4120b53e02b1888f",
+    "sha": "4ad63bb7d1b285ec7eedc52b2116d6d6ea169c6b2691ba74dd7a7d1b9991e94a",
+    "locator": "senate_page:witness[6]"
+   },
+   {
+    "raw_text": "Assembly & Test Worldwide, Inc.",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "fe523e97dd8a36d2",
+    "sha": "5fa43ec84920f30101c3f856143d666b0c662bd8ad5362e19f10725d679d5bd6",
+    "locator": "mods:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "49280e28e8711d3a",
+  "was": "Board of Administration, CalPERS",
+  "now": "CalPERS Board of Administration",
+  "anchor": "bag:67a9e723c0559a9e",
+  "spellings": [
+   {
+    "raw_text": "CalPERS Board of Administration",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0148fdf3d8f9b561",
+    "sha": "c53f4af2caf2d17eb894ee6291dcda8dcf10a27d8eff33e4c9a0905145156d24",
+    "locator": "senate_page:witness[3]"
+   },
+   {
+    "raw_text": "Board of Administration, CalPERS",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "371233a4fce964c0",
+    "sha": "cf3aa83b65ab0365dde165f7928c1332c132432dd9f7f7a7b030c3466627e752",
+    "locator": "mods:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "5c66d2bc1fca1d53",
+  "was": "United Methodist Senior Services of Mississippi, Inc",
+  "now": "United Methodist Senior Services of Mississippi, Inc.",
+  "anchor": "bag:5f110388fa06f310",
+  "spellings": [
+   {
+    "raw_text": "United Methodist Senior Services of Mississippi, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "11d3ef8eda94d877",
+    "sha": "e645434b1e3191d41ddc75a0a81b892fc6dbfd246303425575e9b58e96de4614",
+    "locator": "senate_page:witness[4]"
+   },
+   {
+    "raw_text": "United Methodist Senior Services of Mississippi, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "83af6d8718255764",
+    "sha": "6c0077788a0cc8d42f8f7cf1b19ae37868cbf6c2176a2839326bff4fa7b0c5c7",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "604e4e0b76a35ce9",
+  "was": "Redwood Trust, Inc",
+  "now": "Redwood Trust",
+  "anchor": "bag:a88ff234bb64ef42",
+  "spellings": [
+   {
+    "raw_text": "Redwood Trust",
+    "edges": 9,
+    "directory_cards": 6,
+    "example": "2c362936d58242da",
+    "sha": "61586379a823cfc3bfcf236b89b25128caf87f3f3540077c9e32a2f372517125",
+    "locator": "senate_page:directory[collapse1702]"
+   },
+   {
+    "raw_text": "Redwood Trust, Inc",
+    "edges": 6,
+    "directory_cards": 0,
+    "example": "4e4c8394f207e965",
+    "sha": "57cd4c9388cd8a7347887110fc24569d19b9daa5e40dd88c86912c6b64b718c7",
+    "locator": "mods:witness[9]"
+   },
+   {
+    "raw_text": "Redwood Trust, Inc.",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "1a19b9b77c5af359",
+    "sha": "8f1c1b60963196bbecb65265d260bd8bbb065ae8e5c0f12091ced6262e946f3f",
+    "locator": "house_xml:panel[1]/witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "6170eec8a342ed12",
+  "was": "The Digital Chamber",
+  "now": "Digital Chamber",
+  "anchor": "bag:1f8dfaa79d95ae78",
+  "spellings": [
+   {
+    "raw_text": "Digital Chamber",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "6ba94dd97ff9a693",
+    "sha": "6a170ff998e7db89031e6e273ec9ea74184100eaeb6983273c74557df19047c5",
+    "locator": "senate_page:witness[2]"
+   },
+   {
+    "raw_text": "The Digital Chamber",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "55f3007dc9379518",
+    "sha": "c0f2660783989066a2a23d9f8b2907af05f758745af9c9bb3ec5e631b6a18894",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "618340229142db88",
+  "was": "Jefferies & Company, Inc",
+  "now": "Jefferies & Company, Inc.",
+  "anchor": "bag:ff40725c33a3e8e8",
+  "spellings": [
+   {
+    "raw_text": "Jefferies & Company, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0be2b327707a286b",
+    "sha": "1f173ce103dc77f1e10ae39102224010550ca2676dd50035413dd21504728a28",
+    "locator": "senate_page:witness[6]"
+   },
+   {
+    "raw_text": "Jefferies & Company, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "4a711fa010f4b7f1",
+    "sha": "8aaefaf7e70e0cdc30e193e91f89e13397f982c18f7177a6be27b73024ac9266",
+    "locator": "mods:witness[7]"
+   }
+  ]
+ },
+ {
+  "org_id": "65a9b97f89aae9a2",
+  "was": "A Place To Grow Children's Center",
+  "now": "A Place To Grow Children’s Center",
+  "anchor": "bag:c9616973f09b2c54",
+  "spellings": [
+   {
+    "raw_text": "A Place To Grow Children’s Center",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "4f7bfe9a8a40d756",
+    "sha": "de42dc04692ce4e1e8efe5a06b2df29aa3389a13fee058e81306cfd0dabb482b",
+    "locator": "senate_page:directory[collapse637]"
+   },
+   {
+    "raw_text": "A Place To Grow Children's Center",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "ae37328612a67843",
+    "sha": "feb564bceacb0a3139fba33148218b7c69455107ab215ad4e19901670e547e1e",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "696e2deb387160e6",
+  "was": "Financial Service Centers of America",
+  "now": "Financial Service Centers of America, Inc.",
+  "anchor": "bag:f07981c697b37e20",
+  "spellings": [
+   {
+    "raw_text": "Financial Service Centers of America, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "66f5db9a70ca9a97",
+    "sha": "9223e7acc1cf239d9058b91da531ba8f5c9a77e4df3960928de50afee64264c0",
+    "locator": "senate_page:directory[collapse1353]"
+   },
+   {
+    "raw_text": "Financial Service Centers of America",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "6287da96147ff6c5",
+    "sha": "5893f36059d5b42e7095217fe328f6a91406d848e35abd6bb4ef1d4f8b29284d",
+    "locator": "mods:witness[3]"
+   },
+   {
+    "raw_text": "Financial Service Centers of America, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "87dac9157fafe825",
+    "sha": "273008f3aec5022cf10f9994de8eb37b1a2e16cac113a3e2657783990d59ba41",
+    "locator": "mods:witness[6]"
+   },
+   {
+    "raw_text": "the Financial Service Centers of America",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "825c52ab19573365",
+    "sha": "b8dcf38cc564d0b5953cb9409f0f5417532a26d22298f9e81d2f9f5ecf11f082",
+    "locator": "mods:witness[7]"
+   }
+  ]
+ },
+ {
+  "org_id": "6bd4a5b87c31da6c",
+  "was": "Travois, Inc",
+  "now": "Travois, Inc.",
+  "anchor": "bag:8ba8bd140479942c",
+  "spellings": [
+   {
+    "raw_text": "Travois, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "28dcae05ced174ce",
+    "sha": "757621e3cde7845f2b34f8f874b427a2afba14dd271e03216e9dacc236650f0c",
+    "locator": "senate_page:witness[1]"
+   },
+   {
+    "raw_text": "Travois, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "37e86a670580b9d2",
+    "sha": "8faa0b7fbc3ad501adc2c896fb3793ee2588041e287b8a03b7db4b7eb46c8837",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "6dbe830200054dc1",
+  "was": "Caterpillar Inc",
+  "now": "Caterpillar, Inc.",
+  "anchor": "bag:998f4b0a497b297d",
+  "spellings": [
+   {
+    "raw_text": "Caterpillar, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "038d79ac02f6a874",
+    "sha": "114515a5ae56ca82058436befa9934b2d9c7f420d3f0484c7b895733a7462183",
+    "locator": "senate_page:directory[collapse3610]"
+   },
+   {
+    "raw_text": "Caterpillar Inc",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "66e1354acffff0b5",
+    "sha": "af61dd08d40d5ac2f2262c97edebcf936ebe81d3b0c5a947093ba92149133ab1",
+    "locator": "mods:witness[31]"
+   },
+   {
+    "raw_text": "Caterpillar Inc.",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "41b23942e2927f61",
+    "sha": "af61dd08d40d5ac2f2262c97edebcf936ebe81d3b0c5a947093ba92149133ab1",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "6edd978e121d3f13",
+  "was": "New York City Federal Affairs Office",
+  "now": "New York City Office of Federal Affairs",
+  "anchor": "bag:315de812107b87e8",
+  "spellings": [
+   {
+    "raw_text": "New York City Office of Federal Affairs",
+    "edges": 4,
+    "directory_cards": 2,
+    "example": "271821ad342890c2",
+    "sha": "9329a6bc8378d2e98def95e837e14f5f5ff6cebc25a132ee7cad6809bc95be99",
+    "locator": "senate_page:witness[3]"
+   },
+   {
+    "raw_text": "New York City Federal Affairs Office",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "b5ac8bb0c5043195",
+    "sha": "aca2d3dbb156bfcbeb412c9b626e56a51995f5966983cd037caefeb16ac378a0",
+    "locator": "congress_gov:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "710f22a7f5a89d85",
+  "was": "Center on Education Data and Policy Urban Institute",
+  "now": "Center on Education Data and Policy, Urban Institute",
+  "anchor": "bag:b8dab77436b668de",
+  "spellings": [
+   {
+    "raw_text": "Center on Education Data and Policy, Urban Institute",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "3d8668a5b5b548b2",
+    "sha": "937782e71adbfd5050fe0972ddfd7a124c67f5af609a509228ca573cd683a06b",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "724c9b797128dccd",
+  "was": "City of Atlanta, Georgia",
+  "now": "City of Atlanta, GA",
+  "anchor": "bag:d41e943d05308c49",
+  "spellings": [
+   {
+    "raw_text": "City of Atlanta, GA",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "5bb19b62eb762673",
+    "sha": "4c4a0f41f66050ee30a3d0991f00648edc98f8a6b22f7e93f35162f2e27aa69a",
+    "locator": "senate_page:directory[collapse1201]"
+   },
+   {
+    "raw_text": "City of Atlanta, Georgia",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "a4ceb5f43330eaeb",
+    "sha": "c58232b0427b426ea827884fb0c6967e9900f9cc79ff107dd2cc6cf3b5a7b32a",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "74acf593a66e5fd8",
+  "was": "LitiNomics",
+  "now": "LitiNomics, Inc.",
+  "anchor": "bag:8d95308200499ea7",
+  "spellings": [
+   {
+    "raw_text": "LitiNomics, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "756c04780574a718",
+    "sha": "968f67253125514035577ca3b15acb18d4d8dd38c9dced4b83a4dc6431775702",
+    "locator": "senate_page:witness[5]"
+   },
+   {
+    "raw_text": "LitiNomics",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "3572b638a5f671a5",
+    "sha": "b813498fc4f7004640ec9e014460578c7954e2cf261e24032063667163d39ee5",
+    "locator": "mods:witness[7]"
+   }
+  ]
+ },
+ {
+  "org_id": "7863cc66e0ee6bb2",
+  "was": "Zelman & Associates",
+  "now": "Zelman and Associates",
+  "anchor": "bag:c4acb30d9d8152f2",
+  "spellings": [
+   {
+    "raw_text": "Zelman and Associates",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "098ba683ed856d11",
+    "sha": "4009d986ec8fd5b362dd486bae53b75ad9bd3c0788f12203a5bb3c2147035abf",
+    "locator": "senate_page:directory[collapse3979]"
+   },
+   {
+    "raw_text": "Zelman & Associates",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "a7e35817d26a37dd",
+    "sha": "da6e8fb8822dfcd292abc14a6dc201e18acf6b963a987d3c6aec54e396c58a11",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "78f82fa718f89933",
+  "was": "Wright- Patterson Federal Credit Union, Fairborn, Ohio",
+  "now": "Wright-Patterson Federal Credit Union, Fairborn, Ohio",
+  "anchor": "bag:75e6a1eb75a1e7f2",
+  "spellings": [
+   {
+    "raw_text": "Wright-Patterson Federal Credit Union, Fairborn, Ohio",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "471cf06d92307cba",
+    "sha": "05ace638e26afb553b6a39874956a76f18182c17dd774ca99db8707d72b71769",
+    "locator": "senate_page:witness[2]"
+   },
+   {
+    "raw_text": "Wright- Patterson Federal Credit Union, Fairborn, Ohio",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "dc4cae6303d53155",
+    "sha": "261e2e3c1cf43d776bfcf8e04a986df1bc0fe72bb5cca026b6a53a854d97ae0b",
+    "locator": "mods:witness[6]"
+   }
+  ]
+ },
+ {
+  "org_id": "7961b79f50eae340",
+  "was": "Ernst & Young LLP",
+  "now": "Ernst and Young, LLP",
+  "anchor": "bag:ddf2c5543873d829",
+  "spellings": [
+   {
+    "raw_text": "Ernst and Young, LLP",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "08bb9f575d2c309c",
+    "sha": "c51faac424e01dc567afd1f830d1c308f25e842c515963523198803d8de12baf",
+    "locator": "senate_page:directory[collapse3657]"
+   },
+   {
+    "raw_text": "Ernst & Young LLP",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "6766711f020d0102",
+    "sha": "01927c213abda8722d0481ba9a761c29170fab86d1488ce6d33d9d61e4858656",
+    "locator": "mods:witness[6]"
+   },
+   {
+    "raw_text": "Ernst & Young, LLP",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "88cce278e68c5f41",
+    "sha": "224b5b1e98359ae8d9712adf9819cc691d830d3e2d8f352385fa145e2f8244ba",
+    "locator": "mods:witness[6]"
+   },
+   {
+    "raw_text": "Ernst & Young, LLP, New York, New York",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "56d477daae7ad633",
+    "sha": "f272a4e0afe23be09593f045edc4557f9c7390f081d3842cfa51464a0a289ebb",
+    "locator": "mods:witness[1]"
+   }
+  ]
+ },
+ {
+  "org_id": "79a02bb1c39e1fef",
+  "was": "Institute for Economic Freedom and Opportunity, The Heritage Foundation",
+  "now": "Institute for Economic Freedom and Opportunity at The Heritage Foundation",
+  "anchor": "bag:da1e9a7212d14199",
+  "spellings": [
+   {
+    "raw_text": "Institute for Economic Freedom and Opportunity at The Heritage Foundation",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "1ae570e4a6851af5",
+    "sha": "6623758a8a24bd7d4843b5b018474e31755d912e4868a4290aed11ea19310866",
+    "locator": "senate_page:directory[collapse1438]"
+   },
+   {
+    "raw_text": "Institute for Economic Freedom and Opportunity, The Heritage Foundation",
+    "edges": 3,
+    "directory_cards": 0,
+    "example": "2427b8d6518b595c",
+    "sha": "c7a1adb85ac5308a18881b4dfde89916bb3031ba040125ab3af20faf824b70a6",
+    "locator": "mods:witness[3]"
+   },
+   {
+    "raw_text": "Institute for Economic Freedom and Opportunity, Heritage Foundation",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "45fc461b77ae3efa",
+    "sha": "cad092866105ffb1366e3819acc856df4fc517cf880e3237cb63bc06c7ffb8df",
+    "locator": "mods:witness[4]"
+   },
+   {
+    "raw_text": "The Institute for Economic Freedom and Opportunity, The Heritage Foundation",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "2fa5fe096e67516f",
+    "sha": "7fa69ab831d1aee44190da01c33de64c317733b859bf312838e17be17da47089",
+    "locator": "mods:witness[1]"
+   }
+  ]
+ },
+ {
+  "org_id": "7aa73a4dbc07100d",
+  "was": "Testifying on Behalf of the United States Conference of Mayors:",
+  "now": "Testifying on behalf of the U.S. Conference of Mayors",
+  "anchor": "bag:8eeee1090458bf94",
+  "spellings": [
+   {
+    "raw_text": "Testifying on behalf of the U.S. Conference of Mayors",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "23bef0e020b06893",
+    "sha": "0b31833803b19d67dc32f6cae8f12c28df5d5d26d2a3d07289509dd8cfc7d21d",
+    "locator": "senate_page:directory[collapse2289]"
+   },
+   {
+    "raw_text": "Testifying on Behalf of the United States Conference of Mayors:",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "3bbb3c846b6f8dbf",
+    "sha": "ae7c7b0dcaad396a67f8bf1b4298e59bfaa5e3b97776149c30e9282578641eb7",
+    "locator": "mods:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "8316ceb39672179f",
+  "was": "Guico Machine Works Inc",
+  "now": "Guico Machine Works inc.",
+  "anchor": "bag:d368f22ee5b25d64",
+  "spellings": [
+   {
+    "raw_text": "Guico Machine Works inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0676c5d1b2fded5e",
+    "sha": "f1f8b0365237decc99b4db58ab43d4955f6c1c83ba8d587045b4962e2813bc37",
+    "locator": "senate_page:directory[collapse1463]"
+   },
+   {
+    "raw_text": "Guico Machine Works Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "27d3ba5dc54384f8",
+    "sha": "00ce80f7b7020a2fc99add1c6232e95dbdcf75d06a7242626a46835f7f214822",
+    "locator": "mods:witness[5]"
+   },
+   {
+    "raw_text": "Guico Machine Works, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "8406283eafa241b9",
+    "sha": "04933fff045845b17671ea184171f783a3d7aeadcb081a971d8de9aff053341d",
+    "locator": "mods:witness[7]"
+   }
+  ]
+ },
+ {
+  "org_id": "866385bc27592d41",
+  "was": "DML Associates, LLC",
+  "now": "DML Associates",
+  "anchor": "bag:b0015ddee1a266ac",
+  "spellings": [
+   {
+    "raw_text": "DML Associates",
+    "edges": 2,
+    "directory_cards": 2,
+    "example": "3b6fad0d558688ba",
+    "sha": "205def69f72771f3dfec0a4037ef3a32d0f3bd39771f7ab51347238821100bfb",
+    "locator": "senate_page:directory[collapse2225]"
+   },
+   {
+    "raw_text": "DML Associates, LLC",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "83348dcdb9084cf7",
+    "sha": "cc4aa63d1f120cf4adbfe7783a3a4f1b4a8407864efba67e75bffc9e14b4cbfe",
+    "locator": "congress_gov:witness[2]"
+   },
+   {
+    "raw_text": "DML Associates, LLC:",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "fbca6bc1c2ea2f00",
+    "sha": "2e67cf7c55990213786d8cc18de0a5851157a42aa07729137bf0bfdde0eba36f",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "88d69a16c839a65a",
+  "was": "SRP Federal Credit Union",
+  "now": "SRP Federal Credit Union, North Augusta, SC",
+  "anchor": "bag:666a585a6c9db381",
+  "spellings": [
+   {
+    "raw_text": "SRP Federal Credit Union, North Augusta, SC",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "4558bf32b230e8fc",
+    "sha": "761f2c35513974f04d384d8b2214970bc02234a015b31d85767cda73932ad5ec",
+    "locator": "senate_page:directory[collapse3585]"
+   },
+   {
+    "raw_text": "SRP Federal Credit Union",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "c3b9953fc24af5b7",
+    "sha": "95dee65339ebdb66f0314cd0dc8b7c4224a4043a862045ef25acec74fe4d41ac",
+    "locator": "mods:witness[4]"
+   },
+   {
+    "raw_text": "SRP Federal Credit Union, North Augusta, South Carolina",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "fb8d21cd3f65cc65",
+    "sha": "03b9ee3a178eef295bdeefacef5b56e1fd2888c36c6e8fcde4042da8bf15bb20",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "9031454184cc2a39",
+  "was": "German Marshall Fund of the United States",
+  "now": "The German Marshall Fund of the United States",
+  "anchor": "bag:112de4641a95e6a2",
+  "spellings": [
+   {
+    "raw_text": "The German Marshall Fund of the United States",
+    "edges": 15,
+    "directory_cards": 2,
+    "example": "0972855c3d432173",
+    "sha": "fb0244a35cf1281d5ab9c26f8ac449e4e03c9b229390c065a96c45c80443b70e",
+    "locator": "senate_page:directory[collapse555]"
+   },
+   {
+    "raw_text": "German Marshall Fund of the United States",
+    "edges": 14,
+    "directory_cards": 0,
+    "example": "05ee627e877bd67c",
+    "sha": "d0539bf4365fc8c41bc3f26196a15b88e16114aae3443e07f14513d8853d7cba",
+    "locator": "mods:witness[1]"
+   },
+   {
+    "raw_text": "German Marshall Fund of the United States, Testimony",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "4dc41ae9316abe50",
+    "sha": "bbc448142118b042c663dca9f5c7169c41e8ce603462e0d52fcf052555514c19",
+    "locator": "mods:witness[1]"
+   },
+   {
+    "raw_text": "The German Marshall Fund",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "c3c195b4536a251e",
+    "sha": "53667a597a5e57d0bb618a32f783fa9e0e76fb1cfe79368015b7d635aceb8826",
+    "locator": "congress_gov:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "913f44a809b879bf",
+  "was": "Commodities and Metals, MillerCoors LLC",
+  "now": "Commodities/Metals, MillerCoors LLC",
+  "anchor": "bag:b338b653f7d87719",
+  "spellings": [
+   {
+    "raw_text": "Commodities/Metals, MillerCoors LLC",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "20936409262df529",
+    "sha": "2f4c8582bf03f1188f71b9dd18254f3d03ba662bf9c37b7855ea9c5f3203133b",
+    "locator": "senate_page:witness[4]"
+   },
+   {
+    "raw_text": "Commodities and Metals, MillerCoors LLC",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "26f023c507cade30",
+    "sha": "5ebbb27d4d8d26caa8d89f99b0ba6fa3804f58f6e4d73d810ff11c121c664d47",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "96c1c90cd5080afd",
+  "was": "J.J.B. Hilliard and W.L. Lyons, Inc",
+  "now": "J.J.B. Hilliard and W.L. Lyons, Inc.",
+  "anchor": "bag:0ff890bf768f8529",
+  "spellings": [
+   {
+    "raw_text": "J.J.B. Hilliard and W.L. Lyons, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0251e9eee0f29881",
+    "sha": "1e36f29558c421227e7f5204769e1f3e15ac34a5beb0ef59cc10b52d32764c74",
+    "locator": "senate_page:directory[collapse3506]"
+   },
+   {
+    "raw_text": "J.J.B. Hilliard and W.L. Lyons, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "d1ffc8446891d191",
+    "sha": "82fff1368634a1b1b42195853cc1d61e5d1ad8fe94f46b76054f47c15d3cb847",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "9dceba916feb45db",
+  "was": "Class V Group, LLC",
+  "now": "Class V Group, LLC.",
+  "anchor": "bag:30faf18f6847dd1f",
+  "spellings": [
+   {
+    "raw_text": "Class V Group, LLC.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "359921aa9ae0cc56",
+    "sha": "25130fc280f00a74119380f81b310deca6b18d95d021fff02518f7d194a29486",
+    "locator": "senate_page:witness[1]"
+   },
+   {
+    "raw_text": "Class V Group, LLC",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "105853d20384447e",
+    "sha": "29530a7bd9467857889a69335039af50cfa26eddb0038a9e5ec550f768b63695",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "a06c19b74da7ee20",
+  "was": "Rent-A-Center, Inc",
+  "now": "Rent-A-Center, Inc.",
+  "anchor": "bag:02fef407d17ba7a6",
+  "spellings": [
+   {
+    "raw_text": "Rent-A-Center, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "03ade7dfc0da2314",
+    "sha": "56a4e8b4bb0eec9d1a3ab9004cfce02f34a5a2abd83f0369f2e26d61c988a342",
+    "locator": "senate_page:directory[collapse2034]"
+   },
+   {
+    "raw_text": "Rent-A-Center, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "b66693b5984465e0",
+    "sha": "79599fc51f05a4f70ca662d401197cd62ae01567ea8c82f4b248cb8b490f0f3b",
+    "locator": "mods:witness[11]"
+   }
+  ]
+ },
+ {
+  "org_id": "a08d063e3104d326",
+  "was": "The Sum of Us: What Racism Costs Everyone and How We Can Prosper Together",
+  "now": "“The Sum of Us: What Racism Costs Everyone and How We Can Prosper Together”",
+  "anchor": "bag:f299d5f9903d0dbb",
+  "spellings": [
+   {
+    "raw_text": "“The Sum of Us: What Racism Costs Everyone and How We Can Prosper Together”",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0462a0142c7eec25",
+    "sha": "fc4f72c2f222ccfa211cc1347f976332d35f00ca28aebecab39125ae0276a3e4",
+    "locator": "senate_page:witness[1]"
+   },
+   {
+    "raw_text": "The Sum of Us: What Racism Costs Everyone and How We Can Prosper Together",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "d85fce99877e1d43",
+    "sha": "d25a8169354c2c40305c4f1c64326039f6d0fc5cde74931b3be79136512bd8d8",
+    "locator": "mods:witness[1]"
+   }
+  ]
+ },
+ {
+  "org_id": "a11c87669c9fbf94",
+  "was": "Housing Finance Policy Center, Urban Institute",
+  "now": "Housing Finance Policy Center at the Urban Institute",
+  "anchor": "bag:ede0ef24c3fc6347",
+  "spellings": [
+   {
+    "raw_text": "Housing Finance Policy Center at the Urban Institute",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "00f9f6de2629183a",
+    "sha": "962684c1e4b8fb4fc469c82afb44803230a2665d11cb16446017b05dcde14357",
+    "locator": "senate_page:directory[collapse1363]"
+   },
+   {
+    "raw_text": "Housing Finance Policy Center, Urban Institute",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "9898bd18a1f804d2",
+    "sha": "ea6b8838939c65ef978ffaf30dad0a19c60e3021c090bd72b4f33228b1c797e6",
+    "locator": "congress_gov:witness[4]"
+   },
+   {
+    "raw_text": "Housing Finance Policy Center, the Urban Institute",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "60a352e381199786",
+    "sha": "2884456385f4b9ca2eb3f57e839f928e59201e552b1b8063313a0165ae17661f",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "a2f5d58c08835176",
+  "was": "PF2 Securities Evaluations, Inc",
+  "now": "PF2 Securities Evaluations, Inc.",
+  "anchor": "bag:b0f9ffc0cd174d28",
+  "spellings": [
+   {
+    "raw_text": "PF2 Securities Evaluations, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "29fdbb7bedd439c2",
+    "sha": "d45bba63e4d23683dd2878d7480377906b443ef9a6267e1cedff3fc8f0d9a8fd",
+    "locator": "senate_page:directory[collapse1221]"
+   },
+   {
+    "raw_text": "PF2 Securities Evaluations, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "f489502469b647f1",
+    "sha": "f8510d89d92bdd324345a76f8f1d5677496a5102aa2efd3ce2586d8fd95dd295",
+    "locator": "mods:witness[6]"
+   }
+  ]
+ },
+ {
+  "org_id": "abcdcdf985c3b909",
+  "was": "Hogan & Hartson LLP",
+  "now": "Hogan and Hartson LLP",
+  "anchor": "bag:3cc62b3db40e65ae",
+  "spellings": [
+   {
+    "raw_text": "Hogan and Hartson LLP",
+    "edges": 4,
+    "directory_cards": 2,
+    "example": "3eeb25de2b4d5c99",
+    "sha": "2827d312f5de76da0911d868d6dc08098fc2694fd1da84fcaaa09c892161a510",
+    "locator": "senate_page:directory[collapse81]"
+   },
+   {
+    "raw_text": "Hogan & Hartson LLP",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "60e3157a3c35ca81",
+    "sha": "93dd1a680f97685856067f3f5beab01c3b73470cc6cbf51de320aeea4d05767c",
+    "locator": "mods:witness[2]"
+   }
+  ]
+ },
+ {
+  "org_id": "b1deb6dcc7d2148c",
+  "was": "The National Money Transmitters Association, Inc",
+  "now": "The National Money Transmitters Association, Inc.",
+  "anchor": "bag:394b1f3171684084",
+  "spellings": [
+   {
+    "raw_text": "The National Money Transmitters Association, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0a32e144aedabbcf",
+    "sha": "76a8b46589d864cfac653e4c5340ce7d8f56802ad3cc71cbdfca2137f8aab001",
+    "locator": "senate_page:directory[collapse2099]"
+   },
+   {
+    "raw_text": "The National Money Transmitters Association, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "2b5513f6920fa057",
+    "sha": "5893f36059d5b42e7095217fe328f6a91406d848e35abd6bb4ef1d4f8b29284d",
+    "locator": "mods:witness[5]"
+   },
+   {
+    "raw_text": "the National Money Transmitters Association, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "18e32997fda5b1e0",
+    "sha": "273008f3aec5022cf10f9994de8eb37b1a2e16cac113a3e2657783990d59ba41",
+    "locator": "mods:witness[8]"
+   }
+  ]
+ },
+ {
+  "org_id": "bf73c446aa2125f7",
+  "was": "Safeway Inc.",
+  "now": "Safeway, Inc.",
+  "anchor": "bag:2c05c0a6fbdac95c",
+  "spellings": [
+   {
+    "raw_text": "Safeway, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "757accb6d6e86d1d",
+    "sha": "93328b2101b176d226765f0ad14da20839bc82ea3182ac1a93925f48362c481d",
+    "locator": "senate_page:directory[collapse1192]"
+   },
+   {
+    "raw_text": "Safeway Inc.",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "7d2812f50edfa9b2",
+    "sha": "624664938d8abfd5f0944edcdb30fc2d3ca1c035d9da6e72a40a93b73fc5f4dd",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "c0fc1becb5828abd",
+  "was": "Clayton Homes, Inc.",
+  "now": "Clayton Homes",
+  "anchor": "bag:8d08f5986556abfe",
+  "spellings": [
+   {
+    "raw_text": "Clayton Homes",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0e0621a5f3effd03",
+    "sha": "155df1d757297f66611365e36befee19d2d3bd6524c21df9b572fe85cc517aa4",
+    "locator": "senate_page:witness[1]"
+   },
+   {
+    "raw_text": "Clayton Homes, Inc.",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "864320dd4aa8ce90",
+    "sha": "89a3be2c66b21a2ef48c130e6f5b9c9551d4ea9b2940212d5863ff5d3b3be9e0",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "c7e0dfec9daf5c26",
+  "was": "Midrex Technologies, Inc",
+  "now": "Midrex Technologies, Inc.",
+  "anchor": "bag:66d35551cae324b7",
+  "spellings": [
+   {
+    "raw_text": "Midrex Technologies, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "3a7523d607effa8e",
+    "sha": "4c9c0a3c93a7fbf8fb35002e4fb43b3125941213b572caddc20d69c509ab6206",
+    "locator": "senate_page:directory[collapse2378]"
+   },
+   {
+    "raw_text": "Midrex Technologies, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "b8f075949de395b8",
+    "sha": "6cde775e252ccb10c0d15d1029a09b85a441d54fc487393f428894aa5a1f9a6a",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "c832e595d60a2d13",
+  "was": "HOPE (Hope Credit Union/Hope Enterprise Corporation/Hope Policy Institute)",
+  "now": "HOPE (Hope Enterprise Corporation, Hope Credit Union, Hope Policy Institute)",
+  "anchor": "bag:d50c34cdd718a123",
+  "spellings": [
+   {
+    "raw_text": "HOPE (Hope Enterprise Corporation, Hope Credit Union, Hope Policy Institute)",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "7ad05b77ba846de0",
+    "sha": "047c97bb3b8d850ec8cbf8220603e2de9582af934f8f21faae7e18283dc6d512",
+    "locator": "senate_page:witness[1]"
+   },
+   {
+    "raw_text": "HOPE (Hope Credit Union/Hope Enterprise Corporation/Hope Policy Institute)",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "1b0355646808239e",
+    "sha": "312b3cb60a7724e33e8cb46d04c21dae5d7b06fe850daf6153b0550146e7b629",
+    "locator": "congress_gov:witness[1]"
+   },
+   {
+    "raw_text": "Hope (Hope Credit Union/Hope Enterprise Corporation/Hope Policy Institute)",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "b84acc41bae881ab",
+    "sha": "2a6018984c5a0d453f2557a8c4d2fd8c91285077aeb51bfa1a38940b8137db6a",
+    "locator": "mods:witness[1]"
+   }
+  ]
+ },
+ {
+  "org_id": "cc23f542a44958c5",
+  "was": "Global Regulatory Affairs, Standard & Poor's",
+  "now": "Standard & Poor’s, Global Regulatory Affairs",
+  "anchor": "bag:23824049581aa23d",
+  "spellings": [
+   {
+    "raw_text": "Standard & Poor’s, Global Regulatory Affairs",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0558c6d093bbb663",
+    "sha": "3b484b2dcd3c26a88f5fad203cbc7486f19fb2d9d9529002d0ab97f848a01304",
+    "locator": "senate_page:directory[collapse323]"
+   },
+   {
+    "raw_text": "Global Regulatory Affairs, Standard & Poor's",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "854ffe438066e11f",
+    "sha": "43e6016d919f66ef2852c09aac2fe14088c564ca66eb15b8bfcf1f1f33f10373",
+    "locator": "mods:witness[12]"
+   }
+  ]
+ },
+ {
+  "org_id": "d34918b6f095f5da",
+  "was": "Board of Directors, National American Indian Housing Council",
+  "now": "National American Indian Housing Council Board of Directors",
+  "anchor": "bag:b82a9a5dfc1218a6",
+  "spellings": [
+   {
+    "raw_text": "National American Indian Housing Council Board of Directors",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "10796a43fa446526",
+    "sha": "3568353f56b5838fd4fd8bc20c54dd9540439a92b17ddd46c664a23ca1162c3c",
+    "locator": "senate_page:witness[6]"
+   },
+   {
+    "raw_text": "Board of Directors, National American Indian Housing Council",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "9cddcb6172072cf9",
+    "sha": "1910783980329ec284b9cd6930a2201dac56bbea90655537bfcb53eff1bd5f7e",
+    "locator": "mods:witness[6]"
+   }
+  ]
+ },
+ {
+  "org_id": "d80116be7b72689e",
+  "was": "Mallory Factor Inc",
+  "now": "Mallory Factor, Inc.",
+  "anchor": "bag:a91d3d25bc1ead62",
+  "spellings": [
+   {
+    "raw_text": "Mallory Factor, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "1f9ba53f5ec3d491",
+    "sha": "071e202b94af0a118f595ef061e9279b5989ecb56fd0c7336ac51a883bde4481",
+    "locator": "senate_page:directory[collapse1091]"
+   },
+   {
+    "raw_text": "Mallory Factor Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "26c78612bd1815e1",
+    "sha": "34c1b3f99356561e1f06f08a968014140cec6ba8237ae047b1e4d0d670ea6f68",
+    "locator": "mods:witness[1]"
+   },
+   {
+    "raw_text": "Mallory Factor, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "56bb5a211ed4b658",
+    "sha": "1f96b5146fc63122e9743fe76f9dac482580fe07919336426e2b81ba68ea16b0",
+    "locator": "mods:witness[14]"
+   }
+  ]
+ },
+ {
+  "org_id": "e2fc68a838080d5b",
+  "was": "The Dzivi Law Firm, P.C",
+  "now": "The Dzivi Law Firm, P.C.",
+  "anchor": "bag:fc62f80a834b0094",
+  "spellings": [
+   {
+    "raw_text": "The Dzivi Law Firm, P.C.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "4f53d6c6551e605a",
+    "sha": "6301cc95c909d3e164eb6b1eefc93e15ce429a68314c065dbc3d07c295ce3a77",
+    "locator": "senate_page:witness[2]"
+   },
+   {
+    "raw_text": "The Dzivi Law Firm, P.C",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "55b6200d2c0380d2",
+    "sha": "a44c78b1b79bfa4a9a65e96bdcb6aea6d0df31f1eb0e3bbca0cd92a1ed1c5fb8",
+    "locator": "mods:witness[4]"
+   }
+  ]
+ },
+ {
+  "org_id": "ee5da438875de3f3",
+  "was": "CDFI Coalition, Washington, D.C",
+  "now": "CDFI Coalition, Washington, DC",
+  "anchor": "bag:1f717d0cc969bdfd",
+  "spellings": [
+   {
+    "raw_text": "CDFI Coalition, Washington, DC",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "70f553691b84a421",
+    "sha": "607e75f50403dc2d0d37ef073a7fd5bc7be650e7a474f2fdabf3ea97d148c138",
+    "locator": "senate_page:directory[collapse1646]"
+   },
+   {
+    "raw_text": "CDFI Coalition, Washington, D.C",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "525b6be2219615a4",
+    "sha": "be5da95c950c4a9da47d716722560108abd9cc4636f9b70b61d92c343408971d",
+    "locator": "mods:witness[1]"
+   }
+  ]
+ },
+ {
+  "org_id": "f13ba69b8bc94932",
+  "was": "DBRS, Inc",
+  "now": "DBRS, Inc.",
+  "anchor": "bag:cbde19a7bb79faf6",
+  "spellings": [
+   {
+    "raw_text": "DBRS, Inc.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "51873b97c20d2127",
+    "sha": "6920ac80a2d3b601b227f6fac9553b922aa53c17fc30e7bce17cb38bc87c4474",
+    "locator": "senate_page:witness[10]"
+   },
+   {
+    "raw_text": "DBRS, Inc",
+    "edges": 2,
+    "directory_cards": 0,
+    "example": "33d4fdd5eaaaad8f",
+    "sha": "8c71cdd7dc69e8c01be5ff6bd87979271b42582afa78af624808cb638ae9fb68",
+    "locator": "mods:witness[1]"
+   }
+  ]
+ },
+ {
+  "org_id": "f5a11f5adc1b42ad",
+  "was": "Nevada Governor's Office of Economic Development",
+  "now": "Nevada Governor’s Office of Economic Development",
+  "anchor": "bag:ae6ca33331ab4650",
+  "spellings": [
+   {
+    "raw_text": "Nevada Governor’s Office of Economic Development",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "0678999832d21283",
+    "sha": "f1862402a317a33f76d03a7afed7b0ab621bb88c3bd2c3932255f9d680589a83",
+    "locator": "senate_page:witness[3]"
+   },
+   {
+    "raw_text": "Nevada Governor's Office of Economic Development",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "aab9c309940c31f2",
+    "sha": "000b554fd5a66f3102f0c4147e3b84109dce8291fad0da0617542a989a2d9f18",
+    "locator": "mods:witness[7]"
+   }
+  ]
+ },
+ {
+  "org_id": "f8c48c7ef6e207c6",
+  "was": "JumpStart Inc.",
+  "now": "Jumpstart, Inc.",
+  "anchor": "bag:a36ec92cb549dae1",
+  "spellings": [
+   {
+    "raw_text": "Jumpstart, Inc.",
+    "edges": 4,
+    "directory_cards": 2,
+    "example": "00204986c279a5b9",
+    "sha": "ab2a43560511a673792ae07598da41d041a58cef55f8e0b77b7186b608232a2e",
+    "locator": "senate_page:witness[3]"
+   },
+   {
+    "raw_text": "JumpStart Inc.",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "91821c22f961e14a",
+    "sha": "426e14cd18e54ca3ecbed311a8fcac7bdb9411367b0660c04d35b798016c5c39",
+    "locator": "house_xml:panel[1]/witness[1]"
+   },
+   {
+    "raw_text": "Jumpstart, Inc",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "bddeb69eb7edcaab",
+    "sha": "b617c15f7b4412f828642560066249a57df30105ca6ebd56574f26c429930545",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ },
+ {
+  "org_id": "fd28665f36147082",
+  "was": "Audit & Enterprise Risk Services Deloitte & Touche LLP",
+  "now": "Audit and Enterprise Risk Services, Deloitte and Touche LLP",
+  "anchor": "bag:aa9c2f212bed34bd",
+  "spellings": [
+   {
+    "raw_text": "Audit and Enterprise Risk Services, Deloitte and Touche LLP",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "37569d40c46b20b1",
+    "sha": "bbe060b55549267834d5afb54ba95999d2dc22478c0f20ea17d84fb8afbfb356",
+    "locator": "mods:witness[5]"
+   }
+  ]
+ },
+ {
+  "org_id": "ff8e7b122591a180",
+  "was": "Tangent Capital Partners, LLC",
+  "now": "Tangent Capital Partners, LLC.",
+  "anchor": "bag:b434ac2a8d687811",
+  "spellings": [
+   {
+    "raw_text": "Tangent Capital Partners, LLC.",
+    "edges": 3,
+    "directory_cards": 2,
+    "example": "349fbe1921fcf014",
+    "sha": "a782c99c544e7a3474f6785b5825f0e57d141ac289bc356de863017c40a3b201",
+    "locator": "senate_page:directory[collapse3072]"
+   },
+   {
+    "raw_text": "Tangent Capital Partners, LLC",
+    "edges": 1,
+    "directory_cards": 0,
+    "example": "78c6cc8e1e8f8222",
+    "sha": "27d028a77ec2c09645df5d9e0c9e0c629e1fb1486e887d73d1c1b50af30a0aab",
+    "locator": "mods:witness[3]"
+   }
+  ]
+ }
+]

@@ -1,0 +1,248 @@
+{
+ "base": "679a31123e4dee717043efe5090834c111364b6fd81655c89ee2f1bb916f06bf",
+ "stopped": "647d5eda6a5609b9e404bcb659527736573853f1ac69a6a0f9d4ea7d4c9e1a65",
+ "rebuilt": "3d0d8ab9a3e8080a28a70f7b29a68d1d30663ffa40cae9fb1c1286da263cf567",
+ "files": {
+  "list.parquet": {
+   "digest_matches_stopped_candidate": false,
+   "rows": 321146,
+   "old_rows_without_exact_match": 1,
+   "new_rows_without_exact_match": 1
+  },
+  "detail.parquet": {
+   "digest_matches_stopped_candidate": false,
+   "rows": 321146,
+   "old_rows_without_exact_match": 1,
+   "new_rows_without_exact_match": 1
+  },
+  "links.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 407725
+  },
+  "urls.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 655887
+  },
+  "sources.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 584414
+  },
+  "recoveries.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 12529
+  },
+  "videos.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 67567
+  },
+  "channels.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 119
+  },
+  "recording_matches.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 43187
+  },
+  "recordings.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 17696
+  },
+  "meetings.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 18805
+  },
+  "witnesses.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 177399
+  },
+  "witness_key_map.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 155883
+  },
+  "people.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 102845
+  },
+  "person_aliases.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 250
+  },
+  "caption_resources.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 454524
+  },
+  "committees.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 819
+  },
+  "members.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 12770
+  },
+  "rosters.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 25165
+  },
+  "bills.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 52465
+  },
+  "nominations.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 1366
+  },
+  "bill_actions.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 933856
+  },
+  "roll_call_votes.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 30738
+  },
+  "member_votes.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 10569345
+  },
+  "committee_records.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 21110
+  },
+  "meeting_coverage.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 94025
+  },
+  "historical_recording_matches.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 34641
+  },
+  "url_state.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 1232672
+  },
+  "url_variants.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 0
+  },
+  "retired_links.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 44024
+  },
+  "corrections.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 69
+  },
+  "organizations.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 50442
+  },
+  "organization_ids.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 68600
+  },
+  "witness_organizations.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 155119
+  },
+  "organization_redirects.parquet": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 11154
+  },
+  "schema.json": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 0
+  },
+  "capture_scope.json": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 0
+  },
+  "capture_profile.json": {
+   "digest_matches_stopped_candidate": true,
+   "rows": 0
+  }
+ },
+ "hearing": {
+  "live": {
+   "list": {
+    "link_key": "cba664aa19e3a4cf",
+    "document_date": "2010-09-15",
+    "document_date_status": "accepted",
+    "committee_keys": [
+     "hshm00"
+    ],
+    "print_number": null
+   },
+   "detail": {
+    "link_key": "cba664aa19e3a4cf",
+    "document_date": "2010-09-15",
+    "document_date_status": "accepted",
+    "committee_keys": [
+     "hshm00"
+    ],
+    "print_number": null,
+    "document_date_source": "content",
+    "filename": "CHRG-111hhrg66029.pdf",
+    "format": "pdf",
+    "saved_body": "cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357"
+   }
+  },
+  "stopped": {
+   "list": {
+    "link_key": "cba664aa19e3a4cf",
+    "document_date": null,
+    "document_date_status": null,
+    "committee_keys": [
+     "hshm00",
+     "hswm00"
+    ],
+    "print_number": "Serial No. 111-FC02"
+   },
+   "detail": {
+    "link_key": "cba664aa19e3a4cf",
+    "document_date": null,
+    "document_date_status": null,
+    "committee_keys": [
+     "hshm00",
+     "hswm00"
+    ],
+    "print_number": "Serial No. 111-FC02",
+    "document_date_source": null,
+    "filename": "CHRG-111hhrg66029.pdf",
+    "format": "pdf",
+    "saved_body": "cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357"
+   }
+  },
+  "rebuilt": {
+   "list": {
+    "link_key": "cba664aa19e3a4cf",
+    "document_date": "2010-09-15",
+    "document_date_status": "accepted",
+    "committee_keys": [
+     "hshm00"
+    ],
+    "print_number": "Serial No. 111-79"
+   },
+   "detail": {
+    "link_key": "cba664aa19e3a4cf",
+    "document_date": "2010-09-15",
+    "document_date_status": "accepted",
+    "committee_keys": [
+     "hshm00"
+    ],
+    "print_number": "Serial No. 111-79",
+    "document_date_source": "content",
+    "filename": "CHRG-111hhrg66029.pdf",
+    "format": "pdf",
+    "saved_body": "cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357"
+   }
+  }
+ },
+ "changed_model_files": [
+  "model/sql/document-print-numbers.sql",
+  "model/sql/gpo-mods-fields.sql",
+  "model/sql/package-mods-facts.sql",
+  "model/sql/unrelated-mods-errata.sql",
+  "packages/congress_api/src/congress_api/lake/reading_versions.py",
+  "packages/viewer_publication/src/viewer_publication/archive_model.py"
+ ],
+ "all_native_snapshot_pins_match": true
+}

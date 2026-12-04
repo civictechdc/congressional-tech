@@ -1,0 +1,5202 @@
+[
+ {
+  "event_id": 108434,
+  "aspect": "recording",
+  "prior": {
+   "state": "claimed",
+   "reason": "video_text_only",
+   "count": 1
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "2d11af7a5ec032aaa4a0428bc11583ecbd3de1a5270e348cd5f03b3b03a27f61"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "eb45166d4c038b71faafcc1fcabd6a5a093670fe58fc16c11bacf68cc88967bb",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 117546,
+  "aspect": "recording",
+  "prior": {
+   "state": "claimed",
+   "reason": "video_text_only",
+   "count": 1
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "51863ca9621afdeff1f113b4d571d5ba54c3bec41492f8aa300f365b111b7095"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "1e131874c03b5949c36d364db4876f739b8850da4393cfdb6ded308f8e442e49",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 117615,
+  "aspect": "recording",
+  "prior": {
+   "state": "claimed",
+   "reason": "video_text_only",
+   "count": 1
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "d5176ad35085afd6487172f482e0285681697245cf69167404be0eba259183f8"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "54a956a103048135f7075e98ec4e67370a8de490f743535fea85763e5b9a6804",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 117664,
+  "aspect": "recording",
+  "prior": {
+   "state": "claimed",
+   "reason": "video_text_only",
+   "count": 1
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "9a93577d9cb2e35a5fa5560d6a6a0a3fe5c31fb7f36349cc682daca0e57e0a49"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "5f468d33a286e9aa853c5eefcb8be69c80d8083e71e8858b2480947089062f6b",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 117679,
+  "aspect": "recording",
+  "prior": {
+   "state": "claimed",
+   "reason": "video_text_only",
+   "count": 1
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "0e77fa36a2075ea60a98874de3d6670c99a72cfadc1fd2fe2135bc75c24aa551"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "c1812893adeac256f4216a750e6ac59305724ecbe2c33ecf935cfbda1da27665",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 117689,
+  "aspect": "recording",
+  "prior": {
+   "state": "claimed",
+   "reason": "video_text_only",
+   "count": 1
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "46e69b42130363e002aed1b2f750590c039696e9373e581fee7023bfedd9f94e"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "329a61ac712ac85adf8da9ea44d58bb6bae2548b82fb84940330a2f8ac264fb9",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 117745,
+  "aspect": "recording",
+  "prior": {
+   "state": "claimed",
+   "reason": "video_text_only",
+   "count": 1
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "50943c2dcf281faa5b33638868d34434222bd4479ce917555bf30ef997e907f2"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "f54f5ba2ecc06eca068be34a8a5e953e7d9a6b080d5f6a1f9e8aa9fa0e794625",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 117759,
+  "aspect": "recording",
+  "prior": {
+   "state": "claimed",
+   "reason": "video_text_only",
+   "count": 1
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "d491c996082f9e45264df40751a59bacecdb8a543c5dd2244c75d84ff4ae1df6"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "0e5c0ab941a3958b2fbdea962dcd31087d01fdcf2af51cf1caa80312e651b86f",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 117768,
+  "aspect": "transcript",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "09ca2d3aef4b66262bef9ebcbf9ab73cde759f9e32971a67f9471271347b0577",
+    "hearingTranscript": [
+     {
+      "jacketNumber": 65764,
+      "url": "https://api.congress.gov/v3/hearing/119/house/65764?format=json"
+     }
+    ]
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 118773,
+  "aspect": "transcript",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "fa38f7306f898e4e8cc13c43226e60419fb36deeb2ae9d5da9beed1be76acb7a",
+    "hearingTranscript": [
+     {
+      "jacketNumber": 62675,
+      "url": "https://api.congress.gov/v3/hearing/119/house/62675?format=json"
+     }
+    ]
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119416,
+  "aspect": "transcript",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "9eef444b819713a2988e044e974c7b65145b73759a72c7d1a82dee0e7e75e00a",
+    "hearingTranscript": [
+     {
+      "jacketNumber": 65579,
+      "url": "https://api.congress.gov/v3/hearing/119/house/65579?format=json"
+     }
+    ]
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119422,
+  "aspect": "transcript",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "f30abcc2c7517694634357b337c3b1044c3c36b1aee0bc0a9092f752d4abef86",
+    "hearingTranscript": [
+     {
+      "jacketNumber": 64566,
+      "url": "https://api.congress.gov/v3/hearing/119/house/64566?format=json"
+     }
+    ]
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119591,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "2671575398e5164b7f51af0fb7a33f336a9162d17c8abd87412a6e3890f024c6",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119601,
+  "aspect": "witnesses",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 3,
+   "basis": "appearance_records"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+    "witnesses": [
+     {
+      "name": "Mr. Michael Toth",
+      "organization": "Civitas Institute, University of Texas at Austin",
+      "position": "Research Director"
+     },
+     {
+      "name": "Ms. Amanda Hollis-Brusky",
+      "organization": "Pomona College",
+      "position": "Professor of Politics"
+     },
+     {
+      "name": "The Honorable Michael Williams",
+      "organization": "West Virginia Attorney General’s Office, Solicitor General Division",
+      "position": "Solicitor General"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "4163c89766147175",
+    "name": "Michael Toth",
+    "original": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "eec76cffa7ce2ef6",
+    "name": "Amanda Hollis-Brusky",
+    "original": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   },
+   {
+    "witness_key": "4e90e8ce2c35bfed",
+    "name": "Michael Williams",
+    "original": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[3]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119602,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "fb40efda82b9099eaa0258337b5a0e48dada4c974ca80f6ca7c2d3c85dee7742",
+    "witnesses": [
+     {
+      "name": "The Honorable Bryan Bedford",
+      "organization": "Federal Aviation Administration",
+      "position": "Administrator"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "e84ea45b1d798316",
+    "name": "Bryan Bedford",
+    "original": "fb40efda82b9099eaa0258337b5a0e48dada4c974ca80f6ca7c2d3c85dee7742",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119603,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "b7e2d13a6f2bf655769eee81d521ffc4dcb0df3f292bd0dff35c0dc6df8cd9e0",
+    "witnesses": [
+     {
+      "name": "Rear Admiral Jon Hickey",
+      "organization": "United States Coast Guard",
+      "position": "Deputy Commandant for Systems and Chief Acquisition Executive"
+     },
+     {
+      "name": "Mr. Thomas Dans",
+      "organization": "United States Arctic Research Commission",
+      "position": "Chairman"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "8d06058d2de2f6fe",
+    "name": "Jon Hickey",
+    "original": "b7e2d13a6f2bf655769eee81d521ffc4dcb0df3f292bd0dff35c0dc6df8cd9e0",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "c1d24fa4519c463c",
+    "name": "Thomas Dans",
+    "original": "b7e2d13a6f2bf655769eee81d521ffc4dcb0df3f292bd0dff35c0dc6df8cd9e0",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119613,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "59dd98ed575ef1cd0070dbb8fde4d556f435ebee43ee3c3f6f4e0da263c9dad1",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119614,
+  "aspect": "witnesses",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "appearance_records"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "56b321d869a5c81b45a8ab51d1f9f3f210c36e8161cf4a90cefe2715145e90a6",
+    "witnesses": [
+     {
+      "name": "The Honorable Don Barnes",
+      "organization": "Orange County Sheriff's Department",
+      "position": "Sheriff-Coroner"
+     },
+     {
+      "name": "Mr. Shawn Springsteen",
+      "organization": "Suffolk County Sheriff's Office",
+      "position": "Commanding Officer, Intelligence Unit"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "de7d2d237c79060f",
+    "name": "Don Barnes",
+    "original": "56b321d869a5c81b45a8ab51d1f9f3f210c36e8161cf4a90cefe2715145e90a6",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "58a779dadf7d2bce",
+    "name": "Shawn Springsteen",
+    "original": "56b321d869a5c81b45a8ab51d1f9f3f210c36e8161cf4a90cefe2715145e90a6",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119619,
+  "aspect": "witnesses",
+  "prior": {
+   "state": "present",
+   "reason": null,
+   "count": 3
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 4,
+   "basis": "appearance_records"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "d029ed0ab3591d5a33f1dc52890212cacbef71cb0c2d7b5199323199a3441a02",
+    "witnesses": [
+     {
+      "name": "Mr. Nick Leiserson",
+      "organization": "Institute for Security and Technology",
+      "position": "President, Center for Advancing Cybersecurity"
+     },
+     {
+      "name": "Mr. Neil Chilson",
+      "organization": "Abundance Institute",
+      "position": "Head of AI Policy"
+     },
+     {
+      "name": "Mr. Sam Rubin",
+      "organization": "Palo Alto Networks",
+      "position": "Senior Vice President of Consulting and Threat Intelligence at Unit 42"
+     },
+     {
+      "name": "Mr. Morgan Plummer",
+      "organization": "Americans for Responsible Innovation",
+      "position": "Vice President of Policy Design & Delivery"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "34fb276a37d02daf",
+    "name": "Nick Leiserson",
+    "original": "d029ed0ab3591d5a33f1dc52890212cacbef71cb0c2d7b5199323199a3441a02",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "8ca44cb8d18b9e80",
+    "name": "Neil Chilson",
+    "original": "d029ed0ab3591d5a33f1dc52890212cacbef71cb0c2d7b5199323199a3441a02",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   },
+   {
+    "witness_key": "a66dff1d1866fe4c",
+    "name": "Sam Rubin",
+    "original": "d029ed0ab3591d5a33f1dc52890212cacbef71cb0c2d7b5199323199a3441a02",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[3]"
+   },
+   {
+    "witness_key": "f5c6e1771bf95875",
+    "name": "Morgan Plummer",
+    "original": "d029ed0ab3591d5a33f1dc52890212cacbef71cb0c2d7b5199323199a3441a02",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[4]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119620,
+  "aspect": "witnesses",
+  "prior": {
+   "state": "present",
+   "reason": null,
+   "count": 3
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 4,
+   "basis": "appearance_records"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "b9645e69b616fae1fe0b7723968be2dfa4d518071f415edb61d1abf62f865fc9",
+    "witnesses": [
+     {
+      "name": "Mr. Nick Leiserson",
+      "organization": "Institute for Security and Technology",
+      "position": "President, Center for Advancing Cybersecurity"
+     },
+     {
+      "name": "Mr. Neil Chilson",
+      "organization": "Abundance Institute",
+      "position": "Head of AI Policy"
+     },
+     {
+      "name": "Mr. Sam Rubin",
+      "organization": "Palo Alto Networks",
+      "position": "Senior Vice President of Consulting and Threat Intelligence at Unit 42"
+     },
+     {
+      "name": "Mr. Morgan Plummer",
+      "organization": "Americans for Responsible Innovation",
+      "position": "Vice President of Policy Design & Delivery"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "dedc2db80a4cdf8e",
+    "name": "Nick Leiserson",
+    "original": "b9645e69b616fae1fe0b7723968be2dfa4d518071f415edb61d1abf62f865fc9",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "a9d9f05911c0d798",
+    "name": "Neil Chilson",
+    "original": "b9645e69b616fae1fe0b7723968be2dfa4d518071f415edb61d1abf62f865fc9",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   },
+   {
+    "witness_key": "e120529c1d17a5b2",
+    "name": "Sam Rubin",
+    "original": "b9645e69b616fae1fe0b7723968be2dfa4d518071f415edb61d1abf62f865fc9",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[3]"
+   },
+   {
+    "witness_key": "958d39603eaa22f8",
+    "name": "Morgan Plummer",
+    "original": "b9645e69b616fae1fe0b7723968be2dfa4d518071f415edb61d1abf62f865fc9",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[4]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119621,
+  "aspect": "witnesses",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 4,
+   "basis": "appearance_records"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "01fb8cec0558e6f8f3b37da669f985c80fe9db1e26d996b6ff2af4a8661cd82f",
+    "witnesses": [
+     {
+      "name": "Ms. Laura Bondank-Harmon",
+      "organization": "CATO Institute",
+      "position": "Manager of Legal Programs"
+     },
+     {
+      "name": "Ms. Chrisanna Elser"
+     },
+     {
+      "name": "Mr. Rafael Mangual",
+      "organization": "Manhattan Institute",
+      "position": "Nick Ohnell Fellow"
+     },
+     {
+      "name": "Mr. Max Isaacs",
+      "organization": "Policing Projects",
+      "position": "Director of Technology Law & Policy"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "15d7d4f90a8631b6",
+    "name": "Laura Bondank-Harmon",
+    "original": "01fb8cec0558e6f8f3b37da669f985c80fe9db1e26d996b6ff2af4a8661cd82f",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "181250f43c25e68c",
+    "name": "Chrisanna Elser",
+    "original": "01fb8cec0558e6f8f3b37da669f985c80fe9db1e26d996b6ff2af4a8661cd82f",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   },
+   {
+    "witness_key": "53da352caaf53148",
+    "name": "Rafael Mangual",
+    "original": "01fb8cec0558e6f8f3b37da669f985c80fe9db1e26d996b6ff2af4a8661cd82f",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[3]"
+   },
+   {
+    "witness_key": "5559ea6295bd687c",
+    "name": "Max Isaacs",
+    "original": "01fb8cec0558e6f8f3b37da669f985c80fe9db1e26d996b6ff2af4a8661cd82f",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[4]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119622,
+  "aspect": "witnesses",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 4,
+   "basis": "appearance_records"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "fe7b79189f5990387d65821d768a6489635444e59f8f8dd8468a0e5a72e2f681",
+    "witnesses": [
+     {
+      "name": "Mr. David Schwarz",
+      "organization": "Sheppard Mullin Richter & Hampton LLP",
+      "position": "Partner"
+     },
+     {
+      "name": "Mr. Roger King",
+      "organization": "CHRO Association",
+      "position": "Senior Labor and Employment Counsel"
+     },
+     {
+      "name": "Mr. Jody Calemine",
+      "organization": "AFL-CIO",
+      "position": "Director of Advocacy"
+     },
+     {
+      "name": "Mr. Mark Mix",
+      "organization": "National Right to Work Committee and National Right to Work Foundation",
+      "position": "President"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "c74e395651379955",
+    "name": "David Schwarz",
+    "original": "fe7b79189f5990387d65821d768a6489635444e59f8f8dd8468a0e5a72e2f681",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "850b7c4eba3a1369",
+    "name": "Roger King",
+    "original": "fe7b79189f5990387d65821d768a6489635444e59f8f8dd8468a0e5a72e2f681",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   },
+   {
+    "witness_key": "75492a88d5bbd153",
+    "name": "Jody Calemine",
+    "original": "fe7b79189f5990387d65821d768a6489635444e59f8f8dd8468a0e5a72e2f681",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[3]"
+   },
+   {
+    "witness_key": "8bbfa8620fc57ccb",
+    "name": "Mark Mix",
+    "original": "fe7b79189f5990387d65821d768a6489635444e59f8f8dd8468a0e5a72e2f681",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[4]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119623,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 4,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "witnesses": [
+     {
+      "name": "Ms. Olivia Gámez Holzhaus",
+      "organization": "Rhodium Scientific",
+      "position": "Founder and CEO"
+     },
+     {
+      "name": "Mr. Don Overton Jr.",
+      "organization": "AllyVets",
+      "position": "President and CEO"
+     },
+     {
+      "name": "Dr. Terence Tao",
+      "organization": "niversity of California at Los Angeles",
+      "position": "Professor, Department of Mathematics"
+     },
+     {
+      "name": "Dr. Gevorg Grigoryan",
+      "organization": "Generate: Biomedicines",
+      "position": "Co-Founder and Chief Technology Officer"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "1b2dbd753a0f8c4d",
+    "name": "Olivia Gámez Holzhaus",
+    "original": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "dba25ff05a7e610f",
+    "name": "Don Overton Jr.",
+    "original": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   },
+   {
+    "witness_key": "502f5606cb0c5fce",
+    "name": "Terence Tao",
+    "original": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[3]"
+   },
+   {
+    "witness_key": "5a7c2e4b66343050",
+    "name": "Gevorg Grigoryan",
+    "original": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[4]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119625,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "0695eed6fcdbfeb0384c9071228c1c42731b66da1a3ef5b87583f6ad33930eb8",
+    "witnesses": [
+     {
+      "name": "The Honorable Wesley Brooks",
+      "organization": "U.S. Department of State",
+      "position": "Assistant Secretary of State, Bureau of Oceans and International Environmental and Scientific Affairs"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "80f385b220711e20",
+    "name": "Wesley Brooks",
+    "original": "0695eed6fcdbfeb0384c9071228c1c42731b66da1a3ef5b87583f6ad33930eb8",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119626,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 3,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "877aff3f20fea0e108f125652d01ea7f49699193a1c5acd7468be851db712b8e",
+    "witnesses": [
+     {
+      "name": "The Honorable Marshall Billingslea",
+      "organization": "Hudson Institute",
+      "position": "Senior Fellow"
+     },
+     {
+      "name": "Dr. Ivana Strander",
+      "organization": "Foundation for Defense of Democracies",
+      "position": "Research Fellow"
+     },
+     {
+      "name": "Mr. James Townsend",
+      "organization": "Center for a New American Security",
+      "position": "Adjunct Senior Fellow"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "38e983f3f631ca3d",
+    "name": "Marshall Billingslea",
+    "original": "877aff3f20fea0e108f125652d01ea7f49699193a1c5acd7468be851db712b8e",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "ee01a741604c43b9",
+    "name": "Ivana Strander",
+    "original": "877aff3f20fea0e108f125652d01ea7f49699193a1c5acd7468be851db712b8e",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   },
+   {
+    "witness_key": "dfc654d861fc7b3a",
+    "name": "James Townsend",
+    "original": "877aff3f20fea0e108f125652d01ea7f49699193a1c5acd7468be851db712b8e",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[3]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119627,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "214bce8677eef2652b46b622979aa7a432deba5419a550e5c33f57e04966e7b3",
+    "witnesses": [
+     {
+      "name": "Mr. Brendan Schulman",
+      "organization": "Boston Dynamics",
+      "position": "Vice President of Policy & Government Relations"
+     },
+     {
+      "name": "Mr. Sam Bresnick",
+      "organization": "Center for Security and Emerging Technology",
+      "position": "Research Fellow"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "d028b7a72df2cdbe",
+    "name": "Brendan Schulman",
+    "original": "214bce8677eef2652b46b622979aa7a432deba5419a550e5c33f57e04966e7b3",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   },
+   {
+    "witness_key": "d3f79d553cdcd2ad",
+    "name": "Sam Bresnick",
+    "original": "214bce8677eef2652b46b622979aa7a432deba5419a550e5c33f57e04966e7b3",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[2]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119628,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "61bcaabbf45dd59ccce4e6ec47c42a6ecefb4471fb45caa4b279e9d3996aec89",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119629,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "afd66c39e0b6bbc61bb915ee9067398ad3090b48409dc867c71b3b5cf8ece55d",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119630,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "b3d8136d29e2ff45a435e8340d7a81726f7d8f7a5fee66c8f92458bfe58d8275",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119631,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "3dfa0e33c3f9325a9c6051732c88226cb9ffda3d594d5162b1c07999af9c647a",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119632,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "823bd7528c216ea8be2d287245f005520cf0b473852470d4cb67bd8270f67b1f",
+    "witnesses": [
+     {
+      "name": "Mr. Jensen Huang",
+      "organization": "NVIDIA",
+      "position": "Corporation President, Chief Executive Officer and Board Director"
+     }
+    ]
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "9a12990efe682ff6",
+    "name": "Jensen Huang",
+    "original": "823bd7528c216ea8be2d287245f005520cf0b473852470d4cb67bd8270f67b1f",
+    "source": "congress_gov",
+    "source_locator": "congress_gov:witness[1]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119634,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "1d6a4d004352908fa415003702884d24201f5165736d0bb3ee5f80f65306b03e",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119635,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "73dfb438a949b1f8598cdfaedf429509b865631b102d2be0c7d8fe7f19ab03d7",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119636,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "3b23168c657e01b708732d34dee2b340b3273f70e325e5002be5c78ca882b5ac",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119637,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "9ab6f9b6c2c02256d33330fe3111f588da4d0f359024518ad2a65c2c290c8494",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119591,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "2671575398e5164b7f51af0fb7a33f336a9162d17c8abd87412a6e3890f024c6",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119601,
+  "aspect": "documents",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119601/documents/HHRG-119-JU03-20261201-SD001.pdf",
+     "https://www.congress.gov/119/meeting/house/119601/documents/HHRG-119-JU03-20261201-SD002.pdf",
+     "https://www.congress.gov/119/meeting/house/119601/documents/HHRG-119-JU03-20261201-SD003.pdf",
+     "https://www.congress.gov/119/meeting/house/119601/documents/HHRG-119-JU03-20261201-SD004.pdf",
+     "https://www.congress.gov/119/meeting/house/119601/documents/HHRG-119-JU03-20261201-SD005.pdf",
+     "https://www.congress.gov/119/meeting/house/119601/documents/HHRG-119-JU03-20261201-SD006.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119602,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "fb40efda82b9099eaa0258337b5a0e48dada4c974ca80f6ca7c2d3c85dee7742",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119603,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "b7e2d13a6f2bf655769eee81d521ffc4dcb0df3f292bd0dff35c0dc6df8cd9e0",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119613,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "59dd98ed575ef1cd0070dbb8fde4d556f435ebee43ee3c3f6f4e0da263c9dad1",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119621,
+  "aspect": "documents",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "01fb8cec0558e6f8f3b37da669f985c80fe9db1e26d996b6ff2af4a8661cd82f",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119621/documents/HHRG-119-JU10-20261202-SD001-U1.pdf",
+     "https://www.congress.gov/119/meeting/house/119621/documents/HHRG-119-JU10-20261202-SD002-U2.pdf",
+     "https://www.congress.gov/119/meeting/house/119621/documents/HHRG-119-JU10-20261202-SD003-U3.pdf",
+     "https://www.congress.gov/119/meeting/house/119621/documents/HHRG-119-JU10-20261202-SD004-U4.pdf",
+     "https://www.congress.gov/119/meeting/house/119621/documents/HHRG-119-JU10-20261202-SD005-U5.pdf",
+     "https://www.congress.gov/119/meeting/house/119621/documents/HHRG-119-JU10-20261202-SD006-U6.pdf",
+     "https://www.congress.gov/119/meeting/house/119621/documents/HHRG-119-JU10-20261202-SD007-U7.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119623,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119625,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "0695eed6fcdbfeb0384c9071228c1c42731b66da1a3ef5b87583f6ad33930eb8",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119626,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "877aff3f20fea0e108f125652d01ea7f49699193a1c5acd7468be851db712b8e",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119627,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "214bce8677eef2652b46b622979aa7a432deba5419a550e5c33f57e04966e7b3",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119628,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "61bcaabbf45dd59ccce4e6ec47c42a6ecefb4471fb45caa4b279e9d3996aec89",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119629,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "afd66c39e0b6bbc61bb915ee9067398ad3090b48409dc867c71b3b5cf8ece55d",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119630,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "b3d8136d29e2ff45a435e8340d7a81726f7d8f7a5fee66c8f92458bfe58d8275",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119631,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "3dfa0e33c3f9325a9c6051732c88226cb9ffda3d594d5162b1c07999af9c647a",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119632,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "823bd7528c216ea8be2d287245f005520cf0b473852470d4cb67bd8270f67b1f",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119634,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "1d6a4d004352908fa415003702884d24201f5165736d0bb3ee5f80f65306b03e",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119635,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "73dfb438a949b1f8598cdfaedf429509b865631b102d2be0c7d8fe7f19ab03d7",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119636,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "3b23168c657e01b708732d34dee2b340b3273f70e325e5002be5c78ca882b5ac",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119637,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "9ab6f9b6c2c02256d33330fe3111f588da4d0f359024518ad2a65c2c290c8494",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119591,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "2671575398e5164b7f51af0fb7a33f336a9162d17c8abd87412a6e3890f024c6",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119602,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "606fb84e739b2c69bdd57d9093468a32ff0a3cb3b237265be84bc43d2a157f8e"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "fb40efda82b9099eaa0258337b5a0e48dada4c974ca80f6ca7c2d3c85dee7742",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119603,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "dbfc044532110aabcd0927ff0f1eb500edfe8d79bf27fc21c86aceb3fc5be579"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "b7e2d13a6f2bf655769eee81d521ffc4dcb0df3f292bd0dff35c0dc6df8cd9e0",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119613,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "59dd98ed575ef1cd0070dbb8fde4d556f435ebee43ee3c3f6f4e0da263c9dad1",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119623,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119625,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "0695eed6fcdbfeb0384c9071228c1c42731b66da1a3ef5b87583f6ad33930eb8",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119626,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "877aff3f20fea0e108f125652d01ea7f49699193a1c5acd7468be851db712b8e",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119627,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "214bce8677eef2652b46b622979aa7a432deba5419a550e5c33f57e04966e7b3",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119628,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "61bcaabbf45dd59ccce4e6ec47c42a6ecefb4471fb45caa4b279e9d3996aec89",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119629,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "afd66c39e0b6bbc61bb915ee9067398ad3090b48409dc867c71b3b5cf8ece55d",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119630,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "b3d8136d29e2ff45a435e8340d7a81726f7d8f7a5fee66c8f92458bfe58d8275",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119631,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "3dfa0e33c3f9325a9c6051732c88226cb9ffda3d594d5162b1c07999af9c647a",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119632,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "823bd7528c216ea8be2d287245f005520cf0b473852470d4cb67bd8270f67b1f",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119634,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "1d6a4d004352908fa415003702884d24201f5165736d0bb3ee5f80f65306b03e",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119635,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "73dfb438a949b1f8598cdfaedf429509b865631b102d2be0c7d8fe7f19ab03d7",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119636,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "3b23168c657e01b708732d34dee2b340b3273f70e325e5002be5c78ca882b5ac",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119637,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "9ab6f9b6c2c02256d33330fe3111f588da4d0f359024518ad2a65c2c290c8494",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119591,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "2671575398e5164b7f51af0fb7a33f336a9162d17c8abd87412a6e3890f024c6",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR1472ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR4328ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR4924ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR8900ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR9849ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR10190ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR10292ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR10456ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR11059ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119______rth.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/BILLS-119HR11004ih.pdf",
+     "https://www.congress.gov/119/meeting/house/119591/documents/HHRG-119-II10-20261209-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119602,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "fb40efda82b9099eaa0258337b5a0e48dada4c974ca80f6ca7c2d3c85dee7742",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119602/documents/HHRG-119-PW05-20261201-SD001.pdf",
+     "https://www.congress.gov/119/meeting/house/119602/documents/HHRG-119-PW05-20261201-SD002.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119603,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "b7e2d13a6f2bf655769eee81d521ffc4dcb0df3f292bd0dff35c0dc6df8cd9e0",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119603/documents/HHRG-119-PW07-20261202-SD001.pdf",
+     "https://www.congress.gov/119/meeting/house/119603/documents/HHRG-119-PW07-20261202-SD002.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119613,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "59dd98ed575ef1cd0070dbb8fde4d556f435ebee43ee3c3f6f4e0da263c9dad1",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119613/documents/HHRG-119-HM08-20261210-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119623,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119623/documents/HHRG-119-SY15-MState-B001291-20261201.pdf",
+     "https://www.congress.gov/119/meeting/house/119623/documents/HHRG-119-SY15-MState-O000019-20261201.pdf",
+     "https://www.congress.gov/119/meeting/house/119623/documents/HHRG-119-SY15-MState-A000370-20261201.pdf",
+     "https://www.congress.gov/119/meeting/house/119623/documents/HHRG-119-SY15-MState-L000397-20261201.pdf",
+     "https://www.congress.gov/119/meeting/house/119623/documents/HHRG-119-SY15-20261201-SD001.pdf",
+     "https://www.congress.gov/119/meeting/house/119623/documents/HHRG-119-SY15-20261201-SD002.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119625,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "0695eed6fcdbfeb0384c9071228c1c42731b66da1a3ef5b87583f6ad33930eb8",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119625/documents/HHRG-119-FA05-20261209-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119626,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "877aff3f20fea0e108f125652d01ea7f49699193a1c5acd7468be851db712b8e",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119626/documents/HHRG-119-FA14-20261209-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119627,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "214bce8677eef2652b46b622979aa7a432deba5419a550e5c33f57e04966e7b3",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119627/documents/HHRG-119-FA19-20261209-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119628,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "61bcaabbf45dd59ccce4e6ec47c42a6ecefb4471fb45caa4b279e9d3996aec89",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119628/documents/HHRG-119-SM00-20261209-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119629,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "afd66c39e0b6bbc61bb915ee9067398ad3090b48409dc867c71b3b5cf8ece55d",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119629/documents/HHRG-119-ED02-20261209-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119630,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "b3d8136d29e2ff45a435e8340d7a81726f7d8f7a5fee66c8f92458bfe58d8275",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119631,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "3dfa0e33c3f9325a9c6051732c88226cb9ffda3d594d5162b1c07999af9c647a",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119631/documents/HHRG-119-VR00-20261210-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119632,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "823bd7528c216ea8be2d287245f005520cf0b473852470d4cb67bd8270f67b1f",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119634,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "1d6a4d004352908fa415003702884d24201f5165736d0bb3ee5f80f65306b03e",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119634/documents/HHRG-119-ED00-20261210-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119635,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "73dfb438a949b1f8598cdfaedf429509b865631b102d2be0c7d8fe7f19ab03d7",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119636,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unresolved",
+   "reason": "stated_documents_not_held",
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "3b23168c657e01b708732d34dee2b340b3273f70e325e5002be5c78ca882b5ac",
+    "stated_urls": [
+     "https://www.congress.gov/119/meeting/house/119636/documents/HHRG-119-HM07-20261210-SD001.pdf"
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119637,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "9ab6f9b6c2c02256d33330fe3111f588da4d0f359024518ad2a65c2c290c8494",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119591,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "2671575398e5164b7f51af0fb7a33f336a9162d17c8abd87412a6e3890f024c6",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119602,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "606fb84e739b2c69bdd57d9093468a32ff0a3cb3b237265be84bc43d2a157f8e"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "fb40efda82b9099eaa0258337b5a0e48dada4c974ca80f6ca7c2d3c85dee7742",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119603,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "dbfc044532110aabcd0927ff0f1eb500edfe8d79bf27fc21c86aceb3fc5be579"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "b7e2d13a6f2bf655769eee81d521ffc4dcb0df3f292bd0dff35c0dc6df8cd9e0",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119613,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "59dd98ed575ef1cd0070dbb8fde4d556f435ebee43ee3c3f6f4e0da263c9dad1",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119623,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119625,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "0695eed6fcdbfeb0384c9071228c1c42731b66da1a3ef5b87583f6ad33930eb8",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119626,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "877aff3f20fea0e108f125652d01ea7f49699193a1c5acd7468be851db712b8e",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119627,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "214bce8677eef2652b46b622979aa7a432deba5419a550e5c33f57e04966e7b3",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119628,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "61bcaabbf45dd59ccce4e6ec47c42a6ecefb4471fb45caa4b279e9d3996aec89",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119629,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "afd66c39e0b6bbc61bb915ee9067398ad3090b48409dc867c71b3b5cf8ece55d",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119630,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "b3d8136d29e2ff45a435e8340d7a81726f7d8f7a5fee66c8f92458bfe58d8275",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119631,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "3dfa0e33c3f9325a9c6051732c88226cb9ffda3d594d5162b1c07999af9c647a",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119632,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "823bd7528c216ea8be2d287245f005520cf0b473852470d4cb67bd8270f67b1f",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119634,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "1d6a4d004352908fa415003702884d24201f5165736d0bb3ee5f80f65306b03e",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119635,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "73dfb438a949b1f8598cdfaedf429509b865631b102d2be0c7d8fe7f19ab03d7",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119636,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "3b23168c657e01b708732d34dee2b340b3273f70e325e5002be5c78ca882b5ac",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 119637,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "9ab6f9b6c2c02256d33330fe3111f588da4d0f359024518ad2a65c2c290c8494",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338548,
+  "aspect": "witnesses",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 1,
+   "basis": "appearance_records"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "50fc574722c07d9467d924b71b735c16e8e8e48e5ee4a114fa2df4b93c512483",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "323fa246da005c59",
+    "name": "Andrea Travnicek",
+    "original": "01ab8de448d52c781736497f2e29dc6c117b0c2da2d72b03defd5034d504d768",
+    "source": "mods",
+    "source_locator": "mods:witness[1]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338860,
+  "aspect": "witnesses",
+  "prior": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 3,
+   "basis": "appearance_records"
+  },
+  "changed": true,
+  "source": [
+   {
+    "sha": "4850c9375997f2fcca776382356dbeed2bcc2b6d22dfec4eb6fd33a9725f74a1",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [
+   {
+    "witness_key": "62beea29bfd793de",
+    "name": "Peter Feldman",
+    "original": "1d8728efc2ccc07a881c41bc4691e8668b7c7fbbb56a00a8c2eed30c63f18a6d",
+    "source": "senate_page",
+    "source_locator": "senate_page:witness[1]"
+   },
+   {
+    "witness_key": "0ec25e07193741c2",
+    "name": "Christopher Mufarrige",
+    "original": "1d8728efc2ccc07a881c41bc4691e8668b7c7fbbb56a00a8c2eed30c63f18a6d",
+    "source": "senate_page",
+    "source_locator": "senate_page:witness[2]"
+   },
+   {
+    "witness_key": "3792bab4bd126ba7",
+    "name": "Loren Smith",
+    "original": "1d8728efc2ccc07a881c41bc4691e8668b7c7fbbb56a00a8c2eed30c63f18a6d",
+    "source": "senate_page",
+    "source_locator": "senate_page:witness[3]"
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338904,
+  "aspect": "recording",
+  "prior": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "cab40689c2b2e4d4c64d835b24a69a3fdf67af6c375deefe38372b4fe6e255eb",
+   "275639a8e783abd64b8e1cbdb9ae22fc19c8cda811087838d0119dab49d914de"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "fdc9c1b469b9e18bb94c87225929249674f526821063e51cc6b3c708eb88bd9a",
+    "original_videos": [
+     {
+      "name": "Business meeting to consider the nominations of Sarah B. Rogers, of New York, to be Chief Executive Officer of the United States Agency for Global Media, Scott Bessent, of South Carolina, to be United States Governor of the European Bank for Reconstruction and Development; United States Governor of the Inter-American Development Bank for a term of five years; United States Governor of the International Bank for Reconstruction and Development for a term of five years; and United States Governor of the International Monetary Fund for a term of five years, and Elliott Hulse, of California, to be Chief Executive Officer, Millennium Challenge Corporation, and Jane Lynch, of North Carolina, to be Ambassador at Large for International Religious Freedom, Asa Pitt, of the District of Columbia, to be United States Representative to the Organization for the Prohibition of Chemical Weapons, with rank of Ambassador, Austin Holmes, of Florida, to be Ambassador to the Republic of Haiti, and Devin Kennington, of California, to be Ambassador to the Federal Republic of Somalia, all of the Department of State, and a promotion list in the Foreign Service.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338904"
+     },
+     {
+      "name": "Business meeting to consider the nominations of Sarah B. Rogers, of New York, to be Chief Executive Officer of the United States Agency for Global Media, Scott Bessent, of South Carolina, to be United States Governor of the European Bank for Reconstruction and Development; United States Governor of the Inter-American Development Bank for a term of five years; United States Governor of the International Bank for Reconstruction and Development for a term of five years; and United States Governor of the International Monetary Fund for a term of five years, and Elliott Hulse, of California, to be Chief Executive Officer, Millennium Challenge Corporation, and Jane Lynch, of North Carolina, to be Ambassador at Large for International Religious Freedom, Asa Pitt, of the District of Columbia, to be United States Representative to the Organization for the Prohibition of Chemical Weapons, with rank of Ambassador, Austin Holmes, of Florida, to be Ambassador to the Republic of Haiti, and Devin Kennington, of California, to be Ambassador to the Federal Republic of Somalia, all of the Department of State, and a promotion list in the Foreign Service.",
+      "url": "https://www.senate.gov/isvp/?comm=foreign&filename=foreign120126"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "cab40689c2b2e4d4c64d835b24a69a3fdf67af6c375deefe38372b4fe6e255eb",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338904",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338913,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "82736966fb8e6e4bec85da08bddb37c8a4c846ad9eb04c7f3f659edde5913891",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338914,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "ef8481f85c1c042f228b7f01269ee1ac5b377b6e85d1ee87cc90d49d008d2982",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338915,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "5a7fe3cf2513ee2a9c15a6276c055ff1572f7cdbef76a68bd4a68132f5afc98c",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338916,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "70008cfd50ae42c9096a5bb942da6346d82f4f6fd106f05aab35a9686294232e",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338917,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "5e80bc304ae5ca81ffa29e75edbf164dbcdb208e1abe901e3f9e3695f827db4a",
+    "witnesses": []
+   },
+   {
+    "sha": "cc42069691c091c61238f99fedca02a7411612211fac53ed67450ea2351129d6",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338918,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "bd9df63e63a1b331e614ec61eaf97f61acbedca025e25e582958cba1fe4de7f6",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338919,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "8767590e60d449ea365f1fb48b62b093c2bc2f8706e58760c648290cdc9ee126",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338920,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "cc1cc810340d8a8b7fcdbca959ed7c3c97f49b67c39e287f3ce2e581a9829ddc",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338921,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "71bd8b85eb3fe18c699bfd904f857afa9dd32b93cc1dc53833702099d8e9a1fd",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338940,
+  "aspect": "witnesses",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "appearance_records"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "a911523c2ff74151c53a607eeb18fb7ef7d64a06e18b7d3e3de55e37cedf69ed",
+    "witnesses": []
+   }
+  ],
+  "witness_rows": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338860,
+  "aspect": "recording",
+  "prior": {
+   "state": "present",
+   "reason": null,
+   "count": 2
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 3,
+   "basis": "recording_matches"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "f5a77d9f0683082e7d3b837cd98873b296e13a32a7c9edd9cdc2e849db5f51cd"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "4850c9375997f2fcca776382356dbeed2bcc2b6d22dfec4eb6fd33a9725f74a1",
+    "original_videos": [
+     {
+      "name": "Hearings to examine the nominations of Peter A. Feldman, of the District of Columbia, to be a Commissioner of the Consumer Product Safety Commission, Christopher Mufarrige, of Texas, to be a Federal Trade Commissioner, and Loren Smith, Jr., of Virginia, to be an Assistant Secretary of Transportation.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338860"
+     },
+     {
+      "name": "Hearings to examine the nominations of Peter A. Feldman, of the District of Columbia, to be a Commissioner of the Consumer Product Safety Commission, Christopher Mufarrige, of Texas, to be a Federal Trade Commissioner, and Loren Smith, Jr., of Virginia, to be an Assistant Secretary of Transportation.",
+      "url": "https://www.senate.gov/isvp/?comm=commerce&filename=commerce112426"
+     },
+     {
+      "name": "Hearings to examine the nominations of Peter A. Feldman, of the District of Columbia, to be a Commissioner of the Consumer Product Safety Commission, Christopher Mufarrige, of Texas, to be a Federal Trade Commissioner, and Loren Smith, Jr., of Virginia, to be an Assistant Secretary of Transportation.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338860"
+     },
+     {
+      "name": "Hearings to examine the nominations of Peter A. Feldman, of the District of Columbia, to be a Commissioner of the Consumer Product Safety Commission, Christopher Mufarrige, of Texas, to be a Federal Trade Commissioner, and Loren Smith, Jr., of Virginia, to be an Assistant Secretary of Transportation.",
+      "url": "https://www.senate.gov/isvp/?comm=commerce&filename=commerce112426"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 2,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "5178fe55f2b2917771efc3149c915db90715d5e08cc4c893c8d5509d732ad0e7",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338860",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338904,
+  "aspect": "captions",
+  "prior": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": true,
+  "scoped_event_match_ids": [
+   "cab40689c2b2e4d4c64d835b24a69a3fdf67af6c375deefe38372b4fe6e255eb",
+   "275639a8e783abd64b8e1cbdb9ae22fc19c8cda811087838d0119dab49d914de"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "fdc9c1b469b9e18bb94c87225929249674f526821063e51cc6b3c708eb88bd9a",
+    "original_videos": [
+     {
+      "name": "Business meeting to consider the nominations of Sarah B. Rogers, of New York, to be Chief Executive Officer of the United States Agency for Global Media, Scott Bessent, of South Carolina, to be United States Governor of the European Bank for Reconstruction and Development; United States Governor of the Inter-American Development Bank for a term of five years; United States Governor of the International Bank for Reconstruction and Development for a term of five years; and United States Governor of the International Monetary Fund for a term of five years, and Elliott Hulse, of California, to be Chief Executive Officer, Millennium Challenge Corporation, and Jane Lynch, of North Carolina, to be Ambassador at Large for International Religious Freedom, Asa Pitt, of the District of Columbia, to be United States Representative to the Organization for the Prohibition of Chemical Weapons, with rank of Ambassador, Austin Holmes, of Florida, to be Ambassador to the Republic of Haiti, and Devin Kennington, of California, to be Ambassador to the Federal Republic of Somalia, all of the Department of State, and a promotion list in the Foreign Service.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338904"
+     },
+     {
+      "name": "Business meeting to consider the nominations of Sarah B. Rogers, of New York, to be Chief Executive Officer of the United States Agency for Global Media, Scott Bessent, of South Carolina, to be United States Governor of the European Bank for Reconstruction and Development; United States Governor of the Inter-American Development Bank for a term of five years; United States Governor of the International Bank for Reconstruction and Development for a term of five years; and United States Governor of the International Monetary Fund for a term of five years, and Elliott Hulse, of California, to be Chief Executive Officer, Millennium Challenge Corporation, and Jane Lynch, of North Carolina, to be Ambassador at Large for International Religious Freedom, Asa Pitt, of the District of Columbia, to be United States Representative to the Organization for the Prohibition of Chemical Weapons, with rank of Ambassador, Austin Holmes, of Florida, to be Ambassador to the Republic of Haiti, and Devin Kennington, of California, to be Ambassador to the Federal Republic of Somalia, all of the Department of State, and a promotion list in the Foreign Service.",
+      "url": "https://www.senate.gov/isvp/?comm=foreign&filename=foreign120126"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "cab40689c2b2e4d4c64d835b24a69a3fdf67af6c375deefe38372b4fe6e255eb",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338904",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338913,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "82736966fb8e6e4bec85da08bddb37c8a4c846ad9eb04c7f3f659edde5913891",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338914,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "ef8481f85c1c042f228b7f01269ee1ac5b377b6e85d1ee87cc90d49d008d2982",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338915,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "5a7fe3cf2513ee2a9c15a6276c055ff1572f7cdbef76a68bd4a68132f5afc98c",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338916,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "70008cfd50ae42c9096a5bb942da6346d82f4f6fd106f05aab35a9686294232e",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338917,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "5e80bc304ae5ca81ffa29e75edbf164dbcdb208e1abe901e3f9e3695f827db4a",
+    "hearingTranscript": []
+   },
+   {
+    "sha": "cc42069691c091c61238f99fedca02a7411612211fac53ed67450ea2351129d6",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338918,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "bd9df63e63a1b331e614ec61eaf97f61acbedca025e25e582958cba1fe4de7f6",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338919,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "8767590e60d449ea365f1fb48b62b093c2bc2f8706e58760c648290cdc9ee126",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338920,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "cc1cc810340d8a8b7fcdbca959ed7c3c97f49b67c39e287f3ce2e581a9829ddc",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338921,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "71bd8b85eb3fe18c699bfd904f857afa9dd32b93cc1dc53833702099d8e9a1fd",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338940,
+  "aspect": "transcript",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "meetings.transcripts"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "a911523c2ff74151c53a607eeb18fb7ef7d64a06e18b7d3e3de55e37cedf69ed",
+    "hearingTranscript": []
+   }
+  ],
+  "linked_hearing_transcripts": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338913,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "672f4094ee5733a54da54f63cdc2890498bb274cbddced3d4723305abe7274d8",
+   "174d5dd1c1cdf74bec718b31345819e2fbec8eb05666d651c6f8eac9fcdc7c89"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "82736966fb8e6e4bec85da08bddb37c8a4c846ad9eb04c7f3f659edde5913891",
+    "original_videos": [
+     {
+      "name": "Business meeting to consider the nominations of Gregory Todd Butler, of Mississippi, to be United States Circuit Judge for the Fifth Circuit, James Cody Hiland, of Arkansas, to be United States Circuit Judge for the Eighth Circuit, Samuel D. Adkisson, to be United States District Judge for the Eastern District of Tennessee, Philip Lawrence Aubart, to be United States District Judge for the Middle District of North Carolina, Philip Axt, to be United States District Judge for the District of North Dakota, Joseph Patrick Falvey, to be United States District Judge for the Northern District of Indiana, Eric James Hamilton, to be United States District Judge for the District of Nebraska, Bradford J. Kelley, to be United States District Judge for the Eastern District of Louisiana, William Grayson Lambert, to be United States District Judge for the District of South Carolina, Brian S. Meyers, to be United States District Judge for the Eastern District of North Carolina, and James P. Sullivan, to be United States District Judge for the Western District of Texas, and Arthur Kleinschmidt, of Virginia, to be an Assistant Attorney General, Department of Justice.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338913"
+     },
+     {
+      "name": "Business meeting to consider the nominations of Gregory Todd Butler, of Mississippi, to be United States Circuit Judge for the Fifth Circuit, James Cody Hiland, of Arkansas, to be United States Circuit Judge for the Eighth Circuit, Samuel D. Adkisson, to be United States District Judge for the Eastern District of Tennessee, Philip Lawrence Aubart, to be United States District Judge for the Middle District of North Carolina, Philip Axt, to be United States District Judge for the District of North Dakota, Joseph Patrick Falvey, to be United States District Judge for the Northern District of Indiana, Eric James Hamilton, to be United States District Judge for the District of Nebraska, Bradford J. Kelley, to be United States District Judge for the Eastern District of Louisiana, William Grayson Lambert, to be United States District Judge for the District of South Carolina, Brian S. Meyers, to be United States District Judge for the Eastern District of North Carolina, and James P. Sullivan, to be United States District Judge for the Western District of Texas, and Arthur Kleinschmidt, of Virginia, to be an Assistant Attorney General, Department of Justice.",
+      "url": "https://www.senate.gov/isvp/?comm=judiciary&filename=judiciary120826"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "174d5dd1c1cdf74bec718b31345819e2fbec8eb05666d651c6f8eac9fcdc7c89",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338913",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338914,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "aac9387b04a7d7d5afc1b32618d97fc9c60f6c5bf977479b00ba05ca1b91b777",
+   "1c921cf35b85d403a327328011ecc5b5b053ddf909211930b69f957aacd9699f"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "ef8481f85c1c042f228b7f01269ee1ac5b377b6e85d1ee87cc90d49d008d2982",
+    "original_videos": [
+     {
+      "name": "Business meeting to consider the nominations of Peter A. Feldman, of the District of Columbia, to be a Commissioner of the Consumer Product Safety Commission, Christopher Mufarrige, of Texas, to be a Federal Trade Commissioner, and Loren Smith, Jr., of Virginia, to be an Assistant Secretary of Transportation.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338914"
+     },
+     {
+      "name": "Business meeting to consider the nominations of Peter A. Feldman, of the District of Columbia, to be a Commissioner of the Consumer Product Safety Commission, Christopher Mufarrige, of Texas, to be a Federal Trade Commissioner, and Loren Smith, Jr., of Virginia, to be an Assistant Secretary of Transportation.",
+      "url": "https://www.senate.gov/isvp/?comm=commerce&filename=commerce120826"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "1c921cf35b85d403a327328011ecc5b5b053ddf909211930b69f957aacd9699f",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338914",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338915,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "b30872d707d120cfa3276ce6ed0ebb4ed4e4543fa3d90b6b47df6552e1513701",
+   "7cb1219839ef0ec972a63feaca406bf34958d96c12e75c822a14345e16ce337f"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "5a7fe3cf2513ee2a9c15a6276c055ff1572f7cdbef76a68bd4a68132f5afc98c",
+    "original_videos": [
+     {
+      "name": "Hearings to examine from blueprint to execution, focusing on examining the management and implementation of VA's RISE initiative.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338915"
+     },
+     {
+      "name": "Hearings to examine from blueprint to execution, focusing on examining the management and implementation of VA's RISE initiative.",
+      "url": "https://www.senate.gov/isvp/?comm=aging&filename=aging120926"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "b30872d707d120cfa3276ce6ed0ebb4ed4e4543fa3d90b6b47df6552e1513701",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338915",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338916,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "c5d604d1b89815a1741efa510c5041e6df087a474cdaf85a113284c5b6bab517",
+   "652529f6ea1fe2bcb70877cb4931d6ab9355e7cee5ee656f39581627242072d0"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "70008cfd50ae42c9096a5bb942da6346d82f4f6fd106f05aab35a9686294232e",
+    "original_videos": [
+     {
+      "name": "Hearings to examine fraud and American seniors, focusing on information you need to know.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338916"
+     },
+     {
+      "name": "Hearings to examine fraud and American seniors, focusing on information you need to know.",
+      "url": "https://www.senate.gov/isvp/?comm=aging&filename=aging120926"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "652529f6ea1fe2bcb70877cb4931d6ab9355e7cee5ee656f39581627242072d0",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338916",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338917,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 3,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "c5118ffbf6d68e7d135277f46f1cafdd4857abc08c7692a5c9e3aad0fddfb5f1",
+   "778be633841199d8695d47dce536549cc359e1588e0a0652bacd8f9ff9b66317",
+   "3c21e3ea6ff5ae0777a03136b5d554e5ff5656593d48b76b844fdd598c949b58"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "5e80bc304ae5ca81ffa29e75edbf164dbcdb208e1abe901e3f9e3695f827db4a",
+    "original_videos": [
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.congress.gov/event/119th-Congress/joint-event/338917"
+     },
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.senate.gov/isvp/?comm=csce&filename=csce120726"
+     }
+    ]
+   },
+   {
+    "sha": "cc42069691c091c61238f99fedca02a7411612211fac53ed67450ea2351129d6",
+    "original_videos": [
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.congress.gov/event/119th-Congress/joint-event/338917"
+     },
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.youtube.com/v/JrbcTH38s_U"
+     },
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.congress.gov/event/119th-Congress/joint-event/338917"
+     },
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.senate.gov/isvp/?comm=csce&filename=csce120726"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 2,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "c5118ffbf6d68e7d135277f46f1cafdd4857abc08c7692a5c9e3aad0fddfb5f1",
+    "url": "https://www.congress.gov/event/119th-Congress/joint-event/338917",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338918,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "f4d4326f80c7055aebef43caa2054c670c146b7f40f93ad8a223c3f9baf91a9b",
+   "5c544885ea7a414a3dcdc7760b4a671ce0df9e19e1beae9565e36cdc5fbd1de6"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "bd9df63e63a1b331e614ec61eaf97f61acbedca025e25e582958cba1fe4de7f6",
+    "original_videos": [
+     {
+      "name": "Hearings to examine how China-linked transnational criminal organizations affect the American people.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338918"
+     },
+     {
+      "name": "Hearings to examine how China-linked transnational criminal organizations affect the American people.",
+      "url": "https://www.senate.gov/isvp/?comm=intel&filename=intel120926"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "5c544885ea7a414a3dcdc7760b4a671ce0df9e19e1beae9565e36cdc5fbd1de6",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338918",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338919,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "551d679011b0dc14d0d0141fb289412d6e548e785421f706317936c0de908b3f",
+   "249792418dbc526ff1962a550057c9298b0de1c8a98f87d9d90e0c0c853f1824"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "8767590e60d449ea365f1fb48b62b093c2bc2f8706e58760c648290cdc9ee126",
+    "original_videos": [
+     {
+      "name": "Hearings to examine S.157, to authorize certain States to take certain actions on certain Federal land to secure an international border of the United States, S.941, to prohibit natural asset companies from entering into any agreement with respect to land in the State of Utah or natural assets on or in land in the State of Utah, S.1052, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to reauthorize the National Volcano Early Warning and Monitoring System, S.3719, to authorize the Secretary of the Interior to provide funding for the National Law Enforcement Museum, S.4005, to amend the Uranium Mill Tailings Radiation Control Act of 1978 to extend the authorization of a disposal site in Mesa County, Colorado, until the site is filled to designed capacity, S.4282, to designate the POW/MIA Memorial and Museum in Jacksonville, Florida, as the National POW/MIA Memorial and Museum, S.5422, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to designate as a component of the National Heritage Area System the Arkansas Delta National Heritage Area in the State of Arkansas, S.5587, to establish a National Critical Minerals Council within the Executive Office of the President to develop and coordinate the implementation of a national critical mineral and material strategy for the United States, S.5607, to amend the Secure Rural Schools and Community Self-Determination Act of 2000 to restore the full 75-percent payment to counties from the Oregon and California land-grant fund, S.5608, to extend the Secure Rural Schools and Community Self-Determination Act of 2000, S.5647, to amend the Wild and Scenic Rivers Act to designate certain river segments in the State of Oregon as components of the National Wild and Scenic Rivers System, S.5649, to make additional Federal public land available for selection under the Alaska Native Vietnam era veterans land allotment program, S.5677, to establish the Lone Star Coastal National Recreation Area to conserve, protect, and promote the economic benefits of the natural, cultural, and recreational resources of the Upper and Middle Texas Gulf Coast as a unit of the National Park System, S.5688, to amend the Mineral Leasing Act for Acquired Lands and the Mineral Leasing Act to increase the State share of oil and gas leasing revenue from acquired lands, S.5690, to provide for the replacement of the plaque at Lincoln Memorial commemorating the \"I Have a Dream\" speech of Martin Luther King, Jr, S.5759, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to update the local coordinating entity for the Southern Maryland National Heritage Area, H.R.528, to require the Secretary of the Interior to carry out a program for Post-Disaster Reforestation and Restoration Program, an original bill to promote fish habitat through the enhancement of certain offshore oil and gas platforms and pipelines as artificial reefs, an original bill to authorize restoration and water-management projects in the Great Salt Lake Basin, to direct the evaluation of Federal reclamation projects in the State of Utah for efficiency and rediversion opportunities, to authorize installation of operable gates along the Great Salt Lake causeway, to authorize appropriations therefor, to deauthorize uncommenced or nonredirected Federal reclamation authorizations in the State of Utah,  H.R.1665, to require the Department of the Interior and the Department of Agriculture to establish online portals to accept, process, and dispose of certain Form 299s, and H.R.3015, to reestablish the National Coal Council in the Department of Energy to provide advice and recommendations to the Secretary of Energy on matters related to coal and the coal industry.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338919"
+     },
+     {
+      "name": "Hearings to examine S.157, to authorize certain States to take certain actions on certain Federal land to secure an international border of the United States, S.941, to prohibit natural asset companies from entering into any agreement with respect to land in the State of Utah or natural assets on or in land in the State of Utah, S.1052, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to reauthorize the National Volcano Early Warning and Monitoring System, S.3719, to authorize the Secretary of the Interior to provide funding for the National Law Enforcement Museum, S.4005, to amend the Uranium Mill Tailings Radiation Control Act of 1978 to extend the authorization of a disposal site in Mesa County, Colorado, until the site is filled to designed capacity, S.4282, to designate the POW/MIA Memorial and Museum in Jacksonville, Florida, as the National POW/MIA Memorial and Museum, S.5422, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to designate as a component of the National Heritage Area System the Arkansas Delta National Heritage Area in the State of Arkansas, S.5587, to establish a National Critical Minerals Council within the Executive Office of the President to develop and coordinate the implementation of a national critical mineral and material strategy for the United States, S.5607, to amend the Secure Rural Schools and Community Self-Determination Act of 2000 to restore the full 75-percent payment to counties from the Oregon and California land-grant fund, S.5608, to extend the Secure Rural Schools and Community Self-Determination Act of 2000, S.5647, to amend the Wild and Scenic Rivers Act to designate certain river segments in the State of Oregon as components of the National Wild and Scenic Rivers System, S.5649, to make additional Federal public land available for selection under the Alaska Native Vietnam era veterans land allotment program, S.5677, to establish the Lone Star Coastal National Recreation Area to conserve, protect, and promote the economic benefits of the natural, cultural, and recreational resources of the Upper and Middle Texas Gulf Coast as a unit of the National Park System, S.5688, to amend the Mineral Leasing Act for Acquired Lands and the Mineral Leasing Act to increase the State share of oil and gas leasing revenue from acquired lands, S.5690, to provide for the replacement of the plaque at Lincoln Memorial commemorating the \"I Have a Dream\" speech of Martin Luther King, Jr, S.5759, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to update the local coordinating entity for the Southern Maryland National Heritage Area, H.R.528, to require the Secretary of the Interior to carry out a program for Post-Disaster Reforestation and Restoration Program, an original bill to promote fish habitat through the enhancement of certain offshore oil and gas platforms and pipelines as artificial reefs, an original bill to authorize restoration and water-management projects in the Great Salt Lake Basin, to direct the evaluation of Federal reclamation projects in the State of Utah for efficiency and rediversion opportunities, to authorize installation of operable gates along the Great Salt Lake causeway, to authorize appropriations therefor, to deauthorize uncommenced or nonredirected Federal reclamation authorizations in the State of Utah,  H.R.1665, to require the Department of the Interior and the Department of Agriculture to establish online portals to accept, process, and dispose of certain Form 299s, and H.R.3015, to reestablish the National Coal Council in the Department of Energy to provide advice and recommendations to the Secretary of Energy on matters related to coal and the coal industry.",
+      "url": "https://www.senate.gov/isvp/?comm=energy&filename=energy120926"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "551d679011b0dc14d0d0141fb289412d6e548e785421f706317936c0de908b3f",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338919",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338920,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "cf5d8f900b57de5d04464b2a14c2b8bb1170b9a0971b1fce2f0a1edf7098fbac",
+   "ba44f3148e6778a8ce5a9eb3719f9d0b9e8c12a505b6339056aeab6f560858d5"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "cc1cc810340d8a8b7fcdbca959ed7c3c97f49b67c39e287f3ce2e581a9829ddc",
+    "original_videos": [
+     {
+      "name": "Hearings to examine the nomination of Kirsten Davies, of Tennessee, to be National Cyber Director.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338920"
+     },
+     {
+      "name": "Hearings to examine the nomination of Kirsten Davies, of Tennessee, to be National Cyber Director.",
+      "url": "https://www.senate.gov/isvp/?comm=govtaff&filename=govtaff121026"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "ba44f3148e6778a8ce5a9eb3719f9d0b9e8c12a505b6339056aeab6f560858d5",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338920",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338921,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "present",
+   "reason": null,
+   "count": 2,
+   "basis": "recording_matches"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "d43100b3019fee1239b4deef4c9764ccdb94cf806692776da4a7c8932cd44744",
+   "735b0efc25a9489d1b5a81b261c574cee6ec4bbb1c466df23ed106ded13315cb"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "71bd8b85eb3fe18c699bfd904f857afa9dd32b93cc1dc53833702099d8e9a1fd",
+    "original_videos": [
+     {
+      "name": "Business meeting to consider the nominations of Matthew Zandi, of California, to be a Member of the Equal Employment Opportunity Commission, and Walter Darr, of Texas, to be Federal Mediation and Conciliation Director.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338921"
+     },
+     {
+      "name": "Business meeting to consider the nominations of Matthew Zandi, of California, to be a Member of the Equal Employment Opportunity Commission, and Walter Darr, of Texas, to be Federal Mediation and Conciliation Director.",
+      "url": "https://www.senate.gov/isvp/?comm=help&filename=help121026"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "present",
+   "count": 1,
+   "reason": null,
+   "basis": "recording_matches"
+  },
+  "excluded": [
+   {
+    "match_id": "d43100b3019fee1239b4deef4c9764ccdb94cf806692776da4a7c8932cd44744",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338921",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338940,
+  "aspect": "recording",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "none"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "a911523c2ff74151c53a607eeb18fb7ef7d64a06e18b7d3e3de55e37cedf69ed",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338913,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "82736966fb8e6e4bec85da08bddb37c8a4c846ad9eb04c7f3f659edde5913891",
+    "stated_urls": [
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338914,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "ef8481f85c1c042f228b7f01269ee1ac5b377b6e85d1ee87cc90d49d008d2982",
+    "stated_urls": [
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338915,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "5a7fe3cf2513ee2a9c15a6276c055ff1572f7cdbef76a68bd4a68132f5afc98c",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338916,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "70008cfd50ae42c9096a5bb942da6346d82f4f6fd106f05aab35a9686294232e",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338917,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "5e80bc304ae5ca81ffa29e75edbf164dbcdb208e1abe901e3f9e3695f827db4a",
+    "stated_urls": []
+   },
+   {
+    "sha": "cc42069691c091c61238f99fedca02a7411612211fac53ed67450ea2351129d6",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338918,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "bd9df63e63a1b331e614ec61eaf97f61acbedca025e25e582958cba1fe4de7f6",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338919,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "8767590e60d449ea365f1fb48b62b093c2bc2f8706e58760c648290cdc9ee126",
+    "stated_urls": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338920,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "cc1cc810340d8a8b7fcdbca959ed7c3c97f49b67c39e287f3ce2e581a9829ddc",
+    "stated_urls": [
+     null
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338921,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "71bd8b85eb3fe18c699bfd904f857afa9dd32b93cc1dc53833702099d8e9a1fd",
+    "stated_urls": [
+     null,
+     null
+    ]
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338940,
+  "aspect": "documents",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "not_stated",
+   "reason": null,
+   "count": 0,
+   "basis": "list.meeting_keys"
+  },
+  "changed": false,
+  "source": [
+   {
+    "sha": "a911523c2ff74151c53a607eeb18fb7ef7d64a06e18b7d3e3de55e37cedf69ed",
+    "stated_urls": []
+   }
+  ],
+  "held_docs": [],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338913,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "672f4094ee5733a54da54f63cdc2890498bb274cbddced3d4723305abe7274d8",
+   "174d5dd1c1cdf74bec718b31345819e2fbec8eb05666d651c6f8eac9fcdc7c89"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "82736966fb8e6e4bec85da08bddb37c8a4c846ad9eb04c7f3f659edde5913891",
+    "original_videos": [
+     {
+      "name": "Business meeting to consider the nominations of Gregory Todd Butler, of Mississippi, to be United States Circuit Judge for the Fifth Circuit, James Cody Hiland, of Arkansas, to be United States Circuit Judge for the Eighth Circuit, Samuel D. Adkisson, to be United States District Judge for the Eastern District of Tennessee, Philip Lawrence Aubart, to be United States District Judge for the Middle District of North Carolina, Philip Axt, to be United States District Judge for the District of North Dakota, Joseph Patrick Falvey, to be United States District Judge for the Northern District of Indiana, Eric James Hamilton, to be United States District Judge for the District of Nebraska, Bradford J. Kelley, to be United States District Judge for the Eastern District of Louisiana, William Grayson Lambert, to be United States District Judge for the District of South Carolina, Brian S. Meyers, to be United States District Judge for the Eastern District of North Carolina, and James P. Sullivan, to be United States District Judge for the Western District of Texas, and Arthur Kleinschmidt, of Virginia, to be an Assistant Attorney General, Department of Justice.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338913"
+     },
+     {
+      "name": "Business meeting to consider the nominations of Gregory Todd Butler, of Mississippi, to be United States Circuit Judge for the Fifth Circuit, James Cody Hiland, of Arkansas, to be United States Circuit Judge for the Eighth Circuit, Samuel D. Adkisson, to be United States District Judge for the Eastern District of Tennessee, Philip Lawrence Aubart, to be United States District Judge for the Middle District of North Carolina, Philip Axt, to be United States District Judge for the District of North Dakota, Joseph Patrick Falvey, to be United States District Judge for the Northern District of Indiana, Eric James Hamilton, to be United States District Judge for the District of Nebraska, Bradford J. Kelley, to be United States District Judge for the Eastern District of Louisiana, William Grayson Lambert, to be United States District Judge for the District of South Carolina, Brian S. Meyers, to be United States District Judge for the Eastern District of North Carolina, and James P. Sullivan, to be United States District Judge for the Western District of Texas, and Arthur Kleinschmidt, of Virginia, to be an Assistant Attorney General, Department of Justice.",
+      "url": "https://www.senate.gov/isvp/?comm=judiciary&filename=judiciary120826"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "174d5dd1c1cdf74bec718b31345819e2fbec8eb05666d651c6f8eac9fcdc7c89",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338913",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338914,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "aac9387b04a7d7d5afc1b32618d97fc9c60f6c5bf977479b00ba05ca1b91b777",
+   "1c921cf35b85d403a327328011ecc5b5b053ddf909211930b69f957aacd9699f"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "ef8481f85c1c042f228b7f01269ee1ac5b377b6e85d1ee87cc90d49d008d2982",
+    "original_videos": [
+     {
+      "name": "Business meeting to consider the nominations of Peter A. Feldman, of the District of Columbia, to be a Commissioner of the Consumer Product Safety Commission, Christopher Mufarrige, of Texas, to be a Federal Trade Commissioner, and Loren Smith, Jr., of Virginia, to be an Assistant Secretary of Transportation.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338914"
+     },
+     {
+      "name": "Business meeting to consider the nominations of Peter A. Feldman, of the District of Columbia, to be a Commissioner of the Consumer Product Safety Commission, Christopher Mufarrige, of Texas, to be a Federal Trade Commissioner, and Loren Smith, Jr., of Virginia, to be an Assistant Secretary of Transportation.",
+      "url": "https://www.senate.gov/isvp/?comm=commerce&filename=commerce120826"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "1c921cf35b85d403a327328011ecc5b5b053ddf909211930b69f957aacd9699f",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338914",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338915,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "b30872d707d120cfa3276ce6ed0ebb4ed4e4543fa3d90b6b47df6552e1513701",
+   "7cb1219839ef0ec972a63feaca406bf34958d96c12e75c822a14345e16ce337f"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "5a7fe3cf2513ee2a9c15a6276c055ff1572f7cdbef76a68bd4a68132f5afc98c",
+    "original_videos": [
+     {
+      "name": "Hearings to examine from blueprint to execution, focusing on examining the management and implementation of VA's RISE initiative.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338915"
+     },
+     {
+      "name": "Hearings to examine from blueprint to execution, focusing on examining the management and implementation of VA's RISE initiative.",
+      "url": "https://www.senate.gov/isvp/?comm=aging&filename=aging120926"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "b30872d707d120cfa3276ce6ed0ebb4ed4e4543fa3d90b6b47df6552e1513701",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338915",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338916,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "c5d604d1b89815a1741efa510c5041e6df087a474cdaf85a113284c5b6bab517",
+   "652529f6ea1fe2bcb70877cb4931d6ab9355e7cee5ee656f39581627242072d0"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "70008cfd50ae42c9096a5bb942da6346d82f4f6fd106f05aab35a9686294232e",
+    "original_videos": [
+     {
+      "name": "Hearings to examine fraud and American seniors, focusing on information you need to know.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338916"
+     },
+     {
+      "name": "Hearings to examine fraud and American seniors, focusing on information you need to know.",
+      "url": "https://www.senate.gov/isvp/?comm=aging&filename=aging120926"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "652529f6ea1fe2bcb70877cb4931d6ab9355e7cee5ee656f39581627242072d0",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338916",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338917,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "c5118ffbf6d68e7d135277f46f1cafdd4857abc08c7692a5c9e3aad0fddfb5f1",
+   "778be633841199d8695d47dce536549cc359e1588e0a0652bacd8f9ff9b66317",
+   "3c21e3ea6ff5ae0777a03136b5d554e5ff5656593d48b76b844fdd598c949b58"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "5e80bc304ae5ca81ffa29e75edbf164dbcdb208e1abe901e3f9e3695f827db4a",
+    "original_videos": [
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.congress.gov/event/119th-Congress/joint-event/338917"
+     },
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.senate.gov/isvp/?comm=csce&filename=csce120726"
+     }
+    ]
+   },
+   {
+    "sha": "cc42069691c091c61238f99fedca02a7411612211fac53ed67450ea2351129d6",
+    "original_videos": [
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.congress.gov/event/119th-Congress/joint-event/338917"
+     },
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.youtube.com/v/JrbcTH38s_U"
+     },
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.congress.gov/event/119th-Congress/joint-event/338917"
+     },
+     {
+      "name": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+      "url": "https://www.senate.gov/isvp/?comm=csce&filename=csce120726"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "c5118ffbf6d68e7d135277f46f1cafdd4857abc08c7692a5c9e3aad0fddfb5f1",
+    "url": "https://www.congress.gov/event/119th-Congress/joint-event/338917",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338918,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "f4d4326f80c7055aebef43caa2054c670c146b7f40f93ad8a223c3f9baf91a9b",
+   "5c544885ea7a414a3dcdc7760b4a671ce0df9e19e1beae9565e36cdc5fbd1de6"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "bd9df63e63a1b331e614ec61eaf97f61acbedca025e25e582958cba1fe4de7f6",
+    "original_videos": [
+     {
+      "name": "Hearings to examine how China-linked transnational criminal organizations affect the American people.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338918"
+     },
+     {
+      "name": "Hearings to examine how China-linked transnational criminal organizations affect the American people.",
+      "url": "https://www.senate.gov/isvp/?comm=intel&filename=intel120926"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "5c544885ea7a414a3dcdc7760b4a671ce0df9e19e1beae9565e36cdc5fbd1de6",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338918",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338919,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "551d679011b0dc14d0d0141fb289412d6e548e785421f706317936c0de908b3f",
+   "249792418dbc526ff1962a550057c9298b0de1c8a98f87d9d90e0c0c853f1824"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "8767590e60d449ea365f1fb48b62b093c2bc2f8706e58760c648290cdc9ee126",
+    "original_videos": [
+     {
+      "name": "Hearings to examine S.157, to authorize certain States to take certain actions on certain Federal land to secure an international border of the United States, S.941, to prohibit natural asset companies from entering into any agreement with respect to land in the State of Utah or natural assets on or in land in the State of Utah, S.1052, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to reauthorize the National Volcano Early Warning and Monitoring System, S.3719, to authorize the Secretary of the Interior to provide funding for the National Law Enforcement Museum, S.4005, to amend the Uranium Mill Tailings Radiation Control Act of 1978 to extend the authorization of a disposal site in Mesa County, Colorado, until the site is filled to designed capacity, S.4282, to designate the POW/MIA Memorial and Museum in Jacksonville, Florida, as the National POW/MIA Memorial and Museum, S.5422, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to designate as a component of the National Heritage Area System the Arkansas Delta National Heritage Area in the State of Arkansas, S.5587, to establish a National Critical Minerals Council within the Executive Office of the President to develop and coordinate the implementation of a national critical mineral and material strategy for the United States, S.5607, to amend the Secure Rural Schools and Community Self-Determination Act of 2000 to restore the full 75-percent payment to counties from the Oregon and California land-grant fund, S.5608, to extend the Secure Rural Schools and Community Self-Determination Act of 2000, S.5647, to amend the Wild and Scenic Rivers Act to designate certain river segments in the State of Oregon as components of the National Wild and Scenic Rivers System, S.5649, to make additional Federal public land available for selection under the Alaska Native Vietnam era veterans land allotment program, S.5677, to establish the Lone Star Coastal National Recreation Area to conserve, protect, and promote the economic benefits of the natural, cultural, and recreational resources of the Upper and Middle Texas Gulf Coast as a unit of the National Park System, S.5688, to amend the Mineral Leasing Act for Acquired Lands and the Mineral Leasing Act to increase the State share of oil and gas leasing revenue from acquired lands, S.5690, to provide for the replacement of the plaque at Lincoln Memorial commemorating the \"I Have a Dream\" speech of Martin Luther King, Jr, S.5759, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to update the local coordinating entity for the Southern Maryland National Heritage Area, H.R.528, to require the Secretary of the Interior to carry out a program for Post-Disaster Reforestation and Restoration Program, an original bill to promote fish habitat through the enhancement of certain offshore oil and gas platforms and pipelines as artificial reefs, an original bill to authorize restoration and water-management projects in the Great Salt Lake Basin, to direct the evaluation of Federal reclamation projects in the State of Utah for efficiency and rediversion opportunities, to authorize installation of operable gates along the Great Salt Lake causeway, to authorize appropriations therefor, to deauthorize uncommenced or nonredirected Federal reclamation authorizations in the State of Utah,  H.R.1665, to require the Department of the Interior and the Department of Agriculture to establish online portals to accept, process, and dispose of certain Form 299s, and H.R.3015, to reestablish the National Coal Council in the Department of Energy to provide advice and recommendations to the Secretary of Energy on matters related to coal and the coal industry.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338919"
+     },
+     {
+      "name": "Hearings to examine S.157, to authorize certain States to take certain actions on certain Federal land to secure an international border of the United States, S.941, to prohibit natural asset companies from entering into any agreement with respect to land in the State of Utah or natural assets on or in land in the State of Utah, S.1052, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to reauthorize the National Volcano Early Warning and Monitoring System, S.3719, to authorize the Secretary of the Interior to provide funding for the National Law Enforcement Museum, S.4005, to amend the Uranium Mill Tailings Radiation Control Act of 1978 to extend the authorization of a disposal site in Mesa County, Colorado, until the site is filled to designed capacity, S.4282, to designate the POW/MIA Memorial and Museum in Jacksonville, Florida, as the National POW/MIA Memorial and Museum, S.5422, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to designate as a component of the National Heritage Area System the Arkansas Delta National Heritage Area in the State of Arkansas, S.5587, to establish a National Critical Minerals Council within the Executive Office of the President to develop and coordinate the implementation of a national critical mineral and material strategy for the United States, S.5607, to amend the Secure Rural Schools and Community Self-Determination Act of 2000 to restore the full 75-percent payment to counties from the Oregon and California land-grant fund, S.5608, to extend the Secure Rural Schools and Community Self-Determination Act of 2000, S.5647, to amend the Wild and Scenic Rivers Act to designate certain river segments in the State of Oregon as components of the National Wild and Scenic Rivers System, S.5649, to make additional Federal public land available for selection under the Alaska Native Vietnam era veterans land allotment program, S.5677, to establish the Lone Star Coastal National Recreation Area to conserve, protect, and promote the economic benefits of the natural, cultural, and recreational resources of the Upper and Middle Texas Gulf Coast as a unit of the National Park System, S.5688, to amend the Mineral Leasing Act for Acquired Lands and the Mineral Leasing Act to increase the State share of oil and gas leasing revenue from acquired lands, S.5690, to provide for the replacement of the plaque at Lincoln Memorial commemorating the \"I Have a Dream\" speech of Martin Luther King, Jr, S.5759, to amend the John D. Dingell, Jr. Conservation, Management, and Recreation Act to update the local coordinating entity for the Southern Maryland National Heritage Area, H.R.528, to require the Secretary of the Interior to carry out a program for Post-Disaster Reforestation and Restoration Program, an original bill to promote fish habitat through the enhancement of certain offshore oil and gas platforms and pipelines as artificial reefs, an original bill to authorize restoration and water-management projects in the Great Salt Lake Basin, to direct the evaluation of Federal reclamation projects in the State of Utah for efficiency and rediversion opportunities, to authorize installation of operable gates along the Great Salt Lake causeway, to authorize appropriations therefor, to deauthorize uncommenced or nonredirected Federal reclamation authorizations in the State of Utah,  H.R.1665, to require the Department of the Interior and the Department of Agriculture to establish online portals to accept, process, and dispose of certain Form 299s, and H.R.3015, to reestablish the National Coal Council in the Department of Energy to provide advice and recommendations to the Secretary of Energy on matters related to coal and the coal industry.",
+      "url": "https://www.senate.gov/isvp/?comm=energy&filename=energy120926"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "551d679011b0dc14d0d0141fb289412d6e548e785421f706317936c0de908b3f",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338919",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338920,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "cf5d8f900b57de5d04464b2a14c2b8bb1170b9a0971b1fce2f0a1edf7098fbac",
+   "ba44f3148e6778a8ce5a9eb3719f9d0b9e8c12a505b6339056aeab6f560858d5"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "cc1cc810340d8a8b7fcdbca959ed7c3c97f49b67c39e287f3ce2e581a9829ddc",
+    "original_videos": [
+     {
+      "name": "Hearings to examine the nomination of Kirsten Davies, of Tennessee, to be National Cyber Director.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338920"
+     },
+     {
+      "name": "Hearings to examine the nomination of Kirsten Davies, of Tennessee, to be National Cyber Director.",
+      "url": "https://www.senate.gov/isvp/?comm=govtaff&filename=govtaff121026"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "ba44f3148e6778a8ce5a9eb3719f9d0b9e8c12a505b6339056aeab6f560858d5",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338920",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338921,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": null,
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [
+   "d43100b3019fee1239b4deef4c9764ccdb94cf806692776da4a7c8932cd44744",
+   "735b0efc25a9489d1b5a81b261c574cee6ec4bbb1c466df23ed106ded13315cb"
+  ],
+  "direct_meeting_inputs": [
+   {
+    "sha": "71bd8b85eb3fe18c699bfd904f857afa9dd32b93cc1dc53833702099d8e9a1fd",
+    "original_videos": [
+     {
+      "name": "Business meeting to consider the nominations of Matthew Zandi, of California, to be a Member of the Equal Employment Opportunity Commission, and Walter Darr, of Texas, to be Federal Mediation and Conciliation Director.",
+      "url": "https://www.congress.gov/event/119th-Congress/senate-event/338921"
+     },
+     {
+      "name": "Business meeting to consider the nominations of Matthew Zandi, of California, to be a Member of the Equal Employment Opportunity Commission, and Walter Darr, of Texas, to be Federal Mediation and Conciliation Director.",
+      "url": "https://www.senate.gov/isvp/?comm=help&filename=help121026"
+     }
+    ]
+   }
+  ],
+  "expected_after_fix": {
+   "state": "unknown",
+   "count": 0,
+   "reason": null,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "excluded": [
+   {
+    "match_id": "d43100b3019fee1239b4deef4c9764ccdb94cf806692776da4a7c8932cd44744",
+    "url": "https://www.congress.gov/event/119th-Congress/senate-event/338921",
+    "listed_in_meeting_videos": true
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ },
+ {
+  "event_id": 338940,
+  "aspect": "captions",
+  "prior": {
+   "state": null,
+   "reason": null,
+   "count": null
+  },
+  "candidate": {
+   "state": "unknown",
+   "reason": "recording_link_pending",
+   "count": 0,
+   "basis": "videos.has_caption,recordings.tracks"
+  },
+  "changed": false,
+  "scoped_event_match_ids": [],
+  "direct_meeting_inputs": [
+   {
+    "sha": "a911523c2ff74151c53a607eeb18fb7ef7d64a06e18b7d3e3de55e37cedf69ed",
+    "original_videos": []
+   }
+  ],
+  "source_observed": true,
+  "checks_reproduce": true
+ }
+]

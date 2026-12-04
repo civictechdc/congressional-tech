@@ -1,8 +1,8 @@
 # Release notes
 
-Latest: [November 17, 2026 — archive 2ec7ae83a852](2026-11-17-2ec7ae83a852.md).
+Latest: [December 4, 2026 — archive 158b06ef941b](2026-12-04-158b06ef941b.md).
 
-Previous: [November 17, 2026 — archive 95f4e73e859d](2026-11-17-95f4e73e859d.md).
+Previous note: [November 17, 2026 — archive 2ec7ae83a852](2026-11-17-2ec7ae83a852.md).
 
 Each published archive release that changes keys or values against the live release gets
 a note here, named `<YYYY-MM-DD>-<release id, first 12>.md`. The publisher's gates write

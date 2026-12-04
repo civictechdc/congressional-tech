@@ -1,0 +1,31 @@
+{
+ "notices": [
+  {
+   "record_sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "evidence": "The Senate Banking Committee legislative calendar, S. Prt. 114-32, lists the April 7 session as postponed and reconvened May 19. https://www.banking.senate.gov/imo/media/doc/S.%20Print%20114-32%2C%20Banking%20Committee%20Legislative%20Calendar%2C%202015-2016.pdf",
+   "original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/identity-review/hearing-originals/56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae.gz",
+   "heading": "Executive Session to vote on Nominations\n\t\t\t\t\t\t\n\t\t\t\t\t\t Topic Witnesses",
+   "calendar_sha": "d6d1d855d95b49dae8cfa32b7d74f6c583a510243677f64504f789d5b95c83b6"
+  },
+  {
+   "record_sha": "ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79",
+   "page_url": "https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac",
+   "evidence": "The retained Senate Banking hearing notice explicitly states that this hearing has been postponed. https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac",
+   "original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/identity-review/hearing-originals/ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79.gz",
+   "heading": "POSTPONED: \n\t\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\t\n\t\t\t\t\t\t(Hearing has been Postponed) Recent Regulatory Actions Regarding Fannie Mae and Freddie Mac\n\t\t\t\t\t\t\n\t\t\t\t\t\t Topic Witnesses",
+   "calendar_sha": null
+  }
+ ],
+ "print_pdf_page": 12,
+ "calendar_sha": "d6d1d855d95b49dae8cfa32b7d74f6c583a510243677f64504f789d5b95c83b6",
+ "originally_counted": [
+  "22bcc2f4bc108865",
+  "46425966013d4bda",
+  "86de3ea014b6bae8",
+  "ba55da8dfda0c80a",
+  "bc59382112d9f3fe",
+  "c50b5e7ff613e77f",
+  "f93eb648a4db160a"
+ ]
+}

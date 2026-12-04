@@ -1,0 +1,937 @@
+{
+ "candidate": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+ "people": [
+  {
+   "request": "34f257f6084676cc",
+   "expected": "34f257f6084676cc",
+   "returned": {
+    "person_key": "34f257f6084676cc",
+    "name": "Lisa Fairfax",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "B001230",
+   "expected": "B001230",
+   "returned": {
+    "person_key": "B001230",
+    "name": "Tammy Baldwin",
+    "bioguide_id": "B001230",
+    "appearance_count": 14,
+    "hearing_count": 14
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "f1bad9e7f778b9e2",
+   "expected": "f1bad9e7f778b9e2",
+   "returned": {
+    "person_key": "f1bad9e7f778b9e2",
+    "name": "Daleep Singh",
+    "bioguide_id": null,
+    "appearance_count": 2,
+    "hearing_count": 2
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "C001056",
+   "expected": "C001056",
+   "returned": {
+    "person_key": "C001056",
+    "name": "John Cornyn",
+    "bioguide_id": "C001056",
+    "appearance_count": 24,
+    "hearing_count": 24
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "9e7802828523599d",
+   "expected": "9e7802828523599d",
+   "returned": {
+    "person_key": "9e7802828523599d",
+    "name": "Hester Peirce",
+    "bioguide_id": null,
+    "appearance_count": 2,
+    "hearing_count": 2
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "L000304",
+   "expected": "L000304",
+   "returned": {
+    "person_key": "L000304",
+    "name": "Joseph I. Lieberman",
+    "bioguide_id": "L000304",
+    "appearance_count": 9,
+    "hearing_count": 9
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "aa0709ebddb56c48",
+   "expected": "aa0709ebddb56c48",
+   "returned": {
+    "person_key": "aa0709ebddb56c48",
+    "name": "Juanita Periman",
+    "bioguide_id": null,
+    "appearance_count": 2,
+    "hearing_count": 2
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "ddedd0ed37a514ad",
+   "expected": "ddedd0ed37a514ad",
+   "returned": {
+    "person_key": "ddedd0ed37a514ad",
+    "name": "Matthew Jeppson",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "D000618",
+   "expected": "D000618",
+   "returned": {
+    "person_key": "D000618",
+    "name": "Steve Daines",
+    "bioguide_id": "D000618",
+    "appearance_count": 8,
+    "hearing_count": 8
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "202b930b591f9227",
+   "expected": "202b930b591f9227",
+   "returned": {
+    "person_key": "202b930b591f9227",
+    "name": "David A. Hartquist",
+    "bioguide_id": null,
+    "appearance_count": 2,
+    "hearing_count": 2
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "6f170487c3a097c8",
+   "expected": "6f170487c3a097c8",
+   "returned": {
+    "person_key": "6f170487c3a097c8",
+    "name": "John Harrison",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "26b03cbb8dff47d3",
+   "expected": "26b03cbb8dff47d3",
+   "returned": {
+    "person_key": "26b03cbb8dff47d3",
+    "name": "Kevin Sabet",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "ead1ca7de0b74e19",
+   "expected": "ead1ca7de0b74e19",
+   "returned": {
+    "person_key": "ead1ca7de0b74e19",
+    "name": "Dannel P. Malloy",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "C001070",
+   "expected": "C001070",
+   "returned": {
+    "person_key": "C001070",
+    "name": "Bob Casey",
+    "bioguide_id": "C001070",
+    "appearance_count": 17,
+    "hearing_count": 16
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "G000359",
+   "expected": "G000359",
+   "returned": {
+    "person_key": "G000359",
+    "name": "Lindsey Graham",
+    "bioguide_id": "G000359",
+    "appearance_count": 17,
+    "hearing_count": 17
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "H001073",
+   "expected": "H001073",
+   "returned": {
+    "person_key": "H001073",
+    "name": "Will Hurd",
+    "bioguide_id": "H001073",
+    "appearance_count": 6,
+    "hearing_count": 6
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "S001198",
+   "expected": "S001198",
+   "returned": {
+    "person_key": "S001198",
+    "name": "Dan Sullivan",
+    "bioguide_id": "S001198",
+    "appearance_count": 8,
+    "hearing_count": 8
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "19d77dfb8db52de6",
+   "expected": "19d77dfb8db52de6",
+   "returned": {
+    "person_key": "19d77dfb8db52de6",
+    "name": "Henry M. Paulson",
+    "bioguide_id": null,
+    "appearance_count": 4,
+    "hearing_count": 4
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "b3dab3641d32cca3",
+   "expected": "b3dab3641d32cca3",
+   "returned": {
+    "person_key": "b3dab3641d32cca3",
+    "name": "Elizabeth Gardner",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "4d416bc02664ab2a",
+   "expected": "4d416bc02664ab2a",
+   "returned": {
+    "person_key": "4d416bc02664ab2a",
+    "name": "Cosette Fester",
+    "bioguide_id": null,
+    "appearance_count": 3,
+    "hearing_count": 3
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "43fcd659f8c835a6",
+   "expected": "43fcd659f8c835a6",
+   "returned": {
+    "person_key": "43fcd659f8c835a6",
+    "name": "David M. Walker",
+    "bioguide_id": null,
+    "appearance_count": 4,
+    "hearing_count": 4
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "M001176",
+   "expected": "M001176",
+   "returned": {
+    "person_key": "M001176",
+    "name": "Jeff Merkley",
+    "bioguide_id": "M001176",
+    "appearance_count": 8,
+    "hearing_count": 8
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "11f9ec5348424051",
+   "expected": "b3dab3641d32cca3",
+   "returned": {
+    "person_key": "b3dab3641d32cca3",
+    "name": "Elizabeth Gardner",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": "11f9ec5348424051"
+  },
+  {
+   "request": "5fd090dce9284cba",
+   "expected": "6f170487c3a097c8",
+   "returned": {
+    "person_key": "6f170487c3a097c8",
+    "name": "John Harrison",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": "5fd090dce9284cba"
+  },
+  {
+   "request": "8dbb3f403c19ce8f",
+   "expected": "L000304",
+   "returned": {
+    "person_key": "L000304",
+    "name": "Joseph I. Lieberman",
+    "bioguide_id": "L000304",
+    "appearance_count": 9,
+    "hearing_count": 9
+   },
+   "redirected_from": "8dbb3f403c19ce8f"
+  },
+  {
+   "request": "278daad309a14b02",
+   "expected": "aa0709ebddb56c48",
+   "returned": {
+    "person_key": "aa0709ebddb56c48",
+    "name": "Juanita Periman",
+    "bioguide_id": null,
+    "appearance_count": 2,
+    "hearing_count": 2
+   },
+   "redirected_from": "278daad309a14b02"
+  },
+  {
+   "request": "1b9826cf885f3de7",
+   "expected": "G000359",
+   "returned": {
+    "person_key": "G000359",
+    "name": "Lindsey Graham",
+    "bioguide_id": "G000359",
+    "appearance_count": 17,
+    "hearing_count": 17
+   },
+   "redirected_from": "1b9826cf885f3de7"
+  },
+  {
+   "request": "1f729551d4b92306",
+   "expected": "C001070",
+   "returned": {
+    "person_key": "C001070",
+    "name": "Bob Casey",
+    "bioguide_id": "C001070",
+    "appearance_count": 17,
+    "hearing_count": 16
+   },
+   "redirected_from": "1f729551d4b92306"
+  },
+  {
+   "request": "44417c82e6f5537e",
+   "expected": "H001073",
+   "returned": {
+    "person_key": "H001073",
+    "name": "Will Hurd",
+    "bioguide_id": "H001073",
+    "appearance_count": 6,
+    "hearing_count": 6
+   },
+   "redirected_from": "44417c82e6f5537e"
+  },
+  {
+   "request": "e39e35bb323de8fd",
+   "expected": "e39e35bb323de8fd",
+   "returned": {
+    "person_key": "e39e35bb323de8fd",
+    "name": "John Harrison",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": null
+  },
+  {
+   "request": "1a6b7e6ee076a9f1",
+   "expected": "1a6b7e6ee076a9f1",
+   "returned": {
+    "person_key": "1a6b7e6ee076a9f1",
+    "name": "John Harrison Jr.",
+    "bioguide_id": null,
+    "appearance_count": 1,
+    "hearing_count": 1
+   },
+   "redirected_from": null
+  }
+ ],
+ "witnesses": [
+  {
+   "case": "a1df5a25315af717",
+   "returned": {
+    "witness_key": "0f086ccf543a6192",
+    "person_key": "4d416bc02664ab2a",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "dd423424fbb4f150",
+   "returned": {
+    "witness_key": "31d521426b3a8a2a",
+    "person_key": "4d416bc02664ab2a",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "5fa7ed746bc167c9",
+   "returned": {
+    "witness_key": "807f2d4a003d7186",
+    "person_key": "4d416bc02664ab2a",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "a67955702ef0dbe7",
+   "returned": {
+    "witness_key": "3b893217a2d383ad",
+    "person_key": "4d416bc02664ab2a",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "06a6c08b6a528aa1",
+   "returned": {
+    "witness_key": "23688a3d9a0a19ab",
+    "person_key": "f1bad9e7f778b9e2",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "74cb359331e294de",
+   "returned": {
+    "witness_key": "23688a3d9a0a19ab",
+    "person_key": "f1bad9e7f778b9e2",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "00196206d71f27b5",
+   "returned": {
+    "witness_key": "34b3c3e59bd17c29",
+    "person_key": "S001198",
+    "witness_type": "member_appearance",
+    "testified": null
+   }
+  },
+  {
+   "case": "f0281d1f3a8abed6",
+   "returned": {
+    "witness_key": "23bef0e020b06893",
+    "person_key": "ead1ca7de0b74e19",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "db3afdb4b8404164",
+   "returned": {
+    "witness_key": "41af386cddafb71a",
+    "person_key": "ead1ca7de0b74e19",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "8a20d45b6afc52c8",
+   "returned": {
+    "witness_key": "68599e4a1d52c3d7",
+    "person_key": "202b930b591f9227",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "db0573ac53e041f4",
+   "returned": {
+    "witness_key": "68599e4a1d52c3d7",
+    "person_key": "202b930b591f9227",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "39964ff718e6c3c9",
+   "returned": {
+    "witness_key": "1280d15bb3c1e1bc",
+    "person_key": "43fcd659f8c835a6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "d43a5004813d46c7",
+   "returned": {
+    "witness_key": "0a9b596812659bbe",
+    "person_key": "43fcd659f8c835a6",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "3bacfa3ed104b271",
+   "returned": {
+    "witness_key": "9846064727ef21b3",
+    "person_key": "43fcd659f8c835a6",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "5c4da130f85f2e54",
+   "returned": {
+    "witness_key": "88303c1d62b4cad7",
+    "person_key": "43fcd659f8c835a6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "6fe0801c46e4308d",
+   "returned": {
+    "witness_key": "1280d15bb3c1e1bc",
+    "person_key": "43fcd659f8c835a6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "e805edad92b73403",
+   "returned": {
+    "witness_key": "a74bc6789fe7f3b4",
+    "person_key": "43fcd659f8c835a6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "e64687b293521234",
+   "returned": {
+    "witness_key": "a10992c9f5be0227",
+    "person_key": "43fcd659f8c835a6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "1059455a8d938f51",
+   "returned": {
+    "witness_key": "88303c1d62b4cad7",
+    "person_key": "43fcd659f8c835a6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "11f9ec5348424051",
+   "returned": {
+    "witness_key": "0829d74d72617795",
+    "person_key": "b3dab3641d32cca3",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "23d938d9fc5c9d8b",
+   "returned": {
+    "witness_key": "9c08e30e63dbfdfd",
+    "person_key": "b3dab3641d32cca3",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "286595c9eacc9f0d",
+   "returned": {
+    "witness_key": "a6140f612e25ac5a",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "f3128040fd141e54",
+   "returned": {
+    "witness_key": "24d63cf5cdc9d3c0",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "c7a83d43d60f02ca",
+   "returned": {
+    "witness_key": "628169118670b86b",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "7adf927e5fc703e2",
+   "returned": {
+    "witness_key": "6b518489e3499868",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "de3997c27c8b2f7d",
+   "returned": {
+    "witness_key": "424f29f2104b8097",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "b1889d0cca8a61e9",
+   "returned": {
+    "witness_key": "2212dcbbc0a0547d",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "ce630124fecc9b1a",
+   "returned": {
+    "witness_key": "24d63cf5cdc9d3c0",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "0f3af49a319f87a8",
+   "returned": {
+    "witness_key": "58051e52f45b8457",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "81100e9837b5dd40",
+   "returned": {
+    "witness_key": "d5556cecd196fb93",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "4610f1f7214cf5f1",
+   "returned": {
+    "witness_key": "86de3ea014b6bae8",
+    "person_key": "19d77dfb8db52de6",
+    "witness_type": "postponed_listing",
+    "testified": null
+   }
+  },
+  {
+   "case": "f27d6342b3a7e328",
+   "returned": {
+    "witness_key": "610dc66d19d5be3e",
+    "person_key": "9e7802828523599d",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "f0b396cfff80f28e",
+   "returned": {
+    "witness_key": "63f80a67dafe7897",
+    "person_key": "9e7802828523599d",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "f0ba8508fd96263f",
+   "returned": {
+    "witness_key": "1258cf73ccdbbd8b",
+    "person_key": "9e7802828523599d",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "07d3e0e93bd6ea1c",
+   "returned": {
+    "witness_key": "b1ae42d85fb0d199",
+    "person_key": "9e7802828523599d",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "8f19e8202110d1d1",
+   "returned": {
+    "witness_key": "9872212fbe59c756",
+    "person_key": "9e7802828523599d",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "52b41829b2743dc0",
+   "returned": {
+    "witness_key": "307b12fd7b6b02f3",
+    "person_key": "9e7802828523599d",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "1528e7000a11afe7",
+   "returned": {
+    "witness_key": "05365e42b509bd86",
+    "person_key": "M001176",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "50d12b654d4bb1e0",
+   "returned": {
+    "witness_key": "038fe6a642405bfd",
+    "person_key": "C001056",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "6155cef2c30f11df",
+   "returned": {
+    "witness_key": "0878a531656e128f",
+    "person_key": "C001056",
+    "witness_type": "member_appearance",
+    "testified": null
+   }
+  },
+  {
+   "case": "de8b1d55971bbf95",
+   "returned": {
+    "witness_key": "b2af75d4ad7df7dc",
+    "person_key": "6f170487c3a097c8",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "5fd090dce9284cba",
+   "returned": {
+    "witness_key": "7e7754b93d3a6795",
+    "person_key": "6f170487c3a097c8",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "4ae446c3c2fa8f78",
+   "returned": {
+    "witness_key": "bea736c8fde169d2",
+    "person_key": "L000304",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "8dbb3f403c19ce8f",
+   "returned": {
+    "witness_key": "7556258325cad888",
+    "person_key": "L000304",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "278daad309a14b02",
+   "returned": {
+    "witness_key": "14c3f8aa4c759b3c",
+    "person_key": "aa0709ebddb56c48",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "ba10fbf54b395a97",
+   "returned": {
+    "witness_key": "2023d69f8d69ed94",
+    "person_key": "aa0709ebddb56c48",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "7b5f778c7a4c732c",
+   "returned": {
+    "witness_key": "2947f7557e5dea00",
+    "person_key": "26b03cbb8dff47d3",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "7788a4a95efdc01b",
+   "returned": {
+    "witness_key": "2fdb2fba8a628997",
+    "person_key": "26b03cbb8dff47d3",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "ac3c3de5fcc89288",
+   "returned": {
+    "witness_key": "a288d6daf917792c",
+    "person_key": "G000359",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "1b9826cf885f3de7",
+   "returned": {
+    "witness_key": "9d2e5f88904cc97d",
+    "person_key": "G000359",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "2c576f4adde42456",
+   "returned": {
+    "witness_key": "9d7a8269c71a29f6",
+    "person_key": "34f257f6084676cc",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "7501397b880cc537",
+   "returned": {
+    "witness_key": "22bcc2f4bc108865",
+    "person_key": "34f257f6084676cc",
+    "witness_type": "postponed_listing",
+    "testified": null
+   }
+  },
+  {
+   "case": "dd35202cb42c6425",
+   "returned": {
+    "witness_key": "b3fd420dc13f97af",
+    "person_key": "34f257f6084676cc",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "94dc57ba804b0380",
+   "returned": {
+    "witness_key": "22bcc2f4bc108865",
+    "person_key": "34f257f6084676cc",
+    "witness_type": "postponed_listing",
+    "testified": null
+   }
+  },
+  {
+   "case": "415e51a9cfc2f67c",
+   "returned": {
+    "witness_key": "46425966013d4bda",
+    "person_key": "ddedd0ed37a514ad",
+    "witness_type": "postponed_listing",
+    "testified": null
+   }
+  },
+  {
+   "case": "9d9c6674c1f7cf43",
+   "returned": {
+    "witness_key": "8e7f755a5bcd1145",
+    "person_key": "ddedd0ed37a514ad",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "1f729551d4b92306",
+   "returned": {
+    "witness_key": "32967a18bc8d911f",
+    "person_key": "C001070",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "8ac311fffda1eb7a",
+   "returned": {
+    "witness_key": "92a433bd0bab4984",
+    "person_key": "C001070",
+    "witness_type": null,
+    "testified": null
+   }
+  },
+  {
+   "case": "b6b7df3b9d737780",
+   "returned": {
+    "witness_key": "1230c248eadd208d",
+    "person_key": "C001070",
+    "witness_type": "directory_evidence",
+    "testified": null
+   }
+  },
+  {
+   "case": "71960b6602f85c85",
+   "returned": {
+    "witness_key": "604c4eafde3c5abc",
+    "person_key": "D000618",
+    "witness_type": "member_appearance",
+    "testified": null
+   }
+  },
+  {
+   "case": "464792fe20ae8bb9",
+   "returned": {
+    "witness_key": "7326fb1c9856e642",
+    "person_key": "B001230",
+    "witness_type": "member_appearance",
+    "testified": null
+   }
+  },
+  {
+   "case": "44417c82e6f5537e",
+   "returned": {
+    "witness_key": "05bd8b9aafdaa2bd",
+    "person_key": "H001073",
+    "witness_type": null,
+    "testified": null
+   }
+  }
+ ]
+}

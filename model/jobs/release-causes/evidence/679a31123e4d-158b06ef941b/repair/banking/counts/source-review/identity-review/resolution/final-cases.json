@@ -1,0 +1,2613 @@
+{
+ "previous": "5ec68ee6a57d116ee1ee1e493d52cbef42478b2763e7e4d4544d0ef363b3a372",
+ "candidate": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+ "method": "read exact candidate plus live tables",
+ "checked": 62,
+ "named_people": 22,
+ "checked_observations": 125,
+ "public_live_cases": 7,
+ "cases": [
+  {
+   "person": "a1df5a25315af717",
+   "name": "Cosette Fester",
+   "target": "4d416bc02664ab2a",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "0f086ccf543a6192",
+     "prior": "a1df5a25315af717",
+     "after": "4d416bc02664ab2a",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "99ee58a2585e813f4a0998c563ec60c296d364380b26837e919a3fc5cbcc6484",
+     "locator": "senate_page:directory[collapse1141]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "dea15ce04ae2135e",
+     "prior": "730fc22e49ff4744",
+     "after": "4d416bc02664ab2a",
+     "witness_type": null,
+     "testified": null,
+     "sha": "09dfa1fa4c4c9a82fda355dc389961af4d00310af01fe85535c1454fbe5e25c7",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "dd423424fbb4f150",
+   "name": "Cosette Fester",
+   "target": "4d416bc02664ab2a",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "31d521426b3a8a2a",
+     "prior": "dd423424fbb4f150",
+     "after": "4d416bc02664ab2a",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "99ee58a2585e813f4a0998c563ec60c296d364380b26837e919a3fc5cbcc6484",
+     "locator": "senate_page:directory[collapse1142]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "3b893217a2d383ad",
+     "prior": "2bccef71d37b3ea0",
+     "after": "4d416bc02664ab2a",
+     "witness_type": null,
+     "testified": null,
+     "sha": "acbf3fd769003aa65b4a0369a45a1ab90c69c3ea206366207dc388e3d5b422a1",
+     "locator": "senate_page:witness[6]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "5fa7ed746bc167c9",
+   "name": "Cosette Fester",
+   "target": "4d416bc02664ab2a",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "807f2d4a003d7186",
+     "prior": "5fa7ed746bc167c9",
+     "after": "4d416bc02664ab2a",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "cd1ddce39c0e49ec29ca703df94f77412eff01fef79693a46156aeaea7703b22",
+     "locator": "senate_page:directory[collapse1141]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "dea15ce04ae2135e",
+     "prior": "730fc22e49ff4744",
+     "after": "4d416bc02664ab2a",
+     "witness_type": null,
+     "testified": null,
+     "sha": "09dfa1fa4c4c9a82fda355dc389961af4d00310af01fe85535c1454fbe5e25c7",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "a67955702ef0dbe7",
+   "name": "Cosette Fester",
+   "target": "4d416bc02664ab2a",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "3b893217a2d383ad",
+     "prior": "2bccef71d37b3ea0",
+     "after": "4d416bc02664ab2a",
+     "witness_type": null,
+     "testified": null,
+     "sha": "acbf3fd769003aa65b4a0369a45a1ab90c69c3ea206366207dc388e3d5b422a1",
+     "locator": "senate_page:witness[6]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "dec21c66427c1131",
+     "prior": "a67955702ef0dbe7",
+     "after": "4d416bc02664ab2a",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "cd1ddce39c0e49ec29ca703df94f77412eff01fef79693a46156aeaea7703b22",
+     "locator": "senate_page:directory[collapse1142]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "06a6c08b6a528aa1",
+   "name": "Daleep Singh",
+   "target": "f1bad9e7f778b9e2",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "23688a3d9a0a19ab",
+     "prior": "d9d7959290a3cfc1",
+     "after": "f1bad9e7f778b9e2",
+     "witness_type": null,
+     "testified": null,
+     "sha": "19d9d45689b08aae08dcfacdf370e962d4abd31905d8f2a4bb2f5b6fa4165b85",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "d0cb64457e872807",
+     "prior": "06a6c08b6a528aa1",
+     "after": "f1bad9e7f778b9e2",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "6c92999311985c15b656a5f03d163694921a2f6a7010a17a15f767c698b0a310",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "74cb359331e294de",
+   "name": "Daleep Singh",
+   "target": "f1bad9e7f778b9e2",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "23688a3d9a0a19ab",
+     "prior": "d9d7959290a3cfc1",
+     "after": "f1bad9e7f778b9e2",
+     "witness_type": null,
+     "testified": null,
+     "sha": "19d9d45689b08aae08dcfacdf370e962d4abd31905d8f2a4bb2f5b6fa4165b85",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "96edcfa7844f04d1",
+     "prior": "74cb359331e294de",
+     "after": "f1bad9e7f778b9e2",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "60c5b50078c2ddb659cafd606edde0c53e6c7f3e86eae06b79df4ecd458e5670",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "00196206d71f27b5",
+   "name": "Dan Sullivan",
+   "target": "S001198",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "34b3c3e59bd17c29",
+     "prior": "S001198",
+     "after": "S001198",
+     "witness_type": "member_appearance",
+     "testified": null,
+     "sha": "0fd19c6bacfcb2775906a02b55e6b7fb672ba47cf8a40a07b85649868a1299ff",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "446cc53b5deca69b",
+     "prior": "00196206d71f27b5",
+     "after": "S001198",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "65b859e7076f3f020d6db3ce8fbdb95a22ae94e3515a788e074437551d63ce69",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "604ca8346d9b887c",
+     "prior": "00196206d71f27b5",
+     "after": "S001198",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "1e36f29558c421227e7f5204769e1f3e15ac34a5beb0ef59cc10b52d32764c74",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "88d5776a7c8dc357",
+     "prior": "00196206d71f27b5",
+     "after": "S001198",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "65b859e7076f3f020d6db3ce8fbdb95a22ae94e3515a788e074437551d63ce69",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "b1e11f3afdb107c6",
+     "prior": "00196206d71f27b5",
+     "after": "S001198",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "1e36f29558c421227e7f5204769e1f3e15ac34a5beb0ef59cc10b52d32764c74",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    }
+   ]
+  },
+  {
+   "person": "f0281d1f3a8abed6",
+   "name": "Dannel P. Malloy",
+   "target": "ead1ca7de0b74e19",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "23bef0e020b06893",
+     "prior": "f0281d1f3a8abed6",
+     "after": "ead1ca7de0b74e19",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "0b31833803b19d67dc32f6cae8f12c28df5d5d26d2a3d07289509dd8cfc7d21d",
+     "locator": "senate_page:directory[collapse2289]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "b43a378db6259047",
+     "prior": "ead1ca7de0b74e19",
+     "after": "ead1ca7de0b74e19",
+     "witness_type": null,
+     "testified": null,
+     "sha": "e6c20be612d4910d0dad61e62bb4594be7f68ee32d5ad9cbf36f6e0517dccdf1",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "db3afdb4b8404164",
+   "name": "Dannel P. Malloy",
+   "target": "ead1ca7de0b74e19",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "41af386cddafb71a",
+     "prior": "db3afdb4b8404164",
+     "after": "ead1ca7de0b74e19",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "367bc7b492e0fd25a2280f99b22a95153dbc88275ffc040a79db5d67fe5d4911",
+     "locator": "senate_page:directory[collapse2288]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "b43a378db6259047",
+     "prior": "ead1ca7de0b74e19",
+     "after": "ead1ca7de0b74e19",
+     "witness_type": null,
+     "testified": null,
+     "sha": "e6c20be612d4910d0dad61e62bb4594be7f68ee32d5ad9cbf36f6e0517dccdf1",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "8a20d45b6afc52c8",
+   "name": "David A. Hartquist",
+   "target": "202b930b591f9227",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "68599e4a1d52c3d7",
+     "prior": "f70e98ab3edc252b",
+     "after": "202b930b591f9227",
+     "witness_type": null,
+     "testified": null,
+     "sha": "7f7ad1c82ffea5332f7d70c5556cf297caaff4fc1aa2b29097ad33feae3d5a5d",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "d249eebc20d1604a",
+     "prior": "8a20d45b6afc52c8",
+     "after": "202b930b591f9227",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "80a8f12ae1a88e19f8af03b3e4dece6b6fe350253a6c96b1cb20962f013d2b29",
+     "locator": "senate_page:directory[collapse1527]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "db0573ac53e041f4",
+   "name": "David A. Hartquist",
+   "target": "202b930b591f9227",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "68599e4a1d52c3d7",
+     "prior": "f70e98ab3edc252b",
+     "after": "202b930b591f9227",
+     "witness_type": null,
+     "testified": null,
+     "sha": "7f7ad1c82ffea5332f7d70c5556cf297caaff4fc1aa2b29097ad33feae3d5a5d",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "89ee0a755a7c2a6b",
+     "prior": "db0573ac53e041f4",
+     "after": "202b930b591f9227",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "29b7623d055bdc938f0f487a4b61af8c81b5e44fbc9c4a906e0342ab4b9fb819",
+     "locator": "senate_page:directory[collapse1527]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "39964ff718e6c3c9",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "1280d15bb3c1e1bc",
+     "prior": "43fcd659f8c835a6",
+     "after": "43fcd659f8c835a6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "88a99d2bfd1e9c9090b4e71a2fbd619bb868db351348b49ee4e5caa6a9c17291",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "a49e4eb773ac6d0d",
+     "prior": "39964ff718e6c3c9",
+     "after": "43fcd659f8c835a6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a",
+     "locator": "senate_page:directory[collapse3738]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "d43a5004813d46c7",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "0a9b596812659bbe",
+     "prior": "d43a5004813d46c7",
+     "after": "43fcd659f8c835a6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a",
+     "locator": "senate_page:directory[collapse3739]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "a74bc6789fe7f3b4",
+     "prior": "033fc09e62f2bec4",
+     "after": "43fcd659f8c835a6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "004595f56f35f1ba358d24118b70819322a683464194b6daa25193fdbf22d36d",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "3bacfa3ed104b271",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "9846064727ef21b3",
+     "prior": "3bacfa3ed104b271",
+     "after": "43fcd659f8c835a6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a",
+     "locator": "senate_page:directory[collapse3740]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "a10992c9f5be0227",
+     "prior": "433beaacdd4d465d",
+     "after": "43fcd659f8c835a6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "769b946955b6ac9918e7713ed6a76900791c9a0996b4cdcdffe65f3b1cdff555",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "5c4da130f85f2e54",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "88303c1d62b4cad7",
+     "prior": "4ebabcbc5ca65394",
+     "after": "43fcd659f8c835a6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "bd2205594d2ba4cbf4e336ad1e17b259b4f708d8d7bad0efed2ee6b981ebf228",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "fbe99a5ede14b4dc",
+     "prior": "5c4da130f85f2e54",
+     "after": "43fcd659f8c835a6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a",
+     "locator": "senate_page:directory[collapse3741]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "6fe0801c46e4308d",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "1280d15bb3c1e1bc",
+     "prior": "43fcd659f8c835a6",
+     "after": "43fcd659f8c835a6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "88a99d2bfd1e9c9090b4e71a2fbd619bb868db351348b49ee4e5caa6a9c17291",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "6500c5eaeba46719",
+     "prior": "6fe0801c46e4308d",
+     "after": "43fcd659f8c835a6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0",
+     "locator": "senate_page:directory[collapse3739]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "e805edad92b73403",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "a74bc6789fe7f3b4",
+     "prior": "033fc09e62f2bec4",
+     "after": "43fcd659f8c835a6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "004595f56f35f1ba358d24118b70819322a683464194b6daa25193fdbf22d36d",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "e8fb7a1afe522421",
+     "prior": "e805edad92b73403",
+     "after": "43fcd659f8c835a6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0",
+     "locator": "senate_page:directory[collapse3740]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "e64687b293521234",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "a10992c9f5be0227",
+     "prior": "433beaacdd4d465d",
+     "after": "43fcd659f8c835a6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "769b946955b6ac9918e7713ed6a76900791c9a0996b4cdcdffe65f3b1cdff555",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "f7ffa53e662335d5",
+     "prior": "e64687b293521234",
+     "after": "43fcd659f8c835a6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0",
+     "locator": "senate_page:directory[collapse3741]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "1059455a8d938f51",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "88303c1d62b4cad7",
+     "prior": "4ebabcbc5ca65394",
+     "after": "43fcd659f8c835a6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "bd2205594d2ba4cbf4e336ad1e17b259b4f708d8d7bad0efed2ee6b981ebf228",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "f54e5419d22e4142",
+     "prior": "1059455a8d938f51",
+     "after": "43fcd659f8c835a6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0",
+     "locator": "senate_page:directory[collapse3742]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "11f9ec5348424051",
+   "name": "Elizabeth Gardner",
+   "target": "b3dab3641d32cca3",
+   "original_live_person_public_resolution": "unambiguous successor",
+   "rows": [
+    {
+     "witness": "0829d74d72617795",
+     "prior": "11f9ec5348424051",
+     "after": "b3dab3641d32cca3",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "2316b081b14fc1dfa96a994ff3e4603e1238b389625cdedf0a8d0dcb71f2de3d",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "9c08e30e63dbfdfd",
+     "prior": "b3dab3641d32cca3",
+     "after": "b3dab3641d32cca3",
+     "witness_type": null,
+     "testified": null,
+     "sha": "8a2d63053808b247685146019a648a5cc4e19fc0ba5e4359dc31fbd640699684",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "23d938d9fc5c9d8b",
+   "name": "Elizabeth Gardner",
+   "target": "b3dab3641d32cca3",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "9c08e30e63dbfdfd",
+     "prior": "b3dab3641d32cca3",
+     "after": "b3dab3641d32cca3",
+     "witness_type": null,
+     "testified": null,
+     "sha": "8a2d63053808b247685146019a648a5cc4e19fc0ba5e4359dc31fbd640699684",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "b9a4108afe76a4c2",
+     "prior": "23d938d9fc5c9d8b",
+     "after": "b3dab3641d32cca3",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "e2be9cc7d52f646a0a8dc764fdd0f488ee33bd8f3b584b838bdbb00aca8ed959",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "286595c9eacc9f0d",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "a6140f612e25ac5a",
+     "prior": "286595c9eacc9f0d",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922",
+     "locator": "senate_page:directory[collapse2768]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "b1c5d4e14634c806",
+     "prior": "6d12057b113e18ba",
+     "after": "19d77dfb8db52de6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "73153e050d2ab8c2bb77895e224dba5baccd654d1a973b6f205d5f343ff548d8",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "f3128040fd141e54",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "24d63cf5cdc9d3c0",
+     "prior": "0ccd2102244946de",
+     "after": "19d77dfb8db52de6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "ea6ca99150abb34cfe5eea5ed17353dda4a4fb5180d6a2fe14fc5b7634df3ff3",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "38da7e95eb048450",
+     "prior": "f3128040fd141e54",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922",
+     "locator": "senate_page:directory[collapse2769]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "c7a83d43d60f02ca",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "628169118670b86b",
+     "prior": "c7a83d43d60f02ca",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922",
+     "locator": "senate_page:directory[collapse2770]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "63fdbaa79d1b314e",
+     "prior": "7637a7036f2b33cc",
+     "after": "19d77dfb8db52de6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "94d244e0d6ea7a6694d9a07b3e2ec755fbfcd123e0248e5bddf513225d68350e",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "7adf927e5fc703e2",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "6b518489e3499868",
+     "prior": "7adf927e5fc703e2",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922",
+     "locator": "senate_page:directory[collapse2771]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "d5556cecd196fb93",
+     "prior": "19d77dfb8db52de6",
+     "after": "19d77dfb8db52de6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "31858402e0b277b0e8b119409b6278266f85f0caa787208b5ba59212a6008908",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "de3997c27c8b2f7d",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "424f29f2104b8097",
+     "prior": "de3997c27c8b2f7d",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922",
+     "locator": "senate_page:directory[collapse2772]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "86de3ea014b6bae8",
+     "prior": "d1fba129e1d4f68f",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "postponed_listing",
+     "testified": null,
+     "sha": "ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "b1889d0cca8a61e9",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "2212dcbbc0a0547d",
+     "prior": "b1889d0cca8a61e9",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253",
+     "locator": "senate_page:directory[collapse2767]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "b1c5d4e14634c806",
+     "prior": "6d12057b113e18ba",
+     "after": "19d77dfb8db52de6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "73153e050d2ab8c2bb77895e224dba5baccd654d1a973b6f205d5f343ff548d8",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "ce630124fecc9b1a",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "24d63cf5cdc9d3c0",
+     "prior": "0ccd2102244946de",
+     "after": "19d77dfb8db52de6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "ea6ca99150abb34cfe5eea5ed17353dda4a4fb5180d6a2fe14fc5b7634df3ff3",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "7553a137965638ed",
+     "prior": "ce630124fecc9b1a",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253",
+     "locator": "senate_page:directory[collapse2768]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "0f3af49a319f87a8",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "58051e52f45b8457",
+     "prior": "0f3af49a319f87a8",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253",
+     "locator": "senate_page:directory[collapse2769]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "63fdbaa79d1b314e",
+     "prior": "7637a7036f2b33cc",
+     "after": "19d77dfb8db52de6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "94d244e0d6ea7a6694d9a07b3e2ec755fbfcd123e0248e5bddf513225d68350e",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "81100e9837b5dd40",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "d5556cecd196fb93",
+     "prior": "19d77dfb8db52de6",
+     "after": "19d77dfb8db52de6",
+     "witness_type": null,
+     "testified": null,
+     "sha": "31858402e0b277b0e8b119409b6278266f85f0caa787208b5ba59212a6008908",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "f78c024906dc60af",
+     "prior": "81100e9837b5dd40",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253",
+     "locator": "senate_page:directory[collapse2770]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "4610f1f7214cf5f1",
+   "name": "Henry M. Paulson",
+   "target": "19d77dfb8db52de6",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "86de3ea014b6bae8",
+     "prior": "d1fba129e1d4f68f",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "postponed_listing",
+     "testified": null,
+     "sha": "ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "92be6740223cdd78",
+     "prior": "4610f1f7214cf5f1",
+     "after": "19d77dfb8db52de6",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253",
+     "locator": "senate_page:directory[collapse2771]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "f27d6342b3a7e328",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "610dc66d19d5be3e",
+     "prior": "f27d6342b3a7e328",
+     "after": "9e7802828523599d",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579",
+     "locator": "senate_page:directory[collapse2776]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "ba55da8dfda0c80a",
+     "prior": "97608d2d3563dc3c",
+     "after": "9e7802828523599d",
+     "witness_type": "postponed_listing",
+     "testified": null,
+     "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "f0b396cfff80f28e",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "63f80a67dafe7897",
+     "prior": "f0b396cfff80f28e",
+     "after": "9e7802828523599d",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579",
+     "locator": "senate_page:directory[collapse2777]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "9872212fbe59c756",
+     "prior": "9e7802828523599d",
+     "after": "9e7802828523599d",
+     "witness_type": null,
+     "testified": null,
+     "sha": "a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "f0ba8508fd96263f",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "1258cf73ccdbbd8b",
+     "prior": "f0ba8508fd96263f",
+     "after": "9e7802828523599d",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579",
+     "locator": "senate_page:directory[collapse2780]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "383e2020287ab37e",
+     "prior": "bc45fa8fbda37409",
+     "after": "9e7802828523599d",
+     "witness_type": null,
+     "testified": null,
+     "sha": "b8cb03bb66eec0d41f6f52142f73ba89fe522a0be0601998f240cd4d34fbc713",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "07d3e0e93bd6ea1c",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "b1ae42d85fb0d199",
+     "prior": "07d3e0e93bd6ea1c",
+     "after": "9e7802828523599d",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a",
+     "locator": "senate_page:directory[collapse2777]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "ba55da8dfda0c80a",
+     "prior": "97608d2d3563dc3c",
+     "after": "9e7802828523599d",
+     "witness_type": "postponed_listing",
+     "testified": null,
+     "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "8f19e8202110d1d1",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "9872212fbe59c756",
+     "prior": "9e7802828523599d",
+     "after": "9e7802828523599d",
+     "witness_type": null,
+     "testified": null,
+     "sha": "a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "c24e3dae547a3f42",
+     "prior": "8f19e8202110d1d1",
+     "after": "9e7802828523599d",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a",
+     "locator": "senate_page:directory[collapse2778]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "52b41829b2743dc0",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "307b12fd7b6b02f3",
+     "prior": "52b41829b2743dc0",
+     "after": "9e7802828523599d",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a",
+     "locator": "senate_page:directory[collapse2781]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "383e2020287ab37e",
+     "prior": "bc45fa8fbda37409",
+     "after": "9e7802828523599d",
+     "witness_type": null,
+     "testified": null,
+     "sha": "b8cb03bb66eec0d41f6f52142f73ba89fe522a0be0601998f240cd4d34fbc713",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "1528e7000a11afe7",
+   "name": "Jeff Merkley",
+   "target": "M001176",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "05365e42b509bd86",
+     "prior": "1528e7000a11afe7",
+     "after": "M001176",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "a0ac208e02ec5e5fd2a6626a5aa0cc5a121bb8de125e136918544fe1e48e821e",
+     "locator": "senate_page:directory[collapse2459]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "170c44afbc93e199",
+     "prior": "M001176",
+     "after": "M001176",
+     "witness_type": "member_appearance",
+     "testified": null,
+     "sha": "36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "62dd035071028405",
+     "prior": "1528e7000a11afe7",
+     "after": "M001176",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "e6482d10d00c01457bbba1e5ec99b7ed4696fcd1cca109f53d9f427446d2cb87",
+     "locator": "senate_page:directory[collapse2455]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "781794d4b8cc38b7",
+     "prior": "1528e7000a11afe7",
+     "after": "M001176",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "e6482d10d00c01457bbba1e5ec99b7ed4696fcd1cca109f53d9f427446d2cb87",
+     "locator": "senate_page:directory[collapse2458]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "ae4b662733272929",
+     "prior": "1528e7000a11afe7",
+     "after": "M001176",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "a0ac208e02ec5e5fd2a6626a5aa0cc5a121bb8de125e136918544fe1e48e821e",
+     "locator": "senate_page:directory[collapse2456]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "50d12b654d4bb1e0",
+   "name": "John Cornyn",
+   "target": "C001056",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "038fe6a642405bfd",
+     "prior": "50d12b654d4bb1e0",
+     "after": "C001056",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "85f3c98159f1cd4b",
+     "prior": "50d12b654d4bb1e0",
+     "after": "C001056",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "bcca9e36001a3d67",
+     "prior": "50d12b654d4bb1e0",
+     "after": "C001056",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "d1ae62d122b3fd77",
+     "prior": "50d12b654d4bb1e0",
+     "after": "C001056",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "f2555aee3520cb17",
+     "prior": "C001056",
+     "after": "C001056",
+     "witness_type": "member_appearance",
+     "testified": null,
+     "sha": "7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "6155cef2c30f11df",
+   "name": "John Cornyn",
+   "target": "C001056",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "0878a531656e128f",
+     "prior": "C001056",
+     "after": "C001056",
+     "witness_type": "member_appearance",
+     "testified": null,
+     "sha": "9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "0a29861a235207f7",
+     "prior": "6155cef2c30f11df",
+     "after": "C001056",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe",
+     "locator": "senate_page:directory[collapse694]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "159aa338a74a8129",
+     "prior": "6155cef2c30f11df",
+     "after": "C001056",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed",
+     "locator": "senate_page:directory[collapse693]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "1ab2205cb6909e84",
+     "prior": "6155cef2c30f11df",
+     "after": "C001056",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe",
+     "locator": "senate_page:directory[collapse693]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "75b01126575ac465",
+     "prior": "6155cef2c30f11df",
+     "after": "C001056",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed",
+     "locator": "senate_page:directory[collapse694]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "de8b1d55971bbf95",
+   "name": "John Harrison",
+   "target": "6f170487c3a097c8",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "b2af75d4ad7df7dc",
+     "prior": "6f170487c3a097c8",
+     "after": "6f170487c3a097c8",
+     "witness_type": null,
+     "testified": null,
+     "sha": "36fd0cb2fb109513ee13567afa51b30bc914cb7b341ae4c067ba4912c77a6062",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "d47e2a694f17f7bb",
+     "prior": "de8b1d55971bbf95",
+     "after": "6f170487c3a097c8",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "5fb1b0d20d7ba46f60795102ca1c55f6fb98c7ffcad12b69ddaedfd4b5f3c474",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "5fd090dce9284cba",
+   "name": "John Harrison",
+   "target": "6f170487c3a097c8",
+   "original_live_person_public_resolution": "unambiguous successor",
+   "rows": [
+    {
+     "witness": "7e7754b93d3a6795",
+     "prior": "5fd090dce9284cba",
+     "after": "6f170487c3a097c8",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "e9c2401d5374b5d9a7d6c3ccd2e834ea634900420faecd359e381e2284d3b0e4",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "b2af75d4ad7df7dc",
+     "prior": "6f170487c3a097c8",
+     "after": "6f170487c3a097c8",
+     "witness_type": null,
+     "testified": null,
+     "sha": "36fd0cb2fb109513ee13567afa51b30bc914cb7b341ae4c067ba4912c77a6062",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "4ae446c3c2fa8f78",
+   "name": "Joseph Lieberman",
+   "target": "L000304",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "bea736c8fde169d2",
+     "prior": "3e0abed6f140bfdb",
+     "after": "L000304",
+     "witness_type": null,
+     "testified": null,
+     "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "fe1b1319c2d9ae02",
+     "prior": "4ae446c3c2fa8f78",
+     "after": "L000304",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "ac3e82b9f72d13424c430ec376e30e9b9658f0df348ccc19927a38511638431a",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "8dbb3f403c19ce8f",
+   "name": "Joseph Lieberman",
+   "target": "L000304",
+   "original_live_person_public_resolution": "unambiguous successor",
+   "rows": [
+    {
+     "witness": "7556258325cad888",
+     "prior": "8dbb3f403c19ce8f",
+     "after": "L000304",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "321c020b837d8278c8c0d137c479299e080d48872d83746a2c093aff683d12fb",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "bea736c8fde169d2",
+     "prior": "3e0abed6f140bfdb",
+     "after": "L000304",
+     "witness_type": null,
+     "testified": null,
+     "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "278daad309a14b02",
+   "name": "Juanita Periman",
+   "target": "aa0709ebddb56c48",
+   "original_live_person_public_resolution": "unambiguous successor",
+   "rows": [
+    {
+     "witness": "14c3f8aa4c759b3c",
+     "prior": "278daad309a14b02",
+     "after": "aa0709ebddb56c48",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "a4543eb15fd17aa0",
+     "prior": "964b1167e409bea9",
+     "after": "aa0709ebddb56c48",
+     "witness_type": null,
+     "testified": null,
+     "sha": "908494d5eb712b0ad34f569bc88a37cf3af7331f4136f66a40f828ea508c24ee",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "ba10fbf54b395a97",
+   "name": "Juanita Periman",
+   "target": "aa0709ebddb56c48",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "2023d69f8d69ed94",
+     "prior": "ba10fbf54b395a97",
+     "after": "aa0709ebddb56c48",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "a4543eb15fd17aa0",
+     "prior": "964b1167e409bea9",
+     "after": "aa0709ebddb56c48",
+     "witness_type": null,
+     "testified": null,
+     "sha": "908494d5eb712b0ad34f569bc88a37cf3af7331f4136f66a40f828ea508c24ee",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "7b5f778c7a4c732c",
+   "name": "Kevin Sabet",
+   "target": "26b03cbb8dff47d3",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "2947f7557e5dea00",
+     "prior": "7b5f778c7a4c732c",
+     "after": "26b03cbb8dff47d3",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "37dbccaa8358be0b2bf5c4379d21786423f631d569dadf22152f87d8c8e6c984",
+     "locator": "senate_page:witness[7]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "2fdb2fba8a628997",
+     "prior": "26b03cbb8dff47d3",
+     "after": "26b03cbb8dff47d3",
+     "witness_type": null,
+     "testified": null,
+     "sha": "36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "7788a4a95efdc01b",
+   "name": "Kevin Sabet",
+   "target": "26b03cbb8dff47d3",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "2fdb2fba8a628997",
+     "prior": "26b03cbb8dff47d3",
+     "after": "26b03cbb8dff47d3",
+     "witness_type": null,
+     "testified": null,
+     "sha": "36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "b5a3cacf73544b19",
+     "prior": "7788a4a95efdc01b",
+     "after": "26b03cbb8dff47d3",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "7fe68e1fdb0fe2de32afd6c5060a1b173f228c7f0aa314cf0b21f015271d330b",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "ac3c3de5fcc89288",
+   "name": "Lindsey Graham",
+   "target": "G000359",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "a288d6daf917792c",
+     "prior": "c592efcb2f4afca3",
+     "after": "G000359",
+     "witness_type": null,
+     "testified": null,
+     "sha": "d54c63fe08fcce5c452050cfe4011a77fcb62e7c0a875769171631a16f902134",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "e7e723abd447bc6c",
+     "prior": "ac3c3de5fcc89288",
+     "after": "G000359",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "eeb047b751d490c4a381cdd97f6596f30a0f06b3cb36389cf1b3d4bb7bc4ee33",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "1b9826cf885f3de7",
+   "name": "Lindsey Graham",
+   "target": "G000359",
+   "original_live_person_public_resolution": "unambiguous successor",
+   "rows": [
+    {
+     "witness": "9d2e5f88904cc97d",
+     "prior": "1b9826cf885f3de7",
+     "after": "G000359",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "0b9cf9f07472fb6bf3c3f11b742235d7582740247daa5f33274fbccc60a47904",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "a288d6daf917792c",
+     "prior": "c592efcb2f4afca3",
+     "after": "G000359",
+     "witness_type": null,
+     "testified": null,
+     "sha": "d54c63fe08fcce5c452050cfe4011a77fcb62e7c0a875769171631a16f902134",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "2c576f4adde42456",
+   "name": "Lisa Fairfax",
+   "target": "34f257f6084676cc",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "9d7a8269c71a29f6",
+     "prior": "2c576f4adde42456",
+     "after": "34f257f6084676cc",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "5fd8fb1cb6bf96e29f835ecb56495e75050a526bdfe8eaa5621581dec9722a58",
+     "locator": "senate_page:directory[collapse1096]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "b3fd420dc13f97af",
+     "prior": "34f257f6084676cc",
+     "after": "34f257f6084676cc",
+     "witness_type": null,
+     "testified": null,
+     "sha": "a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "7501397b880cc537",
+   "name": "Lisa Fairfax",
+   "target": "34f257f6084676cc",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "22bcc2f4bc108865",
+     "prior": "9a47f89f3e609e80",
+     "after": "34f257f6084676cc",
+     "witness_type": "postponed_listing",
+     "testified": null,
+     "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "4acb35856eddbb00",
+     "prior": "7501397b880cc537",
+     "after": "34f257f6084676cc",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "5fd8fb1cb6bf96e29f835ecb56495e75050a526bdfe8eaa5621581dec9722a58",
+     "locator": "senate_page:directory[collapse1097]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "dd35202cb42c6425",
+   "name": "Lisa Fairfax",
+   "target": "34f257f6084676cc",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "b3fd420dc13f97af",
+     "prior": "34f257f6084676cc",
+     "after": "34f257f6084676cc",
+     "witness_type": null,
+     "testified": null,
+     "sha": "a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "dd755d2d548f0ac9",
+     "prior": "dd35202cb42c6425",
+     "after": "34f257f6084676cc",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "071e202b94af0a118f595ef061e9279b5989ecb56fd0c7336ac51a883bde4481",
+     "locator": "senate_page:directory[collapse1096]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "94dc57ba804b0380",
+   "name": "Lisa Fairfax",
+   "target": "34f257f6084676cc",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "22bcc2f4bc108865",
+     "prior": "9a47f89f3e609e80",
+     "after": "34f257f6084676cc",
+     "witness_type": "postponed_listing",
+     "testified": null,
+     "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+     "locator": "senate_page:witness[3]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "49161c3ffd62f1bf",
+     "prior": "94dc57ba804b0380",
+     "after": "34f257f6084676cc",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "071e202b94af0a118f595ef061e9279b5989ecb56fd0c7336ac51a883bde4481",
+     "locator": "senate_page:directory[collapse1097]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "415e51a9cfc2f67c",
+   "name": "Matthew Jeppson",
+   "target": "ddedd0ed37a514ad",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "46425966013d4bda",
+     "prior": "ac59d027c3b48471",
+     "after": "ddedd0ed37a514ad",
+     "witness_type": "postponed_listing",
+     "testified": null,
+     "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+     "locator": "senate_page:witness[4]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "e2d5a3f496f9279d",
+     "prior": "415e51a9cfc2f67c",
+     "after": "ddedd0ed37a514ad",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "a47d98c290523712fab9ff3e92ff9ac241131095c6b91f211dfa396f5530fda1",
+     "locator": "senate_page:directory[collapse1799]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "9d9c6674c1f7cf43",
+   "name": "Matthew Jeppson",
+   "target": "ddedd0ed37a514ad",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "8e7f755a5bcd1145",
+     "prior": "ddedd0ed37a514ad",
+     "after": "ddedd0ed37a514ad",
+     "witness_type": null,
+     "testified": null,
+     "sha": "a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "c62ceedcc515d371",
+     "prior": "9d9c6674c1f7cf43",
+     "after": "ddedd0ed37a514ad",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "a47d98c290523712fab9ff3e92ff9ac241131095c6b91f211dfa396f5530fda1",
+     "locator": "senate_page:directory[collapse1800]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "1f729551d4b92306",
+   "name": "Robert P. Casey",
+   "target": "C001070",
+   "original_live_person_public_resolution": "unambiguous successor",
+   "rows": [
+    {
+     "witness": "32967a18bc8d911f",
+     "prior": "1f729551d4b92306",
+     "after": "C001070",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "b5531184a822dd2ebc573fb8a2b02d7772c3c228bd6652feb07f195aec8fbe64",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "92a433bd0bab4984",
+     "prior": "e134d1f4d00f518c",
+     "after": "C001070",
+     "witness_type": null,
+     "testified": null,
+     "sha": "47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "8ac311fffda1eb7a",
+   "name": "Robert P. Casey",
+   "target": "C001070",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "92a433bd0bab4984",
+     "prior": "e134d1f4d00f518c",
+     "after": "C001070",
+     "witness_type": null,
+     "testified": null,
+     "sha": "47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d",
+     "locator": "senate_page:witness[5]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "bfa54873dd599f7e",
+     "prior": "8ac311fffda1eb7a",
+     "after": "C001070",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "6e6161a60ee380650486cff3d84f56f596fff75562782d3aee509e246b521b0d",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "b6b7df3b9d737780",
+   "name": "Robert P. Casey, Jr.",
+   "target": "C001070",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "1230c248eadd208d",
+     "prior": "b6b7df3b9d737780",
+     "after": "C001070",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "ac51c9194c7ba2362704ed85d77673228cb289e2faebf19eee6e4373c9bcd503",
+     "locator": "senate_page:directory[collapse1]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "3096e0ddabe433ee",
+     "prior": "b6b7df3b9d737780",
+     "after": "C001070",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "55af428c3419f627df1081ec9ca189bb416245c923c8eaffb5933d44a1901ff7",
+     "locator": "senate_page:directory[collapse1]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "5c004d6f6599cc13",
+     "prior": "b6b7df3b9d737780",
+     "after": "C001070",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "51196660fefc44db624ebab8cf2d168909fee8456ed774dae97bbe52728e9467",
+     "locator": "senate_page:directory[collapse1]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "710ec7b0551f6cc6",
+     "prior": "b6b7df3b9d737780",
+     "after": "C001070",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "55af428c3419f627df1081ec9ca189bb416245c923c8eaffb5933d44a1901ff7",
+     "locator": "senate_page:directory[collapse2]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "bc3b2783c57de723",
+     "prior": "b6b7df3b9d737780",
+     "after": "C001070",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "51196660fefc44db624ebab8cf2d168909fee8456ed774dae97bbe52728e9467",
+     "locator": "senate_page:directory[collapse2]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "da21b4e80b2d2432",
+     "prior": "b6b7df3b9d737780",
+     "after": "C001070",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "ac51c9194c7ba2362704ed85d77673228cb289e2faebf19eee6e4373c9bcd503",
+     "locator": "senate_page:directory[collapse2]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "eaf67f3ca901617d",
+     "prior": "C001070",
+     "after": "C001070",
+     "witness_type": "member_appearance",
+     "testified": null,
+     "sha": "9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    }
+   ]
+  },
+  {
+   "person": "71960b6602f85c85",
+   "name": "Steve Daines",
+   "target": "D000618",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "604c4eafde3c5abc",
+     "prior": "D000618",
+     "after": "D000618",
+     "witness_type": "member_appearance",
+     "testified": null,
+     "sha": "36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "6fd1eb5bfae09690",
+     "prior": "71960b6602f85c85",
+     "after": "D000618",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "654d7e0961170cd81650e5c367088aa03d3e478e0d2bc87de02c26764ca6c0f8",
+     "locator": "senate_page:directory[collapse800]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "921bdd4733b0f197",
+     "prior": "71960b6602f85c85",
+     "after": "D000618",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "654d7e0961170cd81650e5c367088aa03d3e478e0d2bc87de02c26764ca6c0f8",
+     "locator": "senate_page:directory[collapse799]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "bdb855b10366c6b7",
+     "prior": "71960b6602f85c85",
+     "after": "D000618",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "96650cb707321307e9110d79a42266bc24bdb4a2db7309cfe8f138eae349c62a",
+     "locator": "senate_page:directory[collapse799]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "bf8aa9ff5166a08b",
+     "prior": "71960b6602f85c85",
+     "after": "D000618",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "96650cb707321307e9110d79a42266bc24bdb4a2db7309cfe8f138eae349c62a",
+     "locator": "senate_page:directory[collapse800]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "464792fe20ae8bb9",
+   "name": "Tammy Baldwin",
+   "target": "B001230",
+   "original_live_person_public_resolution": null,
+   "rows": [
+    {
+     "witness": "7326fb1c9856e642",
+     "prior": "B001230",
+     "after": "B001230",
+     "witness_type": "member_appearance",
+     "testified": null,
+     "sha": "7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "afeef27a9bce742d",
+     "prior": "464792fe20ae8bb9",
+     "after": "B001230",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "4ea72919b917404dc72a1eaf60ea18e4d72b3c8b8294e04928d01fca51be9fe3",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "d6ddeb9db05fb523",
+     "prior": "464792fe20ae8bb9",
+     "after": "B001230",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "ee0a1e517bc8e8398ea9385dabb1a9ff4f5d3b1820377441b8ad0b46f1197ea4",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true,
+     "directory_link_count": 0
+    },
+    {
+     "witness": "da1c4d4e9229e234",
+     "prior": "464792fe20ae8bb9",
+     "after": "B001230",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "ee0a1e517bc8e8398ea9385dabb1a9ff4f5d3b1820377441b8ad0b46f1197ea4",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "fe9ec3988c07b15b",
+     "prior": "464792fe20ae8bb9",
+     "after": "B001230",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "4ea72919b917404dc72a1eaf60ea18e4d72b3c8b8294e04928d01fca51be9fe3",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  },
+  {
+   "person": "44417c82e6f5537e",
+   "name": "Will Hurd",
+   "target": "H001073",
+   "original_live_person_public_resolution": "unambiguous successor",
+   "rows": [
+    {
+     "witness": "05bd8b9aafdaa2bd",
+     "prior": "44417c82e6f5537e",
+     "after": "H001073",
+     "witness_type": null,
+     "testified": null,
+     "sha": "b91ac4af0eddd83f09b0d90c71c8b87cc9602cba433ced058f972610f697c646",
+     "locator": "senate_page:witness[2]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "30a716efa969c1c6",
+     "prior": "44417c82e6f5537e",
+     "after": "H001073",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "61e8f7d84e482c718e944d7d5dc5fa1541b2f933d18b40433e23281f7e7b9bd3",
+     "locator": "senate_page:directory[collapse1727]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "414e49e9fafa7957",
+     "prior": "44417c82e6f5537e",
+     "after": "H001073",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "61e8f7d84e482c718e944d7d5dc5fa1541b2f933d18b40433e23281f7e7b9bd3",
+     "locator": "senate_page:directory[collapse1726]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "6db0e89372baa362",
+     "prior": "44417c82e6f5537e",
+     "after": "H001073",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "f204f864dd12f80c3add7385012fee1e2f496ab8faf3752c0b28c7960e8a0cf6",
+     "locator": "senate_page:directory[collapse1726]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    },
+    {
+     "witness": "72233430df5de7f0",
+     "prior": "H001073",
+     "after": "H001073",
+     "witness_type": "member_appearance",
+     "testified": null,
+     "sha": "9ecf4a8780734bc6ec2feca67e1c046f34ba85951eb7fdf572c156363d4a8bfc",
+     "locator": "senate_page:witness[1]",
+     "same_occurrence": true
+    },
+    {
+     "witness": "cd6d5b3542ec6a76",
+     "prior": "44417c82e6f5537e",
+     "after": "H001073",
+     "witness_type": "directory_evidence",
+     "testified": null,
+     "sha": "61586379a823cfc3bfcf236b89b25128caf87f3f3540077c9e32a2f372517125",
+     "locator": "senate_page:directory[collapse1725]",
+     "same_occurrence": true,
+     "directory_link_count": 1
+    }
+   ]
+  }
+ ],
+ "deliberately_unmerged": [
+  {
+   "person": "06a6c08b6a528aa1",
+   "name": "Daleep Singh",
+   "target": "f1bad9e7f778b9e2",
+   "distinct_unjoined_public_people": [
+    "4d68f38261698ab1",
+    "52525d2ec9707579",
+    "979ad2f15766ca93",
+    "be39c934137cb4b9"
+   ]
+  },
+  {
+   "person": "74cb359331e294de",
+   "name": "Daleep Singh",
+   "target": "f1bad9e7f778b9e2",
+   "distinct_unjoined_public_people": [
+    "4d68f38261698ab1",
+    "52525d2ec9707579",
+    "979ad2f15766ca93",
+    "be39c934137cb4b9"
+   ]
+  },
+  {
+   "person": "00196206d71f27b5",
+   "name": "Dan Sullivan",
+   "target": "S001198",
+   "distinct_unjoined_public_people": [
+    "1217c5acf030e28a",
+    "4f2af99f9c18dd28",
+    "ab608acf73a2d0f7",
+    "f3f71fbd68f1d323"
+   ]
+  },
+  {
+   "person": "f0281d1f3a8abed6",
+   "name": "Dannel P. Malloy",
+   "target": "ead1ca7de0b74e19",
+   "distinct_unjoined_public_people": [
+    "5393e80ba0a91c2b",
+    "8fcee6abd910f458",
+    "9137dd784a4aef84"
+   ]
+  },
+  {
+   "person": "db3afdb4b8404164",
+   "name": "Dannel P. Malloy",
+   "target": "ead1ca7de0b74e19",
+   "distinct_unjoined_public_people": [
+    "5393e80ba0a91c2b",
+    "8fcee6abd910f458",
+    "9137dd784a4aef84"
+   ]
+  },
+  {
+   "person": "39964ff718e6c3c9",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "distinct_unjoined_public_people": [
+    "0cc2c073966cc581",
+    "111943462f08d330",
+    "138b84d85fdca819",
+    "19c7bec971f4a135",
+    "1b2ddf32c5a21bcd",
+    "2b78c35d332b46ec",
+    "3e850f9ea9ef9d60",
+    "40e6d225a18ea8d1",
+    "4ec53ff898a476d4",
+    "5c8cf74133c28361",
+    "5ed571035ea5e9fa",
+    "60d1073a845a9802",
+    "641ea43834d6355b",
+    "728dfe04f629a06a",
+    "829095e9186c4bd5",
+    "8978457f11659690",
+    "9814767f8c67b461",
+    "9b7d736f16ba53bd",
+    "9eed1ab391ee1656",
+    "a59e69c166d7245a",
+    "abe7127a8b9bbccd",
+    "ac52fb44b3aba840",
+    "afe0a6e698d54e5f",
+    "ba85c2ecd944d235",
+    "bb6b37b3f58f60f5",
+    "c4576be87f790d36",
+    "da5f0c6ed743e481",
+    "e577c25b437dd0dc",
+    "e5f440b7eeec6e64",
+    "e6d4090693ea6a8f",
+    "ecb3c328f5d8adbd",
+    "f3878b6f56979ce6"
+   ]
+  },
+  {
+   "person": "d43a5004813d46c7",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "distinct_unjoined_public_people": [
+    "0cc2c073966cc581",
+    "111943462f08d330",
+    "138b84d85fdca819",
+    "19c7bec971f4a135",
+    "1b2ddf32c5a21bcd",
+    "2b78c35d332b46ec",
+    "3e850f9ea9ef9d60",
+    "40e6d225a18ea8d1",
+    "4ec53ff898a476d4",
+    "5c8cf74133c28361",
+    "5ed571035ea5e9fa",
+    "60d1073a845a9802",
+    "641ea43834d6355b",
+    "728dfe04f629a06a",
+    "829095e9186c4bd5",
+    "8978457f11659690",
+    "9814767f8c67b461",
+    "9b7d736f16ba53bd",
+    "9eed1ab391ee1656",
+    "a59e69c166d7245a",
+    "abe7127a8b9bbccd",
+    "ac52fb44b3aba840",
+    "afe0a6e698d54e5f",
+    "ba85c2ecd944d235",
+    "bb6b37b3f58f60f5",
+    "c4576be87f790d36",
+    "da5f0c6ed743e481",
+    "e577c25b437dd0dc",
+    "e5f440b7eeec6e64",
+    "e6d4090693ea6a8f",
+    "ecb3c328f5d8adbd",
+    "f3878b6f56979ce6"
+   ]
+  },
+  {
+   "person": "3bacfa3ed104b271",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "distinct_unjoined_public_people": [
+    "0cc2c073966cc581",
+    "111943462f08d330",
+    "138b84d85fdca819",
+    "19c7bec971f4a135",
+    "1b2ddf32c5a21bcd",
+    "2b78c35d332b46ec",
+    "3e850f9ea9ef9d60",
+    "40e6d225a18ea8d1",
+    "4ec53ff898a476d4",
+    "5c8cf74133c28361",
+    "5ed571035ea5e9fa",
+    "60d1073a845a9802",
+    "641ea43834d6355b",
+    "728dfe04f629a06a",
+    "829095e9186c4bd5",
+    "8978457f11659690",
+    "9814767f8c67b461",
+    "9b7d736f16ba53bd",
+    "9eed1ab391ee1656",
+    "a59e69c166d7245a",
+    "abe7127a8b9bbccd",
+    "ac52fb44b3aba840",
+    "afe0a6e698d54e5f",
+    "ba85c2ecd944d235",
+    "bb6b37b3f58f60f5",
+    "c4576be87f790d36",
+    "da5f0c6ed743e481",
+    "e577c25b437dd0dc",
+    "e5f440b7eeec6e64",
+    "e6d4090693ea6a8f",
+    "ecb3c328f5d8adbd",
+    "f3878b6f56979ce6"
+   ]
+  },
+  {
+   "person": "5c4da130f85f2e54",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "distinct_unjoined_public_people": [
+    "0cc2c073966cc581",
+    "111943462f08d330",
+    "138b84d85fdca819",
+    "19c7bec971f4a135",
+    "1b2ddf32c5a21bcd",
+    "2b78c35d332b46ec",
+    "3e850f9ea9ef9d60",
+    "40e6d225a18ea8d1",
+    "4ec53ff898a476d4",
+    "5c8cf74133c28361",
+    "5ed571035ea5e9fa",
+    "60d1073a845a9802",
+    "641ea43834d6355b",
+    "728dfe04f629a06a",
+    "829095e9186c4bd5",
+    "8978457f11659690",
+    "9814767f8c67b461",
+    "9b7d736f16ba53bd",
+    "9eed1ab391ee1656",
+    "a59e69c166d7245a",
+    "abe7127a8b9bbccd",
+    "ac52fb44b3aba840",
+    "afe0a6e698d54e5f",
+    "ba85c2ecd944d235",
+    "bb6b37b3f58f60f5",
+    "c4576be87f790d36",
+    "da5f0c6ed743e481",
+    "e577c25b437dd0dc",
+    "e5f440b7eeec6e64",
+    "e6d4090693ea6a8f",
+    "ecb3c328f5d8adbd",
+    "f3878b6f56979ce6"
+   ]
+  },
+  {
+   "person": "6fe0801c46e4308d",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "distinct_unjoined_public_people": [
+    "0cc2c073966cc581",
+    "111943462f08d330",
+    "138b84d85fdca819",
+    "19c7bec971f4a135",
+    "1b2ddf32c5a21bcd",
+    "2b78c35d332b46ec",
+    "3e850f9ea9ef9d60",
+    "40e6d225a18ea8d1",
+    "4ec53ff898a476d4",
+    "5c8cf74133c28361",
+    "5ed571035ea5e9fa",
+    "60d1073a845a9802",
+    "641ea43834d6355b",
+    "728dfe04f629a06a",
+    "829095e9186c4bd5",
+    "8978457f11659690",
+    "9814767f8c67b461",
+    "9b7d736f16ba53bd",
+    "9eed1ab391ee1656",
+    "a59e69c166d7245a",
+    "abe7127a8b9bbccd",
+    "ac52fb44b3aba840",
+    "afe0a6e698d54e5f",
+    "ba85c2ecd944d235",
+    "bb6b37b3f58f60f5",
+    "c4576be87f790d36",
+    "da5f0c6ed743e481",
+    "e577c25b437dd0dc",
+    "e5f440b7eeec6e64",
+    "e6d4090693ea6a8f",
+    "ecb3c328f5d8adbd",
+    "f3878b6f56979ce6"
+   ]
+  },
+  {
+   "person": "e805edad92b73403",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "distinct_unjoined_public_people": [
+    "0cc2c073966cc581",
+    "111943462f08d330",
+    "138b84d85fdca819",
+    "19c7bec971f4a135",
+    "1b2ddf32c5a21bcd",
+    "2b78c35d332b46ec",
+    "3e850f9ea9ef9d60",
+    "40e6d225a18ea8d1",
+    "4ec53ff898a476d4",
+    "5c8cf74133c28361",
+    "5ed571035ea5e9fa",
+    "60d1073a845a9802",
+    "641ea43834d6355b",
+    "728dfe04f629a06a",
+    "829095e9186c4bd5",
+    "8978457f11659690",
+    "9814767f8c67b461",
+    "9b7d736f16ba53bd",
+    "9eed1ab391ee1656",
+    "a59e69c166d7245a",
+    "abe7127a8b9bbccd",
+    "ac52fb44b3aba840",
+    "afe0a6e698d54e5f",
+    "ba85c2ecd944d235",
+    "bb6b37b3f58f60f5",
+    "c4576be87f790d36",
+    "da5f0c6ed743e481",
+    "e577c25b437dd0dc",
+    "e5f440b7eeec6e64",
+    "e6d4090693ea6a8f",
+    "ecb3c328f5d8adbd",
+    "f3878b6f56979ce6"
+   ]
+  },
+  {
+   "person": "e64687b293521234",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "distinct_unjoined_public_people": [
+    "0cc2c073966cc581",
+    "111943462f08d330",
+    "138b84d85fdca819",
+    "19c7bec971f4a135",
+    "1b2ddf32c5a21bcd",
+    "2b78c35d332b46ec",
+    "3e850f9ea9ef9d60",
+    "40e6d225a18ea8d1",
+    "4ec53ff898a476d4",
+    "5c8cf74133c28361",
+    "5ed571035ea5e9fa",
+    "60d1073a845a9802",
+    "641ea43834d6355b",
+    "728dfe04f629a06a",
+    "829095e9186c4bd5",
+    "8978457f11659690",
+    "9814767f8c67b461",
+    "9b7d736f16ba53bd",
+    "9eed1ab391ee1656",
+    "a59e69c166d7245a",
+    "abe7127a8b9bbccd",
+    "ac52fb44b3aba840",
+    "afe0a6e698d54e5f",
+    "ba85c2ecd944d235",
+    "bb6b37b3f58f60f5",
+    "c4576be87f790d36",
+    "da5f0c6ed743e481",
+    "e577c25b437dd0dc",
+    "e5f440b7eeec6e64",
+    "e6d4090693ea6a8f",
+    "ecb3c328f5d8adbd",
+    "f3878b6f56979ce6"
+   ]
+  },
+  {
+   "person": "1059455a8d938f51",
+   "name": "David M. Walker",
+   "target": "43fcd659f8c835a6",
+   "distinct_unjoined_public_people": [
+    "0cc2c073966cc581",
+    "111943462f08d330",
+    "138b84d85fdca819",
+    "19c7bec971f4a135",
+    "1b2ddf32c5a21bcd",
+    "2b78c35d332b46ec",
+    "3e850f9ea9ef9d60",
+    "40e6d225a18ea8d1",
+    "4ec53ff898a476d4",
+    "5c8cf74133c28361",
+    "5ed571035ea5e9fa",
+    "60d1073a845a9802",
+    "641ea43834d6355b",
+    "728dfe04f629a06a",
+    "829095e9186c4bd5",
+    "8978457f11659690",
+    "9814767f8c67b461",
+    "9b7d736f16ba53bd",
+    "9eed1ab391ee1656",
+    "a59e69c166d7245a",
+    "abe7127a8b9bbccd",
+    "ac52fb44b3aba840",
+    "afe0a6e698d54e5f",
+    "ba85c2ecd944d235",
+    "bb6b37b3f58f60f5",
+    "c4576be87f790d36",
+    "da5f0c6ed743e481",
+    "e577c25b437dd0dc",
+    "e5f440b7eeec6e64",
+    "e6d4090693ea6a8f",
+    "ecb3c328f5d8adbd",
+    "f3878b6f56979ce6"
+   ]
+  },
+  {
+   "person": "f27d6342b3a7e328",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "distinct_unjoined_public_people": [
+    "20a0d24bd32013b2",
+    "618641f75ab0fb5c",
+    "681b4fc42e6e94c6",
+    "6b9ef02c1c2e9fee",
+    "7033ac42d8e80e2b",
+    "d278ec9f85ffeea9"
+   ]
+  },
+  {
+   "person": "f0b396cfff80f28e",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "distinct_unjoined_public_people": [
+    "20a0d24bd32013b2",
+    "618641f75ab0fb5c",
+    "681b4fc42e6e94c6",
+    "6b9ef02c1c2e9fee",
+    "7033ac42d8e80e2b",
+    "d278ec9f85ffeea9"
+   ]
+  },
+  {
+   "person": "f0ba8508fd96263f",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "distinct_unjoined_public_people": [
+    "20a0d24bd32013b2",
+    "618641f75ab0fb5c",
+    "681b4fc42e6e94c6",
+    "6b9ef02c1c2e9fee",
+    "7033ac42d8e80e2b",
+    "d278ec9f85ffeea9"
+   ]
+  },
+  {
+   "person": "07d3e0e93bd6ea1c",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "distinct_unjoined_public_people": [
+    "20a0d24bd32013b2",
+    "618641f75ab0fb5c",
+    "681b4fc42e6e94c6",
+    "6b9ef02c1c2e9fee",
+    "7033ac42d8e80e2b",
+    "d278ec9f85ffeea9"
+   ]
+  },
+  {
+   "person": "8f19e8202110d1d1",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "distinct_unjoined_public_people": [
+    "20a0d24bd32013b2",
+    "618641f75ab0fb5c",
+    "681b4fc42e6e94c6",
+    "6b9ef02c1c2e9fee",
+    "7033ac42d8e80e2b",
+    "d278ec9f85ffeea9"
+   ]
+  },
+  {
+   "person": "52b41829b2743dc0",
+   "name": "Hester Peirce",
+   "target": "9e7802828523599d",
+   "distinct_unjoined_public_people": [
+    "20a0d24bd32013b2",
+    "618641f75ab0fb5c",
+    "681b4fc42e6e94c6",
+    "6b9ef02c1c2e9fee",
+    "7033ac42d8e80e2b",
+    "d278ec9f85ffeea9"
+   ]
+  },
+  {
+   "person": "1528e7000a11afe7",
+   "name": "Jeff Merkley",
+   "target": "M001176",
+   "distinct_unjoined_public_people": [
+    "103b09743146493a"
+   ]
+  },
+  {
+   "person": "50d12b654d4bb1e0",
+   "name": "John Cornyn",
+   "target": "C001056",
+   "distinct_unjoined_public_people": [
+    "b0015e8fe72fdf88"
+   ]
+  },
+  {
+   "person": "6155cef2c30f11df",
+   "name": "John Cornyn",
+   "target": "C001056",
+   "distinct_unjoined_public_people": [
+    "b0015e8fe72fdf88"
+   ]
+  },
+  {
+   "person": "de8b1d55971bbf95",
+   "name": "John Harrison",
+   "target": "6f170487c3a097c8",
+   "distinct_unjoined_public_people": [
+    "1a6b7e6ee076a9f1",
+    "e39e35bb323de8fd"
+   ]
+  },
+  {
+   "person": "5fd090dce9284cba",
+   "name": "John Harrison",
+   "target": "6f170487c3a097c8",
+   "distinct_unjoined_public_people": [
+    "1a6b7e6ee076a9f1",
+    "e39e35bb323de8fd"
+   ]
+  },
+  {
+   "person": "4ae446c3c2fa8f78",
+   "name": "Joseph Lieberman",
+   "target": "L000304",
+   "distinct_unjoined_public_people": [
+    "20fdd08211b52286",
+    "2263f4f38b09934e",
+    "2f55e011513c6a63"
+   ]
+  },
+  {
+   "person": "8dbb3f403c19ce8f",
+   "name": "Joseph Lieberman",
+   "target": "L000304",
+   "distinct_unjoined_public_people": [
+    "20fdd08211b52286",
+    "2263f4f38b09934e",
+    "2f55e011513c6a63"
+   ]
+  }
+ ],
+ "errors": []
+}

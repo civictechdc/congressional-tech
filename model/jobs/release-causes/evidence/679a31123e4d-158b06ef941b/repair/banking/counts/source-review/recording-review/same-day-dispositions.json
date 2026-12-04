@@ -1,0 +1,3698 @@
+[
+ {
+  "event": 108195,
+  "v": "youtube:yCm7s0FX7kI",
+  "code": [
+   "hsas03"
+  ],
+  "video": "20180426 Readiness Subcommittee Markup (ID: 108195)",
+  "competitors": [
+   108196,
+   108197,
+   108198,
+   108199,
+   108200
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   108195
+  ],
+  "frozen_proof": [
+   {
+    "sha": "8090c4a34fbb25ef54282cba2bc58e9bfefa6cbaea3223428e58e7d56d0f3b82",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3890",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/yCm7s0FX7kI"
+     }
+    ],
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS03/20180426/108195/BILLS-115HR5515ih-RDY.pdf",
+     "https://docs.house.gov/meetings/AS/AS03/20180426/108195/BILLS-115HR5515ih-RDY.pdf",
+     "https://docs.house.gov/meetings/AS/AS03/20180426/108195/BILLS-115-HR5515-B001304-Amdt-3.pdf"
+    ],
+    "title_words": [
+     "2019",
+     "5515",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "April 26, 2018",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Readiness Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 108196,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Intelligence and Special Operations Subcommittee"
+    ]
+   },
+   {
+    "id": 108197,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Military Personnel Subcommittee"
+    ]
+   },
+   {
+    "id": 108198,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Tactical Air and Land Forces Subcommittee"
+    ]
+   },
+   {
+    "id": 108199,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Seapower and Projection Forces Subcommittee"
+    ]
+   },
+   {
+    "id": 108200,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Strategic Forces Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 106238,
+  "v": "youtube:yLrD5CnZNXo",
+  "code": [
+   "hsvr10"
+  ],
+  "video": "Economic Opportunity Markup",
+  "competitors": [
+   106237
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "141bc95a60e26cbed7c4eae08cd4065cf576e80d9baac383335458cf775355e1",
+    "page": "https://api.congress.gov/v3/committee-meeting/115/house/106238?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Economic Opportunity Markup",
+      "url": "https://www.youtube.com/watch?v=yLrD5CnZNXo"
+     }
+    ],
+    "title": "H.R. 282, the “Military Residency Choice Act”; H.R. 1690, the “Department of Veterans Affairs Bonus Transparency Act”; H.R. 2772, the “VA Senior Executive Accountability Act” or the “SEA Act”",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Economic Opportunity Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 106237,
+    "title": "H.R. 2006, the “VA Procurement Efficiency and Transparency Act\"; H.R. 2749, the “Protecting Business Opportunities for Veterans Act of 2017”; H.R. 2781, the “Ensuring Veteran Enterprise Participation in Strategic Sourcing Act”; H.R. 3169, the “VA Acquisition Workforce Improvement and Streamlining Act”",
+    "subcommittees": [
+     "Oversight and Investigations Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116151,
+  "v": "youtube:yoTbnB520Bk",
+  "code": [
+   "hsap00"
+  ],
+  "video": "Full Committee Markup of Fiscal Year 2024 Defense and Energy and Water Development Bills - Part 2",
+  "competitors": [
+   116153
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116151
+  ],
+  "frozen_proof": [
+   {
+    "sha": "6d4fb9cc8e2c5604e3dbbf7caeef1494d0258d8d157e053b7d394c94f0b3176b",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116151?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Full Committee Markup of Fiscal Year 2024 Defense and Energy and Water Development Bills - Part 2",
+      "url": "https://www.youtube.com/watch?v=yoTbnB520Bk"
+     }
+    ],
+    "title": "Fiscal Year 2024 Defense and Energy and Water Development and Related Agencies Bills",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Appropriations Committee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116153,
+    "title": "Fiscal Year 2024 Financial Services and General Government Bill",
+    "subcommittees": [
+     "Financial Services and General Government Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118095,
+  "v": "youtube:zVd4o5vJoME",
+  "code": [
+   "hsvr09"
+  ],
+  "video": "Subcommittee on Disability Assistance and Memorial Affairs Markup",
+  "competitors": [
+   118094
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "ed476bca17eb80459cb9081d42a75488a5b5e627b6842bfb1669049e9047ad66",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/118095?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee on Disability Assistance and Memorial Affairs Markup",
+      "url": "https://www.youtube.com/watch?v=zVd4o5vJoME"
+     }
+    ],
+    "title": "H.R. 530, ACES Act; H.R. 1286, Simplifying Forms for Veterans Claims Act; H.R. 1578, Veterans Claims Education Act of 2025; H.R. 2201, Improving VA Training for Military Sexual Trauma Claims Act; H.R. 2303, Board of Veterans’ Appeals Attorney Retention and Backlog Reduction Act; and HR. 647, Ensuring Veterans’ Final Resting Place Act of 2025",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Disability Assistance and Memorial Affairs Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118094,
+    "title": "H.R. 1364, ASSIST Act of 2025; H.R. 1423, Guard and Reserve GI Bill Parity Act of 2025; H.R. 1458, VETS Opportunity Act of 2025; H.R. 1527, Reforming Education for Veterans Act; H.R. 1793, Veterans Readiness and Employment Transparency Act of 2025; H.R. 1815, VA Home Loan Program Reform Act; H.R. 1872, Fairness in Veterans’ Education Act; H.R. 1960, Simplifying Veterans Assistance Act of 2025; H.R. 913, Streamlining Aviation for Eligible Veterans Act of 2025; and H.R. 980, Modernizing the Veterans On-Campus Experience Act of 2025",
+    "subcommittees": [
+     "Economic Opportunity Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116238,
+  "v": "youtube:-uYpOm3VZmE",
+  "code": [
+   "hsap00"
+  ],
+  "video": "Full Committee Markup of Fiscal Year 2024 Financial Services and General Government Bill",
+  "competitors": [
+   116239
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116238
+  ],
+  "frozen_proof": [
+   {
+    "sha": "7e5bea05c40e56bf23b8f7e2b463f70c5bbea4b0fa0b900af03459d2a6706bd1",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116238?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Full Committee Markup of Fiscal Year 2024 Financial Services and General Government Bill",
+      "url": "https://www.youtube.com/watch?v=-uYpOm3VZmE"
+     }
+    ],
+    "title": "Fiscal Year 2024 Financial Services and General Government Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Appropriations Committee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116239,
+    "title": "Fiscal Year 2024 Interior, Environment, and Related Agencies Bill",
+    "subcommittees": [
+     "Interior, Environment, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112820,
+  "v": "youtube:0W_aK65RIN4",
+  "code": [
+   "hsap23"
+  ],
+  "video": "Subcommittee Markup of FY22 Financial Services and General Government Bill (EventID=112820)",
+  "competitors": [
+   112833
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112820
+  ],
+  "frozen_proof": [
+   {
+    "sha": "0724da2cc7f5c0c9a5e38ecd6f6c5aa810bd5ba939853e24a27069f7bc1ebbbd",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112820?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Financial Services and General Government Bill (EventID=112820)",
+      "url": "https://www.youtube.com/watch?v=0W_aK65RIN4"
+     }
+    ],
+    "title": "Fiscal Year 2022 Financial Services and General Government  Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Financial Services and General Government Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112833,
+    "title": "Fiscal Year 2022 Legislative Branch Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Legislative Branch Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 108197,
+  "v": "youtube:0g9irXX5WBo",
+  "code": [
+   "hsas02"
+  ],
+  "video": "20180426 Military Personnel Subcommitee Markup (ID: 108197)",
+  "competitors": [
+   108195,
+   108196,
+   108198,
+   108199,
+   108200
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   108197
+  ],
+  "frozen_proof": [
+   {
+    "sha": "6966757c061017e04ae3dd1f7cce9b1751e2fa748df6330e5ee4fef7db1639a0",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3893",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/0g9irXX5WBo"
+     }
+    ],
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS02/20180426/108197/BILLS-115HR5515ih-MLP.pdf"
+    ],
+    "title_words": [
+     "2019",
+     "5515",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "April 26, 2018",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Military Personnel Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 108195,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Readiness Subcommittee"
+    ]
+   },
+   {
+    "id": 108196,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Intelligence and Special Operations Subcommittee"
+    ]
+   },
+   {
+    "id": 108198,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Tactical Air and Land Forces Subcommittee"
+    ]
+   },
+   {
+    "id": 108199,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Seapower and Projection Forces Subcommittee"
+    ]
+   },
+   {
+    "id": 108200,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Strategic Forces Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112871,
+  "v": "youtube:2qa2S7YnlPM",
+  "code": [
+   "hsap15"
+  ],
+  "video": "Subcommittee Markup of FY22 Homeland Security Bill (EventID=112871)",
+  "competitors": [
+   112854,
+   112874
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112871
+  ],
+  "frozen_proof": [
+   {
+    "sha": "c8f6d69654eac39de9a3b97a40877c89ffb5d6659cdd48686574ebd03a77e6fa",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112871?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Homeland Security Bill (EventID=112871)",
+      "url": "https://www.youtube.com/watch?v=2qa2S7YnlPM"
+     }
+    ],
+    "title": "Fiscal Year 2022 Homeland Security Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Department of Homeland Security Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112854,
+    "title": "Fiscal Year 2022 Defense Subcommittee Appropriations Bill (CLOSED)",
+    "subcommittees": [
+     "Defense Subcommittee"
+    ]
+   },
+   {
+    "id": 112874,
+    "title": "FY2022 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies and Military Construction, Veterans Affairs, and Related Agencies Appropriations Bills",
+    "subcommittees": [
+     "Appropriations Committee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 114947,
+  "v": "youtube:3LkREiSg2lU",
+  "code": [
+   "hsap00"
+  ],
+  "video": "Markup of FY 2023 Agriculture, Rural Development, FDA & Military Construction & VA (EventID=114947)",
+  "competitors": [
+   114920,
+   114921
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   114947
+  ],
+  "frozen_proof": [
+   {
+    "sha": "de2a5899d3126a3e89da05312f4d2ae0dd8481e0eff6e5acab10ca42135a6d37",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/114947?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of FY 2023 Agriculture, Rural Development, FDA & Military Construction & VA (EventID=114947)",
+      "url": "https://www.youtube.com/watch?v=3LkREiSg2lU"
+     }
+    ],
+    "title": "FY 2023 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies, and Military Construction, Veterans Affairs, and Related Agencies Appropriations Bills",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Appropriations Committee"
+  ],
+  "other_meetings": [
+   {
+    "id": 114920,
+    "title": "FY 2023 Labor, Health and Human Services, Education, and Related Agencies Bill",
+    "subcommittees": [
+     "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 114921,
+    "title": "Fiscal Year 2023 Transportation, Housing and Urban Development and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 115661,
+  "v": "youtube:4CvvOZuzQFo",
+  "code": [
+   "hsvr10"
+  ],
+  "video": "Subcommittee on Economic Opportunity Markup",
+  "competitors": [
+   115656
+  ],
+  "note": "house_title_and_full_words: 1169, 1635, 1767, 1786, 1798, 1799, 2023, 645, 728, 746, act, assistant, authorization, aviation, benefit, carry, dependents, direct, education, eligible, employ, employment, enhancement, fairness, filipino, foundations, get, healthy, homeless, labor, military, notification, our, out, outdoor, pilot, program, programs, protect, restoration, rewarding, secretary, short, streamlining, student, tec, term, training, vet, veteran, veterans, vets, work",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "f7d3df8539fc716d23e2ab5e31fc9c11d0e9470842742d7796c197525510adac",
+    "page": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-economic-opportunity-markup-",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "a",
+      "attribute": "href",
+      "uri": "https://www.youtube.com/watch?v=4CvvOZuzQFo"
+     },
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/4CvvOZuzQFo?rel=0&wmode=opaque"
+     }
+    ],
+    "title": "The House Committee on Veterans' Affairs",
+    "event_references": [
+     "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=115661"
+    ],
+    "title_words": [
+     "veterans"
+    ],
+    "date_detail": null,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Economic Opportunity Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 115656,
+    "title": "H.R. 41, VA Same-Day Scheduling Act of 2023; H.R. 562, Improving Veterans Access to Congressional Services Act of 2023; H.R. 808, Veterans Patient Advocacy Act; H.R. 754, Modernizing Veterans’ Health Care Eligibility Act; H.R. 693, Veterans Affairs Medical Center Absence and Notification Timeline (VACANT) Act; H.R. 1089, VA Medical Center Transparency; H.R. 366, Korean American VALOR Act; and H.R. 1256, Veterans Health Administration Leadership Transformation Act",
+    "subcommittees": [
+     "Health Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116229,
+  "v": "youtube:7kaakmZhfKU",
+  "code": [
+   "hsap20"
+  ],
+  "video": "Subcommittee Markup of FY24 Transportation, Housing and Urban Development, and Related Agencies Bill",
+  "competitors": [
+   116228
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116229
+  ],
+  "frozen_proof": [
+   {
+    "sha": "93aeaf6f1e4ea1da3bdbd305d65b6213a294793291e76d2e60ead69a34607378",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116229?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY24 Transportation, Housing and Urban Development, and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=7kaakmZhfKU"
+     }
+    ],
+    "title": "Fiscal Year 2024 Transportation, Housing and Urban Development, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116228,
+    "title": "Fiscal Year 2024 State, Foreign Operations, and Related Programs Bill",
+    "subcommittees": [
+     "Appropriations Committee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 119231,
+  "v": "youtube:Cp26he3Fdl8",
+  "code": [
+   "hsap04"
+  ],
+  "video": "Subcommittee Markup of FY27 National Security, Department of State and Agriculture, FDA Bills",
+  "competitors": [
+   119233
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   119231
+  ],
+  "frozen_proof": [
+   {
+    "sha": "3fae85f99ede0fc27aa43481509e993a2d9b97104088c6cdd46d5bdd806baf05",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/119231?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY27 National Security, Department of State and Agriculture, FDA Bills",
+      "url": "https://www.youtube.com/watch?v=Cp26he3Fdl8"
+     }
+    ],
+    "title": "Fiscal Year 2027 National Security, Department of State, and Related Programs Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "National Security, Department of State, and Related Programs Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 119233,
+    "title": "Fiscal Year 2027 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Bill",
+    "subcommittees": [
+     "Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 115986,
+  "v": "youtube:DRD4ucUZvc8",
+  "code": [
+   "hsap24"
+  ],
+  "video": "Subcommittee Markup of Fiscal Year 2024 Legislative Branch Bill",
+  "competitors": [
+   115985
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   115986
+  ],
+  "frozen_proof": [
+   {
+    "sha": "409417d116fe02a3c4fcdeecb6f1fd21056f5ea1db4e43ceee6d2b5aca1fdbb2",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/115986?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of Fiscal Year 2024 Legislative Branch Bill",
+      "url": "https://www.youtube.com/watch?v=DRD4ucUZvc8"
+     }
+    ],
+    "title": "Fiscal Year 2024 Legislative Branch Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Legislative Branch Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 115985,
+    "title": "Fiscal Year 2024 Military Construction, Veterans Affairs, and Related Agencies Bill",
+    "subcommittees": [
+     "Military Construction, Veterans Affairs, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 110229,
+  "v": "youtube:Dd1ANRmss84",
+  "code": [
+   "hsif16"
+  ],
+  "video": "Markup of 9 Bills",
+  "competitors": [
+   110227
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "4b6d5bf304a5b57f572f85dc799b86a6962fd9fac6c0134594c5b9e67f71243c",
+    "page": "https://api.congress.gov/v3/committee-meeting/116/house/110229?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of 9 Bills",
+      "url": "https://www.youtube.com/watch?v=Dd1ANRmss84"
+     }
+    ],
+    "title": "9 Bills on Telecommunications and Technology Legislation",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Communications and Technology Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 110227,
+    "title": "H.R. 3851, the \"Travel Promotion, Enhancement, and Modernization Act of 2019\" and H.R. 4779, to extend the US SAFEWEB Act of 2006, and for other purposes. and",
+    "subcommittees": [
+     "Commerce, Manufacturing, and Trade Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 106124,
+  "v": "youtube:DlrPnwCnvfY",
+  "code": [
+   "hsas02"
+  ],
+  "video": "20170622 Markup of HR2810 FY18NDAA - Military Personnel (ID: 106124)",
+  "competitors": [
+   106132,
+   106133,
+   106134
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   106124
+  ],
+  "frozen_proof": [
+   {
+    "sha": "2d1cc03418250e998b475d2f0196c585ec4bf3f5156f64828c62eafd6ef6f879",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3957",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/DlrPnwCnvfY"
+     }
+    ],
+    "title": "H.R. 2810 – National Defense Authorization Act for Fiscal Year 2018 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS02/20170622/106124/BILLS-115HR2810ih-MLP.pdf"
+    ],
+    "title_words": [
+     "2018",
+     "2810",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "June 22, 2017",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Military Personnel Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 106132,
+    "title": "H.R. 2810 - National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Seapower and Projection Forces Subcommittee"
+    ]
+   },
+   {
+    "id": 106133,
+    "title": "H.R. 2810 - National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Readiness Subcommittee"
+    ]
+   },
+   {
+    "id": 106134,
+    "title": "H.R. 2810 — National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Strategic Forces Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112833,
+  "v": "youtube:ER1mA2Sw1bI",
+  "code": [
+   "hsap24"
+  ],
+  "video": "Subcommittee Markup of FY22 Legislative Branch Bill (EventID=112833)",
+  "competitors": [
+   112820
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112833
+  ],
+  "frozen_proof": [
+   {
+    "sha": "77cb946f0f4bfd0b0b99fee1da7efa018cfefc56d3ab7260c44133f2f8134d2c",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112833?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Legislative Branch Bill (EventID=112833)",
+      "url": "https://www.youtube.com/watch?v=ER1mA2Sw1bI"
+     }
+    ],
+    "title": "Fiscal Year 2022 Legislative Branch Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Legislative Branch Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112820,
+    "title": "Fiscal Year 2022 Financial Services and General Government Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Financial Services and General Government Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112874,
+  "v": "youtube:F0UJTr-EFMI",
+  "code": [
+   "hsap00"
+  ],
+  "video": "Markup of FY22 Agriculture, Rural Devel., & FDA & Military Construction & VA Bill (EventID=112874)",
+  "competitors": [
+   112854,
+   112871
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112874
+  ],
+  "frozen_proof": [
+   {
+    "sha": "b8fca895b9c6ebe50f244e505c4ed7d64bba7fd55f20aea1232468f8ec35771f",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112874?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of FY22 Agriculture, Rural Devel., & FDA & Military Construction & VA Bill (EventID=112874)",
+      "url": "https://www.youtube.com/watch?v=F0UJTr-EFMI"
+     }
+    ],
+    "title": "FY2022 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies and Military Construction, Veterans Affairs, and Related Agencies Appropriations Bills",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Appropriations Committee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112854,
+    "title": "Fiscal Year 2022 Defense Subcommittee Appropriations Bill (CLOSED)",
+    "subcommittees": [
+     "Defense Subcommittee"
+    ]
+   },
+   {
+    "id": 112871,
+    "title": "Fiscal Year 2022 Homeland Security Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Department of Homeland Security Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112847,
+  "v": "youtube:GWf6GdiCFnQ",
+  "code": [
+   "hsap04"
+  ],
+  "video": "Subcommittee Markup of FY22 State, Foreign Operations, & Related Programs (EventID=112847)",
+  "competitors": [
+   112856
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112847
+  ],
+  "frozen_proof": [
+   {
+    "sha": "2e063b74d0859e10572b6cc6ab4e47cefe6673b13c3d3886e4b1fb7bb935059a",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112847?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 State, Foreign Operations, & Related Programs (EventID=112847)",
+      "url": "https://www.youtube.com/watch?v=GWf6GdiCFnQ"
+     }
+    ],
+    "title": "Fiscal Year 2022 Department of State, Foreign Operations, and Related Programs Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "National Security, Department of State, and Related Programs Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112856,
+    "title": "Fiscal Year 2022 Interior, Environment, and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Interior, Environment, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 119251,
+  "v": "youtube:GaCXN8LdvUY",
+  "code": [
+   "hsap19"
+  ],
+  "video": "Subcommittee Markup of FY27 Commerce, Justice, Science and Legislative Branch Bills",
+  "competitors": [
+   119250
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   119251
+  ],
+  "frozen_proof": [
+   {
+    "sha": "7aa806f177f49a4c3a9d2c0eae501040d7d472b6f6d7f4cf9289a0b8ebc637fd",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/119251?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY27 Commerce, Justice, Science and Legislative Branch Bills",
+      "url": "https://www.youtube.com/watch?v=GaCXN8LdvUY"
+     }
+    ],
+    "title": "Fiscal Year 2027 Commerce, Justice, Science, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Commerce, Justice, Science, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 119250,
+    "title": "Fiscal Year 2027 Legislative Branch Bill",
+    "subcommittees": [
+     "Legislative Branch Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 109495,
+  "v": "youtube:Gbf8oasI6_k",
+  "code": [
+   "hsap06"
+  ],
+  "video": "Subcommittee Markup of FY2020 Interior, Environment, and Related Agencies (EventID=109495)",
+  "competitors": [
+   109491,
+   109494
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   109495
+  ],
+  "frozen_proof": [
+   {
+    "sha": "8c073d5bd5c48dae0f41811bc17262f19f7fec89c11c7694630d26c6ef48e39d",
+    "page": "https://api.congress.gov/v3/committee-meeting/116/house/109495?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY2020 Interior, Environment, and Related Agencies (EventID=109495)",
+      "url": "https://www.youtube.com/watch?v=Gbf8oasI6_k"
+     }
+    ],
+    "title": "FY2020 Interior, Environment, and Related Agencies Subcommittee",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Interior, Environment, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 109491,
+    "title": "FY 2020 Defense Subcommittee Markup [Closed]",
+    "subcommittees": [
+     "Defense Subcommittee"
+    ]
+   },
+   {
+    "id": 109494,
+    "title": "FY2020 Energy and Water Development, and Related Agencies Subcommittee",
+    "subcommittees": [
+     "Energy and Water Development, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 117644,
+  "v": "youtube:GpWFM-iSpkw",
+  "code": [
+   "hsed00"
+  ],
+  "video": "Full Cmte. Markup of Bills to Protect Kids, Deter Hazing, & Bolster Employer-Sponsored Health Care",
+  "competitors": [
+   117642
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "bd394aa17e4877497d7849d58bec2469853e1167eb40711bfaa6c1814e8d765a",
+    "page": "https://edworkforce.house.gov/calendar/eventsingle.aspx?EventID=411889",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "a",
+      "attribute": "href",
+      "uri": "https://www.youtube.com/watch?v=GpWFM-iSpkw"
+     }
+    ],
+    "title": "H.R. 5646, Stop Campus Hazing Act; H.R. 7233, Jenna Quinn Law of 2024; H.R. 736, PROTECT Kids Act; H.J. Res. 181, Congressional Review Act resolution to stop the Biden-Harris rule limiting access to Association Health Plans (AHPs); H.R. 3120, Healthy Competition for Better Care Act; H.R. 9457, Transparent Telehealth Bills Act of 2024 | Committee on Education & the Workforce",
+    "event_references": [
+     "https://docs.house.gov/meetings/ED/ED00/20240911/117644/BILLS-118HR5646ih.pdf",
+     "https://docs.house.gov/meetings/ED/ED00/20240911/117644/BILLS-118-HR5646-T000467-Amdt-1.pdf",
+     "https://docs.house.gov/meetings/ED/ED00/20240911/117644/BILLS-118HR7233ih.pdf",
+     "https://docs.house.gov/meetings/ED/ED00/20240911/117644/BILLS-118-HR7233-M001224-Amdt-2.pdf",
+     "https://docs.house.gov/meetings/ED/ED00/20240911/117644/BILLS-118-HR7233-S000185-Amdt-2A.pdf"
+    ],
+    "title_words": [
+     "2024",
+     "3120",
+     "5646",
+     "7233",
+     "9457",
+     "association",
+     "better",
+     "bills",
+     "campus",
+     "care",
+     "competition",
+     "congressional",
+     "hazing",
+     "health",
+     "healthy",
+     "jenna",
+     "kids",
+     "plans",
+     "protect",
+     "quinn",
+     "rule",
+     "stop",
+     "telehealth",
+     "transparent"
+    ],
+    "date_detail": "September 11, 2024",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Education and Workforce Committee"
+  ],
+  "other_meetings": [
+   {
+    "id": 117642,
+    "title": "H.R. 5646, \"Stop Campus Hazing Act\"; H.R. 7233, \"Jenna Quinn Law of 2024\"; H.R. 736, \"PROTECT Kids Act\"; H.J. Res. 181, \"Providing for congressional disapproval under chapter 8 of title 5, United States Code, of the rule submitted by the Department of Labor relating to \"Definition of 'Employer' -Association Health Plans\"; H.R. 3120, \"Healthy Competition for Better Care Act\", H.R. 9457, \"Transparent Telehealth Bills Act of 2024\"",
+    "subcommittees": [
+     "Workforce Protections Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 114897,
+  "v": "youtube:HhaW3CClmrQ",
+  "code": [
+   "hsap01"
+  ],
+  "video": "Markup of FY 2023 Agriculture, Rural Development, Food & Drug Administration  Bill (EventID=114897)",
+  "competitors": [
+   114901,
+   114908,
+   114913
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   114897
+  ],
+  "frozen_proof": [
+   {
+    "sha": "ddb247c448cc74f3bdcc3877262ebbf033d65e8ea846efe4b0d96032f95cb642",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/114897?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of FY 2023 Agriculture, Rural Development, Food & Drug Administration  Bill (EventID=114897)",
+      "url": "https://www.youtube.com/watch?v=HhaW3CClmrQ"
+     }
+    ],
+    "title": "Fiscal Year 2023 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 114901,
+    "title": "Fiscal Year 2023 Defense Subcommittee Appropriations Bill (CLOSED)",
+    "subcommittees": [
+     "Defense Subcommittee"
+    ]
+   },
+   {
+    "id": 114908,
+    "title": "Fiscal Year 2023 Legislative Branch Bill",
+    "subcommittees": [
+     "Legislative Branch Subcommittee"
+    ]
+   },
+   {
+    "id": 114913,
+    "title": "FY 2023 Military Construction, Veterans Affairs and Related Agencies Subcommittee Bill",
+    "subcommittees": [
+     "Military Construction, Veterans Affairs, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 114914,
+  "v": "youtube:I2NPPU2Q9H8",
+  "code": [
+   "hsap06"
+  ],
+  "video": "Markup of Fiscal Year 2023 Interior, Environment, and Related Agencies Bill (EventID=114914)",
+  "competitors": [
+   114915
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   114914
+  ],
+  "frozen_proof": [
+   {
+    "sha": "339d36d986d3a6a41eb6300525a6a5929bed34a0e2ee7f4d4b7a5d66437cdac6",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/114914?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of Fiscal Year 2023 Interior, Environment, and Related Agencies Bill (EventID=114914)",
+      "url": "https://www.youtube.com/watch?v=I2NPPU2Q9H8"
+     }
+    ],
+    "title": "Fiscal Year 2023 Interior, Environment, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Interior, Environment, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 114915,
+    "title": "FY 2023 Energy and Water Development, and Related Agencies Subcommittee Bill",
+    "subcommittees": [
+     "Energy and Water Development, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 115661,
+  "v": "youtube:I4SM9ZShIUA",
+  "code": [
+   "hsvr10"
+  ],
+  "video": "Subcommittee on Economic Opportunity Markup on Pending Legislation",
+  "competitors": [
+   115656
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "3ff52114895bd47f54fee1cc475b5685018aa24240fe088a9ddad696dbcc202b",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/115661?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee on Economic Opportunity Markup on Pending Legislation",
+      "url": "https://www.youtube.com/watch?v=I4SM9ZShIUA"
+     }
+    ],
+    "title": "H.R. 645, Healthy Foundations for Homeless Veterans Act; H.R. 728, To Direct the Assistant Secretary of Labor for Veterans’ Employment and Training to carry out a pilot program on short-term programs for veterans; H.R. 746, Streamlining Aviation for Eligible Veterans Act; H.R. 1169, VA E-Notification Enhancement Act; H.R. 1635, the Filipino Education Fairness Act; H.R. 1669, VET-TEC Authorization Act of 2023; H.R. 1767, Student Veteran Benefit Restoration Act; H.R. 1786, Get Rewarding Outdoor Work for our Veterans Act; H.R. 1798, Protect Military Dependents Act; and H.R. 1799, EMPLOY VETS Act",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Economic Opportunity Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 115656,
+    "title": "H.R. 41, VA Same-Day Scheduling Act of 2023; H.R. 562, Improving Veterans Access to Congressional Services Act of 2023; H.R. 808, Veterans Patient Advocacy Act; H.R. 754, Modernizing Veterans’ Health Care Eligibility Act; H.R. 693, Veterans Affairs Medical Center Absence and Notification Timeline (VACANT) Act; H.R. 1089, VA Medical Center Transparency; H.R. 366, Korean American VALOR Act; and H.R. 1256, Veterans Health Administration Leadership Transformation Act",
+    "subcommittees": [
+     "Health Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 106134,
+  "v": "youtube:J2nbWehU9U4",
+  "code": [
+   "hsas29"
+  ],
+  "video": "20170622 Markup of HR2810 FY18NDAA - Strategic Forces (ID: 106134)",
+  "competitors": [
+   106124,
+   106132,
+   106133
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   106134
+  ],
+  "frozen_proof": [
+   {
+    "sha": "e0f807cdb0d6a6c5c148d04f004e555241f21fed37be6cf96dc0aad71e29ff13",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3958",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/J2nbWehU9U4"
+     }
+    ],
+    "title": "H.R. 2810 — National Defense Authorization Act for Fiscal Year 2018 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS29/20170622/106134/BILLS-115HR2810ih.pdf",
+     "https://docs.house.gov/meetings/AS/AS29/20170622/106134/BILLS-115-01r2-F000448-Amdt-1.pdf",
+     "https://docs.house.gov/meetings/AS/AS29/20170622/106134/BILLS-115-EB1-R000575-Amdt-6.pdf",
+     "https://docs.house.gov/meetings/AS/AS29/20170622/106134/BILLS-115-02-F000448-Amdt-2.pdf"
+    ],
+    "title_words": [
+     "2018",
+     "2810",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "June 22, 2017",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Strategic Forces Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 106124,
+    "title": "H.R. 2810 – National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Military Personnel Subcommittee"
+    ]
+   },
+   {
+    "id": 106132,
+    "title": "H.R. 2810 - National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Seapower and Projection Forces Subcommittee"
+    ]
+   },
+   {
+    "id": 106133,
+    "title": "H.R. 2810 - National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Readiness Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 109560,
+  "v": "youtube:JZqN7BUZ80s",
+  "code": [
+   "hsap20"
+  ],
+  "video": "Subcommittee Markup of FY2020 Transportation-Housing and Urban Development (EventID=109560)",
+  "competitors": [
+   109564
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   109560
+  ],
+  "frozen_proof": [
+   {
+    "sha": "d0c9bf034292e3a328761d5177bc3221be89c695e908c869f70c21d4f7d46b4b",
+    "page": "https://api.congress.gov/v3/committee-meeting/116/house/109560?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY2020 Transportation-Housing and Urban Development (EventID=109560)",
+      "url": "https://www.youtube.com/watch?v=JZqN7BUZ80s"
+     }
+    ],
+    "title": "FY2020 Transportation, Housing and Urban Development, and Related Agencies Subcommittee",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 109564,
+    "title": "FY2020 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Subcommittee Markup",
+    "subcommittees": [
+     "Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112856,
+  "v": "youtube:K7h2shOttIc",
+  "code": [
+   "hsap06"
+  ],
+  "video": "Subcommittee Markup of FY22 Interior, Environment, and Related Agencies (EventID=112856)",
+  "competitors": [
+   112847
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112856
+  ],
+  "frozen_proof": [
+   {
+    "sha": "9c27ecdc2af6045da003d902c11c0a2a2bb05b9680010a672ce1a46e2c49c318",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112856?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Interior, Environment, and Related Agencies (EventID=112856)",
+      "url": "https://www.youtube.com/watch?v=K7h2shOttIc"
+     }
+    ],
+    "title": "Fiscal Year 2022 Interior, Environment, and Related Agencies Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Interior, Environment, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112847,
+    "title": "Fiscal Year 2022 Department of State, Foreign Operations, and Related Programs Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "National Security, Department of State, and Related Programs Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116252,
+  "v": "youtube:KGHh6PnLpeo",
+  "code": [
+   "hsap07"
+  ],
+  "video": "Subcommittee Markup of Fiscal Year 2024 Labor, Health and Human Services, Education Bill",
+  "competitors": [
+   116251
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116252
+  ],
+  "frozen_proof": [
+   {
+    "sha": "07aad652d8caa9ec24c6875559f86eaa8975bf4d9e2763be623a24ad8efd48b8",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116252?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of Fiscal Year 2024 Labor, Health and Human Services, Education Bill",
+      "url": "https://www.youtube.com/watch?v=KGHh6PnLpeo"
+     }
+    ],
+    "title": "Fiscal Year 2024 Labor, Health and Human Services, Education, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116251,
+    "title": "Fiscal Year 2024 Commerce, Justice, Science, and Related Agencies Bill",
+    "subcommittees": [
+     "Commerce, Justice, Science, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116223,
+  "v": "youtube:NXTaYw6cj18",
+  "code": [
+   "hsvr08"
+  ],
+  "video": "Subcommittee on Economic Opportunity markup",
+  "competitors": [
+   116221
+  ],
+  "note": "house_title_words: affairs, veterans",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "8d2a5fb1970964f524f180356aa42a333985628c8a2c649e4d8c5c748e901f76",
+    "page": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-economic-opportunity-markup",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/NXTaYw6cj18?rel=0&wmode=opaque"
+     }
+    ],
+    "title": "The House Committee on Veterans' Affairs",
+    "event_references": [],
+    "title_words": [
+     "affairs",
+     "veterans"
+    ],
+    "date_detail": "July 19, 2023",
+    "exact_document": false
+   }
+  ],
+  "committee_names": [
+   "Oversight and Investigations Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116221,
+    "title": "H.R. 3848, HOME Act of 2023; H.R. 3874, Veterans Education Assistance Improvement Act; H.R. 3898, Transcript Assurance for Heroes Act; H.R. 3900, To amend title 38, United States Code, to establish certain rights for spouses of members of the uniformed services; H.R. 3933, TAP Promotion Act; H.R. 3943, Servicemember Employment Protection Act of 2023; and H.R. 3981, Veterans Education Oversight Expansion Act",
+    "subcommittees": [
+     "Economic Opportunity Subcommittee"
+    ]
+   }
+  ],
+  "decision": "move_to_named_subcommittee",
+  "event_after": 116221
+ },
+ {
+  "event": 115985,
+  "v": "youtube:NhoxRAqhaZg",
+  "code": [
+   "hsap18"
+  ],
+  "video": "Subcommittee Markup of FY24 Military Construction, Veterans Affairs, and Related Agencies Bill",
+  "competitors": [
+   115986
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   115985
+  ],
+  "frozen_proof": [
+   {
+    "sha": "e081335a70ac2cf81d1a44c768e01aa75bc8538c63a2b439ecbc2a2fc33b27e8",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/115985?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY24 Military Construction, Veterans Affairs, and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=NhoxRAqhaZg"
+     }
+    ],
+    "title": "Fiscal Year 2024 Military Construction, Veterans Affairs, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Military Construction, Veterans Affairs, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 115986,
+    "title": "Fiscal Year 2024 Legislative Branch Bill",
+    "subcommittees": [
+     "Legislative Branch Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 119360,
+  "v": "youtube:NzRvxL2m-Oc",
+  "code": [
+   "hsap07"
+  ],
+  "video": "Subcommittee Markup of FY27 Labor, Health and Human Services, Education and Homeland Security Bills",
+  "competitors": [
+   119361
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "cf7e6aaf9488859079347b1a6289910898f9c17d2bfd879e96c0756afa9d56db",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/119360?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY27 Labor, Health and Human Services, Education and Homeland Security Bills",
+      "url": "https://www.youtube.com/watch?v=NzRvxL2m-Oc"
+     }
+    ],
+    "title": "Fiscal Year 2027 Labor, Health and Human Services, Education, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 119361,
+    "title": "Fiscal Year 2027 Department of Homeland Security Bill",
+    "subcommittees": [
+     "Department of Homeland Security Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 106132,
+  "v": "youtube:PbsWRrtBEZ8",
+  "code": [
+   "hsas28"
+  ],
+  "video": "20170622 Markup of HR2810 FY18NDAA - Seapower & Projection Forces (ID: 106132)",
+  "competitors": [
+   106124,
+   106133,
+   106134
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   106132
+  ],
+  "frozen_proof": [
+   {
+    "sha": "d455d80150a149006aace98be47ebf8f7825c103dc9db1e13fa80c30774e6007",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3956",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/PbsWRrtBEZ8"
+     }
+    ],
+    "title": "H.R. 2810 - National Defense Authorization Act for Fiscal Year 2018 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS28/20170622/106132/BILLS-115HR2810ih-SPF.pdf",
+     "https://docs.house.gov/meetings/AS/AS28/20170622/106132/BILLS-115-2810-G000559-Amdt-1-Enbloc-1.pdf"
+    ],
+    "title_words": [
+     "2018",
+     "2810",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "June 22, 2017",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Seapower and Projection Forces Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 106124,
+    "title": "H.R. 2810 – National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Military Personnel Subcommittee"
+    ]
+   },
+   {
+    "id": 106133,
+    "title": "H.R. 2810 - National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Readiness Subcommittee"
+    ]
+   },
+   {
+    "id": 106134,
+    "title": "H.R. 2810 — National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Strategic Forces Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116151,
+  "v": "youtube:QdNwJlSs0aU",
+  "code": [
+   "hsap00"
+  ],
+  "video": "Full Committee Markup of Fiscal Year 2024 Defense and Energy and Water Development Bills",
+  "competitors": [
+   116153
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116151
+  ],
+  "frozen_proof": [
+   {
+    "sha": "6d4fb9cc8e2c5604e3dbbf7caeef1494d0258d8d157e053b7d394c94f0b3176b",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116151?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Full Committee Markup of Fiscal Year 2024 Defense and Energy and Water Development Bills",
+      "url": "https://www.youtube.com/watch?v=QdNwJlSs0aU"
+     }
+    ],
+    "title": "Fiscal Year 2024 Defense and Energy and Water Development and Related Agencies Bills",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Appropriations Committee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116153,
+    "title": "Fiscal Year 2024 Financial Services and General Government Bill",
+    "subcommittees": [
+     "Financial Services and General Government Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 106126,
+  "v": "youtube:R4lBPQc4iB8",
+  "code": [
+   "hsas26"
+  ],
+  "video": "20170621 Markup of HR 2810 FY18 NDAA - Emerging Threats & Capabilities (ID: 106126)",
+  "competitors": [
+   106127
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   106126
+  ],
+  "frozen_proof": [
+   {
+    "sha": "80019a919de8f798a60f1e430c8aadec4d24c9de05283c280c1b54cf1a32035f",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3960",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/R4lBPQc4iB8"
+     }
+    ],
+    "title": "H.R. 2810 – National Defense Authorization Act for Fiscal Year 2018 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS26/20170621/106126/BILLS-115HR2810ih-ETC.pdf"
+    ],
+    "title_words": [
+     "2018",
+     "2810",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "June 21, 2017",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Intelligence and Special Operations Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 106127,
+    "title": "H.R. 2810 – National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Tactical Air and Land Forces Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112888,
+  "v": "youtube:RMMJM49los0",
+  "code": [
+   "hsap19"
+  ],
+  "video": "Subcommittee Markup of FY22 Commerce, Justice, Science, and Related Agencies Bill (EventID=112888)",
+  "competitors": [
+   112855,
+   112882,
+   112887
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112888
+  ],
+  "frozen_proof": [
+   {
+    "sha": "9fe72c45f9963212adeccb2f61af05e656257b4a8797d20400618c6f7f36fbe4",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112888?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Commerce, Justice, Science, and Related Agencies Bill (EventID=112888)",
+      "url": "https://www.youtube.com/watch?v=RMMJM49los0"
+     }
+    ],
+    "title": "Fiscal Year 2022 Commerce, Justice, Science, and Related Agencies Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Commerce, Justice, Science, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112855,
+    "title": "Fiscal Year 2022 Transportation, Housing and Urban Development and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 112882,
+    "title": "FY 2022 Energy and Water Development, and Related Agencies Subcommittee Bill",
+    "subcommittees": [
+     "Energy and Water Development, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 112887,
+    "title": "Fiscal Year 2022 Labor, Health and Human Services, Education, and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112887,
+  "v": "youtube:RmR1w3fRhG4",
+  "code": [
+   "hsap07"
+  ],
+  "video": "Subcommittee Markup of FY22 Labor, Health and Human Services, and Education Bill (EventID=112887)",
+  "competitors": [
+   112855,
+   112882,
+   112888
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112887
+  ],
+  "frozen_proof": [
+   {
+    "sha": "6eca394ba2935ad898705b5be0ed617a60cbbf28d40303215e95adc97b844949",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112887?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Labor, Health and Human Services, and Education Bill (EventID=112887)",
+      "url": "https://www.youtube.com/watch?v=RmR1w3fRhG4"
+     }
+    ],
+    "title": "Fiscal Year 2022 Labor, Health and Human Services, Education, and Related Agencies Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112855,
+    "title": "Fiscal Year 2022 Transportation, Housing and Urban Development and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 112882,
+    "title": "FY 2022 Energy and Water Development, and Related Agencies Subcommittee Bill",
+    "subcommittees": [
+     "Energy and Water Development, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 112888,
+    "title": "Fiscal Year 2022 Commerce, Justice, Science, and Related Agencies Appropriations Bill",
+    "subcommittees": [
+     "Commerce, Justice, Science, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 115656,
+  "v": "youtube:SG0oSPLOsWY",
+  "code": [
+   "hsvr03"
+  ],
+  "video": "Subcommittee on Health Markup & Oversight Hearing",
+  "competitors": [
+   115661
+  ],
+  "note": "house_title_words: affairs, health, veterans",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "9235d6d9e5d1c2652771b1cc56f93d3c890b80708a05cf3f607884211750201a",
+    "page": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-health-markup",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "a",
+      "attribute": "href",
+      "uri": "https://www.youtube.com/watch?v=SG0oSPLOsWY"
+     },
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/SG0oSPLOsWY?rel=0&wmode=opaque"
+     }
+    ],
+    "title": "The House Committee on Veterans' Affairs",
+    "event_references": [
+     "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=115656"
+    ],
+    "title_words": [
+     "affairs",
+     "veterans"
+    ],
+    "date_detail": null,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Health Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 115661,
+    "title": "H.R. 645, Healthy Foundations for Homeless Veterans Act; H.R. 728, To Direct the Assistant Secretary of Labor for Veterans’ Employment and Training to carry out a pilot program on short-term programs for veterans; H.R. 746, Streamlining Aviation for Eligible Veterans Act; H.R. 1169, VA E-Notification Enhancement Act; H.R. 1635, the Filipino Education Fairness Act; H.R. 1669, VET-TEC Authorization Act of 2023; H.R. 1767, Student Veteran Benefit Restoration Act; H.R. 1786, Get Rewarding Outdoor Work for our Veterans Act; H.R. 1798, Protect Military Dependents Act; and H.R. 1799, EMPLOY VETS Act",
+    "subcommittees": [
+     "Economic Opportunity Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116239,
+  "v": "youtube:Srd73sC80b4",
+  "code": [
+   "hsap06"
+  ],
+  "video": "Subcommittee Markup of Fiscal Year 2024 Interior, Environment, and Related Agencies Bill",
+  "competitors": [
+   116238
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116239
+  ],
+  "frozen_proof": [
+   {
+    "sha": "8b81ba4e600147f26dc9560cf5948f6b1406cbaec6297b76b32cd6958a66a211",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116239?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of Fiscal Year 2024 Interior, Environment, and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=Srd73sC80b4"
+     }
+    ],
+    "title": "Fiscal Year 2024 Interior, Environment, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Interior, Environment, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116238,
+    "title": "Fiscal Year 2024 Financial Services and General Government Bill",
+    "subcommittees": [
+     "Appropriations Committee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 106133,
+  "v": "youtube:TeqUg5RsJ3w",
+  "code": [
+   "hsas03"
+  ],
+  "video": "20170622 Markup of HR 2810 FY18 NDAA - Readiness (ID: 106133)",
+  "competitors": [
+   106124,
+   106132,
+   106134
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   106133
+  ],
+  "frozen_proof": [
+   {
+    "sha": "ca911be02a8414f3322187bf782b1b55c7a2c59eafb8e352d080fb7f979b96a3",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3955",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/TeqUg5RsJ3w"
+     }
+    ],
+    "title": "H.R. 2810 - National Defense Authorization Act for Fiscal Year 2018 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS03/20170622/106133/BILLS-115HR2810ih-RDY.pdf",
+     "https://docs.house.gov/meetings/AS/AS03/20170622/106133/BILLS-115-HR2810-B001245-Amdt-01-Enbloc-01.pdf"
+    ],
+    "title_words": [
+     "2018",
+     "2810",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "June 22, 2017",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Readiness Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 106124,
+    "title": "H.R. 2810 – National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Military Personnel Subcommittee"
+    ]
+   },
+   {
+    "id": 106132,
+    "title": "H.R. 2810 - National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Seapower and Projection Forces Subcommittee"
+    ]
+   },
+   {
+    "id": 106134,
+    "title": "H.R. 2810 — National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Strategic Forces Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 117111,
+  "v": "youtube:U53q6ZlICrk",
+  "code": [
+   "hsvr03"
+  ],
+  "video": "Subcommittee on Health Markup",
+  "competitors": [
+   117110
+  ],
+  "note": "house_title_words: 2024, affairs, health, veterans",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "250915a795e876b1c3f66052122a78c9ff5ec39ed212672c0bd88a0a7e9da3ff",
+    "page": "https://democrats-veterans.house.gov/events/hearings/04/15/2024/subcommittee-on-health-markup",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/U53q6ZlICrk?rel=0&wmode=opaque"
+     }
+    ],
+    "title": "The House Committee on Veterans' Affairs",
+    "event_references": [],
+    "title_words": [
+     "affairs",
+     "veterans"
+    ],
+    "date_detail": "April 16, 2024",
+    "exact_document": false
+   }
+  ],
+  "committee_names": [
+   "Health Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 117110,
+    "title": "H.R. 1083, Caring for Survivors Act of 2023; H.R. 2911, Fairness for Servicemembers and their Families Act of 2023; H.R. 3651, Love Lies On Act of 2023; H.R. 7100, Prioritizing Veterans’ Survivors Act; H.R. 7150, Survivor Benefits Delivery Improvement Act of 2024; H.R. 7777. Veterans’ Compensation Cost-of-Living Adjustment Act of 2024; H.R. 7793, Veterans Appeals Options Expansion Act of 2024; H.R. 7816, Clear Communications for Veterans Claims Act; H.R. 7883, Toxic Exposures Examination Improvement Act; H.R. 7917, Veterans Appeals Efficiency Act of 2024; and H.R. 7919, Veterans Claims Quality Improvement Act of 2024.",
+    "subcommittees": [
+     "Disability Assistance and Memorial Affairs Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118503,
+  "v": "youtube:Y4Z9pD7Ucbw",
+  "code": [
+   "hsap20"
+  ],
+  "video": "Subcommittee Markup of FY26 Transportation, Housing and Urban Development, and Related Agencies Bill",
+  "competitors": [
+   118479
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   118503
+  ],
+  "frozen_proof": [
+   {
+    "sha": "7a64d739b5b31c9cba5d776f0ca30a90381a621204ba2b0de2d12c55045ef465",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/118503?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY26 Transportation, Housing and Urban Development, and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=Y4Z9pD7Ucbw"
+     }
+    ],
+    "title": "Fiscal Year 2026 Transportation, Housing and Urban Development, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118479,
+    "title": "Fiscal Year 2026 Energy and Water Development and Related Agencies Bill",
+    "subcommittees": [
+     "Energy and Water Development, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112824,
+  "v": "youtube:YFj18cVjWQU",
+  "code": [
+   "hsap18"
+  ],
+  "video": "Subcommittee Markup of FY22 Military Construction & Veterans Affairs Bill (EventID=112824)",
+  "competitors": [
+   112825
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112824
+  ],
+  "frozen_proof": [
+   {
+    "sha": "ef6d675422f7af042c3a5529b88625c53e5459fcd5804443dcc4e6a271cce726",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112824?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Military Construction & Veterans Affairs Bill (EventID=112824)",
+      "url": "https://www.youtube.com/watch?v=YFj18cVjWQU"
+     }
+    ],
+    "title": "Fiscal Year 2022 Military Construction and Veteran's Affairs Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Military Construction, Veterans Affairs, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112825,
+    "title": "Fiscal Year 2022 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 110227,
+  "v": "youtube:YbVjKPzHTto",
+  "code": [
+   "hsif17"
+  ],
+  "video": "Markup of H.R. 3851 and H.R. 4779",
+  "competitors": [
+   110229
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "9935263737d7a393d9f036f794dbd4247458950f35a9c7011a409efa5219937e",
+    "page": "https://api.congress.gov/v3/committee-meeting/116/house/110227?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of H.R. 3851 and H.R. 4779",
+      "url": "https://www.youtube.com/watch?v=YbVjKPzHTto"
+     }
+    ],
+    "title": "H.R. 3851, the \"Travel Promotion, Enhancement, and Modernization Act of 2019\" and H.R. 4779, to extend the US SAFEWEB Act of 2006, and for other purposes. and",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Commerce, Manufacturing, and Trade Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 110229,
+    "title": "9 Bills on Telecommunications and Technology Legislation",
+    "subcommittees": [
+     "Communications and Technology Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116251,
+  "v": "youtube:ZAlBM13CjRc",
+  "code": [
+   "hsap19"
+  ],
+  "video": "Subcommittee Markup of Fiscal Year 2024 Commerce, Justice, Science, and Related Agencies Bill",
+  "competitors": [
+   116252
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116251
+  ],
+  "frozen_proof": [
+   {
+    "sha": "5c4209944766a86a154da96acb0489544387c7bc349de2f85f11f9d7cea73346",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116251?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of Fiscal Year 2024 Commerce, Justice, Science, and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=ZAlBM13CjRc"
+     }
+    ],
+    "title": "Fiscal Year 2024 Commerce, Justice, Science, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Commerce, Justice, Science, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116252,
+    "title": "Fiscal Year 2024 Labor, Health and Human Services, Education, and Related Agencies Bill",
+    "subcommittees": [
+     "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 117111,
+  "v": "youtube:_4UZJ-Oh68Y",
+  "code": [
+   "hsvr03"
+  ],
+  "video": "Subcommittee on Disability and Memorial Affairs Markup",
+  "competitors": [
+   117110
+  ],
+  "note": "house_title_words: affairs, veterans",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "f75bd2e7168ea56f46cc0cc84b1d75f89d4030eb51928c3d3107f4829e9556d4",
+    "page": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-disability-assistance-and-memorial-affairs-markup",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/_4UZJ-Oh68Y?rel=0&wmode=opaque"
+     }
+    ],
+    "title": "The House Committee on Veterans' Affairs",
+    "event_references": [],
+    "title_words": [
+     "affairs",
+     "veterans"
+    ],
+    "date_detail": "April 16, 2024",
+    "exact_document": false
+   }
+  ],
+  "committee_names": [
+   "Health Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 117110,
+    "title": "H.R. 1083, Caring for Survivors Act of 2023; H.R. 2911, Fairness for Servicemembers and their Families Act of 2023; H.R. 3651, Love Lies On Act of 2023; H.R. 7100, Prioritizing Veterans’ Survivors Act; H.R. 7150, Survivor Benefits Delivery Improvement Act of 2024; H.R. 7777. Veterans’ Compensation Cost-of-Living Adjustment Act of 2024; H.R. 7793, Veterans Appeals Options Expansion Act of 2024; H.R. 7816, Clear Communications for Veterans Claims Act; H.R. 7883, Toxic Exposures Examination Improvement Act; H.R. 7917, Veterans Appeals Efficiency Act of 2024; and H.R. 7919, Veterans Claims Quality Improvement Act of 2024.",
+    "subcommittees": [
+     "Disability Assistance and Memorial Affairs Subcommittee"
+    ]
+   }
+  ],
+  "decision": "move_to_named_subcommittee",
+  "event_after": 117110
+ },
+ {
+  "event": 115656,
+  "v": "youtube:_9MANeKlFes",
+  "code": [
+   "hsvr03"
+  ],
+  "video": "Subcommittee on Health Markup on Pending Legislation",
+  "competitors": [
+   115661
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "76e073a26b3b9952dff9c225c601235afd8ce4cc32be4667cf4fad3253c84216",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/115656?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee on Health Markup on Pending Legislation",
+      "url": "https://www.youtube.com/watch?v=_9MANeKlFes"
+     }
+    ],
+    "title": "H.R. 41, VA Same-Day Scheduling Act of 2023; H.R. 562, Improving Veterans Access to Congressional Services Act of 2023; H.R. 808, Veterans Patient Advocacy Act; H.R. 754, Modernizing Veterans’ Health Care Eligibility Act; H.R. 693, Veterans Affairs Medical Center Absence and Notification Timeline (VACANT) Act; H.R. 1089, VA Medical Center Transparency; H.R. 366, Korean American VALOR Act; and H.R. 1256, Veterans Health Administration Leadership Transformation Act",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Health Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 115661,
+    "title": "H.R. 645, Healthy Foundations for Homeless Veterans Act; H.R. 728, To Direct the Assistant Secretary of Labor for Veterans’ Employment and Training to carry out a pilot program on short-term programs for veterans; H.R. 746, Streamlining Aviation for Eligible Veterans Act; H.R. 1169, VA E-Notification Enhancement Act; H.R. 1635, the Filipino Education Fairness Act; H.R. 1669, VET-TEC Authorization Act of 2023; H.R. 1767, Student Veteran Benefit Restoration Act; H.R. 1786, Get Rewarding Outdoor Work for our Veterans Act; H.R. 1798, Protect Military Dependents Act; and H.R. 1799, EMPLOY VETS Act",
+    "subcommittees": [
+     "Economic Opportunity Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 114926,
+  "v": "youtube:bKGEysm3OO4",
+  "code": [
+   "hsap19"
+  ],
+  "video": "Markup of FY2023 Commerce, Justice, Science, & Related Agencies Appropriations Bill (EventID=114926)",
+  "competitors": [
+   114943,
+   114945
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   114926
+  ],
+  "frozen_proof": [
+   {
+    "sha": "556fd875b646b8cf3e7f85475474fa2cac3294718240f428d648d97c1421784a",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/114926?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of FY2023 Commerce, Justice, Science, & Related Agencies Appropriations Bill (EventID=114926)",
+      "url": "https://www.youtube.com/watch?v=bKGEysm3OO4"
+     }
+    ],
+    "title": "Fiscal Year 2023 Commerce, Justice, Science, and Related Agencies Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Commerce, Justice, Science, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 114943,
+    "title": "FY 2023 Department of State, Foreign Operations, and Related Programs Subcommittee Bill",
+    "subcommittees": [
+     "National Security, Department of State, and Related Programs Subcommittee"
+    ]
+   },
+   {
+    "id": 114945,
+    "title": "FY 2023 Report on the Suballocation of Budget Allocations for FY 2023, Defense, and Legislative Branch Appropriations Bills",
+    "subcommittees": [
+     "Appropriations Committee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 109494,
+  "v": "youtube:cEQQ1A8yUfs",
+  "code": [
+   "hsap10"
+  ],
+  "video": "Subcommittee Markup of FY2020 Energy & Water Development (EventID=109494)",
+  "competitors": [
+   109491,
+   109495
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   109494
+  ],
+  "frozen_proof": [
+   {
+    "sha": "3c29ab1dae0a7895f51bc13dd437ae9d3070c802fe4faadcb0893ad3e9378258",
+    "page": "https://api.congress.gov/v3/committee-meeting/116/house/109494?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY2020 Energy & Water Development (EventID=109494)",
+      "url": "https://www.youtube.com/watch?v=cEQQ1A8yUfs"
+     }
+    ],
+    "title": "FY2020 Energy and Water Development, and Related Agencies Subcommittee",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Energy and Water Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 109491,
+    "title": "FY 2020 Defense Subcommittee Markup [Closed]",
+    "subcommittees": [
+     "Defense Subcommittee"
+    ]
+   },
+   {
+    "id": 109495,
+    "title": "FY2020 Interior, Environment, and Related Agencies Subcommittee",
+    "subcommittees": [
+     "Interior, Environment, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112882,
+  "v": "youtube:cV4W-nxg8l0",
+  "code": [
+   "hsap10"
+  ],
+  "video": "Subcommittee Markup of FY22 Energy and Water Development, and Related Agencies Bill (EventID=112882)",
+  "competitors": [
+   112855,
+   112887,
+   112888
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112882
+  ],
+  "frozen_proof": [
+   {
+    "sha": "a99081228b999db7fc368c7c53490765f2218f5131f03114932b9ba720f14900",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112882?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Energy and Water Development, and Related Agencies Bill (EventID=112882)",
+      "url": "https://www.youtube.com/watch?v=cV4W-nxg8l0"
+     }
+    ],
+    "title": "FY 2022 Energy and Water Development, and Related Agencies Subcommittee Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Energy and Water Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112855,
+    "title": "Fiscal Year 2022 Transportation, Housing and Urban Development and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 112887,
+    "title": "Fiscal Year 2022 Labor, Health and Human Services, Education, and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 112888,
+    "title": "Fiscal Year 2022 Commerce, Justice, Science, and Related Agencies Appropriations Bill",
+    "subcommittees": [
+     "Commerce, Justice, Science, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 115996,
+  "v": "youtube:caSA3oQOXH4",
+  "code": [
+   "hsap01"
+  ],
+  "video": "Subcommittee Markup of FY24 Agriculture, Rural Development, Food & Drug Administration Bill",
+  "competitors": [
+   115999
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   115996
+  ],
+  "frozen_proof": [
+   {
+    "sha": "99d835b74cc1206637a5ff61fa946ab5dced85984f2f14d28590873f8d70adac",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/115996?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY24 Agriculture, Rural Development, Food & Drug Administration Bill",
+      "url": "https://www.youtube.com/watch?v=caSA3oQOXH4"
+     }
+    ],
+    "title": "Fiscal Year 2024 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 115999,
+    "title": "Fiscal Year 2024 Homeland Security Bill",
+    "subcommittees": [
+     "Department of Homeland Security Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 106237,
+  "v": "youtube:d4Kp1y3_5SE",
+  "code": [
+   "hsvr08"
+  ],
+  "video": "Oversight and Investigations Markup",
+  "competitors": [
+   106238
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "29a5bf0d5b6c2132a5b29565620aac4dc78009744be94d1cfdf8a1a6dcfc6210",
+    "page": "https://api.congress.gov/v3/committee-meeting/115/house/106237?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Oversight and Investigations Markup",
+      "url": "https://www.youtube.com/watch?v=d4Kp1y3_5SE"
+     }
+    ],
+    "title": "H.R. 2006, the “VA Procurement Efficiency and Transparency Act\"; H.R. 2749, the “Protecting Business Opportunities for Veterans Act of 2017”; H.R. 2781, the “Ensuring Veteran Enterprise Participation in Strategic Sourcing Act”; H.R. 3169, the “VA Acquisition Workforce Improvement and Streamlining Act”",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Oversight and Investigations Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 106238,
+    "title": "H.R. 282, the “Military Residency Choice Act”; H.R. 1690, the “Department of Veterans Affairs Bonus Transparency Act”; H.R. 2772, the “VA Senior Executive Accountability Act” or the “SEA Act”",
+    "subcommittees": [
+     "Economic Opportunity Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 108200,
+  "v": "youtube:dZJeECv-RMw",
+  "code": [
+   "hsas29"
+  ],
+  "video": "20180426 Strategic Forces Subcommittee Markup (ID: 108200)",
+  "competitors": [
+   108195,
+   108196,
+   108197,
+   108198,
+   108199
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   108200
+  ],
+  "frozen_proof": [
+   {
+    "sha": "eb88a68aab101f40c821a96091c9b90d79595fdf8fdecf943755a65f4b587a9b",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3891",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/dZJeECv-RMw"
+     }
+    ],
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS29/20180426/108200/BILLS-1155515ih.pdf"
+    ],
+    "title_words": [
+     "2019",
+     "5515",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "April 26, 2018",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Strategic Forces Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 108195,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Readiness Subcommittee"
+    ]
+   },
+   {
+    "id": 108196,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Intelligence and Special Operations Subcommittee"
+    ]
+   },
+   {
+    "id": 108197,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Military Personnel Subcommittee"
+    ]
+   },
+   {
+    "id": 108198,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Tactical Air and Land Forces Subcommittee"
+    ]
+   },
+   {
+    "id": 108199,
+    "title": "H.R. 5515 - National Defense Authorization Act for Fiscal Year 2019",
+    "subcommittees": [
+     "Seapower and Projection Forces Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118094,
+  "v": "youtube:elx3O4D-z44",
+  "code": [
+   "hsvr10"
+  ],
+  "video": "ECONOMIC OPPORTUNITY SUBCOMMITTEE MARKUP",
+  "competitors": [
+   118095
+  ],
+  "note": "house_title_words: opportunity, veterans",
+  "stated": [
+   118094
+  ],
+  "frozen_proof": [
+   {
+    "sha": "7ffe90029cd08617f7fea7460af6fa0187b18daac78ada23c397df7a671452c7",
+    "page": "https://democrats-veterans.house.gov/events/hearings/economic-opportunity-subcommittee-markup",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/elx3O4D-z44?rel=0&wmode=opaque"
+     }
+    ],
+    "title": "The House Committee on Veterans' Affairs",
+    "event_references": [
+     "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=118094"
+    ],
+    "title_words": [
+     "veterans"
+    ],
+    "date_detail": "April 9, 2025",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Economic Opportunity Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118095,
+    "title": "H.R. 530, ACES Act; H.R. 1286, Simplifying Forms for Veterans Claims Act; H.R. 1578, Veterans Claims Education Act of 2025; H.R. 2201, Improving VA Training for Military Sexual Trauma Claims Act; H.R. 2303, Board of Veterans’ Appeals Attorney Retention and Backlog Reduction Act; and HR. 647, Ensuring Veterans’ Final Resting Place Act of 2025",
+    "subcommittees": [
+     "Disability Assistance and Memorial Affairs Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118506,
+  "v": "youtube:fgKxUhzdlkc",
+  "code": [
+   "hsap04"
+  ],
+  "video": "Subcommittee Markup of FY26 National Security, Department of State, and Related Programs Bill",
+  "competitors": [
+   118504,
+   118507
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   118506
+  ],
+  "frozen_proof": [
+   {
+    "sha": "57b740f21abc31d1efeb6f9b61c1f48e1aa00f0c432a598c2021c1e22cde2d68",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/118506?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY26 National Security, Department of State, and Related Programs Bill",
+      "url": "https://www.youtube.com/watch?v=fgKxUhzdlkc"
+     }
+    ],
+    "title": "Fiscal Year 2026 National Security, Department of State, and Related Programs Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "National Security, Department of State, and Related Programs Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118504,
+    "title": "Fiscal Year 2026 Commerce, Justice, Science, and Related Agencies Bill",
+    "subcommittees": [
+     "Commerce, Justice, Science, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 118507,
+    "title": "Fiscal Year 2026 Interior, Environment, and Related Agencies Bill",
+    "subcommittees": [
+     "Interior, Environment, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 114920,
+  "v": "youtube:h4Db2eBTtm8",
+  "code": [
+   "hsap07"
+  ],
+  "video": "Markup of FY 2023 Labor, HHS, Education, and Related Agencies Bill (EventID=114920)",
+  "competitors": [
+   114921,
+   114947
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   114920
+  ],
+  "frozen_proof": [
+   {
+    "sha": "82a106b0b3bf75169805ca148506c0059cda3308992ebd1fc8d2d523b8a67bfb",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/114920?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of FY 2023 Labor, HHS, Education, and Related Agencies Bill (EventID=114920)",
+      "url": "https://www.youtube.com/watch?v=h4Db2eBTtm8"
+     }
+    ],
+    "title": "FY 2023 Labor, Health and Human Services, Education, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 114921,
+    "title": "Fiscal Year 2023 Transportation, Housing and Urban Development and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 114947,
+    "title": "FY 2023 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies, and Military Construction, Veterans Affairs, and Related Agencies Appropriations Bills",
+    "subcommittees": [
+     "Appropriations Committee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116119,
+  "v": "youtube:i_yNGcF0akU",
+  "code": [
+   "hsap10"
+  ],
+  "video": "Subcommittee Markup of Fiscal Year 2024 Energy and Water Development and Related Agencies Bill",
+  "competitors": [
+   116120
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116119
+  ],
+  "frozen_proof": [
+   {
+    "sha": "b5b87d0a9f6f78644c6c33fe958f50b3a5b7e509d6c76d26b41e2338909bc3b9",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116119?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of Fiscal Year 2024 Energy and Water Development and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=i_yNGcF0akU"
+     }
+    ],
+    "title": "Fiscal Year 2024 Energy and Water Development and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Energy and Water Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116120,
+    "title": "Fiscal Year 2024 Defense Bill (Closed)",
+    "subcommittees": [
+     "Defense Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 112855,
+  "v": "youtube:kjtcLdsC3JY",
+  "code": [
+   "hsap20"
+  ],
+  "video": "Subcommittee Markup of FY22 Transportation, and Housing and Urban Development Bill (EventID=112855)",
+  "competitors": [
+   112882,
+   112887,
+   112888
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   112855
+  ],
+  "frozen_proof": [
+   {
+    "sha": "794056f186ddfdaaeed277b2a7dad18e8e68c3fcfff8b444d022ce1bf6505c12",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/112855?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY22 Transportation, and Housing and Urban Development Bill (EventID=112855)",
+      "url": "https://www.youtube.com/watch?v=kjtcLdsC3JY"
+     }
+    ],
+    "title": "Fiscal Year 2022 Transportation, Housing and Urban Development and Related Agencies Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 112882,
+    "title": "FY 2022 Energy and Water Development, and Related Agencies Subcommittee Bill",
+    "subcommittees": [
+     "Energy and Water Development, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 112887,
+    "title": "Fiscal Year 2022 Labor, Health and Human Services, Education, and Related Agencies Subcommittee Appropriations Bill",
+    "subcommittees": [
+     "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 112888,
+    "title": "Fiscal Year 2022 Commerce, Justice, Science, and Related Agencies Appropriations Bill",
+    "subcommittees": [
+     "Commerce, Justice, Science, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 109441,
+  "v": "youtube:kk_uQ0LkE2I",
+  "code": [
+   "hsap00"
+  ],
+  "video": "Full Committee Markup of FY20 Report on the Suballocation...; Labor-HHS-Education (EventID=109441)",
+  "competitors": [
+   109440
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   109441
+  ],
+  "frozen_proof": [
+   {
+    "sha": "5be8c2e1775e0e6ac05f2ae0fa67ec3e60916eb1eab5e273e755da922a33caca",
+    "page": "https://api.congress.gov/v3/committee-meeting/116/house/109441?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Full Committee Markup of FY20 Report on the Suballocation...; Labor-HHS-Education (EventID=109441)",
+      "url": "https://www.youtube.com/watch?v=kk_uQ0LkE2I"
+     }
+    ],
+    "title": "FY2020 Labor, Health and Human Services, Education, and Related Agencies",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Appropriations Committee"
+  ],
+  "other_meetings": [
+   {
+    "id": 109440,
+    "title": "FY2020 Labor, Health and Human Services, Education, and Related Agencies",
+    "subcommittees": [
+     "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116228,
+  "v": "youtube:knBgSTg3NU8",
+  "code": [
+   "hsap00"
+  ],
+  "video": "Full Committee Markup of Fiscal Year 2024 State, Foreign Operations, and Related Programs Bill",
+  "competitors": [
+   116229
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116228
+  ],
+  "frozen_proof": [
+   {
+    "sha": "48f3afcfe722bbf5bbe59d64e6b0712572e532e40aa78a70ac9838a103f4ac7e",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116228?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Full Committee Markup of Fiscal Year 2024 State, Foreign Operations, and Related Programs Bill",
+      "url": "https://www.youtube.com/watch?v=knBgSTg3NU8"
+     }
+    ],
+    "title": "Fiscal Year 2024 State, Foreign Operations, and Related Programs Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Appropriations Committee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116229,
+    "title": "Fiscal Year 2024 Transportation, Housing and Urban Development, and Related Agencies Bill",
+    "subcommittees": [
+     "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 114921,
+  "v": "youtube:lFRl1WvoXDY",
+  "code": [
+   "hsap20"
+  ],
+  "video": "Markup of FY 2023 Transportation - HUD Subcommittee Appropriations Bill (EventID=114921)",
+  "competitors": [
+   114920,
+   114947
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   114921
+  ],
+  "frozen_proof": [
+   {
+    "sha": "e727dc7f9ca6e8157b4bc1657c6ddac83d456b7bae1070085034d6b3ed4829c9",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/114921?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of FY 2023 Transportation - HUD Subcommittee Appropriations Bill (EventID=114921)",
+      "url": "https://www.youtube.com/watch?v=lFRl1WvoXDY"
+     }
+    ],
+    "title": "Fiscal Year 2023 Transportation, Housing and Urban Development and Related Agencies Subcommittee Appropriations Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 114920,
+    "title": "FY 2023 Labor, Health and Human Services, Education, and Related Agencies Bill",
+    "subcommittees": [
+     "Departments of Labor, Health and Human Services, Education, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 114947,
+    "title": "FY 2023 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies, and Military Construction, Veterans Affairs, and Related Agencies Appropriations Bills",
+    "subcommittees": [
+     "Appropriations Committee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 119323,
+  "v": "youtube:nHI0sr4qeCk",
+  "code": [
+   "hsap06"
+  ],
+  "video": "Subcommittee Markup of FY27 Interior and Environment and THUD Bills",
+  "competitors": [
+   119321
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   119323
+  ],
+  "frozen_proof": [
+   {
+    "sha": "16d729a6e7a247728265f66ca3ebcb5f89daee94b74bfe4393da6b4b93e51474",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/119323?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY27 Interior and Environment and THUD Bills",
+      "url": "https://www.youtube.com/watch?v=nHI0sr4qeCk"
+     }
+    ],
+    "title": "Fiscal Year 2027 Interior, Environment, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Interior, Environment, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 119321,
+    "title": "Fiscal Year 2027 Transportation, and Housing and Urban Development, and Related Agencies Bill",
+    "subcommittees": [
+     "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118479,
+  "v": "youtube:oy5GCsXYzNY",
+  "code": [
+   "hsap10"
+  ],
+  "video": "Subcommittee Markup of FY26 Energy and Water Development and Related Agencies Bill",
+  "competitors": [
+   118503
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   118479
+  ],
+  "frozen_proof": [
+   {
+    "sha": "a6fd4b5e8e284868e718c09f0f6cca12efd04c481a26676c70aaa324c4ab435a",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/118479?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY26 Energy and Water Development and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=oy5GCsXYzNY"
+     }
+    ],
+    "title": "Fiscal Year 2026 Energy and Water Development and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Energy and Water Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118503,
+    "title": "Fiscal Year 2026 Transportation, Housing and Urban Development, and Related Agencies Bill",
+    "subcommittees": [
+     "Departments of Transportation, and Housing and Urban Development, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118095,
+  "v": "youtube:q3juyEZ4lGI",
+  "code": [
+   "hsvr09"
+  ],
+  "video": "Subcommittee on Disability Assistance and Memorial Affairs Markup Followed By, “Examining VA...\"",
+  "competitors": [
+   118094
+  ],
+  "note": "house_title_words: 2025, veterans",
+  "stated": [
+   118095,
+   118096
+  ],
+  "frozen_proof": [
+   {
+    "sha": "4dbc5915707ed14c84457a50455944fd639b27b85b60918da856198dfa1ab07f",
+    "page": "https://democrats-veterans.house.gov/events/hearings/04/04/2025/subcommittee-on-disability-assistance-and-memorial-affairs-markup",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/q3juyEZ4lGI?rel=0&wmode=opaque"
+     }
+    ],
+    "title": "The House Committee on Veterans' Affairs",
+    "event_references": [
+     "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=118095"
+    ],
+    "title_words": [
+     "veterans"
+    ],
+    "date_detail": "April 9, 2025",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Disability Assistance and Memorial Affairs Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118094,
+    "title": "H.R. 1364, ASSIST Act of 2025; H.R. 1423, Guard and Reserve GI Bill Parity Act of 2025; H.R. 1458, VETS Opportunity Act of 2025; H.R. 1527, Reforming Education for Veterans Act; H.R. 1793, Veterans Readiness and Employment Transparency Act of 2025; H.R. 1815, VA Home Loan Program Reform Act; H.R. 1872, Fairness in Veterans’ Education Act; H.R. 1960, Simplifying Veterans Assistance Act of 2025; H.R. 913, Streamlining Aviation for Eligible Veterans Act of 2025; and H.R. 980, Modernizing the Veterans On-Campus Experience Act of 2025",
+    "subcommittees": [
+     "Economic Opportunity Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 114915,
+  "v": "youtube:sqQXsYoD_fs",
+  "code": [
+   "hsap10"
+  ],
+  "video": "Markup of FY 2023 Energy & Water Development, & Related Agencies Subcommittee Bill (EventID=114915)",
+  "competitors": [
+   114914
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   114915
+  ],
+  "frozen_proof": [
+   {
+    "sha": "734191f32858c18e5d74566518ad15f87097a6424e4bb1b13700c92b452a4235",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/114915?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of FY 2023 Energy & Water Development, & Related Agencies Subcommittee Bill (EventID=114915)",
+      "url": "https://www.youtube.com/watch?v=sqQXsYoD_fs"
+     }
+    ],
+    "title": "FY 2023 Energy and Water Development, and Related Agencies Subcommittee Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Energy and Water Development, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 114914,
+    "title": "Fiscal Year 2023 Interior, Environment, and Related Agencies Bill",
+    "subcommittees": [
+     "Interior, Environment, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118507,
+  "v": "youtube:u8YgWDYVxDs",
+  "code": [
+   "hsap06"
+  ],
+  "video": "Subcommittee Markup of FY26 Interior, Environment, and Related Agencies Bill",
+  "competitors": [
+   118504,
+   118506
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   118507
+  ],
+  "frozen_proof": [
+   {
+    "sha": "3793609588f50437a8bcce8c151a1ac4c0e55dfa81bea4a00f1402b7a6392ab8",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/118507?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY26 Interior, Environment, and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=u8YgWDYVxDs"
+     }
+    ],
+    "title": "Fiscal Year 2026 Interior, Environment, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Interior, Environment, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118504,
+    "title": "Fiscal Year 2026 Commerce, Justice, Science, and Related Agencies Bill",
+    "subcommittees": [
+     "Commerce, Justice, Science, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 118506,
+    "title": "Fiscal Year 2026 National Security, Department of State, and Related Programs Bill",
+    "subcommittees": [
+     "National Security, Department of State, and Related Programs Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 115999,
+  "v": "youtube:uCxYMWBc5fw",
+  "code": [
+   "hsap15"
+  ],
+  "video": "Subcommittee Markup of Fiscal Year 2024 Homeland Security Bill",
+  "competitors": [
+   115996
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   115999
+  ],
+  "frozen_proof": [
+   {
+    "sha": "e3cb3b0ae98ba2882b88e468cc4a8671d86e8256302535c262a5ed40e7f714b8",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/115999?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of Fiscal Year 2024 Homeland Security Bill",
+      "url": "https://www.youtube.com/watch?v=uCxYMWBc5fw"
+     }
+    ],
+    "title": "Fiscal Year 2024 Homeland Security Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Department of Homeland Security Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 115996,
+    "title": "Fiscal Year 2024 Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Bill",
+    "subcommittees": [
+     "Agriculture, Rural Development, Food and Drug Administration, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116153,
+  "v": "youtube:uWsomrNBWUY",
+  "code": [
+   "hsap23"
+  ],
+  "video": "Subcommittee Markup of Fiscal Year 2024 Financial Services and General Government Bill",
+  "competitors": [
+   116151
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   116153
+  ],
+  "frozen_proof": [
+   {
+    "sha": "741b556bee35e82385cc02e683f4511a13376d9cc6b7a67ec4f9f6142e92b8f9",
+    "page": "https://api.congress.gov/v3/committee-meeting/118/house/116153?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of Fiscal Year 2024 Financial Services and General Government Bill",
+      "url": "https://www.youtube.com/watch?v=uWsomrNBWUY"
+     }
+    ],
+    "title": "Fiscal Year 2024 Financial Services and General Government Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Financial Services and General Government Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116151,
+    "title": "Fiscal Year 2024 Defense and Energy and Water Development and Related Agencies Bills",
+    "subcommittees": [
+     "Appropriations Committee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118094,
+  "v": "youtube:ub1kuFmuj1I",
+  "code": [
+   "hsvr10"
+  ],
+  "video": "Subcommittee on Economic Opportunity Markup",
+  "competitors": [
+   118095
+  ],
+  "note": "house_doc_link",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "6e33d074077f91705bff76f342ff9a467ec065f9f11518561a3014fb3500b2e8",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/118094?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee on Economic Opportunity Markup",
+      "url": "https://www.youtube.com/watch?v=ub1kuFmuj1I"
+     }
+    ],
+    "title": "H.R. 1364, ASSIST Act of 2025; H.R. 1423, Guard and Reserve GI Bill Parity Act of 2025; H.R. 1458, VETS Opportunity Act of 2025; H.R. 1527, Reforming Education for Veterans Act; H.R. 1793, Veterans Readiness and Employment Transparency Act of 2025; H.R. 1815,  VA Home Loan Program Reform Act; H.R. 1872, Fairness in Veterans’ Education Act; H.R. 1960, Simplifying Veterans Assistance Act of 2025; H.R. 913,  Streamlining Aviation for Eligible Veterans Act of 2025; and H.R. 980, Modernizing the Veterans On-Campus Experience Act of 2025",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Economic Opportunity Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118095,
+    "title": "H.R. 530, ACES Act; H.R. 1286, Simplifying Forms for Veterans Claims Act; H.R. 1578, Veterans Claims Education Act of 2025; H.R. 2201, Improving VA Training for Military Sexual Trauma Claims Act; H.R. 2303, Board of Veterans’ Appeals Attorney Retention and Backlog Reduction Act; and HR. 647, Ensuring Veterans’ Final Resting Place Act of 2025",
+    "subcommittees": [
+     "Disability Assistance and Memorial Affairs Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 116223,
+  "v": "youtube:uqoLNSLBMdg",
+  "code": [
+   "hsvr08"
+  ],
+  "video": "Subcommittee on Oversight and Investigations Markup",
+  "competitors": [
+   116221
+  ],
+  "note": "house_title_words: affairs, veterans",
+  "stated": [],
+  "frozen_proof": [
+   {
+    "sha": "8469aea57d45532319132655e2d3841c92403b4dea5988d353c42bbad9e8d0d5",
+    "page": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-oversight-and-investigations-markup",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/uqoLNSLBMdg?rel=0&wmode=opaque"
+     }
+    ],
+    "title": "The House Committee on Veterans' Affairs",
+    "event_references": [],
+    "title_words": [
+     "affairs",
+     "veterans"
+    ],
+    "date_detail": "July 19, 2023",
+    "exact_document": false
+   }
+  ],
+  "committee_names": [
+   "Oversight and Investigations Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 116221,
+    "title": "H.R. 3848, HOME Act of 2023; H.R. 3874, Veterans Education Assistance Improvement Act; H.R. 3898, Transcript Assurance for Heroes Act; H.R. 3900, To amend title 38, United States Code, to establish certain rights for spouses of members of the uniformed services; H.R. 3933, TAP Promotion Act; H.R. 3943, Servicemember Employment Protection Act of 2023; and H.R. 3981, Veterans Education Oversight Expansion Act",
+    "subcommittees": [
+     "Economic Opportunity Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 118504,
+  "v": "youtube:uyY8q2xjtGQ",
+  "code": [
+   "hsap19"
+  ],
+  "video": "Subcommittee Markup of FY26 Commerce, Justice, Science, and Related Agencies Bill",
+  "competitors": [
+   118506,
+   118507
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   118504
+  ],
+  "frozen_proof": [
+   {
+    "sha": "23d126b06b7c4d8d5fb5f452efc2da1722ae5cf197d6c3a82924e952035325dc",
+    "page": "https://api.congress.gov/v3/committee-meeting/119/house/118504?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Subcommittee Markup of FY26 Commerce, Justice, Science, and Related Agencies Bill",
+      "url": "https://www.youtube.com/watch?v=uyY8q2xjtGQ"
+     }
+    ],
+    "title": "Fiscal Year 2026 Commerce, Justice, Science, and Related Agencies Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Commerce, Justice, Science, and Related Agencies Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 118506,
+    "title": "Fiscal Year 2026 National Security, Department of State, and Related Programs Bill",
+    "subcommittees": [
+     "National Security, Department of State, and Related Programs Subcommittee"
+    ]
+   },
+   {
+    "id": 118507,
+    "title": "Fiscal Year 2026 Interior, Environment, and Related Agencies Bill",
+    "subcommittees": [
+     "Interior, Environment, and Related Agencies Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 114943,
+  "v": "youtube:vHg71wv7k9c",
+  "code": [
+   "hsap04"
+  ],
+  "video": "Markup of FY 2023 State, Foreign Operations, and Related Programs Subcommittee Bill (EventID=114943)",
+  "competitors": [
+   114926,
+   114945
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   114943
+  ],
+  "frozen_proof": [
+   {
+    "sha": "4ed7a3fc369ae26dc968b4cd926fa58d840d8b293bf6bb79de497b83ddd73033",
+    "page": "https://api.congress.gov/v3/committee-meeting/117/house/114943?format=json",
+    "kind": "congress_detail",
+    "video": [
+     {
+      "name": "Markup of FY 2023 State, Foreign Operations, and Related Programs Subcommittee Bill (EventID=114943)",
+      "url": "https://www.youtube.com/watch?v=vHg71wv7k9c"
+     }
+    ],
+    "title": "FY 2023 Department of State, Foreign Operations, and Related Programs Subcommittee Bill",
+    "same_event": true,
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "National Security, Department of State, and Related Programs Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 114926,
+    "title": "Fiscal Year 2023 Commerce, Justice, Science, and Related Agencies Appropriations Bill",
+    "subcommittees": [
+     "Commerce, Justice, Science, and Related Agencies Subcommittee"
+    ]
+   },
+   {
+    "id": 114945,
+    "title": "FY 2023 Report on the Suballocation of Budget Allocations for FY 2023, Defense, and Legislative Branch Appropriations Bills",
+    "subcommittees": [
+     "Appropriations Committee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ },
+ {
+  "event": 106127,
+  "v": "youtube:wfN1SJu5o5o",
+  "code": [
+   "hsas25"
+  ],
+  "video": "20170621 Markup of HR 2810 FY18 NDAA - Tactical Air & Land Forces (ID: 106127)",
+  "competitors": [
+   106126
+  ],
+  "note": "house_doc_link",
+  "stated": [
+   106127
+  ],
+  "frozen_proof": [
+   {
+    "sha": "a2b27b2e62ce4a70d13d2c4353563a12d8a2c1c020847f121313973c85c5d9ef",
+    "page": "https://armedservices.house.gov/calendar/eventsingle.aspx?EventID=3959",
+    "kind": "committee_html",
+    "video": [
+     {
+      "tag": "iframe",
+      "attribute": "src",
+      "uri": "https://www.youtube.com/embed/wfN1SJu5o5o"
+     }
+    ],
+    "title": "H.R. 2810 – National Defense Authorization Act for Fiscal Year 2018 | House Armed Services Committee open mail mail phone marker",
+    "event_references": [
+     "https://docs.house.gov/meetings/AS/AS25/20170621/106127/BILLS-115HR2810ih-TAL.pdf"
+    ],
+    "title_words": [
+     "2018",
+     "2810",
+     "authorization",
+     "defense",
+     "fiscal",
+     "national",
+     "year"
+    ],
+    "date_detail": "June 21, 2017",
+    "exact_document": true
+   }
+  ],
+  "committee_names": [
+   "Tactical Air and Land Forces Subcommittee"
+  ],
+  "other_meetings": [
+   {
+    "id": 106126,
+    "title": "H.R. 2810 – National Defense Authorization Act for Fiscal Year 2018",
+    "subcommittees": [
+     "Intelligence and Special Operations Subcommittee"
+    ]
+   }
+  ],
+  "decision": "retain"
+ }
+]

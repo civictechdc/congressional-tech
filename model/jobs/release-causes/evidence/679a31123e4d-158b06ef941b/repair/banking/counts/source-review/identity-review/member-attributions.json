@@ -1,0 +1,4796 @@
+[
+  {
+    "live_person": "9fde4a49db53df1c",
+    "witness": "5c5e2b19d33487ca",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-07-26",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "92bcad73c91769ea72af32be12971d1b3dd44b2ab93e38e3e1966088d243a75c",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2011/07/26/nominations-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072611johnson-statement"
+    ]
+  },
+  {
+    "live_person": "0d28d8d850cc6d9e",
+    "witness": "83fdec93c9228a91",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-06-14",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "ffc47de7579f7f0f9999fdb736260a1e189c15544597308c252a5e3ce3586d89",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2011/06/14/nominations-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061411johnson-statement"
+    ]
+  },
+  {
+    "live_person": "4fcb877d82123f7d",
+    "witness": "f48a87e94dabe47e",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-07-30",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-assessing-economic-sanctions-and-other-us-policy-options",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/073009dodd-statement"
+    ]
+  },
+  {
+    "live_person": "01ebce20709cb1ea",
+    "witness": "f5e0bb7010a09182",
+    "publisher_name": "Senator Evan Bayh",
+    "name": "Evan Bayh",
+    "date": "2009-07-30",
+    "candidates": [
+      {
+        "bioguide_id": "B001233",
+        "name": "Evan Bayh",
+        "has_person": true,
+        "state": "IN"
+      }
+    ],
+    "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-assessing-economic-sanctions-and-other-us-policy-options",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/073009bayh-statement"
+    ]
+  },
+  {
+    "live_person": "dca7d96998da6977",
+    "witness": "a23cffb6a2994373",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-07-30",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-assessing-economic-sanctions-and-other-us-policy-options",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/073009shelby-statement"
+    ]
+  },
+  {
+    "live_person": "8edfd053b9cc3787",
+    "witness": "a6aea15571133c6a",
+    "publisher_name": "Senator Mike Johanns",
+    "name": "Mike Johanns",
+    "date": "2009-07-30",
+    "candidates": [
+      {
+        "bioguide_id": "J000291",
+        "name": "Mike Johanns",
+        "has_person": true,
+        "state": "NE"
+      }
+    ],
+    "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-assessing-economic-sanctions-and-other-us-policy-options",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/073009johanns-statement"
+    ]
+  },
+  {
+    "live_person": "0e92757e47085e99",
+    "witness": "5f85aea125f495fd",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2010-09-22",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "b1d2bfbcbca44f9d7fbfdcaa6a460fd0b954743463e36aa9b67ee2880fc48eeb",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2010/09/22/reauthorization-of-the-national-flood-insurance-program",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092310dodd-statement-flood"
+    ]
+  },
+  {
+    "live_person": "0d734fc0cef9ce1a",
+    "witness": "beca90636b66c3d4",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-09-22",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "b1d2bfbcbca44f9d7fbfdcaa6a460fd0b954743463e36aa9b67ee2880fc48eeb",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/2010/09/22/reauthorization-of-the-national-flood-insurance-program",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092810johnson-statement-flood"
+    ]
+  },
+  {
+    "live_person": "c6c8ddc7a081ebfa",
+    "witness": "75a98702f31cd001",
+    "publisher_name": "Senator Jim Bunning",
+    "name": "Jim Bunning",
+    "date": "2010-09-22",
+    "candidates": [
+      {
+        "bioguide_id": "B001066",
+        "name": "Jim Bunning",
+        "has_person": false,
+        "state": "KY"
+      }
+    ],
+    "sha": "b1d2bfbcbca44f9d7fbfdcaa6a460fd0b954743463e36aa9b67ee2880fc48eeb",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/2010/09/22/reauthorization-of-the-national-flood-insurance-program",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092210bunning-statement"
+    ]
+  },
+  {
+    "live_person": "e0dc7e9ddffa902b",
+    "witness": "ff2e7649c7b53141",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2010-09-22",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "b1d2bfbcbca44f9d7fbfdcaa6a460fd0b954743463e36aa9b67ee2880fc48eeb",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/2010/09/22/reauthorization-of-the-national-flood-insurance-program",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092210shelby-statement"
+    ]
+  },
+  {
+    "live_person": "bdb1d04f3fa0cef1",
+    "witness": "e9475713e48a6d45",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-03-19",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "4327a945c47a2d523be60e41db863b95596c534d99f7f6b7db450831314f2091",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/current-issues-in-deposit-insurance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/031909bjohnson-statement"
+    ]
+  },
+  {
+    "live_person": "091278317f681621",
+    "witness": "3b88fadf36f20a75",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-05-06",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "bdd12013099455aa68aa3d625f9a19e51dc43d3994bfd501eb72665bf6cc20f6",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/regulating-and-resolving-institutions-considered-too-big-to-fail",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/050609dodd-statement"
+    ]
+  },
+  {
+    "live_person": "a3da788e5cd8ce39",
+    "witness": "a5cf3c7e1d691c3a",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2009-06-10",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "c2bfcde0dbb6d7686e285beeabb6508b1d355bd6a20302b43baa7a18ce39e6aa",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-state-of-the-domestic-automobile-industry-impact-of-federal-assistance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061009bennet-statement"
+    ]
+  },
+  {
+    "live_person": "3b3529ba307d2cea",
+    "witness": "526f9ccd999e9239",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2009-06-10",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "c2bfcde0dbb6d7686e285beeabb6508b1d355bd6a20302b43baa7a18ce39e6aa",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/the-state-of-the-domestic-automobile-industry-impact-of-federal-assistance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061009brown-statement"
+    ]
+  },
+  {
+    "live_person": "57ad76125151f7d4",
+    "witness": "5691f33abb302d6c",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-06-10",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "c2bfcde0dbb6d7686e285beeabb6508b1d355bd6a20302b43baa7a18ce39e6aa",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/the-state-of-the-domestic-automobile-industry-impact-of-federal-assistance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061009dodd-statement"
+    ]
+  },
+  {
+    "live_person": "dab3b9a474f4ff82",
+    "witness": "609e667b46d81a73",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2013-04-18",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "1367873792ff1dd565750c1a017082b076639e0efa1b88c35bc67e819184ea1e",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-federal-housing-finance-agency-evaluating-fhfa-as-regulator-and-conservator",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/04-18-13shelby-statement"
+    ]
+  },
+  {
+    "live_person": "428760b7cc4b685d",
+    "witness": "9ef02ed974afc18e",
+    "publisher_name": "Senator Evan Bayh",
+    "name": "Evan Bayh",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "B001233",
+        "name": "Evan Bayh",
+        "has_person": true,
+        "state": "IN"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909bayh-statement"
+    ]
+  },
+  {
+    "live_person": "f5c0cf01ef1a8712",
+    "witness": "6e5a3b0d8c9de729",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909dodd-statement"
+    ]
+  },
+  {
+    "live_person": "ae8a4451d9f261ec",
+    "witness": "d6c957580065b986",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909johnson-statement"
+    ]
+  },
+  {
+    "live_person": "dd875516ecd0003a",
+    "witness": "a9d5a3c41c7d3981",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909reed-statement"
+    ]
+  },
+  {
+    "live_person": "06a1e19970a57f86",
+    "witness": "aca8e17c385d1791",
+    "publisher_name": "Senator Mark R. Warner",
+    "name": "Mark R. Warner",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "W000805",
+        "name": "Mark Warner",
+        "has_person": true,
+        "state": "VA"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[5]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909warner-statement"
+    ]
+  },
+  {
+    "live_person": "a8d4a22a5cedaca6",
+    "witness": "b85fc80f8da56de3",
+    "publisher_name": "Senator Herb Kohl",
+    "name": "Herb Kohl",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "K000305",
+        "name": "Herbert Kohl",
+        "has_person": true,
+        "state": "WI"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[6]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909kohl-statement"
+    ]
+  },
+  {
+    "live_person": "495f21c61ed30c47",
+    "witness": "1860d4144486b65e",
+    "publisher_name": "Senator Charles E. Schumer",
+    "name": "Charles E. Schumer",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "S000148",
+        "name": "Charles Schumer",
+        "has_person": true,
+        "state": "NY"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[7]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909schumer-statement"
+    ]
+  },
+  {
+    "live_person": "dcd5a1c27c6325dd",
+    "witness": "3de9f1d7ace1f9cc",
+    "publisher_name": "Senator Jon Tester",
+    "name": "Jon Tester",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "T000464",
+        "name": "Jon Tester",
+        "has_person": true,
+        "state": "MT"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[8]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909tester-statement"
+    ]
+  },
+  {
+    "live_person": "84197ff59ac1768d",
+    "witness": "258727608c88555d",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[9]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909shelby-statement"
+    ]
+  },
+  {
+    "live_person": "615a6dd7eb9d7531",
+    "witness": "dc019fa02c803f55",
+    "publisher_name": "Senator Kay Bailey Hutchison",
+    "name": "Kay Bailey Hutchison",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "H001016",
+        "name": "Kay Hutchison",
+        "has_person": true,
+        "state": "TX"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[11]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909hutchison-statement"
+    ]
+  },
+  {
+    "live_person": "d3f23c588632d2b5",
+    "witness": "5c4366529efa3cb1",
+    "publisher_name": "Senator Jim Bunning",
+    "name": "Jim Bunning",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "B001066",
+        "name": "Jim Bunning",
+        "has_person": false,
+        "state": "KY"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[12]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/112009bunning-statement"
+    ]
+  },
+  {
+    "live_person": "855fc79e7ffbf246",
+    "witness": "881df026fb480bfa",
+    "publisher_name": "Senator Charles E. Schumer",
+    "name": "Charles E. Schumer",
+    "date": "2009-10-06",
+    "candidates": [
+      {
+        "bioguide_id": "S000148",
+        "name": "Charles Schumer",
+        "has_person": true,
+        "state": "NY"
+      }
+    ],
+    "sha": "47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-administration-perspectives-on-economic-sanctions-and-other-us-policy-options",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/100609schumer-statement"
+    ]
+  },
+  {
+    "live_person": "44a70de335fae975",
+    "witness": "aee9a1e8f3d60a26",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-10-06",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-administration-perspectives-on-economic-sanctions-and-other-us-policy-options",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/100609dodd-statement"
+    ]
+  },
+  {
+    "live_person": "bc324f23072da09e",
+    "witness": "ffc1c91b9fd5d576",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-10-06",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-administration-perspectives-on-economic-sanctions-and-other-us-policy-options",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/100609shelby-statement"
+    ]
+  },
+  {
+    "live_person": "b38a975210eabf4a",
+    "witness": "dd4eb0d1e082190a",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-07-15",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "5ef987a7fd65728dc7521f26aa047dc2f38bcdc7dca67c2a312181ec0bb8704b",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/regulating-hedge-funds-and-other-private-investment-pools",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071509reed-statement"
+    ]
+  },
+  {
+    "live_person": "742da10e07d50215",
+    "witness": "2dc0c3728ee4504e",
+    "publisher_name": "Senator Jim Bunning",
+    "name": "Jim Bunning",
+    "date": "2009-07-15",
+    "candidates": [
+      {
+        "bioguide_id": "B001066",
+        "name": "Jim Bunning",
+        "has_person": false,
+        "state": "KY"
+      }
+    ],
+    "sha": "5ef987a7fd65728dc7521f26aa047dc2f38bcdc7dca67c2a312181ec0bb8704b",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/regulating-hedge-funds-and-other-private-investment-pools",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071509bunning-statement"
+    ]
+  },
+  {
+    "live_person": "3d1c1aee9c5aa109",
+    "witness": "08590eb5990cad0d",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-05-08",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "bbbdac1cd563051beff47e94d228754ab09e055a926d4c8554d93543de06133d",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/expanding-refinancing-opportunities-to-improve-the-housing-market",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/050812johnson-statement"
+    ]
+  },
+  {
+    "live_person": "7e289edc15714a3c",
+    "witness": "3d6e33f0a4fa95bb",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-12-01",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "e63cd39bebe16bf3d9158edf2a7c5abf8420e88f76ffbf4503b0c58fe4cdbc80",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/spurring-job-growth-through-capital-formation-while-protecting-investors",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120111johnson-statement"
+    ]
+  },
+  {
+    "live_person": "4b53ee5311660899",
+    "witness": "fd71b886187f7579",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-10-08",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "12e3234e3a7fc6a7e11b4158de04f881657f17ba290c142cc80299360232a2d5",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/future-of-the-mortgage-market-and-the-housing-enterprises",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/100809dodd-statement"
+    ]
+  },
+  {
+    "live_person": "c61d043e17041402",
+    "witness": "1cad346de926650a",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-10-08",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "12e3234e3a7fc6a7e11b4158de04f881657f17ba290c142cc80299360232a2d5",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/future-of-the-mortgage-market-and-the-housing-enterprises",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/100809shelby-statement"
+    ]
+  },
+  {
+    "live_person": "cbc6b5bfbbb0b142",
+    "witness": "4b1ad6fee5b7d55c",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-03-01",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "0197475a52ba8dce0403b6a55a1e048a7e010fb5a9d1b71ca5bf12d23fa090ce",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2012/03/01/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/030112johnson-statement"
+    ]
+  },
+  {
+    "live_person": "1c34adc3e58f2b19",
+    "witness": "846521f35c464e28",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-12-03",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "27cc820de14b7506bd987bb5747fd3f324166c9e12b40ffdebc08f34de783370",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/hearing-on-the-nomination-of-the-honorable-ben-s-bernanke",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120309johnson-statement"
+    ]
+  },
+  {
+    "live_person": "45fa73a2105738a5",
+    "witness": "1a25e06beae589aa",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-07-14",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "5d16dae8c3675355b7c39bccfd8d224d2fe52fe8fb0c8e7a1673b7027a5d7ee6",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/creating-a-consumer-financial-protection-agency-a-cornerstone-of-americas-new-economic-foundation",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071409dodd-statement"
+    ]
+  },
+  {
+    "live_person": "0a1a90ee57e3719b",
+    "witness": "db2f499a92e96b81",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-07-14",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "5d16dae8c3675355b7c39bccfd8d224d2fe52fe8fb0c8e7a1673b7027a5d7ee6",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/creating-a-consumer-financial-protection-agency-a-cornerstone-of-americas-new-economic-foundation",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071409johnson-statement"
+    ]
+  },
+  {
+    "live_person": "e173dd0803d28a8b",
+    "witness": "3194063ab84aa40c",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-06-21",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "0bcdf19c62169a09e33c8b4a4a142d1ce09fb260407190f7a10e80222eaebf9e",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/perspectives-on-money-market-mutual-fund-reforms",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/062112johnson-statement"
+    ]
+  },
+  {
+    "live_person": "45a4b44642ea1a42",
+    "witness": "ac32e553673900d1",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2012-06-21",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "0bcdf19c62169a09e33c8b4a4a142d1ce09fb260407190f7a10e80222eaebf9e",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/perspectives-on-money-market-mutual-fund-reforms",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/062112shelby-statement"
+    ]
+  },
+  {
+    "live_person": "887a48235189eaa6",
+    "witness": "96d9452fef15b853",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-03-05",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "f126d3cb16ec1cdc885569f9c5a2e67a1bc790d38fda28e72245fc89a5ab7c94",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/american-international-group-examining-what-went-wrong-government-intervention-and-implications-for-future-regulation",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/030509dodd-statement"
+    ]
+  },
+  {
+    "live_person": "2d6bfea4f0a7fa81",
+    "witness": "a303399fbdbec2e3",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-06-04",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "81709e4d7e562c6ac6517a36fff413e475a12c4fe2e29cd8709e9cee852c4a9a",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2009/06/04/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/060409dodd-statement"
+    ]
+  },
+  {
+    "live_person": "e5757970e0e2152d",
+    "witness": "7546d4963e5c0c83",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-01-13",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "97081d8f5a5a8ee1c745facde6a5b1ac775528b9cf53cc434c82e6f5d60292f6",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2009/01/13/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/070609dodd-statement"
+    ]
+  },
+  {
+    "live_person": "28ab5f03f5b38248",
+    "witness": "151a2e1f28e3d6d6",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-02-26",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "54eab9aa2ad03e5452f65829e711a67e95d5c3e9a5a65730c28fd236abb6b5df",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/homeowner-affordability-and-stability-plan",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/022609dodd-statement"
+    ]
+  },
+  {
+    "live_person": "40f2595729efb364",
+    "witness": "1aa4c2bbcde9b90f",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-06-16",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "d419b88d2f0e9b2d241f94237800cae06acc2cbaa1bf2de06c718b80643862d5",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/greener-communities-greater-opportunities-new-ideas-for-sustainable-development-and-economic-growth",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061609dodd-statement"
+    ]
+  },
+  {
+    "live_person": "d0d9cee7407b50b4",
+    "witness": "8c01f339ecf8c441",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2009-06-16",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "d419b88d2f0e9b2d241f94237800cae06acc2cbaa1bf2de06c718b80643862d5",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/greener-communities-greater-opportunities-new-ideas-for-sustainable-development-and-economic-growth",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061609brown-statement"
+    ]
+  },
+  {
+    "live_person": "c2b9532e186e888e",
+    "witness": "52a2fce11bab49f4",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2009-06-16",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "d419b88d2f0e9b2d241f94237800cae06acc2cbaa1bf2de06c718b80643862d5",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/greener-communities-greater-opportunities-new-ideas-for-sustainable-development-and-economic-growth",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061609bennet-statement"
+    ]
+  },
+  {
+    "live_person": "967fbed118899163",
+    "witness": "4818d4037122201c",
+    "publisher_name": "Senator Mike Johanns",
+    "name": "Mike Johanns",
+    "date": "2012-05-23",
+    "candidates": [
+      {
+        "bioguide_id": "J000291",
+        "name": "Mike Johanns",
+        "has_person": true,
+        "state": "NE"
+      }
+    ],
+    "sha": "ec15b8fd86a3a97dd250031a0bedfc04850256895fea44fc274ad98e7ac302eb",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/reviewing-the-us-china-strategic-and-economic-dialogue",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/052312johanns-statement"
+    ]
+  },
+  {
+    "live_person": "fa83d70f4ee4f087",
+    "witness": "30f038a65f5a556f",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2013-02-26",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "30d200be4ab6393b4226164b05d948324afbd5488320eecc5dd9b09d703627b5",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2013/02/26/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/johnson-statement-on-semiannual-monetary-policy-report-2-26-13"
+    ]
+  },
+  {
+    "live_person": "886e19d0e278902b",
+    "witness": "e94e62b63660171a",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-07-16",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "9be1111e4a8abda448b92281be2e06ec2fca1002745e4b564fce63da76cb9895",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/preserving-homeownership-progress-needed-to-prevent-foreclosures",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071609dodd-statement"
+    ]
+  },
+  {
+    "live_person": "2eba35f649450552",
+    "witness": "d1233e43bfd59f87",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-07-16",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "9be1111e4a8abda448b92281be2e06ec2fca1002745e4b564fce63da76cb9895",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/preserving-homeownership-progress-needed-to-prevent-foreclosures",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071609johnson-statement"
+    ]
+  },
+  {
+    "live_person": "1e282612cb19f198",
+    "witness": "0b257a1414a61a04",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-07-16",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "9be1111e4a8abda448b92281be2e06ec2fca1002745e4b564fce63da76cb9895",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/preserving-homeownership-progress-needed-to-prevent-foreclosures",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071609shelby-statement"
+    ]
+  },
+  {
+    "live_person": "ee30ed7051d59297",
+    "witness": "216b9d7b15ab1dc8",
+    "publisher_name": "Senator Robert Menendez",
+    "name": "Robert Menendez",
+    "date": "2011-09-13",
+    "candidates": [
+      {
+        "bioguide_id": "M000639",
+        "name": "Robert Menendez",
+        "has_person": true,
+        "state": "NJ"
+      }
+    ],
+    "sha": "a854ef7e4a3fcd86a91bda7f62672bc493578fc8988eebc38f1c6d8b76084d5a",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/housing-finance-reform-should-there-be-a-government-guaranteed",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/091411menendez-statement"
+    ]
+  },
+  {
+    "live_person": "4d9885c11d268130",
+    "witness": "9498f3bcb2533f1f",
+    "publisher_name": "Senator Mike Crapo",
+    "name": "Mike Crapo",
+    "date": "2011-06-29",
+    "candidates": [
+      {
+        "bioguide_id": "C000880",
+        "name": "Michael Crapo",
+        "has_person": true,
+        "state": "ID"
+      }
+    ],
+    "sha": "1f173ce103dc77f1e10ae39102224010550ca2676dd50035413dd21504728a28",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/emergence-of-swap-execution-facilities-a-progress-report",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/062911crapo-statement"
+    ]
+  },
+  {
+    "live_person": "ec1ca28868e87e6f",
+    "witness": "ea69a4e6c3b2d4ef",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-07-22",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "c38bdc6f83b323282d5d37c4efaadf6824b6dd3d526f13c71724d5ed88112dca",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2009/07/22/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072209dodd-statement"
+    ]
+  },
+  {
+    "live_person": "ab3868228c0917c5",
+    "witness": "9d37ef90e9a40371",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-07-22",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "c38bdc6f83b323282d5d37c4efaadf6824b6dd3d526f13c71724d5ed88112dca",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/2009/07/22/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072209johnson-statement"
+    ]
+  },
+  {
+    "live_person": "756e9daf714a8f21",
+    "witness": "addabe3ba2ee0d84",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-07-22",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "c38bdc6f83b323282d5d37c4efaadf6824b6dd3d526f13c71724d5ed88112dca",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/2009/07/22/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072209reed-statement"
+    ]
+  },
+  {
+    "live_person": "68a2973e3cd73c5e",
+    "witness": "f43cd975d9fab376",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-07-22",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "c38bdc6f83b323282d5d37c4efaadf6824b6dd3d526f13c71724d5ed88112dca",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/2009/07/22/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072209shelby-statement-revised"
+    ]
+  },
+  {
+    "live_person": "843e185add113222",
+    "witness": "83a89e715668e4f5",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-01-15",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "fe25f855f80e6d8aedca0f9ad387dbddb338c1e9826f7add41f99d8640dc2865",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2009/01/15/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/011509dodd-statement"
+    ]
+  },
+  {
+    "live_person": "4da5d235dce946cd",
+    "witness": "45790e3ceddac396",
+    "publisher_name": "Senator Jon Tester",
+    "name": "Jon Tester",
+    "date": "2009-01-15",
+    "candidates": [
+      {
+        "bioguide_id": "T000464",
+        "name": "Jon Tester",
+        "has_person": true,
+        "state": "MT"
+      }
+    ],
+    "sha": "fe25f855f80e6d8aedca0f9ad387dbddb338c1e9826f7add41f99d8640dc2865",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/2009/01/15/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/011509tester-statement"
+    ]
+  },
+  {
+    "live_person": "f3fcffafd2b8c749",
+    "witness": "822398f236aff3a2",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-01-15",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "fe25f855f80e6d8aedca0f9ad387dbddb338c1e9826f7add41f99d8640dc2865",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/2009/01/15/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/011509johnson-statement"
+    ]
+  },
+  {
+    "live_person": "abddc266f08c04c9",
+    "witness": "718fbc5577754016",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-03-10",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "5755fc8bb40ba2a0bf560851c56bc04a0f76c01206af79d1c9c1e7fe454790ae",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/enhancing-investor-protection-and-the-regulation-of-securities-markets",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/031009dodd-statement"
+    ]
+  },
+  {
+    "live_person": "1a7d0efaf3ec6a9c",
+    "witness": "191513000c3c3e9f",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-04-17",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "eb1ce64709c5f2caf9be1dd4de0a82da231e7db079f30e507e16fd4834d242d1",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/export-import-bank-reauthorization-saving-american-jobs-and-supporting-american-exporters",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/041712johnson-statement"
+    ]
+  },
+  {
+    "live_person": "00d21c268541ff16",
+    "witness": "b58cf14ac17e7399",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-06-09",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "030d148ec1d6ffe3d668c259cbe9bacc915f0787454b410ccb8c9f182055281f",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/reauthorization-of-the-national-flood-insurance-program",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/060911johnson-opening-statement"
+    ]
+  },
+  {
+    "live_person": "a9556bc59f97a5a2",
+    "witness": "8a7efbceb5f16977",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2011-06-09",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "030d148ec1d6ffe3d668c259cbe9bacc915f0787454b410ccb8c9f182055281f",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/reauthorization-of-the-national-flood-insurance-program",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/060911shelby-statement"
+    ]
+  },
+  {
+    "live_person": "5213d32fa5751b5b",
+    "witness": "4b6468df390ab5a1",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2009-12-17",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "ea1b5e69d2e5f98f5fff2233f8502d4ec28183cbb635a952f08ef75bd56f6d2a",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-vote-on-nominees",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/121709bennet-statement"
+    ]
+  },
+  {
+    "live_person": "a570dd17543e58ae",
+    "witness": "3247358ae0dffbc2",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-04-16",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "8e51146017b17231d49085b58ca9521f81b307e37bd6b972bb9401ed279032dd",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/a-21st-century-transportation-system-reducing-gridlock-tackling-climate-change-and-growing-connecticuts-economy",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/041709dodd-statement"
+    ]
+  },
+  {
+    "live_person": "b7b3ccd984a1ee99",
+    "witness": "46d500312681d47d",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-06-18",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "b5ef08cd2b518e5fcd55f15c33716ff36da36dfd7c8d8d655bd1ce9875f45795",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-administrations-proposal-to-modernize-the-financial-regulatory-system",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061809johnson-statement"
+    ]
+  },
+  {
+    "live_person": "8fc156197426cf3f",
+    "witness": "911f2b53889b5024",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-06-18",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "b5ef08cd2b518e5fcd55f15c33716ff36da36dfd7c8d8d655bd1ce9875f45795",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/the-administrations-proposal-to-modernize-the-financial-regulatory-system",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061809dodd-statement"
+    ]
+  },
+  {
+    "live_person": "60bc0ccca0d42e21",
+    "witness": "96e27026f09fd547",
+    "publisher_name": "Senator Mike Crapo",
+    "name": "Mike Crapo",
+    "date": "2009-06-18",
+    "candidates": [
+      {
+        "bioguide_id": "C000880",
+        "name": "Michael Crapo",
+        "has_person": true,
+        "state": "ID"
+      }
+    ],
+    "sha": "b5ef08cd2b518e5fcd55f15c33716ff36da36dfd7c8d8d655bd1ce9875f45795",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/the-administrations-proposal-to-modernize-the-financial-regulatory-system",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061809crapo-statement"
+    ]
+  },
+  {
+    "live_person": "b3ab6c757fc655c6",
+    "witness": "90d5f75040866f4c",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-02-02",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "4048bce697c0c6d0a2d32c2ffd0ff1c903cfa0da37c13cd8de412b60e35e2506",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/prohibiting-certain-high-risk-investment-activities-by-banks-and-bank-holding-companies",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/020310johnson-statement"
+    ]
+  },
+  {
+    "live_person": "2b52cd69352cca74",
+    "witness": "1edb119b28ef7e7d",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2010-02-02",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "4048bce697c0c6d0a2d32c2ffd0ff1c903cfa0da37c13cd8de412b60e35e2506",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/prohibiting-certain-high-risk-investment-activities-by-banks-and-bank-holding-companies",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/020210brown-statement"
+    ]
+  },
+  {
+    "live_person": "76e2ad8737b02cd2",
+    "witness": "fbfec2f862a27a09",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2010-02-04",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "3daec117f63d55720a15d48259e009bbb0e75dde60404345645a8921d3122654",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-vote-on-nominations-and-a-hearing-entitled-implications-of-the-volcker-rules-for-financial-stability",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/020410shelby-statement"
+    ]
+  },
+  {
+    "live_person": "72904d057ce36269",
+    "witness": "bd392597550c4f28",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-10-20",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "ef50651bdfcdff5e2b8be2e60b35fb1399f6c33e751c97be45243520008e90b5",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-state-of-the-nations-housing-market",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/102009reed-statement"
+    ]
+  },
+  {
+    "live_person": "36c918c6358245f5",
+    "witness": "c5706cd9c687bb47",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-05-20",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "217b6094338df6e7955342fd2503abe03b9d7e0a03d59ac94a0ba1a3e7bdb1d6",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-troubled-assets-relief-program",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/052009reed-statement"
+    ]
+  },
+  {
+    "live_person": "7fb38cdba40f0fdb",
+    "witness": "f98221b68c94985d",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-05-20",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "217b6094338df6e7955342fd2503abe03b9d7e0a03d59ac94a0ba1a3e7bdb1d6",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-troubled-assets-relief-program",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/052009dodd-statement"
+    ]
+  },
+  {
+    "live_person": "f57a334fd56694e5",
+    "witness": "f02f7bf1a274447e",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-07-08",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "e85ce62b93f4904011af318c6ba50aab71bfca788c5001f348940cfaef39233c",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-effects-of-the-economic-crisis-on-community-banks-and-credit-unions-in-rural-communities",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/070809johnson-statement"
+    ]
+  },
+  {
+    "live_person": "5b31795d977ec8a2",
+    "witness": "cfc016d28549ba69",
+    "publisher_name": "Senator Mike Crapo",
+    "name": "Mike Crapo",
+    "date": "2009-07-08",
+    "candidates": [
+      {
+        "bioguide_id": "C000880",
+        "name": "Michael Crapo",
+        "has_person": true,
+        "state": "ID"
+      }
+    ],
+    "sha": "e85ce62b93f4904011af318c6ba50aab71bfca788c5001f348940cfaef39233c",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/the-effects-of-the-economic-crisis-on-community-banks-and-credit-unions-in-rural-communities",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/070809crapo-statement"
+    ]
+  },
+  {
+    "live_person": "08485dea072fe36b",
+    "witness": "2ca6acf584ce0043",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-03-06",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "968f67253125514035577ca3b15acb18d4d8dd38c9dced4b83a4dc6431775702",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/spurring-job-growth-through-capital-formation-while-protecting-investors-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/030612johnson-statement"
+    ]
+  },
+  {
+    "live_person": "ea17b1ef1a4b9591",
+    "witness": "3165b835f0368f81",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-02-28",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "2a44c52d701b6beaeeb54af8a8c88da2e54ef0282fdb017130c27d5a49f98066",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/state-of-the-housing-market-removing-barriers-to-economic-recovery-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/022812johnson-statement"
+    ]
+  },
+  {
+    "live_person": "b867bbda2ed0c6bc",
+    "witness": "0e3eac6714f48e92",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2010-09-21",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "3ca85a1458c6fba000634dbe520a44aa0409a73d8cf3bbb173662329e333a394",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/investing-in-infrastructure-creating-jobs-and-growing-the-economy",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092110dodd-statement"
+    ]
+  },
+  {
+    "live_person": "cfdad30424b20364",
+    "witness": "73ef7a6e37cd4b54",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-09-21",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "3ca85a1458c6fba000634dbe520a44aa0409a73d8cf3bbb173662329e333a394",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/investing-in-infrastructure-creating-jobs-and-growing-the-economy",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092110johnson-revised-statement"
+    ]
+  },
+  {
+    "live_person": "9018d9a29e44a45e",
+    "witness": "8a35d04134e50465",
+    "publisher_name": "Senator Mike Crapo",
+    "name": "Mike Crapo",
+    "date": "2010-09-21",
+    "candidates": [
+      {
+        "bioguide_id": "C000880",
+        "name": "Michael Crapo",
+        "has_person": true,
+        "state": "ID"
+      }
+    ],
+    "sha": "3ca85a1458c6fba000634dbe520a44aa0409a73d8cf3bbb173662329e333a394",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/investing-in-infrastructure-creating-jobs-and-growing-the-economy",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092110crapo-statement"
+    ]
+  },
+  {
+    "live_person": "c12b877b9abbd7ec",
+    "witness": "7dea7ae5732a7cf2",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-05-05",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "1b51587450940b98545083ae9a61b3ef5cbeb2e81678686a8a3057b3abc45855",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/legislative-proposals-in-the-united-states-department-of-housing-and-urban-developments-fy-2012-budget",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/050511johnson-statement"
+    ]
+  },
+  {
+    "live_person": "c8ca2c5cec3b052f",
+    "witness": "ea88f1bba7189424",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2010-11-16",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "8428a602ff6c948d4062bcd8a84cb29c6889b7e8b56ec69e273848902cda99c0",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-the-nomination-of-dr-peter-a-diamond-of-massachusetts-to-be-a-member-of-the-board-of-governors-of-the-federal-reserve-system",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111610shelby-statement-nom"
+    ]
+  },
+  {
+    "live_person": "b8da4f55aa69c96b",
+    "witness": "869e662ae3ac4259",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-06-16",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "6ea1996a122c593d0fca8e581eabd6287bd65af7950bd80476a76d1a8b135419",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/credit-unions-member-business-lending",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061611johnson-statement"
+    ]
+  },
+  {
+    "live_person": "a51fe866d907cb75",
+    "witness": "7129113ceb5f3b30",
+    "publisher_name": "Senator Charles E. Schumer",
+    "name": "Charles E. Schumer",
+    "date": "2011-06-16",
+    "candidates": [
+      {
+        "bioguide_id": "S000148",
+        "name": "Charles Schumer",
+        "has_person": true,
+        "state": "NY"
+      }
+    ],
+    "sha": "6ea1996a122c593d0fca8e581eabd6287bd65af7950bd80476a76d1a8b135419",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/credit-unions-member-business-lending",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061611schumer-statement"
+    ]
+  },
+  {
+    "live_person": "81dd40fe9e20a9f5",
+    "witness": "e364a984800bb529",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2011-06-16",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "6ea1996a122c593d0fca8e581eabd6287bd65af7950bd80476a76d1a8b135419",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/credit-unions-member-business-lending",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061611shelby-statement"
+    ]
+  },
+  {
+    "live_person": "e50c54ed53b9fbee",
+    "witness": "b9689040ae20c019",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-11-14",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "1960039a40e4488d06ba7116d99949f9660db1203d1bdcb282312e2a95c0a38e",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-basel-iii-impact-of-proposed-capital-rules",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111412johnson-statement"
+    ]
+  },
+  {
+    "live_person": "a7a2f934e765fb7b",
+    "witness": "2ae520a83f37302e",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-02-05",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "196cd34ff581136af4cebf6d53e792b8a0e58feb33da4fa5dface29925025195",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/pulling-back-the-tarp-oversight-of-the-financial-rescue-program",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/020509dodd-statement"
+    ]
+  },
+  {
+    "live_person": "f3e587ab49e931aa",
+    "witness": "5a505470990afaf4",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2009-02-05",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "196cd34ff581136af4cebf6d53e792b8a0e58feb33da4fa5dface29925025195",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/pulling-back-the-tarp-oversight-of-the-financial-rescue-program",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/020509brown-statement"
+    ]
+  },
+  {
+    "live_person": "76e563be5f981692",
+    "witness": "afaa23acaa53f14d",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-02-10",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "938f3ea6250289bcf6385a826922cbb52e1d6d7bfa0d1a601b828ee5f9f38ad9",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-financial-rescue-program-a-new-plan-for-the-tarp",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/021009dodd-statement"
+    ]
+  },
+  {
+    "live_person": "252f414396d9d218",
+    "witness": "d5e7a73c055da9e3",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-03-12",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "8cbedf4689854771243616f739b1f96b44b7f7af500c3c05ff795d773597212a",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/sustainable-transportation-solutions-investing-in-transit-to-meet-21st-century-challenges",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/031209reed-statement"
+    ]
+  },
+  {
+    "live_person": "7d850d13e377124e",
+    "witness": "7e701d6a1bfe5c39",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2009-03-12",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "8cbedf4689854771243616f739b1f96b44b7f7af500c3c05ff795d773597212a",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/sustainable-transportation-solutions-investing-in-transit-to-meet-21st-century-challenges",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/031209bennett-statement"
+    ]
+  },
+  {
+    "live_person": "007bfe42bd353c50",
+    "witness": "b45d91103bfffa4a",
+    "publisher_name": "Senator Jon Tester",
+    "name": "Jon Tester",
+    "date": "2009-03-12",
+    "candidates": [
+      {
+        "bioguide_id": "T000464",
+        "name": "Jon Tester",
+        "has_person": true,
+        "state": "MT"
+      }
+    ],
+    "sha": "8cbedf4689854771243616f739b1f96b44b7f7af500c3c05ff795d773597212a",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/sustainable-transportation-solutions-investing-in-transit-to-meet-21st-century-challenges",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/031209tester-statement"
+    ]
+  },
+  {
+    "live_person": "4732f91df8c08552",
+    "witness": "8dd244abca4f8394",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-04-23",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "f4ef8f0a4c6da4b73470c37b67640b414134e2e193f8c130da1cb10963a74159",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2009/04/23/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/042309dodd-statement"
+    ]
+  },
+  {
+    "live_person": "ccce31525dc4a2a3",
+    "witness": "6881ae0bc2e3016e",
+    "publisher_name": "Senator Mark Kirk",
+    "name": "Mark Kirk",
+    "date": "2011-06-30",
+    "candidates": [
+      {
+        "bioguide_id": "K000360",
+        "name": "Mark Kirk",
+        "has_person": true,
+        "state": "IL"
+      }
+    ],
+    "sha": "393e7a1cf7e31eabd5fdcaced59d6fd55528457c0624a2fb87e24b8c1d75fe3c",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/stakeholder-perspectives-on-reauthorization-of-the-export-import-bank-of-the-united-states",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/063011kirk-statement"
+    ]
+  },
+  {
+    "live_person": "09fd38015251836c",
+    "witness": "053eca8dd545f084",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-11-10",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "e0afdc7ce370d9ebbacfa08c28d6a31d68f41223edea7e64b99f69a06ebe2359",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/opportunities-and-challenges-for-economic-development-in-indian-country",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111011johnson-statement"
+    ]
+  },
+  {
+    "live_person": "4f5e981b3b1a8267",
+    "witness": "271802998550ff6e",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-07-28",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "013d758fdab1940b44b804ac3c6630c4f52bc8834e033bda4f6cba2d6fef21e2",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/regulatory-modernization-perspectives-on-insurance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072809johnson-statement"
+    ]
+  },
+  {
+    "live_person": "f4819ad8a281b090",
+    "witness": "6315dcd3a73fa307",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-07-28",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "013d758fdab1940b44b804ac3c6630c4f52bc8834e033bda4f6cba2d6fef21e2",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/regulatory-modernization-perspectives-on-insurance",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072809shelby-statement"
+    ]
+  },
+  {
+    "live_person": "463c2640542e2ac4",
+    "witness": "f719d689e1a36e7e",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-08-05",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "3d290c5370c9fb6f5bfe792a6e088b4953ae8d7bc508504a6a5f7932b17db6d9",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/examining-proposals-to-enhance-the-regulation-of-credit-rating-agencies",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/080509shelby-statement"
+    ]
+  },
+  {
+    "live_person": "55cea35785e7a1e4",
+    "witness": "92bf21ae92158dae",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2011-12-06",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "32477e5f234812f64e7dd16d5fc5af2d8461f9bffd0542f08b37ec80a9413074",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/continued-oversight-of-the-implementation-of-the-wall-street-reform-act",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120611brown-statement"
+    ]
+  },
+  {
+    "live_person": "a491af9c7889dc94",
+    "witness": "9365675f5a448d55",
+    "publisher_name": "Senator Jerry Moran",
+    "name": "Jerry Moran",
+    "date": "2011-12-06",
+    "candidates": [
+      {
+        "bioguide_id": "M000934",
+        "name": "Jerry Moran",
+        "has_person": true,
+        "state": "KS"
+      }
+    ],
+    "sha": "32477e5f234812f64e7dd16d5fc5af2d8461f9bffd0542f08b37ec80a9413074",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/continued-oversight-of-the-implementation-of-the-wall-street-reform-act",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120611moran-statement"
+    ]
+  },
+  {
+    "live_person": "8a484978f995ff66",
+    "witness": "7aaf8f80a2babf0c",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2012-08-02",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "f9ec37edaf01896e843a36ad9762ec2169c02659f9894f3dfd0e3ea1b9e4a3ef",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-tri-party-repo-market-remaining-challenges",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/080212reedopeningstatementtripartyrepos"
+    ]
+  },
+  {
+    "live_person": "c3c909da1aaece33",
+    "witness": "6695e0c639f3ac8c",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-01-27",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "4eedbcb5fc24cae275d5e581313b47b0f86451d8a2a1e443a990e79f86f72bde",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/madoff-investment-securities-fraud-regulatory-and-oversight-concerns-and-the-need-for-reform",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/012709dodd-statement"
+    ]
+  },
+  {
+    "live_person": "ee4cecebe818ee88",
+    "witness": "e9f3e4cb63348b54",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2009-01-27",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "4eedbcb5fc24cae275d5e581313b47b0f86451d8a2a1e443a990e79f86f72bde",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/madoff-investment-securities-fraud-regulatory-and-oversight-concerns-and-the-need-for-reform",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/012709bennet-statement"
+    ]
+  },
+  {
+    "live_person": "da77d0aa10bb51e8",
+    "witness": "c89bcb7f99e0ba27",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-01-27",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "4eedbcb5fc24cae275d5e581313b47b0f86451d8a2a1e443a990e79f86f72bde",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/madoff-investment-securities-fraud-regulatory-and-oversight-concerns-and-the-need-for-reform",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/012709johnson-statement"
+    ]
+  },
+  {
+    "live_person": "431a01efef275dfb",
+    "witness": "7e47eccdf1c7db0d",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-07-12",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "2bce583bd904dd201abcbc4c149adbfe7fb8469f2f9c8671a2d828c3dec278ea",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/enhanced-investor-protection-after-the-financial-crisis",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071211johnson-statement"
+    ]
+  },
+  {
+    "live_person": "c51650fdbdb17e16",
+    "witness": "e12cde9bd1c20bf9",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-03-19",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "455c16bf9e7d0a8d62f727a6bca2062ac3b65c98832213e93d25d2933eb5edaa",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/modernizing-bank-supervision-and-regulation-video-courtesy-of-c-span",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/2015/11/02/031909dodd-statement"
+    ]
+  },
+  {
+    "live_person": "f112f1928354fe25",
+    "witness": "8146b72a536ff92e",
+    "publisher_name": "Senator Jim Bunning",
+    "name": "Jim Bunning",
+    "date": "2009-03-19",
+    "candidates": [
+      {
+        "bioguide_id": "B001066",
+        "name": "Jim Bunning",
+        "has_person": false,
+        "state": "KY"
+      }
+    ],
+    "sha": "455c16bf9e7d0a8d62f727a6bca2062ac3b65c98832213e93d25d2933eb5edaa",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/modernizing-bank-supervision-and-regulation-video-courtesy-of-c-span",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/031909bunning-statement"
+    ]
+  },
+  {
+    "live_person": "44fbe413e09546c2",
+    "witness": "cf7acdf7eedda806",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-09-06",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "28e9b65e2a31a7ee63478ccbc378b869a8265162d7718929f7a9d89b9883cbc2",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/2011/09/06/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/090611johnson-statement"
+    ]
+  },
+  {
+    "live_person": "51320810a2a4f509",
+    "witness": "0d138f6eaa3fb497",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2011-09-06",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "28e9b65e2a31a7ee63478ccbc378b869a8265162d7718929f7a9d89b9883cbc2",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/2011/09/06/nomination-hearing",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/090611shelby-statement"
+    ]
+  },
+  {
+    "live_person": "86978c3ef29d9275",
+    "witness": "fb9eaec8274f68ec",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-05-12",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "f449b9d5b33865e93c4d4b7ee107b550e494e07184c5a5133b5d4679bbc91a17",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-dodd-frank-implementation-monitoring-systemic-risk-and-promoting-financial-stability",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/051211johnson-statement"
+    ]
+  },
+  {
+    "live_person": "e6f02a80af5611a7",
+    "witness": "2c7a36895e04f114",
+    "publisher_name": "Senator Mark Kirk",
+    "name": "Mark Kirk",
+    "date": "2011-05-12",
+    "candidates": [
+      {
+        "bioguide_id": "K000360",
+        "name": "Mark Kirk",
+        "has_person": true,
+        "state": "IL"
+      }
+    ],
+    "sha": "f449b9d5b33865e93c4d4b7ee107b550e494e07184c5a5133b5d4679bbc91a17",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-dodd-frank-implementation-monitoring-systemic-risk-and-promoting-financial-stability",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/051211kirk-statement"
+    ]
+  },
+  {
+    "live_person": "fe2b909f5289ab1a",
+    "witness": "9615ed10a45e24fe",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2009-10-09",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "8696c3ba051497b86ad45d65b07cffe756b5ed99956edc41314e73bcf6df1955",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/restoring-credit-to-manufacturers",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/100909brown-statement"
+    ]
+  },
+  {
+    "live_person": "9adb50c83e160f7d",
+    "witness": "6aa3debbe0816d12",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-03-03",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "9229ced89809219919eaad5222362f90319c00e8ddd1db9733b0e5f77c07722e",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/consumer-protections-in-financial-services-past-problems-future-solutions",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/030309dodd-statement"
+    ]
+  },
+  {
+    "live_person": "1a8697e9fe735b7f",
+    "witness": "53190b87d0d3798d",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-07-21",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "5f8f57b5b28970b7d6b3734d07c9a7650cff493edaf37e9f20402eea98444f68",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/enhanced-oversight-after-the-financial-crisis-the-wall-street-reform-act-at-one-year",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072211johnson-statement"
+    ]
+  },
+  {
+    "live_person": "5638107da3867da5",
+    "witness": "e03adf60d99a892c",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2010-09-22",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "008a8a70d17ed6eaa77171a024277995720a9056edcb3f2572d101f71840d4a2",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-sec-inspector-generals-report-on-the-investigation-of-the-secs-response-to-concerns-regarding-robert-allen-stanfords-alleged-ponzi-scheme-and-improving-sec-performance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092310dodd-statement-ponzi"
+    ]
+  },
+  {
+    "live_person": "75076ba21454bc64",
+    "witness": "a8eaf46adadcc112",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-09-22",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "008a8a70d17ed6eaa77171a024277995720a9056edcb3f2572d101f71840d4a2",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-sec-inspector-generals-report-on-the-investigation-of-the-secs-response-to-concerns-regarding-robert-allen-stanfords-alleged-ponzi-scheme-and-improving-sec-performance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092810johnson-statement-ponzi"
+    ]
+  },
+  {
+    "live_person": "46e63c89adba5d34",
+    "witness": "95113a765075534a",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-05-17",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "8060f5ca0dcade24709abbef7b0a69dfb742ceff20ede681952876c2791c798b",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2011/05/17/oversight-and-reauthorization-of-the-export-import-bank-of-the-united-states",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/051711johnson-statement"
+    ]
+  },
+  {
+    "live_person": "de6cba146ea72723",
+    "witness": "dca365da1a303019",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2010-06-29",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "a5074ee596c08dafc95ea6914537e2b5c27e8e8f6efb6d34990fa07ef53400c3",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-titled-public-transportation-safety-act-of-2010",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/063010dodd-statement"
+    ]
+  },
+  {
+    "live_person": "8f3c22793b778fc9",
+    "witness": "ce156a69d047764b",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2010-06-29",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "a5074ee596c08dafc95ea6914537e2b5c27e8e8f6efb6d34990fa07ef53400c3",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-titled-public-transportation-safety-act-of-2010",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/063010shelby-statement"
+    ]
+  },
+  {
+    "live_person": "a614b82a6f6c4a1b",
+    "witness": "368911ca9178571f",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-07-23",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "9b0daba04f73c323e34abf058b24a9ab4b4f54af4f0f9b8bc61406b9987cd141",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-and-vote-on-the-public-transportation-extension-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072309dodd-statement"
+    ]
+  },
+  {
+    "live_person": "2b2b1df0161e501e",
+    "witness": "1049b7ba343247ba",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2009-05-13",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "4ad63bb7d1b285ec7eedc52b2116d6d6ea169c6b2691ba74dd7a7d1b9991e94a",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/manufacturing-and-the-credit-crisis",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/051309brown-statement"
+    ]
+  },
+  {
+    "live_person": "e2239adc33a27470",
+    "witness": "8afff188ea61561b",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-02-04",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "8052b882c47c324103247d2545868f916509a1ff12d423f4f13f98c1bc956f72",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/modernizing-the-us-financial-regulatory-system",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/020409dodd-statement"
+    ]
+  },
+  {
+    "live_person": "3b9bfe65fc137cee",
+    "witness": "a20f38d58c964236",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-04-24",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "c285e6dc2955689da162fa07c13e617fa1b5fe0e1c0ef7cfdaaed0b69e6706e6",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-collapse-of-mf-global-lessons-learned-and-policy-implications",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/042412johnson-opening-statement"
+    ]
+  },
+  {
+    "live_person": "3c304f952aa59698",
+    "witness": "dffb5db3072ffd66",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-12-13",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "311b4cb37456d4c00e9580bd1f70ba71110373b1ade12f77daa3e0d513364ce8",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-and-oversight-of-fhfa-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/121311johnson-statement"
+    ]
+  },
+  {
+    "live_person": "152300ba9dee9a8b",
+    "witness": "9e887793f0ca81dc",
+    "publisher_name": "Senator Mike Crapo",
+    "name": "Mike Crapo",
+    "date": "2014-11-13",
+    "candidates": [
+      {
+        "bioguide_id": "C000880",
+        "name": "Michael Crapo",
+        "has_person": true,
+        "state": "ID"
+      }
+    ],
+    "sha": "d2601e415ca620c7d55314d0703a5f136264241a14e8ce327d23cf4e57832b45",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2014/11/13/nominations-hearing",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111314crapo-statement"
+    ]
+  },
+  {
+    "live_person": "014944190e3d9cf4",
+    "witness": "bb399b12e86763ed",
+    "publisher_name": "Senator Roger F. Wicker",
+    "name": "Roger F. Wicker",
+    "date": "2011-05-26",
+    "candidates": [
+      {
+        "bioguide_id": "W000437",
+        "name": "Roger Wicker",
+        "has_person": true,
+        "state": "MS"
+      }
+    ],
+    "sha": "9e1b9a6187125c4e1ccf21d2f7a64281f6afd79e378e00fc50dcfd69ae296ac7",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/public-proposals-for-the-future-of-the-housing-finance-system-part-ii",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/052611wicker-statement"
+    ]
+  },
+  {
+    "live_person": "8cf16f4565132877",
+    "witness": "cffa775e77c5952b",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-02-16",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "a94741b6e3297647587ddce04a54ca2381da8cf57ed784cf5ce76e795874061b",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/examining-the-european-debt-crisis-and-its-implications",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/021612johnson-statement"
+    ]
+  },
+  {
+    "live_person": "96a359fa61cb7f8d",
+    "witness": "ecc473c60044faa6",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-09-24",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "05772a797ebbed08a5c5cafaf9c5bb6b2fdf05f6d5cf2ed547dd8f32dcd41cd6",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/emergency-economic-stabilization-act-one-year-later",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092409dodd-statement"
+    ]
+  },
+  {
+    "live_person": "88688687f0dda37f",
+    "witness": "ca160302cc38dff9",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-09-24",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "05772a797ebbed08a5c5cafaf9c5bb6b2fdf05f6d5cf2ed547dd8f32dcd41cd6",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/emergency-economic-stabilization-act-one-year-later",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092409johnson-statement"
+    ]
+  },
+  {
+    "live_person": "24de7e243a232b9a",
+    "witness": "7fc0389a5a50d33e",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2009-09-24",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "05772a797ebbed08a5c5cafaf9c5bb6b2fdf05f6d5cf2ed547dd8f32dcd41cd6",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/emergency-economic-stabilization-act-one-year-later",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092409brown-statement"
+    ]
+  },
+  {
+    "live_person": "10545df704a0b481",
+    "witness": "17bf2e2bc861a410",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-02-24",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "a66ab60d22ab4407becd2e89d86bf0db96c9d85bbbbaebfaae72d4223a4708dd",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2009/02/24/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/022409dodd-statement"
+    ]
+  },
+  {
+    "live_person": "9b174a937f4255f4",
+    "witness": "7d56b838de27088a",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-09-23",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "69d1230f3b8d37403ba3c2ec87f81014c364add2fbf55a58198fb89d9ebe0b19",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-federal-housing-administration-current-condition-and-future-challenges",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/092310johnson-statement-fha"
+    ]
+  },
+  {
+    "live_person": "fdfc55593e91fa8e",
+    "witness": "38ae36d0885f3a6e",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-09-10",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "2291358fdb23be47ae180c5dbfe5006873625a8e0e7731cdefbab8a4863c76c4",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-secs-failure-to-identify-the-bernard-l-madoff-ponzi-scheme-and-how-to-improve-sec-performance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/091009johnson-statement"
+    ]
+  },
+  {
+    "live_person": "aabddf20a73e6c0f",
+    "witness": "7a9722a912617a7c",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-09-10",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "2291358fdb23be47ae180c5dbfe5006873625a8e0e7731cdefbab8a4863c76c4",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-secs-failure-to-identify-the-bernard-l-madoff-ponzi-scheme-and-how-to-improve-sec-performance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/091009reed-statement"
+    ]
+  },
+  {
+    "live_person": "fe01821c8d516b8b",
+    "witness": "0f9e082eb4cd89f1",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-09-10",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "2291358fdb23be47ae180c5dbfe5006873625a8e0e7731cdefbab8a4863c76c4",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-secs-failure-to-identify-the-bernard-l-madoff-ponzi-scheme-and-how-to-improve-sec-performance",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/091009shelby-statement"
+    ]
+  },
+  {
+    "live_person": "efba3a236aad1c03",
+    "witness": "529684570d5754e7",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-07-23",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "b1933494fda602af2a59499546c790eb2e0c132be14fa2a61ff30f235668f93e",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/establishing-a-framework-for-systemic-risk-regulation",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072309johnson-statement"
+    ]
+  },
+  {
+    "live_person": "4784653ceb0e72a5",
+    "witness": "04862d6f749a180f",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-07-23",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "b1933494fda602af2a59499546c790eb2e0c132be14fa2a61ff30f235668f93e",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/establishing-a-framework-for-systemic-risk-regulation",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072309reed-statement"
+    ]
+  },
+  {
+    "live_person": "0cb3b35955bbbc71",
+    "witness": "2278f860bea44052",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-07-23",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "b1933494fda602af2a59499546c790eb2e0c132be14fa2a61ff30f235668f93e",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/establishing-a-framework-for-systemic-risk-regulation",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072309shelby-statement"
+    ]
+  },
+  {
+    "live_person": "1451d563c0e2ddbc",
+    "witness": "b7d5a4f2b7f97960",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-05-19",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "cf7060364ebba0f3b4f8b92266281749100b057a71f8f0529ed2b2f2ca7f4016",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/public-transportation-priorities-and-challenges-for-reauthorization",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/051911johnson-statement"
+    ]
+  },
+  {
+    "live_person": "cd16d457d73d7065",
+    "witness": "b0c25c785cab42cd",
+    "publisher_name": "Senator Robert Menendez",
+    "name": "Robert Menendez",
+    "date": "2011-05-19",
+    "candidates": [
+      {
+        "bioguide_id": "M000639",
+        "name": "Robert Menendez",
+        "has_person": true,
+        "state": "NJ"
+      }
+    ],
+    "sha": "cf7060364ebba0f3b4f8b92266281749100b057a71f8f0529ed2b2f2ca7f4016",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/public-transportation-priorities-and-challenges-for-reauthorization",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/051911menendez-statement"
+    ]
+  },
+  {
+    "live_person": "b9e2ac0f7d3a0dce",
+    "witness": "030233f3074b0af6",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-06-21",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "2ace9d9fe86153aa86038925bf19f4d4e3bf370796e1d226f88ce99f3aff4e17",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/cybersecurity-and-data-protection-in-the-financial-sector",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/062111johnson-statement"
+    ]
+  },
+  {
+    "live_person": "b19870b92d0f788e",
+    "witness": "4718ce7db94938fc",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-05-22",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "a72f2bbdcfc28ff9baf896fadfa0f37227b8d57bbadc6e9c9ad375d489ac7182",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/implementing-derivatives-reform-reducing-systemic-risk-and-improving-market-oversight",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/052212johnson-statement"
+    ]
+  },
+  {
+    "live_person": "002a5c0ad96062b2",
+    "witness": "44c8d4b38c7057b9",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2009-03-31",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-and-vote-on-s-414-credit-card-accountability-responsibility-and-disclosure-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/033109bennet-testimony"
+    ]
+  },
+  {
+    "live_person": "4f08db9d79bcdc6e",
+    "witness": "71c99bee5e612478",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-03-31",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-and-vote-on-s-414-credit-card-accountability-responsibility-and-disclosure-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/033109johnson-statement"
+    ]
+  },
+  {
+    "live_person": "d2f7cb63aee6c732",
+    "witness": "6100d4288908d410",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-03-31",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-and-vote-on-s-414-credit-card-accountability-responsibility-and-disclosure-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/033109dodd-statement"
+    ]
+  },
+  {
+    "live_person": "e6a4695067ceb258",
+    "witness": "a58e0ee2bdbe686e",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-03-31",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-and-vote-on-s-414-credit-card-accountability-responsibility-and-disclosure-act-of-2009",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/033109reed-statement"
+    ]
+  },
+  {
+    "live_person": "4ec8c9e030255ab6",
+    "witness": "03ced5f2ceec1c25",
+    "publisher_name": "Senator Jim Bunning",
+    "name": "Jim Bunning",
+    "date": "2009-03-31",
+    "candidates": [
+      {
+        "bioguide_id": "B001066",
+        "name": "Jim Bunning",
+        "has_person": false,
+        "state": "KY"
+      }
+    ],
+    "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492",
+    "locator": "senate_page:witness[5]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-and-vote-on-s-414-credit-card-accountability-responsibility-and-disclosure-act-of-2009",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/033109bunning-statement"
+    ]
+  },
+  {
+    "live_person": "20af4729513dfbd5",
+    "witness": "6969ec450b0d88b7",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-04-26",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "d24efe2b5296ff95d8164f7f377b18c11b56fe824bdd4d25beeda72e2df9729c",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/legislative-proposals-in-the-united-states-department-of-housing-and-urban-developments-fy-2013-budget",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/042612johnson-statement"
+    ]
+  },
+  {
+    "live_person": "7d9c0ca06159b674",
+    "witness": "0f4c803e1e18375a",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-11-15",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "a1ed0b104415c9037ea4680886a00c2480bfc6760678f29c6ebefdf7d61f1028",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/oversight-of-the-federal-housing-finance-agency",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111511johnson-statment"
+    ]
+  },
+  {
+    "live_person": "019bef8df6589d6c",
+    "witness": "23c4a497c57c9b1b",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-07-14",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "b59eb2ec16250e6b5c890696b9296a4b69c1aa2c1c870a7142cd4a1f8c1b2518",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2011/07/14/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071411johnson-statement"
+    ]
+  },
+  {
+    "live_person": "a14ab9f0003f7680",
+    "witness": "3fbafb6cd9f4d1f9",
+    "publisher_name": "Senator Jerry Moran",
+    "name": "Jerry Moran",
+    "date": "2011-07-14",
+    "candidates": [
+      {
+        "bioguide_id": "M000934",
+        "name": "Jerry Moran",
+        "has_person": true,
+        "state": "KS"
+      }
+    ],
+    "sha": "b59eb2ec16250e6b5c890696b9296a4b69c1aa2c1c870a7142cd4a1f8c1b2518",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/2011/07/14/the-semiannual-monetary-policy-report-to-the-congress",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/071411moran-statement"
+    ]
+  },
+  {
+    "live_person": "26d06ee3405e79ac",
+    "witness": "0b95094c824c32a1",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2011-03-15",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "af338b8dd51a725add6335ae754548ad5f9a02a4878d0100b2c132bd88256ee1",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-administrations-report-to-congress-reforming-americas-housing-finance-market",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/031511bennet-statement"
+    ]
+  },
+  {
+    "live_person": "8b28e2d491733d35",
+    "witness": "2509894d7b1cee24",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2011-03-15",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "af338b8dd51a725add6335ae754548ad5f9a02a4878d0100b2c132bd88256ee1",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/the-administrations-report-to-congress-reforming-americas-housing-finance-market",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/031511reed-statement"
+    ]
+  },
+  {
+    "live_person": "9acf7e2418891828",
+    "witness": "e85c956f6679dd32",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-10-14",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "c62fcfd8afdad609669faa58a7afa157cffe700b9183161303c87fe113c1fd0b",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/examining-the-state-of-the-banking-industry",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/101409johnson-statement"
+    ]
+  },
+  {
+    "live_person": "e0792053b64d10da",
+    "witness": "94ebcd6b8d7b1cb3",
+    "publisher_name": "Senator Mike Crapo",
+    "name": "Mike Crapo",
+    "date": "2009-10-14",
+    "candidates": [
+      {
+        "bioguide_id": "C000880",
+        "name": "Michael Crapo",
+        "has_person": true,
+        "state": "ID"
+      }
+    ],
+    "sha": "c62fcfd8afdad609669faa58a7afa157cffe700b9183161303c87fe113c1fd0b",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/examining-the-state-of-the-banking-industry",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/101409crapo-statement"
+    ]
+  },
+  {
+    "live_person": "7ce987f6ca121598",
+    "witness": "102a8a187c61ab61",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-03-24",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "6ebe9a76f9b24cc61a898295f05be38f7b542b2ee53bf2274e35b1d119c8e950",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/modernizing-bank-supervision-and-regulation-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032409johnson-statement"
+    ]
+  },
+  {
+    "live_person": "34e9bb9bb8ada384",
+    "witness": "9806ce8c527f368b",
+    "publisher_name": "Senator Charles E. Schumer",
+    "name": "Charles E. Schumer",
+    "date": "2009-03-24",
+    "candidates": [
+      {
+        "bioguide_id": "S000148",
+        "name": "Charles Schumer",
+        "has_person": true,
+        "state": "NY"
+      }
+    ],
+    "sha": "6ebe9a76f9b24cc61a898295f05be38f7b542b2ee53bf2274e35b1d119c8e950",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/modernizing-bank-supervision-and-regulation-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032409schumer-statement"
+    ]
+  },
+  {
+    "live_person": "590fd217fdfe6210",
+    "witness": "e832f50d33fd4ab2",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-03-24",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "6ebe9a76f9b24cc61a898295f05be38f7b542b2ee53bf2274e35b1d119c8e950",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/modernizing-bank-supervision-and-regulation-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032409dodd-statement"
+    ]
+  },
+  {
+    "live_person": "35717efcad04f5c2",
+    "witness": "de3728076ad9dc31",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-03-24",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "6ebe9a76f9b24cc61a898295f05be38f7b542b2ee53bf2274e35b1d119c8e950",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/modernizing-bank-supervision-and-regulation-part-ii",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032409shelby-statement"
+    ]
+  },
+  {
+    "live_person": "3c44de9ad03682bb",
+    "witness": "f4ea23213089104c",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-02-12",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "5d4fa4300ed6660c9da584a13c9f945532eee8e74bb061133588e50c504dc076",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/modernizing-consumer-protection-in-the-financial-regulatory-system-strengthening-credit-card-protections",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/021209dodd-statement"
+    ]
+  },
+  {
+    "live_person": "17691e4ce7f8c43c",
+    "witness": "2486d1ebc1733b9d",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-08-02",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "4bd14bd0b1d8d9754ef4de8526157093c85c4f988efd3250dadab53d2765cf70",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/housing-finance-reform-national-mortgage-servicing-standards",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/080211johnson-statement"
+    ]
+  },
+  {
+    "live_person": "c3dc37629bb3d893",
+    "witness": "f750c84068498e5b",
+    "publisher_name": "Senator Robert Menendez",
+    "name": "Robert Menendez",
+    "date": "2011-08-02",
+    "candidates": [
+      {
+        "bioguide_id": "M000639",
+        "name": "Robert Menendez",
+        "has_person": true,
+        "state": "NJ"
+      }
+    ],
+    "sha": "4bd14bd0b1d8d9754ef4de8526157093c85c4f988efd3250dadab53d2765cf70",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/housing-finance-reform-national-mortgage-servicing-standards",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/080211menendez-statement"
+    ]
+  },
+  {
+    "live_person": "00b11d3bb14d68e0",
+    "witness": "82fe943934b8f700",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-07-29",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "3fe6673c5dcd248311a20fe55c0658edebe6fc167d583ff8d9347943222df8e5",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/protecting-shareholders-and-enhancing-public-confidence-by-improving-corporate-governance",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/072909reed-statement"
+    ]
+  },
+  {
+    "live_person": "925617cf1cc2f50a",
+    "witness": "641af090d35efb06",
+    "publisher_name": "Senator Mark Kirk",
+    "name": "Mark Kirk",
+    "date": "2013-07-24",
+    "candidates": [
+      {
+        "bioguide_id": "K000360",
+        "name": "Mark Kirk",
+        "has_person": true,
+        "state": "IL"
+      }
+    ],
+    "sha": "7fbe4059b903b17bf66dcc42d0dcabce92f100238b25c51aa2429783465e5655",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-fha-solvency-act-of-2013",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/07-24-13-kirk-statement"
+    ]
+  },
+  {
+    "live_person": "cd49314181e246f5",
+    "witness": "a8cb0febcd589848",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-10-29",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-comprehensive-iran-sanctions-accountability-and-divestment-act-of-2009-and-vote-on-the-revised-subcommittee-organization-for-the-111th-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/102909dodd-statement"
+    ]
+  },
+  {
+    "live_person": "72db0a69a5f34a16",
+    "witness": "4485ec0a15f9a3d5",
+    "publisher_name": "Senator Robert Menendez",
+    "name": "Robert Menendez",
+    "date": "2009-10-29",
+    "candidates": [
+      {
+        "bioguide_id": "M000639",
+        "name": "Robert Menendez",
+        "has_person": true,
+        "state": "NJ"
+      }
+    ],
+    "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-comprehensive-iran-sanctions-accountability-and-divestment-act-of-2009-and-vote-on-the-revised-subcommittee-organization-for-the-111th-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/102909menendez-statement"
+    ]
+  },
+  {
+    "live_person": "db3ecb4ed9ec7875",
+    "witness": "2888fbdf9c45a9c8",
+    "publisher_name": "Senator Charles E. Schumer",
+    "name": "Charles E. Schumer",
+    "date": "2009-10-29",
+    "candidates": [
+      {
+        "bioguide_id": "S000148",
+        "name": "Charles Schumer",
+        "has_person": true,
+        "state": "NY"
+      }
+    ],
+    "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-comprehensive-iran-sanctions-accountability-and-divestment-act-of-2009-and-vote-on-the-revised-subcommittee-organization-for-the-111th-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/102909schumer-statement"
+    ]
+  },
+  {
+    "live_person": "ee05bacee605aecd",
+    "witness": "2d13a77337fc5e7e",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2009-10-29",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-comprehensive-iran-sanctions-accountability-and-divestment-act-of-2009-and-vote-on-the-revised-subcommittee-organization-for-the-111th-congress",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/103009bennet-statement"
+    ]
+  },
+  {
+    "live_person": "fc5de637630e9838",
+    "witness": "3139cfb560e91a93",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2009-10-29",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2",
+    "locator": "senate_page:witness[5]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-comprehensive-iran-sanctions-accountability-and-divestment-act-of-2009-and-vote-on-the-revised-subcommittee-organization-for-the-111th-congress",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/103009shelby-statement"
+    ]
+  },
+  {
+    "live_person": "66815856d7fe5d34",
+    "witness": "aa9732c4d4d1bb40",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2010-09-15",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "14d32a564770135c87f3110ff8a1d81fc60cbef333688a43cb4993e192b38cd9",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/covered-bonds-potential-uses-and-regulatory-issues",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/091510dodd-statement"
+    ]
+  },
+  {
+    "live_person": "8f68f5add8d966b1",
+    "witness": "ec107d14916af77c",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2013-06-25",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "3ce16c8b9bfe8a216c53d1d3b98aad968780f4e783a29523bf5f0bc513b0e2b8",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/private-student-loans-regulatory-perspectives",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/johnson-statement-6-25-13"
+    ]
+  },
+  {
+    "live_person": "d7a3b8f0bb9c938d",
+    "witness": "40919b25f976ce76",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2009-08-04",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "2113be83344c094ec2a34b08d56c8859a98558da2c1907f90ca359e5d625f6d6",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/strengthening-and-streamlining-prudential-bank-supervision",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/080409johnson-statement"
+    ]
+  },
+  {
+    "live_person": "02a8fe04135f0aff",
+    "witness": "ace4831b7cf4440f",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2009-08-04",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "2113be83344c094ec2a34b08d56c8859a98558da2c1907f90ca359e5d625f6d6",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/strengthening-and-streamlining-prudential-bank-supervision",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/080409reed-statement"
+    ]
+  },
+  {
+    "live_person": "3172c099356ccbd4",
+    "witness": "4d5c9123d2498c6c",
+    "publisher_name": "Senator Jon Tester",
+    "name": "Jon Tester",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "T000464",
+        "name": "Jon Tester",
+        "has_person": true,
+        "state": "MT"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032210tester-statement"
+    ]
+  },
+  {
+    "live_person": "7cd37ee4c241d536",
+    "witness": "2fffcdf59bae61a5",
+    "publisher_name": "Senator Herb Kohl",
+    "name": "Herb Kohl",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "K000305",
+        "name": "Herbert Kohl",
+        "has_person": true,
+        "state": "WI"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032210kohl-statement"
+    ]
+  },
+  {
+    "live_person": "384f09efd3e5171b",
+    "witness": "d1d2da62d2a4ee4b",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032210dodd-statement"
+    ]
+  },
+  {
+    "live_person": "e6712b6ad1e75dd0",
+    "witness": "25978c8df6590f5d",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032210johnson-statement"
+    ]
+  },
+  {
+    "live_person": "2a3b764a4bdc3996",
+    "witness": "382d4a36e3eadea5",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[5]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032510brown-statement"
+    ]
+  },
+  {
+    "live_person": "81f645df9d07d920",
+    "witness": "b6f3f114e3fa373e",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[6]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/2015/11/02/032610reed-statement"
+    ]
+  },
+  {
+    "live_person": "7aefa7c6ac7b8659",
+    "witness": "962867b73f66be6d",
+    "publisher_name": "Senator Charles E. Schumer",
+    "name": "Charles E. Schumer",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "S000148",
+        "name": "Charles Schumer",
+        "has_person": true,
+        "state": "NY"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[7]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032910schumer-statement"
+    ]
+  },
+  {
+    "live_person": "1823cf4991e176f4",
+    "witness": "824ecae235897fa3",
+    "publisher_name": "Senator Jeff Merkley",
+    "name": "Jeff Merkley",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "M001176",
+        "name": "Jeff Merkley",
+        "has_person": true,
+        "state": "OR"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[8]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/033010merkley-statement"
+    ]
+  },
+  {
+    "live_person": "94a263a3abf3d031",
+    "witness": "fd84fec120e31f72",
+    "publisher_name": "Senator Robert Menendez",
+    "name": "Robert Menendez",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "M000639",
+        "name": "Robert Menendez",
+        "has_person": true,
+        "state": "NJ"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[9]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032210menendez-statement"
+    ]
+  },
+  {
+    "live_person": "4843ffdf93531e57",
+    "witness": "e3899e7e79324f7f",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[10]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032210shelby-statement"
+    ]
+  },
+  {
+    "live_person": "8ddb29f9c6e7986c",
+    "witness": "4f61c980d5f17bdc",
+    "publisher_name": "Senator Kay Bailey Hutchison",
+    "name": "Kay Bailey Hutchison",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "H001016",
+        "name": "Kay Hutchison",
+        "has_person": true,
+        "state": "TX"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[11]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032210hutchison-statement"
+    ]
+  },
+  {
+    "live_person": "aab0a55b34578869",
+    "witness": "7f4b8ce4d3c57ac0",
+    "publisher_name": "Senator Mike Johanns",
+    "name": "Mike Johanns",
+    "date": "2010-03-22",
+    "candidates": [
+      {
+        "bioguide_id": "J000291",
+        "name": "Mike Johanns",
+        "has_person": true,
+        "state": "NE"
+      }
+    ],
+    "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8",
+    "locator": "senate_page:witness[12]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-mark-up-an-original-bill-entitled-restoring-american-financial-stability-act-of-2010-note-seating-for-the-committees-executive-session-will-be-limited-however-the-event-will-be-webcast-live",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032510johanns-statement"
+    ]
+  },
+  {
+    "live_person": "fb855d3d1dc6ab8e",
+    "witness": "08acc270105b022a",
+    "publisher_name": "Senator Evan Bayh",
+    "name": "Evan Bayh",
+    "date": "2010-02-12",
+    "candidates": [
+      {
+        "bioguide_id": "B001233",
+        "name": "Evan Bayh",
+        "has_person": true,
+        "state": "IN"
+      }
+    ],
+    "sha": "501592810525b45c5dcb77cf45f9e0eb55e6d2f12709412f06f58ebfb575f5ce",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/equipping-financial-regulators-with-the-tools-necessary-to-monitor-systemic-risk",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/021210bayh-statement"
+    ]
+  },
+  {
+    "live_person": "632761cfad094dcf",
+    "witness": "e2b64ec261a988f0",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-06-06",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "e253cdf717ebec82c0efea5818b36854737c5b05283f8741571ab3b534193e87",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/implementing-wall-street-reform-enhancing-bank-supervision-and-reducing-systemic-risk",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/060612johnson-statement"
+    ]
+  },
+  {
+    "live_person": "9f79e7ff5e786834",
+    "witness": "981aacb593269aa6",
+    "publisher_name": "Senator Jack Reed",
+    "name": "Jack Reed",
+    "date": "2010-05-20",
+    "candidates": [
+      {
+        "bioguide_id": "R000122",
+        "name": "John Reed",
+        "has_person": true,
+        "state": "RI"
+      }
+    ],
+    "sha": "762ae6e5185d10e41037decb2b05f466df48fca1e7aadda8943da2bc05224874",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/examining-the-causes-and-lessons-of-the-may-6th-market-plunge",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/052510reed-statement"
+    ]
+  },
+  {
+    "live_person": "0533e9873ff9873e",
+    "witness": "0db53a1b64f9da6d",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-06-13",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "010107e08b363ae9d7d723dbd070742eff554e3e02d8785eb08f5144f3b20fa4",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/a-breakdown-in-risk-management-what-went-wrong-at-jpmorgan-chased",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061312johnson-statement"
+    ]
+  },
+  {
+    "live_person": "652005570ce701ff",
+    "witness": "22fea00bc1c105e1",
+    "publisher_name": "Senator Mark R. Warner",
+    "name": "Mark R. Warner",
+    "date": "2012-06-13",
+    "candidates": [
+      {
+        "bioguide_id": "W000805",
+        "name": "Mark Warner",
+        "has_person": true,
+        "state": "VA"
+      }
+    ],
+    "sha": "010107e08b363ae9d7d723dbd070742eff554e3e02d8785eb08f5144f3b20fa4",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/a-breakdown-in-risk-management-what-went-wrong-at-jpmorgan-chased",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/061312warner-statement"
+    ]
+  },
+  {
+    "live_person": "48dfffaa7fb2a1ab",
+    "witness": "0c4d722bd420b805",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-12-09",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "cebe3a98637ff43b56e0a32af78d0cdc946dbb0841e0a895200a1613d8ff4f4f",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/the-state-of-the-credit-union-industry",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120910johnson-credit"
+    ]
+  },
+  {
+    "live_person": "5173e7d3294d97b3",
+    "witness": "4e4d13031fd2a253",
+    "publisher_name": "Senator Jim Bunning",
+    "name": "Jim Bunning",
+    "date": "2009-10-28",
+    "candidates": [
+      {
+        "bioguide_id": "B001066",
+        "name": "Jim Bunning",
+        "has_person": false,
+        "state": "KY"
+      }
+    ],
+    "sha": "533860148072b355c1ce7bdd1d59bc19ffe4a2c0f8d73a81a948227787a16079",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/dark-pools-flash-orders-high-frequency-trading-and-other-market-structure-issues",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/102809bunning-statement"
+    ]
+  },
+  {
+    "live_person": "d07a0c6ceedd0442",
+    "witness": "8676e36f4ac03a3c",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2011-10-13",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "8e2cb4f047f936cdc2f1b38f8fb4572d6029ce1af8aacc52f52b5b7270afe3fe",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/addressing-potential-threats-from-iran-administration-perspectives-on-implementing-new-economic-sanctions-one-year-later",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/101311johnson-statement"
+    ]
+  },
+  {
+    "live_person": "7391bb86f99955d5",
+    "witness": "733c7abf3e4575eb",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2011-10-13",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "8e2cb4f047f936cdc2f1b38f8fb4572d6029ce1af8aacc52f52b5b7270afe3fe",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/addressing-potential-threats-from-iran-administration-perspectives-on-implementing-new-economic-sanctions-one-year-later",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/101711bennet-statement"
+    ]
+  },
+  {
+    "live_person": "88475f0edd7c9329",
+    "witness": "401d0dee5b94f82e",
+    "publisher_name": "Senator Sherrod Brown",
+    "name": "Sherrod Brown",
+    "date": "2010-11-16",
+    "candidates": [
+      {
+        "bioguide_id": "B000944",
+        "name": "Sherrod Brown",
+        "has_person": true,
+        "state": "OH"
+      }
+    ],
+    "sha": "4d3ae220ad0b6a086bf7a7de98de334198938da189c13c343655baa2399af5d9",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111610brown-statement"
+    ]
+  },
+  {
+    "live_person": "158b0b5554668159",
+    "witness": "1155a136f156e398",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2010-11-16",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "4d3ae220ad0b6a086bf7a7de98de334198938da189c13c343655baa2399af5d9",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111610dodd-statement"
+    ]
+  },
+  {
+    "live_person": "bfa2a5be022e8976",
+    "witness": "fff6325aedba86be",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2010-11-16",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "4d3ae220ad0b6a086bf7a7de98de334198938da189c13c343655baa2399af5d9",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111610shelby-statement-loans"
+    ]
+  },
+  {
+    "live_person": "292f2e735db9d6eb",
+    "witness": "107a8358c6aa88c6",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-03-26",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "6920ac80a2d3b601b227f6fac9553b922aa53c17fc30e7bce17cb38bc87c4474",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/enhancing-investor-protection-and-the-regulation-of-securities-markets-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/032609dodd-statement"
+    ]
+  },
+  {
+    "live_person": "c1eaff511b69e7e6",
+    "witness": "5821c7e47e41416f",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2012-03-08",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "ff075e2800369142e971b2e9727e488cedc4322202461da153b50a73e2442a24",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/addressing-the-housing-crisis-in-indian-country-leveraging-resources-and-coordinating-efforts",
+    "section": "Majority Statements",
+    "statement_links": []
+  },
+  {
+    "live_person": "1537b7518b39d56d",
+    "witness": "6eb4392fc402f91c",
+    "publisher_name": "Senator Michael F. Bennet",
+    "name": "Michael F. Bennet",
+    "date": "2011-11-03",
+    "candidates": [
+      {
+        "bioguide_id": "B001267",
+        "name": "Michael Bennet",
+        "has_person": true,
+        "state": "CO"
+      }
+    ],
+    "sha": "b2273aa4ad4d5216f8abf12560cd204ec55ef891317c40d2544c1a11904693c0",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/empowering-and-protecting-servicemembers-veterans-and-their-families-in-the-consumer-financial-marketplace",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/110311bennet-statement"
+    ]
+  },
+  {
+    "live_person": "f844d790007f5758",
+    "witness": "8d57ad0fa1fe8588",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-12-09",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "3348ea805795d129d09d7b1032e181b3f90b422e2c2e65184544301719be181f",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2010/12/09/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120910johnson-nomination-statement"
+    ]
+  },
+  {
+    "live_person": "a1d692841f36771a",
+    "witness": "a27f7697a5985a45",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2010-12-01",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120110dodd-statment"
+    ]
+  },
+  {
+    "live_person": "7a1fea65759afb31",
+    "witness": "90767b828a55b7b5",
+    "publisher_name": "Senator Tim Johnson",
+    "name": "Tim Johnson",
+    "date": "2010-12-01",
+    "candidates": [
+      {
+        "bioguide_id": "J000177",
+        "name": "Tim Johnson",
+        "has_person": true,
+        "state": "SD"
+      }
+    ],
+    "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120110johnson-statement"
+    ]
+  },
+  {
+    "live_person": "83b4da4012e38c4b",
+    "witness": "aec30db5ec49d21d",
+    "publisher_name": "Senator Kay Bailey Hutchison",
+    "name": "Kay Bailey Hutchison",
+    "date": "2010-12-01",
+    "candidates": [
+      {
+        "bioguide_id": "H001016",
+        "name": "Kay Hutchison",
+        "has_person": true,
+        "state": "TX"
+      }
+    ],
+    "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6",
+    "locator": "senate_page:witness[4]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure-part-ii",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120110hutchinson-statement"
+    ]
+  },
+  {
+    "live_person": "0b01f6096a3201eb",
+    "witness": "38cf342cddc2d11e",
+    "publisher_name": "Senator Richard C. Shelby",
+    "name": "Richard C. Shelby",
+    "date": "2010-12-01",
+    "candidates": [
+      {
+        "bioguide_id": "S000320",
+        "name": "Richard Shelby",
+        "has_person": true,
+        "state": "AL"
+      }
+    ],
+    "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6",
+    "locator": "senate_page:witness[5]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure-part-ii",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120110shelby-statement"
+    ]
+  },
+  {
+    "live_person": "5ba3f602f78f6581",
+    "witness": "7108f3c223395340",
+    "publisher_name": "Senator Christopher J. Dodd",
+    "name": "Christopher J. Dodd",
+    "date": "2009-11-17",
+    "candidates": [
+      {
+        "bioguide_id": "D000388",
+        "name": "Christopher Dodd",
+        "has_person": true,
+        "state": "CT"
+      }
+    ],
+    "sha": "b0e87b5f8c0a12af726388360c3aac8c128e2c58b87e74fba1987f94bbc8951d",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/protecting-consumers-from-abusive-overdraft-fees-the-fairness-and-accountability-in-receiving-overdraft-coverage-act",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111709dodd-statement"
+    ]
+  },
+  {
+    "live_person": "49df7badbcc37994",
+    "witness": "1f118b4ce3d8b61b",
+    "publisher_name": "Senator Jim Bunning",
+    "name": "Jim Bunning",
+    "date": "2009-11-17",
+    "candidates": [
+      {
+        "bioguide_id": "B001066",
+        "name": "Jim Bunning",
+        "has_person": false,
+        "state": "KY"
+      }
+    ],
+    "sha": "b0e87b5f8c0a12af726388360c3aac8c128e2c58b87e74fba1987f94bbc8951d",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/protecting-consumers-from-abusive-overdraft-fees-the-fairness-and-accountability-in-receiving-overdraft-coverage-act",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111709bunning-statement"
+    ]
+  },
+  {
+    "live_person": "06cfc1ef7f2f65dc",
+    "witness": "114759ea23d9e3b7",
+    "publisher_name": "Senator Jim DeMint, Retired",
+    "name": "Jim DeMint",
+    "date": "2009-11-19",
+    "candidates": [
+      {
+        "bioguide_id": "D000595",
+        "name": "Jim DeMint",
+        "has_person": true,
+        "state": "SC"
+      }
+    ],
+    "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411",
+    "locator": "senate_page:witness[10]",
+    "url": "https://www.banking.senate.gov/hearings/executive-session-to-consider-opening-statements-on-an-original-bill-entitled-restoring-american-financial-stability-act-of-2009",
+    "section": "Minority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111909demint-statement"
+    ]
+  },
+  {
+    "live_person": "e0e723dd13b3855d",
+    "witness": "8314c7022b63b049",
+    "publisher_name": "Senator Daniel K. Akaka, Retired",
+    "name": "Daniel K. Akaka",
+    "date": "2012-12-19",
+    "candidates": [
+      {
+        "bioguide_id": "A000069",
+        "name": "Daniel Akaka",
+        "has_person": true,
+        "state": "HI"
+      }
+    ],
+    "sha": "d65aa9f39bb70a083995c77d2fdc0fc9da51744de8fdc95934762d217da3b694",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/making-sense-of-consumer-credit-reports",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/121912akaka-statement"
+    ]
+  },
+  {
+    "live_person": "11ac1a4a3b63f631",
+    "witness": "ca0471e211c9071a",
+    "publisher_name": "Senator Daniel K. Akaka, Retired",
+    "name": "Daniel K. Akaka",
+    "date": "2011-09-06",
+    "candidates": [
+      {
+        "bioguide_id": "A000069",
+        "name": "Daniel Akaka",
+        "has_person": true,
+        "state": "HI"
+      }
+    ],
+    "sha": "28e9b65e2a31a7ee63478ccbc378b869a8265162d7718929f7a9d89b9883cbc2",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/2011/09/06/nomination-hearing",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/090611akaka-statement"
+    ]
+  },
+  {
+    "live_person": "7fac600b37f4a6ec",
+    "witness": "f31ca2d539a58e4a",
+    "publisher_name": "Senator Daniel K. Akaka, Retired",
+    "name": "Daniel K. Akaka",
+    "date": "2010-09-30",
+    "candidates": [
+      {
+        "bioguide_id": "A000069",
+        "name": "Daniel Akaka",
+        "has_person": true,
+        "state": "HI"
+      }
+    ],
+    "sha": "42cc16d246907b2019b4ece1fcb9830799708a69f3ab5db4ae27046aa5512ea3",
+    "locator": "senate_page:witness[1]",
+    "url": "https://www.banking.senate.gov/hearings/implementing-the-dodd-frank-wall-street-reform-and-consumer-protection-act",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/093010akaka-statement"
+    ]
+  },
+  {
+    "live_person": "be880f482a8ee12c",
+    "witness": "e6212bd2db19a053",
+    "publisher_name": "Senator Daniel K. Akaka, Retired",
+    "name": "Daniel K. Akaka",
+    "date": "2010-11-16",
+    "candidates": [
+      {
+        "bioguide_id": "A000069",
+        "name": "Daniel Akaka",
+        "has_person": true,
+        "state": "HI"
+      }
+    ],
+    "sha": "4d3ae220ad0b6a086bf7a7de98de334198938da189c13c343655baa2399af5d9",
+    "locator": "senate_page:witness[3]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/111610akaka-statment"
+    ]
+  },
+  {
+    "live_person": "895de8ee7d3f2831",
+    "witness": "d6275eea0ae5ccd4",
+    "publisher_name": "Senator Daniel K. Akaka, Retired",
+    "name": "Daniel K. Akaka",
+    "date": "2010-12-01",
+    "candidates": [
+      {
+        "bioguide_id": "A000069",
+        "name": "Daniel Akaka",
+        "has_person": true,
+        "state": "HI"
+      }
+    ],
+    "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6",
+    "locator": "senate_page:witness[2]",
+    "url": "https://www.banking.senate.gov/hearings/problems-in-mortgage-servicing-from-modification-to-foreclosure-part-ii",
+    "section": "Majority Statements",
+    "statement_links": [
+      "https://www.banking.senate.gov/download/120110akaka-statement"
+    ]
+  }
+]

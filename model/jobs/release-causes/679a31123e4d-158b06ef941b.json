@@ -1,0 +1,2696 @@
+{
+  "version": 1,
+  "base_release_id": "679a31123e4dee717043efe5090834c111364b6fd81655c89ee2f1bb916f06bf",
+  "candidate_release_id": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+  "groups": [
+    {
+      "id": "detail.parquet|added rows|no surviving link key",
+      "count": 219,
+      "disposition": "explained",
+      "cause": "All 219 documents without a surviving live link have a saved-body digest in the additional raw receipts. Each entry names the document key, digest, receipt and line.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/source-trace-3d0d8ab9a3e8.json",
+          "size": 378869,
+          "sha256": "333f7e7070880dd9f7345d5e37891e306437c1d67481fa1fac7b6528bb873c72"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "detail.parquet|changed print_number|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The retained PDF cover prints Serial No. 111\u201379. Both rebuilt tables carry that serial at its verified body and document key.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/retained-cover.png",
+          "size": 60514,
+          "sha256": "c5e1c55b56129a8b2cb67d1a163d8fa832932ceaa402a3ca6cbf613a4a25db00"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/rebuilt-verification.json",
+          "size": 6248,
+          "sha256": "c7955b29794cb25e43407d0547b9d22505012fbbc80c4e258ba33586b6a2c35d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "detail.parquet|changed title_source|value differs on matched key",
+      "count": 194,
+      "disposition": "explained",
+      "cause": "All 194 live titles were blank. Each new title was checked against the retained listing and saved document. Seventy-four use reviewed corrections, including the two House report identifiers and all 46 Members\u2019 Day statements. List and detail agree on all 194.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/rebuilt-titles.json.gz",
+          "size": 28683,
+          "sha256": "d3953493c5248a68251427af6b98ee584b562ec64f96dfad3766a07b5e6fcd0b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/review.md",
+          "size": 5349,
+          "sha256": "3856fb837b79bb0adc68c99eca28f3c6e822f3f8b5ff60b61f22ec94e86a748f"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/district-check.json",
+          "size": 11232,
+          "sha256": "14e8c01b565381c6fa987f4f2809b2f6f83f88ecb0e5b926ee440010ec2f095f"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/negative-control.json",
+          "size": 708,
+          "sha256": "4ab23e76b2e3a7f493c76b099378018d1c479c8f3a5d27c29acfbf1037b764c1"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "detail.parquet|changed title|value differs on matched key",
+      "count": 194,
+      "disposition": "explained",
+      "cause": "All 194 live titles were blank. Each new title was checked against the retained listing and saved document. Seventy-four use reviewed corrections, including the two House report identifiers and all 46 Members\u2019 Day statements. List and detail agree on all 194.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/rebuilt-titles.json.gz",
+          "size": 28683,
+          "sha256": "d3953493c5248a68251427af6b98ee584b562ec64f96dfad3766a07b5e6fcd0b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/review.md",
+          "size": 5349,
+          "sha256": "3856fb837b79bb0adc68c99eca28f3c6e822f3f8b5ff60b61f22ec94e86a748f"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/district-check.json",
+          "size": 11232,
+          "sha256": "14e8c01b565381c6fa987f4f2809b2f6f83f88ecb0e5b926ee440010ec2f095f"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/negative-control.json",
+          "size": 708,
+          "sha256": "4ab23e76b2e3a7f493c76b099378018d1c479c8f3a5d27c29acfbf1037b764c1"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "links.parquet|added keys|no evidence given",
+      "count": 322,
+      "disposition": "explained",
+      "cause": "Each added key reproduces from the saved body digest or source-address hash for its document.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/document-key-proof.json.gz",
+          "size": 67598,
+          "sha256": "c3699491ac0be6939f33fa4181595c5822da20e526ff62e4aab72f84032bb698"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/receipt-confirmation.json",
+          "size": 401,
+          "sha256": "60402887e8a39b6fd9a123018ddbc0a0d15b8fec39a70189f8378d61e4c64f82"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "list.parquet|added rows|no surviving link key",
+      "count": 219,
+      "disposition": "explained",
+      "cause": "All 219 documents without a surviving live link have a saved-body digest in the additional raw receipts. Each entry names the document key, digest, receipt and line.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/source-trace-3d0d8ab9a3e8.json",
+          "size": 378869,
+          "sha256": "333f7e7070880dd9f7345d5e37891e306437c1d67481fa1fac7b6528bb873c72"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "list.parquet|changed print_number|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The retained PDF cover prints Serial No. 111\u201379. Both rebuilt tables carry that serial at its verified body and document key.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/retained-cover.png",
+          "size": 60514,
+          "sha256": "c5e1c55b56129a8b2cb67d1a163d8fa832932ceaa402a3ca6cbf613a4a25db00"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/rebuilt-verification.json",
+          "size": 6248,
+          "sha256": "c7955b29794cb25e43407d0547b9d22505012fbbc80c4e258ba33586b6a2c35d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "list.parquet|changed title|value differs on matched key",
+      "count": 194,
+      "disposition": "explained",
+      "cause": "All 194 live titles were blank. Each new title was checked against the retained listing and saved document. Seventy-four use reviewed corrections, including the two House report identifiers and all 46 Members\u2019 Day statements. List and detail agree on all 194.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/rebuilt-titles.json.gz",
+          "size": 28683,
+          "sha256": "d3953493c5248a68251427af6b98ee584b562ec64f96dfad3766a07b5e6fcd0b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/review.md",
+          "size": 5349,
+          "sha256": "3856fb837b79bb0adc68c99eca28f3c6e822f3f8b5ff60b61f22ec94e86a748f"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/district-check.json",
+          "size": 11232,
+          "sha256": "14e8c01b565381c6fa987f4f2809b2f6f83f88ecb0e5b926ee440010ec2f095f"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/independent/negative-control.json",
+          "size": 708,
+          "sha256": "4ab23e76b2e3a7f493c76b099378018d1c479c8f3a5d27c29acfbf1037b764c1"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meeting_coverage.parquet|added keys|no evidence given",
+      "count": 5,
+      "disposition": "explained",
+      "cause": "5 rows checked in this gate group. Checked the original event records and all five coverage aspects. For event 338917 both retained nochamber records identify the same joint briefing. The later one contains two player URLs, and its event page is excluded from the count. Neither detail lists a meeting document, hearing print, or witness.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-coverage.json.gz",
+          "size": 1374751,
+          "sha256": "3a4fd349023ce358b3751197629e442c2bbb466bd570aa39148645ff74d1e081"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/coverage-evidence.json",
+          "size": 147038,
+          "sha256": "5ea697ab838a007867088156dbbde80bd5c8e165733fbd73440ddc689cc495f3"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/frozen-meeting-summary.json",
+          "size": 512,
+          "sha256": "bcb8acea4ccd050ce29c7a77c0b80009424a29e412d2070a9c21a94fcef6feea"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/landing-coverage.json.gz",
+          "size": 2456172,
+          "sha256": "454975bb2ff667fdf3e2c203524c36a56a6170fbcb3f052fb96de3ead4c03875"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+      "count": 80,
+      "disposition": "explained",
+      "cause": "80 rows checked in this gate group. Each changed coverage field reproduces from the released event-specific locators, caption observations, stated jackets, documents, or witnesses. The archive-wide source reconciliation traced all 7,978 Congress.gov event landing pages. Changes from the markup matches and vetted print decisions are included.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-coverage.json.gz",
+          "size": 1374751,
+          "sha256": "3a4fd349023ce358b3751197629e442c2bbb466bd570aa39148645ff74d1e081"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/coverage-evidence.json",
+          "size": 147038,
+          "sha256": "5ea697ab838a007867088156dbbde80bd5c8e165733fbd73440ddc689cc495f3"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/frozen-meeting-summary.json",
+          "size": 512,
+          "sha256": "bcb8acea4ccd050ce29c7a77c0b80009424a29e412d2070a9c21a94fcef6feea"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/landing-coverage.json.gz",
+          "size": 2456172,
+          "sha256": "454975bb2ff667fdf3e2c203524c36a56a6170fbcb3f052fb96de3ead4c03875"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+      "count": 7980,
+      "disposition": "explained",
+      "cause": "7,980 rows checked in this gate group. Each changed coverage field reproduces from the released event-specific locators, caption observations, stated jackets, documents, or witnesses. The archive-wide source reconciliation traced all 7,978 Congress.gov event landing pages. Changes from the markup matches and vetted print decisions are included.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-coverage.json.gz",
+          "size": 1374751,
+          "sha256": "3a4fd349023ce358b3751197629e442c2bbb466bd570aa39148645ff74d1e081"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/coverage-evidence.json",
+          "size": 147038,
+          "sha256": "5ea697ab838a007867088156dbbde80bd5c8e165733fbd73440ddc689cc495f3"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/frozen-meeting-summary.json",
+          "size": 512,
+          "sha256": "bcb8acea4ccd050ce29c7a77c0b80009424a29e412d2070a9c21a94fcef6feea"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/landing-coverage.json.gz",
+          "size": 2456172,
+          "sha256": "454975bb2ff667fdf3e2c203524c36a56a6170fbcb3f052fb96de3ead4c03875"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+      "count": 176,
+      "disposition": "explained",
+      "cause": "176 rows checked in this gate group. Each changed coverage field reproduces from the released event-specific locators, caption observations, stated jackets, documents, or witnesses. The archive-wide source reconciliation traced all 7,978 Congress.gov event landing pages. Changes from the markup matches and vetted print decisions are included.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-coverage.json.gz",
+          "size": 1374751,
+          "sha256": "3a4fd349023ce358b3751197629e442c2bbb466bd570aa39148645ff74d1e081"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/coverage-evidence.json",
+          "size": 147038,
+          "sha256": "5ea697ab838a007867088156dbbde80bd5c8e165733fbd73440ddc689cc495f3"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/frozen-meeting-summary.json",
+          "size": 512,
+          "sha256": "bcb8acea4ccd050ce29c7a77c0b80009424a29e412d2070a9c21a94fcef6feea"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/landing-coverage.json.gz",
+          "size": 2456172,
+          "sha256": "454975bb2ff667fdf3e2c203524c36a56a6170fbcb3f052fb96de3ead4c03875"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+      "count": 174,
+      "disposition": "explained",
+      "cause": "174 rows checked in this gate group. Each changed coverage field reproduces from the released event-specific locators, caption observations, stated jackets, documents, or witnesses. The archive-wide source reconciliation traced all 7,978 Congress.gov event landing pages. Changes from the markup matches and vetted print decisions are included.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-coverage.json.gz",
+          "size": 1374751,
+          "sha256": "3a4fd349023ce358b3751197629e442c2bbb466bd570aa39148645ff74d1e081"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/coverage-evidence.json",
+          "size": 147038,
+          "sha256": "5ea697ab838a007867088156dbbde80bd5c8e165733fbd73440ddc689cc495f3"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/frozen-meeting-summary.json",
+          "size": 512,
+          "sha256": "bcb8acea4ccd050ce29c7a77c0b80009424a29e412d2070a9c21a94fcef6feea"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/landing-coverage.json.gz",
+          "size": 2456172,
+          "sha256": "454975bb2ff667fdf3e2c203524c36a56a6170fbcb3f052fb96de3ead4c03875"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|added keys|unexplained",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The recovered candidate identifies event 338917. The Senate schedule confirms the commission, date, time and room. The row stays Scheduled and the gate cannot trace a successful Congress.gov detail read.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/review-evidence.json",
+          "size": 21398,
+          "sha256": "74eb0c91d81e6dcf30fa2215146d2aa99eefed78e7d075bb5335f71fd4b204bb"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/rebuilt-verification.json",
+          "size": 6248,
+          "sha256": "c7955b29794cb25e43407d0547b9d22505012fbbc80c4e258ba33586b6a2c35d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed congress_gov_updated|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The retained Congress.gov detail for event 117768 supplies the revised congress_gov_updated. The record preserves its body digest and receipt lines.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/meeting-fields-3d0d8ab9a3e8.json",
+          "size": 4474,
+          "sha256": "b352df027e6b63ed88558d1fc09ce20a0eb6ee83a84fc433d97b28b9f75f4390"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+      "count": 7,
+      "disposition": "explained",
+      "cause": "Seven meetings moved from unknown to held on their own Government Publishing Office hearing prints. The package heldDate values agree with the seven candidate meeting dates.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/review-evidence.json",
+          "size": 21398,
+          "sha256": "74eb0c91d81e6dcf30fa2215146d2aa99eefed78e7d075bb5335f71fd4b204bb"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/rebuilt-verification.json",
+          "size": 6248,
+          "sha256": "c7955b29794cb25e43407d0547b9d22505012fbbc80c4e258ba33586b6a2c35d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+      "count": 7,
+      "disposition": "explained",
+      "cause": "Seven meetings moved from unknown to held on their own Government Publishing Office hearing prints. The package heldDate values agree with the seven candidate meeting dates.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/review-evidence.json",
+          "size": 21398,
+          "sha256": "74eb0c91d81e6dcf30fa2215146d2aa99eefed78e7d075bb5335f71fd4b204bb"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/rebuilt-verification.json",
+          "size": 6248,
+          "sha256": "c7955b29794cb25e43407d0547b9d22505012fbbc80c4e258ba33586b6a2c35d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+      "count": 7,
+      "disposition": "explained",
+      "cause": "Seven meetings moved from unknown to held on their own Government Publishing Office hearing prints. The package heldDate values agree with the seven candidate meeting dates.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/review-evidence.json",
+          "size": 21398,
+          "sha256": "74eb0c91d81e6dcf30fa2215146d2aa99eefed78e7d075bb5335f71fd4b204bb"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/rebuilt-verification.json",
+          "size": 6248,
+          "sha256": "c7955b29794cb25e43407d0547b9d22505012fbbc80c4e258ba33586b6a2c35d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed outcome|value differs on matched key",
+      "count": 7,
+      "disposition": "explained",
+      "cause": "Seven meetings moved from unknown to held on their own Government Publishing Office hearing prints. The package heldDate values agree with the seven candidate meeting dates.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/review-evidence.json",
+          "size": 21398,
+          "sha256": "74eb0c91d81e6dcf30fa2215146d2aa99eefed78e7d075bb5335f71fd4b204bb"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/rebuilt-verification.json",
+          "size": 6248,
+          "sha256": "c7955b29794cb25e43407d0547b9d22505012fbbc80c4e258ba33586b6a2c35d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The retained Congress.gov detail for event 117768 supplies the revised publisher_status_observations. The record preserves its body digest and receipt lines.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/meeting-fields-3d0d8ab9a3e8.json",
+          "size": 4474,
+          "sha256": "b352df027e6b63ed88558d1fc09ce20a0eb6ee83a84fc433d97b28b9f75f4390"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed title|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The retained Congress.gov detail for event 338881 supplies the revised title. The record preserves its body digest and receipt lines.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/meeting-fields-3d0d8ab9a3e8.json",
+          "size": 4474,
+          "sha256": "b352df027e6b63ed88558d1fc09ce20a0eb6ee83a84fc433d97b28b9f75f4390"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed videos|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The retained Congress.gov detail for event 338904 supplies the revised videos. The record preserves its body digest and receipt lines.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/meeting-fields-3d0d8ab9a3e8.json",
+          "size": 4474,
+          "sha256": "b352df027e6b63ed88558d1fc09ce20a0eb6ee83a84fc433d97b28b9f75f4390"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "organization_ids.parquet|added keys|no evidence given",
+      "count": 37,
+      "disposition": "explained",
+      "cause": "32 bag, 4 decision, 1 wikidata identifiers. Each bag records an actual normalized publisher spelling. The comparison lists every affected scheme and value; all retained external identifiers are checked against their live organization or its reviewed successor.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        }
+      ]
+    },
+    {
+      "id": "organization_ids.parquet|removed keys|no evidence given",
+      "count": -74,
+      "disposition": "explained",
+      "cause": "73 bag, 1 wikidata identifiers. Each bag records an actual normalized publisher spelling. The comparison lists every affected scheme and value; all retained external identifiers are checked against their live organization or its reviewed successor.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        }
+      ]
+    },
+    {
+      "id": "organization_redirects.parquet|added keys|no evidence given",
+      "count": 73,
+      "disposition": "explained",
+      "cause": "Each newly retired or superseded ID has a source-reviewed one-hop disposition (43 merged, 7 retired, 23 unresolved across all removed IDs). Former employers and represented bodies are mapped only when the old designation names a single institution.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        }
+      ]
+    },
+    {
+      "id": "organization_redirects.parquet|changed org_id|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "Historical aliases follow the reviewed successor when the old destination changes. The release tag records when the new disposition took effect. Every surviving target resolves in one hop.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|added keys|no evidence given",
+      "count": 24,
+      "disposition": "explained",
+      "cause": "Every added profile has a source roster and a verified witness. The three named subunits retain their own identities. Two have identified parents in the candidate. The West Virginia division has a qualified name and no unique parent key. The exact hearing prints put Jeter and Jackson in Local 689 and leave Timlin in 1005. Weddle\u2019s 2009 professional award identifies the legal park operator and the Senate source distinguishes his IEDC role.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/cases.json",
+          "size": 17327,
+          "sha256": "992ea0114aa5f0894bb5e45b6ec08f5f38e5cf2f43fb0dbed1f0917aeee18e1d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/case-check.json",
+          "size": 3822,
+          "sha256": "a045ede8e8b29393953b10e5568072d1bf81d9b5c5c633c7095059716de3065d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+      "count": 144,
+      "disposition": "explained",
+      "cause": "Every candidate count reproduces from distinct witness keys after excluding directory evidence and the 7 witnesses on confirmed postponed listings. The postponed-listing crosswalk retains each original roster locator and organization. The crosswalk itemizes credited additions and removals for every changed ID; 0 net changes remain unexplained.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|changed bag_keys|value differs on matched key",
+      "count": 3,
+      "disposition": "explained",
+      "cause": "Every membership in the candidate can be traced to a witness field, normalized publisher spelling and current public ID. The Rutgers and Williams identities combine documented variants; directory observations supply spellings without increasing hearing appearances.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|changed display_name|value differs on matched key",
+      "count": 66,
+      "disposition": "explained",
+      "cause": "The 69 original changes were checked against actual source spellings and their frequencies. The selection uses the pinned authoritative label when available and the most frequent retained spelling otherwise. The field decisions remove book titles, combined employers, former offices and embedded roles. The release crosswalk records each surviving old/new display.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/display-changes.json",
+          "size": 55574,
+          "sha256": "925b3ef2c13218529b55c037f59dc7b81edbc282a5efa0bb53cc6309311aadf2"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|changed kind|value differs on matched key",
+      "count": 2,
+      "disposition": "explained",
+      "cause": "Five organizations keep the previously supported category after a display spelling lost the legal suffix or changed apostrophe. The new spelling alone matches no rule, but another retained current spelling for the same unconflicted ID matches its prior category. The remaining changes follow the existing corporation rule for the publisher labels Financial Service Centers of America, Inc. and LitiNomics, Inc.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/classification-check.json",
+          "size": 1228,
+          "sha256": "8eadf3f66ccd643e93ef218825e8e14d0ffdeebec804cec5696a7ae616778bfe"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|changed string_keys|value differs on matched key",
+      "count": 15,
+      "disposition": "explained",
+      "cause": "Every membership in the candidate can be traced to a witness field, normalized publisher spelling and current public ID. The Rutgers and Williams identities combine documented variants; directory observations supply spellings without increasing hearing appearances.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|changed taxonomy_category|value differs on matched key",
+      "count": 2,
+      "disposition": "explained",
+      "cause": "Five organizations keep the previously supported category after a display spelling lost the legal suffix or changed apostrophe. The new spelling alone matches no rule, but another retained current spelling for the same unconflicted ID matches its prior category. The remaining changes follow the existing corporation rule for the publisher labels Financial Service Centers of America, Inc. and LitiNomics, Inc.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/classification-check.json",
+          "size": 1228,
+          "sha256": "8eadf3f66ccd643e93ef218825e8e14d0ffdeebec804cec5696a7ae616778bfe"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|changed taxonomy_parent|value differs on matched key",
+      "count": 2,
+      "disposition": "explained",
+      "cause": "Five organizations keep the previously supported category after a display spelling lost the legal suffix or changed apostrophe. The new spelling alone matches no rule, but another retained current spelling for the same unconflicted ID matches its prior category. The remaining changes follow the existing corporation rule for the publisher labels Financial Service Centers of America, Inc. and LitiNomics, Inc.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/classification-check.json",
+          "size": 1228,
+          "sha256": "8eadf3f66ccd643e93ef218825e8e14d0ffdeebec804cec5696a7ae616778bfe"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        }
+      ]
+    },
+    {
+      "id": "organizations.parquet|removed keys|no evidence given",
+      "count": -73,
+      "disposition": "explained",
+      "cause": "Every former live organization has a public disposition (43 merged, 7 retired, 23 unresolved). Single successors resolve to live IDs; multiple independently named actors remain unresolved and authored works or hearing-title fragments are retired.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|added keys|no evidence given",
+      "count": 166,
+      "disposition": "explained",
+      "cause": "166/166 changed profiles have supporting witness rows. Names were checked against source-located occurrences. Candidate counts include zero for directory- or statement-only profiles. 0 added profiles still have another public person key on a linked, same-name hearing row. The connected-source review resolved all 62 directory case IDs to 22 named people using dated publisher records. The actual reader returned the expected target for every reviewed occurrence sample, and all seven original live directory identity URLs reached their evidenced person. 0 profiles in this group have a remaining linked roster identity difference.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/case-ledger.json",
+          "size": 307332,
+          "sha256": "eb12e88046c2b318f429ede52e6ad26dd187fac45ab314c977c40712e3cbee5d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final-cases.json",
+          "size": 75405,
+          "sha256": "2e399ea23c34db591f38a442b5438e1928f1ad05cb10865375c554a63eadee01"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final-reader.json",
+          "size": 20439,
+          "sha256": "ee3548e96f7892712830c6a972b40158d3ba36cbf2054b5b2e864f15e4c8fa6f"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/remaining-person-decisions.json",
+          "size": 118,
+          "sha256": "9784334aedecb5524a05efaf123cb57b7da2607f0dace520a30bf083536b2690"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed appearance_count|value differs on matched key",
+      "count": 110,
+      "disposition": "explained",
+      "cause": "110/110 changed profiles have supporting witness rows. Recounted qualifying entries for each profile, or distinct occasions for hearing counts. Directory cards and member statements add zero testimony appearances; old and current witness keys are recorded for each total.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed credentials|value differs on matched key",
+      "count": 2,
+      "disposition": "explained",
+      "cause": "2/2 changed profiles have supporting witness rows. The recorded witness rows support each published value; reviewed employer/representing corrections are applied where their prior source values match.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed first_seen_date|value differs on matched key",
+      "count": 6,
+      "disposition": "explained",
+      "cause": "6/6 changed profiles have supporting witness rows. The new date occurs on a corresponding event or in the frozen printed-package dates for the named participant. Roster dates include scheduled hearings.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed grouping_basis|value differs on matched key",
+      "count": 89,
+      "disposition": "explained",
+      "cause": "89/89 changed profiles have supporting witness rows. The recorded identity decision (or established Bioguide identity) identifies the source-qualified change in grouping.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed hearing_count|value differs on matched key",
+      "count": 110,
+      "disposition": "explained",
+      "cause": "110/110 changed profiles have supporting witness rows. Recounted qualifying entries for each profile, or distinct occasions for hearing counts. Directory cards and member statements add zero testimony appearances; old and current witness keys are recorded for each total.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed last_seen_date|value differs on matched key",
+      "count": 8,
+      "disposition": "explained",
+      "cause": "8/8 changed profiles have supporting witness rows. The new date occurs on a corresponding event or in the frozen printed-package dates for the named participant. Roster dates include scheduled hearings.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed name_variants|value differs on matched key",
+      "count": 41,
+      "disposition": "explained",
+      "cause": "41/41 changed profiles have supporting witness rows. The recorded witness rows support each published value; reviewed employer/representing corrections are applied where their prior source values match.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed name|value differs on matched key",
+      "count": 12,
+      "disposition": "explained",
+      "cause": "12/12 changed profiles have supporting witness rows. The recorded witness rows support each published value; reviewed employer/representing corrections are applied where their prior source values match.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed organizations|value differs on matched key",
+      "count": 9,
+      "disposition": "explained",
+      "cause": "9/9 changed profiles have supporting witness rows. The recorded witness rows support each published value; reviewed employer/representing corrections are applied where their prior source values match.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed organization|value differs on matched key",
+      "count": 2,
+      "disposition": "explained",
+      "cause": "2/2 changed profiles have supporting witness rows. The recorded witness rows support each published value; reviewed employer/representing corrections are applied where their prior source values match.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed positions|value differs on matched key",
+      "count": 40,
+      "disposition": "explained",
+      "cause": "40/40 changed profiles have supporting witness rows. The recorded witness rows support each published value; reviewed employer/representing corrections are applied where their prior source values match.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|changed witness_keys|value differs on matched key",
+      "count": 2662,
+      "disposition": "explained",
+      "cause": "2662/2662 changed profiles have supporting witness rows. Checked every added witness against its new profile and every removed witness against its old profile, retaining source SHA and locator. 0 changed profiles have different public person keys on source-linked same-name hearing entries. The connected-source review resolved all 62 directory case IDs to 22 named people using dated publisher records. The actual reader returned the expected target for every reviewed occurrence sample, and all seven original live directory identity URLs reached their evidenced person. 0 profiles in this group have a remaining linked roster identity difference.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-field-evidence.json.gz",
+          "size": 388517,
+          "sha256": "d373047c0d69905a50da27b8824556ee630e778b9a19f1973abca6b03eb1ed91"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/people-groups.json",
+          "size": 2857,
+          "sha256": "9a11a09d6205d9dfb746632aaf9fd1574b97c20ed600daf3d67962385fa4748c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/witness-key-changes.json.gz",
+          "size": 124627,
+          "sha256": "20b0767f56420af0696459eecfb11cbe799b33665e8545400b3767c760a21783"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/case-ledger.json",
+          "size": 307332,
+          "sha256": "eb12e88046c2b318f429ede52e6ad26dd187fac45ab314c977c40712e3cbee5d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final-cases.json",
+          "size": 75405,
+          "sha256": "2e399ea23c34db591f38a442b5438e1928f1ad05cb10865375c554a63eadee01"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final-reader.json",
+          "size": 20439,
+          "sha256": "ee3548e96f7892712830c6a972b40158d3ba36cbf2054b5b2e864f15e4c8fa6f"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/remaining-person-decisions.json",
+          "size": 118,
+          "sha256": "9784334aedecb5524a05efaf123cb57b7da2607f0dace520a30bf083536b2690"
+        }
+      ]
+    },
+    {
+      "id": "people.parquet|removed keys|person_aliases states the key unresolved",
+      "count": -221,
+      "disposition": "explained",
+      "cause": "Read all 221 formerly public profile keys the candidate identifies as unresolved. 221 are hearing titles previously mispublished as people and 0 previously named people lack a supported destination. Original hearing-title evidence and specific keys are recorded.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/lost-public-person-keys.json.gz",
+          "size": 39461,
+          "sha256": "77b639f065762553278a14ca759b3e06320e7e4a728bd435f45ccf2b5865367b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/live-link-summary.json",
+          "size": 590,
+          "sha256": "54ae4769c28a44b7f17691dbf9155291e02b6ba76f5501833a2d1e3f4aaabcef"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/statement-profile-migrations.json",
+          "size": 98917,
+          "sha256": "bb41983dfed42840b9d0eb4bdc3054627197bf3b430bfe6ed972c59e4acf34dc"
+        }
+      ]
+    },
+    {
+      "id": "recording_matches.parquet|added keys|no evidence given",
+      "count": 697,
+      "disposition": "explained",
+      "cause": "697 rows checked in this gate group. Each event/player match has a hash-verified committee or Congress.gov source. Where the note cites a second page, both originals contain the player. The two sibling-subcommittee errors are corrected. The release preserves the Financial Services opening statement.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-matches.json",
+          "size": 434526,
+          "sha256": "6f176d7def9d6f316f30e004ea21b7569a1963f5862e0869082328bc16b39e1c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-match-dispositions.json",
+          "size": 252071,
+          "sha256": "17a2d24d0f14a32c03e8103cac3ed223ad9fce1e24a37764f2ebc2f339500dc7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/manual-dispositions.json",
+          "size": 31125,
+          "sha256": "02ec1cf0292fcb8e13d78e8ccb5dd7fe6405689b471d60775af5461581b6b4e4"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/same-day-dispositions.json",
+          "size": 109225,
+          "sha256": "b92f73045c1c8e7ba15a50f6381cfaebd642c1abfe2d8c9031b4e3799c6f53cc"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "recording_matches.parquet|changed note|value differs on matched key",
+      "count": 57,
+      "disposition": "explained",
+      "cause": "57 rows checked in this gate group. Each event/player match has a hash-verified committee or Congress.gov source. Where the note cites a second page, both originals contain the player. The two sibling-subcommittee errors are corrected. The release preserves the Financial Services opening statement.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-matches.json",
+          "size": 434526,
+          "sha256": "6f176d7def9d6f316f30e004ea21b7569a1963f5862e0869082328bc16b39e1c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-match-dispositions.json",
+          "size": 252071,
+          "sha256": "17a2d24d0f14a32c03e8103cac3ed223ad9fce1e24a37764f2ebc2f339500dc7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/manual-dispositions.json",
+          "size": 31125,
+          "sha256": "02ec1cf0292fcb8e13d78e8ccb5dd7fe6405689b471d60775af5461581b6b4e4"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/same-day-dispositions.json",
+          "size": 109225,
+          "sha256": "b92f73045c1c8e7ba15a50f6381cfaebd642c1abfe2d8c9031b4e3799c6f53cc"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+      "count": 65,
+      "disposition": "explained",
+      "cause": "65 rows checked in this gate group. Each event/player match has a hash-verified committee or Congress.gov source. Where the note cites a second page, both originals contain the player. The two sibling-subcommittee errors are corrected. The release preserves the Financial Services opening statement.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-matches.json",
+          "size": 434526,
+          "sha256": "6f176d7def9d6f316f30e004ea21b7569a1963f5862e0869082328bc16b39e1c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-match-dispositions.json",
+          "size": 252071,
+          "sha256": "17a2d24d0f14a32c03e8103cac3ed223ad9fce1e24a37764f2ebc2f339500dc7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/manual-dispositions.json",
+          "size": 31125,
+          "sha256": "02ec1cf0292fcb8e13d78e8ccb5dd7fe6405689b471d60775af5461581b6b4e4"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/same-day-dispositions.json",
+          "size": 109225,
+          "sha256": "b92f73045c1c8e7ba15a50f6381cfaebd642c1abfe2d8c9031b4e3799c6f53cc"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "recording_matches.parquet|changed status|value differs on matched key",
+      "count": 8,
+      "disposition": "explained",
+      "cause": "8 rows checked in this gate group. The retained curator verdicts agree with the rebuilt statuses. Checked each print\u2019s vetted meeting IDs and whether any of those meetings has a publisher or committee recording. An unrelated same-day jacket previously made a negative finding look conflicting.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-matches.json",
+          "size": 434526,
+          "sha256": "6f176d7def9d6f316f30e004ea21b7569a1963f5862e0869082328bc16b39e1c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-match-dispositions.json",
+          "size": 252071,
+          "sha256": "17a2d24d0f14a32c03e8103cac3ed223ad9fce1e24a37764f2ebc2f339500dc7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/manual-dispositions.json",
+          "size": 31125,
+          "sha256": "02ec1cf0292fcb8e13d78e8ccb5dd7fe6405689b471d60775af5461581b6b4e4"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/same-day-dispositions.json",
+          "size": 109225,
+          "sha256": "b92f73045c1c8e7ba15a50f6381cfaebd642c1abfe2d8c9031b4e3799c6f53cc"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/package-status.json",
+          "size": 12323,
+          "sha256": "1b71224e43e670394c453fa2dd66c2a98f1ee706a23c07ce57ce6bcad0872df7"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "recordings.parquet|added keys|empty event_ids; source not traced",
+      "count": 46,
+      "disposition": "explained",
+      "cause": "46 rows checked in this gate group. Every player appears in a retained publisher link. For 42 players the frozen archive has no same-committee event on the source date. Four other pages coincide with calendar events covering different business. All 46 are retained with empty event lists.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-recordings.json",
+          "size": 154842,
+          "sha256": "70ba184bbd3178ecedc2fbe60c264ff67736892612003bc33b663131b560fef6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/empty-dispositions.json",
+          "size": 1088517,
+          "sha256": "5d6f69f91e17117d0bc271c93c75cb28bfae8911ae919425b40a50d7b044c5d2"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/markup-evidence.json",
+          "size": 25701,
+          "sha256": "44febf9a010d09ebacbb6c1923aa1afbcf351b0c619020d2f4c843f0a10b7409"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "recordings.parquet|added keys|with event_ids; source not traced",
+      "count": 20,
+      "disposition": "explained",
+      "cause": "20 rows checked in this gate group. Each added event ID is justified by its own publisher match. All nine recovered markups use the same committee, date and agenda or an explicit event link. The Senate Aging source lists the same announced player under two Dec 9 events. Its entries do not certify what ultimately aired.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-recordings.json",
+          "size": 154842,
+          "sha256": "70ba184bbd3178ecedc2fbe60c264ff67736892612003bc33b663131b560fef6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/empty-dispositions.json",
+          "size": 1088517,
+          "sha256": "5d6f69f91e17117d0bc271c93c75cb28bfae8911ae919425b40a50d7b044c5d2"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/markup-evidence.json",
+          "size": 25701,
+          "sha256": "44febf9a010d09ebacbb6c1923aa1afbcf351b0c619020d2f4c843f0a10b7409"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "recordings.parquet|changed event_ids|value differs on matched key",
+      "count": 182,
+      "disposition": "explained",
+      "cause": "182 rows checked in this gate group. Each added event ID is justified by its own publisher match. All nine recovered markups use the same committee, date and agenda or an explicit event link. The Senate Aging source lists the same announced player under two Dec 9 events. Its entries do not certify what ultimately aired.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-populations.json.gz",
+          "size": 61374,
+          "sha256": "a46fe9dd61791ab8acef5a2fd8423d3db7c0e25674e9215615d29dc0c02f3580"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/verified-release-recordings.json",
+          "size": 154842,
+          "sha256": "70ba184bbd3178ecedc2fbe60c264ff67736892612003bc33b663131b560fef6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/empty-dispositions.json",
+          "size": 1088517,
+          "sha256": "5d6f69f91e17117d0bc271c93c75cb28bfae8911ae919425b40a50d7b044c5d2"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/recording-review/markup-evidence.json",
+          "size": 25701,
+          "sha256": "44febf9a010d09ebacbb6c1923aa1afbcf351b0c619020d2f4c843f0a10b7409"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "After matching release-local row positions through common one-to-one document links, every recovery row and its values agree in both directions.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/review-evidence.json",
+          "size": 21398,
+          "sha256": "74eb0c91d81e6dcf30fa2215146d2aa99eefed78e7d075bb5335f71fd4b204bb"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/rebuilt-verification.json",
+          "size": 6248,
+          "sha256": "c7955b29794cb25e43407d0547b9d22505012fbbc80c4e258ba33586b6a2c35d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "schema.json|changed file without a comparison|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "Current registry checks reproduce the candidate schema. It documents directory evidence, member statements, postponed listings and counted appearances. Every previously published relationship remains in the schema.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/schema-review.json",
+          "size": 5203,
+          "sha256": "fef0b8bc6333ba202d4d6354f84e9853f557a35f780b76da275b2ac1f341ecca"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/reader-probe.json",
+          "size": 18236,
+          "sha256": "ad35bddfd93890f3373252c5fab72a08992f7592b69c80d60fa03fea4344d88f"
+        }
+      ]
+    },
+    {
+      "id": "sources.parquet|changed link_text|value differs on matched key",
+      "count": 577,
+      "disposition": "explained",
+      "cause": "All 577 changed document and address pairs have a retained listing with the cited link text on the matching target anchor. The ledger preserves the literal href, including legacy government-printing links and publisher casing.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-source-links.json.gz",
+          "size": 67238,
+          "sha256": "3376ff405998165c1d6d81b94065b8e045535937eaf1f9ce278b4dc2e6d4eb8b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "sources.parquet|changed listed_on|value differs on matched key",
+      "count": 577,
+      "disposition": "explained",
+      "cause": "All 577 changed document and address pairs have a retained listing with the cited link text on the matching target anchor. The ledger preserves the literal href, including legacy government-printing links and publisher casing.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-source-links.json.gz",
+          "size": 67238,
+          "sha256": "3376ff405998165c1d6d81b94065b8e045535937eaf1f9ce278b4dc2e6d4eb8b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "sources.parquet|new URLs|no previous row has this address",
+      "count": 219,
+      "disposition": "explained",
+      "cause": "Every new source row links the selected document to a retained receipt for its address. The same address can occur on two documents.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/document-key-proof.json.gz",
+          "size": 67598,
+          "sha256": "c3699491ac0be6939f33fa4181595c5822da20e526ff62e4aab72f84032bb698"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/receipt-confirmation.json",
+          "size": 401,
+          "sha256": "60402887e8a39b6fd9a123018ddbc0a0d15b8fec39a70189f8378d61e4c64f82"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|added URLs|new attempts",
+      "count": 52,
+      "disposition": "explained",
+      "cause": "Every newly attempted address has matching fetch receipts. Their counts, last status, last outcome and last attempt time agree.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/source-trace-3d0d8ab9a3e8.json",
+          "size": 378869,
+          "sha256": "333f7e7070880dd9f7345d5e37891e306437c1d67481fa1fac7b6528bb873c72"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+      "count": 742,
+      "disposition": "explained",
+      "cause": "Each queued parent resolves to a retained source body containing the target link. When a queued URL advances to attempted, the capture receipt explains why its parent list clears. The ledger lists every prior and current parent by address.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-queue-links.json.gz",
+          "size": 137867,
+          "sha256": "49dd9962fe07e9a34f848deba813889693fe56b4f047ce137c8400c962abef38"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed attempts|value differs on matched key",
+      "count": 1981,
+      "disposition": "explained",
+      "cause": "The raw receipt lines reproduce attempts for every affected address. The matched-key comparison found 1981 changes in this column, all within the checked set.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/source-trace-3d0d8ab9a3e8.json",
+          "size": 378869,
+          "sha256": "333f7e7070880dd9f7345d5e37891e306437c1d67481fa1fac7b6528bb873c72"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+      "count": 1981,
+      "disposition": "explained",
+      "cause": "The raw receipt lines reproduce last_attempt for every affected address. The matched-key comparison found 1981 changes in this column, all within the checked set.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/source-trace-3d0d8ab9a3e8.json",
+          "size": 378869,
+          "sha256": "333f7e7070880dd9f7345d5e37891e306437c1d67481fa1fac7b6528bb873c72"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+      "count": 1868,
+      "disposition": "explained",
+      "cause": "Every timestamp agrees with the last successful complete body on its retained capture history.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/history-proof.json.gz",
+          "size": 204052,
+          "sha256": "f81c955cabc4a009f5458b1dcbb0efa07e18c359bc74ff771883c5ae534e849b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/receipt-confirmation.json",
+          "size": 401,
+          "sha256": "60402887e8a39b6fd9a123018ddbc0a0d15b8fec39a70189f8378d61e4c64f82"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+      "count": 1956,
+      "disposition": "explained",
+      "cause": "The raw receipt lines reproduce last_outcome for every affected address. The matched-key comparison found 1956 changes in this column, all within the checked set.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/source-trace-3d0d8ab9a3e8.json",
+          "size": 378869,
+          "sha256": "333f7e7070880dd9f7345d5e37891e306437c1d67481fa1fac7b6528bb873c72"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed last_status|value differs on matched key",
+      "count": 1910,
+      "disposition": "explained",
+      "cause": "The raw receipt lines reproduce last_status for every affected address. The matched-key comparison found 1910 changes in this column, all within the checked set.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/source-trace-3d0d8ab9a3e8.json",
+          "size": 378869,
+          "sha256": "333f7e7070880dd9f7345d5e37891e306437c1d67481fa1fac7b6528bb873c72"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed linked_from|value differs on matched key",
+      "count": 1972,
+      "disposition": "explained",
+      "cause": "Each queued parent resolves to a retained source body containing the target link. When a queued URL advances to attempted, the capture receipt explains why its parent list clears. The ledger lists every prior and current parent by address.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-queue-links.json.gz",
+          "size": 137867,
+          "sha256": "49dd9962fe07e9a34f848deba813889693fe56b4f047ce137c8400c962abef38"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+      "count": 1981,
+      "disposition": "explained",
+      "cause": "Every scheduled time reproduces from the last capture timestamp and the applicable frozen family and meeting-age interval.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/history-proof.json.gz",
+          "size": 204052,
+          "sha256": "f81c955cabc4a009f5458b1dcbb0efa07e18c359bc74ff771883c5ae534e849b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/receipt-confirmation.json",
+          "size": 401,
+          "sha256": "60402887e8a39b6fd9a123018ddbc0a0d15b8fec39a70189f8378d61e4c64f82"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+      "count": 10,
+      "disposition": "explained",
+      "cause": "The ten event IDs and date spellings agree with the retained publisher bodies and published meeting records.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/history-proof.json.gz",
+          "size": 204052,
+          "sha256": "f81c955cabc4a009f5458b1dcbb0efa07e18c359bc74ff771883c5ae534e849b"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/receipt-confirmation.json",
+          "size": 401,
+          "sha256": "60402887e8a39b6fd9a123018ddbc0a0d15b8fec39a70189f8378d61e4c64f82"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "urls.parquet|keys new|key absent from the previous release",
+      "count": 309,
+      "disposition": "explained",
+      "cause": "All lookup entries reproduce from original or responding addresses on the frozen receipts. Three lookup keys each lead to two document rows.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/document-key-proof.json.gz",
+          "size": 67598,
+          "sha256": "c3699491ac0be6939f33fa4181595c5822da20e526ff62e4aab72f84032bb698"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/receipt-confirmation.json",
+          "size": 401,
+          "sha256": "60402887e8a39b6fd9a123018ddbc0a0d15b8fec39a70189f8378d61e4c64f82"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|added keys|no evidence given",
+      "count": 7369,
+      "disposition": "explained",
+      "cause": "27 congress_gov hearing, 37 mods hearing, 7214 senate_page directory, 91 senate_page hearing added witness fields by source. The indexed raw card labels, hearing roster extracts, and exact role corrections support the affiliations. Directory cards remain evidence, including when linked to a hearing. The release checks every field against its source witness and published organization.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|changed bag_key|value differs on matched key",
+      "count": 124,
+      "disposition": "explained",
+      "cause": "The old and new edges are paired by the same witness and field. Each new edge equals the corrected witness text, its normalized string and bag appear on the target organization, and each removed or reassigned employer is tied to the original labeled card or hearing roster. A role, former office or represented party stays distinct from the current employer.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|changed evidence|value differs on matched key",
+      "count": 130,
+      "disposition": "explained",
+      "cause": "Each changed method, score and evidence value belongs to the resolved spelling for that witness field. The proof points to its pinned federal agency record, accepted Wikidata reconciliation receipt, reviewed organization decision, or normalized name bag. The checks compare the referenced identity and receipt with the published organization.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/resolver-check.json",
+          "size": 247379,
+          "sha256": "61d62d6517953ad000130d55fd495d795c832efda4863097b404265432852534"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|changed method|value differs on matched key",
+      "count": 82,
+      "disposition": "explained",
+      "cause": "Each changed method, score and evidence value belongs to the resolved spelling for that witness field. The proof points to its pinned federal agency record, accepted Wikidata reconciliation receipt, reviewed organization decision, or normalized name bag. The checks compare the referenced identity and receipt with the published organization.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/resolver-check.json",
+          "size": 247379,
+          "sha256": "61d62d6517953ad000130d55fd495d795c832efda4863097b404265432852534"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|changed org_id|value differs on matched key",
+      "count": 126,
+      "disposition": "explained",
+      "cause": "The old and new edges are paired by the same witness and field. Each new edge equals the corrected witness text, its normalized string and bag appear on the target organization, and each removed or reassigned employer is tied to the original labeled card or hearing roster. A role, former office or represented party stays distinct from the current employer.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|changed raw_text|value differs on matched key",
+      "count": 122,
+      "disposition": "explained",
+      "cause": "The old and new edges are paired by the same witness and field. Each new edge equals the corrected witness text, its normalized string and bag appear on the target organization, and each removed or reassigned employer is tied to the original labeled card or hearing roster. A role, former office or represented party stays distinct from the current employer.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|changed score|value differs on matched key",
+      "count": 64,
+      "disposition": "explained",
+      "cause": "Each changed method, score and evidence value belongs to the resolved spelling for that witness field. The proof points to its pinned federal agency record, accepted Wikidata reconciliation receipt, reviewed organization decision, or normalized name bag. The checks compare the referenced identity and receipt with the published organization.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/resolver-check.json",
+          "size": 247379,
+          "sha256": "61d62d6517953ad000130d55fd495d795c832efda4863097b404265432852534"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|changed string_key|value differs on matched key",
+      "count": 122,
+      "disposition": "explained",
+      "cause": "The old and new edges are paired by the same witness and field. Each new edge equals the corrected witness text, its normalized string and bag appear on the target organization, and each removed or reassigned employer is tied to the original labeled card or hearing roster. A role, former office or represented party stays distinct from the current employer.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        }
+      ]
+    },
+    {
+      "id": "witness_organizations.parquet|removed keys|no evidence given",
+      "count": -49,
+      "disposition": "explained",
+      "cause": "The old publisher fields are retained. A missing agency, a book title or hearing-title fragment, and a roster that names several employers cannot support a single employer edge. Where a source explicitly names a represented party, the new witness uses the represented-party field. The crosswalk identifies each old edge and each corresponding reviewed source.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-changes.json.gz",
+          "size": 593388,
+          "sha256": "8ba52c801b8b45853ad6b56e5464c6a80fdceab67430dd2ea856b4f5a43219e6"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|added keys|no evidence given",
+      "count": 7630,
+      "disposition": "explained",
+      "cause": "Read original named fields for all 7630 nonautomatic additions: 7504 Banking directory cards, 89 hearing-page entries (80 Banking, 9 Commerce), and 37 indexed GovInfo MODS witnesses. 0 failed the frozen source-name check. The 29 automatic meeting refetches are separate.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/witness-originals.json.gz",
+          "size": 482729,
+          "sha256": "cc11a36bdd4c06ba73c867bc7153dde74fec6aef99aeeb377ad675af55d9923c"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed credentials|value differs on matched key",
+      "count": 26,
+      "disposition": "explained",
+      "cause": "All 26 changes on matching public keys occur on verified directory cards. The parser reads the labeled person, title, employer and location, preserves card order and separates name qualifications. The crosswalk identifies each source element.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/witness-crosswalk.json.gz",
+          "size": 153460,
+          "sha256": "497e0a91156b564e5f9966ac29a4333859b0d937cf57844a3e15cc77422480e0"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/replay-verification.json",
+          "size": 1369,
+          "sha256": "def7883b19d9bec650490d3a87abaa9e80259d42859efe814dd04fc9050b2a9e"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed display_order|value differs on matched key",
+      "count": 441,
+      "disposition": "explained",
+      "cause": "All 441 changed Banking directory orders were checked against the actual card position in the original DOM; 0 mismatches. Congress.gov refetch order changes are separately verified by the gate.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/witness-originals.json.gz",
+          "size": 482729,
+          "sha256": "cc11a36bdd4c06ba73c867bc7153dde74fec6aef99aeeb377ad675af55d9923c"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed location|value differs on matched key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "All 1 changes on matching public keys occur on verified directory cards. The parser reads the labeled person, title, employer and location, preserves card order and separates name qualifications. The crosswalk identifies each source element.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/witness-crosswalk.json.gz",
+          "size": 153460,
+          "sha256": "497e0a91156b564e5f9966ac29a4333859b0d937cf57844a3e15cc77422480e0"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/replay-verification.json",
+          "size": 1369,
+          "sha256": "def7883b19d9bec650490d3a87abaa9e80259d42859efe814dd04fc9050b2a9e"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed name|value differs on matched key",
+      "count": 284,
+      "disposition": "explained",
+      "cause": "All 284 changes on matching public keys occur on verified directory cards. The parser reads the labeled person, title, employer and location, preserves card order and separates name qualifications. The crosswalk identifies each source element.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/group-checks.json",
+          "size": 1156,
+          "sha256": "19984a84693d47496afabb0559ccefe4faaca1ec11973b5237c7c21490016c97"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/witness-crosswalk.json.gz",
+          "size": 153460,
+          "sha256": "497e0a91156b564e5f9966ac29a4333859b0d937cf57844a3e15cc77422480e0"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/replay-verification.json",
+          "size": 1369,
+          "sha256": "def7883b19d9bec650490d3a87abaa9e80259d42859efe814dd04fc9050b2a9e"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed on_behalf_of|value differs on matched key",
+      "count": 20,
+      "disposition": "explained",
+      "cause": "20 reviewed affiliation changed fields on matching public keys. The retained source index distinguishes labeled Banking fields and reviewed corrections for role, employer, or represented party. Empty employer values retain the original full role when the source names two employers or an authored work.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed organization|value differs on matched key",
+      "count": 322,
+      "disposition": "explained",
+      "cause": "237 labeled Banking directory, 85 reviewed affiliation changed fields on matching public keys. The retained source index distinguishes labeled Banking fields and reviewed corrections for role, employer, or represented party. Empty employer values retain the original full role when the source names two employers or an authored work.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed panel|value differs on matched key",
+      "count": 218,
+      "disposition": "explained",
+      "cause": "The retained committee heading and source locator identify the correct panel for all 218 majority/minority statements. Each named statement author resolves through a published member ID; 0 author mismatches.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/statement-profile-migrations.json",
+          "size": 98917,
+          "sha256": "bb41983dfed42840b9d0eb4bdc3054627197bf3b430bfe6ed972c59e4acf34dc"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/member-attributions.json",
+          "size": 162795,
+          "sha256": "c1aaf8e6aa9eb41a23bd89fecf0b4bb00750806ad6698fa53740daba35d2fa60"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/witness-originals.json.gz",
+          "size": 482729,
+          "sha256": "cc11a36bdd4c06ba73c867bc7153dde74fec6aef99aeeb377ad675af55d9923c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/live-card-links.json.gz",
+          "size": 36462,
+          "sha256": "9ce2f5637b253841853dca01d0700f12c085c4d747f0b1c0444de5e3abc6a348"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/statement-document-coverage.json",
+          "size": 419,
+          "sha256": "7df0079f007136b414d7df4412d4ab38768191341cb8405b1bdbaf39cf7be44f"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed position|value differs on matched key",
+      "count": 313,
+      "disposition": "explained",
+      "cause": "254 labeled Banking directory, 59 reviewed affiliation changed fields on matching public keys. The retained source index distinguishes labeled Banking fields and reviewed corrections for role, employer, or represented party. Empty employer values retain the original full role when the source names two employers or an authored work.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/audit.json",
+          "size": 261781,
+          "sha256": "fbd35a33aa327016b8b5246c59aa543878a721a78a8746aac24c069ba400fa40"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/affiliation-witness-sources.json.gz",
+          "size": 747962,
+          "sha256": "cabc6e070dd35cc8d3248eb0af6db172072b07bd5c2b7c5ee53718686163184c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/affiliations/resolution/release-check.json",
+          "size": 81974,
+          "sha256": "d29ef7eef8d349b53e5c2b9e2aa3f3832bf186b33c47009255c78d7da7bc9c37"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed superseded_by|value differs on matched key",
+      "count": 217,
+      "disposition": "explained",
+      "cause": "Compared all 217 changed canonical targets and both sets of publisher hearing URLs. 217 formerly suppressed observations are now independently addressable. 0 new targets lacked identical references; keys [].",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/witness-originals.json.gz",
+          "size": 482729,
+          "sha256": "cc11a36bdd4c06ba73c867bc7153dde74fec6aef99aeeb377ad675af55d9923c"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/resolution/final/supersession-changes.json",
+          "size": 274126,
+          "sha256": "688832f53f3a37f33d6058116d30091c94a11d10a1eefe393e64212c64cf098e"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|changed witness_type|value differs on matched key",
+      "count": 731,
+      "disposition": "explained",
+      "cause": "The prior review checked 724 directory and statement role changes. The only further role changes are the seven source-located witnesses on two verified postponed notices. Both groups keep their witness keys. Their testimony assertions remain unchanged.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/rebuilt-banking-cohorts.json",
+          "size": 358,
+          "sha256": "062d2c2e40ee3e554b2cea1e87fd4c337b89532198f9a33ef7a4ce56d6fc946a"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/identity-review/final/statement-profile-migrations.json",
+          "size": 98917,
+          "sha256": "be5abd78e0401b1f223316f3bc6899ed8ec48b131d41548e7a8abcb65ef3b7c8"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/postponed-originals.json",
+          "size": 2212,
+          "sha256": "fd5f8680878aba3bf9db648232cd7fc742fe1c3832bfd93c976eb6b216cc0a36"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/postponed-release-check.json",
+          "size": 4461,
+          "sha256": "053d4a4caa0b00e8f33235dbaf4a141ab6d5ca126a81bd788cf0872c384e3812"
+        }
+      ]
+    },
+    {
+      "id": "witnesses.parquet|removed keys|witness_key_map states the key unresolved",
+      "count": -264,
+      "disposition": "explained",
+      "cause": "Every one of these 264 live keys originated on a nested hearing-title link. The candidate retires each without assigning the key to a person. The crosswalk identifies the source body, locator, anchor text and public disposition.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/witness-crosswalk.json.gz",
+          "size": 153460,
+          "sha256": "497e0a91156b564e5f9966ac29a4333859b0d937cf57844a3e15cc77422480e0"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/verification.json",
+          "size": 3175,
+          "sha256": "208bc6dfef9220e5b074ffb14f2b9f2578719530313654e86ee15ffa1f28e8a9"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/verification.json",
+          "size": 5188,
+          "sha256": "e3f4a504372726ded7135d76e9d5aa831e6ba83921fcfe408c5b29849a95611d"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/source-review/review-transfer.json",
+          "size": 7680,
+          "sha256": "d411a7f1d6067895d020a62c0b782cb0f608d43c333aad9df04822748b04e174"
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/679a31123e4d-158b06ef941b/repair/banking/counts/connected-review/delta-summary.json",
+          "size": 2250,
+          "sha256": "54baaf41068b7e2eea1da0dcc74bde38e6b17219d7208aaf9a719998ae20b1ba"
+        }
+      ]
+    }
+  ]
+}

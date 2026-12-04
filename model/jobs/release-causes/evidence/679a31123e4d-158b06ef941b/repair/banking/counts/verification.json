@@ -1,0 +1,201 @@
+{
+ "candidate": "88ba6f8eec151644243421e95b0351da24f11f27ea29660a78de296c2b555216",
+ "previous": "fe50a320523af449639a83c5889616073dfb8600ed10d150d60dfaa05564ff56",
+ "base": "679a31123e4dee717043efe5090834c111364b6fd81655c89ee2f1bb916f06bf",
+ "changed_files": [
+  "witnesses.parquet",
+  "people.parquet",
+  "organizations.parquet",
+  "organization_redirects.parquet",
+  "schema.json"
+ ],
+ "identical_files": [
+  "list.parquet",
+  "detail.parquet",
+  "links.parquet",
+  "urls.parquet",
+  "sources.parquet",
+  "recoveries.parquet",
+  "videos.parquet",
+  "channels.parquet",
+  "recording_matches.parquet",
+  "recordings.parquet",
+  "meetings.parquet",
+  "witness_key_map.parquet",
+  "person_aliases.parquet",
+  "caption_resources.parquet",
+  "committees.parquet",
+  "members.parquet",
+  "rosters.parquet",
+  "bills.parquet",
+  "nominations.parquet",
+  "bill_actions.parquet",
+  "roll_call_votes.parquet",
+  "member_votes.parquet",
+  "committee_records.parquet",
+  "meeting_coverage.parquet",
+  "historical_recording_matches.parquet",
+  "url_state.parquet",
+  "url_variants.parquet",
+  "retired_links.parquet",
+  "corrections.parquet",
+  "organization_ids.parquet",
+  "witness_organizations.parquet",
+  "capture_scope.json",
+  "capture_profile.json"
+ ],
+ "cards": {
+  "all_matched": 7709,
+  "no_hearing_url": 133,
+  "none_matched": 168
+ },
+ "references": {
+  "unique": 7755,
+  "missing": 153,
+  "ambiguous": 15
+ },
+ "distinct_name_url_date": {
+  "unique": 3867,
+  "matching_event_date": 814,
+  "missing": 76,
+  "ambiguous": 6,
+  "conflicting_event_date": 0
+ },
+ "reference_person_keys": {
+  "same_public_person": 7099,
+  "different_public_person": 656
+ },
+ "card_examples": {
+  "all_matched": {
+   "key": "f0306a1c8d25c343",
+   "source_sha": "be1fb28316211c7fd080e14f8837426bb12db7affcc50f9748b09e1ed60c27c1",
+   "locator": "senate_page:directory[collapse3151]",
+   "name": "Cecilia Rouse",
+   "links": [
+    {
+     "url": "https://www.banking.senate.gov/hearings/the-state-of-the-american-economy-a-year-of-unprecedented-economic-growth-and-future-plans",
+     "witness_key": "dda55bfc936c5f40"
+    }
+   ]
+  },
+  "no_hearing_url": {
+   "key": "14fdbddc385ab5fa",
+   "source_sha": "be1fb28316211c7fd080e14f8837426bb12db7affcc50f9748b09e1ed60c27c1",
+   "locator": "senate_page:directory[collapse3152]",
+   "name": "Cecilia E. Rouse",
+   "links": null
+  },
+  "none_matched": {
+   "key": "ec4c66b624dcebf2",
+   "source_sha": "bb57c8dc42bb1aa75cdbfbd5ae00caa0b1674c90d338d41afc5ddb0c5df5c74d",
+   "locator": "senate_page:directory[collapse1032]",
+   "name": "Richard Durbin, (D-IL)",
+   "links": [
+    {
+     "url": "https://www.banking.senate.gov/hearings/combating-genocide-in-darfur-the-role-of-divestment-and-other-policy-tools",
+     "witness_key": null
+    }
+   ]
+  }
+ },
+ "count_changes": {
+  "people.appearance_count": {
+   "changed": 2909,
+   "reduction": 5978,
+   "now_zero": 356
+  },
+  "people.hearing_count": {
+   "changed": 2909,
+   "reduction": 5654,
+   "now_zero": 356
+  },
+  "organizations.appearance_count": {
+   "changed": 1481,
+   "reduction": 7264,
+   "now_zero": 7
+  }
+ },
+ "live_count_breakdown": {
+  "people.appearance_count": {
+   "changed": 135,
+   "agrees_with_live_excluding_directory": 59,
+   "includes_other_changes": 76
+  },
+  "people.hearing_count": {
+   "changed": 135,
+   "agrees_with_live_excluding_directory": 59,
+   "includes_other_changes": 76
+  },
+  "organizations.appearance_count": {
+   "changed": 111,
+   "agrees_with_live_excluding_directory": 22,
+   "includes_other_changes": 89
+  }
+ },
+ "organization_keys": {
+  "merged": 18,
+  "unresolved": 10,
+  "retired": 6
+ },
+ "existing_org_redirects": 11154,
+ "public_ids_by_scheme": {
+  "wikidata": 9125,
+  "fr_agency": 293,
+  "refspec_target": 7
+ },
+ "directory_only_type_comparison_to_live": true,
+ "removed_live_bag_ids": 34,
+ "prior_accounting": {
+  "frozen_cards": 15945,
+  "frozen_bodies": 639,
+  "categories": {
+   "neither exact field / card": 270,
+   "neither exact field / hearing": 56,
+   "hearing-title / hearing": 204,
+   "live / hearing": 264,
+   "live / card": 506,
+   "witness-name / card": 222
+  },
+  "candidate_directory_rows": 8010,
+  "candidate_directory_bodies": 321,
+  "candidate_directory_name_or_field_mismatches": 0,
+  "page_based_occasions": 8010,
+  "directory_with_event_id": 0,
+  "directory_claiming_testimony": 0,
+  "title_rows_without_witness": 524,
+  "candidate_only_title_people_absent": 192,
+  "surviving_title_person_keys": [],
+  "live_card_witnesses_resolve": {
+   "True": 506
+  },
+  "live_card_people_resolve": {
+   "True": 506
+  },
+  "live_card_person_resolution": {
+   "unambiguous": 256,
+   "direct": 250
+  },
+  "live_title_witness_disposition": {
+   "unresolved": 264
+  },
+  "live_title_person_disposition": {
+   "unresolved": 264
+  },
+  "all_former_card_locations_preserved": true,
+  "all_old_headings_gone": true,
+  "outside_directory_changed_appearances": 0,
+  "non_directory_live_witnesses_missing": 0,
+  "unaccounted_live_witness_or_person_keys": {
+   "witnesses": 0,
+   "people": 0
+  },
+  "dangling_published_references": {
+   "witness_person": 0,
+   "person_witness": 0,
+   "witness_org": 0,
+   "org_witness": 0,
+   "witness_map": 0,
+   "person_alias": 0
+  }
+ }
+}

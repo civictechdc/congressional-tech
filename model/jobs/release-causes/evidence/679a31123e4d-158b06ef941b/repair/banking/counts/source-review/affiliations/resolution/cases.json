@@ -1,0 +1,318 @@
+{
+ "baseline_candidate": "5ec68ee6a57d116ee1ee1e493d52cbef42478b2763e7e4d4544d0ef363b3a372",
+ "cases": [
+  {
+   "case_id": "treasury",
+   "case": "Office of Terrorism and Financial Intelligence",
+   "disposition": "retain_named_office_with_verified_parent",
+   "public_representation": "Office of Terrorism and Financial Intelligence → Treasury Department",
+   "decision_basis": "Treasury lists TFI as its national security arm. Szubin describes his service as acting head of that office. A mention of Treasury alone does not identify the office.",
+   "starting_rows": [
+    {
+     "witness_key": "5aeb6d6f2962cbcc",
+     "name": "Adam Szubin",
+     "position": "Acting Under Secretary of the Treasury for Terrorism and Financial Crimes",
+     "organization": "Office of Terrorism and Financial Intelligence",
+     "on_behalf_of": null,
+     "source": "senate_page",
+     "source_locator": "senate_page:directory[collapse3533]",
+     "sha": "95ca5ab8cc952bd114093f84aec8eca7dd75f76f8a0fc0a713f35ef21c4f49b9",
+     "page_url": "https://www.banking.senate.gov/hearings/witness-list?PageNum_rs=142",
+     "package_id": null,
+     "event_id": null,
+     "org_id": "7354c3a4b3a4ec00",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/marked-bodies/95ca5ab8cc952bd114093f84aec8eca7dd75f76f8a0fc0a713f35ef21c4f49b9.gz"
+    },
+    {
+     "witness_key": "23fdf551d336f92a",
+     "name": "Adam Szubin",
+     "position": "Acting Under Secretary of the Treasury for Terrorism and Financial Crimes",
+     "organization": "Office of Terrorism and Financial Intelligence",
+     "on_behalf_of": null,
+     "source": "senate_page",
+     "source_locator": "senate_page:directory[collapse3534]",
+     "sha": "aa975d8dd51546aaab20dd17129632f626acc15ffeafd1bbaf31fc5c7e9a6ce5",
+     "page_url": "https://www.banking.senate.gov/hearings/witness-list?PageNum_rs=142&",
+     "package_id": null,
+     "event_id": null,
+     "org_id": "7354c3a4b3a4ec00",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking-pages/aa975d8dd51546aaab20dd17129632f626acc15ffeafd1bbaf31fc5c7e9a6ce5.html.gz"
+    },
+    {
+     "witness_key": "d7a1468479cd4497",
+     "name": "Adam Szubin",
+     "position": "Acting Under Secretary of the Treasury for Terrorism and Financial Crimes",
+     "organization": "Office of Terrorism and Financial Intelligence",
+     "on_behalf_of": null,
+     "source": "senate_page",
+     "source_locator": "senate_page:witness[1]",
+     "sha": "53025034527302e4477de320b68e42fe6f5df80ebcf521c325783dec62f888d4",
+     "page_url": "https://www.banking.senate.gov/hearings/understanding-the-role-of-sanctions-under-the-iran-deal-administration-perspectives",
+     "package_id": null,
+     "event_id": null,
+     "org_id": "7354c3a4b3a4ec00",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/bodies/53025034527302e4477de320b68e42fe6f5df80ebcf521c325783dec62f888d4.gz"
+    }
+   ],
+   "primary_sources": [
+    "https://home.treasury.gov/about/offices/terrorism-and-financial-intelligence",
+    "https://home.treasury.gov/news/press-releases/jl0165"
+   ],
+   "child_id": "7354c3a4b3a4ec00",
+   "parent_id": "80f5c99654be2e7c",
+   "parent_native": "fr_agency:497"
+  },
+  {
+   "case_id": "civitas",
+   "case": "Civitas Institute",
+   "disposition": "retain_named_institute_with_verified_parent",
+   "public_representation": "Civitas Institute, University of Texas at Austin → University of Texas at Austin",
+   "decision_basis": "The Institute identifies Toth as its research director and identifies itself as part of UT Austin. Retain the institute profile and link its parent.",
+   "starting_rows": [
+    {
+     "witness_key": "4163c89766147175",
+     "name": "Michael Toth",
+     "position": "Research Director",
+     "organization": "Civitas Institute, University of Texas at Austin",
+     "on_behalf_of": null,
+     "source": "congress_gov",
+     "source_locator": "congress_gov:witness[1]",
+     "sha": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+     "page_url": null,
+     "package_id": null,
+     "event_id": 119601,
+     "org_id": "cdf56cd9fe9086b0",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/bodies/e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90.gz"
+    }
+   ],
+   "primary_sources": [
+    "https://www.civitasinstitute.org/fellows/michael-toth"
+   ],
+   "child_id": "cdf56cd9fe9086b0",
+   "parent_id": "e29fe3a2da94d831",
+   "parent_native": "wikidata:Q49213"
+  },
+  {
+   "case_id": "west-virginia",
+   "case": "West Virginia Solicitor General Division",
+   "disposition": "retain_named_division_without_unverified_parent_id",
+   "public_representation": "West Virginia Attorney General’s Office, Solicitor General Division",
+   "decision_basis": "The state office names Michael Williams and designates the division. The archive has no separate uniquely identified profile for that state Attorney General’s Office. The unqualified Attorney General profiles include other jurisdictions. Keep the state and division in the full name and leave parent_org_id empty.",
+   "starting_rows": [
+    {
+     "witness_key": "4e90e8ce2c35bfed",
+     "name": "Michael Williams",
+     "position": "Solicitor General",
+     "organization": "West Virginia Attorney General’s Office, Solicitor General Division",
+     "on_behalf_of": null,
+     "source": "congress_gov",
+     "source_locator": "congress_gov:witness[3]",
+     "sha": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+     "page_url": null,
+     "package_id": null,
+     "event_id": 119601,
+     "org_id": "78f78073042346c3",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/bodies/e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90.gz"
+    }
+   ],
+   "primary_sources": [
+    "https://ago.wv.gov/solicitor-general-division"
+   ],
+   "child_id": "78f78073042346c3",
+   "parent_id": null
+  },
+  {
+   "case_id": "atu",
+   "case": "ATU local identities",
+   "disposition": "restore_verified_local_689_and_keep_1005_separate",
+   "public_representation": "Local 689 for Jeter and Jackson; Local 1005 for Timlin",
+   "decision_basis": "Both prints identify Local 689 in the same witness’s statement. The parallel Congress.gov roster also identifies Local 689 for Jackson. The retained Senate directory gives Local 1005 explicitly for Timlin. These local numbers identify separate organizations.",
+   "starting_rows": [
+    {
+     "witness_key": "13cb689de9d6e223",
+     "name": "Jackie L. Jeter",
+     "position": "President and Business Agent",
+     "organization": "Amalgamated Transit Union, Local",
+     "on_behalf_of": null,
+     "source": "mods",
+     "source_locator": "mods:witness[5]",
+     "sha": "23f88d7bbef1ab8008f47ef27e9e70fb5566f4c6575e936c66add6518745c4ab",
+     "page_url": null,
+     "package_id": "CHRG-114hhrg93689",
+     "event_id": null,
+     "org_id": "bce15fdc90b48c2d",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/bodies/23f88d7bbef1ab8008f47ef27e9e70fb5566f4c6575e936c66add6518745c4ab.gz"
+    },
+    {
+     "witness_key": "c3ae36412f5795ca",
+     "name": "Raymond Jackson",
+     "position": "Second Vice President",
+     "organization": "Amalgamated Transit Union, Local 689",
+     "on_behalf_of": null,
+     "source": "congress_gov",
+     "source_locator": "congress_gov:witness[5]",
+     "sha": "b5c7b1e32eb02d8eb5a53ccb2bdfa9ab4df41ce3333f8408e6736056944c14bf",
+     "page_url": null,
+     "package_id": null,
+     "event_id": 105437,
+     "org_id": "6802c8e7af4e0b2f",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/resolution/originals/b5c7b1e32eb02d8eb5a53ccb2bdfa9ab4df41ce3333f8408e6736056944c14bf.raw"
+    },
+    {
+     "witness_key": "54db2909d093ece0",
+     "name": "Raymond Jackson",
+     "position": "Second Vice President",
+     "organization": "Amalgamated Transit Union, Local",
+     "on_behalf_of": null,
+     "source": "mods",
+     "source_locator": "mods:witness[4]",
+     "sha": "91d54aa291a2b40ec377541e141bec6f9d562a2ac678d744621569934ed70a5d",
+     "page_url": null,
+     "package_id": "CHRG-114hhrg26176",
+     "event_id": 105437,
+     "org_id": "bce15fdc90b48c2d",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/bodies/91d54aa291a2b40ec377541e141bec6f9d562a2ac678d744621569934ed70a5d.gz"
+    },
+    {
+     "witness_key": "c94889a9b22480a4",
+     "name": "Ryan Timlin",
+     "position": "President",
+     "organization": "Amalgamated Transit Union Local 1005",
+     "on_behalf_of": null,
+     "source": "senate_page",
+     "source_locator": "senate_page:directory[collapse3627]",
+     "sha": "a6b3daa8b016bfed2a9396f018039807dc1302a5e73864fc08245506bcef3eaf",
+     "page_url": "https://www.banking.senate.gov/hearings/witness-list?PageNum_rs=146",
+     "package_id": null,
+     "event_id": null,
+     "org_id": "07bfed44830f905f",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/marked-bodies/a6b3daa8b016bfed2a9396f018039807dc1302a5e73864fc08245506bcef3eaf.gz"
+    },
+    {
+     "witness_key": "ff8a5871eacb33cc",
+     "name": "Ryan Timlin",
+     "position": "President",
+     "organization": "Amalgamated Transit Union Local 1005",
+     "on_behalf_of": null,
+     "source": "senate_page",
+     "source_locator": "senate_page:directory[collapse3628]",
+     "sha": "c90e396d6eb6c5e5ea677fd68ad4b83e3b15654638b673512baa8e87bc422647",
+     "page_url": "https://www.banking.senate.gov/hearings/witness-list?PageNum_rs=146&",
+     "package_id": null,
+     "event_id": null,
+     "org_id": "07bfed44830f905f",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking-pages/c90e396d6eb6c5e5ea677fd68ad4b83e3b15654638b673512baa8e87bc422647.html.gz"
+    }
+   ],
+   "primary_sources": [
+    "https://www.govinfo.gov/content/pkg/CHRG-114hhrg93689/html/CHRG-114hhrg93689.htm",
+    "https://www.govinfo.gov/content/pkg/CHRG-114hhrg26176/html/CHRG-114hhrg26176.htm",
+    "https://www.atu.org/union/groups-conferences/conferences-and-councils"
+   ],
+   "old_org_id": "bce15fdc90b48c2d",
+   "successor": "6802c8e7af4e0b2f",
+   "retained_1005": "07bfed44830f905f"
+  },
+  {
+   "case_id": "foundation",
+   "case": "Rick Weddle and Research Triangle Park",
+   "disposition": "normalize_to_verified_operator_and_retain_park_and_council_roles",
+   "public_representation": "Research Triangle Foundation of North Carolina. Preserve The Research Triangle Park in Weddle’s role and the first chairmanship in the MODS-derived role.",
+   "decision_basis": "The committee roster and Weddle’s prepared testimony use the park brand. The IEDC’s dated 2009 award identifies the operator by legal name and Weddle as its president and CEO. The foundation is EIN 56-0853674. The first chairmanship was at IEDC. Weddle’s comments reference the council’s viewpoints; no represented-party link is added without an express representation.",
+   "starting_rows": [
+    {
+     "witness_key": "65590d2477a96b14",
+     "name": "Rick L. Weddle",
+     "position": "President and CEO of The Research Triangle Park",
+     "organization": "and first Chairman of the International Economic Development Council",
+     "on_behalf_of": null,
+     "source": "mods",
+     "source_locator": "mods:witness[4]",
+     "sha": "b617c15f7b4412f828642560066249a57df30105ca6ebd56574f26c429930545",
+     "page_url": null,
+     "package_id": "CHRG-111shrg57095",
+     "event_id": null,
+     "org_id": "3e0ddb5c27a22896",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/bodies/b617c15f7b4412f828642560066249a57df30105ca6ebd56574f26c429930545.gz"
+    },
+    {
+     "witness_key": "1bc8fd2c98aa8667",
+     "name": "Rick L. Weddle",
+     "position": "President and CEO",
+     "organization": "The Research Triangle Park",
+     "on_behalf_of": null,
+     "source": "senate_page",
+     "source_locator": "senate_page:directory[collapse3795]",
+     "sha": "08466e3ba10c1456b33ed519897a4bb42da59481d55337f6e6daf7c4ebbd1baa",
+     "page_url": "https://www.banking.senate.gov/hearings/witness-list?PageNum_rs=152",
+     "package_id": null,
+     "event_id": null,
+     "org_id": "1b0d765c8937bd92",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/marked-bodies/08466e3ba10c1456b33ed519897a4bb42da59481d55337f6e6daf7c4ebbd1baa.gz"
+    },
+    {
+     "witness_key": "5a8e5d3234671e6a",
+     "name": "Rick L. Weddle",
+     "position": "President and CEO",
+     "organization": "The Research Triangle Park",
+     "on_behalf_of": null,
+     "source": "senate_page",
+     "source_locator": "senate_page:directory[collapse3796]",
+     "sha": "fbcf8d2f5188fc4441db0790eeab0c0877d0afef48766cbc482da152fef0473c",
+     "page_url": "https://www.banking.senate.gov/hearings/witness-list?PageNum_rs=152&",
+     "package_id": null,
+     "event_id": null,
+     "org_id": "1b0d765c8937bd92",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking-pages/fbcf8d2f5188fc4441db0790eeab0c0877d0afef48766cbc482da152fef0473c.html.gz"
+    },
+    {
+     "witness_key": "b0479ab0b2c82cb1",
+     "name": "Rick L. Weddle",
+     "position": "President and CEO",
+     "organization": "The Research Triangle Park",
+     "on_behalf_of": null,
+     "source": "senate_page",
+     "source_locator": "senate_page:witness[4]",
+     "sha": "ab2a43560511a673792ae07598da41d041a58cef55f8e0b77b7186b608232a2e",
+     "page_url": "https://www.banking.senate.gov/hearings/weathering-the-storm-creating-jobs-in-the-recession",
+     "package_id": null,
+     "event_id": null,
+     "org_id": "1b0d765c8937bd92",
+     "retained_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/bodies/ab2a43560511a673792ae07598da41d041a58cef55f8e0b77b7186b608232a2e.gz"
+    }
+   ],
+   "primary_sources": [
+    "https://www.banking.senate.gov/hearings/weathering-the-storm-creating-jobs-in-the-recession",
+    "https://www.banking.senate.gov/imo/media/doc/WeddleTestimony12909.pdf",
+    "https://www.iedconline.org/clientuploads/Downloads/awards/2009_Winners.pdf",
+    "https://projects.propublica.org/nonprofits/api/v2/organizations/560853674.json"
+   ],
+   "old_council_org_id": "3e0ddb5c27a22896",
+   "council_id": "ffe22d6b3ed8fb8e",
+   "ein": "56-0853674"
+  }
+ ],
+ "supporting_prints": {
+  "CHRG-114hhrg93689": {
+   "link_key": "018ac4d36e0d8a0f",
+   "html_sha": "cf4ee3ebecb26171d9f9b6123fce58a92f30f02ce7a86e224584555e52bbe3f8",
+   "local_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/resolution/originals/cf4ee3ebecb26171d9f9b6123fce58a92f30f02ce7a86e224584555e52bbe3f8.gz",
+   "excerpt": " involved in the accident. I'm Jackie Jeter, president of ATU Local 689. Five years ago, after the tragic June 2009 Red L",
+   "url": "https://www.govinfo.gov/content/pkg/CHRG-114hhrg93689/html/CHRG-114hhrg93689.htm"
+  },
+  "CHRG-114hhrg26176": {
+   "link_key": "d45af75980ea8c65",
+   "html_sha": "197c58758806f29e870a5f078d551c5daaf043966e63045b3bc4e4ea79a4c506",
+   "local_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/resolution/originals/197c58758806f29e870a5f078d551c5daaf043966e63045b3bc4e4ea79a4c506.gz",
+   "excerpt": "ice. My name is Raymond Jackson and I am the second vice president of ATU Local 689. Today I am here to give insight into the SafeTra",
+   "url": "https://www.govinfo.gov/content/pkg/CHRG-114hhrg26176/html/CHRG-114hhrg26176.htm"
+  },
+  "CHRG-111shrg57095": {
+   "link_key": "1243037dda525a59",
+   "html_sha": "df896f0a252ce3189265eaf3b8099ef209f305c6c00080096fe613866779bc5d",
+   "local_original": "/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/affiliations/resolution/originals/df896f0a252ce3189265eaf3b8099ef209f305c6c00080096fe613866779bc5d.gz",
+   "excerpt": "t and CEO of The Research Triangle Park, and first Chairman of the International Economic Development Council........................................ 11 Prepar",
+   "url": "https://www.govinfo.gov/content/pkg/CHRG-111shrg57095/html/CHRG-111shrg57095.htm"
+  }
+ }
+}

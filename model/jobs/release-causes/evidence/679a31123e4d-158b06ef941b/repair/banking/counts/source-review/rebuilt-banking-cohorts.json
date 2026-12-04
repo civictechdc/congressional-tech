@@ -1,0 +1,13 @@
+{
+ "candidate": "5ec68ee6a57d116ee1ee1e493d52cbef42478b2763e7e4d4544d0ef363b3a372",
+ "categories": {
+  "neither exact field / card": 270,
+  "neither exact field / hearing": 56,
+  "hearing-title / hearing": 204,
+  "live / hearing": 264,
+  "live / card": 506,
+  "witness-name / card": 222
+ },
+ "discarded_title_people": 192,
+ "current_directory_cards": 8010
+}

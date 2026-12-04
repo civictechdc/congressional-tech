@@ -1,0 +1,56 @@
+{
+ "added_doc_receipt_sets_identical": true,
+ "new_docs": 219,
+ "meeting_fields_preserved": {
+  "added keys": true,
+  "changed congress_gov_updated": true,
+  "changed outcome": true,
+  "changed outcome_basis": true,
+  "changed outcome_reason": true,
+  "changed outcome_source_reference": true,
+  "changed publisher_status_observations": true,
+  "changed title": true,
+  "changed videos": true
+ },
+ "witness_fields": {
+  "credentials": {
+   "directory": 26
+  },
+  "display_order": {
+   "other": 22,
+   "directory": 441
+  },
+  "location": {
+   "directory": 1
+  },
+  "name": {
+   "directory": 284
+  },
+  "organization": {
+   "directory": 256
+  },
+  "position": {
+   "directory": 273
+  },
+  "superseded_by": {
+   "directory": 2
+  }
+ },
+ "other_witness_additions": {
+  "senate_page": 89,
+  "mods": 37,
+  "Banking directory": 7504,
+  "congress_gov": 29
+ },
+ "live_witness_removals_by_source": {
+  "Banking directory": 264
+ },
+ "old_person_keys_with_only_heading_witnesses": {
+  "unresolved / only removed hearing-title rows": 221,
+  "unambiguous / has a non-heading witness": 230
+ },
+ "profile_changes_from_previous": [
+  "file_hashes",
+  "parser_versions"
+ ]
+}

@@ -1,0 +1,74 @@
+{
+ "117768": {
+  "sha256": "09ca2d3aef4b66262bef9ebcbf9ab73cde759f9e32971a67f9471271347b0577",
+  "receipt_lines": [
+   [
+    "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+    14
+   ]
+  ],
+  "verified_fields": {
+   "congress_gov_updated": "2026-12-03T13:24:08Z",
+   "publisher_status_observations": [
+    {
+     "source": "congress_gov",
+     "status": "Scheduled",
+     "meeting_date": "2025-01-15",
+     "record_sha": "09ca2d3aef4b66262bef9ebcbf9ab73cde759f9e32971a67f9471271347b0577",
+     "observed_at": "2026-12-03 22:32:49.930538-05:00"
+    }
+   ]
+  }
+ },
+ "338881": {
+  "sha256": "edb937a90491d4436508157925bb1f6f119fad9693edb6bb728c6a8814f8c8d5",
+  "receipt_lines": [
+   [
+    "receipts/congress/meetings/2026-12-02/20261202T033819Z-4703b9026716-000043.jsonl.gz",
+    1
+   ],
+   [
+    "receipts/congress/meetings/2026-12-03/20261203T033844Z-7b41eaeb9b08-batch-000001.jsonl.gz",
+    64
+   ],
+   [
+    "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+    78
+   ]
+  ],
+  "verified_fields": {
+   "title": "Closed business meeting to consider the nominations of Gary Lawkowski, of Virginia, to be General Counsel, and Joseph Weirsky, of Virginia, to be Director of the National Counterterrorism Center, both of the Office of the Director of National Intelligence."
+  }
+ },
+ "338904": {
+  "sha256": "fdc9c1b469b9e18bb94c87225929249674f526821063e51cc6b3c708eb88bd9a",
+  "receipt_lines": [
+   [
+    "receipts/congress/meetings/2026-12-02/20261202T033819Z-4703b9026716-000048.jsonl.gz",
+    1
+   ],
+   [
+    "receipts/congress/meetings/2026-12-03/20261203T033844Z-7b41eaeb9b08-batch-000001.jsonl.gz",
+    69
+   ],
+   [
+    "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+    83
+   ]
+  ],
+  "verified_fields": {
+   "videos": [
+    {
+     "name": "Business meeting to consider the nominations of Sarah B. Rogers, of New York, to be Chief Executive Officer of the United States Agency for Global Media,\u00a0Scott Bessent, of South Carolina, to be United States Governor of the European Bank for Reconstruction and Development; United States Governor of the Inter-American Development Bank for a term of five years; United States Governor of the International Bank for Reconstruction and Development for a term of five years; and United States Governor of the International Monetary Fund for a term of five years, and Elliott Hulse, of California, to be Chief Executive Officer, Millennium Challenge Corporation, and Jane Lynch, of North Carolina, to be Ambassador at Large for International Religious Freedom, Asa Pitt, of the District of Columbia, to be United States Representative to the Organization for the Prohibition of Chemical Weapons, with rank of Ambassador, Austin Holmes, of Florida, to be Ambassador to the Republic of Haiti, and Devin Kennington, of California, to be Ambassador to the Federal Republic of Somalia, all of the Department of State, and a promotion list in the Foreign Service.",
+     "url": "https://www.congress.gov/event/119th-Congress/senate-event/338904",
+     "video_key": null
+    },
+    {
+     "name": "Business meeting to consider the nominations of Sarah B. Rogers, of New York, to be Chief Executive Officer of the United States Agency for Global Media,\u00a0Scott Bessent, of South Carolina, to be United States Governor of the European Bank for Reconstruction and Development; United States Governor of the Inter-American Development Bank for a term of five years; United States Governor of the International Bank for Reconstruction and Development for a term of five years; and United States Governor of the International Monetary Fund for a term of five years, and Elliott Hulse, of California, to be Chief Executive Officer, Millennium Challenge Corporation, and Jane Lynch, of North Carolina, to be Ambassador at Large for International Religious Freedom, Asa Pitt, of the District of Columbia, to be United States Representative to the Organization for the Prohibition of Chemical Weapons, with rank of Ambassador, Austin Holmes, of Florida, to be Ambassador to the Republic of Haiti, and Devin Kennington, of California, to be Ambassador to the Federal Republic of Somalia, all of the Department of State, and a promotion list in the Foreign Service.",
+     "url": "https://www.senate.gov/isvp/?comm=foreign&filename=foreign120126",
+     "video_key": "senate:foreign120126"
+    }
+   ]
+  }
+ }
+}

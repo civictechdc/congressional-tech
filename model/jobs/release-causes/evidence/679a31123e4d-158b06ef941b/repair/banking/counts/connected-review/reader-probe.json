@@ -1,0 +1,550 @@
+{
+ "witnesses": {
+  "requested": "12f806abfb8c8d28",
+  "record": {
+   "witness_key": "12f806abfb8c8d28",
+   "name": "Steven D'Antuono"
+  },
+  "redirected_from": null
+ },
+ "people": {
+  "requested": "be533e4a15030c48",
+  "record": {
+   "person_key": "f1eb05d056579b56",
+   "name": "Steven D'Antuono"
+  },
+  "redirected_from": "be533e4a15030c48"
+ },
+ "organization": {
+  "witness_key": "0006ffa876f6ae38",
+  "publisher_employer": "Massachusetts",
+  "live_org_key": "f57dab43e2f21973",
+  "record": {
+   "org_id": "f57dab43e2f21973",
+   "display_name": "Massachusetts"
+  }
+ },
+ "false_witness": {
+  "requested": "bf4efded944b0821",
+  "response": "Witness key 'bf4efded944b0821' is no longer published and is unresolved in witness_key_map"
+ },
+ "reviewed_organization_lookups": [
+  {
+   "old": "065e8539ba54544d",
+   "event": "merged",
+   "successor": "b12c34b31ef20bf1",
+   "display_name": "U.S.-China Economic and Security Review Commission"
+  },
+  {
+   "old": "0dfca18b1bedd314",
+   "event": "unresolved",
+   "message": "Organization '0dfca18b1bedd314' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "1084b2ee3fdd8893",
+   "event": "merged",
+   "successor": "26df9c692ad8d8d1",
+   "display_name": "Taxicab, Limousine & Paratransit Association"
+  },
+  {
+   "old": "12e8c3330eeb493d",
+   "event": "unresolved",
+   "message": "Organization '12e8c3330eeb493d' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "1473529299417881",
+   "event": "retired",
+   "message": "Organization '1473529299417881' is retired with no target org_id"
+  },
+  {
+   "old": "157d27fe6b8966ea",
+   "event": "unresolved",
+   "message": "Organization '157d27fe6b8966ea' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "19cee8a2928b6943",
+   "event": "retired",
+   "message": "Organization '19cee8a2928b6943' is retired with no target org_id"
+  },
+  {
+   "old": "1c944b746cf4cf0e",
+   "event": "unresolved",
+   "message": "Organization '1c944b746cf4cf0e' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "204f709cfc51886f",
+   "event": "merged",
+   "successor": "33822940ff1a5958",
+   "display_name": "Brookings Institution"
+  },
+  {
+   "old": "23ea54130f499906",
+   "event": "merged",
+   "successor": "2963fd9c21a8a628",
+   "display_name": "The Heritage Foundation"
+  },
+  {
+   "old": "25eaa129786884f5",
+   "event": "merged",
+   "successor": "a0c1d2948ce28803",
+   "display_name": "Rutgers University Miller Center for Community Protection and Resilience"
+  },
+  {
+   "old": "26aacaedb34c0673",
+   "event": "unresolved",
+   "message": "Organization '26aacaedb34c0673' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "29ba3c9d2ef65a8d",
+   "event": "merged",
+   "successor": "5311d658eff4fe90",
+   "display_name": "Williams Brothers Construction"
+  },
+  {
+   "old": "2a5b34abc8c51a72",
+   "event": "merged",
+   "successor": "54de5ef676c7d0c8",
+   "display_name": "The Pew Charitable Trusts"
+  },
+  {
+   "old": "2f1ebea53f3c2582",
+   "event": "unresolved",
+   "message": "Organization '2f1ebea53f3c2582' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "312878ab5457d138",
+   "event": "unresolved",
+   "message": "Organization '312878ab5457d138' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "36c856de1d2bff02",
+   "event": "unresolved",
+   "message": "Organization '36c856de1d2bff02' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "3b6a1bf23fb9b8b7",
+   "event": "merged",
+   "successor": "9bf6004ede9fec32",
+   "display_name": "AECOM Water Resources"
+  },
+  {
+   "old": "3b810610bcc2a639",
+   "event": "merged",
+   "successor": "e647ea3ccf294591",
+   "display_name": "Center for Strategic and International Studies"
+  },
+  {
+   "old": "3e0ddb5c27a22896",
+   "event": "merged",
+   "successor": "ffe22d6b3ed8fb8e",
+   "display_name": "International Economic Development Council"
+  },
+  {
+   "old": "44a50f4481f4d95e",
+   "event": "merged",
+   "successor": "3eb7e861b526a5a6",
+   "display_name": "Mississippi Emergency Management Agency"
+  },
+  {
+   "old": "4789c0d36cb2e6f8",
+   "event": "merged",
+   "successor": "18e063ab8e106d36",
+   "display_name": "Federal Bureau of Investigation"
+  },
+  {
+   "old": "49a6d40fe71d86a7",
+   "event": "merged",
+   "successor": "391ab3e90fed3967",
+   "display_name": "Association of State Floodplain Managers"
+  },
+  {
+   "old": "4abcaf04ebdd4d7b",
+   "event": "merged",
+   "successor": "8cbef0714e42144e",
+   "display_name": "CAT NMS Plan Advisory Committee"
+  },
+  {
+   "old": "4b2a6a9210deeeb8",
+   "event": "unresolved",
+   "message": "Organization '4b2a6a9210deeeb8' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "4d39a16d6dcdf645",
+   "event": "merged",
+   "successor": "dec292308887a96f",
+   "display_name": "North Carolina Emergency Management"
+  },
+  {
+   "old": "585de7873e5b7acf",
+   "event": "unresolved",
+   "message": "Organization '585de7873e5b7acf' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "59a27b678ad3051f",
+   "event": "unresolved",
+   "message": "Organization '59a27b678ad3051f' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "622f6a544f3d4c56",
+   "event": "merged",
+   "successor": "174caeef681ed9d3",
+   "display_name": "National AIDS Housing Coalition"
+  },
+  {
+   "old": "66a02526ee417073",
+   "event": "merged",
+   "successor": "cdef8161b6ff32c5",
+   "display_name": "Sidley Austin"
+  },
+  {
+   "old": "689fbe652d7dfa39",
+   "event": "unresolved",
+   "message": "Organization '689fbe652d7dfa39' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "6e252e5ab33f2776",
+   "event": "unresolved",
+   "message": "Organization '6e252e5ab33f2776' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "710f22a7f5a89d85",
+   "event": "merged",
+   "successor": "8cc2870d61469eac",
+   "display_name": "Urban Institute"
+  },
+  {
+   "old": "79ea2c74571c0d1e",
+   "event": "merged",
+   "successor": "2b24dea69e138b52",
+   "display_name": "Center for a New American Security"
+  },
+  {
+   "old": "7aa73a4dbc07100d",
+   "event": "merged",
+   "successor": "f05be1bfef5f09c9",
+   "display_name": "Conference of Mayors"
+  },
+  {
+   "old": "7e7f47acf9696366",
+   "event": "retired",
+   "message": "Organization '7e7f47acf9696366' is retired with no target org_id"
+  },
+  {
+   "old": "7fa03405279af9fd",
+   "event": "unresolved",
+   "message": "Organization '7fa03405279af9fd' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "802b2b57bba9fcf7",
+   "event": "merged",
+   "successor": "6315c20437c0def8",
+   "display_name": "the Council of Insurance Agents and Brokers"
+  },
+  {
+   "old": "81713a16f935ed6a",
+   "event": "retired",
+   "message": "Organization '81713a16f935ed6a' is retired with no target org_id"
+  },
+  {
+   "old": "87954eb072fd3f36",
+   "event": "merged",
+   "successor": "be22c21f2f6f9f44",
+   "display_name": "National Multi-Housing Council"
+  },
+  {
+   "old": "90e77471fcb23cf4",
+   "event": "merged",
+   "successor": "277d22363d369a2c",
+   "display_name": "State of Utah Division of Housing and Community Development"
+  },
+  {
+   "old": "913f44a809b879bf",
+   "event": "merged",
+   "successor": "f50be6967e8d2fe3",
+   "display_name": "MillerCoors"
+  },
+  {
+   "old": "92a144b8512d3db8",
+   "event": "merged",
+   "successor": "7961b79f50eae340",
+   "display_name": "Ernst & Young LLP."
+  },
+  {
+   "old": "9327ac9d69e3901a",
+   "event": "merged",
+   "successor": "807728a8234952b5",
+   "display_name": "Blockchain Association"
+  },
+  {
+   "old": "96e98eaf82158cb8",
+   "event": "unresolved",
+   "message": "Organization '96e98eaf82158cb8' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "9df45f7dca8b7d3d",
+   "event": "merged",
+   "successor": "d52af4a4262985e8",
+   "display_name": "Policing Project"
+  },
+  {
+   "old": "9f3854c4ff12a53f",
+   "event": "merged",
+   "successor": "01a3c96ba248a9a1",
+   "display_name": "American Bankers Association"
+  },
+  {
+   "old": "a08d063e3104d326",
+   "event": "retired",
+   "message": "Organization 'a08d063e3104d326' is retired with no target org_id"
+  },
+  {
+   "old": "a2ac8fd460ad3138",
+   "event": "unresolved",
+   "message": "Organization 'a2ac8fd460ad3138' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "a77c894d4cf7e8de",
+   "event": "merged",
+   "successor": "b940628e7fc1d585",
+   "display_name": "Hyland, Block, Hyland Insurance of Louisville, KY"
+  },
+  {
+   "old": "aee207e62a69a917",
+   "event": "merged",
+   "successor": "5d7781db9c2edf12",
+   "display_name": "Gibson, Dunn & Crutcher"
+  },
+  {
+   "old": "aff1bf7bc56df354",
+   "event": "merged",
+   "successor": "8189a5e6ce6e5f0e",
+   "display_name": "Consumer Data Industry Association"
+  },
+  {
+   "old": "b201e629943230ed",
+   "event": "unresolved",
+   "message": "Organization 'b201e629943230ed' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "b446cbb8f7a86fed",
+   "event": "merged",
+   "successor": "18e063ab8e106d36",
+   "display_name": "Federal Bureau of Investigation"
+  },
+  {
+   "old": "bce15fdc90b48c2d",
+   "event": "merged",
+   "successor": "6802c8e7af4e0b2f",
+   "display_name": "Amalgamated Transit Union, Local 689"
+  },
+  {
+   "old": "bea8bcacbbf91465",
+   "event": "unresolved",
+   "message": "Organization 'bea8bcacbbf91465' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "bf4de2fbdb7722e8",
+   "event": "merged",
+   "successor": "33548f6c93d5d99d",
+   "display_name": "Garcia Hamilton & Associates, L.P."
+  },
+  {
+   "old": "c1c5ee8d3cfeb72f",
+   "event": "unresolved",
+   "message": "Organization 'c1c5ee8d3cfeb72f' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "c237f3a2acc8f687",
+   "event": "merged",
+   "successor": "868dd5ef4a22885b",
+   "display_name": "Corporate Risk International"
+  },
+  {
+   "old": "c280531a51647cf9",
+   "event": "unresolved",
+   "message": "Organization 'c280531a51647cf9' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "c947161c52aa0e1a",
+   "event": "merged",
+   "successor": "25b096d3527ed18e",
+   "display_name": "Petillon, Hiraide, Loomis, LLP."
+  },
+  {
+   "old": "cc23f542a44958c5",
+   "event": "merged",
+   "successor": "2927844b6e015d6c",
+   "display_name": "S&P Global Ratings"
+  },
+  {
+   "old": "d31dd1bbd05e2959",
+   "event": "merged",
+   "successor": "a0c1d2948ce28803",
+   "display_name": "Rutgers University Miller Center for Community Protection and Resilience"
+  },
+  {
+   "old": "d68d242fdcf6ba89",
+   "event": "retired",
+   "message": "Organization 'd68d242fdcf6ba89' is retired with no target org_id"
+  },
+  {
+   "old": "d8b94a934f750359",
+   "event": "retired",
+   "message": "Organization 'd8b94a934f750359' is retired with no target org_id"
+  },
+  {
+   "old": "e1fbeffe432c0a26",
+   "event": "merged",
+   "successor": "1b3446c30d4728c2",
+   "display_name": "Commerce Department"
+  },
+  {
+   "old": "e2b93fc9d705b6c2",
+   "event": "unresolved",
+   "message": "Organization 'e2b93fc9d705b6c2' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "e5c8e56232141d48",
+   "event": "unresolved",
+   "message": "Organization 'e5c8e56232141d48' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "e6542db4a7115f17",
+   "event": "merged",
+   "successor": "18e063ab8e106d36",
+   "display_name": "Federal Bureau of Investigation"
+  },
+  {
+   "old": "e654ef8b81d65331",
+   "event": "merged",
+   "successor": "78d3f80d24240d77",
+   "display_name": "AARP National Policy Committee"
+  },
+  {
+   "old": "f1268706f24a8e98",
+   "event": "merged",
+   "successor": "d320ca2c6811d976",
+   "display_name": "Government Accountability Office"
+  },
+  {
+   "old": "f69ac30df42795b3",
+   "event": "unresolved",
+   "message": "Organization 'f69ac30df42795b3' has no uniquely supported successor in this release"
+  },
+  {
+   "old": "fd28665f36147082",
+   "event": "merged",
+   "successor": "24794132eb981b80",
+   "display_name": "Deloitte & Touche LLP"
+  }
+ ],
+ "gorman_banking_profile": {
+  "previous_counts": [
+   3,
+   3
+  ],
+  "current": {
+   "person_key": "08152275adeebd93",
+   "name": "Lindsay Gorman",
+   "appearance_count": 1,
+   "hearing_count": 1
+  },
+  "card_target": "098b6676ae580919",
+  "event_id": 335328
+ },
+ "hearing": {
+  "reference": {
+   "release_id": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+   "link_key": "cba664aa19e3a4cf"
+  },
+  "document_date": "2010-09-15",
+  "committee_keys": [
+   "hshm00"
+  ],
+  "print_number": "Serial No. 111-79",
+  "saved_url": "https://congressional-data.spicygov.ai/bodies/sha256/cb/cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357.gz"
+ },
+ "reviewed_titles": {
+  "0460f053c2f84025": "Written Testimony - Rep. Bill Pascrell, Jr.",
+  "052d7b750a158391": "Recorded vote - Bishop amendment 62 to H.R. 5077",
+  "0924afea788dbb70": "Written Testimony - Rep. Nikki Budzinski",
+  "099e2f7b79d99326": "ADVISORY: GOP Meeting: Democrats’ Partisan Approach to Social Security Hurts Current and Future Workers",
+  "0ac6544c55ccce64": "H.J. Res. 88 (reported bill)",
+  "0fc65fa794b04112": "Written Testimony - Rep. Bryan Steil",
+  "1166ee8b97d67fb8": "Public Buildings Reform & Savings Act of 2016",
+  "15659f37ea7d3b49": "Written Testimony - Rep. Mike Levin",
+  "16a9af7b22b119f6": "Written Testimony - Rep. Hal Rogers",
+  "17f61cd1219893e4": "H.R. 511 (reported bill)",
+  "1ebcc4208f249a2c": "H.R. 4843 (reported bill)",
+  "2041fb79a1bf11e6": "Recorded vote - Reporting H.R. 5077",
+  "279711b7c0a88c68": "Written Testimony - Rep. Grace Meng",
+  "283835f638445139": "Written Testimony - Rep. Jasmine Crockett",
+  "28aa607049247631": "Written Testimony - Rep. Debbie Wasserman Schultz",
+  "2978ba75cebe56dd": "Recorded vote - Reporting H.R. 1732",
+  "2ba719ae8bf39965": "Written Testimony - Rep. Darren Soto",
+  "3b4a2623c9ba7063": "Written Testimony - Rep. Bobby Scott",
+  "3bf5d3557a80fee5": "Written Testimony - Rep. Rob Wittman",
+  "3e93e99f3aba820e": "Written Testimony - Rep. Terri A. Sewell",
+  "42cbfcef6963c839": "Disapproving the Rule Submitted by the Department of Labor Relating to the Definition of the Term “Fiduciary” (H. Rept. 114-527, Part 1)",
+  "46c52852b2bb4883": "Written Testimony - Rep. Jim Costa",
+  "47a270adf10df69b": "Legislative Hearing on 6 Bills",
+  "4dc4ef1ce51113e7": "Recorded vote - Reporting H.R. 4854",
+  "4ec6668c13cd8f3b": "Amendment in the Nature of a Substitute to H.R. 3459 Offered by Mr. Carter",
+  "512430d964f89334": "Written Testimony - Rep. Rashida Tlaib",
+  "5318463c86247e68": "Written Testimony - Rep. Byron Donalds",
+  "56c0c24c13ed419c": "Written Testimony - Rep. Ed Case",
+  "63a4e80e89770c1d": "Written Testimony - Rep. Luis Correa",
+  "6aa5e9158ec95d53": "Written Testimony - Rep. Dan Newhouse",
+  "6c6a2b6e7c88d46a": "ADVISORY: GOP Meeting: “Washington Control of Paid Leave & Child Care Strips Choice from Families and Harms Small Business”",
+  "73cfbaccc670654c": "ADVISORY: The Perils of President Biden’s Student Debt Forgiveness Plan",
+  "74497fef172a3b05": "ADVISORY: Republican Meeting: “Democrats’ Tax Hikes Crush American Small Business”",
+  "7ab66dc115def8cb": "ADVISORY: GOP Meeting: Enforce USMCA to Make Trade Work for All Americans",
+  "7bbe6df1f3c5946c": "Written Testimony - Rep. Mary Miller",
+  "7d941968d1472d13": "Written Testimony - Rep. Zoe Lofgren",
+  "85108eaa9a89cecb": "Written Testimony - Rep. Andrew Garbarino",
+  "86c14f8436716815": "Recorded vote - Norton amendment 15 to H.R. 1732",
+  "8711b64cf3599a40": "Written Testimony - Rep. Gabe Amo",
+  "8a5a17b64fc40051": "Written Testimony - Rep. Danny K. Davis",
+  "8fe12e55eff1799d": "H.R. 4293 (reported bill)",
+  "9033e500d5c7dd88": "Written Testimony - Rep. Erin Houchin",
+  "9050f8a36dec759a": "Written Testimony - Rep. Greg Landsman",
+  "91037a53a6e73e2d": "Written Testimony - Rep. Russell Fry",
+  "971e796f15890b13": "Written Testimony - Rep. Kevin Mullin",
+  "a04c9eda3680bb12": "Written Testimony - Rep. Marie Gluesenkamp Perez",
+  "a0beca54758b1f2a": "Written Testimony - Rep. Sylvia R. Garcia",
+  "a1a402108c551e77": "ADVISORY: GOP Meeting: $80 Billion (and Counting) in Pandemic Unemployment Fraud Part II",
+  "a4828ade2bb9e39c": "Recorded vote - Garamendi amendment",
+  "a4d1beefd8406088": "Markup of 8 bills",
+  "a9cec4ba6a738343": "Written Testimony - Rep. James C. Moylan",
+  "a9cffd888a570328": "Written Testimony - Rep. Earl L. “Buddy” Carter",
+  "b1c6b777d52c3cbc": "Written Testimony - Rep. Carol Miller",
+  "b2c4974904200cea": "Written Testimony - Rep. Donald Davis",
+  "b6ceae5ca6430aa8": "Written Testimony - Rep. Susie Lee",
+  "bb696454788eb0e3": "Infant Plan of Safe Care Improvement Act (H. Rept. 114-548)",
+  "c189d17196802186": "Written Testimony - Rep. Lloyd Doggett",
+  "c20001f21932f78f": "Written Testimony - Rep. Kim Schrier",
+  "c53dbdb7cc44a2ba": "ADVISORY: GOP Meeting: Make TCJA Permanent to Lock in Low Taxes for Families and Small Businesses",
+  "c58502640d34117e": "Written Testimony - Rep. Eric Sorensen",
+  "cb28354fad9fa06e": "Opening Remarks for Clay Higgins (R-LA)",
+  "cd213d1cdf76444c": "ADVISORY: Republican Meeting: “The Devastating Consequences of Biden’s IRS Surveillance of Americans’ Bank Accounts”",
+  "cd85271cb7a35491": "ADVISORY: GOP Meeting: “Biden’s Crippling Tax Hikes Will Decimate Americans’ Shrinking Paychecks”",
+  "d727b3dbbb88651a": "Written Testimony - Rep. John B. Larson",
+  "da3ae1d86089cfc2": "Written Testimony - Rep. Marcy Kaptur",
+  "df0c2127be633d86": "Written Testimony - Rep. Rick Allen",
+  "e5f095c6023ec191": "Public Buildings Reform & Savings Act of 2015",
+  "e83047b19a37d0de": "Written Testimony - Rep. Derek Kilmer",
+  "e88b0aa950812711": "Written Testimony - Rep. Lizzie Fletcher",
+  "f03a2e4ae859fc3c": "Written Testimony - Rep. Anna Paulina Luna",
+  "f53dbb11dce83925": "Written Testimony - Rep. Nick LaLota",
+  "f557d7c29cf95c28": "Amendment in the Nature of a Substitute to H.R. 511 Offered by Mr. Rokita",
+  "f5dedf68a230c9be": "H.R. 4294 (reported bill)",
+  "f7489039fd97b87d": "Written Testimony - Rep. Katie Porter"
+ },
+ "recording_338917": [
+  [
+   "present",
+   2,
+   null
+  ]
+ ]
+}

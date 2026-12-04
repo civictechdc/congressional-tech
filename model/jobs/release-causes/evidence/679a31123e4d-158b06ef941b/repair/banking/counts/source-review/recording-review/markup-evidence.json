@@ -1,0 +1,466 @@
+[
+ {
+  "video": "youtube:072RzpsUep8",
+  "event_id": 103339,
+  "date": "2015-04-15",
+  "date_from": "April 15, 2015",
+  "page_sha": "6167c050601e1b4a85040471b8213046b4f1cbc9b0479a8ae78c745d3c33d147",
+  "page_title": "Full Committee Markup (April 15, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=398780",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/103339?format=json",
+  "source_sha": "1f64034896e20a4c6b4c12b6f5e906ab0b173c108156d81359f6834a3658d8a0",
+  "source_type": "Meeting",
+  "source_title": "To consider the following bills and other legislative business:\r\nH.R. ____ - The Regulatory Integrity Protection Act;\r\nH.R. 1471 - FEMA Disaster Assistance Reform Act of 2015;\r\nH.R. 1472 - Integrated Public Alert and Warning System Modernization Act of 2015;\r\nH.R. 1473 - John F. Kennedy Center Reauthorization Act of 2015;\r\nH.R. 944 - To reauthorize the National Estuary Program, and for other purposes;\r\nH.R. 336 - To direct the Administrator of General Services, on behalf of the Archivist of the United States, to convey certain Federal property located in the State of Alaska to the Municipality of Anchorage, Alaska;\r\nH.R. 172 - To designate the United States courthouse located at 501 East Court Street in Jackson, Mississippi, as the “R. Jess Brown United States Courthouse”;\r\nH.Con.Res. 21 - Authorizing the use of the Capitol Grounds for the Greater Washington Soap Box Derby ;\r\nH.Con.Res. 25 - Authorizing the use of the Capitol Grounds for the National Peace Officers Memorial Service and the National Honor Guard and Pipe Band Exhibition;\r\nH.R. 1690 - To designate the United States courthouse located at 700 Grant Street in Pittsburgh, Pennsylvania, as the “Joseph F. Weis Jr. United States Courthouse”.",
+  "source_event_id": "103339",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 1471",
+   "H.R. 1472",
+   "H.R. 1473",
+   "H.R. 944",
+   "H.R. 336",
+   "H.R. 172",
+   "H.R. 1690"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:072RzpsUep8",
+  "event_id": 103339,
+  "date": "2015-04-15",
+  "date_from": "April 15, 2015",
+  "page_sha": "c60cad568a76fb69e0a95dd9933ac3c1e34e3926cfdf99bbb6e7b64d761560de",
+  "page_title": "Full Committee Markup (April 15, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=398780",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/103339?format=json",
+  "source_sha": "1f64034896e20a4c6b4c12b6f5e906ab0b173c108156d81359f6834a3658d8a0",
+  "source_type": "Meeting",
+  "source_title": "To consider the following bills and other legislative business:\r\nH.R. ____ - The Regulatory Integrity Protection Act;\r\nH.R. 1471 - FEMA Disaster Assistance Reform Act of 2015;\r\nH.R. 1472 - Integrated Public Alert and Warning System Modernization Act of 2015;\r\nH.R. 1473 - John F. Kennedy Center Reauthorization Act of 2015;\r\nH.R. 944 - To reauthorize the National Estuary Program, and for other purposes;\r\nH.R. 336 - To direct the Administrator of General Services, on behalf of the Archivist of the United States, to convey certain Federal property located in the State of Alaska to the Municipality of Anchorage, Alaska;\r\nH.R. 172 - To designate the United States courthouse located at 501 East Court Street in Jackson, Mississippi, as the “R. Jess Brown United States Courthouse”;\r\nH.Con.Res. 21 - Authorizing the use of the Capitol Grounds for the Greater Washington Soap Box Derby ;\r\nH.Con.Res. 25 - Authorizing the use of the Capitol Grounds for the National Peace Officers Memorial Service and the National Honor Guard and Pipe Band Exhibition;\r\nH.R. 1690 - To designate the United States courthouse located at 700 Grant Street in Pittsburgh, Pennsylvania, as the “Joseph F. Weis Jr. United States Courthouse”.",
+  "source_event_id": "103339",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 1471",
+   "H.R. 1472",
+   "H.R. 1473",
+   "H.R. 944",
+   "H.R. 336",
+   "H.R. 172",
+   "H.R. 1690"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:99KuKrsrTMA",
+  "event_id": 104111,
+  "date": "2015-10-22",
+  "date_from": "October 22, 2015",
+  "page_sha": "0724868b78b619de5e33d13e9dcdff196258ee81d286d25f3559b3701a93f62d",
+  "page_title": "Full Committee Markup (October 22, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=399372",
+  "video_title": "Full Committee Markup (October 22, 2015)",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/104111?format=json",
+  "source_sha": "e6411e5468ecee4c674c84aff782d354eed6791c51c9408a89d4d6bc6ec98bf7",
+  "source_type": "Markup",
+  "source_title": "H.R. 3763 - Surface Transportation Reauthorization and Reform Act of 2015",
+  "source_event_id": "104111",
+  "published_event_citations": [
+   104111
+  ],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 3763"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:99KuKrsrTMA",
+  "event_id": 104111,
+  "date": "2015-10-22",
+  "date_from": "October 22, 2015",
+  "page_sha": "d086254e19b47cf1eeac3789462b90b5217059a8194c15047121958cf48fcd22",
+  "page_title": "Full Committee Markup (October 22, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=399372",
+  "video_title": "Full Committee Markup (October 22, 2015)",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/104111?format=json",
+  "source_sha": "e6411e5468ecee4c674c84aff782d354eed6791c51c9408a89d4d6bc6ec98bf7",
+  "source_type": "Markup",
+  "source_title": "H.R. 3763 - Surface Transportation Reauthorization and Reform Act of 2015",
+  "source_event_id": "104111",
+  "published_event_citations": [
+   104111
+  ],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 3763"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:AckuWfb_zig",
+  "event_id": 103794,
+  "date": "2015-07-23",
+  "date_from": "July 23, 2015",
+  "page_sha": "31085a12136791b30fc97219a7c911dc168e888f4ad1d107d6ad3a94b631902e",
+  "page_title": "Full Committee Markup (July 23, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=399239",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/103794?format=json",
+  "source_sha": "6429d583e01da382938548d6d7b051331714633010b98b350d1612cc776c229a",
+  "source_type": "Markup",
+  "source_title": "the following bills and other legislative business:\r\n\r\nGeneral Services Administration Capital Investment and Leasing Program Resolutions\r\n\r\nH.R. 2954 - To designate the Federal building located at 617 Walnut Street in Helena, Arkansas, as the \"Jacob Trieber Federal Building, United States Post Office, and United States Court House\"\r\n\r\nS. 261 - A bill to designate the United States courthouse located at 200 NW 4th Street in Oklahoma City, Oklahoma, as the William J. Holloway, Jr. United States Courthouse\r\n\r\nH.R. XXXX - To provide funds to the Army Corps of Engineers to hire veterans and members of the Armed Forces to assist the Corps with curation and historic preservation activities, and for other purposes\r\n\r\nOther matters cleared for consideration.",
+  "source_event_id": "103794",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 2954"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:AckuWfb_zig",
+  "event_id": 103794,
+  "date": "2015-07-23",
+  "date_from": "July 23, 2015",
+  "page_sha": "476272e02436621770957d338290310686cc0180f182fa7cde4aed97ce225c53",
+  "page_title": "Full Committee Markup (July 23, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=399239",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/103794?format=json",
+  "source_sha": "6429d583e01da382938548d6d7b051331714633010b98b350d1612cc776c229a",
+  "source_type": "Markup",
+  "source_title": "the following bills and other legislative business:\r\n\r\nGeneral Services Administration Capital Investment and Leasing Program Resolutions\r\n\r\nH.R. 2954 - To designate the Federal building located at 617 Walnut Street in Helena, Arkansas, as the \"Jacob Trieber Federal Building, United States Post Office, and United States Court House\"\r\n\r\nS. 261 - A bill to designate the United States courthouse located at 200 NW 4th Street in Oklahoma City, Oklahoma, as the William J. Holloway, Jr. United States Courthouse\r\n\r\nH.R. XXXX - To provide funds to the Army Corps of Engineers to hire veterans and members of the Armed Forces to assist the Corps with curation and historic preservation activities, and for other purposes\r\n\r\nOther matters cleared for consideration.",
+  "source_event_id": "103794",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 2954"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:BAd02G5Mlno",
+  "event_id": 103424,
+  "date": "2015-04-30",
+  "date_from": "April 30, 2015",
+  "page_sha": "0b1de3e80e52340129427120e9d71978c620b1dbfde9f3ae2907b22ea77dfbce",
+  "page_title": "Full Committee Markup (April 30, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=398850",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/103424?format=json",
+  "source_sha": "3c891ee25a8001d27d65c93adda6f4dbf9b631db8fddf77bb43a20710b0eeefb",
+  "source_type": "Markup",
+  "source_title": "To consider the following bills and other legislative business:\r\n\r\nH.R. 1987 - The Coast Guard Authorization Act of 2015 \r\n\r\nH.R. 1642 - To designate the building utilized as a United States courthouse located at 150 Reade Circle in Greenville, North Carolina, as the \"Randy D. Doub United States Courthouse\"\r\n\r\nGeneral Services Administration Capital Investment and Leasing Program Resolutions",
+  "source_event_id": "103424",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 1987",
+   "H.R. 1642"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:BAd02G5Mlno",
+  "event_id": 103424,
+  "date": "2015-04-30",
+  "date_from": "April 30, 2015",
+  "page_sha": "7a95fe7d65a6a5e7c0a0bd755d40cf852221945e3360af4442a3df3246c5e6e9",
+  "page_title": "Full Committee Markup (April 30, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=398850",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/103424?format=json",
+  "source_sha": "3c891ee25a8001d27d65c93adda6f4dbf9b631db8fddf77bb43a20710b0eeefb",
+  "source_type": "Markup",
+  "source_title": "To consider the following bills and other legislative business:\r\n\r\nH.R. 1987 - The Coast Guard Authorization Act of 2015 \r\n\r\nH.R. 1642 - To designate the building utilized as a United States courthouse located at 150 Reade Circle in Greenville, North Carolina, as the \"Randy D. Doub United States Courthouse\"\r\n\r\nGeneral Services Administration Capital Investment and Leasing Program Resolutions",
+  "source_event_id": "103424",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 1987",
+   "H.R. 1642"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:aLW3dm8Ei_4",
+  "event_id": 104471,
+  "date": "2016-02-11",
+  "date_from": "February 11, 2016",
+  "page_sha": "4bd14881042dc25e315496a0cd71718fad46eb48e843758f73bae984126b88c9",
+  "page_title": "Full Committee Markup (February 11, 2016) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=399742",
+  "video_title": "Full Committee Markup (February 11, 2016)",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/104471?format=json",
+  "source_sha": "7cca52fceb3c6481f83811771bde74d1d42660a020ea7f818c47d6b2ad84f690",
+  "source_type": "Markup",
+  "source_title": "Fiscal Year 2017 Budget Views and Estimates of the Committee on Transportation and Infrastructure;\r\n\r\nH.R. 4441 – The Aviation Innovation, Reform, & Reauthorization Act",
+  "source_event_id": "104471",
+  "published_event_citations": [
+   104471
+  ],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 4441"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:aLW3dm8Ei_4",
+  "event_id": 104471,
+  "date": "2016-02-11",
+  "date_from": "February 11, 2016",
+  "page_sha": "e3e8fef4211b917631ff309a79fbbc6e0d25ab3f744726aa798cd56e22e2c6fb",
+  "page_title": "Full Committee Markup (February 11, 2016) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=399742",
+  "video_title": "Full Committee Markup (February 11, 2016)",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/104471?format=json",
+  "source_sha": "7cca52fceb3c6481f83811771bde74d1d42660a020ea7f818c47d6b2ad84f690",
+  "source_type": "Markup",
+  "source_title": "Fiscal Year 2017 Budget Views and Estimates of the Committee on Transportation and Infrastructure;\r\n\r\nH.R. 4441 – The Aviation Innovation, Reform, & Reauthorization Act",
+  "source_event_id": "104471",
+  "published_event_citations": [
+   104471
+  ],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 4441"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:cBjxoZRx-v0",
+  "event_id": 104882,
+  "date": "2016-04-28",
+  "date_from": "April 28, 2016 - 11:00 AM",
+  "page_sha": "675b437d268ef0ccf0ef816ab07a3f83fcb8d6bb535a18abf32f3334745fa09b",
+  "page_title": "H.R. 4843, \"Improving Safe Care for the Prevention of Infant Abuse and Neglect Act\" | Committee on Education & the Workforce",
+  "page_url": "https://edworkforce.house.gov/calendar/eventsingle.aspx?EventID=400626",
+  "video_title": "MARKUP:  H.R. 4843, Improving Safe Care for the Prevention of Infant Abuse and Neglect Act.",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/104882?format=json",
+  "source_sha": "9376d402cd276ec791d6e4af4e9d66fadf0016d1f63a938f1e815bf02a7e0af4",
+  "source_type": "Markup",
+  "source_title": "H.R. 4843, Improving Safe Care for the Prevention of Infant Abuse and Neglect Act.",
+  "source_event_id": "104882",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 4843"
+  ],
+  "committee": [
+   {
+    "systemCode": "hsed00",
+    "url": "https://api.congress.gov/v3/committee/house/hsed00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:ef28GuyWvZQ",
+  "event_id": 102974,
+  "date": "2015-02-12",
+  "date_from": "February 12, 2015",
+  "page_sha": "0159ba60a3527376041361ccbf8f0281f93bc458ad42e45157231197bfff437e",
+  "page_title": "Full Committee Markup (February 12, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=398651",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/102974?format=json",
+  "source_sha": "ba97620c384134de4275d164865f192dca6de90bb1b190667612d76b794c39a1",
+  "source_type": "Markup",
+  "source_title": "H.R. 749 – Passenger Rail Reform and Investment Act of 2015;\r\n\r\nFiscal Year 2016 Budget Views and Estimates of the Committee on Transportation and Infrastructure;\r\n\r\nGeneral Services Administration Capital Investment and Leasing Program Resolutions;\r\n\r\nOther matters cleared for consideration.",
+  "source_event_id": "102974",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 749"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:ef28GuyWvZQ",
+  "event_id": 102974,
+  "date": "2015-02-12",
+  "date_from": "February 12, 2015",
+  "page_sha": "59782aa98a0b3911d52f797149a91f1e3c4fc2644fd7529aa381e9eca48f6692",
+  "page_title": "Full Committee Markup (February 12, 2015) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=398651",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/102974?format=json",
+  "source_sha": "ba97620c384134de4275d164865f192dca6de90bb1b190667612d76b794c39a1",
+  "source_type": "Markup",
+  "source_title": "H.R. 749 – Passenger Rail Reform and Investment Act of 2015;\r\n\r\nFiscal Year 2016 Budget Views and Estimates of the Committee on Transportation and Infrastructure;\r\n\r\nGeneral Services Administration Capital Investment and Leasing Program Resolutions;\r\n\r\nOther matters cleared for consideration.",
+  "source_event_id": "102974",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 749"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:mMQU0KWGB2w",
+  "event_id": 103796,
+  "date": "2015-07-22",
+  "date_from": "July 22, 2015 - 10:45 AM",
+  "page_sha": "7edb7332955ccbde05aed313a870425f267e81b1fd7a1d858360374a4ca74807",
+  "page_title": "H.R. 511, \"Tribal Labor Sovereignty Act of 2015\" | Committee on Education & the Workforce",
+  "page_url": "https://edworkforce.house.gov/calendar/eventsingle.aspx?EventID=399156",
+  "video_title": "FULL COMMITTEE MARKUP:  H.R. 511, Tribal Labor Sovereignty Act of 2015",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/103796?format=json",
+  "source_sha": "de6d4b96979a5eff7d1323fc2d3ca84737b302cf23c63e0ee96102950141e4e1",
+  "source_type": "Markup",
+  "source_title": "H.R. 511, \"Tribal Labor Sovereignty Act of 2015\"",
+  "source_event_id": "103796",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 511"
+  ],
+  "committee": [
+   {
+    "systemCode": "hsed00",
+    "url": "https://api.congress.gov/v3/committee/house/hsed00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:oGC0CbpWGCE",
+  "event_id": 104599,
+  "date": "2016-03-02",
+  "date_from": "March 2, 2016",
+  "page_sha": "d33cbf6668cf3e868f4930eaa7bf7c0d4ffe0e9724fc8b9889c5a49308ed87e5",
+  "page_title": "Full Committee Markup (March 2, 2016) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=399945",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/104599?format=json",
+  "source_sha": "45202f183e3a75c85ded74a9bded4e672539fa7e3739c3770c3816a469b544ef",
+  "source_type": "Markup",
+  "source_title": "the following bills and other legislative business:\r\n\r\nGeneral Services Administration Capital Investment and Leasing Program Resolutions\r\n\r\nH.R. 4487 – The Public Buildings Reform and Savings Act of 2016\r\n\r\nH.R. 4465 – The Federal Assets Sale and Transfer Act of 2016\r\n\r\nH.R. 3937 – To designate the building utilized as a United States courthouse located at 150 Reade Circle in Greenville, North Carolina, as the “Judge Randy D. Doub Courthouse” \r\n\r\nH.R. 4618 – To designate the Federal building and United States courthouse located at 121 Spring Street SE in Gainesville, Georgia, as the “Sidney Oslin Smith, Jr. Federal Building and United States Courthouse”\r\n\r\nH. Con. Res. 119 - Authorizing the use of the Capitol Grounds for the Greater Washington Soap Box Derby  \r\n\r\nH. Con. Res. 117 - Authorizing the use of the Capitol Grounds for the National Peace Officers Memorial Service and the National Honor Guard and Pipe Band Exhibition\r\n\r\nH. Con Res. 120 - Authorizing the use of the Capitol Grounds for the 3rd Annual Fallen Firefighters Congressional Flag Presentation Ceremony\r\n\r\nH.R. 223 – The Great Lakes Restoration Initiative Act of 2015\r\n\r\nH.R. 1684 – The Foreign Spill Protection Act of 2015\r\n\r\nH.R. 3030 – The Baudette Coast Guard Housing Conveyance Act\r\n\r\nOther matters cleared for consideration.",
+  "source_event_id": "104599",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 4487",
+   "H.R. 4465",
+   "H.R. 3937",
+   "H.R. 4618",
+   "H.R. 223",
+   "H.R. 1684",
+   "H.R. 3030"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ },
+ {
+  "video": "youtube:oGC0CbpWGCE",
+  "event_id": 104599,
+  "date": "2016-03-02",
+  "date_from": "March 2, 2016",
+  "page_sha": "d84df1d7377d1130dfe28fa0fe9dba689a9d5349226afe093c2fbbed33779277",
+  "page_title": "Full Committee Markup (March 2, 2016) | Transportation and Infrastructure Committee",
+  "page_url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=399945",
+  "video_title": "Full Committee Markup",
+  "source_event_url": "https://api.congress.gov/v3/committee-meeting/114/house/104599?format=json",
+  "source_sha": "45202f183e3a75c85ded74a9bded4e672539fa7e3739c3770c3816a469b544ef",
+  "source_type": "Markup",
+  "source_title": "the following bills and other legislative business:\r\n\r\nGeneral Services Administration Capital Investment and Leasing Program Resolutions\r\n\r\nH.R. 4487 – The Public Buildings Reform and Savings Act of 2016\r\n\r\nH.R. 4465 – The Federal Assets Sale and Transfer Act of 2016\r\n\r\nH.R. 3937 – To designate the building utilized as a United States courthouse located at 150 Reade Circle in Greenville, North Carolina, as the “Judge Randy D. Doub Courthouse” \r\n\r\nH.R. 4618 – To designate the Federal building and United States courthouse located at 121 Spring Street SE in Gainesville, Georgia, as the “Sidney Oslin Smith, Jr. Federal Building and United States Courthouse”\r\n\r\nH. Con. Res. 119 - Authorizing the use of the Capitol Grounds for the Greater Washington Soap Box Derby  \r\n\r\nH. Con. Res. 117 - Authorizing the use of the Capitol Grounds for the National Peace Officers Memorial Service and the National Honor Guard and Pipe Band Exhibition\r\n\r\nH. Con Res. 120 - Authorizing the use of the Capitol Grounds for the 3rd Annual Fallen Firefighters Congressional Flag Presentation Ceremony\r\n\r\nH.R. 223 – The Great Lakes Restoration Initiative Act of 2015\r\n\r\nH.R. 1684 – The Foreign Spill Protection Act of 2015\r\n\r\nH.R. 3030 – The Baudette Coast Guard Housing Conveyance Act\r\n\r\nOther matters cleared for consideration.",
+  "source_event_id": "104599",
+  "published_event_citations": [],
+  "congress_urls_in_source": [],
+  "shared_bill_identifiers": [
+   "H.R. 4487",
+   "H.R. 4465",
+   "H.R. 3937",
+   "H.R. 4618",
+   "H.R. 223",
+   "H.R. 1684",
+   "H.R. 3030"
+  ],
+  "committee": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ]
+ }
+]
