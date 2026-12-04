@@ -39,6 +39,9 @@ REGISTRIES={
     'recovered_file_roles':dict(original_url='Utf8',body_sha='Utf8',role='Utf8',evidence='Utf8',equivalent_body_sha='Utf8'),
     'recording_sources':dict(id='Utf8',kind='Utf8',provider='Utf8',pattern='Utf8',key_template='Utf8',format='Utf8',default_language='Utf8',default_production='Utf8'),
     'congressional_commissions':dict(id='Utf8',name='Utf8',pattern='Utf8',created_by='Utf8',members_serve='Utf8',citation_status='Utf8'),
+    'witness_affiliation_corrections':dict(source='Utf8',name='Utf8',original_position='Utf8',
+        original_organization='Utf8',original_on_behalf_of='Utf8',position='Utf8',organization='Utf8',
+        on_behalf_of='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
     'historical_witness_keys':dict(old_key='Utf8',status='Utf8',basis='Utf8',occasion='Utf8',source='Utf8',record_sha='Utf8',source_locator='Utf8',target_occasion='Utf8',evidence='Utf8'),
     'witness_precedence_decisions':dict(event_id='Int64',witness_key='Utf8',canonical_witness_key='Utf8',
         record_sha='Utf8',canonical_record_sha='Utf8',evidence='Utf8'),
@@ -614,6 +617,21 @@ def _validate_witness_precedence_decisions(rows):
         seen.add(key)
 
 
+def _validate_witness_affiliation_corrections(rows):
+    seen = set()
+    fields = ('position', 'organization', 'on_behalf_of')
+    for row in rows:
+        original = tuple(row.get('original_' + field) for field in fields)
+        key = (row.get('source'), row.get('name'), *original)
+        if (not all(key[:2]) or not any(original) or key in seen
+                or not re.fullmatch('[0-9a-f]{64}', str(row.get('record_sha')))
+                or not row.get('source_locator') or not row.get('evidence')
+                or not all(field in row for field in fields)
+                or original == tuple(row[field] for field in fields)):
+            raise ValueError('Invalid or duplicate reviewed witness affiliation: ' + str(key))
+        seen.add(key)
+
+
 def _validate_person_decisions(rows):
     seen=set()
     for row in rows:
@@ -635,6 +653,7 @@ REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'recovered_file_roles':_validate_recovered_file_roles,'title_overrides':_validate_title_overrides,
     'document_witness_attributions':_validate_document_witness_attributions,
     'historical_witness_keys':_validate_historical_witness_keys,
+    'witness_affiliation_corrections':_validate_witness_affiliation_corrections,
     'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_decisions}
 
 
@@ -1247,7 +1266,18 @@ WHERE rn=1"""
 RECORDING_PAGE_VIDEO_EVENTS_SQL="""SELECT DISTINCT pvl.page_body,pvl.extracted_key AS video_key,pm.event_id,
  pm.route_priority,pm.link_rule,pm.match_note
 FROM recording_page_meetings pm JOIN recording_video_links pvl ON pvl.page_body=pm.page_body
-WHERE pvl.extracted_key IS NOT NULL AND pm.event_id IS NOT NULL"""
+WHERE pvl.extracted_key IS NOT NULL AND pm.event_id IS NOT NULL
+UNION ALL
+-- Congress.gov calls 103339 a Meeting. The Transportation Committee calls its Apr 15, 2015
+-- proceeding a markup and reports votes on the same bills, including H.R. 1471, 1472, and 1473.
+SELECT page_body,extracted_key AS video_key,cast(103339 AS BIGINT) AS event_id,
+ cast(0 AS INT) AS route_priority,'reviewed_committee_agenda' AS link_rule,
+ 'Committee markup page and Congress.gov agenda agree on date, committee and bills voted on' AS match_note
+FROM recording_video_links
+WHERE extracted_key='youtube:072RzpsUep8' AND page_body IN (
+ '6167c050601e1b4a85040471b8213046b4f1cbc9b0479a8ae78c745d3c33d147',
+ 'c60cad568a76fb69e0a95dd9933ac3c1e34e3926cfdf99bbb6e7b64d761560de'
+)"""
 
 
 def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwords=False):
@@ -1408,7 +1438,7 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
          CROSS JOIN recording_topic_stopwords tsw
         ), page_meeting_facts AS (
          SELECT event_id,meeting_date,parent_codes,has_full,has_sub,has_select,
-          lower(coalesce(meeting_type,''))='markup'
+          lower(coalesce(meeting_type,'')) IN ('markup','hmkp')
            OR regexp_like(coalesce(title,''),'(?i)\\b(markup|business\\s+meeting|organizational|subcommittee\\s+assignments)\\b') AS is_markup_meeting,
           regexp_like(coalesce(meeting_type,'')||' '||coalesce(title,''),'(?i)\\bround[- ]?tables?\\b') AS is_roundtable_meeting,
           regexp_like(coalesce(title,''),'(?i)\\bfield\\s+hearing\\b') AS is_field_hearing,
@@ -1493,7 +1523,7 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
           min(e.page_body) OVER (PARTITION BY e.video_key,e.event_id) AS min_page_body,
           row_number() OVER (PARTITION BY e.video_key,e.event_id ORDER BY e.route_priority ASC,e.page_body ASC) AS rn
          FROM page_disambiguated e
-         WHERE (NOT e.is_markup_video OR e.is_markup_meeting)
+         WHERE (NOT e.is_markup_video OR e.is_markup_meeting OR e.link_rule='reviewed_committee_agenda')
           AND NOT (e.is_roundtable_video AND NOT e.is_roundtable_meeting)
           AND NOT (e.is_roundtable_meeting AND e.is_hearing_or_markup_video AND NOT e.is_roundtable_video)
           AND NOT (
@@ -1685,6 +1715,11 @@ def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,rel
         json_input(work,'ban_park_you_org_taxonomy',taxonomy_rows,**ORG_TAXONOMY_FIELDS),
         json_input(work,'org_release_meta',[dict(release=str(release_label))],release='Utf8'),
     ]
+    distinct_names=json.loads((Path(root)/'model/registries/distinct-organization-names.json').read_text())
+    names={row['normalized_name'] for row in distinct_names}
+    if len(names)!=len(distinct_names) or any(not row['normalized_name'] or not row['evidence'] for row in distinct_names):
+        raise ValueError('Invalid or duplicate reviewed organization name')
+    inputs.append(json_input(work,'distinct_organization_names',distinct_names,normalized_name='Utf8',evidence='Utf8'))
     decisions=json.loads((Path(root)/'model/registries/organization-key-decisions.json').read_text())
     seen=set()
     for row in decisions:
@@ -1700,20 +1735,15 @@ def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,rel
                              event='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'))
     refspec_inputs,_pin=refspec_model_inputs(refspec,work)
     inputs += refspec_inputs
-    if org_decision_files:
-        normalized_files=[
-            dict(entry) if isinstance(entry,dict)
-            else dict(key=Path(entry).name,path=str(Path(entry).resolve()))
-            for entry in org_decision_files
-        ]
-        inputs.append(dict(
-            name='org_decisions',
-            kind='json_lines',
-            files=normalized_files,
-            schema=dict(fields=[field(k,v) for k,v in ORG_DECISION_FIELDS.items()],metadata={}),
-        ))
-    else:
-        inputs.append(json_input(work,'org_decisions',[],**ORG_DECISION_FIELDS))
+    alias_file=Path(root)/'model/registries/organization-alias-decisions.jsonl'
+    normalized_files=[dict(key='reviewed-organization-aliases',path=str(alias_file.resolve()))]
+    normalized_files.extend(
+        dict(entry) if isinstance(entry,dict)
+        else dict(key=Path(entry).name,path=str(Path(entry).resolve()))
+        for entry in org_decision_files
+    )
+    inputs.append(dict(name='org_decisions',kind='json_lines',files=normalized_files,
+                       schema=dict(fields=[field(k,v) for k,v in ORG_DECISION_FIELDS.items()],metadata={})))
     prior_map={}
     if isinstance(prior_org_release,dict):
         prior_map=dict(prior_org_release)

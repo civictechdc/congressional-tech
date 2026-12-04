@@ -299,6 +299,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
         dict(name='prior_witnesses', kind='parquet', path=str(pw_path)),
         dict(name='base_witness_key_map', kind='parquet', path=str(bm_path)),
         json_input(tmp_path, 'historical_witness_keys', list(historical_keys), **REGISTRIES['historical_witness_keys']),
+        json_input(tmp_path, 'witness_affiliation_corrections', [], **REGISTRIES['witness_affiliation_corrections']),
         json_input(tmp_path, 'appearance_observation_exclusions',
                    json.loads((ROOT / 'model/registries/appearance-observation-exclusions.json').read_text()) if observation_exclusions is None else observation_exclusions,
                    **REGISTRIES['appearance_observation_exclusions']),
@@ -628,6 +629,24 @@ def test_one_house_list_keeps_distinct_roles_panels_and_documents(tmp_path):
     assert [(r['source_locator'], r['superseded_by']) for r in sorted(got, key=lambda r: r['source_locator'])] == [
         ('house_xml:witness[1]', None), ('house_xml:witness[2]', None), ('house_xml:witness[3]', None),
         ('house_xml:witness[4]', None), ('house_xml:witness[5]', 'W. Ron Allen'),
+    ]
+
+
+def test_directory_cards_with_distinct_hearing_references_remain_canonical(tmp_path):
+    base = 'https://www.banking.senate.gov/hearings/'
+    references = [[base + 'coronavirus-crisis'], [base + 'mortgage-finance'], [base + 'mortgage-finance']]
+    cards = [
+        dict(witness('Douglas Holtz-Eakin', links=links, kind='directory_evidence'),
+             position='President', organization='American Action Forum',
+             source_locator=f'senate_page:directory[collapse{i}]', display_order=i)
+        for i, links in enumerate(references, 1)
+    ]
+    directory = record('banking-directory', 'senate_page', cards, context_url=base + 'witness-list')
+    found = resolve(tmp_path, [directory], [], {}, rows=True)
+    assert [(row['source_locator'], row['superseded_by']) for row in sorted(found, key=lambda r: r['source_locator'])] == [
+        ('senate_page:directory[collapse1]', None),
+        ('senate_page:directory[collapse2]', None),
+        ('senate_page:directory[collapse3]', 'Douglas Holtz-Eakin'),
     ]
 
 

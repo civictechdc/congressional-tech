@@ -763,3 +763,46 @@ def test_directory_references_require_one_canonical_hearing_witness(tmp_path):
     refs = {r['witness_key']: {v['url']: v['witness_key'] for v in r['directory_hearings']} for r in result}
     assert refs == {'card': {'ambiguous': None, 'matched': 'one', 'missing': None, 'statement': None},
                     'other-card': {'matched': 'one'}}
+
+
+def test_reviewed_member_statements_keep_public_author_identity_and_count_only_rosters(tmp_path):
+    from congress_api.retention.provenance import json_input, run_job
+
+    # One Member appears on a roster. Another is known here only from a reviewed member statement.
+    entries = [
+        ('hearing', 'P000617', None), ('card', None, 'directory_evidence'),
+        ('statement', None, 'member_statement'), ('unreviewed', None, 'member_statement'),
+        ('unknown-member-id', None, 'member_statement'), ('other', None, None),
+    ]
+    facts = [dict(witness_key=key, member_bioguide_id=member, eff_witness_type=kind,
+                  name=key, name_key=key, org_key='', occasion=key, source_priority=1)
+             for key, member, kind in entries]
+    targets = [('card', 'P000617'), ('statement', 'B001066'), ('unknown-member-id', 'Z999999'),
+               ('other', 'reviewed-person')]
+    decisions = [dict(decision_id='review-' + key, action='accepted', kind='merge',
+                      witness_key=key, target_key=target) for key, target in targets]
+    inputs = [
+        json_input(tmp_path, 'person_decisions', decisions, decision_id='Utf8', action='Utf8', kind='Utf8',
+                   witness_key='Utf8', target_key='Utf8'),
+        json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('P000617', 'B001066')], bioguide_id='Utf8'),
+        json_input(tmp_path, 'witness_person_facts', facts, witness_key='Utf8', name='Utf8', occasion='Utf8',
+                   rank='Utf8', credentials='Utf8', organization='Utf8', position='Utf8', hearing_date='Date32',
+                   source_priority='Int64', superseded_by='Utf8', eff_witness_type='Utf8', member_bioguide_id='Utf8',
+                   name_key='Utf8', org_key='Utf8', middle_norm='Utf8', suffix_norm='Utf8'),
+    ]
+    root = Path(__file__).parents[3] / 'model/sql'
+    steps = [dict(name=name, sql=(root / file).read_text(), materialize=True)
+             for name, file in [('witness_people', 'witness-people.sql'), ('people', 'entity-people.sql')]]
+    result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs,
+                     steps=steps, outputs=[], queries=[dict(name='people', sql='SELECT * FROM people')])
+    people = {p['person_key']: p for p in result['people']}
+    assert set(people) == {'P000617', 'B001066', 'reviewed-person'}
+    assert people['P000617']['bioguide_id'] == 'P000617'
+    assert people['P000617']['grouping_basis'] == 'bioguide'
+    assert people['P000617']['appearance_count'] == people['P000617']['hearing_count'] == 1
+    assert sorted(people['P000617']['witness_keys']) == ['card', 'hearing']
+    assert people['B001066']['bioguide_id'] == 'B001066'
+    assert people['B001066']['appearance_count'] == people['B001066']['hearing_count'] == 0
+    assert people['B001066']['witness_keys'] == ['statement']
+    assert people['reviewed-person']['grouping_basis'] == 'reviewed'
+    assert people['reviewed-person']['bioguide_id'] is None

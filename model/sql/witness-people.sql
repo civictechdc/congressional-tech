@@ -10,19 +10,23 @@ WITH active_decisions AS (
  FROM person_decisions d
  WHERE d.action='accepted'
   AND NOT EXISTS (SELECT 1 FROM person_decisions r WHERE r.action='revoked' AND r.target_key=d.decision_id)
+), reviewed_statement_members AS (
+ SELECT d.witness_key,m.bioguide_id
+ FROM active_decisions d JOIN (SELECT DISTINCT bioguide_id FROM spicy_members) m ON m.bioguide_id=d.target_key
+ WHERE d.kind='merge'
 ), shown_eligible AS (
- SELECT *
- FROM witness_person_facts
- WHERE superseded_by IS NULL
-  AND name IS NOT NULL
-  AND coalesce(eff_witness_type,'') NOT IN ('statement_for_record','member_statement','record_material')
+ SELECT f.*,m.bioguide_id AS statement_author
+ FROM reviewed_statement_members m RIGHT JOIN witness_person_facts f
+  ON f.witness_key=m.witness_key AND f.eff_witness_type='member_statement'
+ WHERE f.superseded_by IS NULL AND f.name IS NOT NULL
+  AND (m.bioguide_id IS NOT NULL OR coalesce(f.eff_witness_type,'') NOT IN ('statement_for_record','member_statement','record_material'))
 ), tier1_members AS (
  SELECT
   witness_key,
-  member_bioguide_id AS person_key,
+  coalesce(statement_author,member_bioguide_id) AS person_key,
   'bioguide' AS grouping_basis
  FROM shown_eligible
- WHERE member_bioguide_id IS NOT NULL
+ WHERE statement_author IS NOT NULL OR member_bioguide_id IS NOT NULL
 ), tier2_pool AS (
  SELECT
   *,
@@ -35,7 +39,7 @@ WITH active_decisions AS (
    )
   ) AS is_mergeable
  FROM shown_eligible
- WHERE member_bioguide_id IS NULL
+ WHERE member_bioguide_id IS NULL AND statement_author IS NULL
   AND coalesce(eff_witness_type,'')<>'member_appearance'
 ), tier2_mergeable AS (
  SELECT *
@@ -98,6 +102,7 @@ WITH active_decisions AS (
    ELSE c.person_key
   END AS person_key,
   CASE
+   WHEN c.grouping_basis='bioguide' AND c.person_key=d.target_key THEN 'bioguide'
    WHEN d.kind IN ('merge','split') AND nullif(trim(d.target_key),'') IS NOT NULL THEN 'reviewed'
    ELSE c.grouping_basis
   END AS grouping_basis,

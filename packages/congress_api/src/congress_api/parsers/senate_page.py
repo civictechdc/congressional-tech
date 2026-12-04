@@ -1247,6 +1247,10 @@ def source_details_tree(root, url, people, *, plain=False, include_link=None, ex
         else set()
     )
     witnesses_by_node, witness_metadata, cards_by_node = {}, {}, {}
+    banking_hearing = qualify_roster and any(
+        re.match(r'https?://(?:www\.)?banking\.senate\.gov/hearings/', address, re.I)
+        for address in root.xpath('//meta[@property="og:url"]/@content')
+    )
     for card, family, raw_name in cards:
         matches = by_name.get(witness(raw_name)["name"], [])
         fields = []
@@ -1261,6 +1265,12 @@ def source_details_tree(root, url, people, *, plain=False, include_link=None, ex
         metadata = {"layout": family, "name": raw_name.strip(), "text": value(card), "attributes": dict(card.attrib), "fields": fields}
         if role := participant_card_role(card):
             metadata['role'] = role
+        if banking_hearing and family == 'vcard':
+            listing = card.getparent()
+            heading = listing.getprevious() if listing.tag == 'ol' and has(listing, 'ppeople') else None
+            if heading is not None and heading.tag == 'h2' and re.fullmatch(
+                    r'(?:Majority|Minority) Statements', value(heading), re.I):
+                metadata['member_statement_heading'] = value(heading)
         if qualify_roster and family == 'jet-listing-grid__item' and _jet_related_file_card(card):
             metadata['role'] = 'related_file'
         for ancestor in card.iterancestors():
@@ -1277,7 +1287,7 @@ def source_details_tree(root, url, people, *, plain=False, include_link=None, ex
         if (
             len(matches) == 1
             and metadata.get("role") != "member"
-            and (not post_heading_cards or card in post_heading_cards)
+            and (not post_heading_cards or card in post_heading_cards or metadata.get("member_statement_heading"))
             and not re.search(r"statement", metadata.get("panel") or "", re.I)
         ):
             index = matches[0]
@@ -1305,7 +1315,8 @@ def source_details_tree(root, url, people, *, plain=False, include_link=None, ex
                 for node, meta in cards_by_node.items()
                 if witness(meta["name"])["name"] == parsed_name
                 and meta.get("role") != "member"
-                and (not post_heading_cards or node in post_heading_cards or meta.get("layout") == "plain-witness-line")
+                and (not post_heading_cards or node in post_heading_cards or meta.get("member_statement_heading")
+                     or meta.get("layout") == "plain-witness-line")
                 and not re.search(r"statement", meta.get("panel") or "", re.I)
             ]
             if len(candidates) == len(matches):
@@ -1432,6 +1443,8 @@ def witness_occurrences(page_html, url=None, *, plain=True, exclude_address_fall
     occurrences = []
     for idx, row in enumerate(people):
         meta = witness_metadata.get(str(idx)) or {}
+        if statement_heading := meta.get('member_statement_heading'):
+            row = {**row, 'witness_type': 'member_statement', 'panel': statement_heading}
         pos = row.get("position") or ""
         org = row.get("organization") or ""
         fields = meta.get("fields") or []

@@ -4223,7 +4223,7 @@
             }
           ],
           "required": false,
-          "description": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha)"
+          "description": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a source listing that adds no appearance or hearing count."
         },
         {
           "name": "testified",
@@ -4401,6 +4401,28 @@
           "physicalType": "Utf8",
           "required": false,
           "description": "Lowercase SHA-256 of the earliest subsequent Congress.gov read that stopped listing a no_longer_listed witness; null when listing_status is listed"
+        },
+        {
+          "name": "directory_hearings",
+          "logicalType": "array",
+          "items": {
+            "logicalType": "object",
+            "properties": [
+              {
+                "name": "url",
+                "logicalType": "string",
+                "physicalType": "Utf8"
+              },
+              {
+                "name": "witness_key",
+                "logicalType": "string",
+                "physicalType": "Utf8"
+              }
+            ],
+            "description": "The original body and card locator preserve the publisher dates and titles. A card without a hearing link remains available as directory_evidence."
+          },
+          "required": false,
+          "description": "Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry on that page or is null."
         }
       ],
       "customProperties": [
@@ -4580,6 +4602,27 @@
               "resolution": "external",
               "match": "identifier",
               "scope": "external identifier or retained object; no local entity table implied"
+            },
+            {
+              "id": "banking_directory_hearing_witness",
+              "source": {
+                "table": "witnesses",
+                "fields": [
+                  "directory_hearings[].witness_key"
+                ]
+              },
+              "target": {
+                "table": "witnesses",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "meaning": "A Banking directory card links to a unique canonical witness on the named hearing page. Unmatched references retain the publisher URL.",
+              "cardinality": "many-to-one",
+              "nullable": true,
+              "resolution": "required",
+              "match": "equal",
+              "scope": "selected release"
             }
           ]
         }
@@ -5030,7 +5073,7 @@
             }
           ],
           "required": false,
-          "description": "Bioguide identifier in members.parquet when grouping_basis is bioguide; null otherwise"
+          "description": "Bioguide identifier for a person who has a verified member identity, including a profile joined through reviewed evidence."
         },
         {
           "name": "name",
@@ -5126,7 +5169,7 @@
           },
           "physicalType": "Int32",
           "required": true,
-          "description": "Count of canonical (superseded_by IS NULL) appearances belonging to this person"
+          "description": "Number of canonical hearing appearances by this person. Banking directory cards and member statements contribute zero appearances."
         },
         {
           "name": "hearing_count",
@@ -5136,7 +5179,7 @@
           },
           "physicalType": "Int32",
           "required": true,
-          "description": "Count of distinct hearing occasions across canonical appearances belonging to this person"
+          "description": "Number of distinct hearing occasions across this person’s canonical appearances. Banking directory cards and member statements contribute zero hearings."
         },
         {
           "name": "first_seen_date",
@@ -5185,7 +5228,7 @@
             "description": "Canonical witness_key references into witnesses.parquet; superseded witness rows also carry person_key on witnesses.parquet."
           },
           "required": true,
-          "description": "Sorted canonical witness_key values belonging to this person"
+          "description": "Sorted canonical witness_key values for this person, including directory evidence and source-confirmed member statements."
         }
       ],
       "customProperties": [
@@ -11279,7 +11322,7 @@
           },
           "physicalType": "Int64",
           "required": true,
-          "description": "Count of distinct witness_key appearances linked to this organization"
+          "description": "Count of distinct witness_key appearances linked to this organization. The count excludes Banking directory cards."
         },
         {
           "name": "bag_keys",
@@ -11868,8 +11911,8 @@
               "url": "urn:ddk:entity:concept:org-id"
             }
           ],
-          "required": true,
-          "description": "Current live organizations.org_id that old_org_id resolves to in one hop"
+          "required": false,
+          "description": "Current live successor, or null for a confirmed non-organization or an unresolved identity."
         },
         {
           "name": "event",
@@ -11883,7 +11926,7 @@
             }
           ],
           "required": true,
-          "description": "Redirect cause: merged, split_from, or restored"
+          "description": "Disposition: merged, split_from, restored, retired (confirmed non-organization), or unresolved (no supported unique target)."
         },
         {
           "name": "release",
@@ -11921,7 +11964,7 @@
         {
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
-          "value": "All columns are required."
+          "value": "Only org_id can be null, for retired or unresolved keys."
         },
         {
           "vendor": "congressional-tech",

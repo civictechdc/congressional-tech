@@ -24,6 +24,14 @@
     "evidence": "Limousine, and Paratransit Association. The publisher labels Taxicab, Limousine, and Paratransit Association as the agency. The old text also used part of the job or part of the agency name."
   },
   {
+    "old_org_id": "12e8c3330eeb493d",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "8fc7be0e5bd480da2cd309a17d5d8b6431e58df96e387af1e87ecbc8e9d372a9",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "Andreessen Horowitz, and Chairman of the Board, National Venture Capital Association. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
     "old_org_id": "1473529299417881",
     "org_id": null,
     "event": "retired",
@@ -48,6 +56,38 @@
     "evidence": "High Frequency Trading, and Other Market Structure Issues. All original occurrences are hearing-title links. This text identified no organization."
   },
   {
+    "old_org_id": "1c944b746cf4cf0e",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "60c5b50078c2ddb659cafd606edde0c53e6c7f3e86eae06b79df4ecd458e5670",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "Atlantic Council, Johns Hopkins University. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
+    "old_org_id": "204f709cfc51886f",
+    "org_id": "33822940ff1a5958",
+    "event": "merged",
+    "record_sha": "b617c15f7b4412f828642560066249a57df30105ca6ebd56574f26c429930545",
+    "source_locator": "mods:witness[2]",
+    "evidence": "Brookings Institution, and Director, Metropolitan Policy Program. The original names Brookings Institution as the institution for this role."
+  },
+  {
+    "old_org_id": "23ea54130f499906",
+    "org_id": "2963fd9c21a8a628",
+    "event": "merged",
+    "record_sha": "7797e2db19882a80e62df5b98d2e168872b41b006cb87c7d94da7a98ad9d4cb6",
+    "source_locator": "mods:witness[3]",
+    "evidence": "Financial Regulations, Heritage Foundation, Washington, DC. The original names The Heritage Foundation as the institution for this role."
+  },
+  {
+    "old_org_id": "25eaa129786884f5",
+    "org_id": "a0c1d2948ce28803",
+    "event": "merged",
+    "record_sha": "375dec3390c52fab15d199b40fbecac9614c25fc851da183ac1142e102a9829a",
+    "source_locator": "house_xml:panel[1]/witness[3]",
+    "evidence": "The House roster and hearing print identify the same fellow and Rutgers center in the same hearing."
+  },
+  {
     "old_org_id": "26aacaedb34c0673",
     "org_id": null,
     "event": "unresolved",
@@ -56,12 +96,44 @@
     "evidence": "Circle on behalf of The Blockchain Association. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
   },
   {
+    "old_org_id": "29ba3c9d2ef65a8d",
+    "org_id": "5311d658eff4fe90",
+    "event": "merged",
+    "record_sha": "4ad5a7f7eea2cadcaa62eec6b09cab97a3964c5da482476425f9904901e961fd",
+    "source_locator": "house_xml:panel[1]/witness[4]",
+    "evidence": "The hearing print and House XML name the same vice president, company and represented association. Both employer spellings remain in the merged organization."
+  },
+  {
+    "old_org_id": "2a5b34abc8c51a72",
+    "org_id": "54de5ef676c7d0c8",
+    "event": "merged",
+    "record_sha": "ccb3f1d1fa885795505884aac8e0c58b54dc039097f4628e8506d4cbba05cc41",
+    "source_locator": "mods:witness[2]",
+    "evidence": "Government Relations, The Pew Charitable Trusts. The original names The Pew Charitable Trusts as the institution for this role."
+  },
+  {
+    "old_org_id": "2f1ebea53f3c2582",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "33a72238377aa2bca92a363f0b47f46ed13a82b3b3de7850d91a5d133cedfc8f",
+    "source_locator": "mods:witness[3]",
+    "evidence": "Related Management Company, LLC, representing the National Multi Housing Council and the National Leased Housing Association. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
     "old_org_id": "312878ab5457d138",
     "org_id": null,
     "event": "unresolved",
     "record_sha": "824e52eacc771b224a87094cc2633ecbb1087fba6cea1250449ca8cba9c328e6",
     "source_locator": "senate_page:witness[5]",
     "evidence": "Georgetown University and Former Chairman, U.S. Commodity Futures Trading Commission. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "36c856de1d2bff02",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "03492dbdc3b98be11763b1b2d67512bf3acae82fb9370be45f969dfd0edc7506",
+    "source_locator": "mods:witness[4]",
+    "evidence": "Young and Company LLC, and Former FASB Board Member. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
   },
   {
     "old_org_id": "3b6a1bf23fb9b8b7",
@@ -88,6 +160,38 @@
     "evidence": "Office of Mitigation Director/ State Hazard Mitigation Officer Mississippi Emergency Management Agency. The publisher labels Mississippi Emergency Management Agency as the agency. The old text also used part of the job or part of the agency name."
   },
   {
+    "old_org_id": "4789c0d36cb2e6f8",
+    "org_id": "18e063ab8e106d36",
+    "event": "merged",
+    "record_sha": "7c4f14189030ab6a9a80d9ed9e7f198ee373baa3f38e317f476c94e614ffef67",
+    "source_locator": "senate_page:witness[4]",
+    "evidence": "The publisher pluralizes Investigation. All mentions for the old ID name the Federal Bureau of Investigation, including its geographic offices. The pinned federal registry identifies the agency as fr_agency:160."
+  },
+  {
+    "old_org_id": "49a6d40fe71d86a7",
+    "org_id": "391ab3e90fed3967",
+    "event": "merged",
+    "record_sha": "acdec2233c4cdbb7572ea4e937ebe22aa870baec38286041df89eb9de7a78862",
+    "source_locator": "senate_page:witness[2]",
+    "evidence": "on behalf of the Association of State Floodplain Managers, Inc.. The original names Association of State Floodplain Managers as the represented party."
+  },
+  {
+    "old_org_id": "4abcaf04ebdd4d7b",
+    "org_id": "8cbef0714e42144e",
+    "event": "merged",
+    "record_sha": "06905410d4b0ea8312527bd5d9c7a03fda0884318ee1c0c2721ced8cd9d1b3aa",
+    "source_locator": "senate_page:witness[2]",
+    "evidence": "The committee directory, hearing page and print identify Judy McDonald as chair of the Consolidated Audit Trail advisory committee."
+  },
+  {
+    "old_org_id": "4b2a6a9210deeeb8",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "0b9cf9f07472fb6bf3c3f11b742235d7582740247daa5f33274fbccc60a47904",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "American Indian Community Development Corporation (AICDC), Board of Commissioners, Ho-Chunk Housing and Community Development Agency (HHCDA), Ho-Chunk Nation of Wisconsin. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
     "old_org_id": "4d39a16d6dcdf645",
     "org_id": "dec292308887a96f",
     "event": "merged",
@@ -96,12 +200,76 @@
     "evidence": "and Assistant State of Emergency Management Director for Risk Management North Carolina Emergency Management. The publisher labels North Carolina Emergency Management as the agency. The old text also used part of the job or part of the agency name."
   },
   {
+    "old_org_id": "585de7873e5b7acf",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "b0b16cebcfc59a11c814a09b33c7c06f6698e2103637b86150a3ed72cbbdc2f1",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "Camden Property Trust, on behalf of National Multi-Housing Council. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
+    "old_org_id": "59a27b678ad3051f",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "af2ff6028835a7d771f7bd935c83572e77ffe56d667e11c2f4effad48828cf56",
+    "source_locator": "mods:witness[3]",
+    "evidence": "The old label names the employer and two separate represented organizations. One successor would choose among them."
+  },
+  {
+    "old_org_id": "622f6a544f3d4c56",
+    "org_id": "174caeef681ed9d3",
+    "event": "merged",
+    "record_sha": "4e21ea0c08a8b2b207c357c5e68ea130b34152a9cc369e66455ab5437719a2c8",
+    "source_locator": "mods:witness[7]",
+    "evidence": "The same witness Linda Glassman serves as the Coalition board secretary. The old name incorporates her board role."
+  },
+  {
+    "old_org_id": "66a02526ee417073",
+    "org_id": "cdef8161b6ff32c5",
+    "event": "merged",
+    "record_sha": "0d004c6544c6686e6bf7b5d5d260b7a8fa6062a19c227f5aed590666e19dadb2",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "Partner, Sidley Austin Brown & Wood LLP. The original names Sidley Austin as the institution for this role."
+  },
+  {
+    "old_org_id": "689fbe652d7dfa39",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "d7c3ef5ffb3cb40b0ad3aa18cf4b785373ed26e086f5f712811c0a42d543b4b2",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "McQueary, Henry Bowles and Troy, on behalf of the Council of Insurance Agents & Brokers. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
+    "old_org_id": "6e252e5ab33f2776",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "a14b25479a62e40de9540ac66967b2f561d66c813a37f30ebf4ba6c19fc1a06d",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "Orrick, Herrington & Sutcliffe LLP, on behalf of the U.S. Covered Bond Council, Securities Industry and Financial Markets Association. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
+    "old_org_id": "710f22a7f5a89d85",
+    "org_id": "8cc2870d61469eac",
+    "event": "merged",
+    "record_sha": "937782e71adbfd5050fe0972ddfd7a124c67f5af609a509228ca573cd683a06b",
+    "source_locator": "mods:witness[3]",
+    "evidence": "Center on Education Data and Policy, Urban Institute. The original names Urban Institute as the institution for this role."
+  },
+  {
     "old_org_id": "79ea2c74571c0d1e",
     "org_id": "2b24dea69e138b52",
     "event": "merged",
     "record_sha": "3a19e219a46053ee16d0e8c00f577959b81554378726756561baf35ba92a7149",
     "source_locator": "senate_page:witness[4]",
     "evidence": "Economics and Security Program Center for a New American Security (CNAS). The publisher labels Center for a New American Security (CNAS) as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "7aa73a4dbc07100d",
+    "org_id": "f05be1bfef5f09c9",
+    "event": "merged",
+    "record_sha": "0b31833803b19d67dc32f6cae8f12c28df5d5d26d2a3d07289509dd8cfc7d21d",
+    "source_locator": "senate_page:directory[collapse2289]",
+    "evidence": "Testifying on Behalf of the United States Conference of Mayors:. The original names Conference of Mayors as the represented party."
   },
   {
     "old_org_id": "7e7f47acf9696366",
@@ -144,12 +312,68 @@
     "evidence": "on behalf of National Multi-Housing Council. The old text explicitly names the represented council. The employer listed on the card is a different organization."
   },
   {
+    "old_org_id": "90e77471fcb23cf4",
+    "org_id": "277d22363d369a2c",
+    "event": "merged",
+    "record_sha": "4e21ea0c08a8b2b207c357c5e68ea130b34152a9cc369e66455ab5437719a2c8",
+    "source_locator": "mods:witness[4]",
+    "evidence": "Lloyd Pendleton directs the Homeless Task Force of this Utah division. Both original rosters name the same state program."
+  },
+  {
+    "old_org_id": "913f44a809b879bf",
+    "org_id": "f50be6967e8d2fe3",
+    "event": "merged",
+    "record_sha": "08466e3ba10c1456b33ed519897a4bb42da59481d55337f6e6daf7c4ebbd1baa",
+    "source_locator": "senate_page:directory[collapse3798]",
+    "evidence": "Commodities/Metals, MillerCoors LLC. The original names MillerCoors as the institution for this role."
+  },
+  {
+    "old_org_id": "92a144b8512d3db8",
+    "org_id": "7961b79f50eae340",
+    "event": "merged",
+    "record_sha": "95ca5ab8cc952bd114093f84aec8eca7dd75f76f8a0fc0a713f35ef21c4f49b9",
+    "source_locator": "senate_page:witness[2]",
+    "evidence": "Americas Cyber Leader, Ernst & Young LLP.. The original names Ernst & Young LLP. as the institution for this role."
+  },
+  {
+    "old_org_id": "9327ac9d69e3901a",
+    "org_id": "807728a8234952b5",
+    "event": "merged",
+    "record_sha": "04b4d7d8c6cf4c998ff3b33577ba712e63852e0b7672c587d082ac29222b3c2c",
+    "source_locator": "senate_page:witness[6]",
+    "evidence": "on behalf of The Blockchain Association. The original names Blockchain Association as the represented party."
+  },
+  {
+    "old_org_id": "96e98eaf82158cb8",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "85c224331d5a16d97ed987839dee8a7a954a33f35f676c335e05a18a843a241c",
+    "source_locator": "senate_page:directory[collapse68]",
+    "evidence": "On behalf of The National Multifamily Housing Council and the National Apartment Association. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
+    "old_org_id": "9df45f7dca8b7d3d",
+    "org_id": "d52af4a4262985e8",
+    "event": "merged",
+    "record_sha": "a55457eaf907b86ba05fc4cf95d0237a0aecb2dfea0eda41c89921dae8803c0f",
+    "source_locator": "mods:witness[2]",
+    "evidence": "The Policing Project at NYU Law identifies the two witnesses as its faculty director and its director of technology law and policy. The qualified and short names designate this project. https://www.policingproject.org/team/"
+  },
+  {
     "old_org_id": "9f3854c4ff12a53f",
     "org_id": "01a3c96ba248a9a1",
     "event": "merged",
     "record_sha": "05d870741a82d844065279d0b0abf0353ef6cae11987409742e39032e1bed4df",
     "source_locator": "senate_page:witness[1]",
     "evidence": "Fraud & Cybersecurity American Bankers Association. The publisher labels American Bankers Association as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "a08d063e3104d326",
+    "org_id": null,
+    "event": "retired",
+    "record_sha": "d25a8169354c2c40305c4f1c64326039f6d0fc5cde74931b3be79136512bd8d8",
+    "source_locator": "mods:witness[1]",
+    "evidence": "The Sum of Us: What Racism Costs Everyone and How We Can Prosper Together. The witness wrote this book. Its title identifies no organization."
   },
   {
     "old_org_id": "a2ac8fd460ad3138",
@@ -174,6 +398,22 @@
     "record_sha": "69e2bc99539c02e863ad34ea1c4490cf3a503cd83c993ce34dea4495566e4af2",
     "source_locator": "senate_page:witness[1]",
     "evidence": "& Crutcher. The publisher labels Gibson, Dunn, & Crutcher as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "aff1bf7bc56df354",
+    "org_id": "8189a5e6ce6e5f0e",
+    "event": "merged",
+    "record_sha": "6979a8bf123f3b63e79d9629e6f50bc9355682828aff1b39d989428e7b2f9d03",
+    "source_locator": "senate_page:witness[2]",
+    "evidence": "on behalf of the Consumer Data Industry Association. The original names Consumer Data Industry Association as the represented party."
+  },
+  {
+    "old_org_id": "b201e629943230ed",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "61635de9e4cec989e2a187589913e11e4709b848906217f4bc9ec89b5b799f09",
+    "source_locator": "mods:witness[2]",
+    "evidence": "The old label names Rutgers and a former New York Police Department role. The current affiliation is separated on the witness, and the composite historical key has no single successor."
   },
   {
     "old_org_id": "b446cbb8f7a86fed",
@@ -208,6 +448,14 @@
     "evidence": "former Treasury Department senior advisor, and former Director, Multilateral Affairs, National Security Council. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
   },
   {
+    "old_org_id": "c237f3a2acc8f687",
+    "org_id": "868dd5ef4a22885b",
+    "event": "merged",
+    "record_sha": "801208207829246e4e90241341a7b4a8947cb65105075466313b614e8a200058",
+    "source_locator": "mods:witness[4]",
+    "evidence": "The print and Senate rosters identify Dennis Lormel and his corporate employer. Anti-Money Laundering is his area of responsibility."
+  },
+  {
     "old_org_id": "c280531a51647cf9",
     "org_id": null,
     "event": "unresolved",
@@ -222,6 +470,22 @@
     "record_sha": "824c0dd05da9e878040e1114e97e1e5d92e3b48413fe5b46ab3f99e0b9b49f66",
     "source_locator": "senate_page:witness[6]",
     "evidence": "Loomis, LLP.. The publisher labels Petillon, Hiraide, Loomis, LLP. as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "cc23f542a44958c5",
+    "org_id": "2927844b6e015d6c",
+    "event": "merged",
+    "record_sha": "3b484b2dcd3c26a88f5fad203cbc7486f19fb2d9d9529002d0ab97f848a01304",
+    "source_locator": "senate_page:directory[collapse323]",
+    "evidence": "Global Regulatory Affairs, Standard & Poor's. The original names S&P Global Ratings as the institution for this role."
+  },
+  {
+    "old_org_id": "d31dd1bbd05e2959",
+    "org_id": "a0c1d2948ce28803",
+    "event": "merged",
+    "record_sha": "5cc0a6fb9a6136528a22d3658125ec66e2c2762594d95b54a60c0a9206da6803",
+    "source_locator": "congress_gov:witness[4]",
+    "evidence": "Congress.gov misspells the Rutgers Miller Center. The GovInfo hearing print identifies the same fellow and the full center name."
   },
   {
     "old_org_id": "d68d242fdcf6ba89",
@@ -240,6 +504,22 @@
     "evidence": "and Global Convergence Issues. All original occurrences are hearing-title links. This text identified no organization."
   },
   {
+    "old_org_id": "e1fbeffe432c0a26",
+    "org_id": "1b3446c30d4728c2",
+    "event": "merged",
+    "record_sha": "c808540da9a241c98b9c3accfa304f8a06461b49f903aa3da725aa13f3ef8bb2",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "former Assistant Secretary for Export Administration, U.S. Department of Commerce. The old label expressly identifies the Department of Commerce as the organization for the former role."
+  },
+  {
+    "old_org_id": "e2b93fc9d705b6c2",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "0b2b584538b09d993060f69b387a4670cc39188d5b5cf6229128bedb4a340e09",
+    "source_locator": "congress_gov:witness[5]",
+    "evidence": "Psaros Center, Georgetown University and Former Chairman, U.S. Commodity Futures Trading Commission. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
     "old_org_id": "e5c8e56232141d48",
     "org_id": null,
     "event": "unresolved",
@@ -249,11 +529,11 @@
   },
   {
     "old_org_id": "e6542db4a7115f17",
-    "org_id": "4789c0d36cb2e6f8",
+    "org_id": "18e063ab8e106d36",
     "event": "merged",
     "record_sha": "7c4f14189030ab6a9a80d9ed9e7f198ee373baa3f38e317f476c94e614ffef67",
     "source_locator": "senate_page:witness[4]",
-    "evidence": "Terrorist Financing Operations Section Federal Bureau of Investigations. The publisher labels Federal Bureau of Investigations as the agency. The old text also used part of the job or part of the agency name."
+    "evidence": "Terrorist Financing Operations Section Federal Bureau of Investigations. The publisher labels Federal Bureau of Investigations as the agency. The old text also used part of the job or part of the agency name. The pinned federal agency registry identifies this as the Federal Bureau of Investigation (fr_agency:160)."
   },
   {
     "old_org_id": "e654ef8b81d65331",
@@ -270,5 +550,21 @@
     "record_sha": "09ae07521c7d447457d2a77716c2ba7bbb5e4215b6a4bca89dfaa27d3c4c71a5",
     "source_locator": "senate_page:witness[6]",
     "evidence": "Industrial Base Issues U.S. Government Accountability Office. The publisher labels U.S. Government Accountability Office as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "f69ac30df42795b3",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "a413070faf4a1be5040dcf101d703df608eb5d785ce13257469e081ba9154493",
+    "source_locator": "mods:witness[4]",
+    "evidence": "American Indian Community Development Corporation (AICDC), Minneapolis, Minnesota; Chairman, Board of Commissioners, Ho-Chunk Housing and Community Development Agency (HHCDA), Tomah, Wisconsin; and Member, Ho-Chunk Nation of Wisconsin. The old label names multiple organizations or represented parties. A redirect to only one would silently choose among them."
+  },
+  {
+    "old_org_id": "fd28665f36147082",
+    "org_id": "24794132eb981b80",
+    "event": "merged",
+    "record_sha": "bbe060b55549267834d5afb54ba95999d2dc22478c0f20ea17d84fb8afbfb356",
+    "source_locator": "mods:witness[5]",
+    "evidence": "Audit and Enterprise Risk Services, Deloitte and Touche LLP. The original names Deloitte & Touche LLP as the institution for this role."
   }
 ]

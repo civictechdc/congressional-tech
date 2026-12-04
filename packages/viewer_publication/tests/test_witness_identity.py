@@ -1075,3 +1075,48 @@ def test_mods_occasion_move_duplicate_collapse_and_congress_gov_absent_wipes(tmp
     eval_res = retained_check.evaluate(cw_rows, list(cmeetings.values()), raw_reads, h_docs, h_subjs)
     assert eval_res['flag_count'] == 0, eval_res['flags']
 
+
+
+def test_reviewed_affiliation_keeps_source_identity_and_excludes_ambiguous_employer(tmp_path):
+    from viewer_publication.archive_model import build_release
+
+    document = 'https://docs.house.gov/meetings/IF/IF00/20261201/919/agenda.pdf'
+    raw = json.dumps({'committeeMeeting': {
+        'eventId': '919', 'chamber': 'House', 'congress': 119,
+        'title': 'Affiliation review', 'date': '2026-12-01T10:00:00Z',
+        'committees': [{'systemCode': 'hsif00', 'name': 'Energy and Commerce'}],
+        'meetingDocuments': [{'url': document, 'name': 'Agenda', 'documentType': 'Support Document', 'format': 'PDF'}],
+        'witnesses': [
+            {'name': 'Dr. Terence Tao', 'position': 'Professor, Department of Mathematics',
+             'organization': 'niversity of California at Los Angeles'},
+            {'name': 'Dr. Terence Tao', 'position': 'Visiting Professor',
+             'organization': 'Another University'},
+            {'name': 'Mr. Mark Mix', 'position': 'President',
+             'organization': 'National Right to Work Committee and National Right to Work Foundation'},
+        ],
+    }}).encode()
+    digest = hashlib.sha256(raw).hexdigest()
+    observation = ar_lake.extract_congress_gov_observation(raw)
+    staged_appearance = dict(record_sha=digest, source='congress_gov', event_id=919,
+                             collection_state=observation['collection_state'], appearances=observation['appearances'])
+    release = tmp_path / 'release'
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        staged = _stage_raw(tmp_path, engine, [dict(
+            url='https://api.congress.gov/v3/committee-meeting/119/house/919?format=json',
+            data=raw, format='json', family='congress/meetings'),
+            dict(url=document, data=_pdf_bytes('agenda'), format='pdf', suffix='.pdf')])
+        build_release(**staged, engine=engine, output=release, scratch=tmp_path / 'scratch',
+                      appearance_records=[staged_appearance], meeting_records=[dict(
+                          record_sha=digest, source='congress_gov', meetings=mr_lake.extract_congress_gov_meetings(raw))],
+                      spicy_regs=_spicy_fixture(), include_entities=True, publish_org_entities=True)
+
+    first, other, multi = sorted(pq.read_table(release / 'witnesses.parquet').to_pylist(),
+                                 key=lambda w: w['source_locator'])
+    assert all(row['record_sha'].hex() == digest for row in (first, other, multi))
+    assert first['organization'] == 'University of California at Los Angeles'
+    assert other['organization'] == 'Another University'
+    assert multi['organization'] is None
+    assert multi['position'] == 'President, National Right to Work Committee and National Right to Work Foundation'
+    edges = pq.read_table(release / 'witness_organizations.parquet').to_pylist()
+    assert {(edge['witness_key'], edge['raw_text']) for edge in edges} == {
+        (first['witness_key'], first['organization']), (other['witness_key'], other['organization'])}

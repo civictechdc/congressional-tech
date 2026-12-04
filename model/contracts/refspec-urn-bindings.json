@@ -495,7 +495,7 @@
           "path": "org_id",
           "logicalType": "string",
           "physicalType": "Utf8",
-          "required": true,
+          "required": false,
           "primaryKey": false,
           "representationNote": "Archive org_id linked to RefSpec agencies via anchor and organization_ids."
         }

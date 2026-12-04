@@ -270,3 +270,29 @@ def test_banking_directory_reads_surname_first_names_and_credentials():
                      include_qualifications=True)
     assert [row['name'] for row in rows] == ['Ronald O’Hanley', 'Maia de la Cruz', 'Michael Faulkender']
     assert rows[2]['credentials'] == 'PhD'
+
+
+def test_banking_hearing_preserves_member_statements_and_specific_witness_documents():
+    from congress_api.lake.appearance_records import extract_senate_page_appearances
+
+    def panel(heading, given, family, document):
+        return f"""<h2 class="sectionhead small">{heading}</h2>
+          <ol class="ppeople"><li class="vcard"><span class="fn"><span>Senator</span> {given} {family}</span>
+          <ul class="files"><li><a href="/download/{document}">Download Statement</a></li></ul>
+          </li></ol>"""
+
+    body = (
+        '<meta property="og:url" content="https://www.banking.senate.gov/hearings/nominations"><section>'
+        + panel('Majority Statements', 'Tim', 'Johnson', 'johnson-statement')
+        + panel('Minority Statements', 'Richard', 'Shelby', 'shelby-statement')
+        + panel('Witness Panel 1', 'Tim', 'Johnson', 'johnson-testimony')
+        + '</section>'
+    )
+    rows = extract_senate_page_appearances(body)
+    assert [(r['source_locator'], r['name'], r['witness_type'], r['panel'], r['document_links']) for r in rows] == [
+        ('senate_page:witness[1]', 'Tim Johnson', 'member_statement', 'Majority Statements', ['/download/johnson-statement']),
+        ('senate_page:witness[2]', 'Richard Shelby', 'member_statement', 'Minority Statements', ['/download/shelby-statement']),
+        ('senate_page:witness[3]', 'Tim Johnson', None, None, ['/download/johnson-testimony']),
+    ]
+    other = extract_senate_page_appearances(body.replace('www.banking.senate.gov', 'www.example.senate.gov'))
+    assert all(r['witness_type'] is None for r in other)

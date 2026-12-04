@@ -149,9 +149,9 @@ SELECT
  w.middle,
  w.family,
  w.suffix,
- w.position,
- w.organization,
- w.on_behalf_of,
+ CASE WHEN c.name IS NULL THEN w.position ELSE c.position END AS position,
+ CASE WHEN c.name IS NULL THEN w.organization ELSE c.organization END AS organization,
+ CASE WHEN c.name IS NULL THEN w.on_behalf_of ELSE c.on_behalf_of END AS on_behalf_of,
  w.location,
  w.panel,
  w.panel_order,
@@ -165,6 +165,7 @@ SELECT
  w.ordinal,
  w.occurrence_ordinal,
  w.name_t,
+ -- Keep original normalized fields for historical witness key resolution.
  w.organization_t,
  w.position_t,
  w.carry_tier,
@@ -173,4 +174,8 @@ SELECT
  w.unlisted_since,
  w.unlisted_by_record_sha
 FROM aggregated_links al
-RIGHT JOIN with_witness_key w ON w.witness_key=al.witness_key
+RIGHT JOIN (witness_affiliation_corrections c RIGHT JOIN with_witness_key w
+ ON c.source=w.source AND c.name=w.name
+ AND c.original_position IS NOT DISTINCT FROM w.position
+ AND c.original_organization IS NOT DISTINCT FROM w.organization
+ AND c.original_on_behalf_of IS NOT DISTINCT FROM w.on_behalf_of) ON w.witness_key=al.witness_key

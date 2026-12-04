@@ -1,1 +1,446 @@
-[]
+[
+  {
+    "link_key": "0460f053c2f84025",
+    "title": "Written Testimony - Rep. Bill Pascrell, Jr.",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Bill Pascrell, Jr. (NJ-09). The member for NJ-9 on January 11, 2024 is Bill Pascrell (P000096)."
+  },
+  {
+    "link_key": "052d7b750a158391",
+    "title": "Recorded vote - Bishop amendment 62 to H.R. 5077",
+    "replaces": "recorded vote",
+    "evidence": "Original roll-call sheet sha256 052d7b750a158391b7344af9865f2007440695afe161a8597cf3a8d3b0353130, page 1, “Amendment or matter voted on.” https://transportation.house.gov/uploadedfiles/2014-07-16_-_hr_5077_-_bishop_amendment_-_062_-_roll_call.pdf"
+  },
+  {
+    "link_key": "0924afea788dbb70",
+    "title": "Written Testimony - Rep. Nikki Budzinski",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Nikki Budzinski (IL-13). The member for IL-13 on January 11, 2024 is Nicole (Nikki) Budzinski (B001315)."
+  },
+  {
+    "link_key": "099e2f7b79d99326",
+    "title": "ADVISORY: GOP Meeting: Democrats’ Partisan Approach to Social Security Hurts Current and Future Workers",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 099e2f7b79d993265dd513dec9cd1a119b9861b9d7771b4c9aebb71b627dc77d, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2022/06/Social-Security_Advisory.pdf"
+  },
+  {
+    "link_key": "0ac6544c55ccce64",
+    "title": "H.J. Res. 88 (reported bill)",
+    "replaces": "Reported Bill (Bill Text)",
+    "evidence": "Original PDF sha256 0ac6544c55ccce647d18cfd8b025cdb829584cedfdc81d10c47d78ea5ac1e82a, page 1, bill identifier. https://www.govinfo.gov/content/pkg/BILLS-114hjres88rh/pdf/BILLS-114hjres88rh.pdf"
+  },
+  {
+    "link_key": "0fc65fa794b04112",
+    "title": "Written Testimony - Rep. Bryan Steil",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Bryan Steil (WI-01). The member for WI-1 on January 11, 2024 is Bryan Steil (S001213)."
+  },
+  {
+    "link_key": "1166ee8b97d67fb8",
+    "title": "Public Buildings Reform & Savings Act of 2016",
+    "replaces": "additional information",
+    "evidence": "Original PDF sha256 1166ee8b97d67fb8d175af5804e27945a8df7777c03f45a62c0d3f1eb5763a21, page 1, cover or opening heading. https://transportation.house.gov/uploadedfiles/public_buildings_reform_and_savings_act_of_2016.pdf"
+  },
+  {
+    "link_key": "15659f37ea7d3b49",
+    "title": "Written Testimony - Rep. Mike Levin",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Mike Levin (CA-49). The member for CA-49 on January 11, 2024 is Mike Levin (L000593)."
+  },
+  {
+    "link_key": "16a9af7b22b119f6",
+    "title": "Written Testimony - Rep. Hal Rogers",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Hal Rogers (KY-05). The member for KY-5 on January 11, 2024 is Harold Rogers (R000395)."
+  },
+  {
+    "link_key": "17f61cd1219893e4",
+    "title": "H.R. 511 (reported bill)",
+    "replaces": "Reported Bill (Bill Text)",
+    "evidence": "Original PDF sha256 17f61cd1219893e4065d136f96aee1c6da6bfb378913bba8769e075a774dd5f0, page 1, bill identifier. https://www.govinfo.gov/content/pkg/BILLS-114hr511rh/pdf/BILLS-114hr511rh.pdf"
+  },
+  {
+    "link_key": "1ebcc4208f249a2c",
+    "title": "H.R. 4843 (reported bill)",
+    "replaces": "Reported Bill (Bill Text)",
+    "evidence": "Original PDF sha256 1ebcc4208f249a2cae085bdaf053b66532489dbe6e32e2651b3ad5a1a032b70a, page 1, bill identifier. https://www.govinfo.gov/content/pkg/BILLS-114hr4843rh/pdf/BILLS-114hr4843rh.pdf"
+  },
+  {
+    "link_key": "2041fb79a1bf11e6",
+    "title": "Recorded vote - Reporting H.R. 5077",
+    "replaces": "recorded vote",
+    "evidence": "Original roll-call sheet sha256 2041fb79a1bf11e6a392d866d5390d7faf160c646be3d7944b58efb866ab9b9e, page 1, “Amendment or matter voted on.” https://transportation.house.gov/uploadedfiles/2014-07-16_-_hr_5077_-_roll_call_-_reported.pdf"
+  },
+  {
+    "link_key": "279711b7c0a88c68",
+    "title": "Written Testimony - Rep. Grace Meng",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Grace Meng (NY-06). The member for NY-6 on January 11, 2024 is Grace Meng (M001188)."
+  },
+  {
+    "link_key": "283835f638445139",
+    "title": "Written Testimony - Rep. Jasmine Crockett",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Jasmine Crockett (TX-30). The member for TX-30 on January 11, 2024 is Jasmine Crockett (C001130)."
+  },
+  {
+    "link_key": "28aa607049247631",
+    "title": "Written Testimony - Rep. Debbie Wasserman Schultz",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Debbie Wasserman Schultz (FL-25). The member for FL-25 on January 11, 2024 is Debbie Wasserman Schultz (W000797)."
+  },
+  {
+    "link_key": "2978ba75cebe56dd",
+    "title": "Recorded vote - Reporting H.R. 1732",
+    "replaces": "roll call vote",
+    "evidence": "Original roll-call sheet sha256 2978ba75cebe56ddb2fec950ad57a327f26e7a09d811fb6fcdb99a4d2b5d6061, page 1, “Amendment or matter voted on.” https://transportation.house.gov/uploadedfiles/2015-04-15-hr1732_vote.pdf"
+  },
+  {
+    "link_key": "2ba719ae8bf39965",
+    "title": "Written Testimony - Rep. Darren Soto",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Darren Soto (FL-09). The member for FL-9 on January 11, 2024 is Darren Soto (S001200)."
+  },
+  {
+    "link_key": "3b4a2623c9ba7063",
+    "title": "Written Testimony - Rep. Bobby Scott",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Bobby Scott (VA-03). The member for VA-3 on January 11, 2024 is Robert Scott (S000185)."
+  },
+  {
+    "link_key": "3bf5d3557a80fee5",
+    "title": "Written Testimony - Rep. Rob Wittman",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S Rep. Rob Wittman (VA-01). The member for VA-1 on January 11, 2024 is Robert Wittman (W000804)."
+  },
+  {
+    "link_key": "3e93e99f3aba820e",
+    "title": "Written Testimony - Rep. Terri A. Sewell",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Terri A. Sewell (AL-07). The member for AL-7 on January 11, 2024 is Terri Sewell (S001185)."
+  },
+  {
+    "link_key": "42cbfcef6963c839",
+    "title": "Disapproving the Rule Submitted by the Department of Labor Relating to the Definition of the Term “Fiduciary” (H. Rept. 114-527, Part 1)",
+    "replaces": "Committee Report (H. Rept. 115-527, Part 1)",
+    "evidence": "Original PDF sha256 42cbfcef6963c8394c31f0115841220d7069530c4355674ce7004aace517758b, page 1, report number and part in masthead. https://www.govinfo.gov/content/pkg/CRPT-114hrpt527/pdf/CRPT-114hrpt527-pt1.pdf The accompanying bill, sha256 0ac6544c55ccce647d18cfd8b025cdb829584cedfdc81d10c47d78ea5ac1e82a, confirms the report number on page 1. https://www.govinfo.gov/app/details/CRPT-114hrpt527"
+  },
+  {
+    "link_key": "46c52852b2bb4883",
+    "title": "Written Testimony - Rep. Jim Costa",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Jim Costa (CA-21). The member for CA-21 on January 11, 2024 is Jim Costa (C001059)."
+  },
+  {
+    "link_key": "47a270adf10df69b",
+    "title": "Legislative Hearing on 6 Bills",
+    "replaces": "Hearing Memo -- Sub on FL Leg Hrg on 6 Bills 09.18.25",
+    "evidence": "Original PDF sha256 47a270adf10df69b33cf5cc0005fdb5a38d0e5b5081528b1c5d4ffbf07ceb986, page 1, subject line. https://naturalresources.house.gov/uploadedfiles/hearing_memo_--_sub_on_fl_leg_hrg_on_6_bills_09.18.25.pdf"
+  },
+  {
+    "link_key": "4dc4ef1ce51113e7",
+    "title": "Recorded vote - Reporting H.R. 4854",
+    "replaces": "recorded vote",
+    "evidence": "Original roll-call sheet sha256 4dc4ef1ce51113e7f0d7e26a05cc5e9555d2ef28307f65ec79f0c67bb74e199e, page 1, “Amendment or matter voted on.” https://transportation.house.gov/uploadedfiles/2014-07-16_-_hr_4854_-_reported_-_roll_call.pdf"
+  },
+  {
+    "link_key": "4ec6668c13cd8f3b",
+    "title": "Amendment in the Nature of a Substitute to H.R. 3459 Offered by Mr. Carter",
+    "replaces": "amendment in the nature of a substitute",
+    "evidence": "Original PDF sha256 4ec6668c13cd8f3bd6d8e4437bbf9189d48214437b3d1d8ddec7b70f07f0d110, page 1, heading. https://edworkforce.house.gov/uploadedfiles/hr_3459_-_ans.pdf"
+  },
+  {
+    "link_key": "512430d964f89334",
+    "title": "Written Testimony - Rep. Rashida Tlaib",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Rashida Tlaib (MI-12). The member for MI-12 on January 11, 2024 is Rashida Tlaib (T000481)."
+  },
+  {
+    "link_key": "5318463c86247e68",
+    "title": "Written Testimony - Rep. Byron Donalds",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Byron Donalds (FL-19). The member for FL-19 on January 11, 2024 is Byron Donalds (D000032)."
+  },
+  {
+    "link_key": "56c0c24c13ed419c",
+    "title": "Written Testimony - Rep. Ed Case",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Ed Case (HI-01). The member for HI-1 on January 11, 2024 is Ed Case (C001055)."
+  },
+  {
+    "link_key": "63a4e80e89770c1d",
+    "title": "Written Testimony - Rep. Luis Correa",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Luis Correa (CA-46). The member for CA-46 on January 11, 2024 is J. Correa (C001110)."
+  },
+  {
+    "link_key": "6aa5e9158ec95d53",
+    "title": "Written Testimony - Rep. Dan Newhouse",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Dan Newhouse (WA-04). The member for WA-4 on January 11, 2024 is Dan Newhouse (N000189)."
+  },
+  {
+    "link_key": "6c6a2b6e7c88d46a",
+    "title": "ADVISORY: GOP Meeting: “Washington Control of Paid Leave & Child Care Strips Choice from Families and Harms Small Business”",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 6c6a2b6e7c88d46ab2631d948f10549be689edab7e154aab3dc115ddf7d69fd3, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2022/05/11.2.22-Advisory.pdf"
+  },
+  {
+    "link_key": "73cfbaccc670654c",
+    "title": "ADVISORY: The Perils of President Biden’s Student Debt Forgiveness Plan",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 73cfbaccc670654c579fd3bf296d5e4db3f06c6812500f9ca0da3dc5a3d37dcb, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2022/07/Advisory-OS-Roundtable.pdf"
+  },
+  {
+    "link_key": "74497fef172a3b05",
+    "title": "ADVISORY: Republican Meeting: “Democrats’ Tax Hikes Crush American Small Business”",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 74497fef172a3b059840aecffe817a0a421c58970c0c873a240c7103d5fef150, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2021/12/View-this-email-in-your-browser.pdf"
+  },
+  {
+    "link_key": "7ab66dc115def8cb",
+    "title": "ADVISORY: GOP Meeting: Enforce USMCA to Make Trade Work for All Americans",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 7ab66dc115def8cb42fe80befe3743ebf81e4d5ffc54c62d5dd6dd21bb53b453, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2022/05/GOP-Roundtable-Advisory.pdf"
+  },
+  {
+    "link_key": "7bbe6df1f3c5946c",
+    "title": "Written Testimony - Rep. Mary Miller",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Mary Miller (IL-15). The member for IL-15 on January 11, 2024 is Mary Miller (M001211)."
+  },
+  {
+    "link_key": "7d941968d1472d13",
+    "title": "Written Testimony - Rep. Zoe Lofgren",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Zoe Lofgren (CA-18). The member for CA-18 on January 11, 2024 is Zoe Lofgren (L000397)."
+  },
+  {
+    "link_key": "85108eaa9a89cecb",
+    "title": "Written Testimony - Rep. Andrew Garbarino",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Andrew Garbarino (NY-02). The member for NY-2 on January 11, 2024 is Andrew Garbarino (G000597)."
+  },
+  {
+    "link_key": "86c14f8436716815",
+    "title": "Recorded vote - Norton amendment 15 to H.R. 1732",
+    "replaces": "roll call vote",
+    "evidence": "Original roll-call sheet sha256 86c14f8436716815530fdb49e6cc8c7c6d5fcfec68ca4c1d26d8b78b63c2355d, page 1, “Amendment or matter voted on.” https://transportation.house.gov/uploadedfiles/2015-04-15-hr1732_norton_amendment_vote.pdf"
+  },
+  {
+    "link_key": "8711b64cf3599a40",
+    "title": "Written Testimony - Rep. Gabe Amo",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Gabe Amo (RI-01). The member for RI-1 on January 11, 2024 is Gabe Amo (A000380)."
+  },
+  {
+    "link_key": "8a5a17b64fc40051",
+    "title": "Written Testimony - Rep. Danny K. Davis",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Danny K. Davis (IL-07). The member for IL-7 on January 11, 2024 is Danny Davis (D000096)."
+  },
+  {
+    "link_key": "8fe12e55eff1799d",
+    "title": "H.R. 4293 (reported bill)",
+    "replaces": "Reported Bill (Bill Text)",
+    "evidence": "Original PDF sha256 8fe12e55eff1799d8a4a98defd806fe036edfa73e5249ca66ec23ea69c2c5a56, page 1, bill identifier. https://www.govinfo.gov/content/pkg/BILLS-114hr4293rh/pdf/BILLS-114hr4293rh.pdf"
+  },
+  {
+    "link_key": "9033e500d5c7dd88",
+    "title": "Written Testimony - Rep. Erin Houchin",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Erin Houchin (IN-09). The member for IN-9 on January 11, 2024 is Erin Houchin (H001093)."
+  },
+  {
+    "link_key": "9050f8a36dec759a",
+    "title": "Written Testimony - Rep. Greg Landsman",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Greg Landsman (OH-01). The member for OH-1 on January 11, 2024 is Greg Landsman (L000601)."
+  },
+  {
+    "link_key": "91037a53a6e73e2d",
+    "title": "Written Testimony - Rep. Russell Fry",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Russell Fry (SC-07). The member for SC-7 on January 11, 2024 is Russell Fry (F000478)."
+  },
+  {
+    "link_key": "971e796f15890b13",
+    "title": "Written Testimony - Rep. Kevin Mullin",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Kevin Mullin (CA-15). The member for CA-15 on January 11, 2024 is Kevin Mullin (M001225)."
+  },
+  {
+    "link_key": "a04c9eda3680bb12",
+    "title": "Written Testimony - Rep. Marie Gluesenkamp Perez",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Marie Gluesenkamp Perez (WA-03). The member for WA-3 on January 11, 2024 is Marie Gluesenkamp Perez (G000600)."
+  },
+  {
+    "link_key": "a0beca54758b1f2a",
+    "title": "Written Testimony - Rep. Sylvia R. Garcia",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Sylvia R. Garcia (TX-29). The member for TX-29 on January 11, 2024 is Sylvia Garcia (G000587)."
+  },
+  {
+    "link_key": "a1a402108c551e77",
+    "title": "ADVISORY: GOP Meeting: $80 Billion (and Counting) in Pandemic Unemployment Fraud Part II",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 a1a402108c551e775b5509d3c034755a6a481c9d65ae0156795095f980ada3c1, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2022/02/Advisory.pdf"
+  },
+  {
+    "link_key": "a4828ade2bb9e39c",
+    "title": "Recorded vote - Garamendi amendment",
+    "replaces": "recorded vote",
+    "evidence": "Original roll-call sheet sha256 a4828ade2bb9e39c1350e8bc93d99072f09e4f04182e5ea26e141a2ee49ea4c0, page 1, “Amendment or matter voted on.” https://transportation.house.gov/uploadedfiles/2014-07-16_-_hr_4854_-_garamendi_amendment_-_104_-_roll_call.pdf The sheet prints H.R. 5854. The committee listing (https://transportation.house.gov/calendar/eventsingle.aspx?EventID=387580) and the printed amendment, sha256 6a40c0f3427626240589f1046250147c18f019a3554c74d1d36880882c4c217d, identify H.R. 4854. The title leaves the disputed number open."
+  },
+  {
+    "link_key": "a4d1beefd8406088",
+    "title": "Markup of 8 bills",
+    "replaces": "Hearing memo FCMU",
+    "evidence": "Original PDF sha256 a4d1beefd8406088e115cbca14b626064927aea2396363f01dc74d3da3102e09, page 1, subject line. https://naturalresources.house.gov/uploadedfiles/memo_--_fc_markup_on_8_bills_09.17.25.pdf"
+  },
+  {
+    "link_key": "a9cec4ba6a738343",
+    "title": "Written Testimony - Rep. James C. Moylan",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. James C. Moylan (Guam). The member for GU-0 on January 11, 2024 is James (Jim) Moylan (M001219)."
+  },
+  {
+    "link_key": "a9cffd888a570328",
+    "title": "Written Testimony - Rep. Earl L. “Buddy” Carter",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Earl L. “Buddy” Carter (GA-01). The member for GA-1 on January 11, 2024 is Earl Carter (C001103)."
+  },
+  {
+    "link_key": "b1c6b777d52c3cbc",
+    "title": "Written Testimony - Rep. Carol Miller",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Carol Miller (WV-01). The member for WV-1 on January 11, 2024 is Carol Miller (M001205)."
+  },
+  {
+    "link_key": "b2c4974904200cea",
+    "title": "Written Testimony - Rep. Donald Davis",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Donald Davis (NC-01). The member for NC-1 on January 11, 2024 is Donald Davis (D000230)."
+  },
+  {
+    "link_key": "b6ceae5ca6430aa8",
+    "title": "Written Testimony - Rep. Susie Lee",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Susie Lee (NV-03). The member for NV-3 on January 11, 2024 is Susie Lee (L000590)."
+  },
+  {
+    "link_key": "bb696454788eb0e3",
+    "title": "Infant Plan of Safe Care Improvement Act (H. Rept. 114-548)",
+    "replaces": "Committee Report (H. Rept. 114-543",
+    "evidence": "Original PDF sha256 bb696454788eb0e3dff38208a5d134f23079a95a75a913a0fc2d6dd0de848c74, page 1, report number in masthead. https://www.govinfo.gov/content/pkg/CRPT-114hrpt548/pdf/CRPT-114hrpt548.pdf The accompanying bill, sha256 1ebcc4208f249a2cae085bdaf053b66532489dbe6e32e2651b3ad5a1a032b70a, confirms the report number on page 1. https://www.govinfo.gov/app/details/CRPT-114hrpt548"
+  },
+  {
+    "link_key": "c189d17196802186",
+    "title": "Written Testimony - Rep. Lloyd Doggett",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Lloyd Doggett (TX-37). The member for TX-37 on January 11, 2024 is Lloyd Doggett (D000399)."
+  },
+  {
+    "link_key": "c20001f21932f78f",
+    "title": "Written Testimony - Rep. Kim Schrier",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Kim Schrier (WA-08). The member for WA-8 on January 11, 2024 is Kim Schrier (S001216)."
+  },
+  {
+    "link_key": "c53dbdb7cc44a2ba",
+    "title": "ADVISORY: GOP Meeting: Make TCJA Permanent to Lock in Low Taxes for Families and Small Businesses",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 c53dbdb7cc44a2ba748ff870ebffd842e01654a26dbffad55d02a21a5750872e, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2022/10/ADVISORY.pdf"
+  },
+  {
+    "link_key": "c58502640d34117e",
+    "title": "Written Testimony - Rep. Eric Sorensen",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Eric Sorenson (IL-17). The member for IL-17 on January 11, 2024 is Eric Sorensen (S001225). Original PDF sha256 c58502640d34117e9fa0a489d0b25634d7ea32d8ff144afa2979c6debf8577c9, page 1, identifies the author’s constituency as Illinois 17."
+  },
+  {
+    "link_key": "cb28354fad9fa06e",
+    "title": "Opening Remarks for Clay Higgins (R-LA)",
+    "replaces": "Written Testimony",
+    "evidence": "Original PDF sha256 cb28354fad9fa06e0da346d4c3d586d103c3c25f18debd7e64fe3f3701ad2a4d, page 1, cover or opening heading. https://transportation.house.gov/uploadedfiles/clay_higgins_testimony_wrda_member_day.pdf"
+  },
+  {
+    "link_key": "cd213d1cdf76444c",
+    "title": "ADVISORY: Republican Meeting: “The Devastating Consequences of Biden’s IRS Surveillance of Americans’ Bank Accounts”",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 cd213d1cdf76444c4334deafce3cb70697618d132c972486851e7f7d671b8563, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2022/05/2021.10.26-Advisory.pdf"
+  },
+  {
+    "link_key": "cd85271cb7a35491",
+    "title": "ADVISORY: GOP Meeting: “Biden’s Crippling Tax Hikes Will Decimate Americans’ Shrinking Paychecks”",
+    "replaces": "Advisory",
+    "evidence": "Original PDF sha256 cd85271cb7a35491db862bc468a390ec434f9891eeef515ef0e00ac15fa077f5, page 1, cover or opening heading. https://waysandmeans.house.gov/wp-content/uploads/2022/05/Advisory-3.3.22.pdf"
+  },
+  {
+    "link_key": "d727b3dbbb88651a",
+    "title": "Written Testimony - Rep. John B. Larson",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. John B. Larson (CT-01). The member for CT-1 on January 11, 2024 is John Larson (L000557)."
+  },
+  {
+    "link_key": "da3ae1d86089cfc2",
+    "title": "Written Testimony - Rep. Marcy Kaptur",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Marcy Kaptur (OH-09). The member for OH-9 on January 11, 2024 is Marcy Kaptur (K000009)."
+  },
+  {
+    "link_key": "df0c2127be633d86",
+    "title": "Written Testimony - Rep. Rick Allen",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Rick Allen (GA-12). The member for GA-12 on January 11, 2024 is Rick Allen (A000372)."
+  },
+  {
+    "link_key": "e5f095c6023ec191",
+    "title": "Public Buildings Reform & Savings Act of 2015",
+    "replaces": "Additional information about H.R. 2322",
+    "evidence": "Original PDF sha256 e5f095c6023ec1911be1c5385065cdd64eaed98079a1bc5910d2f582275f4208, page 1, cover or opening heading. https://transportation.house.gov/uploadedfiles/public_buildings_reform_and_savings_act_of_2015.pdf"
+  },
+  {
+    "link_key": "e83047b19a37d0de",
+    "title": "Written Testimony - Rep. Derek Kilmer",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Derek Kilmer (WA-06). The member for WA-6 on January 11, 2024 is Derek Kilmer (K000381)."
+  },
+  {
+    "link_key": "e88b0aa950812711",
+    "title": "Written Testimony - Rep. Lizzie Fletcher",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Lizzie Fletcher (TX-07). The member for TX-7 on January 11, 2024 is Lizzie Fletcher (F000468)."
+  },
+  {
+    "link_key": "f03a2e4ae859fc3c",
+    "title": "Written Testimony - Rep. Anna Paulina Luna",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Anna Paulina Luna (FL-13). The member for FL-13 on January 11, 2024 is Anna Luna (L000596)."
+  },
+  {
+    "link_key": "f53dbb11dce83925",
+    "title": "Written Testimony - Rep. Nick LaLota",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Nick LaLota (NY-01). The member for NY-1 on January 11, 2024 is Nicolas LaLota (L000598)."
+  },
+  {
+    "link_key": "f557d7c29cf95c28",
+    "title": "Amendment in the Nature of a Substitute to H.R. 511 Offered by Mr. Rokita",
+    "replaces": "amendment in the nature of a substitute",
+    "evidence": "Original PDF sha256 f557d7c29cf95c28ed870cb15bcf28a7c72cc1c784cf20e8a5032dc91a24efa0, page 1, heading. https://edworkforce.house.gov/uploadedfiles/hr_511_ans.pdf"
+  },
+  {
+    "link_key": "f5dedf68a230c9be",
+    "title": "H.R. 4294 (reported bill)",
+    "replaces": "Reported Bill (Bill Text)",
+    "evidence": "Original PDF sha256 f5dedf68a230c9be99e7b3eef2ad4ecb0ea41b87072073550f48942f606578ed, page 1, bill identifier. https://www.govinfo.gov/content/pkg/BILLS-114hr4294rh/pdf/BILLS-114hr4294rh.pdf"
+  },
+  {
+    "link_key": "f7489039fd97b87d",
+    "title": "Written Testimony - Rep. Katie Porter",
+    "replaces": "Written Testimony",
+    "evidence": "House Transportation and Infrastructure Members’ Day listing, sha256 d2012ace1119c9c188b376afafc00aeb6c27d5abcc9bed97ca8b6a016bd6352c, https://transportation.house.gov/calendar/eventsingle.aspx?EventID=407087. The Written Testimony anchor is attributed to U.S. Rep. Katie Porter (CA-47). The member for CA-47 on January 11, 2024 is Katie Porter (P000618)."
+  }
+]

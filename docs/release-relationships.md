@@ -493,7 +493,7 @@ Coverage: A committee member's opening statement stays a member_appearance when 
 | `panel` | `string` | yes | Panel heading or label |
 | `panel_order` | `int16` | yes | 1-based panel order within the occasion |
 | `display_order` | `int16` | yes | 1-based witness display order within the occasion or panel |
-| `witness_type` | `dict` | yes | Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). directory_evidence marks a source listing that adds no appearance or hearing count. |
+| `witness_type` | `dict` | yes | Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a source listing that adds no appearance or hearing count. |
 | `testified` | `boolean` | yes | Whether the witness testified |
 | `bioguide_id` | `dict` | yes | Bioguide identifier the publisher states for the witness (house_xml); never inferred |
 | `superseded_by` | `string` | yes | witness_key of the same person stated on the same meeting by a higher-ranked source (source priority, then record); null for the row to show |
@@ -559,7 +559,7 @@ Coverage: Non-Members merge only on exact normalized name plus full normalized o
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
 | `person_key` | `string` | no | Published person identifier: Bioguide ID for Members; lowercase 16-hex SHA-256 prefix over ["person-v1", name_key, org_key, middle, suffix] for grouped non-Members or ["person-singleton-v1", witness_key] when organization is empty or name is unusable |
-| `bioguide_id` | `string` | yes | Bioguide identifier in members.parquet when grouping_basis is bioguide; null otherwise |
+| `bioguide_id` | `string` | yes | Bioguide identifier for a person who has a verified member identity, including a profile joined through reviewed evidence. |
 | `name` | `string` | no | Primary display name from the person's most recent canonical appearance |
 | `rank` | `string` | yes | Primary military or uniformed-service rank from the person's most recent canonical appearance stating one; null when none is stated |
 | `ranks` | `list<string>` | no | Distinct non-empty stated military or uniformed-service ranks across the person's canonical appearances, sorted |
@@ -569,11 +569,11 @@ Coverage: Non-Members merge only on exact normalized name plus full normalized o
 | `organizations` | `list<string>` | no | Distinct non-empty stated organizations across the person's canonical appearances, sorted |
 | `positions` | `list<string>` | no | Distinct non-empty stated titles/positions across the person's canonical appearances, sorted |
 | `grouping_basis` | `dict` | no | How the person's appearances were grouped: bioguide, name_organization, singleton, or reviewed |
-| `appearance_count` | `int32` | no | Count of canonical (superseded_by IS NULL) appearances belonging to this person. The count excludes Banking directory cards. |
-| `hearing_count` | `int32` | no | Count of distinct hearing occasions across canonical appearances belonging to this person. The count excludes Banking directory cards. |
+| `appearance_count` | `int32` | no | Number of canonical hearing appearances by this person. Banking directory cards and member statements contribute zero appearances. |
+| `hearing_count` | `int32` | no | Number of distinct hearing occasions across this person’s canonical appearances. Banking directory cards and member statements contribute zero hearings. |
 | `first_seen_date` | `date32` | yes | Earliest hearing date across canonical appearances; null when every appearance is undated |
 | `last_seen_date` | `date32` | yes | Latest hearing date across canonical appearances; null when every appearance is undated |
-| `witness_keys` | `list<string>` | no | Sorted canonical witness_key values belonging to this person |
+| `witness_keys` | `list<string>` | no | Sorted canonical witness_key values for this person, including directory evidence and source-confirmed member statements. |
 
 Nullability: person_key, name, grouping_basis, counts, and list columns are required; bioguide_id, rank, credentials, organization, and date bounds are nullable. A required column is refused at write time.
 

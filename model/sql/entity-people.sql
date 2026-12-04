@@ -4,7 +4,7 @@ WITH shown AS (
   wp.person_key,
   wp.grouping_basis,
   f.witness_key,
-  CASE WHEN coalesce(f.eff_witness_type,'')<>'directory_evidence' THEN f.occasion END AS counted_occasion,
+  CASE WHEN coalesce(f.eff_witness_type,'') NOT IN ('directory_evidence','member_statement') THEN f.occasion END AS counted_occasion,
   trim(f.name) AS name_clean,
   nullif(trim(f.rank),'') AS rank_clean,
   nullif(trim(f.credentials),'') AS cred_clean,
@@ -23,8 +23,9 @@ WITH shown AS (
   (array_agg(cred_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC) FILTER (WHERE cred_clean IS NOT NULL))[1] AS credentials,
   (array_agg(org_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC) FILTER (WHERE org_clean IS NOT NULL))[1] AS organization,
   CASE
-   WHEN bool_or(grouping_basis='reviewed') THEN 'reviewed'
+   -- A reviewed card can corroborate an already identified Member. Keep that public identifier.
    WHEN bool_or(grouping_basis='bioguide') THEN 'bioguide'
+   WHEN bool_or(grouping_basis='reviewed') THEN 'reviewed'
    WHEN bool_or(grouping_basis='name_organization') THEN 'name_organization'
    ELSE 'singleton'
   END AS grouping_basis,

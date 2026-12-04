@@ -94,7 +94,7 @@
             }
           ],
           "required": false,
-          "description": "Bioguide identifier in members.parquet when grouping_basis is bioguide; null otherwise"
+          "description": "Bioguide identifier for a person who has a verified member identity, including a profile joined through reviewed evidence."
         },
         {
           "name": "name",
@@ -190,7 +190,7 @@
           },
           "physicalType": "Int32",
           "required": true,
-          "description": "Count of canonical (superseded_by IS NULL) appearances belonging to this person"
+          "description": "Number of canonical hearing appearances by this person. Banking directory cards and member statements contribute zero appearances."
         },
         {
           "name": "hearing_count",
@@ -200,7 +200,7 @@
           },
           "physicalType": "Int32",
           "required": true,
-          "description": "Count of distinct hearing occasions across canonical appearances belonging to this person"
+          "description": "Number of distinct hearing occasions across this person’s canonical appearances. Banking directory cards and member statements contribute zero hearings."
         },
         {
           "name": "first_seen_date",
@@ -249,7 +249,7 @@
             "description": "Canonical witness_key references into witnesses.parquet; superseded witness rows also carry person_key on witnesses.parquet."
           },
           "required": true,
-          "description": "Sorted canonical witness_key values belonging to this person"
+          "description": "Sorted canonical witness_key values for this person, including directory evidence and source-confirmed member statements."
         }
       ],
       "customProperties": [

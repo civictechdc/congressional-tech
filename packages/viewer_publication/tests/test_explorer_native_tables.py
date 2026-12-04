@@ -46,6 +46,10 @@ def tables(tmp_path_factory):
     ]
     steps = [
         dict(name='meetings_resolved', sql=f"""SELECT cast(1001 AS BIGINT) AS event_id,make_array(named_struct('name','Stream','url','https://youtu.be/pub','video_key','youtube:pub')) AS videos,arrow_cast(make_array(cast(9 AS BIGINT)),'List(Int64)') AS transcript_jackets
+            UNION ALL SELECT 1020,make_array(named_struct('name','Event','url','https://www.congress.gov/event/119th-Congress/joint-event/1020','video_key',cast(NULL AS VARCHAR))),arrow_cast(NULL,'List(Int64)')
+            UNION ALL SELECT 1021,make_array(
+              named_struct('name','Event','url','https://www.congress.gov/event/119th-Congress/house-event/1021','video_key',cast(NULL AS VARCHAR)),
+              named_struct('name','Webcast','url','https://committee.house.gov/watch/1021','video_key',cast(NULL AS VARCHAR))),arrow_cast(NULL,'List(Int64)')
             UNION ALL SELECT 1002,array_slice(make_array(named_struct('name',cast(NULL AS VARCHAR),'url',cast(NULL AS VARCHAR),'video_key',cast(NULL AS VARCHAR))),1,0),arrow_cast(make_array(cast(9 AS BIGINT)),'List(Int64)')""", materialize=True),
         # 1008 is a Senate meeting with nothing linked; 1009 lists documents not held; 1010 has a linked
         # package whose witnesses are unattached; 1011 is named only by a package's MODS.
@@ -59,7 +63,7 @@ def tables(tmp_path_factory):
             FROM (SELECT 1001 AS event_id,'house' AS chamber UNION ALL SELECT 1002,'house' UNION ALL SELECT 1003,'house' UNION ALL SELECT 1004,'house' UNION ALL SELECT 1005,'house'
              UNION ALL SELECT 1006,'house' UNION ALL SELECT 1007,'house' UNION ALL SELECT 1008,'senate' UNION ALL SELECT 1009,'house' UNION ALL SELECT 1010,'house' UNION ALL SELECT 1011,'house'
              UNION ALL SELECT 1012,'house' UNION ALL SELECT 1013,'house' UNION ALL SELECT 1014,'senate' UNION ALL SELECT 1015,'house'
-             UNION ALL SELECT 1016,'senate' UNION ALL SELECT 1017,'house' UNION ALL SELECT 1018,'house' UNION ALL SELECT 1019,'senate')""", materialize=True),
+             UNION ALL SELECT 1016,'senate' UNION ALL SELECT 1017,'house' UNION ALL SELECT 1018,'house' UNION ALL SELECT 1019,'senate' UNION ALL SELECT 1020,'joint' UNION ALL SELECT 1021,'house')""", materialize=True),
         dict(name='meeting_transcript_links', sql=f"""SELECT '{CONFLICT_PKG}' AS package_id,cast(1001 AS BIGINT) AS event_id UNION ALL SELECT '{SHARED_PKG}',1003 UNION ALL SELECT '{SHARED_PKG}',1004 UNION ALL SELECT '{SOLO_PKG}',1002 UNION ALL SELECT 'CHRG-alone',1005 UNION ALL SELECT 'CHRG-disputed',1006 UNION ALL SELECT 'CHRG-sibling',1007 UNION ALL SELECT 'CHRG-no-verdict',1007 UNION ALL SELECT 'CHRG-unattached',1010 UNION ALL SELECT 'CHRG-qualified',1002 UNION ALL SELECT 'CHRG-qualified',1004
             UNION ALL SELECT 'CHRG-senator-only',1016 UNION ALL SELECT 'CHRG-reps-only',1017 UNION ALL SELECT 'CHRG-member-and-outside',1018 UNION ALL SELECT 'CHRG-introducer-only',1019""", materialize=True),
         dict(name='package_mods_facts', sql="""SELECT 'CHRG-unattached' AS package_id,arrow_cast(make_array(cast(9999 AS BIGINT)),'List(Int64)') AS named_meetings
@@ -138,6 +142,18 @@ def state(work, event, aspect):
     return next(r['state'] for r in rows(work, 'meeting_coverage') if r['event_id'] == event and r['aspect'] == aspect)
 
 
+def test_event_landing_page_is_preserved_but_only_the_webcast_counts(tables):
+    observations = [r for r in rows(tables, 'recording_matches') if r['event_id'] in (1020, 1021)]
+    assert {r['url'] for r in observations} == {
+        'https://www.congress.gov/event/119th-Congress/joint-event/1020',
+        'https://www.congress.gov/event/119th-Congress/house-event/1021',
+        'https://committee.house.gov/watch/1021',
+    }
+    coverage = {r['event_id']: (r['state'], r['count']) for r in rows(tables, 'meeting_coverage')
+                if r['aspect'] == 'recording' and r['event_id'] in (1020, 1021)}
+    assert coverage == {1020: ('unknown', 0), 1021: ('present', 1)}
+
+
 def test_unmatched_video_has_no_match_row_and_stays_out_of_coverage(tables):
     assert not [r for r in rows(tables, 'recording_matches') if r['video_key'] == 'youtube:unmatched']
 
@@ -201,7 +217,7 @@ def test_disputed_negative_verdict_is_unresolved_with_its_evidence(tables):
 
 def test_coverage_is_meetings_times_aspects_and_states_stay_distinct(tables):
     found = rows(tables, 'meeting_coverage')
-    assert len(found) == 19 * 5
+    assert len(found) == 21 * 5
     assert state(tables, 1001, 'witnesses') == 'present'
     assert next(r['count'] for r in found if r['event_id'] == 1001 and r['aspect'] == 'witnesses') == 1
     assert state(tables, 1002, 'witnesses') == 'empty'
@@ -914,10 +930,12 @@ def test_ct_414r_house_page_date_vetoes_and_rule_provenance(tmp_path):
             UNION ALL SELECT 116134,'house',cast('2023-07-12' AS DATE),'Hearing',
               'Oversight Hearing titled Examining the Biden Administration Record on Federal Coal Leasing',false,
               make_array(named_struct('system_code','hsii06','role','host')),{empty_subj},{empty_vids}
-            -- 115381 & 115070: Stale EventID on markup video whose bill numbers match 115381 subject_keys (must stay!)
+            UNION ALL SELECT 103339,'house',cast('2015-04-15' AS DATE),'HMTG','To consider the following bills and other legislative business',false,
+              make_array(named_struct('system_code','hspw00','role','host')),{empty_subj},{empty_vids}
+            -- The current markup is identified by its House HMKP type; its bill-only title omits the word markup.
             UNION ALL SELECT 115070,'house',cast('2022-07-27' AS DATE),'HMKP','Markup on Various Measures',false,
               make_array(named_struct('system_code','hsba00','role','host')),arrow_cast(make_array('117-hr-1728'),'List(Utf8)'),{empty_vids}
-            UNION ALL SELECT 115381,'house',cast('2023-02-28' AS DATE),'HMKP','Markup of Various Measures',false,
+            UNION ALL SELECT 115381,'house',cast('2023-02-28' AS DATE),'HMKP','Various Measures',false,
               make_array(named_struct('system_code','hsba00','role','host')),arrow_cast(make_array('118-hr-1076','118-hr-1109'),'List(Utf8)'),{empty_vids}
             -- 108476: Weak nav-bar text_head false-positive vs generic video acceptance (also has subject_keys to verify strong text_head ignores subject_keys)
             UNION ALL SELECT 108476,'house',cast('2018-06-20' AS DATE),'Hearing',
@@ -958,6 +976,8 @@ def test_ct_414r_house_page_date_vetoes_and_rule_provenance(tmp_path):
             -- 06: Weather Satellites page (matches 115134) holding BOTH true weather video AND swapped 115115 video
             UNION ALL SELECT repeat('06',32),'youtube:weatherTrue'
             UNION ALL SELECT repeat('06',32),'youtube:agingSwap15'
+            UNION ALL SELECT '6167c050601e1b4a85040471b8213046b4f1cbc9b0479a8ae78c745d3c33d147','youtube:072RzpsUep8'
+            UNION ALL SELECT '6167c050601e1b4a85040471b8213046b4f1cbc9b0479a8ae78c745d3c33d147','youtube:otherAgenda'
             -- 07: Markup page for 115381 with stale EventID=115070 video whose bills match 115381 -> must STAY
             UNION ALL SELECT repeat('07',32),'youtube:staleMarkup'
             -- 08: Weak nav-bar text_head page on 108476 date holding: unrelated topical video, topical 'Subcommittee on Energy Hearing on Pipeline Leaks', AND generic 'Full Committee Hearing'
@@ -1133,6 +1153,7 @@ def test_ct_414r_house_page_date_vetoes_and_rule_provenance(tmp_path):
             UNION ALL SELECT 'youtube:hrefDocsVet',arrow_cast(decode(repeat('c7',32),'hex'),'FixedSizeBinary(32)'),{empty_stated},false,3600,'Looking Back to Predict the Future: Weather Satellites'
             UNION ALL SELECT 'youtube:weatherTrue',arrow_cast(decode(repeat('c8',32),'hex'),'FixedSizeBinary(32)'),arrow_cast(make_array(cast(115134 AS BIGINT)),'List(Int64)'),false,3600,'Looking Back to Predict the Future: The Next Generation of Weather Satellites (EventID=115134)'
             UNION ALL SELECT 'youtube:agingSwap15',arrow_cast(decode(repeat('c9',32),'hex'),'FixedSizeBinary(32)'),arrow_cast(make_array(cast(115115 AS BIGINT)),'List(Int64)'),false,3600,'The Fountain of Youth? The Quest for Aging Therapies (EventID=115115)'
+            UNION ALL SELECT 'youtube:072RzpsUep8',arrow_cast(decode(repeat('e1',32),'hex'),'FixedSizeBinary(32)'),{empty_stated},false,3600,'Full Committee Markup (April 15, 2015)'
             UNION ALL SELECT 'youtube:staleMarkup',arrow_cast(decode(repeat('ca',32),'hex'),'FixedSizeBinary(32)'),arrow_cast(make_array(cast(115070 AS BIGINT)),'List(Int64)'),false,3600,'Markup of H.R. 1076; H.R. 1109 (EventID=115070)'
             UNION ALL SELECT 'youtube:taxScamTop1',arrow_cast(decode(repeat('cb',32),'hex'),'FixedSizeBinary(32)'),{empty_stated},false,300,'Waters: GOP Tax Scam is a Giveaway to Wall Street at the Expense of Hardworking Americans'
             UNION ALL SELECT 'youtube:pipeLeaksSub',arrow_cast(decode(repeat('d1',32),'hex'),'FixedSizeBinary(32)'),{empty_stated},false,3600,'Subcommittee on Energy Hearing on Pipeline Leaks'
@@ -1181,6 +1202,8 @@ def test_ct_414r_house_page_date_vetoes_and_rule_provenance(tmp_path):
     assert (115134, 'youtube:multiHref34') in cp
     assert cp[(115134, 'youtube:multiHref34')]['note'] == 'house_title_words: generation, next, satellites, weather'
     assert (115134, 'youtube:weatherTrue') in cp
+    assert (103339, 'youtube:072RzpsUep8') in cp
+    assert (103339, 'youtube:otherAgenda') not in cp
     assert (115381, 'youtube:staleMarkup') in cp
     assert cp[(115381, 'youtube:staleMarkup')]['note'] == 'house_title_words: 1076, 1109'
 

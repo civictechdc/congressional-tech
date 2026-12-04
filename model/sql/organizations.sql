@@ -97,10 +97,25 @@ WITH single_successors AS (
  FROM ban_park_you_org_taxonomy t
  RIGHT JOIN display_names d
   ON t.pattern IS NOT NULL AND regexp_like(d.display_name,t.pattern)
-), classified AS (
+), display_classification AS (
  SELECT group_key,display_name,taxonomy_category,taxonomy_parent,kind,parent_anchor
  FROM tax_ranked
  WHERE rn=1
+), supported_prior_categories AS (
+ -- A shorter display spelling can omit a legal suffix. Retain its previous category
+ -- only when a current spelling for the same public organization still supports it.
+ SELECT DISTINCT a.group_key,t.id,t.parent_id,t.org_kind
+ FROM display_classification d
+ JOIN org_group_anchors a ON a.group_key=d.group_key
+ JOIN prior_organizations p ON p.org_id=a.org_id AND p.anchor=a.anchor
+ JOIN ban_park_you_org_taxonomy t ON t.id=p.taxonomy_category
+ JOIN raw_text_counts r ON r.group_key=d.group_key
+ WHERE d.taxonomy_category IS NULL AND NOT a.has_conflict AND NOT p.has_conflict
+   AND t.pattern IS NOT NULL AND regexp_like(r.raw_text,t.pattern)
+), classified AS (
+ SELECT d.group_key,d.display_name,coalesce(d.taxonomy_category,p.id) AS taxonomy_category,
+  coalesce(d.taxonomy_parent,p.parent_id) AS taxonomy_parent,coalesce(d.kind,p.org_kind) AS kind,d.parent_anchor
+ FROM supported_prior_categories p RIGHT JOIN display_classification d ON p.group_key=d.group_key
 ), parent_org_lookup AS (
  SELECT anchor,min(org_id) AS org_id
  FROM org_group_anchors

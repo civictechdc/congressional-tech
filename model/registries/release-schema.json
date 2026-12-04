@@ -1269,7 +1269,7 @@
           "name": "witness_type",
           "type": "dict",
           "nullable": true,
-          "meaning": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). directory_evidence marks a source listing that adds no appearance or hearing count."
+          "meaning": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a source listing that adds no appearance or hearing count."
         },
         {
           "name": "testified",
@@ -1442,7 +1442,7 @@
           "name": "bioguide_id",
           "type": "string",
           "nullable": true,
-          "meaning": "Bioguide identifier in members.parquet when grouping_basis is bioguide; null otherwise"
+          "meaning": "Bioguide identifier for a person who has a verified member identity, including a profile joined through reviewed evidence."
         },
         {
           "name": "name",
@@ -1502,13 +1502,13 @@
           "name": "appearance_count",
           "type": "int32",
           "nullable": false,
-          "meaning": "Count of canonical (superseded_by IS NULL) appearances belonging to this person. The count excludes Banking directory cards."
+          "meaning": "Number of canonical hearing appearances by this person. Banking directory cards and member statements contribute zero appearances."
         },
         {
           "name": "hearing_count",
           "type": "int32",
           "nullable": false,
-          "meaning": "Count of distinct hearing occasions across canonical appearances belonging to this person. The count excludes Banking directory cards."
+          "meaning": "Number of distinct hearing occasions across this person’s canonical appearances. Banking directory cards and member statements contribute zero hearings."
         },
         {
           "name": "first_seen_date",
@@ -1526,7 +1526,7 @@
           "name": "witness_keys",
           "type": "list<string>",
           "nullable": false,
-          "meaning": "Sorted canonical witness_key values belonging to this person"
+          "meaning": "Sorted canonical witness_key values for this person, including directory evidence and source-confirmed member statements."
         }
       ],
       "gaps": [

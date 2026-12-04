@@ -1049,7 +1049,7 @@ def extract_senate_page_observation(
                     "panel": _opt_str(p.get("panel")),
                     "display_order": idx + 1,
                     "witness_type": ("directory_evidence" if "hearing_urls" in p else
-                                     "record_material" if p.get("related_file") else None),
+                                     "record_material" if p.get("related_file") else p.get("witness_type")),
                     # Directory cards link to hearing pages. The model separates those links
                     # from witness documents using the explicit occurrence type.
                     "document_links": list(p.get("hearing_urls", p.get("document_links")) or ()),
