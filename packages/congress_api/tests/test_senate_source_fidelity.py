@@ -225,3 +225,47 @@ def test_plain_testimony_buttons_do_not_turn_jec_address_lines_into_people():
     observation = extract_senate_page_observation(addresses_only)
     assert observation['collection_state'] == 'unrecognized'
     assert observation['appearances'] == []
+
+
+BANKING_DIRECTORY = """<html><h1>Witness List</h1><div class="witnesses">
+      <div class="header"><span class="witness-name">Name</span></div>
+      <div class="panel-group">
+        <h3><a class="accordion-toggle" href="#collapse3">
+          <span class="witness-name">O’Hanley, Ronald</span>
+          <span class="witness-title">CEO</span>
+          <span class="witness-agency">State Street</span></a></h3>
+        <span class="hearing-title"><a href="/hearings/example">Ending Veterans’ Homelessness</a></span>
+        <h3><a class="accordion-toggle" href="#collapse4">
+          <span class="witness-name">de la Cruz, Maia</span>
+          <span class="witness-location">Ohio</span></a></h3>
+        <h3><a class="accordion-toggle" href="#collapse5">
+          <span class="witness-name">Faulkender, PhD, Michael</span></a></h3>
+      </div></div></html>"""
+
+
+def test_banking_directory_hearing_links_are_never_witnesses_or_testimony():
+    from congress_api.lake.appearance_records import extract_senate_page_observation
+
+    rows = extract_senate_page_observation(BANKING_DIRECTORY)['appearances']
+    assert [row['source_locator'] for row in rows] == [
+        'senate_page:witness[1]', 'senate_page:directory[collapse4]', 'senate_page:directory[collapse5]']
+    assert all(row['document_links'] == [] for row in rows)
+    assert all('Homelessness' not in row['name'] for row in rows)
+
+
+def test_banking_directory_separates_names_from_employers_and_jobs():
+    from congress_api.lake.appearance_records import extract_senate_page_observation
+
+    rows = extract_senate_page_observation(BANKING_DIRECTORY)['appearances']
+    assert (rows[0]['name'], rows[0]['position'], rows[0]['organization']) == (
+        'Ronald O’Hanley', 'CEO', 'State Street')
+    assert rows[1]['location'] == 'Ohio'
+
+
+def test_banking_directory_reads_surname_first_names_and_credentials():
+    from congress_api.parsers.senate_page import witnesses
+
+    rows = witnesses(BANKING_DIRECTORY, 'https://www.banking.senate.gov/hearings/witness-list',
+                     include_qualifications=True)
+    assert [row['name'] for row in rows] == ['Ronald O’Hanley', 'Maia de la Cruz', 'Michael Faulkender']
+    assert rows[2]['credentials'] == 'PhD'

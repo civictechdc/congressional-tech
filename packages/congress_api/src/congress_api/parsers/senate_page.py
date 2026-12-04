@@ -17,6 +17,7 @@ from congress_api.parsers.witness_names import (
     CIVIL_PREFIX,
     is_name,
     peel_leading_position_credentials,
+    split_rank_and_credentials,
     witness,
 )
 from congress_api.parsers.document_links import feed_link, http_url, is_document_url
@@ -117,10 +118,56 @@ def sections(page_html, levels):
     return [s for s in re.split(rf"(?=<h[{levels}]\b)", page_html) if not (s.startswith("<h") and re.search(r"statement|remarks", text(s.split("</h")[0]), re.I))]
 
 
+def _banking_directory(page_html, page, *, occurrences=False, qualifications=False):
+    """Read the directory's labeled columns. Its hearing links describe the person."""
+    if "witness-name" not in page_html or "accordion-toggle" not in page_html:
+        return None
+    root = dom.fromstring(page_html, parser=dom.HTMLParser(remove_comments=True))
+    directories = [node for node in _class_nodes(root, 'witnesses')
+                   if _class_nodes(node, 'panel-group') and _class_nodes(node, 'witness-name')]
+    if not directories:
+        return None
+    # Public witness keys use the body and source locator. Preserve a legacy
+    # slot only for its own card anchor, never for a nested hearing-title link.
+    legacy_slots = {anchor: i for i, (anchor, _, _) in enumerate(
+        plain_witness_links(root, exclude_address_fallback=True), 1)} if occurrences else {}
+    rows = []
+    for directory in directories:
+        for card in _class_nodes(directory, 'accordion-toggle'):
+            fields = {key: ' '.join(nodes[0].text_content().split())
+                      for key in ('name', 'title', 'agency', 'location')
+                      if (nodes := _class_nodes(card, 'witness-' + key))}
+            if not fields.get('name'):
+                continue
+            # Banking prints family, optional suffix/credentials, given names.
+            parts = [part.strip() for part in fields['name'].split(',') if part.strip()]
+            if not parts:
+                continue
+            display = parts[0] if len(parts) == 1 else parts[-1] + ' ' + ', '.join(parts[:-1])
+            parsed = split_rank_and_credentials(display, strip_civil_from_name=True)
+            row = dict(name=parsed['name'] or display, position=fields.get('title', ''),
+                       organization=fields.get('agency', ''), page=page)
+            if qualifications or occurrences:
+                row.update({key: parsed[key] for key in ('honorific', 'rank', 'credentials')})
+            if occurrences:
+                panel = card.get('href', '').removeprefix('#') or str(len(rows) + 1)
+                locator = (f'senate_page:witness[{legacy_slots[card]}]' if card in legacy_slots
+                           else f'senate_page:directory[{panel}]')
+                row.update(source_locator=locator, location=fields.get('location', ''), document_links=[])
+            rows.append(row)
+    return rows
+
+
 def witnesses(page_html, url, *, plain=False, deduplicate=True, exclude_address_fallback=False,
               include_qualifications=False):
     """The witnesses a hearing page lists, by whichever of the seven layouts it uses."""
     page_html, out = re.sub(r"<!--.*?-->", "", page_html, flags=re.S), []
+    directory = _banking_directory(page_html, url, qualifications=include_qualifications)
+    if directory is not None:
+        if not deduplicate:
+            return directory
+        seen = set()
+        return [row for row in directory if not (row['name'] in seen or seen.add(row['name']))]
     if "capigacr-widget-card" in page_html:
         for section in re.split(r"capigacr-widget-card__panel-section\"", page_html)[1:]:
             heading = re.search(r"panel-section-title[^>]*>(.*?)</h2>", section, re.S)
@@ -1343,6 +1390,9 @@ def witness_occurrences(page_html, url=None, *, plain=True, exclude_address_fall
                 break
     except Exception:
         pass
+    directory = _banking_directory(page_html, effective_base, occurrences=True)
+    if directory is not None:
+        return directory
     people = witnesses(page_html, effective_base, plain=plain, deduplicate=False,
                        exclude_address_fallback=exclude_address_fallback, include_qualifications=True)
     if not people:

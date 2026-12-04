@@ -1038,7 +1038,7 @@ def extract_senate_page_observation(
         for idx, p in enumerate(people):
             raw_rows.append(
                 {
-                    "source_locator": f"senate_page:witness[{idx + 1}]",
+                    "source_locator": p.get("source_locator") or f"senate_page:witness[{idx + 1}]",
                     "name": _opt_str(p.get("name")),
                     "honorific": _opt_str(p.get("honorific")),
                     "rank": _opt_str(p.get("rank")),
