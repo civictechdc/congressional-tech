@@ -498,8 +498,8 @@ def test_historical_record_only_replay_preserves_rows_but_refuses_head_producer_
     records = {name:json.loads(Path(item['producer']['path']).read_text()) for name,item in result.items()}
     assert all(r['job']==BACKFILL for r in records.values())
     selected = {name:item['selector'] for name,item in result.items()}
-    # Gate 5 reads real checked-in code in a separate process, outside this historical simulation.
-    # Real current-code acceptance remains covered in test_producer_proof.py.
+    # The clean-tree fast path evaluates the checked-in producer in this process.
+    monkeypatch.undo()
     producing_commit = records['meeting_records']['commit']
     assert snapshot_reasons(dict(**selected,parser_versions=dict(meeting_records=MEETING_DOCUMENT_REFERENCES,
         appearance_records=appearance_records.current_versions())),records) == [
