@@ -187,8 +187,20 @@ def build_schema(available=None, *, registry=None, entity_digests=None):
     return schema
 
 
-def validate_parquet_fields(schema, paths):
-    """Check published key/reference paths against output footers, never rows."""
+# Footer chunk sizes measure encoded data before compression. A row cap alone
+# cannot bound a group containing long text or lists with many children.
+MAX_RELEASE_ROW_GROUP_BYTES = 16 << 20
+MAX_RELEASE_FOOTER_BYTES = 512 << 10
+# A repeated value can encode to only a few bits while expanding to a JS
+# array element. Count physical positions across repeated leaves as well.
+MAX_REPEATED_VALUES_PER_GROUP = 1 << 20
+# Arrow can omit a column index when a page's text bounds exceed its
+# statistics size limit. Offset indexes still support seeking on these leaves.
+LARGE_TEXT_LEAVES = {('detail', 'selected_text')}
+
+
+def validate_parquet_fields(schema, paths, *, expected_rows=None):
+    """Check key types, row counts and physical layout from the final footers."""
     import pyarrow as pa
     import pyarrow.parquet as pq
 
@@ -217,13 +229,38 @@ def validate_parquet_fields(schema, paths):
                 for child in kind:
                     visit(field + '.' + child.name, child.type)
 
-        for field in pq.read_schema(path):
+        parquet = pq.ParquetFile(path)
+        if expected_rows is not None and parquet.metadata.num_rows != expected_rows[path.name]:
+            raise ValueError(f'{path.name} encoded row count differs from its native export')
+        for field in parquet.schema_arrow:
             visit(field.name, field.type)
         for column in table.get('virtual_columns', []):
             actual[column['name']] = _kind(column['type'])
         for field in sorted(required):
             if actual.get(field) != _kind(expected[field]):
                 raise ValueError(f'Published key/reference type differs: {name}.{field}: {actual.get(field)} != {expected[field]}')
+        if parquet.metadata.serialized_size >= MAX_RELEASE_FOOTER_BYTES:
+            raise ValueError(f'{path.name} footer uses {parquet.metadata.serialized_size} bytes '
+                             f'(limit below {MAX_RELEASE_FOOTER_BYTES})')
+        repeated = {i for i in range(parquet.metadata.num_columns) if parquet.schema.column(i).max_repetition_level}
+        for index in range(parquet.metadata.num_row_groups):
+            group = parquet.metadata.row_group(index)
+            size = group.total_byte_size
+            if size > MAX_RELEASE_ROW_GROUP_BYTES:
+                raise ValueError(f'{path.name} row group {index} uses {size} uncompressed bytes '
+                                 f'(limit {MAX_RELEASE_ROW_GROUP_BYTES})')
+            repeated_values = 0
+            for leaf in range(group.num_columns):
+                column = group.column(leaf)
+                if leaf in repeated:
+                    repeated_values += column.num_values
+                if not column.has_offset_index:
+                    raise ValueError(f'{path.name} row group {index} lacks an offset index for {column.path_in_schema}')
+                if not column.has_column_index and (name, column.path_in_schema) not in LARGE_TEXT_LEAVES:
+                    raise ValueError(f'{path.name} row group {index} lacks a column index for {column.path_in_schema}')
+            if repeated_values > MAX_REPEATED_VALUES_PER_GROUP:
+                raise ValueError(f'{path.name} row group {index} contains {repeated_values} repeated leaf positions '
+                                 f'(limit {MAX_REPEATED_VALUES_PER_GROUP})')
 
 
 def publication_checks(schema, auxiliary, published=None, *, keyed_documents=True, ordered_keys=None, input_names=None):

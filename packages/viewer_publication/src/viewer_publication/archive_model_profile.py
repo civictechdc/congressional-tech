@@ -117,7 +117,7 @@ def _definition_hashes(root):
     package = Path('packages/viewer_publication/src/viewer_publication')
     seed_py = [
         *(package / name for name in (
-            'archive_model.py', 'archive_model_profile.py', 'archive_format.py', 'archive_schema.py',
+            'archive_model.py', 'archive_model_profile.py', 'archive_format.py', 'archive_parquet.py', 'archive_schema.py',
             'archive_model_lifetimes.py', 'legislative_data.py', 'archive_annotations.py',
             'archive_provenance.py', 'archive_reviews.py', 'archive_url_state.py', 'archive_text_index.py',
             'lookup_aliases.py', 'meeting_detail_observations.py', 'historical_recording_matcher.py',

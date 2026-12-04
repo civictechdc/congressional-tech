@@ -34,7 +34,7 @@ def checked_manifest(root, manifest):
         if item['name'].endswith('.parquet'):
             file = pq.ParquetFile(root / item['name'])
             assert file.metadata.num_rows == item['rows']
-            assert file.metadata.created_by == 'docspec archive release v1'
+            assert file.metadata.created_by == f'parquet-cpp-arrow version {pa.__version__}'
     assert manifest['origin']['kind'] in {'converted_catalog', 'hand_fixture'}
 
 

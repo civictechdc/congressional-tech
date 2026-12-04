@@ -2896,6 +2896,7 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
     """
     from congress_api.lake import compatible_versions
     from viewer_publication.archive_format import AUXILIARY_ROW_GROUP_ROWS, _settings
+    from viewer_publication.archive_parquet import RELEASE_ROW_GROUP_ROWS, ROW_GROUP_OVERRIDES
     from viewer_publication.archive_model_profile import (expand_parser_version_rows,profile_record,
         readings_bundle_version,runtime_pins,validate_parser_versions)
     if type(carried_html_metadata) is not int or carried_html_metadata<0:
@@ -3083,7 +3084,8 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
         lake_versions={name:dict(schema_sha256=file_pin(Path(root)/'model/lake'/(name.replace('_','-')+'.schema.json'))['sha256']) for name in lake_tables},
         snapshots=selectors,writer_settings=dict(schema_version=1,whole=_settings('whole',['list_row']),
             ranged=_settings('ranged',['list_row']),lookup=_settings('lookup',['link_key']),
-            auxiliary_row_group_rows=AUXILIARY_ROW_GROUP_ROWS),root=root,
+            auxiliary_row_group_rows=AUXILIARY_ROW_GROUP_ROWS,release_row_group_rows=RELEASE_ROW_GROUP_ROWS,
+            release_row_group_overrides=ROW_GROUP_OVERRIDES),root=root,
         recovery_policy=recovery_policy,historical_recording_matcher=historical_recording_matcher,
         pdf_cover_evidence=pdf_cover_evidence,refspec=refspec_pin,
         include_org_entities=include_org_entities,publish_org_entities=publish_org_entities,

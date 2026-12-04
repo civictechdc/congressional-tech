@@ -738,3 +738,24 @@ def test_publish_candidate_reuses_unchanged_base_parquets_from_candidate_dir(tmp
         assert (base_dest / name).is_file()
         assert f'viewer-publications/releases/{live}/{name}' not in fetched_keys
 
+
+
+@pytest.mark.parametrize('changed_source', [False, True])
+def test_publish_matches_release_bytes_to_the_ordered_native_result(tmp_path, changed_source):
+    artifacts, manifest = candidate(tmp_path)
+    result_path = Path(artifacts['result_pin']['path'])
+    result = json.loads(result_path.read_text())
+    native = result['outputs'][0]
+    encoded_file = dict(native)
+    ordered = b'native ordered bytes'
+    native.update(sha256=sha256(ordered).hexdigest(), md5=md5(ordered).hexdigest(), size=len(ordered))
+    native['release_encoding'] = dict(encoded_file, source_sha256='f' * 64 if changed_source else native['sha256'])
+    result_path.write_bytes(encoded(result))
+    artifacts['result_pin'] = pin(result_path)
+    if changed_source:
+        with pytest.raises(ValueError, match='native input'):
+            launch(tmp_path, artifacts=artifacts)
+    else:
+        _, store, _ = launch(tmp_path, artifacts=artifacts)
+        key = f"viewer-publications/releases/{manifest['release_id']}/list.parquet"
+        assert store.objects[key] == (artifacts['release'] / 'list.parquet').read_bytes()

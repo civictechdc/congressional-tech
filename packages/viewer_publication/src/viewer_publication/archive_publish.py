@@ -23,6 +23,7 @@ from . import archive_multipart
 from congress_shared.storage import single_put_md5
 from viewer_publication.archive_gate import gate_and_flip,validate_receipt
 from viewer_publication.archive_format import release_identity
+from viewer_publication.archive_parquet import verify_release_export
 from viewer_publication.client import require_publication_client
 from viewer_publication.archive_comparison_acceptance import require_comparison
 from viewer_publication.release_gate import client_reader,fetch_release,require_release_gates
@@ -640,9 +641,7 @@ def _candidate(release,manifest_pin,result_pin,*,input_record,receipt_keys):
         source=release/name
         if not source.is_file() or source.is_symlink():raise ValueError('Missing or unsafe candidate asset')
         if name.endswith('.parquet'):
-            exports=[entry for entry in result['outputs'] if entry['name']==name]
-            if len(exports)!=1 or any(exports[0][key]!=item[key] for key in ['sha256','md5','size','rows']):
-                raise ValueError('Candidate differs from the native export result')
+            verify_release_export(item, result['outputs'])
     if release_identity(manifest['schema_version'],manifest['files'])!=release_id:
         raise ValueError('Candidate release identity differs from its content metadata')
     index_policy=(input_record.get('profile') or {}).get('text_index')
