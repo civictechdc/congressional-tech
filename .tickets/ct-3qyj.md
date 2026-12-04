@@ -27,3 +27,7 @@ Account for each retained statement URL against the selected source catalog and 
 **2026-12-04T19:02:20Z**
 
 Final coverage confirms 218 named member rows, 217 distinct raw statement URLs, zero exact matches in the public document source table and zero lost prior document associations. Evidence base in the main checkout: .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review.
+
+**2026-12-04T19:18:16Z**
+
+The December 4 identity review verified that Senate /download/ wrappers can redirect to canonical /imo/media/doc/ PDFs. The earlier 217-URL result measured exact addresses and does not establish how many underlying document bodies are missing. Reconcile original wrapper URL, redirect destination and body digest before proposing any acquisition. Elizabeth Gardner’s signed testimony is a recovered example. Evidence: .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/identity-review/resolution/document-redirects.json.
