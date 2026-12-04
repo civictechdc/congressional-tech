@@ -205,3 +205,15 @@ The retained GovInfo package identifies which committee report an archive
 row represents. When that text repeats its own exact report identifier,
 the ledger keeps the observation as `own_document`. Citations to other
 reports remain eligible, including a report number quoted in a title.
+
+### Check a frozen candidate before requesting approval
+
+Run the production producer check and the archive comparison together. Use the resolved publication specification that names the completed model, its producer records and its reviewed causes. Keep the model scratch directory beside the candidate so the review can match each input to the frozen build.
+
+```sh
+.venv/bin/python -m viewer_publication.release_gate ready \
+  --publish-spec /path/to/resolved-publish.json \
+  --base /path/to/retained-live-release --work /path/to/fresh-review
+```
+
+The command checks the live pointer at both ends. A successful run writes `reviewed.json` with the candidate ID, live base ID, and the producer and comparison receipts. Retain the candidate browser checks with these receipts. A model-only comparison can explain data changes while a producer check still refuses publication.

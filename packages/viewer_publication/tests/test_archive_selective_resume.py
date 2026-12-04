@@ -723,3 +723,23 @@ def test_record_only_retained_committee_checks_custody_and_returns_only_append_r
     assert combined_proof['job'] == BACKFILL and 'delta_only' not in combined_proof
     assert snapshot_reasons(dict(committee_records=result['selector'], parser_versions=dict(committee_records=version)),
                             {'committee_records': combined_proof}) == []
+
+
+def test_appearance_replay_recovers_only_active_refusals_for_moved_sources(tmp_path):
+    from viewer_publication.archive_record_backfill import _prior_appearance_refusals
+    v = {'senate_page': 'v1', 'mods': 'm1'}
+    rows = [
+        dict(id='recover', parser='appearance_records', parser_version='v1', record_sha='01' * 32),
+        dict(id='dismissed', parser='appearances', parser_version='v1', record_sha='02' * 32),
+        dict(id='other', parser='appearance_records.mods', parser_version='m1', record_sha='03' * 32),
+        dict(id='unrelated', parser='meeting_records', parser_version='v1', record_sha='04' * 32),
+        dict(id='older', parser='appearance_records', parser_version='v0', record_sha='05' * 32),
+        dict(id='superseder', supersedes='dismissed'),
+    ]
+    files = []
+    for name, records in [('one', rows[:-1]), ('two', rows[-1:])]:
+        path = tmp_path / name
+        path.write_text(''.join(json.dumps(row) + '\n' for row in records))
+        files.append({'path': str(path)})
+    expected = {(bytes.fromhex('01' * 32), 'senate_page')}
+    assert _prior_appearance_refusals(files, v, {'senate_page'}) == expected

@@ -433,6 +433,65 @@ def load_spec(path):
     return result
 
 
+def _producer_ledger(spec, client):
+    from congress_api.lake.producer_records import ProducerRecords
+    anchors = {}
+    for name, entry in spec.get('producers', {}).items():
+        identity = _verify_metadata(entry)
+        anchors[name] = Path(entry['path']).read_bytes()
+        identity.require(entry['path'])
+    return ProducerRecords(anchors, client=client, bucket=spec['bucket']), anchors
+
+
+def _prove_selected_producers(model, engine, work, ledger, anchors):
+    from viewer_publication.producer_proof import find_records, require_producers
+    return require_producers(model, engine=engine, work=work,
+                             records=find_records(model, ledger, anchors), ledger=ledger)
+
+
+def check_candidate_inputs(spec, *, client, engine, work):
+    """Run the publisher's producer check against the inputs of a completed frozen model."""
+    from congress_api.retention.provenance import file_pin
+    from viewer_publication.archive_publish import _candidate
+    from viewer_publication.producer_proof import ROW_VERSIONED
+
+    if '_daily' in spec:
+        raise ValueError('Review requires the resolved frozen model and its producer records')
+    model = spec['_model']
+    release = Path(model['output'])
+    scratch = Path(model['scratch'])
+    profile = json.loads((scratch / 'profile.json').read_text())
+    def pin(path):
+        return dict(path=str(path), **file_pin(path))
+    manifest, _, release_id, _ = _candidate(
+        release, pin(release / 'manifest.json'), pin(scratch / 'result.json'),
+        input_record=profile, receipt_keys=spec['receipt_keys'])
+    for entry in manifest['files']:
+        if file_pin(release / entry['name']) != {key: entry[key] for key in ('sha256', 'size')}:
+            raise ValueError('Reviewed candidate file changed: ' + entry['name'])
+
+    tables = {'captures', *ROW_VERSIONED}
+    built = {name: value for name, value in profile['snapshots'].items() if name in tables}
+    selected = {name: model[name] for name in tables if model.get(name) is not None}
+    if built.keys() != selected.keys():
+        raise ValueError('Candidate and publication spec have different producer inputs')
+    for name, selector in selected.items():
+        if selector.get('kind') == 'parquet':
+            actual = dict(kind='parquet', **file_pin(selector['path']))
+            expected = {k: v for k, v in selector.items() if k != 'path'}
+            observed = {k: v for k, v in built[name].items() if k != 'path'}
+            if actual != expected or actual != observed:
+                raise ValueError('Candidate Parquet input differs from its producer selection: ' + name)
+        elif {k: v for k, v in built[name].items() if k != 'name'} != selector:
+            raise ValueError('Candidate snapshot differs from its producer selection: ' + name)
+    if profile['profile']['parser_versions'] != model['parser_versions']:
+        raise ValueError('Candidate parser versions differ from its producer selection')
+    ledger, anchors = _producer_ledger(spec, client)
+    report = _prove_selected_producers(model, engine, work, ledger, anchors)
+    return dict(candidate_release=release_id, model_spec_sha256=spec['model_spec']['sha256'],
+                producer_checks=report)
+
+
 def _public_configuration(path):
     path=Path(path)
     if path.stat().st_size>METADATA_BYTES:raise ValueError('Publication destination metadata is oversized')
@@ -616,11 +675,7 @@ def execute(spec,*,runtime_factory=None,storage_factory=None,process_runner=None
             # 44031131350 lost a built candidate to one 180 s read timeout) does not end the night.
             client=configure_read_retries(storage_factory(bucket=spec['bucket'],endpoint_url=endpoint,retries={'total_max_attempts':1}))
             selected_model=spec['_model'];keys=spec['receipt_keys'];provenance=spec['provenance'];verified=None;daily=None;reads=None
-            from congress_api.lake.producer_records import ProducerRecords
-            anchors={}
-            for name,pin in spec.get('producers',{}).items():
-                identity=_verify_metadata(pin);anchors[name]=Path(pin['path']).read_bytes();identity.require(pin['path'])
-            ledger=ProducerRecords(anchors,client=client,bucket=spec['bucket'])
+            ledger, anchors = _producer_ledger(spec, client)
             if '_daily' in spec:
                 from congress_api.retention.body_store import BodyStore,R2Adapter
                 spec['_daily_identity'].require(spec['daily']['path'])
@@ -639,10 +694,8 @@ def execute(spec,*,runtime_factory=None,storage_factory=None,process_runner=None
                 if daily['status']!='ready':return daily
                 selected_model=daily['model'];keys=daily['receipt_keys'];provenance=daily['provenance'];verified=daily['verified_files']
             # Gate 5: every pinned derived row names a current or compatible producer, before any build.
-            from viewer_publication.producer_proof import find_records,require_producers
             proof_work=(parent/'producer-proof'/uuid4().hex if spec.get('_nightly') else directory/'producer-proof')
-            require_producers(selected_model,engine=model,work=proof_work,
-                records=find_records(selected_model,ledger,anchors),ledger=ledger)
+            _prove_selected_producers(selected_model, engine, proof_work, ledger, anchors)
             def probe(name,context):
                 target_identity.require(spec['targets']['path']);require_configuration()
                 probe_spec=spec
