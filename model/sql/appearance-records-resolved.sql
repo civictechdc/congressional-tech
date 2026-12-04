@@ -156,7 +156,8 @@ SELECT
  w.panel,
  w.panel_order,
  w.display_order,
- w.witness_type,
+ CASE WHEN postponed.record_sha IS NOT NULL AND w.witness_type IS NULL AND w.testified IS NULL
+      THEN 'postponed_listing' ELSE w.witness_type END AS witness_type,
  w.testified,
  w.bioguide_id,
  CASE WHEN w.witness_type='directory_evidence' THEN al.document_urls END AS directory_urls,
@@ -179,3 +180,5 @@ RIGHT JOIN (witness_affiliation_corrections c RIGHT JOIN with_witness_key w
  AND c.original_position IS NOT DISTINCT FROM w.position
  AND c.original_organization IS NOT DISTINCT FROM w.organization
  AND c.original_on_behalf_of IS NOT DISTINCT FROM w.on_behalf_of) ON w.witness_key=al.witness_key
+LEFT JOIN postponed_hearing_pages postponed ON w.source='senate_page'
+ AND w.record_sha_hex=postponed.record_sha AND w.page_url=postponed.page_url

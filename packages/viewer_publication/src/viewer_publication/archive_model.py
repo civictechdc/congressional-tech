@@ -39,6 +39,7 @@ REGISTRIES={
     'recovered_file_roles':dict(original_url='Utf8',body_sha='Utf8',role='Utf8',evidence='Utf8',equivalent_body_sha='Utf8'),
     'recording_sources':dict(id='Utf8',kind='Utf8',provider='Utf8',pattern='Utf8',key_template='Utf8',format='Utf8',default_language='Utf8',default_production='Utf8'),
     'congressional_commissions':dict(id='Utf8',name='Utf8',pattern='Utf8',created_by='Utf8',members_serve='Utf8',citation_status='Utf8'),
+    'postponed_hearing_pages':dict(record_sha='Utf8',page_url='Utf8',evidence='Utf8'),
     'witness_affiliation_corrections':dict(source='Utf8',name='Utf8',original_position='Utf8',
         original_organization='Utf8',original_on_behalf_of='Utf8',position='Utf8',organization='Utf8',
         on_behalf_of='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
@@ -644,6 +645,11 @@ def _validate_person_decisions(rows):
         seen.add(did)
 
 
+def _validate_postponed_hearing_pages(rows):
+    _refuse_ambiguous_reviews(rows,'postponed hearing page','record_sha','page_url',
+                              lambda row: not row.get('page_url'))
+
+
 def _validate_unusable_downloads(rows):
     _refuse_ambiguous_reviews(rows,'download decision','body_sha','body_sha',lambda row: not row.get('reason'))
 
@@ -653,6 +659,7 @@ REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'recovered_file_roles':_validate_recovered_file_roles,'title_overrides':_validate_title_overrides,
     'document_witness_attributions':_validate_document_witness_attributions,
     'historical_witness_keys':_validate_historical_witness_keys,
+    'postponed_hearing_pages':_validate_postponed_hearing_pages,
     'witness_affiliation_corrections':_validate_witness_affiliation_corrections,
     'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_decisions}
 
@@ -1614,7 +1621,7 @@ def recordings_export_sql(*,root=ROOT,explorer_inputs=False):
 # record entry of someone it does seat (and the occasion lists nowhere else) is a witness.
 WITNESSES_SQL=('SELECT r.witness_key,r.occasion,r.source,r.record_sha,r.source_locator,r.context_key,r.event_id,r.package_id,r.page_url,'
     'r.name,r.rank,r.credentials,r.position,r.organization,r.on_behalf_of,r.location,r.panel,r.panel_order,r.display_order,'
-    "CASE WHEN r.witness_type='directory_evidence' THEN r.witness_type WHEN m.outcome='member' AND t.statement_only THEN 'member_statement' WHEN m.outcome='member' THEN 'member_appearance' "
+    "CASE WHEN r.witness_type IN ('directory_evidence','postponed_listing') THEN r.witness_type WHEN m.outcome='member' AND t.statement_only THEN 'member_statement' WHEN m.outcome='member' THEN 'member_appearance' "
     "WHEN m.outcome='statement' THEN 'member_statement' WHEN t.promote THEN NULL ELSE r.witness_type END AS witness_type,"
     'r.testified,r.bioguide_id,p.superseded_by,m.matched_bioguide_id,m.match_basis,wp.person_key,'
     'r.listing_status,r.last_listed_on,r.unlisted_since,r.unlisted_by_record_sha,dh.directory_hearings '
@@ -1728,6 +1735,13 @@ def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,rel
         json_input(work,'ban_park_you_org_taxonomy',taxonomy_rows,**ORG_TAXONOMY_FIELDS),
         json_input(work,'org_release_meta',[dict(release=str(release_label))],release='Utf8'),
     ]
+    parents=json.loads((Path(root)/'model/registries/organization-parent-decisions.json').read_text())
+    child_anchors={r['child_anchor'] for r in parents}
+    if (len(child_anchors)!=len(parents) or any(not r['child_anchor'] or not r['parent_anchor']
+            or r['child_anchor']==r['parent_anchor'] or not r['evidence'] for r in parents)):
+        raise ValueError('Invalid or duplicate reviewed organization parent')
+    inputs.append(json_input(work,'organization_parent_decisions',parents,child_anchor='Utf8',parent_anchor='Utf8',
+                             evidence='Utf8'))
     distinct_names=json.loads((Path(root)/'model/registries/distinct-organization-names.json').read_text())
     names={row['normalized_name'] for row in distinct_names}
     if len(names)!=len(distinct_names) or any(not row['normalized_name'] or not row['evidence'] for row in distinct_names):

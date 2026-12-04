@@ -299,6 +299,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
         dict(name='prior_witnesses', kind='parquet', path=str(pw_path)),
         dict(name='base_witness_key_map', kind='parquet', path=str(bm_path)),
         json_input(tmp_path, 'historical_witness_keys', list(historical_keys), **REGISTRIES['historical_witness_keys']),
+        json_input(tmp_path, 'postponed_hearing_pages', json.loads((ROOT / 'model/registries/postponed-hearing-pages.json').read_text()), **REGISTRIES['postponed_hearing_pages']),
         json_input(tmp_path, 'witness_affiliation_corrections', [], **REGISTRIES['witness_affiliation_corrections']),
         json_input(tmp_path, 'appearance_observation_exclusions',
                    json.loads((ROOT / 'model/registries/appearance-observation-exclusions.json').read_text()) if observation_exclusions is None else observation_exclusions,
@@ -630,6 +631,18 @@ def test_one_house_list_keeps_distinct_roles_panels_and_documents(tmp_path):
         ('house_xml:witness[1]', None), ('house_xml:witness[2]', None), ('house_xml:witness[3]', None),
         ('house_xml:witness[4]', None), ('house_xml:witness[5]', 'W. Ron Allen'),
     ]
+
+
+@pytest.mark.parametrize("reviewed", [True, False])
+def test_postponed_roster_keeps_named_row_and_checks_original_body(tmp_path, reviewed):
+    import json
+    notice = json.loads((ROOT / 'model/registries/postponed-hearing-pages.json').read_text())[0]
+    listing = record('later-hearing', 'senate_page', [witness('Lisa Fairfax')], context_url=notice['page_url'])
+    if reviewed:
+        listing['record_sha_hex'] = notice['record_sha']
+    found = resolve(tmp_path, [listing], [], {}, rows=True)
+    assert [(r['name'], r['witness_type']) for r in found] == [
+        ('Lisa Fairfax', 'postponed_listing' if reviewed else None)]
 
 
 def test_directory_cards_with_distinct_hearing_references_remain_canonical(tmp_path):

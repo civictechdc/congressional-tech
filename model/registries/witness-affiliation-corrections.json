@@ -299,6 +299,19 @@
   "evidence": "The retained witness entry distinguishes the role, employer and any represented party."
  },
  {
+  "source": "mods",
+  "name": "Jackie L. Jeter",
+  "original_position": "President and Business Agent",
+  "original_organization": "Amalgamated Transit Union, Local",
+  "original_on_behalf_of": null,
+  "position": "President and Business Agent",
+  "organization": "Amalgamated Transit Union, Local 689",
+  "on_behalf_of": null,
+  "record_sha": "23f88d7bbef1ab8008f47ef27e9e70fb5566f4c6575e936c66add6518745c4ab",
+  "source_locator": "mods:witness[5]",
+  "evidence": "The same hearing print supplies the omitted local number. The witness identifies Local 689 in oral testimony. https://www.govinfo.gov/content/pkg/CHRG-114hhrg93689/pdf/CHRG-114hhrg93689.pdf#page=62"
+ },
+ {
   "source": "congress_gov",
   "name": "James Comey",
   "original_position": "Director",
@@ -728,6 +741,19 @@
   "evidence": "The retained witness entry distinguishes the role, employer and any represented party."
  },
  {
+  "source": "mods",
+  "name": "Raymond Jackson",
+  "original_position": "Second Vice President",
+  "original_organization": "Amalgamated Transit Union, Local",
+  "original_on_behalf_of": null,
+  "position": "Second Vice President",
+  "organization": "Amalgamated Transit Union, Local 689",
+  "on_behalf_of": null,
+  "record_sha": "91d54aa291a2b40ec377541e141bec6f9d562a2ac678d744621569934ed70a5d",
+  "source_locator": "mods:witness[4]",
+  "evidence": "The same hearing print supplies the omitted local number. The witness identifies Local 689 in oral testimony. https://www.govinfo.gov/content/pkg/CHRG-114hhrg26176/pdf/CHRG-114hhrg26176.pdf#page=45"
+ },
+ {
   "source": "senate_page",
   "name": "Ric Campo",
   "original_position": "CEO",
@@ -739,6 +765,32 @@
   "record_sha": "b0b16cebcfc59a11c814a09b33c7c06f6698e2103637b86150a3ed72cbbdc2f1",
   "source_locator": "senate_page:witness[1]",
   "evidence": "The retained witness entry distinguishes the role, employer and any represented party."
+ },
+ {
+  "source": "mods",
+  "name": "Rick L. Weddle",
+  "original_position": "President and CEO of The Research Triangle Park",
+  "original_organization": "and first Chairman of the International Economic Development Council",
+  "original_on_behalf_of": null,
+  "position": "President and CEO of The Research Triangle Park, first Chairman of the International Economic Development Council",
+  "organization": "Research Triangle Foundation of North Carolina",
+  "on_behalf_of": null,
+  "record_sha": "b617c15f7b4412f828642560066249a57df30105ca6ebd56574f26c429930545",
+  "source_locator": "mods:witness[4]",
+  "evidence": "The December 9, 2009 Senate hearing and IEDC’s 2009 award identify Weddle as the park executive and president and CEO of its operating foundation (EIN 56-0853674). https://www.iedconline.org/clientuploads/Downloads/awards/2009_Winners.pdf#page=8 His Senate statement distinguishes his first chairmanship at the council from his current job. https://www.banking.senate.gov/imo/media/doc/WeddleTestimony12909.pdf"
+ },
+ {
+  "source": "senate_page",
+  "name": "Rick L. Weddle",
+  "original_position": "President and CEO",
+  "original_organization": "The Research Triangle Park",
+  "original_on_behalf_of": null,
+  "position": "President and CEO of The Research Triangle Park",
+  "organization": "Research Triangle Foundation of North Carolina",
+  "on_behalf_of": null,
+  "record_sha": "08466e3ba10c1456b33ed519897a4bb42da59481d55337f6e6daf7c4ebbd1baa",
+  "source_locator": "senate_page:directory[collapse3795]",
+  "evidence": "The December 9, 2009 Senate hearing and IEDC’s 2009 award identify Weddle as the park executive and president and CEO of its operating foundation (EIN 56-0853674). https://www.iedconline.org/clientuploads/Downloads/awards/2009_Winners.pdf#page=8"
  },
  {
   "source": "senate_page",

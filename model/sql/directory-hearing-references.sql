@@ -9,7 +9,7 @@ WITH card_links AS (
  JOIN (SELECT DISTINCT url,name_t FROM card_links) c ON c.url=h.page_url AND c.name_t=h.name_t
  LEFT JOIN witness_precedence p ON p.witness_key=h.witness_key
  WHERE h.source='senate_page' AND coalesce(h.witness_type,'') NOT IN
-  ('directory_evidence','statement_for_record','member_statement','record_material')
+  ('directory_evidence','postponed_listing','statement_for_record','member_statement','record_material')
  GROUP BY h.page_url,h.name_t
  HAVING count(DISTINCT coalesce(p.superseded_by,h.witness_key))=1
 )

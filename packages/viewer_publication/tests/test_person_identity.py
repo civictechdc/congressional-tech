@@ -770,7 +770,7 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
 
     # One Member appears on a roster. Another is known here only from a reviewed member statement.
     entries = [
-        ('hearing', 'P000617', None), ('card', None, 'directory_evidence'),
+        ('hearing', 'P000617', None), ('postponed', 'P000617', 'postponed_listing'), ('card', None, 'directory_evidence'),
         ('statement', None, 'member_statement'), ('unreviewed', None, 'member_statement'),
         ('unknown-member-id', None, 'member_statement'), ('other', None, None),
     ]
@@ -800,7 +800,7 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     assert people['P000617']['bioguide_id'] == 'P000617'
     assert people['P000617']['grouping_basis'] == 'bioguide'
     assert people['P000617']['appearance_count'] == people['P000617']['hearing_count'] == 1
-    assert sorted(people['P000617']['witness_keys']) == ['card', 'hearing']
+    assert sorted(people['P000617']['witness_keys']) == ['card', 'hearing', 'postponed']
     assert people['B001066']['bioguide_id'] == 'B001066'
     assert people['B001066']['appearance_count'] == people['B001066']['hearing_count'] == 0
     assert people['B001066']['witness_keys'] == ['statement']
@@ -824,3 +824,24 @@ def test_banking_directory_and_statement_decisions_preserve_live_author_links():
     for key in ('ba70d30bc38668c7', 'f7026bcbbee03e9f'):
         assert accepted[key]['target_key'] == '8ff777a1722e0558'
         assert 'Financial Author' in accepted[key]['evidence']
+
+
+def test_connected_banking_decisions_respect_signed_authors_and_superseded_decisions():
+    registry = Path(__file__).parents[3] / 'model/registries/person-decisions.json'
+    decisions = json.loads(registry.read_text())
+    revoked = {row['target_key'] for row in decisions if row['action'] == 'revoked'}
+    active = {}
+    for row in decisions:
+        if row['action'] == 'accepted' and row['decision_id'] not in revoked:
+            assert row['witness_key'] not in active
+            active[row['witness_key']] = row['target_key']
+
+    # The linked hearing identifies retired Army captain John M. Harrison.
+    # Neither the law professor nor the housing advocate occurs in this decision.
+    assert {active[key] for key in ('7e7754b93d3a6795', 'd47e2a694f17f7bb')} == {'6f170487c3a097c8'}
+    assert not any(row['target_key'] in ('e39e35bb323de8fd', '1a6b7e6ee076a9f1')
+                   for row in decisions if row['decision_id'].startswith('ct-304-connected-'))
+    assert active['14c3f8aa4c759b3c'] == 'aa0709ebddb56c48'  # GovInfo's Juanita Periman of Butte
+    assert active['05bd8b9aafdaa2bd'] == 'H001073'  # TX-23 in both of Hurd's listed hearings
+    assert 'ct-304-directory-3fced33dc8240f5b' in revoked
+    assert active['3fced33dc8240f5b'] == 'ddedd0ed37a514ad'

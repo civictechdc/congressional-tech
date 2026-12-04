@@ -152,6 +152,14 @@
     "evidence": "Transnational Threat Project Center for Strategic and International Studies. The publisher labels Center for Strategic and International Studies as the agency. The old text also used part of the job or part of the agency name."
   },
   {
+    "old_org_id": "3e0ddb5c27a22896",
+    "org_id": "ffe22d6b3ed8fb8e",
+    "event": "merged",
+    "record_sha": "b617c15f7b4412f828642560066249a57df30105ca6ebd56574f26c429930545",
+    "source_locator": "mods:witness[4]",
+    "evidence": "The old label names Weddle’s first chairmanship of the International Economic Development Council. The printed hearing and the council’s 2009 award confirm which council this was. The witness employer is its own separate affiliation."
+  },
+  {
     "old_org_id": "44a50f4481f4d95e",
     "org_id": "3eb7e861b526a5a6",
     "event": "merged",
@@ -422,6 +430,14 @@
     "record_sha": "96650cb707321307e9110d79a42266bc24bdb4a2db7309cfe8f138eae349c62a",
     "source_locator": "senate_page:witness[3]",
     "evidence": "Financial Crimes Section Federal Bureau of Investigation (FBI). The publisher labels Federal Bureau of Investigation (FBI) as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "bce15fdc90b48c2d",
+    "org_id": "6802c8e7af4e0b2f",
+    "event": "merged",
+    "record_sha": "91d54aa291a2b40ec377541e141bec6f9d562a2ac678d744621569934ed70a5d",
+    "source_locator": "mods:witness[4]",
+    "evidence": "Both historical mentions referred to Local 689. Jeter and Jackson each identify it in their own hearing testimony."
   },
   {
     "old_org_id": "bea8bcacbbf91465",

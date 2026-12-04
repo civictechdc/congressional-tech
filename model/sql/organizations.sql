@@ -64,7 +64,7 @@ WITH single_successors AS (
 ), witness_counts AS (
  SELECT d.group_key,cast(count(*) FILTER (WHERE e.witness_key IS NULL) AS BIGINT) AS appearance_count
  FROM distinct_witnesses d
- LEFT JOIN (SELECT witness_key FROM appearance_records_resolved WHERE witness_type='directory_evidence') e
+ LEFT JOIN (SELECT witness_key FROM appearance_records_resolved WHERE witness_type IN ('directory_evidence','postponed_listing')) e
   ON e.witness_key=d.witness_key
  GROUP BY group_key
 ), distinct_bags AS (
@@ -120,6 +120,7 @@ WITH single_successors AS (
  SELECT anchor,min(org_id) AS org_id
  FROM org_group_anchors
  WHERE anchor LIKE 'fr_agency:%' OR anchor LIKE 'refspec_target:%'
+    OR (NOT has_conflict AND anchor IN (SELECT parent_anchor FROM organization_parent_decisions))
  GROUP BY anchor
 )
 SELECT
@@ -138,9 +139,11 @@ FROM parent_org_lookup pa
 RIGHT JOIN (
  SELECT
   a.org_id,a.anchor,a.has_conflict,
-  c.display_name,c.kind,c.taxonomy_parent,c.taxonomy_category,c.parent_anchor,
+  c.display_name,c.kind,c.taxonomy_parent,c.taxonomy_category,
+  coalesce(c.parent_anchor,CASE WHEN NOT a.has_conflict THEN pr.parent_anchor END) AS parent_anchor,
   wc.appearance_count,bl.bag_keys,sl.string_keys
  FROM org_group_anchors a
+ LEFT JOIN organization_parent_decisions pr ON a.anchor=pr.child_anchor
  JOIN classified c ON c.group_key=a.group_key
  JOIN witness_counts wc ON wc.group_key=a.group_key
  JOIN bag_lists bl ON bl.group_key=a.group_key

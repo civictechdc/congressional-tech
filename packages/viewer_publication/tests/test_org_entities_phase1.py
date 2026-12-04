@@ -762,3 +762,34 @@ def test_reviewed_word_order_and_fbi_identifier(tmp_path):
     ids = pq.read_table(release['outputs']['organization_ids.parquet']).to_pylist()
     assert any(x['org_id'] == links[names[2]]['org_id'] and x['scheme'] == 'wikidata' and x['value'] == 'Q8333'
                for x in ids)
+
+
+def test_reviewed_office_parents_require_distinct_present_organizations(tmp_path):
+    from viewer_publication.archive_model import ROOT, build_org_entities
+
+    office = 'Office of Terrorism and Financial Intelligence'
+    institute = 'Civitas Institute, University of Texas at Austin'
+    treasury = 'U.S. Department of the Treasury'
+    university = 'University of Texas at Austin'
+    division = 'West Virginia Attorney General’s Office, Solicitor General Division'
+    university_link = _write_decisions_jsonl(tmp_path / 'university.jsonl', [
+        _make_decision('fixture-ut-austin', 'bag:1eacdb4190bce53b', 'same', 'wikidata:Q49213')])
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        def resolve(stage, names):
+            source = _write_appearance_parquet(tmp_path / f'{stage}.parquet', [
+                _app_row(f'w{i}', name) for i, name in enumerate(names)])
+            tables = build_org_entities(appearance_records_resolved=source, engine=engine,
+                                        output=tmp_path / stage, scratch=tmp_path / f'{stage}-scratch',
+                                        refspec=ROOT / 'model/jobs/refspec/refspec.json',
+                                        org_decision_files=[university_link])['outputs']
+            orgs = {o['org_id']: o for o in pq.read_table(tables['organizations.parquet']).to_pylist()}
+            return {edge['raw_text']: orgs[edge['org_id']] for edge in
+                    pq.read_table(tables['witness_organizations.parquet']).to_pylist()}
+
+        present = resolve('present', [office, treasury, institute, university, division, 'Office of the Attorney General'])
+        absent = resolve('absent', [office, institute, division])
+    for child, parent in ((office, treasury), (institute, university)):
+        assert present[child]['parent_org_id'] == present[parent]['org_id'] != present[child]['org_id']
+        assert absent[child]['parent_org_id'] is None
+    assert present[division]['parent_org_id'] is None

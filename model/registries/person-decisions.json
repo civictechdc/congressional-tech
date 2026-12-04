@@ -8398,5 +8398,1105 @@
     "target_key": "bff28efd177edb5e",
     "candidate_digest": "c1cdc7d2879d0bb7d5209aa921b4ef74cdb48645b2aaec8ab3786c06e3ec4d23",
     "evidence": "Banking directory card senate_page:witness[3] in eeb047b751d490c4a381cdd97f6596f30a0f06b3cb36389cf1b3d4bb7bc4ee33 links Michael Goze to https://www.banking.senate.gov/hearings/housing-for-native-americans-review-of-federal-programs-barriers-and-opportunities. The committee names the same witness in Witnesses, senate_page:witness[4] in 867868e70168ef0e467ebadf82d064f567e2710ed0f05848e7fb0dd216853c93, with matching position CEO, Chairman, and Member, publisher affiliation text American Indian Community Development Corporation (AICDC), Board of Commissioners, Ho-Chunk Housing and Community Development Agency (HHCDA), Ho-Chunk Nation of Wisconsin. All retained hearing references for this directory profile identify that single roster profile."
+  },
+  {
+    "decision_id": "ct-304-connected-038fe6a642405bfd",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "038fe6a642405bfd",
+    "target_key": "C001056",
+    "candidate_digest": "d0774bf8f0c7baae96943b672aa35be6f6ea2aee4f3320500ec95c21b08c74aa",
+    "evidence": "The frozen official terms identify John Cornyn for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[1], linked directory 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:witness[1]. This occurrence: 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:witness[2]. Supporting source: https://bioguide.congress.gov/search/bio/C001056."
+  },
+  {
+    "decision_id": "ct-304-connected-05365e42b509bd86",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "05365e42b509bd86",
+    "target_key": "M001176",
+    "candidate_digest": "07040ddd408e0fc62b98b0537d8785a777057e6c39a6519a832fd0fe05b87b53",
+    "evidence": "The frozen official terms identify Jeff Merkley for Oregon. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[1], linked directory a0ac208e02ec5e5fd2a6626a5aa0cc5a121bb8de125e136918544fe1e48e821e senate_page:directory[collapse2456]. This occurrence: a0ac208e02ec5e5fd2a6626a5aa0cc5a121bb8de125e136918544fe1e48e821e senate_page:directory[collapse2459]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Merkley%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-05bd8b9aafdaa2bd",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "05bd8b9aafdaa2bd",
+    "target_key": "H001073",
+    "candidate_digest": "81471b26e47b946d69999b3aa0a5dee1e86d919ffa1e5f652501599e7b952fd7",
+    "evidence": "The frozen official terms identify Will Hurd for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/us_china-winning-the-economic-competition on 2020-03-24, roster b91ac4af0eddd83f09b0d90c71c8b87cc9602cba433ced058f972610f697c646 senate_page:witness[2], linked directory 61586379a823cfc3bfcf236b89b25128caf87f3f3540077c9e32a2f372517125 senate_page:directory[collapse1725]. This occurrence: b91ac4af0eddd83f09b0d90c71c8b87cc9602cba433ced058f972610f697c646 senate_page:witness[2]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Hurd%20Testimony%2012-16-20.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-0829d74d72617795",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "0829d74d72617795",
+    "target_key": "b3dab3641d32cca3",
+    "candidate_digest": "76aa4d5fde407a08f281df98ba1d3dc28be75af5cd216fd870c7bfe0ef479352",
+    "evidence": "Her dated first-person testimony identifies the New Hope, Pennsylvania witness at this hearing. https://www.banking.senate.gov/hearings/s-1710-the-reverse-mortgages-to-help-americas-seniors-act on 2006-05-19, roster 8a2d63053808b247685146019a648a5cc4e19fc0ba5e4359dc31fbd640699684 senate_page:witness[3], linked directory 2316b081b14fc1dfa96a994ff3e4603e1238b389625cdedf0a8d0dcb71f2de3d senate_page:witness[2]. This occurrence: 2316b081b14fc1dfa96a994ff3e4603e1238b389625cdedf0a8d0dcb71f2de3d senate_page:witness[2]. Supporting source: https://www.banking.senate.gov/imo/media/doc/gardner.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-0a29861a235207f7",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "0a29861a235207f7",
+    "target_key": "C001056",
+    "candidate_digest": "f68d39240dbbccb2650e1d74d7049861742371745abf6d2bc04f17b211b8f24c",
+    "evidence": "The frozen official terms identify John Cornyn for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-outbound-investment on 2022-09-29, roster 9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8 senate_page:witness[2], linked directory 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:directory[collapse694]. This occurrence: 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:directory[collapse694]. Supporting source: https://bioguide.congress.gov/search/bio/C001056."
+  },
+  {
+    "decision_id": "ct-304-connected-0a9b596812659bbe",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "0a9b596812659bbe",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "8a540b99fce70e06f2e86de3ad3bb1405eb878309eda77dc9335b83477304af3",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/review-of-current-investigations-and-regulatory-actions-regarding-the-mutual-fund-industry-the-regulatory-landscape on 2004-03-10, roster 004595f56f35f1ba358d24118b70819322a683464194b6daa25193fdbf22d36d senate_page:witness[4], linked directory 6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a senate_page:directory[collapse3739]. This occurrence: 6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a senate_page:directory[collapse3739]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-0f086ccf543a6192",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "0f086ccf543a6192",
+    "target_key": "4d416bc02664ab2a",
+    "candidate_digest": "3a2ca2a77a4b5396f01d4b9d378b77a73f15ad159214a0f847e1940eb0584dea",
+    "evidence": "The congressional transcript identifies the Sioux Area Metro paratransit rider. Both publisher rosters use that specific description. The 2012 page is a prospective roster. The 2013 transcript confirms testimony only on its own hearing date. https://www.banking.senate.gov/hearings/2012/10/26/improving-transportation-options-in-rural-states-and-tribal-areas-under-map-21 on 2012-10-26, roster 09dfa1fa4c4c9a82fda355dc389961af4d00310af01fe85535c1454fbe5e25c7 senate_page:witness[5], linked directory 99ee58a2585e813f4a0998c563ec60c296d364380b26837e919a3fc5cbcc6484 senate_page:directory[collapse1141]. This occurrence: 99ee58a2585e813f4a0998c563ec60c296d364380b26837e919a3fc5cbcc6484 senate_page:directory[collapse1141]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-113shrg80696/html/CHRG-113shrg80696.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-1230c248eadd208d",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "1230c248eadd208d",
+    "target_key": "C001070",
+    "candidate_digest": "a137813c7596b4d107e23d6000e8a2f35dbb7618ce6cfa697d0b09d4bb7c2028",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-outbound-investment on 2022-09-29, roster 9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8 senate_page:witness[1], linked directory 55af428c3419f627df1081ec9ca189bb416245c923c8eaffb5933d44a1901ff7 senate_page:directory[collapse2]. This occurrence: ac51c9194c7ba2362704ed85d77673228cb289e2faebf19eee6e4373c9bcd503 senate_page:directory[collapse1]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Casey%20Testimony%209-29-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-1258cf73ccdbbd8b",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "1258cf73ccdbbd8b",
+    "target_key": "9e7802828523599d",
+    "candidate_digest": "8af5eaa4298cd4eef09c80439fc9a94bebc121a6c63bd0968523b65f72d9864b",
+    "evidence": "The committee identifies the SEC nominee in its dated nomination records and her prepared statements. The later executive listing concerns that nomination. https://www.banking.senate.gov/hearings/nomination-hearing on 2017-10-24, roster b8cb03bb66eec0d41f6f52142f73ba89fe522a0be0601998f240cd4d34fbc713 senate_page:witness[2], linked directory 4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579 senate_page:directory[collapse2780]. This occurrence: 4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579 senate_page:directory[collapse2780]. Supporting source: https://www.banking.senate.gov/newsroom/majority/crapo-statement-at-sec-mint-nominations-hearing."
+  },
+  {
+    "decision_id": "ct-304-connected-14c3f8aa4c759b3c",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "14c3f8aa4c759b3c",
+    "target_key": "aa0709ebddb56c48",
+    "candidate_digest": "78d0dcd36e9a8ff710ca7765eae9ba73ee035df7c877c305c2df3217f59644d4",
+    "evidence": "The official transcript identifies the investor from Butte, Montana; the retained congressional metadata names her at this hearing. https://www.banking.senate.gov/hearings/the-role-of-state-securities-regulators-in-protecting-investors on 2004-06-02, roster 908494d5eb712b0ad34f569bc88a37cf3af7331f4136f66a40f828ea508c24ee senate_page:witness[5], linked directory 4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579 senate_page:witness[3]. This occurrence: 4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579 senate_page:witness[3]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-108shrg25485/html/CHRG-108shrg25485.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-159aa338a74a8129",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "159aa338a74a8129",
+    "target_key": "C001056",
+    "candidate_digest": "2dd5e37f3bb4a44272f392d3837ff9f8c6946cd154afd9d32d27edf29f41944e",
+    "evidence": "The frozen official terms identify John Cornyn for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[1], linked directory 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:witness[1]. This occurrence: 38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed senate_page:directory[collapse693]. Supporting source: https://bioguide.congress.gov/search/bio/C001056."
+  },
+  {
+    "decision_id": "ct-304-connected-1ab2205cb6909e84",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "1ab2205cb6909e84",
+    "target_key": "C001056",
+    "candidate_digest": "e794ebe1ae57ef053c78a18b924dd4ad1605879ef242a6fe494a575d812b9085",
+    "evidence": "The frozen official terms identify John Cornyn for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[1], linked directory 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:witness[1]. This occurrence: 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:directory[collapse693]. Supporting source: https://bioguide.congress.gov/search/bio/C001056."
+  },
+  {
+    "decision_id": "ct-304-connected-2023d69f8d69ed94",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "2023d69f8d69ed94",
+    "target_key": "aa0709ebddb56c48",
+    "candidate_digest": "5e4f651d3b6cfcd2be393a3f2e611eb6af11858f2c57b77e91f8adfc55dd4c85",
+    "evidence": "The official transcript identifies the investor from Butte, Montana; the retained congressional metadata names her at this hearing. https://www.banking.senate.gov/hearings/the-role-of-state-securities-regulators-in-protecting-investors on 2004-06-02, roster 908494d5eb712b0ad34f569bc88a37cf3af7331f4136f66a40f828ea508c24ee senate_page:witness[5], linked directory 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:witness[3]. This occurrence: 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:witness[3]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-108shrg25485/html/CHRG-108shrg25485.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-2212dcbbc0a0547d",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "2212dcbbc0a0547d",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "c6895f65adf4768d743b1c996e27102ad2a32bbca6b5dc5a69dc9e4d2b204c60",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/recent-developments-in-us-financial-markets-and-regulatory-responses-to-them on 2008-07-15, roster 73153e050d2ab8c2bb77895e224dba5baccd654d1a973b6f205d5f343ff548d8 senate_page:witness[3], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2767]. This occurrence: 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2767]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-22bcc2f4bc108865",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "22bcc2f4bc108865",
+    "target_key": "34f257f6084676cc",
+    "candidate_digest": "d27033adbd73ca1fbd2f87eff3f3cc2de8514f29a27640e20194b29230ea3502",
+    "evidence": "The hearing and chairman’s statement name Lisa M. Fairfax as the SEC nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[3], linked directory 071e202b94af0a118f595ef061e9279b5989ecb56fd0c7336ac51a883bde4481 senate_page:directory[collapse1097]. This occurrence: 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[3]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-23688a3d9a0a19ab",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "23688a3d9a0a19ab",
+    "target_key": "f1bad9e7f778b9e2",
+    "candidate_digest": "b53ce68ca5883c326d18f6636d7bc54f7b04e24228b4c5a3a09b50002a0dee12",
+    "evidence": "The official printed hearing and committee roster agree on both the Atlantic Council and Johns Hopkins University appointments. https://www.banking.senate.gov/hearings/countering-russia_assessing-new-tools on 2018-09-12, roster 19d9d45689b08aae08dcfacdf370e962d4abd31905d8f2a4bb2f5b6fa4165b85 senate_page:witness[3], linked directory 60c5b50078c2ddb659cafd606edde0c53e6c7f3e86eae06b79df4ecd458e5670 senate_page:witness[3]. This occurrence: 19d9d45689b08aae08dcfacdf370e962d4abd31905d8f2a4bb2f5b6fa4165b85 senate_page:witness[3]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-115shrg32665/html/CHRG-115shrg32665.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-23bef0e020b06893",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "23bef0e020b06893",
+    "target_key": "ead1ca7de0b74e19",
+    "candidate_digest": "c7d8ac44823da8e6baac1977862be449fe57ccf5688dd4d4758753415d091880",
+    "evidence": "The prepared statement identifies the mayor of Stamford who appeared for the U.S. Conference of Mayors. https://www.banking.senate.gov/hearings/examining-the-state-of-transit-security on 2007-01-18, roster e6c20be612d4910d0dad61e62bb4594be7f68ee32d5ad9cbf36f6e0517dccdf1 senate_page:witness[3], linked directory 0b31833803b19d67dc32f6cae8f12c28df5d5d26d2a3d07289509dd8cfc7d21d senate_page:directory[collapse2289]. This occurrence: 0b31833803b19d67dc32f6cae8f12c28df5d5d26d2a3d07289509dd8cfc7d21d senate_page:directory[collapse2289]. Supporting source: https://www.banking.senate.gov/imo/media/doc/malloy.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-24d63cf5cdc9d3c0",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "24d63cf5cdc9d3c0",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "e3220bf413fa5b5f192880921ad300d3cfa28d8195870769066dea432e04c66b",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-recent-actions-regarding-government-sponsored-entities-investment-banks-and-other-financial-institutions on 2008-09-23, roster ea6ca99150abb34cfe5eea5ed17353dda4a4fb5180d6a2fe14fc5b7634df3ff3 senate_page:witness[4], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2768]. This occurrence: ea6ca99150abb34cfe5eea5ed17353dda4a4fb5180d6a2fe14fc5b7634df3ff3 senate_page:witness[4]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-2947f7557e5dea00",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "2947f7557e5dea00",
+    "target_key": "26b03cbb8dff47d3",
+    "candidate_digest": "27a6b09dfad4607086c56e9ba17f5ab20a50ecbeba155230541ca468d07ed299",
+    "evidence": "His prepared testimony for this hearing identifies him as the president and CEO of Smart Approaches to Marijuana. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[5], linked directory 37dbccaa8358be0b2bf5c4379d21786423f631d569dadf22152f87d8c8e6c984 senate_page:witness[7]. This occurrence: 37dbccaa8358be0b2bf5c4379d21786423f631d569dadf22152f87d8c8e6c984 senate_page:witness[7]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Sabet%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-307b12fd7b6b02f3",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "307b12fd7b6b02f3",
+    "target_key": "9e7802828523599d",
+    "candidate_digest": "f7adebb9db88c7aeef249de00fb7532cbad0cb059ad6099327f8c8a5674a8286",
+    "evidence": "The committee identifies the SEC nominee in its dated nomination records and her prepared statements. The later executive listing concerns that nomination. https://www.banking.senate.gov/hearings/nomination-hearing on 2017-10-24, roster b8cb03bb66eec0d41f6f52142f73ba89fe522a0be0601998f240cd4d34fbc713 senate_page:witness[2], linked directory 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:directory[collapse2781]. This occurrence: 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:directory[collapse2781]. Supporting source: https://www.banking.senate.gov/newsroom/majority/crapo-statement-at-sec-mint-nominations-hearing."
+  },
+  {
+    "decision_id": "ct-304-connected-3096e0ddabe433ee",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "3096e0ddabe433ee",
+    "target_key": "C001070",
+    "candidate_digest": "4559294ffd5c1957d5d2f5ea8983b73827df2e6b3367c61262d1ac86a30ae5ca",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-outbound-investment on 2022-09-29, roster 9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8 senate_page:witness[1], linked directory 55af428c3419f627df1081ec9ca189bb416245c923c8eaffb5933d44a1901ff7 senate_page:directory[collapse2]. This occurrence: 55af428c3419f627df1081ec9ca189bb416245c923c8eaffb5933d44a1901ff7 senate_page:directory[collapse1]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Casey%20Testimony%209-29-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-30a716efa969c1c6",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "30a716efa969c1c6",
+    "target_key": "H001073",
+    "candidate_digest": "65e7a2d02b16445b7f520624d3cd06a7b2eb273e4faa1e4df880d65ef8d23b86",
+    "evidence": "The frozen official terms identify Will Hurd for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/us-china-winning-the-economic-competition-part-ii on 2020-12-16, roster 9ecf4a8780734bc6ec2feca67e1c046f34ba85951eb7fdf572c156363d4a8bfc senate_page:witness[1], linked directory 61e8f7d84e482c718e944d7d5dc5fa1541b2f933d18b40433e23281f7e7b9bd3 senate_page:directory[collapse1727]. This occurrence: 61e8f7d84e482c718e944d7d5dc5fa1541b2f933d18b40433e23281f7e7b9bd3 senate_page:directory[collapse1727]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Hurd%20Testimony%2012-16-20.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-31d521426b3a8a2a",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "31d521426b3a8a2a",
+    "target_key": "4d416bc02664ab2a",
+    "candidate_digest": "ea85a73cd2dce35b675e97a244d143ce53bae672fa476beaf562a91e9b4252d7",
+    "evidence": "The congressional transcript identifies the Sioux Area Metro paratransit rider. Both publisher rosters use that specific description. The 2012 page is a prospective roster. The 2013 transcript confirms testimony only on its own hearing date. https://www.banking.senate.gov/hearings/improving-transportation-options-in-rural-states-and-tribal-areas-under-map-21 on 2013-03-28, roster acbf3fd769003aa65b4a0369a45a1ab90c69c3ea206366207dc388e3d5b422a1 senate_page:witness[6], linked directory 99ee58a2585e813f4a0998c563ec60c296d364380b26837e919a3fc5cbcc6484 senate_page:directory[collapse1142]. This occurrence: 99ee58a2585e813f4a0998c563ec60c296d364380b26837e919a3fc5cbcc6484 senate_page:directory[collapse1142]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-113shrg80696/html/CHRG-113shrg80696.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-32967a18bc8d911f",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "32967a18bc8d911f",
+    "target_key": "C001070",
+    "candidate_digest": "2dd7e22e316687319604545a1016ed4593dffbcd82bcf841c2905850fb6f11cf",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-administration-perspectives-on-economic-sanctions-and-other-us-policy-options on 2009-10-06, roster 47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d senate_page:witness[5], linked directory b5531184a822dd2ebc573fb8a2b02d7772c3c228bd6652feb07f195aec8fbe64 senate_page:witness[1]. This occurrence: b5531184a822dd2ebc573fb8a2b02d7772c3c228bd6652feb07f195aec8fbe64 senate_page:witness[1]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg56167/html/CHRG-111shrg56167.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-383e2020287ab37e",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "383e2020287ab37e",
+    "target_key": "9e7802828523599d",
+    "candidate_digest": "1b450aca4ef4e4d081ec76aee5dc2e730371b9973cd43f5338bd83e4dbe16122",
+    "evidence": "The committee identifies the SEC nominee in its dated nomination records and her prepared statements. The later executive listing concerns that nomination. https://www.banking.senate.gov/hearings/nomination-hearing on 2017-10-24, roster b8cb03bb66eec0d41f6f52142f73ba89fe522a0be0601998f240cd4d34fbc713 senate_page:witness[2], linked directory 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:directory[collapse2781]. This occurrence: b8cb03bb66eec0d41f6f52142f73ba89fe522a0be0601998f240cd4d34fbc713 senate_page:witness[2]. Supporting source: https://www.banking.senate.gov/newsroom/majority/crapo-statement-at-sec-mint-nominations-hearing."
+  },
+  {
+    "decision_id": "ct-304-connected-38da7e95eb048450",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "38da7e95eb048450",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "c04f294975e16c3ed6e1baba34a71c441cc627667f93716c49c3874e65d9d043",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-recent-actions-regarding-government-sponsored-entities-investment-banks-and-other-financial-institutions on 2008-09-23, roster ea6ca99150abb34cfe5eea5ed17353dda4a4fb5180d6a2fe14fc5b7634df3ff3 senate_page:witness[4], linked directory 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2769]. This occurrence: 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2769]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-3b893217a2d383ad",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "3b893217a2d383ad",
+    "target_key": "4d416bc02664ab2a",
+    "candidate_digest": "6bea1fa36c91db309cf5da76c48e49aded52ffc88a481d7e893d95ff0ea11232",
+    "evidence": "The congressional transcript identifies the Sioux Area Metro paratransit rider. Both publisher rosters use that specific description. The 2012 page is a prospective roster. The 2013 transcript confirms testimony only on its own hearing date. https://www.banking.senate.gov/hearings/improving-transportation-options-in-rural-states-and-tribal-areas-under-map-21 on 2013-03-28, roster acbf3fd769003aa65b4a0369a45a1ab90c69c3ea206366207dc388e3d5b422a1 senate_page:witness[6], linked directory cd1ddce39c0e49ec29ca703df94f77412eff01fef79693a46156aeaea7703b22 senate_page:directory[collapse1142]. This occurrence: acbf3fd769003aa65b4a0369a45a1ab90c69c3ea206366207dc388e3d5b422a1 senate_page:witness[6]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-113shrg80696/html/CHRG-113shrg80696.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-3fced33dc8240f5b",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "3fced33dc8240f5b",
+    "target_key": "ddedd0ed37a514ad",
+    "candidate_digest": "1fe27f60c7b7e62e656e53370b77604f7160ea54264d7155bc069a66ef9db2eb",
+    "evidence": "The hearing and prepared statement identify Matthew Rhett Jeppson as the Mint director nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[4], linked directory a47d98c290523712fab9ff3e92ff9ac241131095c6b91f211dfa396f5530fda1 senate_page:directory[collapse1799]. This occurrence: 25502500db58cf730c7638a98e26e59f07b815810c995a51bdb99942d063f14d senate_page:directory[collapse1800]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-414e49e9fafa7957",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "414e49e9fafa7957",
+    "target_key": "H001073",
+    "candidate_digest": "84f2e37aad4d2666f2c00a29317198a1a000d41b754756824e87f5d302426c91",
+    "evidence": "The frozen official terms identify Will Hurd for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/us_china-winning-the-economic-competition on 2020-03-24, roster b91ac4af0eddd83f09b0d90c71c8b87cc9602cba433ced058f972610f697c646 senate_page:witness[2], linked directory 61586379a823cfc3bfcf236b89b25128caf87f3f3540077c9e32a2f372517125 senate_page:directory[collapse1725]. This occurrence: 61e8f7d84e482c718e944d7d5dc5fa1541b2f933d18b40433e23281f7e7b9bd3 senate_page:directory[collapse1726]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Hurd%20Testimony%2012-16-20.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-41af386cddafb71a",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "41af386cddafb71a",
+    "target_key": "ead1ca7de0b74e19",
+    "candidate_digest": "da0755daf54127d1fe3565053e954d24ea325801c521a6119dc29a08903066f6",
+    "evidence": "The prepared statement identifies the mayor of Stamford who appeared for the U.S. Conference of Mayors. https://www.banking.senate.gov/hearings/examining-the-state-of-transit-security on 2007-01-18, roster e6c20be612d4910d0dad61e62bb4594be7f68ee32d5ad9cbf36f6e0517dccdf1 senate_page:witness[3], linked directory 367bc7b492e0fd25a2280f99b22a95153dbc88275ffc040a79db5d67fe5d4911 senate_page:directory[collapse2288]. This occurrence: 367bc7b492e0fd25a2280f99b22a95153dbc88275ffc040a79db5d67fe5d4911 senate_page:directory[collapse2288]. Supporting source: https://www.banking.senate.gov/imo/media/doc/malloy.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-424f29f2104b8097",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "424f29f2104b8097",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "f0a77433423917feb279d5eb6f6390a5f5733fd1b6098f15fea8b8d39593a077",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac on 2008-09-16, roster ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79 senate_page:witness[2], linked directory 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2772]. This occurrence: 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2772]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-446cc53b5deca69b",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "446cc53b5deca69b",
+    "target_key": "S001198",
+    "candidate_digest": "cf0b071de4f86117225cd799461d861dc60806c47db0a4017503dda3af7bd969",
+    "evidence": "The frozen official terms identify Dan Sullivan for Alaska. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/considering-the-index-fund-voting-process on 2022-06-14, roster 0fd19c6bacfcb2775906a02b55e6b7fb672ba47cf8a40a07b85649868a1299ff senate_page:witness[1], linked directory 65b859e7076f3f020d6db3ce8fbdb95a22ae94e3515a788e074437551d63ce69 senate_page:witness[4]. This occurrence: 65b859e7076f3f020d6db3ce8fbdb95a22ae94e3515a788e074437551d63ce69 senate_page:witness[4]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Sullivan%20Testimony%206-14-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-46425966013d4bda",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "46425966013d4bda",
+    "target_key": "ddedd0ed37a514ad",
+    "candidate_digest": "517bc63530b19e2c08c112979fad19c8917439e5ba0c0e608d2f31b8f4f38414",
+    "evidence": "The hearing and prepared statement identify Matthew Rhett Jeppson as the Mint director nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[4], linked directory a47d98c290523712fab9ff3e92ff9ac241131095c6b91f211dfa396f5530fda1 senate_page:directory[collapse1799]. This occurrence: 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[4]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-49161c3ffd62f1bf",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "49161c3ffd62f1bf",
+    "target_key": "34f257f6084676cc",
+    "candidate_digest": "770217fc6e3cf57c5edd7ac84a65d541282062eb680ccc7db250981799c26d60",
+    "evidence": "The hearing and chairman’s statement name Lisa M. Fairfax as the SEC nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[3], linked directory 071e202b94af0a118f595ef061e9279b5989ecb56fd0c7336ac51a883bde4481 senate_page:directory[collapse1097]. This occurrence: 071e202b94af0a118f595ef061e9279b5989ecb56fd0c7336ac51a883bde4481 senate_page:directory[collapse1097]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-4acb35856eddbb00",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "4acb35856eddbb00",
+    "target_key": "34f257f6084676cc",
+    "candidate_digest": "2847e4a613ace37940f676742d2be0d0dbdd9fb45584803cf15258ab9c4d6f1c",
+    "evidence": "The hearing and chairman’s statement name Lisa M. Fairfax as the SEC nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[3], linked directory 5fd8fb1cb6bf96e29f835ecb56495e75050a526bdfe8eaa5621581dec9722a58 senate_page:directory[collapse1097]. This occurrence: 5fd8fb1cb6bf96e29f835ecb56495e75050a526bdfe8eaa5621581dec9722a58 senate_page:directory[collapse1097]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-58051e52f45b8457",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "58051e52f45b8457",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "326f7bb4872ac9f70f97e964c186d1da1adc46bea368f028d52905ce5c728d1e",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/the-state-of-the-united-states-economy-and-financial-markets on 2008-02-14, roster 94d244e0d6ea7a6694d9a07b3e2ec755fbfcd123e0248e5bddf513225d68350e senate_page:witness[3], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2769]. This occurrence: 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2769]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-5c004d6f6599cc13",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "5c004d6f6599cc13",
+    "target_key": "C001070",
+    "candidate_digest": "088f69a7110a2ddec58ff71c5d9a068541c5db94d5b933305c786459331ef908",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-outbound-investment on 2022-09-29, roster 9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8 senate_page:witness[1], linked directory 55af428c3419f627df1081ec9ca189bb416245c923c8eaffb5933d44a1901ff7 senate_page:directory[collapse2]. This occurrence: 51196660fefc44db624ebab8cf2d168909fee8456ed774dae97bbe52728e9467 senate_page:directory[collapse1]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Casey%20Testimony%209-29-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-604ca8346d9b887c",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "604ca8346d9b887c",
+    "target_key": "S001198",
+    "candidate_digest": "25d4897f260853708ad82898e166e64bf651a5f500db030a2572f14ae9d535ae",
+    "evidence": "The frozen official terms identify Dan Sullivan for Alaska. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/considering-the-index-fund-voting-process on 2022-06-14, roster 0fd19c6bacfcb2775906a02b55e6b7fb672ba47cf8a40a07b85649868a1299ff senate_page:witness[1], linked directory 1e36f29558c421227e7f5204769e1f3e15ac34a5beb0ef59cc10b52d32764c74 senate_page:witness[4]. This occurrence: 1e36f29558c421227e7f5204769e1f3e15ac34a5beb0ef59cc10b52d32764c74 senate_page:witness[4]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Sullivan%20Testimony%206-14-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-610dc66d19d5be3e",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "610dc66d19d5be3e",
+    "target_key": "9e7802828523599d",
+    "candidate_digest": "77403fba48719d1bcc3386677a87c1a145b3a9e3d85ee9835c02162ddb41b8d7",
+    "evidence": "The committee identifies the SEC nominee in its dated nomination records and her prepared statements. The later executive listing concerns that nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[5], linked directory 4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579 senate_page:directory[collapse2776]. This occurrence: 4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579 senate_page:directory[collapse2776]. Supporting source: https://www.banking.senate.gov/newsroom/majority/crapo-statement-at-sec-mint-nominations-hearing."
+  },
+  {
+    "decision_id": "ct-304-connected-628169118670b86b",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "628169118670b86b",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "19d31e2c1c849385d7e508186ec11526252fb98b615bdce7adf7f2e69912437c",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/the-state-of-the-united-states-economy-and-financial-markets on 2008-02-14, roster 94d244e0d6ea7a6694d9a07b3e2ec755fbfcd123e0248e5bddf513225d68350e senate_page:witness[3], linked directory 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2770]. This occurrence: 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2770]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-62dd035071028405",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "62dd035071028405",
+    "target_key": "M001176",
+    "candidate_digest": "69073d03471aa943c85447975fcaf398559d26a836da8e88c0ebbeec29d02101",
+    "evidence": "The frozen official terms identify Jeff Merkley for Oregon. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[1], linked directory e6482d10d00c01457bbba1e5ec99b7ed4696fcd1cca109f53d9f427446d2cb87 senate_page:directory[collapse2455]. This occurrence: e6482d10d00c01457bbba1e5ec99b7ed4696fcd1cca109f53d9f427446d2cb87 senate_page:directory[collapse2455]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Merkley%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-63f80a67dafe7897",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "63f80a67dafe7897",
+    "target_key": "9e7802828523599d",
+    "candidate_digest": "93081427bf2cf98aa00a6d6cb7d8ea0e49d0b516ac687337b2bf13d63d0d7e81",
+    "evidence": "The committee identifies the SEC nominee in its dated nomination records and her prepared statements. The later executive listing concerns that nomination. https://www.banking.senate.gov/hearings/nominations-hearing on 2016-03-15, roster a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304 senate_page:witness[3], linked directory 4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579 senate_page:directory[collapse2777]. This occurrence: 4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579 senate_page:directory[collapse2777]. Supporting source: https://www.banking.senate.gov/newsroom/majority/crapo-statement-at-sec-mint-nominations-hearing."
+  },
+  {
+    "decision_id": "ct-304-connected-63fdbaa79d1b314e",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "63fdbaa79d1b314e",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "75536275d4dd8d0c5171970bae9e5a7298f30653ad697deb92c7702bc8e5fb19",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/the-state-of-the-united-states-economy-and-financial-markets on 2008-02-14, roster 94d244e0d6ea7a6694d9a07b3e2ec755fbfcd123e0248e5bddf513225d68350e senate_page:witness[3], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2769]. This occurrence: 94d244e0d6ea7a6694d9a07b3e2ec755fbfcd123e0248e5bddf513225d68350e senate_page:witness[3]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-6500c5eaeba46719",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "6500c5eaeba46719",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "ece4c6beff97e01e0effb43559cfc5ed8a9939f5707891cf5a03d2b7d71567f0",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/proposals-to-improve-the-regulatory-regime-for-government-sponsored-enterprises on 2004-02-10, roster 88a99d2bfd1e9c9090b4e71a2fbd619bb868db351348b49ee4e5caa6a9c17291 senate_page:witness[1], linked directory cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3739]. This occurrence: cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3739]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-68599e4a1d52c3d7",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "68599e4a1d52c3d7",
+    "target_key": "202b930b591f9227",
+    "candidate_digest": "99a319c5e4e0995d774c97583a754d7c92b65a003831817a14f32b1a9cca2549",
+    "evidence": "The printed hearing identifies counsel to the China Currency Coalition. The committee also records the Kelley Drye law partnership. https://www.banking.senate.gov/hearings/us-economic-relations-with-china-strategies-and-options-on-exchange-rates-and-market-access on 2007-05-23, roster 7f7ad1c82ffea5332f7d70c5556cf297caaff4fc1aa2b29097ad33feae3d5a5d senate_page:witness[2], linked directory 29b7623d055bdc938f0f487a4b61af8c81b5e44fbc9c4a906e0342ab4b9fb819 senate_page:directory[collapse1527]. This occurrence: 7f7ad1c82ffea5332f7d70c5556cf297caaff4fc1aa2b29097ad33feae3d5a5d senate_page:witness[2]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-110shrg50318/html/CHRG-110shrg50318.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-6b518489e3499868",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "6b518489e3499868",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "b743511bd7c6282e92c95ad6be9afced2b2c69767a2d67c5195f1f2636ce48d6",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/the-treasury-departments-report-to-congress-on-international-economic-and-exchange-rate-policy-ieerp-and-the-us-china-strategic-economic-dialogue on 2007-01-31, roster 31858402e0b277b0e8b119409b6278266f85f0caa787208b5ba59212a6008908 senate_page:witness[1], linked directory 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2771]. This occurrence: 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2771]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-6db0e89372baa362",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "6db0e89372baa362",
+    "target_key": "H001073",
+    "candidate_digest": "e1ed1e64537c284f434bc3ccaebb9831cb671aeeff7192317af1fb14fdc4c50a",
+    "evidence": "The frozen official terms identify Will Hurd for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/us-china-winning-the-economic-competition-part-ii on 2020-12-16, roster 9ecf4a8780734bc6ec2feca67e1c046f34ba85951eb7fdf572c156363d4a8bfc senate_page:witness[1], linked directory f204f864dd12f80c3add7385012fee1e2f496ab8faf3752c0b28c7960e8a0cf6 senate_page:directory[collapse1726]. This occurrence: f204f864dd12f80c3add7385012fee1e2f496ab8faf3752c0b28c7960e8a0cf6 senate_page:directory[collapse1726]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Hurd%20Testimony%2012-16-20.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-6fd1eb5bfae09690",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "6fd1eb5bfae09690",
+    "target_key": "D000618",
+    "candidate_digest": "202be44b7faa1c3586bfc4503e72d74d9c4f9a188f645817505425192b3bccc8",
+    "evidence": "The frozen official terms identify Steve Daines for Montana. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[2], linked directory 654d7e0961170cd81650e5c367088aa03d3e478e0d2bc87de02c26764ca6c0f8 senate_page:directory[collapse800]. This occurrence: 654d7e0961170cd81650e5c367088aa03d3e478e0d2bc87de02c26764ca6c0f8 senate_page:directory[collapse800]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Daines%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-710ec7b0551f6cc6",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "710ec7b0551f6cc6",
+    "target_key": "C001070",
+    "candidate_digest": "34f7a6c2ff6fdd135e0ab8c3f5102de3f4e63b6552abde215feb92d027844be8",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-outbound-investment on 2022-09-29, roster 9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8 senate_page:witness[1], linked directory 55af428c3419f627df1081ec9ca189bb416245c923c8eaffb5933d44a1901ff7 senate_page:directory[collapse2]. This occurrence: 55af428c3419f627df1081ec9ca189bb416245c923c8eaffb5933d44a1901ff7 senate_page:directory[collapse2]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Casey%20Testimony%209-29-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-7553a137965638ed",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "7553a137965638ed",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "e1eb2103339661c206146e3234b9a0febe44b55b8448044a2ac72deb2e2bcf3d",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-recent-actions-regarding-government-sponsored-entities-investment-banks-and-other-financial-institutions on 2008-09-23, roster ea6ca99150abb34cfe5eea5ed17353dda4a4fb5180d6a2fe14fc5b7634df3ff3 senate_page:witness[4], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2768]. This occurrence: 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2768]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-7556258325cad888",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "7556258325cad888",
+    "target_key": "L000304",
+    "candidate_digest": "68a8abbca76efe5b5766b3b268b9b370dce520b4ad722ee747de1bb2352d9016",
+    "evidence": "The frozen official terms identify Joseph Lieberman for Connecticut. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-assessing-economic-sanctions-and-other-us-policy-options on 2009-07-30, roster 90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946 senate_page:witness[5], linked directory 321c020b837d8278c8c0d137c479299e080d48872d83746a2c093aff683d12fb senate_page:witness[3]. This occurrence: 321c020b837d8278c8c0d137c479299e080d48872d83746a2c093aff683d12fb senate_page:witness[3]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg55592/html/CHRG-111shrg55592.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-75b01126575ac465",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "75b01126575ac465",
+    "target_key": "C001056",
+    "candidate_digest": "fb81b9d6f525e62819e9705992ba9377b02c43a7dac7ae8e17ad45dedf47b877",
+    "evidence": "The frozen official terms identify John Cornyn for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-outbound-investment on 2022-09-29, roster 9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8 senate_page:witness[2], linked directory 38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed senate_page:directory[collapse694]. This occurrence: 38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed senate_page:directory[collapse694]. Supporting source: https://bioguide.congress.gov/search/bio/C001056."
+  },
+  {
+    "decision_id": "ct-304-connected-781794d4b8cc38b7",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "781794d4b8cc38b7",
+    "target_key": "M001176",
+    "candidate_digest": "0a9594ef4444b0a9da4f30b56f1dcb304dfcc7b8050766bf0450c129d52224d0",
+    "evidence": "The frozen official terms identify Jeff Merkley for Oregon. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[1], linked directory a0ac208e02ec5e5fd2a6626a5aa0cc5a121bb8de125e136918544fe1e48e821e senate_page:directory[collapse2456]. This occurrence: e6482d10d00c01457bbba1e5ec99b7ed4696fcd1cca109f53d9f427446d2cb87 senate_page:directory[collapse2458]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Merkley%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-7e7754b93d3a6795",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "7e7754b93d3a6795",
+    "target_key": "6f170487c3a097c8",
+    "candidate_digest": "f5f5b421daec20e9cc9c97fc7b8ba7c469bd3999c7d8f6fe954e9d08f31d62d8",
+    "evidence": "His signed testimony identifies John M. Harrison, a retired Army captain, as this hearing’s witness. The law professor and housing outreach advocate are separate existing identities. https://www.banking.senate.gov/hearings/the-growing-problem-of-identity-theft-and-its-relationship-to-the-fair-credit-reporting-act on 2003-06-19, roster 36fd0cb2fb109513ee13567afa51b30bc914cb7b341ae4c067ba4912c77a6062 senate_page:witness[5], linked directory e9c2401d5374b5d9a7d6c3ccd2e834ea634900420faecd359e381e2284d3b0e4 senate_page:witness[3]. This occurrence: e9c2401d5374b5d9a7d6c3ccd2e834ea634900420faecd359e381e2284d3b0e4 senate_page:witness[3]. Supporting source: https://www.banking.senate.gov/imo/media/doc/harrison.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-807f2d4a003d7186",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "807f2d4a003d7186",
+    "target_key": "4d416bc02664ab2a",
+    "candidate_digest": "dcaad718266b2aff9f5273efe3e8c3f5deeb66958787fce0973341c1abd2df9b",
+    "evidence": "The congressional transcript identifies the Sioux Area Metro paratransit rider. Both publisher rosters use that specific description. The 2012 page is a prospective roster. The 2013 transcript confirms testimony only on its own hearing date. https://www.banking.senate.gov/hearings/2012/10/26/improving-transportation-options-in-rural-states-and-tribal-areas-under-map-21 on 2012-10-26, roster 09dfa1fa4c4c9a82fda355dc389961af4d00310af01fe85535c1454fbe5e25c7 senate_page:witness[5], linked directory cd1ddce39c0e49ec29ca703df94f77412eff01fef79693a46156aeaea7703b22 senate_page:directory[collapse1141]. This occurrence: cd1ddce39c0e49ec29ca703df94f77412eff01fef79693a46156aeaea7703b22 senate_page:directory[collapse1141]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-113shrg80696/html/CHRG-113shrg80696.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-85f3c98159f1cd4b",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "85f3c98159f1cd4b",
+    "target_key": "C001056",
+    "candidate_digest": "ffdb29e7a6ec2726a3f4b539dce4cb7f1e0c10faeecced5386fa076c0e272e79",
+    "evidence": "The frozen official terms identify John Cornyn for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[1], linked directory 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:witness[1]. This occurrence: 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:witness[1]. Supporting source: https://bioguide.congress.gov/search/bio/C001056."
+  },
+  {
+    "decision_id": "ct-304-connected-86de3ea014b6bae8",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "86de3ea014b6bae8",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "d748a551a9368377fd16b79bd58d2123000578c425397515abe44ba5c63334b6",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac on 2008-09-16, roster ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79 senate_page:witness[2], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2771]. This occurrence: ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79 senate_page:witness[2]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-88303c1d62b4cad7",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "88303c1d62b4cad7",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "6ef483491b550bcd7b455b968bf404906be439ab251c3980c73f8d8b197ffbfe",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/regulatory-reform-of-the-housing-government-sponsored-enterprises on 2005-04-21, roster bd2205594d2ba4cbf4e336ad1e17b259b4f708d8d7bad0efed2ee6b981ebf228 senate_page:witness[2], linked directory cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3742]. This occurrence: bd2205594d2ba4cbf4e336ad1e17b259b4f708d8d7bad0efed2ee6b981ebf228 senate_page:witness[2]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-88d5776a7c8dc357",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "88d5776a7c8dc357",
+    "target_key": "S001198",
+    "candidate_digest": "9d8a18887d8e69d879238e2bbd7626e14be70661b14ffb0fdb271ba135407d79",
+    "evidence": "The frozen official terms identify Dan Sullivan for Alaska. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/considering-the-index-fund-voting-process on 2022-06-14, roster 0fd19c6bacfcb2775906a02b55e6b7fb672ba47cf8a40a07b85649868a1299ff senate_page:witness[1], linked directory 65b859e7076f3f020d6db3ce8fbdb95a22ae94e3515a788e074437551d63ce69 senate_page:witness[4]. This occurrence: 65b859e7076f3f020d6db3ce8fbdb95a22ae94e3515a788e074437551d63ce69 senate_page:witness[3]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Sullivan%20Testimony%206-14-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-89ee0a755a7c2a6b",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "89ee0a755a7c2a6b",
+    "target_key": "202b930b591f9227",
+    "candidate_digest": "18121116e02d56b816f9aa7114fb8670460936e6c42e19c5e6768d2725995683",
+    "evidence": "The printed hearing identifies counsel to the China Currency Coalition. The committee also records the Kelley Drye law partnership. https://www.banking.senate.gov/hearings/us-economic-relations-with-china-strategies-and-options-on-exchange-rates-and-market-access on 2007-05-23, roster 7f7ad1c82ffea5332f7d70c5556cf297caaff4fc1aa2b29097ad33feae3d5a5d senate_page:witness[2], linked directory 29b7623d055bdc938f0f487a4b61af8c81b5e44fbc9c4a906e0342ab4b9fb819 senate_page:directory[collapse1527]. This occurrence: 29b7623d055bdc938f0f487a4b61af8c81b5e44fbc9c4a906e0342ab4b9fb819 senate_page:directory[collapse1527]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-110shrg50318/html/CHRG-110shrg50318.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-921bdd4733b0f197",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "921bdd4733b0f197",
+    "target_key": "D000618",
+    "candidate_digest": "b67e8bb689686beda04b991a73a845c1e7873f8fe90cad75ca271cdd2bd02352",
+    "evidence": "The frozen official terms identify Steve Daines for Montana. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[2], linked directory 654d7e0961170cd81650e5c367088aa03d3e478e0d2bc87de02c26764ca6c0f8 senate_page:directory[collapse800]. This occurrence: 654d7e0961170cd81650e5c367088aa03d3e478e0d2bc87de02c26764ca6c0f8 senate_page:directory[collapse799]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Daines%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-92a433bd0bab4984",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "92a433bd0bab4984",
+    "target_key": "C001070",
+    "candidate_digest": "d9a98b59055af1c931f0ae9d827e271c55571df1770f2a00401b6c7d61cb15e3",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-administration-perspectives-on-economic-sanctions-and-other-us-policy-options on 2009-10-06, roster 47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d senate_page:witness[5], linked directory 6e6161a60ee380650486cff3d84f56f596fff75562782d3aee509e246b521b0d senate_page:witness[1]. This occurrence: 47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d senate_page:witness[5]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg56167/html/CHRG-111shrg56167.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-92be6740223cdd78",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "92be6740223cdd78",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "5fcde5b7f4b60dfa0cc2a6f60fb5db03cf81702c1bb208420f4f97b42cdead39",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac on 2008-09-16, roster ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79 senate_page:witness[2], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2771]. This occurrence: 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2771]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-96edcfa7844f04d1",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "96edcfa7844f04d1",
+    "target_key": "f1bad9e7f778b9e2",
+    "candidate_digest": "66a52c3f9b34fd8819e8574acae8c4ca4c1729bf256403ff35eef2341e903925",
+    "evidence": "The official printed hearing and committee roster agree on both the Atlantic Council and Johns Hopkins University appointments. https://www.banking.senate.gov/hearings/countering-russia_assessing-new-tools on 2018-09-12, roster 19d9d45689b08aae08dcfacdf370e962d4abd31905d8f2a4bb2f5b6fa4165b85 senate_page:witness[3], linked directory 60c5b50078c2ddb659cafd606edde0c53e6c7f3e86eae06b79df4ecd458e5670 senate_page:witness[3]. This occurrence: 60c5b50078c2ddb659cafd606edde0c53e6c7f3e86eae06b79df4ecd458e5670 senate_page:witness[3]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-115shrg32665/html/CHRG-115shrg32665.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-9846064727ef21b3",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "9846064727ef21b3",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "3b7110e35f7c255ba27abd15f02187675f83d584ee531b25dd3b86b62ebfe641",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/proposals-to-reform-the-national-flood-insurance-program-1st-hearing-in-a-series on 2006-01-25, roster 769b946955b6ac9918e7713ed6a76900791c9a0996b4cdcdffe65f3b1cdff555 senate_page:witness[3], linked directory 6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a senate_page:directory[collapse3740]. This occurrence: 6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a senate_page:directory[collapse3740]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-9d2e5f88904cc97d",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "9d2e5f88904cc97d",
+    "target_key": "G000359",
+    "candidate_digest": "c9caab32e2e4b186f2c0c8f48cdd2a10b54d90074910487902069b35ef36ed4a",
+    "evidence": "The frozen official terms identify Lindsey Graham for South Carolina. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/chinas-exchange-rate-policy-and-trade-imbalances on 2010-04-22, roster d54c63fe08fcce5c452050cfe4011a77fcb62e7c0a875769171631a16f902134 senate_page:witness[1], linked directory 0b9cf9f07472fb6bf3c3f11b742235d7582740247daa5f33274fbccc60a47904 senate_page:witness[4]. This occurrence: 0b9cf9f07472fb6bf3c3f11b742235d7582740247daa5f33274fbccc60a47904 senate_page:witness[4]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg61653/html/CHRG-111shrg61653.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-9d7a8269c71a29f6",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "9d7a8269c71a29f6",
+    "target_key": "34f257f6084676cc",
+    "candidate_digest": "79768494a69c959439a98aedeb81c4f37e4dda4a179531dde735a408342f5647",
+    "evidence": "The hearing and chairman’s statement name Lisa M. Fairfax as the SEC nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/nominations-hearing on 2016-03-15, roster a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304 senate_page:witness[2], linked directory 5fd8fb1cb6bf96e29f835ecb56495e75050a526bdfe8eaa5621581dec9722a58 senate_page:directory[collapse1096]. This occurrence: 5fd8fb1cb6bf96e29f835ecb56495e75050a526bdfe8eaa5621581dec9722a58 senate_page:directory[collapse1096]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-a10992c9f5be0227",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "a10992c9f5be0227",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "f32eff6981652bdddd151fb920699492ad00b3dd539d4aceb55adc59420f4148",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/proposals-to-reform-the-national-flood-insurance-program-1st-hearing-in-a-series on 2006-01-25, roster 769b946955b6ac9918e7713ed6a76900791c9a0996b4cdcdffe65f3b1cdff555 senate_page:witness[3], linked directory cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3741]. This occurrence: 769b946955b6ac9918e7713ed6a76900791c9a0996b4cdcdffe65f3b1cdff555 senate_page:witness[3]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-a288d6daf917792c",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "a288d6daf917792c",
+    "target_key": "G000359",
+    "candidate_digest": "25553ca1e8875eeb15abb9975ed51f6136a6e14708cc15bc095946406df018a3",
+    "evidence": "The frozen official terms identify Lindsey Graham for South Carolina. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/chinas-exchange-rate-policy-and-trade-imbalances on 2010-04-22, roster d54c63fe08fcce5c452050cfe4011a77fcb62e7c0a875769171631a16f902134 senate_page:witness[1], linked directory 0b9cf9f07472fb6bf3c3f11b742235d7582740247daa5f33274fbccc60a47904 senate_page:witness[4]. This occurrence: d54c63fe08fcce5c452050cfe4011a77fcb62e7c0a875769171631a16f902134 senate_page:witness[1]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg61653/html/CHRG-111shrg61653.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-a4543eb15fd17aa0",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "a4543eb15fd17aa0",
+    "target_key": "aa0709ebddb56c48",
+    "candidate_digest": "99beffc035f16131597dfcc6bf65b0eda6957a9454d1112a10eceb5102fd92ce",
+    "evidence": "The official transcript identifies the investor from Butte, Montana; the retained congressional metadata names her at this hearing. https://www.banking.senate.gov/hearings/the-role-of-state-securities-regulators-in-protecting-investors on 2004-06-02, roster 908494d5eb712b0ad34f569bc88a37cf3af7331f4136f66a40f828ea508c24ee senate_page:witness[5], linked directory 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:witness[3]. This occurrence: 908494d5eb712b0ad34f569bc88a37cf3af7331f4136f66a40f828ea508c24ee senate_page:witness[5]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-108shrg25485/html/CHRG-108shrg25485.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-a49e4eb773ac6d0d",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "a49e4eb773ac6d0d",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "63d68cd2dfb3bca3acba3b1210dc84f21c86b8c5aefe85982847d8621f25ca72",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/proposals-to-improve-the-regulatory-regime-for-government-sponsored-enterprises on 2004-02-10, roster 88a99d2bfd1e9c9090b4e71a2fbd619bb868db351348b49ee4e5caa6a9c17291 senate_page:witness[1], linked directory 6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a senate_page:directory[collapse3738]. This occurrence: 6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a senate_page:directory[collapse3738]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-a6140f612e25ac5a",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "a6140f612e25ac5a",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "c58e648ae826e8fc7acef0628992a0ff7e589cbd57971059a52127d761d610e7",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/recent-developments-in-us-financial-markets-and-regulatory-responses-to-them on 2008-07-15, roster 73153e050d2ab8c2bb77895e224dba5baccd654d1a973b6f205d5f343ff548d8 senate_page:witness[3], linked directory 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2768]. This occurrence: 667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922 senate_page:directory[collapse2768]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-a74bc6789fe7f3b4",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "a74bc6789fe7f3b4",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "ce265a2e603da61ce2fb3dabcbede11755ddc8b6e96eb26e4e013d39cd119f80",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/review-of-current-investigations-and-regulatory-actions-regarding-the-mutual-fund-industry-the-regulatory-landscape on 2004-03-10, roster 004595f56f35f1ba358d24118b70819322a683464194b6daa25193fdbf22d36d senate_page:witness[4], linked directory cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3740]. This occurrence: 004595f56f35f1ba358d24118b70819322a683464194b6daa25193fdbf22d36d senate_page:witness[4]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-ae4b662733272929",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "ae4b662733272929",
+    "target_key": "M001176",
+    "candidate_digest": "511f6ea522412cd77ea473286612396487e9e69379922602426d1eaf166f389c",
+    "evidence": "The frozen official terms identify Jeff Merkley for Oregon. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[1], linked directory a0ac208e02ec5e5fd2a6626a5aa0cc5a121bb8de125e136918544fe1e48e821e senate_page:directory[collapse2456]. This occurrence: a0ac208e02ec5e5fd2a6626a5aa0cc5a121bb8de125e136918544fe1e48e821e senate_page:directory[collapse2456]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Merkley%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-afeef27a9bce742d",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "afeef27a9bce742d",
+    "target_key": "B001230",
+    "candidate_digest": "a81ff2a722b259e8ac3d13ef86457bb59c38464dd9b6d3ac89eab0719ceea784",
+    "evidence": "The frozen official terms identify Tammy Baldwin for Wisconsin. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[2], linked directory 4ea72919b917404dc72a1eaf60ea18e4d72b3c8b8294e04928d01fca51be9fe3 senate_page:witness[2]. This occurrence: 4ea72919b917404dc72a1eaf60ea18e4d72b3c8b8294e04928d01fca51be9fe3 senate_page:witness[1]. Supporting source: https://bioguide.congress.gov/search/bio/B001230."
+  },
+  {
+    "decision_id": "ct-304-connected-b1ae42d85fb0d199",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "b1ae42d85fb0d199",
+    "target_key": "9e7802828523599d",
+    "candidate_digest": "1201d2d296e52a6d87fc502f00d4dc42a9478ff12dd817fa243afa576bdf7ed5",
+    "evidence": "The committee identifies the SEC nominee in its dated nomination records and her prepared statements. The later executive listing concerns that nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[5], linked directory 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:directory[collapse2777]. This occurrence: 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:directory[collapse2777]. Supporting source: https://www.banking.senate.gov/newsroom/majority/crapo-statement-at-sec-mint-nominations-hearing."
+  },
+  {
+    "decision_id": "ct-304-connected-b1c5d4e14634c806",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "b1c5d4e14634c806",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "4590384b3f2fbeb36c356ee3e9bb084bf586d6a168d6bd1427bd2e4a3ca9b56e",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/recent-developments-in-us-financial-markets-and-regulatory-responses-to-them on 2008-07-15, roster 73153e050d2ab8c2bb77895e224dba5baccd654d1a973b6f205d5f343ff548d8 senate_page:witness[3], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2767]. This occurrence: 73153e050d2ab8c2bb77895e224dba5baccd654d1a973b6f205d5f343ff548d8 senate_page:witness[3]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-b1e11f3afdb107c6",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "b1e11f3afdb107c6",
+    "target_key": "S001198",
+    "candidate_digest": "d9fdb2fefecc9d72925c8827d4336a43081e091a20207ebb21bf4b2233aa3854",
+    "evidence": "The frozen official terms identify Dan Sullivan for Alaska. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/considering-the-index-fund-voting-process on 2022-06-14, roster 0fd19c6bacfcb2775906a02b55e6b7fb672ba47cf8a40a07b85649868a1299ff senate_page:witness[1], linked directory 65b859e7076f3f020d6db3ce8fbdb95a22ae94e3515a788e074437551d63ce69 senate_page:witness[4]. This occurrence: 1e36f29558c421227e7f5204769e1f3e15ac34a5beb0ef59cc10b52d32764c74 senate_page:witness[3]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Sullivan%20Testimony%206-14-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-b5a3cacf73544b19",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "b5a3cacf73544b19",
+    "target_key": "26b03cbb8dff47d3",
+    "candidate_digest": "8545c3ba69f26961ca4f316de6348ba733c77cf2c3549a13ff54b14c76abf98f",
+    "evidence": "His prepared testimony for this hearing identifies him as the president and CEO of Smart Approaches to Marijuana. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[5], linked directory 7fe68e1fdb0fe2de32afd6c5060a1b173f228c7f0aa314cf0b21f015271d330b senate_page:witness[1]. This occurrence: 7fe68e1fdb0fe2de32afd6c5060a1b173f228c7f0aa314cf0b21f015271d330b senate_page:witness[1]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Sabet%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-b9a4108afe76a4c2",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "b9a4108afe76a4c2",
+    "target_key": "b3dab3641d32cca3",
+    "candidate_digest": "ac84228d926c0b79d3a68a1105ce636fc0d8bbc678c18a2c0b5b39c78107cb89",
+    "evidence": "Her dated first-person testimony identifies the New Hope, Pennsylvania witness at this hearing. https://www.banking.senate.gov/hearings/s-1710-the-reverse-mortgages-to-help-americas-seniors-act on 2006-05-19, roster 8a2d63053808b247685146019a648a5cc4e19fc0ba5e4359dc31fbd640699684 senate_page:witness[3], linked directory e2be9cc7d52f646a0a8dc764fdd0f488ee33bd8f3b584b838bdbb00aca8ed959 senate_page:witness[2]. This occurrence: e2be9cc7d52f646a0a8dc764fdd0f488ee33bd8f3b584b838bdbb00aca8ed959 senate_page:witness[2]. Supporting source: https://www.banking.senate.gov/imo/media/doc/gardner.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-ba55da8dfda0c80a",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "ba55da8dfda0c80a",
+    "target_key": "9e7802828523599d",
+    "candidate_digest": "67a37e5767425a09999a4c8e3992e1e60920b4eb0d928b0ff28fa3bcba22dbb7",
+    "evidence": "The committee identifies the SEC nominee in its dated nomination records and her prepared statements. The later executive listing concerns that nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[5], linked directory 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:directory[collapse2777]. This occurrence: 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[5]. Supporting source: https://www.banking.senate.gov/newsroom/majority/crapo-statement-at-sec-mint-nominations-hearing."
+  },
+  {
+    "decision_id": "ct-304-connected-bc3b2783c57de723",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bc3b2783c57de723",
+    "target_key": "C001070",
+    "candidate_digest": "6c1cbf1e668a35af87556461a680f5a9c1170684bd550f6927b93da6ec0dd00f",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-outbound-investment on 2022-09-29, roster 9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8 senate_page:witness[1], linked directory 51196660fefc44db624ebab8cf2d168909fee8456ed774dae97bbe52728e9467 senate_page:directory[collapse2]. This occurrence: 51196660fefc44db624ebab8cf2d168909fee8456ed774dae97bbe52728e9467 senate_page:directory[collapse2]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Casey%20Testimony%209-29-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-bcca9e36001a3d67",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bcca9e36001a3d67",
+    "target_key": "C001056",
+    "candidate_digest": "c6b59c9f50959476428c8ba520753124851d77ec208d765e9b9631d2f0cbfe0f",
+    "evidence": "The frozen official terms identify John Cornyn for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[1], linked directory 63836d1f341a5333c0e1dc759d8a0a3ace376262361bdab28aa35fee8feee7fe senate_page:witness[1]. This occurrence: 38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed senate_page:witness[2]. Supporting source: https://bioguide.congress.gov/search/bio/C001056."
+  },
+  {
+    "decision_id": "ct-304-connected-bdb855b10366c6b7",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bdb855b10366c6b7",
+    "target_key": "D000618",
+    "candidate_digest": "8ff480ffa81307f96eb492acaa002b0d56a4cb869f1661e3d8c110ff5629a46b",
+    "evidence": "The frozen official terms identify Steve Daines for Montana. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[2], linked directory 654d7e0961170cd81650e5c367088aa03d3e478e0d2bc87de02c26764ca6c0f8 senate_page:directory[collapse800]. This occurrence: 96650cb707321307e9110d79a42266bc24bdb4a2db7309cfe8f138eae349c62a senate_page:directory[collapse799]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Daines%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-bea736c8fde169d2",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bea736c8fde169d2",
+    "target_key": "L000304",
+    "candidate_digest": "1a22ef2cf6a32eba5b80c53445471f0fd2d1ef5cec08594bc5e91ff80ccc4552",
+    "evidence": "The frozen official terms identify Joseph Lieberman for Connecticut. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-assessing-economic-sanctions-and-other-us-policy-options on 2009-07-30, roster 90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946 senate_page:witness[5], linked directory 321c020b837d8278c8c0d137c479299e080d48872d83746a2c093aff683d12fb senate_page:witness[3]. This occurrence: 90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946 senate_page:witness[5]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg55592/html/CHRG-111shrg55592.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-bf8aa9ff5166a08b",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bf8aa9ff5166a08b",
+    "target_key": "D000618",
+    "candidate_digest": "f8938cbbbfc4af5fd5c918e68fbfc4363dd6e46eccf6180bafe0aae241eb9171",
+    "evidence": "The frozen official terms identify Steve Daines for Montana. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-cannabis-banking-challenges-of-small-businesses-and-workers on 2023-05-11, roster 36adc65b827e91c2846dd4a5a366ce7df77a49bf7b09cc1ba9d2146ea1159ac7 senate_page:witness[2], linked directory 96650cb707321307e9110d79a42266bc24bdb4a2db7309cfe8f138eae349c62a senate_page:directory[collapse800]. This occurrence: 96650cb707321307e9110d79a42266bc24bdb4a2db7309cfe8f138eae349c62a senate_page:directory[collapse800]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Daines%20Testimony%205-11-23.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-bfa54873dd599f7e",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bfa54873dd599f7e",
+    "target_key": "C001070",
+    "candidate_digest": "d659e283b274cf99a414ec04799b575a36cd028007fa288c52570516083e9a79",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-administration-perspectives-on-economic-sanctions-and-other-us-policy-options on 2009-10-06, roster 47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d senate_page:witness[5], linked directory 6e6161a60ee380650486cff3d84f56f596fff75562782d3aee509e246b521b0d senate_page:witness[1]. This occurrence: 6e6161a60ee380650486cff3d84f56f596fff75562782d3aee509e246b521b0d senate_page:witness[1]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg56167/html/CHRG-111shrg56167.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-c24e3dae547a3f42",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "c24e3dae547a3f42",
+    "target_key": "9e7802828523599d",
+    "candidate_digest": "da16b24f625194cf328bd5e19a20576c66a00d89d42635ddd05ea9193dd124ae",
+    "evidence": "The committee identifies the SEC nominee in its dated nomination records and her prepared statements. The later executive listing concerns that nomination. https://www.banking.senate.gov/hearings/nominations-hearing on 2016-03-15, roster a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304 senate_page:witness[3], linked directory 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:directory[collapse2778]. This occurrence: 7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a senate_page:directory[collapse2778]. Supporting source: https://www.banking.senate.gov/newsroom/majority/crapo-statement-at-sec-mint-nominations-hearing."
+  },
+  {
+    "decision_id": "ct-304-connected-c62ceedcc515d371",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "c62ceedcc515d371",
+    "target_key": "ddedd0ed37a514ad",
+    "candidate_digest": "62762393ae11c0d6f0584e1c781c212f7287c49d5d2dc843092303dce33f758d",
+    "evidence": "The hearing and prepared statement identify Matthew Rhett Jeppson as the Mint director nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/nominations-hearing on 2016-03-15, roster a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304 senate_page:witness[1], linked directory a47d98c290523712fab9ff3e92ff9ac241131095c6b91f211dfa396f5530fda1 senate_page:directory[collapse1800]. This occurrence: a47d98c290523712fab9ff3e92ff9ac241131095c6b91f211dfa396f5530fda1 senate_page:directory[collapse1800]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-cd6d5b3542ec6a76",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "cd6d5b3542ec6a76",
+    "target_key": "H001073",
+    "candidate_digest": "b65bbd1612bb0e431c2be3f914e7dbe1cdbbdf1d19eec6e7ec64efc44411b39f",
+    "evidence": "The frozen official terms identify Will Hurd for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/us_china-winning-the-economic-competition on 2020-03-24, roster b91ac4af0eddd83f09b0d90c71c8b87cc9602cba433ced058f972610f697c646 senate_page:witness[2], linked directory 61586379a823cfc3bfcf236b89b25128caf87f3f3540077c9e32a2f372517125 senate_page:directory[collapse1725]. This occurrence: 61586379a823cfc3bfcf236b89b25128caf87f3f3540077c9e32a2f372517125 senate_page:directory[collapse1725]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Hurd%20Testimony%2012-16-20.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-d0cb64457e872807",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "d0cb64457e872807",
+    "target_key": "f1bad9e7f778b9e2",
+    "candidate_digest": "0a9750045b117d28592beaa51dea0bdec6149729ff397073ca0b5af2c4e58c41",
+    "evidence": "The official printed hearing and committee roster agree on both the Atlantic Council and Johns Hopkins University appointments. https://www.banking.senate.gov/hearings/countering-russia_assessing-new-tools on 2018-09-12, roster 19d9d45689b08aae08dcfacdf370e962d4abd31905d8f2a4bb2f5b6fa4165b85 senate_page:witness[3], linked directory 6c92999311985c15b656a5f03d163694921a2f6a7010a17a15f767c698b0a310 senate_page:witness[3]. This occurrence: 6c92999311985c15b656a5f03d163694921a2f6a7010a17a15f767c698b0a310 senate_page:witness[3]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-115shrg32665/html/CHRG-115shrg32665.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-d1ae62d122b3fd77",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "d1ae62d122b3fd77",
+    "target_key": "C001056",
+    "candidate_digest": "76d50963892662048011980b578864369d755dc622a13dff6f948e95d991c579",
+    "evidence": "The frozen official terms identify John Cornyn for Texas. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[1], linked directory 38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed senate_page:witness[1]. This occurrence: 38c45c8dd5faf87d59c3d8eec183f60b1892d39b3c2f01546b8160b4e2da53ed senate_page:witness[1]. Supporting source: https://bioguide.congress.gov/search/bio/C001056."
+  },
+  {
+    "decision_id": "ct-304-connected-d249eebc20d1604a",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "d249eebc20d1604a",
+    "target_key": "202b930b591f9227",
+    "candidate_digest": "3e979af6e5e6d6019b972e32bb62492e5dc0a6e37aa1ea8a3f70a87696552a0b",
+    "evidence": "The printed hearing identifies counsel to the China Currency Coalition. The committee also records the Kelley Drye law partnership. https://www.banking.senate.gov/hearings/us-economic-relations-with-china-strategies-and-options-on-exchange-rates-and-market-access on 2007-05-23, roster 7f7ad1c82ffea5332f7d70c5556cf297caaff4fc1aa2b29097ad33feae3d5a5d senate_page:witness[2], linked directory 80a8f12ae1a88e19f8af03b3e4dece6b6fe350253a6c96b1cb20962f013d2b29 senate_page:directory[collapse1527]. This occurrence: 80a8f12ae1a88e19f8af03b3e4dece6b6fe350253a6c96b1cb20962f013d2b29 senate_page:directory[collapse1527]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-110shrg50318/html/CHRG-110shrg50318.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-d47e2a694f17f7bb",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "d47e2a694f17f7bb",
+    "target_key": "6f170487c3a097c8",
+    "candidate_digest": "6735c012c079911bc22ffb719834858c6ea79a69f2e25a513c2984a1fc01f0dc",
+    "evidence": "His signed testimony identifies John M. Harrison, a retired Army captain, as this hearing’s witness. The law professor and housing outreach advocate are separate existing identities. https://www.banking.senate.gov/hearings/the-growing-problem-of-identity-theft-and-its-relationship-to-the-fair-credit-reporting-act on 2003-06-19, roster 36fd0cb2fb109513ee13567afa51b30bc914cb7b341ae4c067ba4912c77a6062 senate_page:witness[5], linked directory 5fb1b0d20d7ba46f60795102ca1c55f6fb98c7ffcad12b69ddaedfd4b5f3c474 senate_page:witness[3]. This occurrence: 5fb1b0d20d7ba46f60795102ca1c55f6fb98c7ffcad12b69ddaedfd4b5f3c474 senate_page:witness[3]. Supporting source: https://www.banking.senate.gov/imo/media/doc/harrison.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-d6ddeb9db05fb523",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "d6ddeb9db05fb523",
+    "target_key": "B001230",
+    "candidate_digest": "1714dda6e331b1d2923bf7b1c13b77e1b1e3d4bc3bb39e34fd517188edbe6248",
+    "evidence": "The frozen official terms identify Tammy Baldwin for Wisconsin. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[2], linked directory 4ea72919b917404dc72a1eaf60ea18e4d72b3c8b8294e04928d01fca51be9fe3 senate_page:witness[2]. This occurrence: ee0a1e517bc8e8398ea9385dabb1a9ff4f5d3b1820377441b8ad0b46f1197ea4 senate_page:witness[1]. Supporting source: https://bioguide.congress.gov/search/bio/B001230."
+  },
+  {
+    "decision_id": "ct-304-connected-da1c4d4e9229e234",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "da1c4d4e9229e234",
+    "target_key": "B001230",
+    "candidate_digest": "cf1ae06127deac27245b70bdf22ef4a669d90d337b3b0e73bb4762814f47c421",
+    "evidence": "The frozen official terms identify Tammy Baldwin for Wisconsin. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[2], linked directory ee0a1e517bc8e8398ea9385dabb1a9ff4f5d3b1820377441b8ad0b46f1197ea4 senate_page:witness[2]. This occurrence: ee0a1e517bc8e8398ea9385dabb1a9ff4f5d3b1820377441b8ad0b46f1197ea4 senate_page:witness[2]. Supporting source: https://bioguide.congress.gov/search/bio/B001230."
+  },
+  {
+    "decision_id": "ct-304-connected-da21b4e80b2d2432",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "da21b4e80b2d2432",
+    "target_key": "C001070",
+    "candidate_digest": "c8ea2ece17c1243eab7f0bd842e800bb925030f2df5ec95f024a85f45f9f8b3f",
+    "evidence": "The frozen official terms identify Robert Casey for Pennsylvania. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/examining-outbound-investment on 2022-09-29, roster 9649f49518ee46c426f6cc0a5070501dcc38772090ebf4d756b201e145b72ce8 senate_page:witness[1], linked directory ac51c9194c7ba2362704ed85d77673228cb289e2faebf19eee6e4373c9bcd503 senate_page:directory[collapse2]. This occurrence: ac51c9194c7ba2362704ed85d77673228cb289e2faebf19eee6e4373c9bcd503 senate_page:directory[collapse2]. Supporting source: https://www.banking.senate.gov/imo/media/doc/Casey%20Testimony%209-29-22.pdf."
+  },
+  {
+    "decision_id": "ct-304-connected-dd755d2d548f0ac9",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "dd755d2d548f0ac9",
+    "target_key": "34f257f6084676cc",
+    "candidate_digest": "5c3977a85ae29b73c0dc4bdc2e6f1d6a31bc069e6689b9a62182e5deaaf5ddfe",
+    "evidence": "The hearing and chairman’s statement name Lisa M. Fairfax as the SEC nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/nominations-hearing on 2016-03-15, roster a2f85aa44b1c32456bd7f81a13d8a988ac6749d8e88cd39e1079633826e3b304 senate_page:witness[2], linked directory 071e202b94af0a118f595ef061e9279b5989ecb56fd0c7336ac51a883bde4481 senate_page:directory[collapse1096]. This occurrence: 071e202b94af0a118f595ef061e9279b5989ecb56fd0c7336ac51a883bde4481 senate_page:directory[collapse1096]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-dea15ce04ae2135e",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "dea15ce04ae2135e",
+    "target_key": "4d416bc02664ab2a",
+    "candidate_digest": "2527647ccab43cc9f625d2945895283ba833f2408b76be8732a6ca218b8d46fd",
+    "evidence": "The congressional transcript identifies the Sioux Area Metro paratransit rider. Both publisher rosters use that specific description. The 2012 page is a prospective roster. The 2013 transcript confirms testimony only on its own hearing date. https://www.banking.senate.gov/hearings/2012/10/26/improving-transportation-options-in-rural-states-and-tribal-areas-under-map-21 on 2012-10-26, roster 09dfa1fa4c4c9a82fda355dc389961af4d00310af01fe85535c1454fbe5e25c7 senate_page:witness[5], linked directory cd1ddce39c0e49ec29ca703df94f77412eff01fef79693a46156aeaea7703b22 senate_page:directory[collapse1141]. This occurrence: 09dfa1fa4c4c9a82fda355dc389961af4d00310af01fe85535c1454fbe5e25c7 senate_page:witness[5]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-113shrg80696/html/CHRG-113shrg80696.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-dec21c66427c1131",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "dec21c66427c1131",
+    "target_key": "4d416bc02664ab2a",
+    "candidate_digest": "dcf93d630e255f90674282b731a32d266ab5cd3bbe294d4a2bcd3afca3192f08",
+    "evidence": "The congressional transcript identifies the Sioux Area Metro paratransit rider. Both publisher rosters use that specific description. The 2012 page is a prospective roster. The 2013 transcript confirms testimony only on its own hearing date. https://www.banking.senate.gov/hearings/improving-transportation-options-in-rural-states-and-tribal-areas-under-map-21 on 2013-03-28, roster acbf3fd769003aa65b4a0369a45a1ab90c69c3ea206366207dc388e3d5b422a1 senate_page:witness[6], linked directory cd1ddce39c0e49ec29ca703df94f77412eff01fef79693a46156aeaea7703b22 senate_page:directory[collapse1142]. This occurrence: cd1ddce39c0e49ec29ca703df94f77412eff01fef79693a46156aeaea7703b22 senate_page:directory[collapse1142]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-113shrg80696/html/CHRG-113shrg80696.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-e2d5a3f496f9279d",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "e2d5a3f496f9279d",
+    "target_key": "ddedd0ed37a514ad",
+    "candidate_digest": "29918e23bb141783ffc2ebd621795156fc2619e9d8667e011a83cfe04361f0b8",
+    "evidence": "The hearing and prepared statement identify Matthew Rhett Jeppson as the Mint director nominee. The executive listing concerns the same nomination. https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations on 2016-04-07, roster 56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae senate_page:witness[4], linked directory a47d98c290523712fab9ff3e92ff9ac241131095c6b91f211dfa396f5530fda1 senate_page:directory[collapse1799]. This occurrence: a47d98c290523712fab9ff3e92ff9ac241131095c6b91f211dfa396f5530fda1 senate_page:directory[collapse1799]. Supporting source: https://www.banking.senate.gov/newsroom/minority/sen-brown-opening-statement-at-banking-committees-hearing-on-sec-us-mint-nominations."
+  },
+  {
+    "decision_id": "ct-304-connected-e7e723abd447bc6c",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "e7e723abd447bc6c",
+    "target_key": "G000359",
+    "candidate_digest": "538d6c75be7279fe551f71b2ef7a3660ec43d30bd73284d51797f26f88de71a5",
+    "evidence": "The frozen official terms identify Lindsey Graham for South Carolina. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/chinas-exchange-rate-policy-and-trade-imbalances on 2010-04-22, roster d54c63fe08fcce5c452050cfe4011a77fcb62e7c0a875769171631a16f902134 senate_page:witness[1], linked directory eeb047b751d490c4a381cdd97f6596f30a0f06b3cb36389cf1b3d4bb7bc4ee33 senate_page:witness[4]. This occurrence: eeb047b751d490c4a381cdd97f6596f30a0f06b3cb36389cf1b3d4bb7bc4ee33 senate_page:witness[4]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg61653/html/CHRG-111shrg61653.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-e8fb7a1afe522421",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "e8fb7a1afe522421",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "135dc8eab7276e3e57e551ebf8ce5525843de662df6e0a9987f2b83544afe56d",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/review-of-current-investigations-and-regulatory-actions-regarding-the-mutual-fund-industry-the-regulatory-landscape on 2004-03-10, roster 004595f56f35f1ba358d24118b70819322a683464194b6daa25193fdbf22d36d senate_page:witness[4], linked directory cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3740]. This occurrence: cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3740]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-f54e5419d22e4142",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "f54e5419d22e4142",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "430e54e2f21dd139d26099c8856aa98d98532f58860224b1e992eaa68f1f5e5c",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/regulatory-reform-of-the-housing-government-sponsored-enterprises on 2005-04-21, roster bd2205594d2ba4cbf4e336ad1e17b259b4f708d8d7bad0efed2ee6b981ebf228 senate_page:witness[2], linked directory cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3742]. This occurrence: cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3742]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-f78c024906dc60af",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "f78c024906dc60af",
+    "target_key": "19d77dfb8db52de6",
+    "candidate_digest": "72a94fe0dcae5ea74059a6cf185cdd08d00aa4f307ca56a173b2741d230fde0b",
+    "evidence": "The roster identifies the Secretary of the Treasury, and Treasury identifies Paulson as the 2006–2009 officeholder. A postponed listing supplies identity evidence only. https://www.banking.senate.gov/hearings/the-treasury-departments-report-to-congress-on-international-economic-and-exchange-rate-policy-ieerp-and-the-us-china-strategic-economic-dialogue on 2007-01-31, roster 31858402e0b277b0e8b119409b6278266f85f0caa787208b5ba59212a6008908 senate_page:witness[1], linked directory 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2770]. This occurrence: 3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253 senate_page:directory[collapse2770]. Supporting source: https://home.treasury.gov/about/history/prior-secretaries/henry-m-paulson-jr-2006-2009."
+  },
+  {
+    "decision_id": "ct-304-connected-f7ffa53e662335d5",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "f7ffa53e662335d5",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "8a367774cef0b42bfa6e691bd6472594f52444103db352a57f95cdbf898dbfc4",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/proposals-to-reform-the-national-flood-insurance-program-1st-hearing-in-a-series on 2006-01-25, roster 769b946955b6ac9918e7713ed6a76900791c9a0996b4cdcdffe65f3b1cdff555 senate_page:witness[3], linked directory cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3741]. This occurrence: cb02e8228672922029705f6bcb4268d68eb53b81d815c34c3940631d3234d0e0 senate_page:directory[collapse3741]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-fbe99a5ede14b4dc",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "fbe99a5ede14b4dc",
+    "target_key": "43fcd659f8c835a6",
+    "candidate_digest": "668e3d127abc0da9b7fd26f39b76b5f767f41dffacebec9b9347d27a18db939f",
+    "evidence": "The four dated committee rosters identify the Comptroller General of the United States. His original GAO testimony and the GAO history identify the same officeholder in this period. Other same-name archive profiles remain separately scoped. https://www.banking.senate.gov/hearings/regulatory-reform-of-the-housing-government-sponsored-enterprises on 2005-04-21, roster bd2205594d2ba4cbf4e336ad1e17b259b4f708d8d7bad0efed2ee6b981ebf228 senate_page:witness[2], linked directory 6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a senate_page:directory[collapse3741]. This occurrence: 6c3c9f0feb269651e5f7723a905e17a170432f55a7b8edb8fba3606bad39ad8a senate_page:directory[collapse3741]. Supporting source: https://www.gao.gov/video/interview-david-walker-comptroller-general-united-states-1998-2008."
+  },
+  {
+    "decision_id": "ct-304-connected-fe1b1319c2d9ae02",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "fe1b1319c2d9ae02",
+    "target_key": "L000304",
+    "candidate_digest": "8fbf970982d52d6d6c5cb3c0c66e7e49e70f35871678f88b344a55318e6ea31b",
+    "evidence": "The frozen official terms identify Joseph Lieberman for Connecticut. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/minimizing-potential-threats-from-iran-assessing-economic-sanctions-and-other-us-policy-options on 2009-07-30, roster 90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946 senate_page:witness[5], linked directory ac3e82b9f72d13424c430ec376e30e9b9658f0df348ccc19927a38511638431a senate_page:witness[3]. This occurrence: ac3e82b9f72d13424c430ec376e30e9b9658f0df348ccc19927a38511638431a senate_page:witness[3]. Supporting source: https://www.govinfo.gov/content/pkg/CHRG-111shrg55592/html/CHRG-111shrg55592.htm."
+  },
+  {
+    "decision_id": "ct-304-connected-fe9ec3988c07b15b",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "fe9ec3988c07b15b",
+    "target_key": "B001230",
+    "candidate_digest": "cca1df4456efa1cc166e020ea6401a774e978ca56a21678bf0c4740b47dccf8b",
+    "evidence": "The frozen official terms identify Tammy Baldwin for Wisconsin. The linked original hearing and office or independent congressional testimony identify this member. https://www.banking.senate.gov/hearings/threats-posed-by-state-owned-and-state-supported-enterprises-to-public-transportation on 2020-03-05, roster 7f1a67d605cde444d5be49a44ae86245592809c5619812f072977fc04233ba4b senate_page:witness[2], linked directory 4ea72919b917404dc72a1eaf60ea18e4d72b3c8b8294e04928d01fca51be9fe3 senate_page:witness[2]. This occurrence: 4ea72919b917404dc72a1eaf60ea18e4d72b3c8b8294e04928d01fca51be9fe3 senate_page:witness[2]. Supporting source: https://bioguide.congress.gov/search/bio/B001230."
+  },
+  {
+    "decision_id": "ct-304-connected-revoke-3fced33dc8240f5b",
+    "policy_version": "person-v1",
+    "action": "revoked",
+    "kind": "merge",
+    "witness_key": "3fced33dc8240f5b",
+    "target_key": "ct-304-directory-3fced33dc8240f5b",
+    "candidate_digest": "1fe27f60c7b7e62e656e53370b77604f7160ea54264d7155bc069a66ef9db2eb",
+    "evidence": "The same dated nomination record now establishes an existing public person. Superseded by ct-304-connected-3fced33dc8240f5b for this occurrence."
   }
 ]

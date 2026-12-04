@@ -4,7 +4,7 @@ WITH shown AS (
   wp.person_key,
   wp.grouping_basis,
   f.witness_key,
-  CASE WHEN coalesce(f.eff_witness_type,'') NOT IN ('directory_evidence','member_statement') THEN f.occasion END AS counted_occasion,
+  CASE WHEN coalesce(f.eff_witness_type,'') NOT IN ('directory_evidence','member_statement','postponed_listing') THEN f.occasion END AS counted_occasion,
   trim(f.name) AS name_clean,
   nullif(trim(f.rank),'') AS rank_clean,
   nullif(trim(f.credentials),'') AS cred_clean,
