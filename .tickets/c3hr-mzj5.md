@@ -1,6 +1,6 @@
 ---
 id: c3hr-mzj5
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-12-04T19:50:48Z
@@ -30,3 +30,7 @@ For the repair, see the registered daily.activate_appearance_generations path in
 **2026-12-04T20:00:00Z**
 
 The origin and hosted reader still served 679a31123e4d at final verification. The live integration workflow passed including the catalog rollback probe. Owner decision and run link are recorded in docs/reviews/2026-12-04-158b06ef941b-publication.md.
+
+**2026-12-04T20:41:39Z**
+
+Fixed on codex/ct-304-hearing-repair. The registered record-only backfill replayed the complete frozen Senate cohort, including 16 prior refusals, from verified snapshot 4253257705452812356. Producer record 500ba10c binds the exact local Parquet output to the backfill job. The review command reproduced the original refusal and passed the repaired candidate. All 86,594 selected input rows and all 38 archive files match the approved candidate. The live gate accepted 93 groups without refusal and 164 public profile lookups matched. Browser checks passed at four viewport sizes. The nightly template now pins the current Senate parser. See docs/reviews/2026-12-04-158b06ef941b-publication.md.
