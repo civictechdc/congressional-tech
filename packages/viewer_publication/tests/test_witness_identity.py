@@ -446,13 +446,14 @@ def test_lost_witness_key_refuses_export_before_manifest(tmp_path):
     assert not (cand_out / 'manifest.json').exists()
 
 
-def test_historical_25_senate_keys_map_cleanly(tmp_path):
-    """The 25 lost Senate keys from e4538f00/e145d24c resolve to 20 unambiguous + 5 unresolved map rows."""
+def test_historical_senate_keys_keep_their_reviewed_dispositions(tmp_path):
+    """Exercise both redirects and explicit retirements with the retained source observations present."""
     from viewer_publication.archive_model import ROOT, build_release
 
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     registry = json.loads((ROOT / 'model/registries/historical-witness-keys.json').read_text())
-    assert len(registry) == 25
+    original = [row for row in registry if 'e4538f00/e145d24c' in row['evidence']]
+    assert len(original) == 25
 
     sen_captures = [dict(
         url='https://docs.house.gov/meetings/IF/IF00/20240501/500/hist-doc.pdf',
@@ -515,7 +516,9 @@ def test_historical_25_senate_keys_map_cleanly(tmp_path):
     assert set(wmap) == {r['old_key'] for r in registry}
     unamb = [r for r in wmap.values() if r['status'] == 'unambiguous']
     unres = [r for r in wmap.values() if r['status'] == 'unresolved']
-    assert len(unamb) == 20 and len(unres) == 5
+    assert {key: row['status'] for key, row in wmap.items()} == {row['old_key']: row['status'] for row in registry}
+    assert sum(wmap[row['old_key']]['status'] == 'unambiguous' for row in original) == 20
+    assert wmap['af2a320a21ea123f']['status'] == 'unresolved'  # Safeguarding Consumers’ Financial Data
     assert all(r['witness_key'] in wkeys and r['basis'] == 'occurrence' for r in unamb)
     assert all(r['witness_key'] is None and r['basis'] is None for r in unres)
 

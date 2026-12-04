@@ -28,5 +28,55 @@
     "target_key": "c858dce4ed8892b9",
     "candidate_digest": "1ee419f69cd2c85ce8dbb2efc38c4fe0dae48d3b53166fda035317a582a1b33b",
     "evidence": "ffc90991adc9e679 in release efd7973e200f split into efaf057239d468fa and c858dce4ed8892b9 in 00d7c26a9293. The January and March 2018 House hearing prints identify Cheryl L. Mason as chair of the Board of Veterans’ Appeals. The official Department of Veterans Affairs biography dates her chairmanship to 2017–2022 and her inspector general confirmation to 2025. https://www.govinfo.gov/content/pkg/CHRG-115hhrg35374/pdf/CHRG-115hhrg35374.pdf https://www.govinfo.gov/content/pkg/CHRG-115jhrg35389/pdf/CHRG-115jhrg35389.pdf https://www.vaoig.gov/about-us/Inspector-General"
+  },
+  {
+    "decision_id": "ct-304-banking-1b62a4f7b2316a5d",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "1b62a4f7b2316a5d",
+    "target_key": "ee6fb68cea4f905d",
+    "candidate_digest": "df60a5771f3f8245191c7034736c38fc4d95c0eeafdb05430d07a559c3003685",
+    "evidence": "CHRG-110shrg50393, mods:witness[5] in 33a72238377aa2bca92a363f0b47f46ed13a82b3b3de7850d91a5d133cedfc8f, lists Edgar O. Olsen as Professor, Department of Economics, University of Virginia. Banking directory card collapse2703 in bdea5ff04968820309da6e168433e293bf29470ad50f509b731a2cf398154309 lists Olsen, Edgar, Professor, Department of Economics, University of Virginia. Both describe the same office and employer."
+  },
+  {
+    "decision_id": "ct-304-banking-45579246ec32f504",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "45579246ec32f504",
+    "target_key": "dbc31c7e74cf6f07",
+    "candidate_digest": "b9999bf6d2fd0d17c159402dcee91771cc15a2ce2b2399e07155e96f9792be93",
+    "evidence": "CHRG-108hhrg92642, mods:witness[5] in eb010a73703635fada393188f7bc5416b7a575747d47cc92447c2ceae05ce064, lists Mark W. Olson as Member, Board of Governors, Federal Reserve System. Banking directory card collapse2706 in bdea5ff04968820309da6e168433e293bf29470ad50f509b731a2cf398154309 lists Olson, Mark W., Member, Board of Governors, Federal Reserve System. Both describe the same office and employer."
+  },
+  {
+    "decision_id": "ct-304-banking-6461c8138ac66897",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "6461c8138ac66897",
+    "target_key": "dbc31c7e74cf6f07",
+    "candidate_digest": "1ef6bbd079276fff63dbc8f398fef05a8fa249fd01092ea9b32479f195292f1c",
+    "evidence": "CHRG-108hhrg97449, mods:witness[7] in 23b9cd8e15aa78fdb5445ffb0a905a9f6f03863c41982abb895dc561629f820d, lists Mark W. Olson as Member, Board of Governors, Federal Reserve System. Banking directory card collapse2706 in bdea5ff04968820309da6e168433e293bf29470ad50f509b731a2cf398154309 lists Olson, Mark W., Member, Board of Governors, Federal Reserve System. Both describe the same office and employer."
+  },
+  {
+    "decision_id": "ct-304-banking-9e578d7c5bbf5f16",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "9e578d7c5bbf5f16",
+    "target_key": "dbc31c7e74cf6f07",
+    "candidate_digest": "f31e4cff06e7baaf0c1a9360c823e0c7e26450336bc07e5bf42bde64d529024c",
+    "evidence": "CHRG-107hhrg78401, mods:witness[6] in 63d53f1d8d2494a2efa99e29087270b797044372028b4b2ea977c76951822a96, lists Mark W. Olson as Member, Board of Governors, Federal Reserve System. Banking directory card collapse2706 in bdea5ff04968820309da6e168433e293bf29470ad50f509b731a2cf398154309 lists Olson, Mark W., Member, Board of Governors, Federal Reserve System. Both describe the same office and employer."
+  },
+  {
+    "decision_id": "ct-304-banking-98b5a94aa4263bf4",
+    "policy_version": "person-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "98b5a94aa4263bf4",
+    "target_key": "8700eef8a9c2afe6",
+    "candidate_digest": "d969a1a7744a686dfe73f967e76e4007a85604adf464f884e610c9de5e0bf8ef",
+    "evidence": "CHRG-111hhrg62935, mods:witness[1] in cdfbb8386534af5b6313910fa2eedbc3f07e9023a694220513540c975482d7ed, lists Phyllis Caldwell as Chief, Homeownership Preservation Office, United States Department of the Treasury. Banking directory card collapse490 in 09ae07521c7d447457d2a77716c2ba7bbb5e4215b6a4bca89dfaa27d3c4c71a5 lists Caldwell, Phyllis, Chief, Homeownership Preservation Office, United States Department of the Treasury. Both describe the same office and employer."
   }
 ]
