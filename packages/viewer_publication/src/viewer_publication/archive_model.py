@@ -1263,21 +1263,28 @@ RECORDING_PAGE_MEETINGS_SQL="""WITH raw_routes AS (
 SELECT page_body,event_id,route_priority,link_rule,match_note
 FROM ranked
 WHERE rn=1"""
-RECORDING_PAGE_VIDEO_EVENTS_SQL="""SELECT DISTINCT pvl.page_body,pvl.extracted_key AS video_key,pm.event_id,
- pm.route_priority,pm.link_rule,pm.match_note
-FROM recording_page_meetings pm JOIN recording_video_links pvl ON pvl.page_body=pm.page_body
-WHERE pvl.extracted_key IS NOT NULL AND pm.event_id IS NOT NULL
+RECORDING_PAGE_VIDEO_EVENTS_SQL="""WITH reviewed_pages(page_body,video_key,event_id,wrong_event_id,match_note) AS (VALUES
+ -- The April 15 markup's seven voted bills match 103339, labelled Meeting by Congress.gov.
+ ('6167c050601e1b4a85040471b8213046b4f1cbc9b0479a8ae78c745d3c33d147','youtube:072RzpsUep8',103339,NULL,'Committee markup page and Congress.gov agenda agree on date, committee and bills voted on'),
+ ('c60cad568a76fb69e0a95dd9933ac3c1e34e3926cfdf99bbb6e7b64d761560de','youtube:072RzpsUep8',103339,NULL,'Committee markup page and Congress.gov agenda agree on date, committee and bills voted on'),
+ -- The January 13 Financial Services organizational meeting page embeds Waters' opening statement.
+ ('e4d1e5db04777f48c346e01e0e2e13e6a59863fe9182aa0fbb2a280f4fa4e5d0','youtube:omd0RTd7Eaw',102813,NULL,'house_single_day_title: organizational'),
+ -- Each VA page and its player identify the subcommittee. The site masthead alone names only the parent.
+ ('40c0723dc99939c50bda8fa3bac18faa07f8121be3329b5fe2459b423fe5ddcf','youtube:I6vz5am7MK8',109396,NULL,'Committee page and player name the Economic Opportunity Subcommittee'),
+ ('8469aea57d45532319132655e2d3841c92403b4dea5988d353c42bbad9e8d0d5','youtube:uqoLNSLBMdg',116223,NULL,'Committee page and player name the Oversight and Investigations Subcommittee'),
+ -- Two same-day VA markups were previously assigned to sibling subcommittees.
+ ('8d2a5fb1970964f524f180356aa42a333985628c8a2c649e4d8c5c748e901f76','youtube:NXTaYw6cj18',116221,116223,'Committee page and player name the Economic Opportunity Subcommittee'),
+ ('f75bd2e7168ea56f46cc0cc84b1d75f89d4030eb51928c3d3107f4829e9556d4','youtube:_4UZJ-Oh68Y',117110,117111,'Committee page and player name the Disability Assistance and Memorial Affairs Subcommittee')
+), reviewed_links AS (
+ SELECT r.* FROM reviewed_pages r JOIN recording_video_links v ON r.page_body=v.page_body AND r.video_key=v.extracted_key
+), inferred AS (
+ SELECT DISTINCT v.page_body,v.extracted_key AS video_key,p.event_id,p.route_priority,p.link_rule,p.match_note
+ FROM recording_page_meetings p JOIN recording_video_links v ON v.page_body=p.page_body
+ WHERE v.extracted_key IS NOT NULL AND p.event_id IS NOT NULL
+)
+SELECT i.* FROM reviewed_links r RIGHT ANTI JOIN inferred i ON r.video_key=i.video_key AND r.wrong_event_id=i.event_id
 UNION ALL
--- Congress.gov calls 103339 a Meeting. The Transportation Committee calls its Apr 15, 2015
--- proceeding a markup and reports votes on the same bills, including H.R. 1471, 1472, and 1473.
-SELECT page_body,extracted_key AS video_key,cast(103339 AS BIGINT) AS event_id,
- cast(0 AS INT) AS route_priority,'reviewed_committee_agenda' AS link_rule,
- 'Committee markup page and Congress.gov agenda agree on date, committee and bills voted on' AS match_note
-FROM recording_video_links
-WHERE extracted_key='youtube:072RzpsUep8' AND page_body IN (
- '6167c050601e1b4a85040471b8213046b4f1cbc9b0479a8ae78c745d3c33d147',
- 'c60cad568a76fb69e0a95dd9933ac3c1e34e3926cfdf99bbb6e7b64d761560de'
-)"""
+SELECT page_body,video_key,cast(event_id AS BIGINT),cast(0 AS INT),'reviewed_committee_agenda',match_note FROM reviewed_links"""
 
 
 def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwords=False):
@@ -1524,6 +1531,11 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
           row_number() OVER (PARTITION BY e.video_key,e.event_id ORDER BY e.route_priority ASC,e.page_body ASC) AS rn
          FROM page_disambiguated e
          WHERE (NOT e.is_markup_video OR e.is_markup_meeting OR e.link_rule='reviewed_committee_agenda')
+          -- The VA site masthead supplies these two words to every subcommittee. It cannot
+          -- disambiguate a markup even when both recordings carry the parent committee's channel.
+          AND NOT (e.is_markup_video AND e.says_subcommittee AND e.has_sub AND array_has(e.parent_codes,'hsvr')
+              AND e.link_rule='house_title_words' AND e.match_note='house_title_words: affairs, veterans'
+              AND NOT e.states_this_event)
           AND NOT (e.is_roundtable_video AND NOT e.is_roundtable_meeting)
           AND NOT (e.is_roundtable_meeting AND e.is_hearing_or_markup_video AND NOT e.is_roundtable_video)
           AND NOT (
@@ -1584,7 +1596,8 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
         WHERE e.rn=1""",materialize=True),
         dict(name='recording_linked_packages',sql="""SELECT DISTINCT l.package_id
         FROM (SELECT event_id FROM recording_publisher_match_rows UNION SELECT event_id FROM recording_page_match_rows) p
-        JOIN meeting_transcript_links l ON p.event_id=l.event_id""",materialize=True),
+        -- A shared or incorrect jacket alone cannot contradict a curated finding on another print.
+         JOIN package_meeting_links l ON p.event_id=l.event_id""",materialize=True),
     ]
     return steps
 

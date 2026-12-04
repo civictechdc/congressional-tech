@@ -64,7 +64,7 @@ def tables(tmp_path_factory):
              UNION ALL SELECT 1006,'house' UNION ALL SELECT 1007,'house' UNION ALL SELECT 1008,'senate' UNION ALL SELECT 1009,'house' UNION ALL SELECT 1010,'house' UNION ALL SELECT 1011,'house'
              UNION ALL SELECT 1012,'house' UNION ALL SELECT 1013,'house' UNION ALL SELECT 1014,'senate' UNION ALL SELECT 1015,'house'
              UNION ALL SELECT 1016,'senate' UNION ALL SELECT 1017,'house' UNION ALL SELECT 1018,'house' UNION ALL SELECT 1019,'senate' UNION ALL SELECT 1020,'joint' UNION ALL SELECT 1021,'house')""", materialize=True),
-        dict(name='meeting_transcript_links', sql=f"""SELECT '{CONFLICT_PKG}' AS package_id,cast(1001 AS BIGINT) AS event_id UNION ALL SELECT '{SHARED_PKG}',1003 UNION ALL SELECT '{SHARED_PKG}',1004 UNION ALL SELECT '{SOLO_PKG}',1002 UNION ALL SELECT 'CHRG-alone',1005 UNION ALL SELECT 'CHRG-disputed',1006 UNION ALL SELECT 'CHRG-sibling',1007 UNION ALL SELECT 'CHRG-no-verdict',1007 UNION ALL SELECT 'CHRG-unattached',1010 UNION ALL SELECT 'CHRG-qualified',1002 UNION ALL SELECT 'CHRG-qualified',1004
+        dict(name='meeting_transcript_links', sql=f"""SELECT '{CONFLICT_PKG}' AS package_id,cast(1001 AS BIGINT) AS event_id UNION ALL SELECT 'CHRG-alone',1001 UNION ALL SELECT '{SHARED_PKG}',1003 UNION ALL SELECT '{SHARED_PKG}',1004 UNION ALL SELECT '{SOLO_PKG}',1002 UNION ALL SELECT 'CHRG-alone',1005 UNION ALL SELECT 'CHRG-disputed',1006 UNION ALL SELECT 'CHRG-sibling',1007 UNION ALL SELECT 'CHRG-no-verdict',1007 UNION ALL SELECT 'CHRG-unattached',1010 UNION ALL SELECT 'CHRG-qualified',1002 UNION ALL SELECT 'CHRG-qualified',1004
             UNION ALL SELECT 'CHRG-senator-only',1016 UNION ALL SELECT 'CHRG-reps-only',1017 UNION ALL SELECT 'CHRG-member-and-outside',1018 UNION ALL SELECT 'CHRG-introducer-only',1019""", materialize=True),
         dict(name='package_mods_facts', sql="""SELECT 'CHRG-unattached' AS package_id,arrow_cast(make_array(cast(9999 AS BIGINT)),'List(Int64)') AS named_meetings
             UNION ALL SELECT 'CHRG-unlinked',arrow_cast(make_array(cast(1011 AS BIGINT)),'List(Int64)')""", materialize=True),
@@ -140,6 +140,30 @@ def rows(work, table):
 
 def state(work, event, aspect):
     return next(r['state'] for r in rows(work, 'meeting_coverage') if r['event_id'] == event and r['aspect'] == aspect)
+
+
+def test_reviewed_subcommittee_player_replaces_only_its_incorrect_event(tmp_path):
+    from viewer_publication.archive_model import RECORDING_PAGE_VIDEO_EVENTS_SQL
+
+    page = '8d2a5fb1970964f524f180356aa42a333985628c8a2c649e4d8c5c748e901f76'
+    steps = [
+        dict(name='recording_page_meetings', sql=f"""SELECT '{page}' AS page_body,116223 AS event_id,
+             4 AS route_priority,'house_title_words' AS link_rule,'house_title_words: affairs, veterans' AS match_note"""),
+        dict(name='recording_video_links', sql=f"""SELECT '{page}' AS page_body,'youtube:NXTaYw6cj18' AS extracted_key
+             UNION ALL SELECT '{page}','youtube:unreviewed'"""),
+        dict(name='routes', sql=RECORDING_PAGE_VIDEO_EVENTS_SQL),
+    ]
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        run_job(tmp_path, engine, inputs=[], steps=steps, outputs=[
+            parquet_output(tmp_path, 'routes', 'SELECT video_key,event_id FROM routes', ['video_key','event_id'])])
+    assert {(r['video_key'], r['event_id']) for r in rows(tmp_path, 'routes')} == {
+        ('youtube:NXTaYw6cj18', 116221), ('youtube:unreviewed', 116223)}
+
+
+def test_unvetted_jacket_does_not_conflict_with_another_hearings_video(tables):
+    decisions = [r for r in rows(tables, 'recording_matches') if r['subject_id'] == 'CHRG-alone']
+    assert len(decisions) == 1
+    assert decisions[0]['status'] == 'decided'
 
 
 def test_event_landing_page_is_preserved_but_only_the_webcast_counts(tables):
