@@ -4,7 +4,7 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {PublicLink, day} from './ArchiveRows.tsx';
+import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
 
 const parentLabels = new Map<string, string>(
@@ -77,7 +77,9 @@ export function OrganizationDetail({
     const oldId = String(organization.retired.old_org_id ?? organization.org_id ?? '');
     return <section className="archive-entity-card" aria-label="Organization details" data-archive-entity="organization">
       <p role="status" className="archive-removed-notice">
-        The organization link you followed ({oldId}) is no longer active in this release.
+        {organization.retired.event === 'unresolved'
+          ? `The sources for organization ${oldId} do not identify a unique successor.`
+          : `The organization link you followed (${oldId}) is no longer active in this release.`}
       </p>
     </section>;
   }
@@ -144,6 +146,7 @@ export function OrganizationDetail({
       {!compact && organization.org_id && <CitableReceipt kind="organization" releaseId={releaseId} rawBase={rawBase} orgId={String(organization.org_id)} />}
     </header>
 
+    <DirectoryEvidence cards={organization.directory_evidence} />
     {appearances.length > 0 && <div className="archive-entity-section">
       <h3>Witness Appearances ({appearances.length})</h3>
       <ul className="archive-entity-list">

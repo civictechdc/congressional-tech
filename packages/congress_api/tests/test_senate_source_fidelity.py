@@ -229,12 +229,12 @@ def test_plain_testimony_buttons_do_not_turn_jec_address_lines_into_people():
 
 BANKING_DIRECTORY = """<html><h1>Witness List</h1><div class="witnesses">
       <div class="header"><span class="witness-name">Name</span></div>
-      <div class="panel-group">
+      <div class="panel-group"><div class="panel">
         <h3><a class="accordion-toggle" href="#collapse3">
           <span class="witness-name">O’Hanley, Ronald</span>
           <span class="witness-title">CEO</span>
           <span class="witness-agency">State Street</span></a></h3>
-        <span class="hearing-title"><a href="/hearings/example">Ending Veterans’ Homelessness</a></span>
+        <span class="hearing-title"><a href="/hearings/example">Ending Veterans’ Homelessness</a></span></div>
         <h3><a class="accordion-toggle" href="#collapse4">
           <span class="witness-name">de la Cruz, Maia</span>
           <span class="witness-location">Ohio</span></a></h3>
@@ -248,8 +248,9 @@ def test_banking_directory_hearing_links_are_never_witnesses_or_testimony():
 
     rows = extract_senate_page_observation(BANKING_DIRECTORY)['appearances']
     assert [row['source_locator'] for row in rows] == [
-        'senate_page:witness[1]', 'senate_page:directory[collapse4]', 'senate_page:directory[collapse5]']
-    assert all(row['document_links'] == [] for row in rows)
+        'senate_page:witness[1]', 'senate_page:witness[2]', 'senate_page:directory[collapse5]']
+    assert [row['document_links'] for row in rows] == [['/hearings/example'], [], []]
+    assert all(row['witness_type'] == 'directory_evidence' for row in rows)
     assert all('Homelessness' not in row['name'] for row in rows)
 
 

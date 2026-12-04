@@ -4,7 +4,7 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {PublicLink, day} from './ArchiveRows.tsx';
+import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {formatRankedName} from '../reader/archive-entities.ts';
 
 const repository=release.repository.url;
@@ -141,6 +141,7 @@ export function PersonDetail({
       <p className="archive-source-meta">{groupingExplanation(person)}</p>
     </header>
 
+    <DirectoryEvidence cards={person.directory_evidence} />
     {appearances.length>0&&<div className="archive-entity-section">
       <h3>Hearing Appearances ({appearances.length})</h3>
       <ul className="archive-entity-list">

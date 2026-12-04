@@ -801,7 +801,7 @@ async def _investigate_organization_testimony_case(name: str, ctx: EvalContext) 
     if 'organization_redirects' in tables:
         redirects = await ctx.call_tool(
             'query_sql',
-            {'query': {'sql': 'SELECT old_org_id, org_id FROM organization_redirects ORDER BY old_org_id LIMIT 1'}},
+            {'query': {'sql': 'SELECT old_org_id, org_id FROM organization_redirects WHERE org_id IS NOT NULL ORDER BY old_org_id LIMIT 1'}},
         )
         if redirects.get('rows'):
             query_org_id = str(redirects['rows'][0]['old_org_id'])

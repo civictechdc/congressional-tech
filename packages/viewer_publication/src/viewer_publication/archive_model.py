@@ -1571,13 +1571,14 @@ def recordings_export_sql(*,root=ROOT,explorer_inputs=False):
 # record entry of someone it does seat (and the occasion lists nowhere else) is a witness.
 WITNESSES_SQL=('SELECT r.witness_key,r.occasion,r.source,r.record_sha,r.source_locator,r.context_key,r.event_id,r.package_id,r.page_url,'
     'r.name,r.rank,r.credentials,r.position,r.organization,r.on_behalf_of,r.location,r.panel,r.panel_order,r.display_order,'
-    "CASE WHEN m.outcome='member' AND t.statement_only THEN 'member_statement' WHEN m.outcome='member' THEN 'member_appearance' "
+    "CASE WHEN r.witness_type='directory_evidence' THEN r.witness_type WHEN m.outcome='member' AND t.statement_only THEN 'member_statement' WHEN m.outcome='member' THEN 'member_appearance' "
     "WHEN m.outcome='statement' THEN 'member_statement' WHEN t.promote THEN NULL ELSE r.witness_type END AS witness_type,"
     'r.testified,r.bioguide_id,p.superseded_by,m.matched_bioguide_id,m.match_basis,wp.person_key,'
-    'r.listing_status,r.last_listed_on,r.unlisted_since,r.unlisted_by_record_sha '
+    'r.listing_status,r.last_listed_on,r.unlisted_since,r.unlisted_by_record_sha,dh.directory_hearings '
     'FROM witness_people wp RIGHT JOIN (witness_transcript_facts t RIGHT JOIN (witness_members m RIGHT JOIN '
     '(witness_precedence p RIGHT JOIN appearance_records_resolved r ON p.witness_key=r.witness_key) '
-    'ON m.witness_key=r.witness_key) ON t.witness_key=r.witness_key) ON wp.witness_key=r.witness_key')
+    'ON m.witness_key=r.witness_key) ON t.witness_key=r.witness_key) ON wp.witness_key=r.witness_key '
+    'LEFT JOIN directory_hearing_references dh ON dh.witness_key=r.witness_key')
 
 
 def appearance_steps(*,root=ROOT,has_rank_credentials=True):
@@ -1648,7 +1649,7 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
             .replace("nullif(trim(a['rank']),'') AS rank,","cast(NULL AS VARCHAR) AS rank,")
             .replace("nullif(trim(a['credentials']),'') AS credentials,","cast(NULL AS VARCHAR) AS credentials,"),materialize=True),
         dict(name='appearance_records_resolved',sql=(Path(root)/'model/sql/appearance-records-resolved.sql').read_text(),materialize=True)]+_sql_steps(
-        ['witness-precedence'],root=root)+transcript_steps(root=root)+_sql_steps(['witness-key-map-fresh','witness-key-map',
+        ['witness-precedence','directory-hearing-references'],root=root)+transcript_steps(root=root)+_sql_steps(['witness-key-map-fresh','witness-key-map',
          'member-terms','witness-member-facts','witness-member-names','witness-member-candidates','witness-member-rows',
          'witness-member-mentions','witness-member-seats','witness-member-tiers','witness-member-decisions'],root=root)+[
         # The pinned rosters as a step: the rosters export and the committee check read the one result.
@@ -1684,6 +1685,19 @@ def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,rel
         json_input(work,'ban_park_you_org_taxonomy',taxonomy_rows,**ORG_TAXONOMY_FIELDS),
         json_input(work,'org_release_meta',[dict(release=str(release_label))],release='Utf8'),
     ]
+    decisions=json.loads((Path(root)/'model/registries/organization-key-decisions.json').read_text())
+    seen=set()
+    for row in decisions:
+        old=row['old_org_id'];target=row['org_id']
+        if (old in seen or not re.fullmatch('[0-9a-f]{16}',old) or old==target
+                or row['event'] not in ('merged','retired','unresolved')
+                or (target is not None)!=(row['event']=='merged')
+                or (target is not None and not re.fullmatch('[0-9a-f]{16}',target))
+                or not re.fullmatch('[0-9a-f]{64}',row['record_sha']) or not row['source_locator'] or not row['evidence']):
+            raise ValueError('Invalid reviewed organization key: '+old)
+        seen.add(old)
+    inputs.append(json_input(work,'organization_key_decisions',decisions,old_org_id='Utf8',org_id='Utf8',
+                             event='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'))
     refspec_inputs,_pin=refspec_model_inputs(refspec,work)
     inputs += refspec_inputs
     if org_decision_files:
@@ -2720,8 +2734,9 @@ SELECT
         dict(name='org_invariants',sql="""SELECT
  (SELECT count(*) FROM (SELECT org_id FROM organizations GROUP BY org_id HAVING count(*)>1)) AS duplicate_org_ids,
  (SELECT count(*) FROM (SELECT o.org_id FROM organizations o RIGHT JOIN witness_organizations w ON o.org_id=w.org_id WHERE o.org_id IS NULL)) AS missing_witness_org_ids,
- (SELECT count(*) FROM (SELECT o.org_id FROM organizations o RIGHT JOIN organization_redirects r ON o.org_id=r.org_id WHERE o.org_id IS NULL)) AS missing_redirect_target_org_ids,
+ (SELECT count(*) FROM (SELECT o.org_id FROM organizations o RIGHT JOIN organization_redirects r ON o.org_id=r.org_id WHERE r.org_id IS NOT NULL AND o.org_id IS NULL)) AS missing_redirect_target_org_ids,
  (SELECT count(*) FROM organizations o JOIN organization_redirects r ON o.org_id=r.old_org_id WHERE r.event<>'restored') AS non_one_hop_redirects,
+ (SELECT count(*) FROM organization_redirects WHERE (org_id IS NULL)<>(event IN ('retired','unresolved'))) AS invalid_org_disposition,
  (SELECT count(*) FROM (SELECT old_org_id FROM organization_redirects GROUP BY old_org_id HAVING count(*)>1)) AS duplicate_redirect_old_org_ids,
  (SELECT count(*) FROM organizations WHERE has_conflict AND cardinality(bag_keys)>1) AS conflicted_orgs_still_merged,
  (SELECT count(*) FROM (SELECT string_key FROM org_strings GROUP BY string_key HAVING count(*)>1)) AS duplicate_org_strings,

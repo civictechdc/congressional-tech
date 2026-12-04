@@ -3,7 +3,7 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {PublicLink, day} from './ArchiveRows.tsx';
+import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 
 function unlistedText(item:any):string|null{
@@ -89,6 +89,7 @@ export function WitnessDetail({
       </p>}
     </header>
 
+    {witness.witness_type==='directory_evidence'&&<DirectoryEvidence cards={[witness]} />}
     {appearances.length>0&&<div className="archive-entity-section">
       <h3>{recordLabel?'Related Hearings':'Hearing Appearances'} ({appearances.length})</h3>
       <ul className="archive-entity-list">

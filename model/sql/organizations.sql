@@ -62,8 +62,10 @@ WITH single_successors AS (
  SELECT DISTINCT group_key,witness_key
  FROM org_resolved_mentions
 ), witness_counts AS (
- SELECT group_key,cast(count(witness_key) AS BIGINT) AS appearance_count
- FROM distinct_witnesses
+ SELECT d.group_key,cast(count(*) FILTER (WHERE e.witness_key IS NULL) AS BIGINT) AS appearance_count
+ FROM distinct_witnesses d
+ LEFT JOIN (SELECT witness_key FROM appearance_records_resolved WHERE witness_type='directory_evidence') e
+  ON e.witness_key=d.witness_key
  GROUP BY group_key
 ), distinct_bags AS (
  SELECT DISTINCT group_key,bag_key

@@ -4,7 +4,7 @@ WITH shown AS (
   wp.person_key,
   wp.grouping_basis,
   f.witness_key,
-  f.occasion,
+  CASE WHEN coalesce(f.eff_witness_type,'')<>'directory_evidence' THEN f.occasion END AS counted_occasion,
   trim(f.name) AS name_clean,
   nullif(trim(f.rank),'') AS rank_clean,
   nullif(trim(f.credentials),'') AS cred_clean,
@@ -28,15 +28,15 @@ WITH shown AS (
    WHEN bool_or(grouping_basis='name_organization') THEN 'name_organization'
    ELSE 'singleton'
   END AS grouping_basis,
-  cast(count(*) AS INT) AS appearance_count,
+  cast(count(counted_occasion) AS INT) AS appearance_count,
   min(hearing_date) AS first_seen_date,
   max(hearing_date) AS last_seen_date,
   array_agg(witness_key ORDER BY witness_key) AS witness_keys
  FROM shown
  GROUP BY person_key
 ), hearings_agg AS (
- SELECT person_key,cast(count(*) AS INT) AS hearing_count
- FROM (SELECT DISTINCT person_key,occasion FROM shown)
+ SELECT person_key,cast(count(counted_occasion) AS INT) AS hearing_count
+ FROM (SELECT DISTINCT person_key,counted_occasion FROM shown)
  GROUP BY person_key
 ), variants_agg AS (
  SELECT person_key,array_agg(name_clean ORDER BY name_clean) AS name_variants

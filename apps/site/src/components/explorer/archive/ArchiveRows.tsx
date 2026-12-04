@@ -77,3 +77,17 @@ export function RelationNotice({label,state,coverage}:{
     :coverage?COVERAGE_LABELS[coverage]:null;
   return detail?<p className="archive-source-meta"><strong>{label}</strong> · {detail}</p>:null;
 }
+
+export function DirectoryEvidence({cards}: {cards?: any[]}) {
+  if (!cards?.length) return null;
+  return <details className="archive-entity-section">
+    <summary>Senate Banking directory evidence</summary>
+    <ul>{cards.map(card => <li key={card.witness_key}>
+      <PublicLink url={card.page_url}>{card.name || card.witness_key}</PublicLink>
+      {card.source_locator && <span> · {card.source_locator}</span>}
+      {card.directory_hearings?.map((hearing: any) => <span key={hearing.url}>
+        {' · '}<PublicLink url={hearing.url}>{hearing.witness_key ? 'Matched hearing' : 'Listed hearing'}</PublicLink>
+      </span>)}
+    </li>)}</ul>
+  </details>;
+}

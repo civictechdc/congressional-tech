@@ -493,7 +493,7 @@ Coverage: A committee member's opening statement stays a member_appearance when 
 | `panel` | `string` | yes | Panel heading or label |
 | `panel_order` | `int16` | yes | 1-based panel order within the occasion |
 | `display_order` | `int16` | yes | 1-based witness display order within the occasion or panel |
-| `witness_type` | `dict` | yes | Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha) |
+| `witness_type` | `dict` | yes | Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). directory_evidence marks a source listing that adds no appearance or hearing count. |
 | `testified` | `boolean` | yes | Whether the witness testified |
 | `bioguide_id` | `dict` | yes | Bioguide identifier the publisher states for the witness (house_xml); never inferred |
 | `superseded_by` | `string` | yes | witness_key of the same person stated on the same meeting by a higher-ranked source (source priority, then record); null for the row to show |
@@ -504,15 +504,17 @@ Coverage: A committee member's opening statement stays a member_appearance when 
 | `last_listed_on` | `date32` | yes | Date of the latest Congress.gov read that still listed a no_longer_listed witness; null when listing_status is listed |
 | `unlisted_since` | `date32` | yes | Date of the earliest subsequent Congress.gov read that stopped listing a no_longer_listed witness; null when listing_status is listed |
 | `unlisted_by_record_sha` | `string` | yes | Lowercase SHA-256 of the earliest subsequent Congress.gov read that stopped listing a no_longer_listed witness; null when listing_status is listed |
+| `directory_hearings` | `list<struct<url string,witness_key string>>` | yes | Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry on that page or is null. |
 
 Nullability: Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without "nullable" there is required. A required column is refused at write time.
 
 - `occasion`: meeting:{event_id}, package:{package_id}, or page:{sha256_prefix}. Live witness keys carry forward across re-fetches and parser updates; genuinely new entries mint witness-appearance-v3 keys. Names alone never join or deduplicate appearances.
 - `witness_type`: A sitting Member of Congress acting officially is a Member appearance, not a witness (ct-kw85): witness_type member_appearance, kept in the hearing's list with that label and left out of witness counts. An archive match needs the row's own state, chamber or committee role and an agreeing first name, a stated House seat whose holder's family name the row gives, a bare initial only one sitting Member in the stated chamber and state shares, or a name alone at a Member Day hearing that only one sitting Member's name fits (match_basis); several fitting Members, a former Member, a state legislator, a congressional employee and the hearing's own nominee stay witnesses, and a row that names a Member with nothing else stays a witness. A committee member's own opening statement at the hearing is a member_statement with its matched Member, not a Member appearance (owner decision 2026-11-10): the row says opening statement and the Member is seated, in the Congress of the hearing date, on the hearing's committee (the meeting's, else the print's: its own documents' committees and its own MODS committee code) or on its parent committee (a subcommittee code's first four letters and '00', since a full committee's chair and ranking member open its subcommittees' hearings but rosters seat them on the full committee only). Seated means the pinned rosters, or, for a Congress they do not hold (before the 113th), the print's own MODS committee member list.
+- `directory_hearings[]`: The original body and card locator preserve the publisher dates and titles. A card without a hearing link remains available as directory_evidence.
 
-Outgoing: `witness_meeting`, `witness_transcript_documents`, `witness_member`, `witness_matched_member`, `witness_person`, `witness_package`, `witness_page`.
+Outgoing: `witness_meeting`, `witness_transcript_documents`, `witness_member`, `witness_matched_member`, `witness_person`, `witness_package`, `witness_page`, `banking_directory_hearing_witness`.
 
-Incoming: `witness_submitted_documents`, `person_witnesses`, `witness_key_map_successor`, `witness_key_map_candidates`, `witness_organization_links`.
+Incoming: `witness_submitted_documents`, `person_witnesses`, `witness_key_map_successor`, `witness_key_map_candidates`, `witness_organization_links`, `banking_directory_hearing_witness`.
 
 ## `witness_key_map` — Earlier witness keys and the current witness each resolves to
 
@@ -567,8 +569,8 @@ Coverage: Non-Members merge only on exact normalized name plus full normalized o
 | `organizations` | `list<string>` | no | Distinct non-empty stated organizations across the person's canonical appearances, sorted |
 | `positions` | `list<string>` | no | Distinct non-empty stated titles/positions across the person's canonical appearances, sorted |
 | `grouping_basis` | `dict` | no | How the person's appearances were grouped: bioguide, name_organization, singleton, or reviewed |
-| `appearance_count` | `int32` | no | Count of canonical (superseded_by IS NULL) appearances belonging to this person |
-| `hearing_count` | `int32` | no | Count of distinct hearing occasions across canonical appearances belonging to this person |
+| `appearance_count` | `int32` | no | Count of canonical (superseded_by IS NULL) appearances belonging to this person. The count excludes Banking directory cards. |
+| `hearing_count` | `int32` | no | Count of distinct hearing occasions across canonical appearances belonging to this person. The count excludes Banking directory cards. |
 | `first_seen_date` | `date32` | yes | Earliest hearing date across canonical appearances; null when every appearance is undated |
 | `last_seen_date` | `date32` | yes | Latest hearing date across canonical appearances; null when every appearance is undated |
 | `witness_keys` | `list<string>` | no | Sorted canonical witness_key values belonging to this person |
@@ -1325,7 +1327,7 @@ Coverage: Identical generic sub-unit names without distinguishing registry or de
 | `taxonomy_parent` | `dict` | yes | Ban, Park & You (APSR 2023, doi:10.1017/S0003055422000405) 9-parent witness organization category; null when unclassified |
 | `taxonomy_category` | `dict` | yes | Ban, Park & You (APSR 2023, doi:10.1017/S0003055422000405) 18-child witness organization category; null when unclassified |
 | `parent_org_id` | `string` | yes | Parent organization org_id when established by an authoritative registry; null otherwise |
-| `appearance_count` | `int64` | no | Count of distinct witness_key appearances linked to this organization |
+| `appearance_count` | `int64` | no | Count of distinct witness_key appearances linked to this organization. The count excludes Banking directory cards. |
 | `bag_keys` | `list<string>` | no | Sorted normalized token-bag keys grouped into this organization |
 | `string_keys` | `list<string>` | no | Sorted normalized L2 string keys grouped into this organization |
 | `anchor` | `string` | no | Winning anchor string used to derive org_id |
@@ -1396,11 +1398,11 @@ Identity: `old_org_id` (primary_key; published identifier).
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
 | `old_org_id` | `string` | no | A previously published org_id redirected or restored by anchor or normalization updates |
-| `org_id` | `string` | no | Current live organizations.org_id that old_org_id resolves to in one hop |
-| `event` | `dict` | no | Redirect cause: merged, split_from, or restored |
+| `org_id` | `string` | yes | Current live successor, or null for a confirmed non-organization or an unresolved identity. |
+| `event` | `dict` | no | Disposition: merged, split_from, restored, retired (confirmed non-organization), or unresolved (no supported unique target). |
 | `release` | `dict` | no | Release label or identifier in which this redirect event took effect |
 
-Nullability: All columns are required. A required column is refused at write time.
+Nullability: Only org_id can be null, for retired or unresolved keys. A required column is refused at write time.
 
 - `old_org_id`: Every redirect target org_id is live in organizations.parquet, resolving historical IDs in a single hop.
 
@@ -1925,6 +1927,12 @@ many-to-one; match: `equal`; nullable: false; resolution: `required`. Scope: sel
 `organizations.parent_org_id` → `organizations.org_id`. Parent organization when established by an authoritative registry.
 
 many-to-one; match: `equal`; nullable: true; resolution: `unresolved_allowed`. Scope: selected release.
+
+### `banking_directory_hearing_witness`
+
+`witnesses.directory_hearings[].witness_key` → `witnesses.witness_key`. A Banking directory card links to a unique canonical witness on the named hearing page. Unmatched references retain the publisher URL.
+
+many-to-one; match: `equal`; nullable: true; resolution: `required`. Scope: selected release.
 
 ## Pinned upstream relations
 

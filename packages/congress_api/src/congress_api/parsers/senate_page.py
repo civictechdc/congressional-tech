@@ -153,7 +153,15 @@ def _banking_directory(page_html, page, *, occurrences=False, qualifications=Fal
                 panel = card.get('href', '').removeprefix('#') or str(len(rows) + 1)
                 locator = (f'senate_page:witness[{legacy_slots[card]}]' if card in legacy_slots
                            else f'senate_page:directory[{panel}]')
-                row.update(source_locator=locator, location=fields.get('location', ''), document_links=[])
+                containers = card.xpath('ancestor::*[contains(concat(" ", normalize-space(@class), " "), " panel ")][1]')
+                hearing_urls = []
+                if containers:
+                    for label in _class_nodes(containers[0], 'hearing-title'):
+                        for link in label.iter('a'):
+                            if href := link.get('href'):
+                                hearing_urls.append(href)
+                row.update(source_locator=locator, location=fields.get('location', ''), document_links=[],
+                           hearing_urls=hearing_urls)
             rows.append(row)
     return rows
 

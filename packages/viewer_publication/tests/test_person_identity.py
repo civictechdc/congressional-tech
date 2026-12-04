@@ -735,3 +735,31 @@ def test_source_priority_selects_higher_ranked_publisher_on_same_hearing_date(tm
     assert thornton[0]['organization'] == 'National Energy Lab'
 
 
+
+
+def test_directory_references_require_one_canonical_hearing_witness(tmp_path):
+    from congress_api.retention.provenance import query
+    from viewer_publication.archive_model import ROOT
+
+    def row(key, url, links=None, kind=None):
+        return dict(witness_key=key, name_t='ada rivera', page_url=url, source='senate_page',
+                    directory_urls=links, witness_type=kind)
+
+    rows = [
+        row('card', 'directory', ['matched', 'missing', 'ambiguous', 'statement'], 'directory_evidence'),
+        row('other-card', 'other-directory', ['matched'], 'directory_evidence'),
+        row('no-links', 'directory', [], 'directory_evidence'),
+        row('one', 'matched'), row('duplicate', 'matched'),
+        row('two', 'ambiguous'), row('three', 'ambiguous'),
+        row('statement', 'statement', kind='member_statement'),
+    ]
+    appearances = tmp_path / 'appearances.parquet'
+    precedence = tmp_path / 'precedence.parquet'
+    pq.write_table(pa.Table.from_pylist(rows), appearances)
+    pq.write_table(pa.Table.from_pylist([dict(witness_key='duplicate', superseded_by='one')]), precedence)
+    sql = (ROOT / 'model/sql/directory-hearing-references.sql').read_text()
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result = query(engine, sql, dict(appearance_records_resolved=str(appearances), witness_precedence=str(precedence)))
+    refs = {r['witness_key']: {v['url']: v['witness_key'] for v in r['directory_hearings']} for r in result}
+    assert refs == {'card': {'ambiguous': None, 'matched': 'one', 'missing': None, 'statement': None},
+                    'other-card': {'matched': 'one'}}

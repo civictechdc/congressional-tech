@@ -1,0 +1,274 @@
+[
+  {
+    "old_org_id": "065e8539ba54544d",
+    "org_id": "b12c34b31ef20bf1",
+    "event": "merged",
+    "record_sha": "79c22fbfa0c9764a673fb6cc7f7484349e07ad20ecccd8d13bb663684d7f17da",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "and Former Commissioner, U.S.-China Economic and Security Review Commission. The old text explicitly names the commission where the witness formerly served."
+  },
+  {
+    "old_org_id": "0dfca18b1bedd314",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "0b9cf9f07472fb6bf3c3f11b742235d7582740247daa5f33274fbccc60a47904",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "and Member American Indian Community Development Corporation (AICDC), Board of Commissioners, Ho-Chunk Housing and Community Development Agency (HHCDA), Ho-Chunk Nation of Wisconsin. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "1084b2ee3fdd8893",
+    "org_id": "26df9c692ad8d8d1",
+    "event": "merged",
+    "record_sha": "ef56f1995a2b87f3a8892bc44833bc0670f3c8cd45293b08e3e029cb98d4c46c",
+    "source_locator": "senate_page:witness[6]",
+    "evidence": "Limousine, and Paratransit Association. The publisher labels Taxicab, Limousine, and Paratransit Association as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "1473529299417881",
+    "org_id": null,
+    "event": "retired",
+    "record_sha": "bdea5ff04968820309da6e168433e293bf29470ad50f509b731a2cf398154309",
+    "source_locator": "senate_page:witness[5]",
+    "evidence": "Regional and Large Institution Perspective. All original occurrences are hearing-title links. This text identified no organization."
+  },
+  {
+    "old_org_id": "157d27fe6b8966ea",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "6979a8bf123f3b63e79d9629e6f50bc9355682828aff1b39d989428e7b2f9d03",
+    "source_locator": "senate_page:witness[2]",
+    "evidence": "Covington & Burling LLP on behalf of the Consumer Data Industry Association. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "19cee8a2928b6943",
+    "org_id": null,
+    "event": "retired",
+    "record_sha": "6589f6770af2e0651681b8939c0f12ed38c9d4249295d902730cc81a9d7a39dc",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "High Frequency Trading, and Other Market Structure Issues. All original occurrences are hearing-title links. This text identified no organization."
+  },
+  {
+    "old_org_id": "26aacaedb34c0673",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "b4d42a192d7d0c704fd7277c93820b81ce163ed7b0fb756ea4df3f2c4e22bd3a",
+    "source_locator": "senate_page:witness[6]",
+    "evidence": "Circle on behalf of The Blockchain Association. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "312878ab5457d138",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "824e52eacc771b224a87094cc2633ecbb1087fba6cea1250449ca8cba9c328e6",
+    "source_locator": "senate_page:witness[5]",
+    "evidence": "Georgetown University and Former Chairman, U.S. Commodity Futures Trading Commission. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "3b6a1bf23fb9b8b7",
+    "org_id": "9bf6004ede9fec32",
+    "event": "merged",
+    "record_sha": "158977128941b1e6c3a3bc34fd838dcf9440e3bf43fff0013eca4a09e3f978fa",
+    "source_locator": "senate_page:witness[5]",
+    "evidence": "and Senior Vice President for North America AECOM Water Resources. The publisher labels AECOM Water Resources as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "3b810610bcc2a639",
+    "org_id": "e647ea3ccf294591",
+    "event": "merged",
+    "record_sha": "71e509dd4c0988d44f975191310a571fb1cfe885b13f85cb588e2da169af386a",
+    "source_locator": "senate_page:witness[8]",
+    "evidence": "Transnational Threat Project Center for Strategic and International Studies. The publisher labels Center for Strategic and International Studies as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "44a50f4481f4d95e",
+    "org_id": "3eb7e861b526a5a6",
+    "event": "merged",
+    "record_sha": "d0abc874eef0eedaa16ad358127e867c68e2b4766ee39eadc3e0b86b74a09e0c",
+    "source_locator": "senate_page:witness[4]",
+    "evidence": "Office of Mitigation Director/ State Hazard Mitigation Officer Mississippi Emergency Management Agency. The publisher labels Mississippi Emergency Management Agency as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "4d39a16d6dcdf645",
+    "org_id": "dec292308887a96f",
+    "event": "merged",
+    "record_sha": "e7254097b0080eac591cf854c9238a73ea4ad5c8c9742972eef94c2a07ffa038",
+    "source_locator": "senate_page:witness[2]",
+    "evidence": "and Assistant State of Emergency Management Director for Risk Management North Carolina Emergency Management. The publisher labels North Carolina Emergency Management as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "79ea2c74571c0d1e",
+    "org_id": "2b24dea69e138b52",
+    "event": "merged",
+    "record_sha": "3a19e219a46053ee16d0e8c00f577959b81554378726756561baf35ba92a7149",
+    "source_locator": "senate_page:witness[4]",
+    "evidence": "Economics and Security Program Center for a New American Security (CNAS). The publisher labels Center for a New American Security (CNAS) as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "7e7f47acf9696366",
+    "org_id": null,
+    "event": "retired",
+    "record_sha": "9e7d6b2f33c30c53471daa852199a4138c37a04102bb8b6b2a4c7dfef14fea4a",
+    "source_locator": "senate_page:witness[2]",
+    "evidence": "and What Are Their Risks?. All original occurrences are hearing-title links. This text identified no organization."
+  },
+  {
+    "old_org_id": "7fa03405279af9fd",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "a3e4187c33fb52233df8345ba0b27464fcf10e83c8a7043a797705f8fbbf4b67",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "Loyola University. The old key names the university. The proposed target is its business school."
+  },
+  {
+    "old_org_id": "802b2b57bba9fcf7",
+    "org_id": "6315c20437c0def8",
+    "event": "merged",
+    "record_sha": "d7c3ef5ffb3cb40b0ad3aa18cf4b785373ed26e086f5f712811c0a42d543b4b2",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "on behalf of the Council of Insurance Agents & Brokers. The old text explicitly names the represented council. The employer listed on the card is a different organization."
+  },
+  {
+    "old_org_id": "81713a16f935ed6a",
+    "org_id": null,
+    "event": "retired",
+    "record_sha": "38d1f608e8369b8d4cb2e1b5447ea7191b35f9f8beaaebe7ced6433b22e2f0ec",
+    "source_locator": "senate_page:witness[4]",
+    "evidence": "and Foreign Policy. All original occurrences are hearing-title links. This text identified no organization."
+  },
+  {
+    "old_org_id": "87954eb072fd3f36",
+    "org_id": "be22c21f2f6f9f44",
+    "event": "merged",
+    "record_sha": "b0b16cebcfc59a11c814a09b33c7c06f6698e2103637b86150a3ed72cbbdc2f1",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "on behalf of National Multi-Housing Council. The old text explicitly names the represented council. The employer listed on the card is a different organization."
+  },
+  {
+    "old_org_id": "9f3854c4ff12a53f",
+    "org_id": "01a3c96ba248a9a1",
+    "event": "merged",
+    "record_sha": "05d870741a82d844065279d0b0abf0353ef6cae11987409742e39032e1bed4df",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "Fraud & Cybersecurity American Bankers Association. The publisher labels American Bankers Association as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "a2ac8fd460ad3138",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "158977128941b1e6c3a3bc34fd838dcf9440e3bf43fff0013eca4a09e3f978fa",
+    "source_locator": "senate_page:witness[6]",
+    "evidence": "Co-Chair, Iran Task Force at JINSA Gemunder Center, and Former Under Secretary of Defense for Policy. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "a77c894d4cf7e8de",
+    "org_id": "b940628e7fc1d585",
+    "event": "merged",
+    "record_sha": "e5e344727c06666daff02b6e43cf76ee9a81ecec7340a05f69fd5898f3abcae7",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "Hyland Insurance of Louisville, KY. The publisher labels Hyland, Block, Hyland Insurance of Louisville, KY as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "aee207e62a69a917",
+    "org_id": "5d7781db9c2edf12",
+    "event": "merged",
+    "record_sha": "69e2bc99539c02e863ad34ea1c4490cf3a503cd83c993ce34dea4495566e4af2",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "& Crutcher. The publisher labels Gibson, Dunn, & Crutcher as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "b446cbb8f7a86fed",
+    "org_id": "18e063ab8e106d36",
+    "event": "merged",
+    "record_sha": "96650cb707321307e9110d79a42266bc24bdb4a2db7309cfe8f138eae349c62a",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "Financial Crimes Section Federal Bureau of Investigation (FBI). The publisher labels Federal Bureau of Investigation (FBI) as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "bea8bcacbbf91465",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "37dbccaa8358be0b2bf5c4379d21786423f631d569dadf22152f87d8c8e6c984",
+    "source_locator": "senate_page:witness[7]",
+    "evidence": "and Fellow Smart Approaches to Marijuana, Yale University. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "bf4de2fbdb7722e8",
+    "org_id": "33548f6c93d5d99d",
+    "event": "merged",
+    "record_sha": "85c224331d5a16d97ed987839dee8a7a954a33f35f676c335e05a18a843a241c",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "Managing Partner Garcia Hamilton & Associates, L.P.. The publisher labels Garcia Hamilton & Associates, L.P. as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "c1c5ee8d3cfeb72f",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "6979a8bf123f3b63e79d9629e6f50bc9355682828aff1b39d989428e7b2f9d03",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "former Treasury Department senior advisor, and former Director, Multilateral Affairs, National Security Council. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "c280531a51647cf9",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "a14b25479a62e40de9540ac66967b2f561d66c813a37f30ebf4ba6c19fc1a06d",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "on behalf of the U.S. Covered Bond Council, Securities Industry and Financial Markets Association. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "c947161c52aa0e1a",
+    "org_id": "25b096d3527ed18e",
+    "event": "merged",
+    "record_sha": "824c0dd05da9e878040e1114e97e1e5d92e3b48413fe5b46ab3f99e0b9b49f66",
+    "source_locator": "senate_page:witness[6]",
+    "evidence": "Loomis, LLP.. The publisher labels Petillon, Hiraide, Loomis, LLP. as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "d68d242fdcf6ba89",
+    "org_id": null,
+    "event": "retired",
+    "record_sha": "b279c3f6029afd3bde0a7be37b6f6fa8f11a52164c945a9fe0668d53ac917cde",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "and Technology. All original occurrences are hearing-title links. This text identified no organization."
+  },
+  {
+    "old_org_id": "d8b94a934f750359",
+    "org_id": null,
+    "event": "retired",
+    "record_sha": "c51faac424e01dc567afd1f830d1c308f25e842c515963523198803d8de12baf",
+    "source_locator": "senate_page:witness[2]",
+    "evidence": "and Global Convergence Issues. All original occurrences are hearing-title links. This text identified no organization."
+  },
+  {
+    "old_org_id": "e5c8e56232141d48",
+    "org_id": null,
+    "event": "unresolved",
+    "record_sha": "acdec2233c4cdbb7572ea4e937ebe22aa870baec38286041df89eb9de7a78862",
+    "source_locator": "senate_page:witness[3]",
+    "evidence": "Ohio Emergency Management Agency on behalf of the Association of State Floodplain Managers, Inc.. The original text names multiple organizations, roles or represented parties. A single successor would discard a distinct attribution."
+  },
+  {
+    "old_org_id": "e6542db4a7115f17",
+    "org_id": "4789c0d36cb2e6f8",
+    "event": "merged",
+    "record_sha": "7c4f14189030ab6a9a80d9ed9e7f198ee373baa3f38e317f476c94e614ffef67",
+    "source_locator": "senate_page:witness[4]",
+    "evidence": "Terrorist Financing Operations Section Federal Bureau of Investigations. The publisher labels Federal Bureau of Investigations as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "e654ef8b81d65331",
+    "org_id": "78d3f80d24240d77",
+    "event": "merged",
+    "record_sha": "6979a8bf123f3b63e79d9629e6f50bc9355682828aff1b39d989428e7b2f9d03",
+    "source_locator": "senate_page:witness[1]",
+    "evidence": "Consumer and Livable Communities Committee AARP National Policy Committee. The publisher labels AARP National Policy Committee as the agency. The old text also used part of the job or part of the agency name."
+  },
+  {
+    "old_org_id": "f1268706f24a8e98",
+    "org_id": "d320ca2c6811d976",
+    "event": "merged",
+    "record_sha": "09ae07521c7d447457d2a77716c2ba7bbb5e4215b6a4bca89dfaa27d3c4c71a5",
+    "source_locator": "senate_page:witness[6]",
+    "evidence": "Industrial Base Issues U.S. Government Accountability Office. The publisher labels U.S. Government Accountability Office as the agency. The old text also used part of the job or part of the agency name."
+  }
+]
