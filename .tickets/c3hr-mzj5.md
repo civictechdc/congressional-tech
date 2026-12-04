@@ -26,3 +26,7 @@ The full production require_producers check returned one refusal: appearance_rec
 **2026-12-04T19:52:53Z**
 
 For the repair, see the registered daily.activate_appearance_generations path in packages/congress_api/src/congress_api/lake/daily.py and the previous activation in ct-x78c. This operation appends a qualified generation to a shared appearance table under its writer locks and emits its own producer record. An archive pointer approval alone does not select a new upstream lake generation. Verify the exact frozen predecessor and the generation produced before comparing the rebuilt release.
+
+**2026-12-04T20:00:00Z**
+
+The origin and hosted reader still served 679a31123e4d at final verification. The live integration workflow passed including the catalog rollback probe. Owner decision and run link are recorded in docs/reviews/2026-12-04-158b06ef941b-publication.md.
