@@ -57,7 +57,7 @@ def load_record_only(value, *, base):
         raise ValueError('Record-only backfill requires version 1, work and a local engine config')
     job = value['record_only']
     fields = {'base_model', 'bases', 'raw_root', 'raw_mirror', 'max_work_items'}
-    optional = {'meeting_metadata_review', 'meeting_selection', 'capture_inputs', 'retained_committee', 'committee_composition', 'replay_sources'}
+    optional = {'meeting_metadata_review', 'meeting_selection', 'capture_inputs', 'retained_committee', 'committee_composition', 'replay_sources', 'retry_prior_unreadable'}
     if not isinstance(job, dict) or not fields <= job.keys() or job.keys() - fields - optional:
         raise ValueError('Record-only backfill requires pinned bases, raw locations and a work limit')
     if not isinstance(job['bases'], dict) or job['bases'].keys() - RECORD_TABLES:
@@ -70,6 +70,9 @@ def load_record_only(value, *, base):
             or any(not isinstance(s, str) or not s for s in job['replay_sources'])
             or len(set(job['replay_sources'])) != len(job['replay_sources'])):
         raise ValueError('Appearance backfill requires its reviewed replay_sources, a list of distinct sources')
+    if 'retry_prior_unreadable' in job and ('appearance_records' not in job['bases']
+            or type(job['retry_prior_unreadable']) is not bool):
+        raise ValueError('retry_prior_unreadable requires an appearance replay and a boolean')
     if type(job['max_work_items']) is not int or job['max_work_items'] <= 0:
         raise ValueError('Record-only backfill requires a positive max_work_items')
 
@@ -389,24 +392,56 @@ def _moved_sources(current, prior, reviewed):
     return moved
 
 
-def _appearances(base, versions, reviewed, *, directory, **stage):
+def _prior_appearance_refusals(files, versions, moved):
+    """Retry active refusals belonging to a predecessor generation undergoing replay."""
+    superseded = set()
+    decisions = []
+    for item in files:
+        with Path(item['path']).open() as source:
+            for line in source:
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                if row.get('supersedes'):
+                    superseded.add(row['supersedes'])
+                matches = [name for name in moved if versions[name] == row.get('parser_version')
+                           and row.get('parser') in ('appearance_records', 'appearances', 'appearance_records.' + name)]
+                if matches:
+                    decisions.append((row, matches))
+    keys = set()
+    for row, matches in decisions:
+        if row['id'] in superseded:
+            continue
+        digest = row.get('record_sha') or row.get('body_sha256')
+        if len(matches) != 1 or not isinstance(digest, str) or not re.fullmatch('[0-9a-fA-F]{64}', digest):
+            raise ValueError('Prior unreadable appearance has no unique source and body identity')
+        keys.add((bytes.fromhex(digest), matches[0]))
+    return keys
+
+
+def _appearances(base, versions, reviewed, *, directory, retry_prior_unreadable=False, **stage):
     current = appearance_records.current_versions()
     changed = _moved_sources(current, versions, reviewed)
     current_rows = _base_keys(base, versions, history=True)
-    rows = [row for row in current_rows if row['source'] in changed]
-    if len(rows) > stage['limit']:
+    keys = {_key(row) for row in current_rows if row['source'] in changed}
+    recovered = set()
+    if retry_prior_unreadable:
+        recovered = _prior_appearance_refusals(stage['unreadable'], versions, changed) - keys
+        keys.update(recovered)
+    if len(keys) > stage['limit']:
         raise ValueError('Record-only appearance selection exceeds max_work_items')
     selection = directory / 'selection.parquet'
     roots = (stage['raw_root'], stage['mirror'])
     pq.write_table(pa.Table.from_pylist(
-        [_body_selection(row['record_sha'], row['source'], roots) for row in rows], schema=SELECTION_SCHEMA), selection)
-    replay = _replay('appearance_records', selection, {_key(row) for row in rows}, current, **stage)
+        [_body_selection(digest, source, roots) for digest, source in sorted(keys)], schema=SELECTION_SCHEMA), selection)
+    replay = _replay('appearance_records', selection, keys, current, **stage)
     history = {_versioned_key(row) for row in base.select(['record_sha', 'source', 'parser_version']).to_pylist()}
     new = {_versioned_key(row) for row in replay.select(['record_sha', 'source', 'parser_version']).to_pylist()}
     if history & new:
         raise ValueError('Record-only replay overlaps an already retained appearance version')
     output = pa.concat_tables([base, replay], promote_options='default').sort_by([('record_sha', 'ascending'), ('source', 'ascending'), ('parser_version', 'ascending')])
-    return output, dict(reused_rows=base.num_rows, appended=replay.num_rows, replayed_sources=sorted(changed))
+    return output, dict(reused_rows=base.num_rows, appended=replay.num_rows, replayed_sources=sorted(changed),
+                        recovered_prior_unreadable=len(recovered))
 
 
 def _from_captures(name, capture, expected, *, engine, work, raw_root, mirror, unreadable, limit):
@@ -579,7 +614,8 @@ def execute_record_only(spec, *, runtime_factory=None):
                 elif name == 'meeting_records':
                     rows, counts = _meetings(base, versions, selection, **stage)
                 else:
-                    rows, counts = _appearances(base, versions, job['replay_sources'], directory=directory, **stage)
+                    rows, counts = _appearances(base, versions, job['replay_sources'], directory=directory,
+                                                retry_prior_unreadable=job.get('retry_prior_unreadable', False), **stage)
                 lineage = dict(source=job['bases'][name], base_selector=model[name])
             output = directory / f'{name}.parquet'
             pq.write_table(rows, output, compression='zstd')
