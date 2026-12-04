@@ -806,3 +806,21 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     assert people['B001066']['witness_keys'] == ['statement']
     assert people['reviewed-person']['grouping_basis'] == 'reviewed'
     assert people['reviewed-person']['bioguide_id'] is None
+
+
+def test_banking_directory_and_statement_decisions_preserve_live_author_links():
+    registry = Path(__file__).parents[3] / 'model/registries/person-decisions.json'
+    accepted = {row['witness_key']: row for row in json.loads(registry.read_text())
+                if row['action'] == 'accepted'}
+
+    # Separate Shelby directory observations have distinct hearing links in one retained list.
+    # Their legacy public person was shared before their source observations became independent.
+    for key in ('d7c5dbe3de52dc85', '2fe8d591209b7f38', '9dcedba675406230'):
+        assert accepted[key]['target_key'] == 'S000320'
+        assert 'Statements' in accepted[key]['evidence']
+    for key, member in [('f31ca2d539a58e4a', 'A000069'), ('114759ea23d9e3b7', 'D000595')]:
+        assert accepted[key]['target_key'] == member
+        assert ', Retired' in accepted[key]['evidence']
+    for key in ('ba70d30bc38668c7', 'f7026bcbbee03e9f'):
+        assert accepted[key]['target_key'] == '8ff777a1722e0558'
+        assert 'Financial Author' in accepted[key]['evidence']
