@@ -1,6 +1,6 @@
 ---
 id: c3hr-mzj5
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-12-04T19:50:48Z
