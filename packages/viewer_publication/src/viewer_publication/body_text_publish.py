@@ -33,7 +33,7 @@ from viewer_publication.body_text_ssot import verify_ssot_export
 from viewer_publication.reviewed_body_text import apply_reviewed_rows
 
 ROOT = Path(__file__).resolve().parents[4]
-DEFAULT_SELECTION = ROOT / 'model/jobs/inputs/body-text-selection-v14/selection.json.gz'
+DEFAULT_SELECTION = ROOT / 'model/jobs/inputs/body-text-selection-v15/selection.json.gz'
 DEFAULT_LIMITS_DOC = ROOT / 'model/jobs/inputs/body-text-selection-v14/LIMITS.md'
 DEFAULT_DAILY_SPEC = ROOT / 'model/jobs/publish-daily.json'
 DEFAULT_PUBLISH_SPEC = ROOT / 'model/jobs/publish.json'
