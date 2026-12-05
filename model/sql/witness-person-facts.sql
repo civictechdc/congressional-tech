@@ -184,9 +184,13 @@ WITH known_members AS (
 )
 SELECT
  witness_key,
+ record_sha_hex,
+ source_locator,
+ page_url,
  occasion,
  source,
  name,
+ display_name,
  rank,
  credentials,
  organization,
