@@ -540,6 +540,17 @@ in the change review, with the sample and any limitations. Then use
 `.venv/bin/python -m congress_api.lake.reading_version_diagnostics --snapshot`
 to print updated evidence for review and commit it with the decision.
 
+On 2026-12-05, c3p-19ma added `docx_text` for the main Word document part
+in a bounded Office Open XML package. A completed reading keeps the original
+body digest and has empty page offsets. The shared ZIP opener and body-text
+dispatcher changed source fingerprints. The fixed fixtures for `sniff`,
+`readings`, `pdf_text`, `html_text` and `xml_text` kept their existing sample
+digests, so those parser identities stay in use. The new DOCX fixture checks a
+named main part, split text runs, a table and a recorded pagination marker.
+These fixtures cover the cases named here. The selection qualification binds
+the reviewed Banking files and text digests.
+[Open XML Word document structure](https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document)
+
 For a deliberate semantic bump, update the affected declaration and the model's
 leaf pin in `model/jobs/publish-model.json` when applicable. Refresh the model
 specification hash and size in `model/jobs/publish.json`. Qualify compatible

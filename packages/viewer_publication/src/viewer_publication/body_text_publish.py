@@ -4,9 +4,8 @@ Runs after the archive release pointer moves (or on an unchanged release whose `
 pointer lags):
   1. Resolves current R2 Iceberg heads (`captures`, `readings` for sniff, `filename_readings`,
      `body_text`, and `body_text_readings`).
-  2. Extracts any unsettled `pdf`, `html`, or `xml` bodies using the portable CPU strategy
-     (`portable_tesseract_200dpi`: bounded 200 DPI Tesseract 5.5.4 + CMS HTML cleanup + XML),
-     leaving all settled v12 historical rows untouched.
+  2. Extracts unsettled bodies for the selection's baseline parsers using the portable CPU
+     strategy. Scoped reviewed rows join by their exact reading keys.
   3. Exports `derived/body_text/<sha256>.parquet` bound to the live release's `detail.parquet`
      and CAS-updates `derived/body_text/current.json`, skipping rebuild/upload when the live
      pointer already names the current `(release_id, detail, body_text, selection)` state.
@@ -284,10 +283,11 @@ def sync_and_publish(
         raise ValueError('Body-text export bucket differs from publish.json bucket')
     public_origin = publish_spec['public_origin'].rstrip('/')
 
-    inc_versions = body_text.portable_versions()
     accepted = body_text_selection.load(selection_path, {
         p: body_text.readings.current_version(p) for p in definition['parsers']
     })
+    inc_versions = {parser: version for parser, version in body_text.portable_versions().items()
+                    if parser in accepted['versions']}
     selection_sha256 = accepted['identity']['sha256']
 
     settings, remote, endpoint, _ = publication_configuration(engine_config, bucket=bucket)

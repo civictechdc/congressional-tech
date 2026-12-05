@@ -1,10 +1,10 @@
 """Body text of one decoded body, for the body-text parsers (data model §6.2, §6.6).
 
 Pure derivations over bytes already read: no storage, catalog or provenance. The text
-rules are spicy-docs': its markup reader for ``html_text`` and ``xml_text``, its
+rules use spicy-docs' markup reader for ``html_text`` and ``xml_text``, its
 ``DocumentExtractor`` plus ``normalize_gpo_pages`` for ``pdf_text``, and its WARC reader for
-``warc``, whose payload the caller sniffs and routes back here. What this module adds is the
-page rule's injection point and the bounds around it:
+``warc``, whose payload the caller sniffs and routes back here. The ``docx_text`` reader uses
+the bounded WordprocessingML main part. This module also supplies the PDF page rule and bounds:
 
 - **Page rule.** ``pdf_text`` takes a :class:`PageRule`: a spicy-docs ``PageStrategy``
   (``extract(page) -> PageContent``) and the reader that renders for it. The declared rule is
@@ -502,6 +502,13 @@ def derive(data, parser, *, strategy, page_deadline_seconds, sniff_format, max_b
     if parser == 'pdf_text':
         return pdf_text(data, strategy=strategy, page_deadline_seconds=page_deadline_seconds, evidence=evidence,
                         checkpoint=checkpoint)
+    if parser == 'docx_text':
+        from congress_api.parsers.docx_text import DocxRefusal, extract
+        try:
+            return Reading('completed', text=extract(data))
+        except DocxRefusal as refusal:
+            reason = refusal.args[0]
+            return Reading('size_limit' if reason.endswith('_limit') else 'error', reason)
     if parser != 'warc':
         raise ValueError('Unsupported body-text parser')
     try:

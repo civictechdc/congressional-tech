@@ -5,6 +5,7 @@ time. Member names are source text, never destination paths. Nested ZIPs are
 ordinary member bytes; a second extraction depth is refused by default.
 """
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from io import RawIOBase
 from pathlib import PureWindowsPath
@@ -200,6 +201,23 @@ def inspect_office_zip(body: bytes, *, limits: ZipLimits = ZipLimits()):
     return False
 
 
+@contextmanager
+def open_zip_archive(body: bytes, *, limits: ZipLimits):
+    """Open a ZIP whose stored size, central directory and entry count fit the shared limits."""
+    if len(body) > limits.max_archive_bytes:
+        raise ArchiveReadError('archive_size_limit', 'ZIP archive bytes exceed their limit')
+    end = _directory_preflight(body, limits)
+    with _ArchiveView(body, end) as view:
+        # Comments do not describe members. Omit them from the view so ZIP end
+        # signatures inside comments cannot confuse the stdlib end-record scan.
+        try:
+            archive = ZipFile(view)
+        except (BadZipFile, UnicodeError, ValueError, NotImplementedError) as exc:
+            raise ArchiveReadError('corrupt_archive', type(exc).__name__) from exc
+        with archive:
+            yield archive
+
+
 def iter_zip_members(body: bytes, *, archive_path: str,
                      limits: ZipLimits = ZipLimits(), depth: int = 0):
     """Yield complete bytes or an explicit failure for each non-directory entry.
@@ -215,20 +233,9 @@ def iter_zip_members(body: bytes, *, archive_path: str,
         raise ValueError('ZIP depth must be nonnegative')
     if depth >= limits.max_depth:
         raise ArchiveReadError('nesting_limit', 'ZIP extraction depth exceeds its limit')
-    if len(body) > limits.max_archive_bytes:
-        raise ArchiveReadError('archive_size_limit', 'ZIP archive bytes exceed their limit')
-    end = _directory_preflight(body, limits)
-    view = _ArchiveView(body, end)
-    try:
-        # Comments do not describe members. Omit them from the view so ZIP end
-        # signatures inside comments cannot confuse the stdlib end-record scan.
-        archive = ZipFile(view)
-    except (BadZipFile, UnicodeError, ValueError, NotImplementedError) as exc:
-        view.close()
-        raise ArchiveReadError('corrupt_archive', type(exc).__name__) from exc
     total = 0
     exhausted = False
-    with view, archive:
+    with open_zip_archive(body, limits=limits) as archive:
         for position, info in enumerate(archive.infolist()):
             if info.is_dir():
                 continue
