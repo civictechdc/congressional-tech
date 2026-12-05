@@ -114,7 +114,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "46d5c7b6f188d579bbaa30626143897dc081c986b960864576f3f4a558c01b8a",
+    "locked_sha256": "407eecab70fbcb34e120957b12bf54b082c75f485b25d5c7e1a29378592eee0d",
     "page_deadline_seconds": 60,
     "policy": {
       "max_input_bytes": 65536,
@@ -129,7 +129,7 @@
       "version": "0.85.0+word.20261205.2"
     },
     "version": "cbbcee1bd7cb46be713606435ac7f7c88301484d47998b4c6fc273acec4a350f",
-    "workspace_sha256": "bd79538df8804bbfab1887f5951bed9bf96514fbdd0d739e0c5825ae1317c61b"
+    "workspace_sha256": "60049dcf769a2f9ed9732fe120c01c5b2a65166deaa4fd75eedd6f5335455825"
   },
   "json": {
     "limits": {
@@ -147,7 +147,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "46d5c7b6f188d579bbaa30626143897dc081c986b960864576f3f4a558c01b8a",
+    "locked_sha256": "407eecab70fbcb34e120957b12bf54b082c75f485b25d5c7e1a29378592eee0d",
     "macos_build": "25G5057c",
     "ocr_rule": {
       "bands": 3,
@@ -174,7 +174,7 @@
       "version": "0.85.0+word.20261205.2"
     },
     "version": "350f5e63acf5c19261e9b4223f2191ca4e3a1f67781b478a157aca3ddcc4a1f2",
-    "workspace_sha256": "bd79538df8804bbfab1887f5951bed9bf96514fbdd0d739e0c5825ae1317c61b"
+    "workspace_sha256": "60049dcf769a2f9ed9732fe120c01c5b2a65166deaa4fd75eedd6f5335455825"
   },
   "readings": {
     "limits": {
@@ -182,7 +182,7 @@
       "page_parse_bytes": 25165824,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "54f6a9d35f5e53902e70bd1b32d8c1b901c288929b57d6efda28b86255826224",
+    "locked_sha256": "20848b8498c235e9b090e68d270b4508466977b69b96f7884583ad0fe5875b0b",
     "policy": {
       "max_input_bytes": 65536,
       "max_output_bytes": 8388608,
@@ -191,10 +191,10 @@
     },
     "sample_sha256": "475a2288edeaf9a7dc8e8c91be51524729eeb54b750bb99d28ebb81996393982",
     "version": "7b006df14ea065d7bab8c15a319c9201c57d4547c174d722651a33107dbd73ed",
-    "workspace_sha256": "cd6eac31c21f407e58d689558017b74ca69b07430e2ea901a99441e7c0bc2642"
+    "workspace_sha256": "8f52d5471111b5c925b5423157707c52a5f6ae757662e8d0d1ac6902ca5ab325"
   },
   "sniff": {
-    "locked_sha256": "57c3ed957f42a0c4c214a924dd53d2e990a194dd485ef2587fc7593882d236ab",
+    "locked_sha256": "a219ab7318fd378fe8082da56da986568cbe358b40655477d6d4777b522d0b58",
     "readers": {
       "pdfinfo": "pdfinfo version 26.10.0",
       "pdftotext": "pdftotext version 26.10.0",
@@ -202,7 +202,7 @@
     },
     "sample_sha256": "a65c8c35474262329806ea3ebcc90e962c6df3aecf509ab9246f599253bb8357",
     "version": "01bf09000fce8229a468583c23f869fc639c56e3e87a1ca447dd66c5f99bff6b",
-    "workspace_sha256": "92238e7f8fcf1b4524e4d2e1d33f3185d2cbe0e8e288336e08e717e605dddb07"
+    "workspace_sha256": "b579b8c1b9054cf94f9391111eec472529858954eeee6e0a06aeaa386043ea6d"
   },
   "wikidata_reconcile": {
     "limits": {
@@ -237,7 +237,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "46d5c7b6f188d579bbaa30626143897dc081c986b960864576f3f4a558c01b8a",
+    "locked_sha256": "407eecab70fbcb34e120957b12bf54b082c75f485b25d5c7e1a29378592eee0d",
     "page_deadline_seconds": 60,
     "policy": {
       "max_input_bytes": 65536,
@@ -252,6 +252,6 @@
       "version": "0.85.0+word.20261205.2"
     },
     "version": "4b30d66e01cf65a5951d7d95e7e5bb092de8ebbceeba592def22523051665b6f",
-    "workspace_sha256": "bd79538df8804bbfab1887f5951bed9bf96514fbdd0d739e0c5825ae1317c61b"
+    "workspace_sha256": "60049dcf769a2f9ed9732fe120c01c5b2a65166deaa4fd75eedd6f5335455825"
   }
 }
