@@ -2,7 +2,7 @@
 id: ct-wxn9
 status: open
 deps: []
-links: [ct-ml6w]
+links: [ct-ml6w, ct-vckc]
 created: 2026-12-05T18:34:31Z
 type: task
 priority: 2

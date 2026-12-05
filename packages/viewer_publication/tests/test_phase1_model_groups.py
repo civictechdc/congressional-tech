@@ -13,6 +13,10 @@ CASES=json.loads((ROOT/'model/fixtures/s1-model-cases.json').read_text())['group
 
 @pytest.mark.parametrize('case',CASES,ids=lambda x:x['id'])
 def test_native_model_groups_preserve_editions_and_publisher_context(case,tmp_path):
+    _assert_groups(case,tmp_path)
+
+
+def _assert_groups(case,tmp_path):
     from viewer_publication.archive_model import grouping_steps,registry_inputs
     # source_files carries the name, as the model's does; source_directories carries its stem.
     files=[dict(x,body_sha=x['body_sha'],directory_key=x['directory'],filename=x['stem']+'.'+x['format']) for x in case['files']]
@@ -36,3 +40,20 @@ def test_native_model_groups_preserve_editions_and_publisher_context(case,tmp_pa
     if 'edition_bodies' in case['expected']:
         assert [x['body_sha'] for x in result['editions']]==sorted(case['expected']['edition_bodies'])
     if case['expected'].get('rendition_groups')==[]:assert result['renditions']==[]
+
+@pytest.mark.parametrize(('stem','listings','joined'), [
+    ('Holtz-Eakin Testimony', (), False),
+    ('GRASSLEY-OPENING-STATEMENT', ('synthetic-drugs','border-tunnels'), False),
+    ('Rose Weahkee testimony', ('native-women','tribal-law'), False),
+    ('opening-statement_pallone_eng_2023.9.13', (), True),
+    ('Taylor testimony', ('same-publisher-item','same-publisher-item'), True),
+])
+def test_hearing_statement_filename_needs_an_identifier_or_publisher_item(stem,listings,joined,tmp_path):
+    files = [dict(source_id=fmt, body_sha=fmt, format=fmt, stem=stem, directory='/files/',
+                  context_url=f'https://fixture.test/files/{stem}.{fmt}', is_real_file=True)
+             for fmt in ('docx','pdf')]
+    links = [dict(source_id=row['source_id'], page_body=listing, context=listing,
+                  group_path='item' if listing=='same-publisher-item' else None)
+             for row,listing in zip(files,listings)]
+    components = [['docx','pdf']] if joined else [['docx'],['pdf']]
+    _assert_groups(dict(files=files,publisher_links=links,expected=dict(components=components)),tmp_path)
