@@ -17,6 +17,8 @@ import pyarrow.parquet as pq
 
 
 def at_versions(versions, prefix=''):
+    if not versions:
+        return 'FALSE'
     def quote(value):
         return "'" + value.replace("'", "''") + "'"
     return '(' + ' OR '.join(f'({prefix}parser={quote(p)} AND {prefix}parser_version={quote(v)})'

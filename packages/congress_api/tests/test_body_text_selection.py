@@ -251,10 +251,14 @@ def test_four_parser_warc_manifest_projects_cleanly_for_single_object_planner(tm
 
 
 
-def test_docx_can_be_qualified_by_body_without_a_corpus_wide_baseline(tmp_path, mixed):
+@pytest.mark.parametrize("word_only", [False, True])
+def test_docx_can_be_qualified_by_body_without_a_corpus_wide_baseline(tmp_path, mixed, word_only):
     args, _, _, manifest = mixed
     # A frozen selection from before Word extraction must remain readable.
     manifest['baseline_versions'].pop('docx_text', None)
+    if word_only:
+        manifest['baseline_versions'] = {}
+        manifest['overrides'] = []
     supported = dict(manifest['baseline_versions'], docx_text=identity('word-reader'))
     args['selection'].write_text(json.dumps(manifest))
     original = body_text_selection.load(args['selection'], supported)
