@@ -37,6 +37,68 @@ _SAFE_PART_RE = re.compile(r'^[A-Za-z0-9._-]+$')
 _RESERVED_ARCHIVE_PREFIXES = ('viewer-publications', 'derived')
 _SENTINEL = object()
 
+# Selected direct reads of published tables in model/sql/entity-*.sql.
+_DERIVATIONS = (
+    ('videos', 'recording_matches'),
+    ('recording_matches', 'recordings'),
+    ('videos', 'recordings'),
+    ('recordings', 'meetings'),
+    ('meetings', 'bills'),
+    ('meetings', 'nominations'),
+    ('meetings', 'meeting_coverage'),
+    ('witnesses', 'meeting_coverage'),
+    ('recording_matches', 'meeting_coverage'),
+    ('recordings', 'meeting_coverage'),
+    ('videos', 'meeting_coverage'),
+)
+_LINEAGE = 'urn:ddk:lineage:derivations'
+_PRESETS = 'urn:ddk:read-presets'
+_SEARCH_SOURCE_MAP = 'urn:ddk:search:source-map'
+_DOCUMENT_SEARCH = {
+    'archive-documents': {
+        'dataset': 'detail', 'keyFields': ['link_key'], 'keyEncoding': 'hex',
+        'allowSnippetFields': ['body'],
+    },
+}
+
+_READ_PRESETS = (
+    {
+        'id': 'house-hearings', 'dataset': 'meetings', 'title': 'Recent House hearings',
+        'columns': ['event_id', 'meeting_date', 'title'],
+        'filters': [{'column': 'meeting_type', 'op': 'eq', 'value': 'HHRG'}],
+        'sort': [{'column': 'meeting_date', 'direction': 'desc'}], 'limit': 25,
+    },
+    {
+        'id': 'recent-documents', 'dataset': 'list', 'title': 'Recently captured documents',
+        'columns': ['title', 'filename', 'format', 'first_captured'],
+        'filters': [{'column': 'hidden', 'op': 'eq', 'value': False}],
+        'sort': [{'column': 'first_captured', 'direction': 'desc'}], 'limit': 25,
+    },
+    {
+        'id': 'pdf-documents', 'dataset': 'detail', 'title': 'PDF documents',
+        'columns': ['link_key', 'title', 'filename', 'document_date'],
+        'filters': [{'column': 'format', 'op': 'eq', 'value': 'pdf'}],
+        'sort': [{'column': 'document_date', 'direction': 'desc'}], 'limit': 25,
+    },
+    {
+        'id': 'listed-witnesses', 'dataset': 'witnesses', 'title': 'Listed witnesses',
+        'columns': ['event_id', 'name', 'position', 'organization'],
+        'filters': [{'column': 'listing_status', 'op': 'eq', 'value': 'listed'}],
+        'sort': [{'column': 'name', 'direction': 'asc'}], 'limit': 25,
+    },
+    {
+        'id': 'frequent-witnesses', 'dataset': 'people', 'title': 'People at the most hearings',
+        'columns': ['person_key', 'name', 'organization', 'hearing_count'],
+        'sort': [{'column': 'hearing_count', 'direction': 'desc'}], 'limit': 25,
+    },
+    {
+        'id': 'represented-organizations', 'dataset': 'organizations',
+        'title': 'Organizations with the most appearances',
+        'columns': ['org_id', 'display_name', 'kind', 'appearance_count'],
+        'sort': [{'column': 'appearance_count', 'direction': 'desc'}], 'limit': 25,
+    },
+)
+
 _VALID_TABLE_LAYERS = frozenset({'original', 'source', 'extracted', 'linked', 'answers'})
 _VALID_TABLE_ROLES = frozenset({'original', 'source_record', 'derived', 'evidence', 'application'})
 _VALID_TABLE_ORIGINS = frozenset({'publisher', 'third_party', 'rule', 'human', 'model'})
@@ -1671,6 +1733,15 @@ def build_sidecar_descriptor(
         'parity_summary': parity_summary,
         'local_parquet_paths': resolved_local_paths,
         'relationships': ddk_relationships,
+        'derivations': [
+            {'upstream': _normalize_port_alias(source), 'downstream': _normalize_port_alias(target)}
+            for source, target in _DERIVATIONS
+            if source in grouped_members and target in grouped_members
+        ],
+        'read_presets': [deepcopy(p) for p in _READ_PRESETS if p['dataset'] in grouped_members],
+        # Live Worker search uses its searchSourceMap registration. The descriptor records
+        # the same canonical map for forward compatibility.
+        'extensions': {_SEARCH_SOURCE_MAP: deepcopy(_DOCUMENT_SEARCH)} if 'detail' in grouped_members else {},
         'tables': table_descriptors,
     }
     if observed_at is not None:
@@ -1930,6 +2001,7 @@ def inspect_live_sidecar_pointer(
     expected_table_classifications: Mapping[str, Mapping[str, Any]] | None = None,
     expected_relationship_ids: Sequence[str] | None = None,
     expected_concept_iris: Sequence[str] | None = None,
+    expected_project_extensions: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Inspect live ``<sidecar_prefix>/current.json`` for CAS chaining and idempotent already-current detection."""
     clean_prefix = validate_sidecar_prefix(sidecar_prefix)
@@ -2011,8 +2083,22 @@ def inspect_live_sidecar_pointer(
                     if isinstance(c, Mapping) and isinstance(c.get('concept'), str)
                 })
                 concepts_match = live_concept_iris == sorted(set(expected_concept_iris))
+            root_extensions = {}
+            if isinstance(catalog, Mapping) and expected_project_extensions is not None:
+                extensions = catalog.get('extensions')
+                assembly = extensions.get('urn:ddk:catalog:assembly') if isinstance(extensions, dict) else None
+                entries = assembly.get('projectExtensions') if isinstance(assembly, dict) else None
+                for entry in entries if isinstance(entries, list) else ():
+                    if not isinstance(entry, dict) or entry.get('namespace') != '':
+                        continue
+                    project = entry.get('project')
+                    if isinstance(project, dict) and project.get('id') == DEFAULT_PROJECT_ID:
+                        if isinstance(entry.get('extensions'), dict):
+                            root_extensions = entry['extensions']
+                        break
             if (
-                live_archive_id == archive_release_id
+                all(root_extensions.get(k, []) == v for k, v in (expected_project_extensions or {}).items())
+                and live_archive_id == archive_release_id
                 and live_bt_sha == body_text_sha256
                 and classifications_match
                 and relationships_match
@@ -2192,6 +2278,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 expected_table_classifications=expected_classifications,
                 expected_relationship_ids=expected_relationship_ids,
                 expected_concept_iris=expected_concept_iris,
+                expected_project_extensions={
+                    _LINEAGE: descriptor['derivations'], _PRESETS: descriptor['read_presets'],
+                },
             )
             result['live_sidecar_before'] = live_state
             if live_state['already_current']:

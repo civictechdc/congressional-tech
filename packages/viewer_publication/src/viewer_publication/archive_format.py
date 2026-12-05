@@ -3,6 +3,7 @@ from hashlib import md5, sha256
 from congress_shared.custody import write_atomic_bytes
 
 from viewer_publication.archive_model_lifetimes import retire_relations
+from viewer_publication.archive_parquet import write_release_parquet
 from viewer_publication.meeting_detail_observations import UNKNOWN_OBSERVATION
 from viewer_publication.lookup_aliases import ALIAS_PATTERN, ALIAS_PREFIX, serialization_alias_sql
 import json
@@ -272,14 +273,18 @@ SPICY_PRODUCER_FAMILIES = {
 
 def _execute(inputs, steps, *, output, scratch, engine, origin, auxiliary=None, capture_scope=None, extra_outputs=(), diagnostics=(), metadata_queries=(), content_files=None, lookup_extra=None, entity_digests=None):
     output.mkdir(parents=True, exist_ok=False)
-    outputs = _core(steps, output,lookup_extra=lookup_extra)
+    # DocSpec owns ordering, key validation and the native result. Its export
+    # profiles cannot emit page statistics on every leaf of a bounded group.
+    sorted_dir = scratch / 'sorted-release'
+    sorted_dir.mkdir()
+    outputs = _core(steps, sorted_dir,lookup_extra=lookup_extra)
     # Entity files and the capture fixture have their full declared schema,
     # including when this documents-only input provides no rows for them.
     aux_items = list(_auxiliary() if auxiliary is None else auxiliary)
     aux_names = {name for name, _, _, _ in aux_items}
     for name, sql, keys, dictionary in aux_items:
         steps.append(_step(name + '_export', sql, materialize=True))
-        outputs.append(dict(name=name + '.parquet', path=str(output / (name + '.parquet')), sql='SELECT * FROM ' + name + '_export',
+        outputs.append(dict(name=name + '.parquet', path=str(sorted_dir / (name + '.parquet')), sql='SELECT * FROM ' + name + '_export',
             settings=_settings('whole', keys, dictionary=dictionary,
                                row_group_rows=AUXILIARY_ROW_GROUP_ROWS.get(name, DEFAULT_ROW_GROUP_ROWS))))
     schema = _release_schema([item['name'] for item in outputs], entity_digests)
@@ -291,6 +296,7 @@ def _execute(inputs, steps, *, output, scratch, engine, origin, auxiliary=None, 
         keyed_documents=origin['kind'] != 'converted_catalog',
         ordered_keys={item['name'].removesuffix('.parquet'):[key['field'] for key in item['settings']['order_by']] for item in outputs},
         input_names={item['name'] for item in inputs})]
+    release_settings = {item['name']: item['settings'] for item in outputs}
     outputs.extend(extra_outputs)
     facets = [f"SELECT '{name}' AS facet,cast({name} AS VARCHAR) AS value,count(*) AS count FROM ordered WHERE NOT hidden GROUP BY {name}" for name in ['format', 'congress', 'saved_kind']]
     facets += [f"SELECT '{name}' AS facet,value,count(*) AS count FROM (SELECT unnest({name}) AS value FROM ordered WHERE NOT hidden) GROUP BY value" for name in ['document_kind', 'document_family', 'committee_keys', 'chambers', 'meeting_keys']]
@@ -408,9 +414,13 @@ def _execute(inputs, steps, *, output, scratch, engine, origin, auxiliary=None, 
         if name in coverage:
             coverage[name]['document_dates'] = document_dates
     files = []
-    for entry in result['outputs']:
-        if entry['name'] in {item['name'] for item in extra_outputs}:
+    for native in result['outputs']:
+        name = native['name']
+        if name not in release_settings:
             continue
+        entry = write_release_parquet(sorted_dir / name, output / name, release_settings[name], native)
+        native['release_encoding'] = dict(entry, source_sha256=native['sha256'])
+        (sorted_dir / name).unlink()
         meta = schema_files.get(entry['name'], {})
         file_gaps = list(meta.get('gaps') or origin['gaps'])
         producer = 'spicy-regs' if (entity_digests is not None and entry['name'] in SPICY_PRODUCER_FAMILIES) else 'archive'
@@ -423,10 +433,10 @@ def _execute(inputs, steps, *, output, scratch, engine, origin, auxiliary=None, 
             }
         files.append(dict(entry, row_range=None, shard=None, producer=producer, **extra_meta,
             coverage=dict(coverage.get(entry['name'], dict(congress_start=None, congress_end=None, date_start=None, date_end=None)), gaps=file_gaps)))
-    for entry in files:
-        entry.pop('footer_bytes', None)
     from viewer_publication.archive_schema import validate_parquet_fields
-    validate_parquet_fields(schema, [output / f['name'] for f in files])
+    expected_rows = {f['name']: f['rows'] for f in files}
+    validate_parquet_fields(schema, (output / name for name in expected_rows), expected_rows=expected_rows)
+    write_atomic_bytes(scratch/'result.json',json.dumps(result,ensure_ascii=False,separators=(',',':')).encode(),fsync_dir=True)
     files.append(_content(output / 'schema.json', schema))
     files.append(_content(output / 'capture_scope.json', dict(version=1, entries=[]) if capture_scope is None else capture_scope))
     for name,value in (content_files or {}).items():

@@ -13,6 +13,7 @@ import sys
 
 from congress_api.retention.provenance import parquet_output, run_job, json_input, list_of, file_pin
 from docspec_client.client import NativeDatasets
+from viewer_publication.archive_parquet import verify_release_export
 
 ROOT = Path(__file__).parents[2]
 ORACLE_CATALOG = '469ef1ebf6864739a2c8a4c096defcc0'
@@ -196,13 +197,13 @@ def producer_inputs(base, candidate, manifest):
                 or any(type(count) is not int or count!=0 for count in rows[0].values())):
             raise ValueError('Model producer profile completeness counts must all be zero integers')
     specs={item['name']:item for item in job['outputs']}
-    actual={item['name']:item for item in result['outputs']}
     for item in manifest['files']:
         if not item['name'].endswith('.parquet'):
             continue
         name=item['name']
-        if name not in specs or name not in actual or any(item[k]!=actual[name][k] for k in ('sha256','size','rows')):
+        if name not in specs:
             raise ValueError('Public release differs from its pinned native producer: '+name)
+        verify_release_export(item, result['outputs'])
     for name,relation in [('list.parquet','ordered'),('detail.parquet','details')]:
         spec=specs[name]
         order=[item['field'] for item in spec['settings']['order_by']]
