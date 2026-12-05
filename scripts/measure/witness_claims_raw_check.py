@@ -18,7 +18,7 @@ Forward (accepted claims are right):
 Reverse (withheld links were unsupported):
   R1 a withheld link whose published given and family name stand together in the heading and whose
      committee organisation words all occur in the text is listed as possibly wrongly withheld.
-  R2 a verifier-rejected quote found in the text by a punctuation-blind token search is listed.
+  R2 a quote the verifier found absent, but a punctuation-blind token search finds, is listed.
 Every link or claim not read (no retained text, no appearance date) is named. --plant swaps one accepted
 claim onto another document's appearance (a wrong attribution the rule would make if its name step failed)
 and reports whether F2 flags it.
@@ -164,7 +164,7 @@ def main():
             withheld_leads.append({'link_id': u['link_id'], 'name': name, 'organization': org, 'reason': u['reason']})
     rejected_present = []
     for r in rows:
-        if r['disposition'] != 'rejected_ungrounded' or r['body_sha'] not in texts:
+        if r['reason'] != 'evidence_quote_not_in_text' or r['body_sha'] not in texts:
             continue
         toks = words(r['evidence_quote'])
         if toks and re.search(r'\W+'.join(map(re.escape, toks)), texts[r['body_sha']][0].lower()):

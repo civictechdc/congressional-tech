@@ -15,15 +15,17 @@ CUE_RE = re.compile(
 CV_LINE_RE = re.compile(r"^\s*(?:19|20)\d{2}\s*[-–—]\s*(?:(?:19|20)\d{2}|present|current)\b", re.I | re.M)
 ORG_RE = re.compile(
     r"\b(?:at|of|for|with|joined|to)\s+(?:the\s+)?((?:[A-Z][\w&.'’-]*|of|and|for|the|on|&)(?:\s+(?:[A-Z][\w&.'’-]*|of|and|for|the|on|&))*)")
-SENT_RE = re.compile(r"[^.!?\n]+(?:[.!?]|\n|$)")
+SENT_RE = re.compile(r"[^.!?]+(?:[.!?]|$)")  # sentences may wrap lines; CV lines are matched separately
+LINE_RE = re.compile(r"[^\n]+")
 
 
 def cue_roles(text: str) -> list[dict]:
     """One row per cue sentence or CV line: its char span and the organisation-like runs inside it."""
     out = []
-    for m in SENT_RE.finditer(text):
+    units = [m for m in SENT_RE.finditer(text) if CUE_RE.search(m.group(0))]
+    units += [m for m in LINE_RE.finditer(text) if CV_LINE_RE.match(m.group(0))]
+    for m in units:
         s = m.group(0)
-        if CUE_RE.search(s) or CV_LINE_RE.match(s):
-            orgs = [o.strip(" ,.") for o in ORG_RE.findall(s) if o and o[0].isupper()]
-            out.append({"start": m.start(), "end": m.end(), "sentence": s.strip(), "organizations": orgs})
+        orgs = [o.strip(" ,.") for o in ORG_RE.findall(s) if o and o[0].isupper()]
+        out.append({"start": m.start(), "end": m.end(), "sentence": s.strip(), "organizations": orgs})
     return out

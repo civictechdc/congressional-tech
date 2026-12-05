@@ -24,7 +24,7 @@ import pyarrow.parquet as pq
 from . import PDF_TEXT_VERSION, RELEASE_ID
 from .claims import extractor_id, prompt_sha
 from .cues import cue_roles
-from .gold import same_org
+from .gold import same_org, words
 from .run import MODELS, load_inputs, slice_dir
 from .verify import VERIFIER_VERSION, fold
 
@@ -182,8 +182,8 @@ def main() -> None:
             tot["roles"] += len(roles)
             cues = cue_roles(texts[g["body_sha"]]["text"])
             for r in roles:
-                o = fold(r["organization"])
-                if any(o in fold(c["sentence"]) for c in cues):
+                o = words(r["organization"])
+                if o and any(o <= words(c["sentence"]) for c in cues):
                     tot["cue"] += 1
                 for fam in MODELS:
                     ver = [c for c in claims if c["family"] == fam and c["body_sha"] == g["body_sha"] and c["verified"]

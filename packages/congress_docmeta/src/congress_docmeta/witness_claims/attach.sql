@@ -31,7 +31,8 @@ LEFT JOIN print_dates p ON p.package_id = w.package_id
 
 -- step: selected_appearance_records
 -- Shape the two name sources the shared appearance_people step parses: each appearance's published name
--- (under its own source, so the MODS layout rules apply as they do in CT) and each grounded subject quote.
+-- (under its own source, so the MODS layout rules apply as they do in CT) and each grounded subject quote,
+-- its line breaks collapsed to spaces (the shared step deletes a newline, joining "Mark\nWallace").
 SELECT 'w:' || witness_key AS record_sha_hex, source, CAST(NULL AS BIGINT) AS event_id,
  CAST(NULL AS VARCHAR) AS package_id, 'completed' AS status,
  make_array(named_struct('name', name, 'name_key', CAST(NULL AS VARCHAR), 'witness_type', CAST(NULL AS VARCHAR))) AS appearances
@@ -39,7 +40,8 @@ FROM (SELECT DISTINCT witness_key, source, name FROM appearances WHERE name IS N
 UNION ALL
 SELECT 's:' || body_sha || ':' || CAST(subject_index AS VARCHAR), 'subject', CAST(NULL AS BIGINT),
  CAST(NULL AS VARCHAR), 'completed',
- make_array(named_struct('name', verbatim, 'name_key', CAST(NULL AS VARCHAR), 'witness_type', CAST(NULL AS VARCHAR)))
+ make_array(named_struct('name', regexp_replace(verbatim, '\s+', ' ', 'g'), 'name_key', CAST(NULL AS VARCHAR),
+  'witness_type', CAST(NULL AS VARCHAR)))
 FROM subjects WHERE grounded
 
 -- step: spicy_members
@@ -56,8 +58,11 @@ WITH raw AS (
  UNION ALL
  SELECT 's:' || body_sha || ':' || CAST(subject_index AS VARCHAR), verbatim FROM subjects WHERE grounded
 ), cleaned AS (
+ -- Accents fold first (the appearance-people fold), so "Fermín" never leaves a one-letter "n" behind.
  SELECT id,
-  regexp_replace(lower(regexp_replace(coalesce(name, ''), '\([^)]*\)', ' ', 'g')), '[^a-z ,]+', ' ', 'g') AS n
+  regexp_replace(translate(lower(regexp_replace(coalesce(name, ''), '\([^)]*\)', ' ', 'g')),
+   'áàâäãåāăąéèêëēėęěíìîïīįóòôöõøōőúùûüūůűñńçćčýÿšśžźżłđ', 'aaaaaaaaaeeeeeeeeiiiiiioooooooouuuuuuunncccyysszzzld'),
+   '[^a-z ,]+', ' ', 'g') AS n
  FROM raw
 ), toks AS (
  SELECT id, n,
@@ -82,7 +87,7 @@ WITH pairs AS (
  FROM links l JOIN appearances a ON a.linked_key = l.witness_key
  JOIN subjects s ON s.body_sha = l.body_sha AND s.grounded
 ), joined AS (
- SELECT p.*, sp.family AS s_family, sp.given_canon AS s_given, ap.family AS a_family, ap.given_canon AS a_given,
+ SELECT p.*, sp.family AS s_family, sp.given AS s_given, ap.family AS a_family, ap.given AS a_given,
   sm.middle AS s_middle, sm.suffix AS s_suffix, am.middle AS a_middle, am.suffix AS a_suffix
  FROM pairs p
  LEFT JOIN appearance_people sp ON sp.record_sha_hex = 's:' || p.body_sha || ':' || CAST(p.subject_index AS VARCHAR)
