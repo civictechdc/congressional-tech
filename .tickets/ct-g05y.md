@@ -1,6 +1,6 @@
 ---
 id: ct-g05y
-status: open
+status: in_progress
 deps: []
 links: []
 created: 2026-12-04T19:31:46Z
@@ -30,3 +30,13 @@ December 4 evening replay (December 5 UTC). Hosted Congress Explorer 0.6.7 and S
 The historical Cape Cod and postal refinement failures are separately retained from their successful retries. The generic tool response originates from the Explorer container's SpicyEngine HTTP client, which groups upstream HTTP errors, timeouts, and invalid response bodies. The Worker gateway uses a different HTTP 503 response. The December 4 historical Workers Observability API requests for the two narrow windows returned HTTP 403 with the available account access. The audit stored response bodies without the request headers needed to correlate those attempts. Cause remains unresolved. At the next occurrence, keep the failing response, UTC time, HTTP status, Cloudflare Ray ID, release and configuration version, then compare an unchanged retry and the direct SpicyEngine request. Correlate the original time with Explorer container logs and the SpicyEngine service journal to distinguish an upstream status, transport failure, or timeout. The repeatable Georgia document-open failure stays under ct-s9jm.
 
 [Raw replay receipts](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reader-ticket-followups-20261204/live-raw.jsonl) · [Historical audit](/Users/mikewolfd/Work/artifacts/civic-evidence-audit-20261204/evidence/rail-and-bridge.md)
+
+**2026-12-05T04:33:48Z**
+
+Production host evidence supersedes the initial unresolved diagnosis. The SpicyEngine journal logs HTTP 503 for POST /v1/search at 20:16:13.558456 and 20:17:50.486645 UTC on December 4, matching the Cape Cod and postal audit response timestamps. Both stack traces terminate at deployed hybrid.py:158, the encoder HTTP client branch for disconnect, bad status line, connection reset, or broken pipe. The query encoder journal has no entries during the two failure windows and records task processing during their successful retry windows. The SpicyEngine search journal records HTTP 200 during both retry windows. The Service and Caddy journals had no corresponding database or reverse-proxy events. The Pallone-window journal contains the same failure path at 19:30:20.438282 UTC, with weaker request identity because the audit did not preserve a matching timestamp for that call.
+
+The HTTP client previously retried by taking another idle socket from the same pool. Two silently closed keep-alive connections reproduced the production error branch locally while a fresh connection could serve the request. SpicyEngine commit `ace52a1948756802b77e6c536f7a8cd612ca77f6` changes that one retry to use a fresh socket with the remaining encoder timeout. An unavailable fresh connection still returns the existing error. Both regression cases failed on the original code and passed with the repair, and the focused hybrid and HTTP suites passed. The historical trace suppresses the specific transport exception, so it establishes the failing client branch while the two-stale-socket mechanism is a locally reproduced cause within that branch.
+
+Hosted acceptance remains pending a SpicyEngine rollout. After rollout, run the same exact Cape Cod and postal searches and an uncached hybrid query. Use the local stale-socket regression for deterministic failure-path verification. If the public failure recurs, correlate the UTC time and Cloudflare Ray ID with the SpicyEngine search journal and encoder request log.
+
+[Search journal](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reader-ticket-followups-20261204/spicyengine-journal-summary.jsonl) · [Trace frames](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reader-ticket-followups-20261204/spicyengine-journal-frames.jsonl) · [Encoder journal](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reader-ticket-followups-20261204/query-encoder-journal-summary.jsonl) · [Failing regression](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reader-ticket-followups-20261204/encoder-before.log) · [Passing checks](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reader-ticket-followups-20261204/encoder-after.log)
