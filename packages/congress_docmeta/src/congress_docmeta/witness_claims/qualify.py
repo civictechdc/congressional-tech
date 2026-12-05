@@ -50,6 +50,21 @@ def load_family(base: Path, prompt: str, family: str):
     return disp, cdisp
 
 
+def pre_read(qdir: Path, sampled: set[str]) -> dict | None:
+    """Counts from read.py's blind pre-read, only if it covers exactly the current sheet."""
+    path = qdir / "pre-read.jsonl"
+    if not path.exists():
+        return None
+    rows = [json.loads(l) for l in path.read_text().splitlines()]
+    if {r["claim_id"] for r in rows} != sampled:
+        return {"stale": True}
+    return {"reader": "Codex gpt-6.2-sol high, blind to witness rows (read.py); confirmation by a reviewer "
+                      "other than the author pending",
+            "verdicts": dict(Counter(r.get("verdict") for r in rows)),
+            "verdicts_on_ocr_pages": dict(Counter(r.get("verdict") for r in rows if r["on_ocr_page"])),
+            "not_correct": [r for r in rows if r.get("verdict") != "correct"]}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--prompt", default="v2")
@@ -281,6 +296,15 @@ def main() -> None:
                    "failed": replay_fail},
         "read_sheet": {"path": "qualification/read-sheet.jsonl", "seed": READ_SEED, "claims": len(sample),
                        "on_ocr_page": sum(r["on_ocr_page"] for r in sample)},
+        "pre_read": pre_read(qdir, {r["claim_id"] for r in sample}),
+        "notes": {
+            "ct_kt2o_va": "Both arms accept the VA directorship from 'He was appointed as the Director, VASDHS in "
+                          "July 2016.', not from the heading line ct-kt2o quoted; the span test counts it as not "
+                          "reproduced.",
+            "citation_vallas": "Plant premise was wrong: the biography states 'Vallas serves on the Board of "
+                               "Directors of the National Academy of Social Insurance'; the pc-09 citation was in "
+                               "her statement, which is out of scope.",
+        },
         "unresolved": [{"link_id": d["link_id"], "witness_key": d["witness_key"], "name": d["name"],
                         "reason": d["reason"], "disposition": d["disposition"]}
                        for d in disp if not d["control_id"] and d["disposition"] != "accepted_at_appearance"],
