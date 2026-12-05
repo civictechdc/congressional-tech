@@ -1,0 +1,139 @@
+{
+  "candidate": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "base": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+  "native_exit": 0,
+  "model_commit": "80099ae29a7ec8eb2402c1b357c1eed183fd3734",
+  "checked_release_files": 38,
+  "gate_groups_reviewed": 39,
+  "reviewed_gate": {
+    "base": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+    "candidate": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+    "comparison_exit": 0,
+    "link_rule_passed": true,
+    "live_readback_same": true,
+    "reason_count": 0,
+    "reasons": []
+  },
+  "after_live_check": {
+    "value": {
+      "previous_release_id": "679a31123e4dee717043efe5090834c111364b6fd81655c89ee2f1bb916f06bf",
+      "published_at": "2026-12-04T23:34:31.647417Z",
+      "release_id": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85"
+    },
+    "etag": "\"a8cc2a0ff7be01bb998e8aefee4413c7\"",
+    "public_etag": "\"a8cc2a0ff7be01bb998e8aefee4413c7\"",
+    "checked_at": "2026-12-05T05:17:58.072085+00:00"
+  },
+  "input_gate_as_built": [
+    "Publication refused by gate 5:",
+    "producer proof: captures: the producer record names another selector",
+    "producer proof: filename_readings: the producer record names another selector",
+    "producer proof: appearance_records: the producer record names another selector"
+  ],
+  "input_gate_registered_appearance_control": [
+    "Publication refused by gate 5:",
+    "producer proof: captures: the producer record names another selector",
+    "producer proof: filename_readings: the producer record names another selector"
+  ],
+  "remote_storage_check": {
+    "captured_body": {
+      "checked": 236,
+      "held": 0
+    },
+    "new_review_provenance": {
+      "checked": 1,
+      "held": 0
+    },
+    "receipt": {
+      "checked": 1,
+      "held": 0
+    }
+  },
+  "identity_continuity": {
+    "changed_or_lost_witness_identity": 0,
+    "changed_or_lost_people_attendance": 0,
+    "changed_or_lost_organization_counts": 0,
+    "old_directory_to_witness_edges_lost": 0,
+    "current_crapo_person": [
+      [
+        "C000880",
+        2,
+        2,
+        39
+      ]
+    ],
+    "added_witnesses_by_role": [
+      [
+        "member_statement",
+        19
+      ]
+    ],
+    "hearing_metadata": [
+      [
+        "2010-09-15",
+        "Serial No. 111-79",
+        [
+          "hshm00"
+        ]
+      ]
+    ]
+  },
+  "advisory_only_change": {
+    "previous_candidate": "90c0105aa401977c64348073d8dd089beface83c0533789be3efc21114fd8df6",
+    "candidate": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+    "changed_files": {
+      "list.parquet": {
+        "previous_bytes": 7651159,
+        "candidate_bytes": 7651160,
+        "removed_or_changed_rows": 1,
+        "added_or_changed_rows": 1,
+        "changed_kinds": [
+          [
+            "c0fe1e20b89c8518",
+            [
+              "opening-statement"
+            ],
+            [
+              "meeting-notice"
+            ]
+          ]
+        ],
+        "changed_families": [],
+        "changed_rows_beyond_kind_and_family": 0
+      },
+      "detail.parquet": {
+        "previous_bytes": 40023646,
+        "candidate_bytes": 40023646,
+        "removed_or_changed_rows": 1,
+        "added_or_changed_rows": 1,
+        "changed_kinds": [
+          [
+            "c0fe1e20b89c8518",
+            [
+              "opening-statement"
+            ],
+            [
+              "meeting-notice"
+            ]
+          ]
+        ],
+        "changed_families": [],
+        "changed_rows_beyond_kind_and_family": 0
+      }
+    },
+    "extra_differences": [],
+    "advisory_control": [
+      [
+        "c0fe1e20b89c8518",
+        [
+          "meeting-notice"
+        ],
+        "C0FE1E20B89C85182044A5B7187F5CA89054AA0903C1D08C35679225583BE366",
+        [],
+        []
+      ]
+    ]
+  },
+  "reader_test_cases": 9,
+  "reader_result_sha256": "1489ebb6372e0bb99f3eaf5ca2bd51a4bbfe91dafa236bdafde48ef2860d6d4c"
+}

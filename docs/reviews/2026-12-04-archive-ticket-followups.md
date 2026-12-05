@@ -1,0 +1,58 @@
+# December 4 archive follow-up review
+
+**Candidate `30c1526a9692` passes the reviewed data comparison. Publication is blocked on production inputs.** The archive origin and the public pointer both served `158b06ef941b` before and after the comparison. The previously approved release remains live. [Previous publication decision](2026-12-04-158b06ef941b-publication.md)
+
+## Release comparison and production readiness
+
+All 39 change groups have pinned evidence. The gate accepted them with zero refusals or waivers. No existing document keys were removed, and all existing public link and address lookups retained their targets. Of the 39 groups, 27 reflect Parquet encoding or row-position changes with equivalent values and targets. The remaining groups cover seven sets of additions, three person fields, the new directory-to-statement link and the schema. The 255 added address keys consist of 236 canonical document addresses and 19 alternate spellings of those same addresses. [Group-by-group record](../../model/jobs/release-causes/158b06ef941b-30c1526a9692.json)
+
+The final model used Congressional Tech commit `80099ae29a7e` and the advisory decision now retained in Git. All 38 release files matched their manifest hashes. Compared with the first complete candidate, `90c0105aa401`, only the scheduling advisory’s document type changed, in the list and detail files. The other 36 release files matched byte for byte. [Advisory decision](../../model/jobs/inputs/document-review-ct-5h04-20261205.jsonl)
+
+Production still needs the original files, their acquisition receipt and the reviewed advisory decision. Read-only checks of their exact storage keys confirmed that production holds none of those 236 files and neither metadata object. The capture and filename tables also need registered production inputs that reproduce the reviewed contents. The appearance input has an existing registered copy with the identical checksum and size. The production check distinguishes the cloned local path from that registered input. After input registration, rerun the gate, verify the candidate identity, then obtain publication approval. [Production handoff](../../.tickets/ct-3qyj.md) · [Verification and production results](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/followup-verification.json)
+
+## Banking statements and identities
+
+The committee listed 217 distinct statement addresses on named members’ cards. A separate review of 699 retained hearing pages found 19 more addresses on cards labeled “Chairman Crapo.” The 115th Congress committee roster identifies Mike Crapo as Banking chair. The original page, file address and card location identify each statement. His statements do not establish that he testified. [Chairman cards](../../.tickets/ct-epye.md) · [Directory links](../../.tickets/ct-i7av.md)
+
+All 236 addresses led through retained Banking download pages to distinct committee files. The selected archive lacked those files. The review retained the committee’s download action, destination, HTTP receipt and SHA-256 for each new original. The local receipt writer and normal capture and filename producers processed 217 PDFs and 19 Word files. The combined model inputs added exactly 236 distinct rows to each of the capture and filename tables. Every new row matched its producer output across all columns. [File coverage](../../.tickets/ct-3qyj.md)
+
+| Finding | Files | What readers can conclude |
+|---|---:|---|
+| Author and hearing corroborated | 228 | The document can be credited to the member’s statement at the reviewed hearing. |
+| Different hearing | 6 | All six are Dodd cards. For example, the January 2009 Madoff link opens April 2008 mortgage-market remarks. The original link and explanation remain available. |
+| Related executive session | 1 | Mark Kirk’s remarks concern the Cohen nomination taken up during a break in the oversight hearing. |
+| Author unresolved | 1 | The October 29 Bennet card links to an unsigned three-page document. The official record confirms the markup. Attribution of the text remains open. |
+
+The committee filename `DoddOpeningStatement2.pdf` led the first build to classify a May 30, 2008 scheduling advisory as an opening statement. Its first page lists nominees, the hearing room and the June 3 session. The official hearing print confirms the nominees. The reviewed document decision selects `meeting-notice` for these exact bytes. The other five Dodd documents are genuine opening statements for different hearings. Readers can find them through the archive’s general statement filter while their original, incorrect hearing links remain qualified. [Advisory review](../../.tickets/ct-5h04.md) · [Official nomination hearing](https://www.govinfo.gov/content/pkg/CHRG-110shrg50404/pdf/CHRG-110shrg50404.pdf#page=1) · [Published filter decision](../../.tickets/ct-isnv.md)
+
+The model binds a review to the observed hearing page, page digest, author label and card location. A regression reproduced another card inheriting the first card’s review when both used the same download address. The corrected rule retains the confirmed link on the original card and leaves the reused link unreviewed on the other card.
+
+The file screen checked first pages or opening paragraphs across the full set. For unclear cases, reviewers consulted hearing transcripts, committee releases or the rendered scan. Two Shelby PDFs required visual inspection. The March scan prints March 26. The official March 24 hearing reproduces Shelby’s named statement on printed page 44, so the hearing link is supported and the date discrepancy is retained. [Wrong-hearing ticket and evidence](../../.tickets/ct-reul.md) · [Official hearing, printed page 44](https://www.govinfo.gov/content/pkg/CHRG-111shrg53085/pdf/CHRG-111shrg53085.pdf#page=48)
+
+All 236 canonical files appear in the candidate. Exactly 228 have a verified member-statement association, and none of the eight exceptions received one. Nineteen new records carry the member-statement role for Mike Crapo. His appearance and hearing counts both remain two. The complete before-and-after comparison preserved every previous witness identity, roster link, person attendance count and organization appearance count. Prepared testimony stays at 63,147 documents. The repaired hearing `CHRG-111hhrg66029` still has the September 15, 2010 date, House Homeland Security committee and serial number 111-79.
+
+The 28 source occurrences of a standalone “Retired” label select 17 directory card records for four people. The reader shows the status separately from the name. It preserves the source label, the person key and the witness key. The directory adds 436 links to a member’s statement at the exact hearing. Each existing witness roster link keeps its previous target. [Retirement labels](../../.tickets/ct-f0m8.md)
+
+## Readability and recordings
+
+The readability checker can now replay a previous checker’s results against the retained originals. The frozen replay checked 201 earlier observations over 195 originals. It recovered 192 usable bodies and preserved the outcomes for the encrypted PDF, corrupt PDF and empty HTML. Resuming with outstanding current-checker evidence stops before publication. [Readability replay](../../.tickets/ct-mx67.md)
+
+All 55 recording players reviewed remain in the published archive. The evidence supports nine hearing matches. For 42 players the frozen calendar had no plausible same-committee event. The other four calendar events concerned different business. Each unassigned player remains available as source evidence. [Recording reconciliation](../../.tickets/ct-z69j.md)
+
+## Hosted reader and search
+
+For two Georgia postal letters, the reader can now return a verified same-release prepared page when PDF extraction fails. It retains the original error. Both letters opened through a locally hosted reader against the live archive. Production acceptance requires deployment and repeating those two calls at the hosted endpoint. [Reader ticket](../../.tickets/ct-s9jm.md)
+
+Production logs tied intermittent search failures to an unavailable query embedding. A real-socket regression showed that the retry could take a second stale connection from the same pool. SpicyEngine now opens a fresh connection within the remaining request deadline. The fix is on `codex/ct-g05y-encoder-reconnect` at `ace52a194875`. The focused suite passed 117 tests. A hosted sample passed 24 queries before deployment, which establishes a control only. The historical logs identify the failed service but cannot establish the state of the individual socket. [Search ticket](../../.tickets/ct-g05y.md)
+
+## Ticket disposition
+
+Five original tickets closed after the local checks — `ct-mx67`, `ct-z69j`, `ct-epye`, `ct-i7av` and `ct-f0m8`. The Banking document publication (`ct-3qyj`) and the two hosted repairs (`ct-s9jm` and `ct-g05y`) remain in progress. The newly discovered wrong-hearing and scheduling-advisory tickets (`ct-reul` and `ct-5h04`) closed after verification on the final candidate. The two operational issues below remain open.
+
+## Build custody
+
+Two simultaneous local builds opened hard links to the same verified inputs. When either build cleaned up a link, the other saw a changed inode timestamp and rejected its output. An independent reproduction failed with shared originals and passed both serially and with separate checksum-matched copies. The final build used checksum-verified copies of the pinned local inputs, including the SpicyRegs and RefSpec tables and the advisory decision. The general concurrency decision remains open because replacement or modification of a selected input must still cause refusal. [Build concurrency ticket](../../.tickets/ct-z0zp.md)
+
+## Separate reader performance issue
+
+Opening the documents section of Christopher Dodd’s person profile reached the ten-second query deadline at both tested result limits on the published and candidate data. A direct person lookup succeeded on both releases. Exact document lookups still allowed the review to verify the person associations. The broad profile query has a separate open performance ticket. [Person documents lookup](../../.tickets/ct-5kse.md)
