@@ -249,9 +249,9 @@ def previous_config(path, pin):
     if path is None:
         return None
     value = json.loads(Path(path).read_text())
-    if (not SHA256.fullmatch(value["config_version"]) or value["release_id"] != pin["release_id"]
-            or value["export_sha256"] != pin["text"]["sha256"]):
-        raise ValueError("Previous citation configuration must match this archive and selected text export")
+    if (value["release_id"] != pin["release_id"] or not SHA256.fullmatch(value["config_version"])
+            or not SHA256.fullmatch(value["export_sha256"])):
+        raise ValueError("Previous citation configuration must pin this archive and a text export")
     return value
 
 
@@ -265,16 +265,16 @@ def previous_shard(previous, shard):
             raise ValueError(f"Previous citation source differs from its serving file checksum: {name}")
         stream.seek(0)
         parquet = pq.ParquetFile(stream)
-        columns = ["member_key", *GEOMETRY]
-        if "citation_versions" in parquet.schema_arrow.names:
-            columns.append("citation_versions")
+        columns = ["member_key", *GEOMETRY, "source_url"]
+        names = parquet.schema_arrow.names
+        columns.extend(name for name in ("title", "citation_versions") if name in names)
         rows = parquet.read(columns=columns).to_pylist()
     indexed = {}
     for row in rows:
         versions = row.get("citation_versions") or ()
         if any(not isinstance(value, str) or not SHA256.fullmatch(value) for value in versions):
             raise ValueError(f"Previous citation source contains an invalid version: {name}")
-        indexed[row["member_key"]] = tuple(row[field] for field in GEOMETRY), versions
+        indexed[row["member_key"]] = tuple(row[field] for field in GEOMETRY), versions, row["source_url"], row.get("title")
     if len(indexed) != len(rows):
         raise ValueError(f"Duplicate previous citation member key: {name}")
     return indexed
@@ -1080,6 +1080,7 @@ class CitationGeneration:
         columns = ("source_id", "member_key", "body", "source_url", "pdf_url", "identifiers", "format", "member_path",
                    "saved_body_sha256", "text_sha256", "page_offsets", "edition_id", "record_aliases",
                    "citation_versions")
+        title_index = batch.schema.get_field_index("title")
         fields = zip(*(batch.column(key) for key in columns), strict=True)
         facets, occurrences, versions = [], [], []
         for row_idx, values in enumerate(fields):
@@ -1157,9 +1158,25 @@ class CitationGeneration:
             encoded = dumps(entries)
             adopted = None
             geometry = (source, edition, saved, digest, pages, aliases)
-            if self.previous is not None and status in {"completed", "partial"} and digest:
-                predecessor_geometry, inherited = self.previous_rows.get(key, (None, ()))
-                if predecessor_geometry == geometry:
+            if self.previous is not None:
+                predecessor_geometry, inherited, predecessor_url, predecessor_title = self.previous_rows.get(
+                    key, (None, (), None, None),
+                )
+                same_cited_text = (
+                    status in {"completed", "partial"} and digest and predecessor_geometry == geometry
+                )
+                # A title-only bookmark addresses the record without coordinates.
+                same_title_record = (
+                    predecessor_geometry == (source, edition, saved, None, None, aliases)
+                    and predecessor_url == url
+                    and (saved or url or (
+                        title_index >= 0 and predecessor_title
+                        and predecessor_title == batch.column(title_index)[row_idx].as_py()
+                    ))
+                )
+                no_text = status == "missing" and digest is None and pages is None
+                new_word_text = fmt == "docx" and saved and status == "completed" and pages == []
+                if same_cited_text or (same_title_record and (no_text or new_word_text)):
                     adopted = self.previous["config_version"]
                     existing = list(dict.fromkeys([*(existing or []), *inherited, adopted]))
             self.db.execute("INSERT INTO members VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (

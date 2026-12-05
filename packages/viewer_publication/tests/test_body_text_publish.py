@@ -6,6 +6,7 @@ import io
 import json
 import os
 from pathlib import Path
+from shutil import copyfile
 from types import SimpleNamespace
 
 from botocore.exceptions import ClientError
@@ -20,7 +21,7 @@ from congress_api.lake.reading_versions import (
     PDF_TESSERACT_SELECTIVE_RECOVERY_VERSION,
 )
 from congress_api.retention.body_store import BodyStore, LocalAdapter
-from congress_api.retention.provenance import json_input, parquet_output, run_job
+from congress_api.retention.provenance import file_pin, json_input, parquet_output, run_job
 from docspec_client.client import NativeDatasets
 from viewer_publication import body_text_export, body_text_publish
 from viewer_publication.body_text_ssot import BodyTextSSOT
@@ -63,10 +64,9 @@ def test_committed_selection_manifests_keep_previous_decisions_and_repair_page_1
     ):
         assert reverted not in v13_override_shas
 
-    current = body_text_publish.DEFAULT_SELECTION
-    assert current.parent.name == 'body-text-selection-v14'
-    assert body_text_publish.DEFAULT_LIMITS_DOC == current.parent / 'LIMITS.md'
-    v14 = body_text_selection.load(current, parsers)
+    v14_path = v12_path.parent.parent / 'body-text-selection-v14/selection.json.gz'
+    assert body_text_publish.DEFAULT_LIMITS_DOC == v14_path.parent / 'LIMITS.md'
+    v14 = body_text_selection.load(v14_path, parsers)
     assert v14['identity']['sha256'] == '902bb004f8051e37e703ee10ecbc848dbbf8f5ab42c84d1c3344d313e9e3886a'
     assert v14['versions'] == loaded_v13['versions']
     assert v14['excluded_bodies'] == loaded_v13['excluded_bodies']
@@ -77,14 +77,22 @@ def test_committed_selection_manifests_keep_previous_decisions_and_repair_page_1
     assert changed == [('251ea1a6d6819b6f01e471cf4d22e924beea8e831c38ae1a4313c6bdd79b01cf', 'pdf_text')]
     assert revised[changed[0]]['text_sha256'] == '6973f8979138aa4c9776850ca74d799d1cfbb5d1769a4615da9b8eeb67a1e28d'
 
+    default = body_text_publish.DEFAULT_SELECTION
+    assert default.parent.name == 'body-text-selection-v15'
+    active = body_text_selection.load(default, {**parsers, 'docx_text': readings.current_version('docx_text')})
+    assert active['identity']['sha256'] == 'c9688b30a7ec8a189f0a9ed10307c4e337808729addc49b51b21f8c25b050c51'
+    assert active['versions'] == v14['versions']
+    assert active['excluded_bodies'] == v14['excluded_bodies']
+    assert [row for row in active['overrides'] if row['parser'] != 'docx_text'] == v14['overrides']
+    word = [row for row in active['overrides'] if row['parser'] == 'docx_text']
+    assert len(word) == 19 and all(row['status'] == 'completed' for row in word)
+
 
 @pytest.fixture
 def hosted_pdf_repair(tmp_path):
-    from shutil import copyfile
-
-    folder = body_text_publish.DEFAULT_SELECTION.parent
-    review = json.loads((folder / 'reviewed-rows.json').read_text())
-    accepted = body_text_selection.load(body_text_publish.DEFAULT_SELECTION,
+    v14 = body_text_publish.DEFAULT_SELECTION.parent.with_name('body-text-selection-v14')
+    review = json.loads((v14 / 'reviewed-rows.json').read_text())
+    accepted = body_text_selection.load(v14 / 'selection.json.gz',
         {parser: readings.current_version(parser) for parser in body_text_export.load_definition()['parsers']})
     base_text = b'Previously published text'
     review.update(prior_text_sha256=sha256(base_text).hexdigest(), prior_text_bytes=len(base_text))
@@ -98,7 +106,7 @@ def hosted_pdf_repair(tmp_path):
             create(engine=engine, work=tmp_path / ('create-' + name), catalog_root=catalog,
                    table=tables[name], location=catalog / name, create_namespace=(name == 'body_text'))
             revised_file = tmp_path / (name + '.parquet')
-            copyfile(folder / revised_file.name, revised_file)
+            copyfile(v14 / revised_file.name, revised_file)
             revised = pq.read_table(revised_file)
             row = revised.to_pylist()[0]
             row['parser_version'] = review['prior_version']
@@ -157,6 +165,44 @@ def test_hosted_pdf_repair_rejects_wrong_retained_pages(tmp_path, hosted_pdf_rep
     with pytest.raises(ValueError, match='page metadata'):
         apply_reviewed_rows(**args, work=tmp_path / 'first')
     assert not (tmp_path / 'first/append').exists()
+
+
+@pytest.mark.parametrize('text_already_stored', [False, True])
+def test_reviewed_v15_rows_install_and_retry_in_local_catalog(tmp_path, hosted_pdf_repair, text_already_stored):
+    selection_path = body_text_publish.DEFAULT_SELECTION
+    folder = selection_path.parent
+    accepted = body_text_selection.load(selection_path,
+        {parser: readings.current_version(parser) for parser in body_text_export.load_definition()['parsers']})
+    for name in ('reviewed-docx-rows.json', 'docx-body-text.parquet', 'docx-readings.parquet'):
+        copyfile(folder / name, tmp_path / name)
+    args = dict(hosted_pdf_repair, accepted=accepted)
+    if text_already_stored:
+        lake_tables.append_rows(tmp_path / 'docx-body-text.parquet', engine=args['engine'],
+            work=tmp_path / 'docx-text-first', catalog_root=args['catalog_root'], table=args['tables']['body_text'],
+            keys=readings.PK, definition='docx-text-first')
+    apply_reviewed_rows(**args, work=tmp_path / 'v15')
+    applied = json.loads((tmp_path / 'v15/docx/applied.json').read_text())
+    assert (applied['body_text'] is None) == text_already_stored
+    assert applied['readings'] is not None
+    assert (tmp_path / 'v15/applied.json').is_file()  # Existing reviewed PDF also installs.
+
+    apply_reviewed_rows(**args, work=tmp_path / 'retry')
+    assert not (tmp_path / 'retry/docx/append').exists()
+    assert not (tmp_path / 'retry/append').exists()
+
+    # Even a newly pinned Parquet file cannot replace a selected Word text.
+    path = tmp_path / 'docx-body-text.parquet'
+    table = pq.read_table(path)
+    changed = table.to_pylist()
+    changed[0].update(text='Changed reviewed text', text_sha256=sha256(b'Changed reviewed text').digest())
+    pq.write_table(pa.Table.from_pylist(changed, schema=table.schema), path)
+    manifest = tmp_path / 'reviewed-docx-rows.json'
+    review = json.loads(manifest.read_text())
+    review['files']['body_text'] = file_pin(path)
+    manifest.write_text(json.dumps(review))
+    with pytest.raises(ValueError, match='differs from the selected unpaginated text'):
+        apply_reviewed_rows(**args, work=tmp_path / 'wrong-word')
+    assert not (tmp_path / 'wrong-word').exists()
 
 
 def test_portable_incremental_pipeline_separates_sniff_table_and_exports_mixed_iceberg_versions(tmp_path):

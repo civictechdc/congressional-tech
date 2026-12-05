@@ -1,7 +1,7 @@
 """The body-text producer: one read per body writes `body_text` and its `readings` row.
 
 Data model §6.6 (and §6.2 for the narrow readings row). The work list is every body whose
-pinned sniff format is `pdf`, `html` or `xml` with no `readings` row at that format's
+pinned sniff format is `pdf`, `html`, `xml` or `docx` with no `readings` row at that format's
 declared body-text version and no active `unreadable` decision; an `error` or `size_limit`
 row settles a body too. Per batch, `body_text` commits first and `readings` second, each
 through `append_rows`' PK anti-join, so a crash between the commits leaves the body on the
@@ -55,7 +55,7 @@ ROOT = Path(__file__).resolve().parents[5]
 # Read here, not through tables.LAKE_SCHEMA_PATHS, whose module every reading version's evidence hashes.
 SCHEMA = ROOT / 'model/lake/body-text.schema.json'
 PK = readings.PK
-FORMAT_PARSERS = {'pdf': 'pdf_text', 'html': 'html_text', 'xml': 'xml_text'}
+FORMAT_PARSERS = {'pdf': 'pdf_text', 'html': 'html_text', 'xml': 'xml_text', 'docx': 'docx_text'}
 PARSERS = tuple(FORMAT_PARSERS.values())
 MAX_STORED_BYTES = readings.MAX_STORED_BYTES
 MAX_DECODED_BYTES = readings.MAX_DECODED_BYTES
@@ -93,12 +93,12 @@ def current_versions():
 
 
 def portable_versions():
-    """Portable CPU execution versions across all body-text parsers (Tesseract 200 DPI + CMS HTML + XML)."""
+    """Portable CPU execution versions (Tesseract 200 DPI, CMS HTML, XML and DOCX)."""
     from congress_api.lake import reading_versions
     return {
+        **current_versions(),
         'pdf_text': reading_versions.PDF_TESSERACT_SELECTIVE_RECOVERY_VERSION,
         'html_text': reading_versions.HTML_CMS_CONTENT_SELECTION_VERSION,
-        'xml_text': readings.current_version('xml_text'),
     }
 
 
@@ -159,7 +159,7 @@ def recovery_versions():
     return {parser: sha256((declaration + '\nRecovery policy 2026-11-13: no stored, decoded, or page-render '
             'size exclusion; original OCR resolution and routing retained; supervised worker memory and '
             'time limits still apply.').encode()).hexdigest()
-            for parser, declaration in BODY_TEXT_DECLARATIONS.items()}
+            for parser, declaration in BODY_TEXT_DECLARATIONS.items() if parser != 'docx_text'}
 
 
 def worker_limits(memory_bytes=WORKER_MEMORY_BYTES):
@@ -283,6 +283,9 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
     work.mkdir(parents=True, exist_ok=False)
     versions = dict(versions) if versions is not None else current_versions()
     accepted = body_text_selection.load(selection, versions)
+    # A selection admits general extraction only for its baseline parsers.
+    # Reviewed exceptions select exact existing rows, including scoped DOCX rows.
+    versions = {parser: version for parser, version in versions.items() if parser in accepted['versions']}
     if accepted['overrides'] and (existing is None or existing_text is None):
         raise ValueError('Explicit selections require both retained readings and body_text')
     pins = compatible_versions.current_pins()
@@ -414,16 +417,22 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
 def batches(items, *, max_cache_bytes=MAX_CACHE_BYTES, max_items=MAX_BATCH_ITEMS):
     """Split the ordered work list by an upper bound on each batch's staged text.
 
-    A body's text is bounded by its decoded size (at most MAX_DECODED_BYTES); a body over the
-    stored bound is never read, so it counts nothing. One pass, O(N).
+    DOCX text can exceed the compressed input size and reserves its own output bound.
+    A body over the stored bound is never read, so it counts nothing. One pass, O(N).
     """
+    from congress_api.parsers.docx_text import MAX_TEXT_BYTES as DOCX_MAX_TEXT_BYTES
     if type(max_cache_bytes) is not int or not MAX_DECODED_BYTES <= max_cache_bytes <= readings.RAW_CACHE_CEILING:
         raise ValueError('max_cache_bytes must cover one decoded body and stay within the 10 GiB ceiling')
     batch, spent = [], 0
     for item in items:
         stored = item['stored_bytes']
-        cost = 0 if stored is not None and stored > MAX_STORED_BYTES else min(
-            MAX_DECODED_BYTES, item['decoded_bytes'] if item['decoded_bytes'] is not None else MAX_DECODED_BYTES)
+        if stored is not None and stored > MAX_STORED_BYTES:
+            cost = 0
+        elif item.get('parser') == 'docx_text':
+            cost = DOCX_MAX_TEXT_BYTES
+        else:
+            decoded = item['decoded_bytes']
+            cost = MAX_DECODED_BYTES if decoded is None else min(MAX_DECODED_BYTES, decoded)
         if batch and (spent + cost > max_cache_bytes or len(batch) >= max_items):
             yield batch
             batch, spent = [], 0

@@ -91,9 +91,12 @@ prose evidence deduplicate cleanly without losing native XML provenance.
 `--previous-citation-config` accepts a JSON file naming the previous
 `config_version`, `release_id`, `export_sha256`, absolute `serving` directory
 and a `sha256` map from shard names to committed serving-file checksums.
-Use the manifest for the verified previous deployment. The producer keeps
-its links valid only for a matching member, edition, source and selected text
-digests, aliases and page starts.
+Use the manifest from the verified previous deployment of the same archive
+release. A new text export may reuse earlier citations when the member, edition,
+saved original, selected text, aliases and page starts match. A saved document
+link also stays valid when the same title-only record remains title-only or when
+its saved Word original gains unpaginated text. The source URL must match. For
+records with neither a saved file nor a source URL, the title must also match.
 
 ### Prepare a narrow-target U.S. Code and bill candidate
 

@@ -4,9 +4,11 @@ Expectations come from the bodies' own words and page layout, not from re-runnin
 """
 import gzip
 import hashlib
+from io import BytesIO
 from pathlib import Path
 import signal
 import time
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 
@@ -424,7 +426,7 @@ def test_unreadable_envelope_and_unsupported_payload_are_errors_not_hashes():
 
 def test_body_text_ids_are_their_declarations_and_name_the_page_rule():
     from congress_api.lake.reading_versions import BODY_TEXT_DECLARATIONS, READING_VERSIONS
-    assert set(BODY_TEXT_DECLARATIONS) == {'pdf_text', 'html_text', 'xml_text', 'warc'}
+    assert set(BODY_TEXT_DECLARATIONS) == {'pdf_text', 'html_text', 'xml_text', 'docx_text', 'warc'}
     for parser, declaration in BODY_TEXT_DECLARATIONS.items():
         assert READING_VERSIONS[parser] == hashlib.sha256(declaration.encode()).hexdigest()
     # A threshold the code uses must be the one its ID declares; moving it needs a new ID.
@@ -435,6 +437,65 @@ def test_body_text_ids_are_their_declarations_and_name_the_page_rule():
 
 
 FIXTURES = __import__('pathlib').Path(__file__).parent / 'fixtures'
+DOCX = FIXTURES / 'document-covers/main-body.docx'
+
+
+def _docx_with_part(name, transform, *, duplicate=False):
+    output = BytesIO()
+    with ZipFile(DOCX) as source, ZipFile(output, 'w', compression=ZIP_DEFLATED) as target:
+        for part in source.infolist():
+            data = source.read(part)
+            target.writestr(part.filename, transform(data) if part.filename == name else data)
+        if duplicate:
+            with pytest.warns(UserWarning, match='Duplicate name'):
+                target.writestr(name, source.read(name))
+    return output.getvalue()
+
+
+def test_docx_follows_main_part_and_preserves_prose_without_pagination():
+    reading = derive(DOCX.read_bytes(), 'docx_text')
+    assert reading.status == 'completed'
+    assert reading.text == 'Café witness testimony.\nBudget\t2027\nDiscussion continues.'
+    assert reading.page_offsets == reading.ocr_pages == () and reading.macos_build is None
+    assert reading.row()['text_bytes'] == len(reading.text.encode())
+
+
+def test_docx_keeps_percent_escapes_in_package_member_name():
+    output = BytesIO()
+    with ZipFile(DOCX) as source, ZipFile(output, 'w') as target:
+        for part in source.infolist():
+            target.writestr(part.filename.replace('main.xml', 'caf%C3%A9.xml'),
+                            source.read(part).replace(b'main.xml', b'caf%C3%A9.xml'))
+    assert derive(output.getvalue(), 'docx_text').text == derive(DOCX.read_bytes(), 'docx_text').text
+
+
+@pytest.mark.parametrize('part,transform,reason', [
+    ('story/main.xml', lambda _: b'<w:document>', 'docx_invalid_xml'),
+    ('story/main.xml', lambda xml: b'<!DOCTYPE document>' + xml, 'docx_disallowed_doctype'),
+    ('story/main.xml', lambda xml: xml.replace(b'<w:body>', b'<w:body><w:altChunk/>'),
+     'docx_unsupported_linked_content'),
+    ('_rels/.rels', lambda xml: xml.replace(b'Target="story/main.xml"', b'Target="../main.xml"'),
+     'docx_invalid_main_relationship'),
+    ('_rels/.rels', lambda xml: xml.replace(b'Target="story/main.xml"',
+                                          b'Target="https://example.test/main.xml" TargetMode="External"'),
+     'docx_invalid_main_relationship'),
+    ('[Content_Types].xml', lambda xml: xml.replace(b'wordprocessingml', b'spreadsheetml'),
+     'unsupported_docx_package'),
+])
+def test_docx_refuses_malformed_or_unsupported_parts(part, transform, reason):
+    reading = derive(_docx_with_part(part, transform), 'docx_text')
+    assert (reading.status, reading.error_type, reading.text) == ('error', reason, None)
+
+
+def test_docx_refuses_duplicate_main_part_and_bounds_compressed_xml(monkeypatch):
+    duplicate = _docx_with_part('story/main.xml', lambda xml: xml, duplicate=True)
+    reading = derive(duplicate, 'docx_text')
+    assert (reading.status, reading.error_type, reading.text) == ('error', 'docx_ambiguous_member', None)
+    from congress_api.parsers import docx_text
+    monkeypatch.setattr(docx_text, 'MAX_MAIN_XML_BYTES', 512)
+    oversized = _docx_with_part('story/main.xml', lambda xml: b' ' * 512 + xml)
+    reading = derive(oversized, 'docx_text')
+    assert (reading.status, reading.error_type, reading.text) == ('size_limit', 'docx_member_size_limit', None)
 
 
 def test_real_gpo_cover_reads_natively_and_a_real_scan_waits_for_ocr():
@@ -450,8 +511,8 @@ def test_body_text_evidence_is_recorded_and_its_drift_is_named():
     from congress_api.lake import reading_version_diagnostics as diagnostics
     recorded = json.loads((diagnostics.ROOT / diagnostics.BASELINE).read_text())
     current = diagnostics.body_text_evidence(diagnostics.ImportClosure(diagnostics.ROOT))
-    assert set(current) == {'pdf_text', 'html_text', 'xml_text'}
-    for parser in ('pdf_text', 'html_text', 'xml_text'):
+    assert set(current) == {'pdf_text', 'html_text', 'xml_text', 'docx_text'}
+    for parser in current:
         assert recorded[parser]['version'] == current[parser]['version']
         assert recorded[parser]['sample_sha256'] == diagnostics.sample_digest(parser)
     moved = dict(current['pdf_text'], pymupdf='0.0.0')
@@ -514,8 +575,9 @@ def test_an_edit_to_plumbing_no_reader_runs_leaves_every_reading_evidence_value(
 # Code a reader runs to turn a body into text still moves that reader: its parser, the derivation,
 # the format sniff body text routes by, the shared dispatcher and worker, and the bundle's own SQL.
 @pytest.mark.parametrize('code,readers', [
-    ('packages/congress_api/src/congress_api/parsers/body_text.py', set(BODY_TEXT)),
-    ('packages/congress_api/src/congress_api/lake/body_text.py', set(BODY_TEXT)),
+    ('packages/congress_api/src/congress_api/parsers/body_text.py', {'docx_text', *BODY_TEXT}),
+    ('packages/congress_api/src/congress_api/parsers/docx_text.py', {'docx_text'}),
+    ('packages/congress_api/src/congress_api/lake/body_text.py', {'docx_text', *BODY_TEXT}),
     ('packages/congress_api/src/congress_api/retention/sniff.py', {'sniff', 'readings', *BODY_TEXT}),
     ('packages/congress_api/src/congress_api/parsers/archive_readings.py', {*PAGE, 'readings', *BODY_TEXT}),
     ('packages/congress_api/src/congress_api/parsers/html_metadata.py', {'html_metadata'}),
@@ -551,6 +613,7 @@ def reader_runs(tmp_path):
     bodies = {'pdf': (two_page_pdf(), 'pdf_text'), 'html': (HTML, 'html_text'), 'xml': (XML, 'xml_text'),
               'web': (WEB_PAGE, 'html_text'), 'gzip': (gzip.compress(HTML), 'html_text'),
               'cover': ((FIXTURES / 'document-covers/house-hearing.pdf').read_bytes(), 'pdf_text')}
+    word_body = (DOCX.read_bytes(), 'docx_text')
     metadata = (FIXTURES / 'html_metadata/marked-no-statement.html').read_bytes()
     written = iter(range(10 ** 6))
 
@@ -562,9 +625,9 @@ def reader_runs(tmp_path):
         return json.dumps(dict(fields, path=str(path), stored_bytes=len(stored),
                                body_sha=hashlib.sha256(plain).hexdigest())).encode()
 
-    def body_text_worker():
+    def body_text_worker(fixtures):
         versions = body_text.current_versions()
-        for data, parser in bodies.values():
+        for data, parser in fixtures:
             texts = tmp_path / f'texts-{next(written)}'
             texts.mkdir()
             body_text.parse_payload(payload(data, parser=parser, parser_version=versions[parser],
@@ -579,11 +642,12 @@ def reader_runs(tmp_path):
 
     return {
         ('sniff',): lambda: [readings.parse_payload(payload(data, parser='sniff'))
-                             for data in [data for data, _ in cases] + [data for data, _ in bodies.values()]],
+                             for data, _ in [*cases, *bodies.values(), word_body]],
         PAGE: lambda: [readings.parse_payload(payload(data, parser=parser)) for data, parser in cases],
         ('html_metadata',): lambda: readings.parse_payload(payload(metadata, parser='html_metadata')),
         ('readings',): bundle,
-        BODY_TEXT: body_text_worker,
+        BODY_TEXT: lambda: body_text_worker(bodies.values()),
+        ('docx_text',): lambda: body_text_worker([word_body]),
     }
 
 

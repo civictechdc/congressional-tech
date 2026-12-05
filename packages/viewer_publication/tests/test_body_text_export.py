@@ -61,7 +61,7 @@ def json_len(column):
 
 def test_one_row_per_saved_body_at_the_declared_version_ordered_with_small_groups(tmp_path):
     defn = export.load_definition()
-    assert defn['parsers'] == ['pdf_text', 'html_text', 'xml_text', 'warc']
+    assert defn['parsers'] == ['pdf_text', 'html_text', 'xml_text', 'docx_text', 'warc']
     assert defn['settings']['footer_limit'] == 16_777_216
     pointer, output = run(tmp_path, 1 << 20)
     names = {digest(n): n for n in TEXTS}
