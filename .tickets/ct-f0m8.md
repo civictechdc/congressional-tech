@@ -1,6 +1,6 @@
 ---
 id: ct-f0m8
-status: open
+status: closed
 deps: []
 links: [ct-utku]
 created: 2026-12-04T18:41:52Z
@@ -20,3 +20,9 @@ Deferred from this candidate. Retirement is neither a personal suffix nor necess
 ## Acceptance Criteria
 
 Decide how the schema should expose retirement status for elected officials and military officers, retain the original label and verify stable person and witness links. Include Akaka, DeMint, Bergner and Abbot.
+
+## Notes
+
+**2026-12-05T04:50:30Z**
+
+The local archive carries a retirement_status and a clean display name when the Banking directory explicitly adds standalone Retired to a name. This describes the publisher's card and keeps the retained source label, person key, witness key, and separately stated military rank. The 28 raw occurrences normalize to 17 selected directory card occurrences across Daniel K. Akaka, Jim DeMint, Kevin Bergner, and Charles S. Abbot. Chromium opened all four cards and followed each unchanged person link. Evidence in the main checkout is .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/banking-diagnostic-comparison.json and .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/banking-diagnostic-browser.json. Acceptance covers the local candidate.
