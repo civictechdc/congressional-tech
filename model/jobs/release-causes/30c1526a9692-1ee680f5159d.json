@@ -1,0 +1,278 @@
+{
+  "version": 1,
+  "base_release_id": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "candidate_release_id": "1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd",
+  "corrections": [],
+  "groups": [
+    {
+      "id": "detail.parquet|split rows|previous row had no member source",
+      "count": 6,
+      "disposition": "explained",
+      "cause": "The six Word statements name different hearings than their earlier primary documents. Each now has its own original, record, and publisher address. All six earlier primary keys and bytes were preserved.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "detail.parquet|added rows|no surviving link key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The reviewed Begich capture adds a recovered original with a separate public document identity. The recovered publisher bytes match the frozen capture SHA-256.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "links.parquet|added keys|no evidence given",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The reviewed Begich capture adds a recovered original with a separate public document identity. The recovered publisher bytes match the frozen capture SHA-256. The single new key belongs to that record.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "list.parquet|split rows|previous row had no member source",
+      "count": 6,
+      "disposition": "explained",
+      "cause": "The six Word statements name different hearings than their earlier primary documents. Each now has its own original, record, and publisher address. All six earlier primary keys and bytes were preserved.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "list.parquet|added rows|no surviving link key",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The reviewed Begich capture adds a recovered original with a separate public document identity. The recovered publisher bytes match the frozen capture SHA-256.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "meetings.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "disposition": "explained",
+      "cause": "Transcript row positions shifted. Every meeting field and ordered transcript target compares equal by document identity.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "recoveries.parquet|added keys|unexplained",
+      "count": 1,
+      "disposition": "explained",
+      "cause": "The reviewed Begich capture adds a recovered original with a separate public document identity. The recovered publisher bytes match the frozen capture SHA-256. The one new recovery points at the Senate publisher and the 20,168-byte DOCX.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "sources.parquet|documents changed for a shared key|the key now answers other documents",
+      "count": 12,
+      "disposition": "explained",
+      "cause": "The six former pairs separate their source memberships. Every prior source address and its listing evidence compares equal after mapping each split back to its previous family. The new Begich source is recorded under recoveries.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "urls.parquet|keys new|key absent from the previous release",
+      "count": 2,
+      "disposition": "explained",
+      "cause": "Both new lookup keys resolve to the single Begich archive record. All earlier lookups survive. The separately retained Senate publisher address is available on its recovery row.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    },
+    {
+      "id": "urls.parquet|documents changed for a shared key|the key now answers other documents",
+      "count": 38,
+      "disposition": "explained",
+      "cause": "The six split families redistribute lookup memberships. Mapping each split back to its previous family reconciles every prior lookup. The only additional lookup keys resolve to Begich.",
+      "tickets": [
+        "ct-vckc",
+        "ct-kwho"
+      ],
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/30c1526a9692-1ee680f5159d/word-originals.json",
+          "sha256": "b55467c6718394bb1e099189186df4ed1e5968a34f2adcf32193a3e3351904b6",
+          "size": 7099
+        },
+        {
+          "path": "model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json",
+          "sha256": "3f6495d2b732138fc70c198b822999fb15e20195ccb3b3d271da9fc19017b426",
+          "size": 8257
+        },
+        {
+          "path": "model/jobs/inputs/begich-word-recovery-30c1526a9692/source-evidence.json",
+          "sha256": "48476641027172e5ecaa8d0a63faa3f6d69756926ad227e2a8129266b9dcf678",
+          "size": 2320
+        }
+      ]
+    }
+  ]
+}

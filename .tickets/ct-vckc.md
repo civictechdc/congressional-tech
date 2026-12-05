@@ -1,6 +1,6 @@
 ---
 id: ct-vckc
-status: in_progress
+status: closed
 deps: []
 links: [ct-wxn9]
 created: 2026-12-05T18:30:24Z
@@ -23,3 +23,7 @@ Use the retained pairs to reproduce and reject the six false associations, keep 
 **2026-12-05T18:40:21Z**
 
 The full frozen fallback census identified 725 eligible directory-and-stem groups in retained grouping evidence. A disjoint-listing rule would also separate five numbered House Rules bill print/XML pairs. The narrower correction excludes generic unnumbered testimony/statement stems only in the filename fallback. It selects exactly six pairs. Explicit publisher items still join, and the dated Pallone statement remains together. Three native regression cases failed before the change, with both positive controls passing. Afterward all 30 focused grouping and registry tests passed. A separate full 30c replay uses the exact release code with only the registry and SQL change; its result and live gate are tracked here.
+
+**2026-12-05T19:13:49Z**
+
+Combined private archive 1ee680f5159d rebuilt from the frozen 30c release code plus the generic filename safeguard and exact Begich recovery. The live gate accepted all ten documented change groups; zero lost, dangling or misdirected historical links. The prior six primary keys still return their original bytes. The other 321,376 document rows matched across substantive fields. Seven ordinary Word additions are source-verified and searchable through native full-text, hybrid and exact passage citations. Candidate and publication remain separate.
