@@ -229,6 +229,35 @@ def test_reviewed_v16_installs_all_word_keys_and_reuses_v15_rows(tmp_path, hoste
     assert not (tmp_path / 'retry-v16/word/append').exists()
 
 
+def test_reviewed_v17_installs_only_the_seven_new_word_readings(tmp_path, hosted_pdf_repair):
+    inputs = body_text_publish.DEFAULT_SELECTION.parent.parent
+    versions = {name: readings.current_version(name) for name in body_text_export.load_definition()['parsers']}
+    v16_dir, v17_dir = (inputs / f'body-text-selection-v{version}' for version in (16, 17))
+    v16, v17 = (body_text_selection.load(folder / 'selection.json.gz', versions) for folder in (v16_dir, v17_dir))
+    receipt = json.loads((v17_dir / 'source-qualification.json').read_text())
+    assert v16['identity'] == receipt['predecessor_selection']
+    assert v17['versions'] == v16['versions']
+    assert v17['excluded_bodies'] == v16['excluded_bodies']
+    assert v17['overrides'] == v16['overrides'] + receipt['additions']
+    assert len(receipt['additions']) == 7
+    for folder, accepted in ((v16_dir, v16), (v17_dir, v17)):
+        for name in ('reviewed-word-rows.json', 'word-body-text.parquet', 'word-readings.parquet'):
+            copyfile(folder / name, tmp_path / name)
+        apply_reviewed_rows(**dict(hosted_pdf_repair, accepted=accepted), work=tmp_path / folder.name)
+    final = tmp_path / v17_dir.name / 'word'
+    for name in ('body_text', 'readings'):
+        before = pq.read_table(v16_dir / f"word-{name.replace('_', '-')}.parquet")
+        after = pq.read_table(v17_dir / f"word-{name.replace('_', '-')}.parquet")
+        assert after.slice(0, len(before)).equals(before)
+        added = {row['body_sha'].hex() for row in after.slice(len(before)).to_pylist()}
+        assert added == {row['body_sha256'] for row in receipt['additions']}
+    applied = json.loads((final / 'applied.json').read_text())
+    for name in ('body_text', 'readings'):
+        assert sum(data_file['rows'] for data_file in applied[name]['files']) == 7
+    apply_reviewed_rows(**dict(hosted_pdf_repair, accepted=v17), work=tmp_path / 'v17-retry')
+    assert not (tmp_path / 'v17-retry/word/append').exists()
+
+
 def test_portable_incremental_pipeline_separates_sniff_table_and_exports_mixed_iceberg_versions(tmp_path):
     """Verifies end-to-end over real Iceberg tables:
     1. Sniff rows live in `sniff_readings` while `body_text` outcomes live in `body_text_readings`.
