@@ -6,7 +6,7 @@ from zlib import error as ZlibError
 
 from lxml import etree
 
-from congress_api.retention.archive_members import ArchiveReadError, ZipLimits, open_zip_archive
+from congress_shared.zip_archive import ArchiveReadError, ZipLimits, open_zip_archive, read_zip_member_prefix
 
 
 ZIP_LIMITS = ZipLimits()
@@ -44,8 +44,7 @@ def _xml_member(archive, name, limit, *, missing='unsupported_docx_package'):
     if entry.file_size > limit:
         raise DocxRefusal('docx_member_size_limit')
     try:
-        with archive.open(entry) as member:
-            data = member.read(limit + 1)
+        data = read_zip_member_prefix(archive, entry, byte_limit=limit + 1)
     except (BadZipFile, EOFError, OSError, ValueError, RuntimeError, NotImplementedError, ZlibError):
         raise DocxRefusal('docx_corrupt_member') from None
     if len(data) != entry.file_size:

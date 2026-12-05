@@ -15,7 +15,7 @@
         "max_total_bytes": 134217728
       }
     },
-    "locked_sha256": "7441276f5574099b11605d65fab183fae7786313f90d0eb8bb6f4b3f260796fc",
+    "locked_sha256": "1d6cefe8eea1a76cffc0b7d73533baee5265040f35ac58117f56ec230276b02a",
     "policy": {
       "max_input_bytes": 65536,
       "max_output_bytes": 8388608,
@@ -24,7 +24,7 @@
     },
     "sample_sha256": "065eae36d0fe8a46f35f5da35c4d5565f2a2e578f729655ba7283bb19ef18f72",
     "version": "52bca4697a1cde1fa3bd1366e1a0b29581a39c31d9777cb89738e03e6ebc30cc",
-    "workspace_sha256": "272752a34904733f09d3fb71c882dfefec793eaaf67ee9f94326990969332b3f"
+    "workspace_sha256": "45d5dfb7b95056e1a2885c91510edf170c5622cfd845864ab4b25f978e5705de"
   },
   "gpo_mods": {
     "limits": {
@@ -101,7 +101,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "4e91d6784cca0de440f75ca92e5a3d7ca8dc414cd7e300943865618e1b07b784",
+    "locked_sha256": "bd9045fd8ba5eef6c8e6cddc7aa54f9c729c1b8d5d630712c53e70f2853e8990",
     "page_deadline_seconds": 60,
     "policy": {
       "max_input_bytes": 65536,
@@ -116,7 +116,7 @@
       "version": "0.85.0+readers.20261203.5"
     },
     "version": "cbbcee1bd7cb46be713606435ac7f7c88301484d47998b4c6fc273acec4a350f",
-    "workspace_sha256": "744bc941c491d6154e6ac7f9f38b8ed88ca8409b42267c578687fb1c2d614c5c"
+    "workspace_sha256": "24db90eab1d624ae9d83b47fdd1c5c3d4339612e1b9a3a64d09cba7a6287345c"
   },
   "json": {
     "limits": {
@@ -134,7 +134,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "4e91d6784cca0de440f75ca92e5a3d7ca8dc414cd7e300943865618e1b07b784",
+    "locked_sha256": "bd9045fd8ba5eef6c8e6cddc7aa54f9c729c1b8d5d630712c53e70f2853e8990",
     "macos_build": "25G5057c",
     "ocr_rule": {
       "bands": 3,
@@ -161,7 +161,7 @@
       "version": "0.85.0+readers.20261203.5"
     },
     "version": "350f5e63acf5c19261e9b4223f2191ca4e3a1f67781b478a157aca3ddcc4a1f2",
-    "workspace_sha256": "744bc941c491d6154e6ac7f9f38b8ed88ca8409b42267c578687fb1c2d614c5c"
+    "workspace_sha256": "24db90eab1d624ae9d83b47fdd1c5c3d4339612e1b9a3a64d09cba7a6287345c"
   },
   "readings": {
     "limits": {
@@ -169,7 +169,7 @@
       "page_parse_bytes": 25165824,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "54f6a9d35f5e53902e70bd1b32d8c1b901c288929b57d6efda28b86255826224",
+    "locked_sha256": "20848b8498c235e9b090e68d270b4508466977b69b96f7884583ad0fe5875b0b",
     "policy": {
       "max_input_bytes": 65536,
       "max_output_bytes": 8388608,
@@ -178,10 +178,10 @@
     },
     "sample_sha256": "475a2288edeaf9a7dc8e8c91be51524729eeb54b750bb99d28ebb81996393982",
     "version": "7b006df14ea065d7bab8c15a319c9201c57d4547c174d722651a33107dbd73ed",
-    "workspace_sha256": "333e27d0560e574b41c09b02f0aa44d08ca366dc96813bbe33dd1e09f57f0562"
+    "workspace_sha256": "3e55353c671bd0a5fe9f462cd17ca6f5dbffac797f6bd060be239cbb7bcd479d"
   },
   "sniff": {
-    "locked_sha256": "57c3ed957f42a0c4c214a924dd53d2e990a194dd485ef2587fc7593882d236ab",
+    "locked_sha256": "a219ab7318fd378fe8082da56da986568cbe358b40655477d6d4777b522d0b58",
     "readers": {
       "pdfinfo": "pdfinfo version 26.10.0",
       "pdftotext": "pdftotext version 26.10.0",
@@ -189,7 +189,7 @@
     },
     "sample_sha256": "a65c8c35474262329806ea3ebcc90e962c6df3aecf509ab9246f599253bb8357",
     "version": "01bf09000fce8229a468583c23f869fc639c56e3e87a1ca447dd66c5f99bff6b",
-    "workspace_sha256": "b5b59cbdfb408a90f20333ad2c681159f29d4678b9c5b1bc862e7ac296e564c6"
+    "workspace_sha256": "f6df39d4a46293cc49dbebfed1a777d42b2d10f83d6f69a48429ee0b74cdc929"
   },
   "wikidata_reconcile": {
     "limits": {
@@ -224,7 +224,7 @@
       "decoded_bytes": 67108864,
       "stored_bytes": 67108864
     },
-    "locked_sha256": "4e91d6784cca0de440f75ca92e5a3d7ca8dc414cd7e300943865618e1b07b784",
+    "locked_sha256": "bd9045fd8ba5eef6c8e6cddc7aa54f9c729c1b8d5d630712c53e70f2853e8990",
     "page_deadline_seconds": 60,
     "policy": {
       "max_input_bytes": 65536,
@@ -239,6 +239,6 @@
       "version": "0.85.0+readers.20261203.5"
     },
     "version": "4b30d66e01cf65a5951d7d95e7e5bb092de8ebbceeba592def22523051665b6f",
-    "workspace_sha256": "744bc941c491d6154e6ac7f9f38b8ed88ca8409b42267c578687fb1c2d614c5c"
+    "workspace_sha256": "24db90eab1d624ae9d83b47fdd1c5c3d4339612e1b9a3a64d09cba7a6287345c"
   }
 }
