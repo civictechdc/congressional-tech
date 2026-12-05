@@ -1,6 +1,7 @@
 """Declared meanings of reading rows and combined unreadable decisions."""
 
-WORD_TEXT_PARSERS = frozenset({'docx_text', 'doc_text'})
+from congress_api.parsers import WORD_TEXT_PARSERS as WORD_TEXT_PARSERS
+
 READING_VERSIONS = {
     'sniff': '01bf09000fce8229a468583c23f869fc639c56e3e87a1ca447dd66c5f99bff6b',
     'html': '61d7904883f042f48d3732d0518adaa5cf5084790ebc9d5411aad7a6ab605969',
