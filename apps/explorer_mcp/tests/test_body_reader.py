@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 from threading import Thread
 import time
+from urllib.parse import urlencode
 
 from fastmcp import Client
 import pyarrow.parquet as pq
@@ -168,6 +169,53 @@ def test_server_instructions_and_document_query_schema(tmp_path, phase2):
             assert 'text' in tools['get_document'].description
 
     asyncio.run(run())
+
+
+def test_failed_pdf_page_offers_only_an_openable_prepared_page_for_the_same_release(tmp_path):
+    blank_pdf = make_pdf_bytes([''])
+    digest = sha256(blank_pdf)
+    body_url = f'/bodies/sha256/{digest.hexdigest()[:2]}/{digest.hexdigest()}.pdf'
+    routes = {body_url: blank_pdf}
+    with local_archive_server(routes) as (origin, requests):
+        selected_dir, selected, keys = _prepare_body_fixture(tmp_path, [dict(
+            format='pdf', saved_body=digest.digest(), saved_suffix='.pdf', saved_media_type='application/pdf',
+            saved_bytes=len(blank_pdf),
+        )], origin)
+        release = selected['release_id']
+        reference = dict(release_id=release, link_key=keys[0])
+        record = f'archive-documents:{keys[0]}'
+        revision = 'a' * 64
+        path = '/page?' + urlencode(dict(id=record, field='body', page=1, configVersion=revision))
+        section_request = '/v1/section?' + urlencode(dict(url=path))
+        routes['/v1/health'] = encoded(dict(release_id=release, configVersion=revision))
+        section = dict(release_id=release, id=record, url=path, content='Prepared first page.', configVersion=revision)
+        routes[section_request] = encoded(section)
+        mcp = create_server(selected, data_dir=selected_dir, search_origin=origin)
+
+        async def verify():
+            async with Client(mcp) as client:
+                query = dict(reference, section='text', page=1, max_chars=20)
+                outcome = (await client.call_tool('get_document', {'query': query})).data
+                assert outcome == dict(release_id=release, reference=reference, page=1,
+                    reading_state='prepared_page_available', reading_error='Unable to extract text from PDF body',
+                    prepared_page_url=origin + path)
+                batch = (await client.call_tool('get_documents', {'query': {'items': [query]}})).data
+                assert batch['items'] == [{'status': 'ok', 'result': outcome}]
+                page = (await client.call_tool('read_section', {'url': outcome['prepared_page_url']})).data
+                assert page['content'] == 'Prepared first page.'
+
+                for bad_page in [dict(section, release_id='f' * 64), dict(section, id='archive-documents:other')]:
+                    routes[section_request] = encoded(bad_page)
+                    refused = await client.call_tool('get_document', {'query': query}, raise_on_error=False)
+                    assert refused.is_error and 'Unable to extract text from PDF body' in refused.content[0].text
+
+                prior = requests.count(section_request)
+                for unsupported in [dict(query, release_id='f' * 64), dict(query, query='prepared'), dict(query, offset=1)]:
+                    refused = await client.call_tool('get_document', {'query': unsupported}, raise_on_error=False)
+                    assert refused.is_error
+                assert requests.count(section_request) == prior
+
+        asyncio.run(verify())
 
 
 def test_get_document_text_reads_pdf_gzip_html_xml_and_plain_text_and_caches(tmp_path):

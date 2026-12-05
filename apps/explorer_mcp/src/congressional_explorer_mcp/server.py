@@ -7,7 +7,7 @@ import time
 import anyio
 import httpx2 as httpx
 
-from fastmcp import FastMCP
+from fastmcp import Context, FastMCP
 from fastmcp.exceptions import ToolError
 from pydantic import StrictInt, StrictStr
 
@@ -68,12 +68,13 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
     )
     register_prompts(mcp, include_archive_search=bool(origin))
 
+    prepared_page_link = None
     if origin:
         async def selected_release():
             await ensure_selection()
             return worker.selection['release_id']
 
-        register_tools(mcp, origin, selected_release, search_timeout)
+        prepared_page_link = register_tools(mcp, origin, selected_release, search_timeout)
 
     @mcp.custom_route('/ready', methods=['GET'])
     async def ready(request):
@@ -259,7 +260,7 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         """
         return await call('search_documents', query.model_dump())
 
-    async def read_document(query, *, body_budget=None):
+    async def read_document(query, *, body_budget=None, ctx=None):
         if query.section == 'text':
             indexed=await call('indexed_document_text',query.model_dump())
             if indexed is not None:
@@ -276,18 +277,32 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
             try:
                 with anyio.fail_after(timeout):
                     return await run_body_read(partial(read_document_body, target, query, data_dir=data_dir, timeout=timeout))
-            except TimeoutError as error:
-                raise ToolError('Document body read timed out') from error
-            except (ExplorerError, OSError, ValueError, KeyError, TypeError) as error:
-                raise ToolError(str(error)) from error
+            except (TimeoutError, ExplorerError, OSError, ValueError, KeyError, TypeError) as error:
+                message = 'Document body read timed out' if isinstance(error, TimeoutError) else str(error)
+                if (ctx is not None and prepared_page_link and target['format'] == 'pdf'
+                        and query.page is not None and not (query.offset or query.query or query.cursor)):
+                    reference = target['reference']
+                    try:
+                        with anyio.move_on_after(min(timeout, 3.0)):
+                            url = await prepared_page_link(ctx, reference['release_id'], reference['link_key'], query.page)
+                            if url:
+                                return dict(release_id=reference['release_id'], reference=reference, page=query.page,
+                                            reading_state='prepared_page_available', reading_error=message,
+                                            prepared_page_url=url)
+                    except ToolError:
+                        # Retain the original failure when no matching prepared page can be opened.
+                        pass
+                raise ToolError(message) from error
         return await call('get_document', query.model_dump())
 
     @mcp.tool(annotations=annotations)
-    async def get_document(query: DocumentQuery) -> dict:
+    async def get_document(query: DocumentQuery, ctx: Context) -> dict:
         """Read a document summary, paged sources or recoveries, publisher declarations, or body text.
 
         Use section='text' with optional page, offset, max_chars, or query (keyword/regex snippet search)
         to read verified PDF, HTML, XML, or plain-text document bodies from the archive.
+        If a PDF page read from its start fails, a configured archive search service may supply a
+        prepared_page_url that opens the exact page in a browser or via read_section. reading_error explains the original failure.
         Snippet matching uses a case-insensitive regex with a time limit. Invalid patterns are literal.
         Summary includes published_on and modified_on when supplied. They are publisher page dates.
         Use section='page_metadata' for paged declarations, including conflicting values and their source pointers.
@@ -295,10 +310,10 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         A recovery's kind states its relationship to the original, and identity_note adds an authored explanation when one
         was recorded (often null); a related file is not the original.
         """
-        return await read_document(query)
+        return await read_document(query, ctx=ctx)
 
     @mcp.tool(annotations=annotations)
-    async def get_documents(query: DocumentBatch) -> dict:
+    async def get_documents(query: DocumentBatch, ctx: Context) -> dict:
         """Read up to ten release-bound document requests in input order, with independent errors and paging.
 
         Each item has get_document's query shape, including section='summary' or 'text'. Successful result values
@@ -318,7 +333,7 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
                 break
             try:
                 with anyio.fail_after(remaining):
-                    value = await read_document(item, body_budget=body_budget)
+                    value = await read_document(item, body_budget=body_budget, ctx=ctx)
                 result['release_id'] = value.get('release_id') or result['release_id']
                 entry = dict(status='ok', result=value)
                 continuation = item.model_dump(exclude_none=True)
