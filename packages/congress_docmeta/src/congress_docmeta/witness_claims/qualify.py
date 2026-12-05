@@ -297,6 +297,11 @@ def main() -> None:
         "read_sheet": {"path": "qualification/read-sheet.jsonl", "seed": READ_SEED, "claims": len(sample),
                        "on_ocr_page": sum(r["on_ocr_page"] for r in sample)},
         "pre_read": pre_read(qdir, {r["claim_id"] for r in sample}),
+        "second_review": (json.loads((qdir / "second-review.json").read_text())
+                          if (qdir / "second-review.json").exists() else None),
+        "raw_check_plant": ({k: v for k, v in json.loads((qdir / "raw-check-plant.json").read_text()).items()
+                             if k in ("plant", "plant_flagged_by", "f2_natural_rate")}
+                            if (qdir / "raw-check-plant.json").exists() else None),
         "notes": {
             "ct_kt2o_va": "Both arms accept the VA directorship from 'He was appointed as the Director, VASDHS in "
                           "July 2016.', not from the heading line ct-kt2o quoted; the span test counts it as not "

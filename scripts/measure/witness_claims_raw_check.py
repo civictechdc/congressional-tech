@@ -21,7 +21,9 @@ Reverse (withheld links were unsupported):
   R2 a quote the verifier found absent, but a punctuation-blind token search finds, is listed.
 Every link or claim not read (no retained text, no appearance date) is named. --plant swaps one accepted
 claim onto another document's appearance (a wrong attribution the rule would make if its name step failed)
-and reports whether F2 flags it.
+and reports which checks flag it. Cite F4 as the deciding signal: the plant is chosen with the donor's family
+name absent from the heading, which is F2's own test, and F2 also flags 39 of 1,323 natural claims
+(flattened forms; second review 2026-12-05).
 """
 import argparse
 from collections import Counter
@@ -175,8 +177,16 @@ def main():
            'withheld_possibly_wrong_R1': withheld_leads, 'rejected_but_present_R2': rejected_present,
            'not_read': not_read, 'plant': plant,
            'plant_flagged': bool(plant) and any(f['claim_id'] == plant['claim_id'] and f['check'] == 'F2' for f in findings)}
+    # F2's plant is chosen so the donor's family name is absent from the heading, which is the shape F2 tests;
+    # F4 (no shared word with the committee role) is the independent signal, so report both and F2's natural rate.
+    if plant:
+        out['plant_flagged_by'] = sorted({f['check'] for f in findings if f['claim_id'] == plant['claim_id']} |
+                                         ({'F4'} if any(l['body_sha'] == plant['body_sha'] and
+                                                        l['witness_key'] == plant['offered_witness_key'] for l in leads) else set()))
+    out['f2_natural_rate'] = [sum(f['check'] == 'F2' and not f['claim_id'].startswith('PLANT-') for f in findings),
+                              out['accepted_claims_checked']]
     a.output.write_text(json.dumps(out, indent=1, sort_keys=True, default=str) + '\n')
-    print(json.dumps({k: out[k] for k in ('accepted_claims_checked', 'finding_counts', 'plant', 'plant_flagged')}, default=str))
+    print(json.dumps({k: out.get(k) for k in ('accepted_claims_checked', 'finding_counts', 'plant', 'plant_flagged', 'plant_flagged_by', 'f2_natural_rate')}, default=str))
     print('leads F4', len(leads), 'R1', len(withheld_leads), 'R2', len(rejected_present), 'not read', len(not_read))
 
 
