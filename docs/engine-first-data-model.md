@@ -262,7 +262,7 @@ One row per `(body, parser, parser_version)`; a reading depends only on its body
 | Column | Type | Notes |
 |---|---|---|
 | `body_sha` | fixed[32] | — |
-| `parser` | string | `sniff`, `html`, `xml`, `json` and the body-text parsers `pdf_text`, `html_text`, `xml_text`, `docx_text`, `warc` (§6.6). |
+| `parser` | string | `sniff`, `html`, `xml`, `json` and the body-text parsers `pdf_text`, `html_text`, `xml_text`, `docx_text`, `doc_text`, `warc` (§6.6). |
 | `parser_version` | string | — |
 | `status`, `error_type` | string | §6; the byte bound is read against `stored_bytes`. |
 | `format` | string, nullable | On `sniff` rows only, the sniffed format: `pdf`, `zip`, `xml`, `html`, `json`, `vtt`, `m3u8`, `docx`, `doc`, `text`, `image`, `warc`, `other`, `empty`. |
@@ -336,13 +336,13 @@ Phase 2: [[PHASE-2]] §1.2.
 
 ### 6.6 `body_text`
 
-The full text of each completed body-text reading (§6.2), before export truncation. `pdf_text` reads native page text and uses Apple Vision optical character recognition (OCR) when a page's text layer is missing or garbled. `html_text` and `xml_text` use spicy-docs' markup reader. `docx_text` reads the main Word document part in an Office Open XML package and emits text in paragraph order. The reading keeps the archived body key and reports an explicit outcome for an empty, malformed, or unsupported package. `warc` unwraps a Web ARChive (WARC) record, checks its payload digest and reads supported web or PDF payloads by format. Generic ZIP members are captured as their own bodies (`expansion = 'expanded'`) and contribute their own text. See [[BODY-TEXT]] for measurements and decisions.
+The full text of each completed body-text reading (§6.2), before export truncation. `pdf_text` reads native page text and uses Apple Vision optical character recognition (OCR) when a page's text layer is missing or garbled. `html_text` and `xml_text` use SpicyDocs' markup reader. `docx_text` and `doc_text` use the shared Word reader for Office Open XML, binary Word and Rich Text Format. It verifies the package or file signature and keeps the archived body key. A malformed, empty or unsupported file produces a reading outcome without text. The archive's historical file labels are preserved, so the reader may refuse a presentation or spreadsheet whose earlier type was Word. `warc` unwraps a Web ARChive (WARC) record, checks its payload digest and reads supported web or PDF payloads by format. Generic ZIP members are captured as their own bodies (`expansion = 'expanded'`) and contribute their own text. See [[BODY-TEXT]] for measurements and decisions.
 
 | Column | Type | Notes |
 |---|---|---|
 | `body_sha`, `parser`, `parser_version` | fixed[32], string, string | The reading's key. |
 | `text` | string | Plain text, no markup. |
-| `page_offsets` | list<int32> | UTF-8 byte offset of each page's start. One offset for HTML, XML and a WARC page payload. DOCX uses an empty list and retains its document citation. |
+| `page_offsets` | list<int32> | UTF-8 byte offset of each page's start. One offset for HTML, XML and a WARC page payload. Word readings use an empty list and retain their document citations. |
 | `ocr_pages` | list<int32> | Pages read by OCR. |
 | `text_sha256` | fixed[32] | Of `text`. |
 | `macos_build` | string, nullable | The build that ran OCR; null when no page was OCR'd. |
@@ -401,7 +401,7 @@ A **registry** is a versioned list a rule depends on.
 | page signals | Kinds: *link word*, whole link texts and prefixes that say what a link does, and texts that name nothing (no letter, "no. 3", "H.R. ___"), never a title (§7.5); *error word*, generic error words for a title or heading, such as "not found", and body markers of challenge and soft-error pages; *error URL*, URL patterns that only ever serve error or placeholder pages; *wrapper marker*, text markers of download-wrapper pages, such as "download will begin shortly"; *wrapper URL*, addresses whose page only leads elsewhere and is never a document, such as a site's help page (ct-aoxp) or home page and, per committee host, its calendar and index pages (ct-xj8s); *landing URL* and *landing name*, a GovInfo Content Details page's address and the package or granule ID it ends in (§7.3); *print cover*, the text of a GPO printed hearing's cover, its hearing number and GPO imprint (`document_kind`); *threshold*, the near-empty text size and a listing page's minimum link count and link-text percent; *source-record root*, XML roots of metadata records, such as METS, MODS and PREMIS; *API endpoint*, URL patterns of API JSON, such as api.congress.gov; *feed root*, XML roots and URL patterns of feeds and sitemaps | record roles (§7.3); feed roots also `listed_on` (§7.10) | profile |
 | URL rules | Kinds: *wrapper*, redirect and archive wrapper patterns; *strip*, tracker parameters on any host, such as `utm_*`, and page-state parameters on named hosts, such as congress.gov `q`; *repair*, repairs of malformed links, such as `ttps://` and concatenated URLs | `url_key` and link targets (§7.2) | profile |
 | archive layouts | Containers whose layout mirrors their server directory: a container URL pattern, a member path pattern whose first segment is the container's name, and the prefix members are published under; GovInfo `content/pkg/P.zip` holds `P/html/P.htm` and `P/pdf/P.pdf`, published at `content/pkg/P/html/P.htm` (its `mods.xml` is published elsewhere, so it is not listed) | an archive member's second endpoint (§7.5 `same_text`) | profile |
-| formats | Kinds: *preference*, the document formats in order, PDF first; *generic stem*, filename stems never grouped, such as `index` and `download` | saved file, alternates and renditions (§7.5) | profile |
+| formats | Kinds: *preference*, the document formats in order, PDF first; *generic stem*, filename stems excluded from directory fallback, such as `index` and `download`; *generic stem pattern*, including an unnumbered statement or testimony filename | saved file, alternates and renditions (§7.5) | profile |
 | filename parameters | Query parameters that name a file, in priority order | the effective filename (§7.4), in the filename producer and the model | profile, through the catalog version (§6.3) |
 | publisher kinds | Publisher link labels and XML document-type codes → document kind | `document_kind` (§7.5) | profile |
 | display facts | Filename-reading fields a document page shows, by name | `detail`'s `facts` (§8.1) | profile |
@@ -605,7 +605,8 @@ same_rendition := real source files that are one document in different formats:
                       a page or another file beside a PDF in one row is not its format (ct-h3jb);
                   (b) for real source files in no publisher group: the same directory and filename
                       stem, compared bytewise, in formats the formats registry's preference
-                      lists, the stem not one of its generic stems; a directory is the
+                      lists, excluding generic stems and stems matching its generic patterns. A speaker name
+                      and “testimony” or “statement” without a number can recur across hearings. A directory is the
                       source URL's host and path up to its last '/', or for an archive
                       member its container's URL and the member path up to its last '/';
                   bodies in edition_bodies never join a group, and a group draws edges

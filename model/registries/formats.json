@@ -75,5 +75,12 @@
     "value": "download",
     "rank": null,
     "sample_id": "formats:generic_stem-download"
+  },
+  {
+    "id": "generic_stem-undated-statement",
+    "kind": "generic_stem_pattern",
+    "value": "(?i)^(?:[^0-9]*[^a-z0-9])?(?:statement|testimony)(?:[^a-z0-9][^0-9]*)?$",
+    "rank": null,
+    "sample_id": "formats:generic_stem-undated-statement"
   }
 ]

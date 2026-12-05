@@ -1,0 +1,65 @@
+[
+  {
+    "http": 200,
+    "final_url": "https://www.indian.senate.gov/wp-content/uploads/Kevin%20Gover%20testimony.doc",
+    "digest": "60c4682e8419cc1c5d93029661d7f576331325dd7e2283672260ea5f569038f9",
+    "bytes": 30208,
+    "displayed_url": "https://www.indian.senate.gov/sites/default/files/Kevin%20Gover%20testimony.doc",
+    "match": true,
+    "expected": "60c4682e8419cc1c5d93029661d7f576331325dd7e2283672260ea5f569038f9"
+  },
+  {
+    "http": 200,
+    "final_url": "https://congressional-data.spicygov.ai/bodies/sha256/9f/9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede.gz",
+    "digest": "9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede",
+    "bytes": 20168,
+    "displayed_url": "https://congressional-data.spicygov.ai/bodies/sha256/9f/9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede.gz",
+    "match": true,
+    "expected": "9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede"
+  },
+  {
+    "http": 200,
+    "final_url": "https://www.drugcaucus.senate.gov/wp-content/uploads/2022/11/GRASSLEY-OPENING-STATEMENT.doc",
+    "digest": "9f569476d88ad6b37ff2e14928b1472c61a3659603e2ee9239ee1323b2490a25",
+    "bytes": 37376,
+    "displayed_url": "https://www.drugcaucus.senate.gov/wp-content/uploads/2022/11/GRASSLEY-OPENING-STATEMENT.doc",
+    "match": true,
+    "expected": "9f569476d88ad6b37ff2e14928b1472c61a3659603e2ee9239ee1323b2490a25"
+  },
+  {
+    "http": 200,
+    "final_url": "https://democrats-budget.house.gov/sites/evo-subsites/democrats-budget.house.gov/files/documents/Holtz-Eakin%20Testimony.docx",
+    "digest": "a66a740c47e470a558b6504f30de0904fa966ebfb3cdabd769dbc534f2107a30",
+    "bytes": 118898,
+    "displayed_url": "https://democrats-budget.house.gov/sites/evo-subsites/democrats-budget.house.gov/files/documents/Holtz-Eakin%20Testimony.docx",
+    "match": true,
+    "expected": "a66a740c47e470a558b6504f30de0904fa966ebfb3cdabd769dbc534f2107a30"
+  },
+  {
+    "http": 200,
+    "final_url": "https://www.indian.senate.gov/wp-content/uploads/Yvette%20Roubideaux%20testimony.docx",
+    "digest": "a72016a9a7717fbe4906363b1edce560599a887c7885c6b797dfc4d616e2a864",
+    "bytes": 92437,
+    "displayed_url": "https://www.indian.senate.gov/sites/default/files/Yvette%20Roubideaux%20testimony.docx",
+    "match": true,
+    "expected": "a72016a9a7717fbe4906363b1edce560599a887c7885c6b797dfc4d616e2a864"
+  },
+  {
+    "http": 200,
+    "final_url": "https://www.indian.senate.gov/wp-content/uploads/Rose%20Weahkee%20testimony.docx",
+    "digest": "c672e9c786785e9a9cd3e61f4952ecd7fd439393b5e2951caf7ea80fe572cc35",
+    "bytes": 35140,
+    "displayed_url": "https://www.indian.senate.gov/sites/default/files/Rose%20Weahkee%20testimony.docx",
+    "match": true,
+    "expected": "c672e9c786785e9a9cd3e61f4952ecd7fd439393b5e2951caf7ea80fe572cc35"
+  },
+  {
+    "http": 200,
+    "final_url": "https://www.indian.senate.gov/wp-content/uploads/Kevin%20Washburn%20testimony.docx",
+    "digest": "f9c101261ba4a2a123f51613872b85d692664197eaa68755c32bf5b1c39ad98c",
+    "bytes": 29032,
+    "displayed_url": "https://www.indian.senate.gov/sites/default/files/Kevin%20Washburn%20testimony.docx",
+    "match": true,
+    "expected": "f9c101261ba4a2a123f51613872b85d692664197eaa68755c32bf5b1c39ad98c"
+  }
+]

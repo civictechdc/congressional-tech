@@ -20,7 +20,8 @@ WITH publisher AS (
   formats x RIGHT ANTI JOIN (
    formats r JOIN (source_directories d JOIN source_files f ON f.source_id=d.source_id)
    ON r.kind='preference' AND r.value=f.format
-  ) ON x.kind='generic_stem' AND x.value=d.stem
+  ) ON (x.kind='generic_stem' AND x.value=d.stem)
+    OR (x.kind='generic_stem_pattern' AND regexp_like(d.stem,x.value))
  ) ON p.source_id=f.source_id
  WHERE f.is_real_file AND d.directory_key IS NOT NULL AND d.stem<>''
 )

@@ -73,6 +73,21 @@ use `--stamp-manifest` to verify an existing `keywords/` directory and seed its
 For incremental Apple Silicon EmbeddingGemma 2 delta encoding and serving overlay
 assembly, use `python -m viewer_publication.passage_delta_encode` (`source-delta`,
 `encode-delta`, `prepare-serving`, `verify-parity`).
+The assembler checks each document's selected passage field and any retained body
+digest before it reports coverage. For unchanged unified shards that store literal
+text without a source digest, the assembler verifies the selected field and
+reports how many documents carried their existing passage text forward. It
+compares stored text for the assembled delta and re-anchored documents. Use a
+fresh output directory when changing the delta plan.
+
+Before reusing unified passages for a text-only change outside the assembler, use
+`python -m viewer_publication.passage_delta_encode verify-serving --serving <dir>
+--documents <dir> --member <key>`. Repeat `--member` for every member whose selected
+field or text changed between the previous and proposed prepared releases. The
+check uses each selected body digest where available and compares literal spans
+at their current source coordinates where the digest is absent. A member-scoped
+receipt covers only the requested members. Run without `--member` for a full
+source audit, which reads the literal spans needed to verify older unified shards.
 Inspect the latest attempt with `journalctl -u spicyengine-update.service`.
 Stop the timer before deliberately holding the host on an earlier pin.
 An exact release match is required for Congress Explorer’s hosted search tools.

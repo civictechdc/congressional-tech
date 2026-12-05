@@ -1,4 +1,7 @@
 """Declared meanings of reading rows and combined unreadable decisions."""
+
+from congress_api.parsers import WORD_TEXT_PARSERS as WORD_TEXT_PARSERS
+
 READING_VERSIONS = {
     'sniff': '01bf09000fce8229a468583c23f869fc639c56e3e87a1ca447dd66c5f99bff6b',
     'html': '61d7904883f042f48d3732d0518adaa5cf5084790ebc9d5411aad7a6ab605969',
@@ -23,21 +26,23 @@ READING_VERSIONS = {
     'pdf_text': '350f5e63acf5c19261e9b4223f2191ca4e3a1f67781b478a157aca3ddcc4a1f2',
     'html_text': 'cbbcee1bd7cb46be713606435ac7f7c88301484d47998b4c6fc273acec4a350f',
     'xml_text': '4b30d66e01cf65a5951d7d95e7e5bb092de8ebbceeba592def22523051665b6f',
-    'docx_text': '52bca4697a1cde1fa3bd1366e1a0b29581a39c31d9777cb89738e03e6ebc30cc',
+    'docx_text': 'cba6740711984c6140ddc920f233c76ddfb791c1fcb688158a52a75084db7bca',
+    'doc_text': '1b5fee2c370918f9e4320b3519efb75b7f4c6e41a6710e192fda2086d24eb6af',
     'warc': 'e92d012187ff0be13c0e00bb563a7000b73cc50dafe7a22a6bbfbf695f3e36be',
 }
 
 # What each body-text ID declares. A change to what one of these says is a new ID.
 BODY_TEXT_DECLARATIONS = {
     'docx_text': (
-        'body_text docx_text 2026-12-05: read one internal WordprocessingML main document part (OOXML strict or '
-        'transitional) from the bounded ZIP; verify package relationship and DOCX content type; stored or deflate '
-        'entries only, 64 MiB ZIP, 1024 entries, 1 MiB central directory, 256 KiB per package metadata member, '
-        '8 MiB main XML and 8 MiB UTF-8 output; forbid DTDs, entity expansion, external resources and linked '
-        'altChunk content; keep main-body paragraph and table-cell text in document order, concatenate runs, '
-        'preserve explicit tabs and line breaks and omit deleted or moved-from text, drawing objects and markup '
-        'compatibility choices in favor of fallback; omit empty paragraphs; an empty, malformed or unsupported '
-        'main document yields a refusal without text; no pagination or OCR'
+        'body_text docx_text 2026-12-05: spicy-docs word.20261205.2 WordprocessingML reading with bounded '
+        'package and XML, original main story plus supported text boxes, referenced notes and Office Math text, '
+        'retained file key, no printed pagination or OCR; explicit unsupported, malformed, empty and oversized outcomes'
+    ),
+    'doc_text': (
+        'body_text doc_text 2026-12-05: spicy-docs word.20261205.2 text over retained Word binary or Rich Text '
+        'Format identified by source bytes; binary root streams and declared main story, notes and body text boxes '
+        'with displayed field results, no running headers, footers or annotations, Microsoft compressed byte map '
+        'and strict UTF-16; original key, unpaginated output and explicit unsupported, malformed, empty and oversized outcomes'
     ),
     'pdf_text': "body_text pdf_text 2026-12-03: spicy-docs body_text pdf derivation 007 (DocumentExtractor, normalize_gpo_pages, pages joined by one newline; GPO BGsddV01 bold minus glyph read as hyphen-minus); printing continuation ends at the first unknown line; prose bullets survive; whole bill/stage footer labels require printing or numbered-layout evidence; inverted or non-finite native line coordinates refuse as NativeGeometryError(invalid_box); page rule spicy-docs NativeOrOcr over each page's native text as normalize_gpo_pages leaves it, the page alone: recognize a page whole when it has no text layer, when its normalized text carries a control character other than tab and line breaks or U+FFFD, or when it has under 50 non-whitespace characters and draws an image; OCR by Apple Vision, accurate, language correction off, in 3 horizontal bands retaining unique band-edge detections when no neighboring strip matches the line, raw RGB at 200 dpi; failed pages make an error with no text; 64 MiB stored bound",
     'html_text': 'body_text html_text 2026-11-18: spicy-docs body_text htm derivation 006; HTML with supported explicit UTF-8, Windows-1252, ISO-8859-1 or ASCII declarations; absent declaration tries strict UTF-8 then Windows-1252; conflicting or unsupported declarations and undecodable bytes refuse; CRLF and lone CR normalize to LF before cleanup counting and adjacent text events coalesce at the reading boundary; original byte identity, encoding choice and cleanup evidence retained; title, script, style, noscript and template content dropped; ordinary ASCII HTML whitespace collapses across text events while explicit non-breaking spaces preserve separation and normalize to spaces in final cleanup, block breaks, navigation labels and buttons separated, partial-word prose anchors kept; pre layout preserved locally and pure pre bodies keep their original layout; hidden pre tags do not affect visible prose; print EOF markers do not consume block breaks; event bound limits nesting; one page; 64 MiB stored bound',

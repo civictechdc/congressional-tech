@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 from congress_api.lake.versions import ImportClosure, version_digest
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -15,7 +16,6 @@ BASELINE = Path('model/reading-version-diagnostics.json')
 SCHEMA = Path('model/lake/readings.schema.json')
 BODY_TEXT_SCHEMA = Path('model/lake/body-text.schema.json')
 DECLARATIONS = SOURCE / 'lake/reading_versions.py'
-DOCX_READER = SOURCE / 'parsers/docx_text.py'
 DRIVER = SOURCE / 'lake/readings.py'
 SHARED_READING_FILES = (DRIVER, SOURCE / 'retention/parser_worker.py',
                         SOURCE / 'retention/process_resources.py')
@@ -41,10 +41,8 @@ READERS = {
     'body_text': ((SOURCE / 'parsers/body_text.py', SOURCE / 'retention/sniff.py',
                    SOURCE / 'retention/page_checkpoints.py', SOURCE / 'lake/markup_recovery.py'),
                   (SOURCE / 'lake/body_text.py', *SHARED_READING_FILES, BODY_TEXT_SCHEMA)),
-    'docx_text': ((DOCX_READER, SOURCE / 'parsers/archive_readings.py',
-                   SOURCE / 'retention/page_checkpoints.py'),
-                  (SOURCE / 'parsers/body_text.py', SOURCE / 'lake/body_text.py',
-                   *SHARED_READING_FILES, BODY_TEXT_SCHEMA)),
+    'word': ((SOURCE / 'parsers/body_text.py', SOURCE / 'retention/page_checkpoints.py'),
+             (SOURCE / 'lake/body_text.py', *SHARED_READING_FILES, BODY_TEXT_SCHEMA)),
 }
 # The one plumbing a reader module reaches by import: retention/__init__.py re-exports it, and
 # congress_shared and docspec_client come with it. No reader calls it; the walk neither follows
@@ -55,16 +53,16 @@ STOP = (SOURCE / 'retention/weekly_tables.py',)
 def _members(group):
     from congress_api.lake import body_text, compatible_versions
     return dict(page=compatible_versions.PAGE_PARSERS,
-                body_text=tuple(p for p in body_text.PARSERS if p != 'docx_text')).get(group, (group,))
+                body_text=tuple(p for p in body_text.PARSERS if p not in WORD_TEXT_PARSERS),
+                word=tuple(sorted(WORD_TEXT_PARSERS))).get(group, (group,))
 
 
 def _evidence(closure, group):
     """One group's evidence files (relative path: path) and the external modules its reader modules import."""
     walked, hashed = READERS[group]
-    stop = (*STOP, DOCX_READER) if group == 'body_text' else STOP
-    workspace, modules = closure.reachable(walked, stop=stop)
+    workspace, modules = closure.reachable(walked, stop=STOP)
     # reachable() lists a file under a STOP prefix (file or folder) without following it; drop it by the same test.
-    stopped = {(closure.root / path).resolve() for path in stop}
+    stopped = {(closure.root / path).resolve() for path in STOP}
     files = {path for path in workspace if stopped.isdisjoint({resolved := path.resolve(), *resolved.parents})}
     files |= {closure.root / path for path in hashed}
     # Declared IDs already appear in the snapshot. A bump for a
@@ -123,9 +121,9 @@ def body_text_evidence(closure):
     the macOS build OCR would run on (null on a host without Vision)."""
     from importlib.metadata import version
     from spicy_docs.extraction import BODY_TEXT_DERIVATION_VERSION, derivation_code_digest
+    from spicy_docs.extraction import word_text
     from congress_api.lake import body_text
     from congress_api.parsers import body_text as derivation
-    from congress_api.parsers import docx_text
     code = _fingerprints(closure, 'body_text')
     common = dict(**code, limits=dict(stored_bytes=body_text.MAX_STORED_BYTES, decoded_bytes=body_text.MAX_DECODED_BYTES),
                   policy=body_text.worker_limits(), page_deadline_seconds=body_text.PAGE_DEADLINE_SECONDS,
@@ -138,17 +136,17 @@ def body_text_evidence(closure):
                bands=derivation.OCR_BANDS, dpi=derivation.OCR_DPI, default_strategy=derivation.DEFAULT_STRATEGY,
                engine_strategy=derivation.VISION_STRATEGY), macos_build=derivation.macos_build())
     versions = body_text.current_versions()
+    word_code = _fingerprints(closure, 'word')
+    word = dict(**word_code, limits=dict(stored_bytes=body_text.MAX_STORED_BYTES,
+                                       decoded_bytes=body_text.MAX_DECODED_BYTES,
+                                       metadata_member_bytes=word_text.MAX_METADATA_BYTES,
+                                       main_xml_bytes=word_text.MAX_MAIN_XML_BYTES,
+                                       output_bytes=word_text.MAX_TEXT_BYTES),
+                spicy_docs=version('spicy-docs'), policy=body_text.worker_limits())
     return {
         **{parser: dict(version=versions[parser], **common, **(pdf if parser == 'pdf_text' else {}))
            for parser in _members('body_text')},
-        'docx_text': dict(version=versions['docx_text'], **_fingerprints(closure, 'docx_text'),
-                          limits=dict(stored_bytes=body_text.MAX_STORED_BYTES,
-                                      decoded_bytes=body_text.MAX_DECODED_BYTES,
-                                      metadata_member_bytes=docx_text.MAX_METADATA_BYTES,
-                                      main_xml_bytes=docx_text.MAX_MAIN_XML_BYTES,
-                                      output_bytes=docx_text.MAX_TEXT_BYTES,
-                                      zip=vars(docx_text.ZIP_LIMITS)),
-                          policy=body_text.worker_limits()),
+        **{parser: dict(version=versions[parser], **word) for parser in _members('word')},
     }
 
 
@@ -189,6 +187,7 @@ BODY_TEXT_SAMPLES = {
     'html_text': _case('html'),
     'xml_text': _case('xml'),
     'docx_text': lambda root: (root / 'packages/congress_api/tests/fixtures/document-covers/main-body.docx').read_bytes(),
+    'doc_text': lambda root: rb'{\rtf1\ansi Prepared \b testimony\b0.\par Submitted in writing.}',
     'warc': _warc_case,
 }
 

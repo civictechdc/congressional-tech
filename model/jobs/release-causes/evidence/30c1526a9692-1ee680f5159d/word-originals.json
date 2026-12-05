@@ -1,0 +1,181 @@
+{
+  "source_identities": {
+    "live_release": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+    "candidate": "1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd",
+    "verified_live_files": 38,
+    "links_absent": 0,
+    "rows": [
+      {
+        "relationship": "different_document",
+        "body": "60c4682e8419cc1c5d93029661d7f576331325dd7e2283672260ea5f569038f9",
+        "existing_key": "f6fcf5d0fec0709d",
+        "current_key": "60c4682e8419cc1c",
+        "sources": [
+          "https://www.indian.senate.gov/sites/default/files/Kevin%20Gover%20testimony.doc"
+        ],
+        "filename": "Kevin Gover testimony.doc",
+        "title": "Testimony - Kevin Gover",
+        "date": "None",
+        "meetings": [],
+        "prior_primary": "f6fcf5d0fec0709dba7ea710574e760fa3621ce9192287cc3cf0825105fd901a"
+      },
+      {
+        "relationship": "same_document",
+        "body": "692dbae887c8eabb3a4c7a6f13d4d693e1caa5167b620e0e66fe371aededa39a",
+        "existing_key": "c92c40ea644359d1",
+        "current_key": "c92c40ea644359d1",
+        "prior_primary": "c92c40ea644359d1eb1026a8295bf884bad6995d49c175d375cce480115bab88"
+      },
+      {
+        "relationship": "unlinked",
+        "body": "9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede",
+        "current_key": "9e1729535945f812",
+        "recovered_url": "https://www.indian.senate.gov/wp-content/uploads/BEGICH%20stmt.docx",
+        "date": "None",
+        "meetings": []
+      },
+      {
+        "relationship": "different_document",
+        "body": "9f569476d88ad6b37ff2e14928b1472c61a3659603e2ee9239ee1323b2490a25",
+        "existing_key": "632fb41acf98c9f1",
+        "current_key": "9f569476d88ad6b3",
+        "sources": [
+          "https://www.drugcaucus.senate.gov/wp-content/uploads/2022/11/GRASSLEY-OPENING-STATEMENT.doc"
+        ],
+        "filename": "GRASSLEY-OPENING-STATEMENT.doc",
+        "title": "GRASSLEY OPENING STATEMENT",
+        "date": "None",
+        "meetings": [],
+        "prior_primary": "632fb41acf98c9f192e458789a149fe92f0821f1acb0dac8aee1d4dbe0162eed"
+      },
+      {
+        "relationship": "different_document",
+        "body": "a66a740c47e470a558b6504f30de0904fa966ebfb3cdabd769dbc534f2107a30",
+        "existing_key": "7f7efe68b3c95c1a",
+        "current_key": "a66a740c47e470a5",
+        "sources": [
+          "https://democrats-budget.house.gov/sites/evo-subsites/democrats-budget.house.gov/files/documents/Holtz-Eakin%20Testimony.docx"
+        ],
+        "filename": "Holtz-Eakin Testimony.docx",
+        "title": null,
+        "date": "None",
+        "meetings": [],
+        "prior_primary": "7f7efe68b3c95c1af7f3e4299dd5009faa62e86f5ac0a95bbf0508a7df806135"
+      },
+      {
+        "relationship": "different_document",
+        "body": "a72016a9a7717fbe4906363b1edce560599a887c7885c6b797dfc4d616e2a864",
+        "existing_key": "e36dcf330be03474",
+        "current_key": "a72016a9a7717fbe",
+        "sources": [
+          "https://www.indian.senate.gov/sites/default/files/Yvette%20Roubideaux%20testimony.docx"
+        ],
+        "filename": "Yvette Roubideaux testimony.docx",
+        "title": "Testimony - Yvette Roubideaux",
+        "date": "None",
+        "meetings": [],
+        "prior_primary": "e36dcf330be0347480585ab5d513bd1c9bfed98af65703aaa4340605cc0eaeba"
+      },
+      {
+        "relationship": "different_document",
+        "body": "c672e9c786785e9a9cd3e61f4952ecd7fd439393b5e2951caf7ea80fe572cc35",
+        "existing_key": "e47f3d62c48cc396",
+        "current_key": "c672e9c786785e9a",
+        "sources": [
+          "https://www.indian.senate.gov/sites/default/files/Rose%20Weahkee%20testimony.docx"
+        ],
+        "filename": "Rose Weahkee testimony.docx",
+        "title": "Testimony - Rose Weahkee",
+        "date": "None",
+        "meetings": [],
+        "prior_primary": "e47f3d62c48cc3964ea3fdbc0c5da2c2ba46b93b4b254ea1bcc3b4a9159063b3"
+      },
+      {
+        "relationship": "different_document",
+        "body": "f9c101261ba4a2a123f51613872b85d692664197eaa68755c32bf5b1c39ad98c",
+        "existing_key": "3f2cd1d940409421",
+        "current_key": "f9c101261ba4a2a1",
+        "sources": [
+          "https://www.indian.senate.gov/sites/default/files/Kevin%20Washburn%20testimony.docx"
+        ],
+        "filename": "Kevin Washburn testimony.docx",
+        "title": "Testimony - Kevin K. Washburn",
+        "date": "None",
+        "meetings": [],
+        "prior_primary": "3f2cd1d9404094210c5122cd9e6be8f184bc9b2eab065ac7789581f9d67f3845"
+      }
+    ]
+  },
+  "previous_relationships_by_stable_identity": {
+    "links": {
+      "base": 407961,
+      "candidate": 407962,
+      "only_base": 0,
+      "only_candidate": 1
+    },
+    "urls": {
+      "base": 656142,
+      "candidate": 656144,
+      "only_base": 0,
+      "only_candidate": 2
+    },
+    "sources": {
+      "base": 584650,
+      "candidate": 584650,
+      "only_base": 0,
+      "only_candidate": 0
+    },
+    "recoveries": {
+      "base": 12529,
+      "candidate": 12530,
+      "only_base": 0,
+      "only_candidate": 1
+    },
+    "meeting_fields": {
+      "base": 18805,
+      "candidate": 18805,
+      "only_base": 0,
+      "only_candidate": 0
+    },
+    "meeting_transcript_targets": {
+      "base": 13453,
+      "candidate": 13453,
+      "only_base": 0,
+      "only_candidate": 0
+    },
+    "other_documents": {
+      "base": 321376,
+      "candidate": 321376,
+      "only_base": 0,
+      "only_candidate": 0
+    }
+  },
+  "normal_word_export": {
+    "release": "1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd",
+    "detail": {
+      "sha256": "2f14617ee4f8cd60539a7fb533d13983e1671cb30659916efdab0b3c9085a777",
+      "size": 40021635
+    },
+    "rows": {
+      "60c4682e8419cc1c5d93029661d7f576331325dd7e2283672260ea5f569038f9": "3a1295d364ceb652158dbca42f2d332b228e7e425f37169d529100a8d4c6f8e2",
+      "9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede": "cd8c3cd9923b314cfb37e61b111db79004ae68e45802f81b5455b07f952dc31c",
+      "9f569476d88ad6b37ff2e14928b1472c61a3659603e2ee9239ee1323b2490a25": "8e9d5f955133dd91e3d1826808dbb5376d23d947aee6ba3af66c901824e31684",
+      "a66a740c47e470a558b6504f30de0904fa966ebfb3cdabd769dbc534f2107a30": "3f13b01a648562294cb93bf03b163f42140c2a9c1f90c3774f131e127d960d65",
+      "a72016a9a7717fbe4906363b1edce560599a887c7885c6b797dfc4d616e2a864": "b445052cefc0655a33210504b2d5c8b981bc37040eb002b64a7801d5ab9ae782",
+      "c672e9c786785e9a9cd3e61f4952ecd7fd439393b5e2951caf7ea80fe572cc35": "1003e7d04240f375b829e868d4e40fcb7edd3d85e0491ab179e527ef78e04e89",
+      "f9c101261ba4a2a123f51613872b85d692664197eaa68755c32bf5b1c39ad98c": "3d9eedd5d546b4d0324b71a948c6d40892b10600759fd853b691113e8d16deee"
+    },
+    "private_scoped_export_sha256": "2aa05acba8c1a63fee384d989e391b62ba6bf9d787f534c94ed65df20754d4da"
+  },
+  "begich": {
+    "link": [
+      "9e1729535945f812"
+    ],
+    "lookups": [
+      "2dcf3beebdda4a82",
+      "bda5d1567812d2f4"
+    ],
+    "publisher_url": "https://www.indian.senate.gov/wp-content/uploads/BEGICH%20stmt.docx",
+    "stored_bytes": 20168
+  }
+}

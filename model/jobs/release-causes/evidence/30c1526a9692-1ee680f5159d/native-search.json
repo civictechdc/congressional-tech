@@ -1,0 +1,107 @@
+{
+  "release": "1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd",
+  "config": "6ee5479b4710fab52593bbd334c897c11a919c6a0162ed14389da8208a607f82",
+  "real_http_records": 515,
+  "distinct_saved_digests": 514,
+  "native_passages": 3476,
+  "checks": [
+    {
+      "id": "archive-documents:60c4682e8419cc1c",
+      "source_sha256": "60c4682e8419cc1c5d93029661d7f576331325dd7e2283672260ea5f569038f9",
+      "text_sha256": "3a1295d364ceb652158dbca42f2d332b228e7e425f37169d529100a8d4c6f8e2",
+      "phrase": "traveling exhibition that the NMAI created",
+      "citation": "/passage?id=archive-documents%3A60c4682e8419cc1c&field=body&start=1223&end=1265&configVersion=6ee5479b4710fab52593bbd334c897c11a919c6a0162ed14389da8208a607f82&edition=60c4682e8419cc1c&sha256=3a1295d364ceb652158dbca42f2d332b228e7e425f37169d529100a8d4c6f8e2&match=traveling+exhibition+that+the+NMAI+created",
+      "publisher_or_retained_url": "https://www.indian.senate.gov/sites/default/files/Kevin%20Gover%20testimony.doc",
+      "immutable_original": "https://congressional-data.spicygov.ai/bodies/sha256/60/60c4682e8419cc1c5d93029661d7f576331325dd7e2283672260ea5f569038f9.gz",
+      "search_ranks": {
+        "fulltext quoted": 1,
+        "hybrid quoted": 1,
+        "hybrid bare": 1
+      }
+    },
+    {
+      "id": "archive-documents:9e1729535945f812",
+      "source_sha256": "9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede",
+      "text_sha256": "cd8c3cd9923b314cfb37e61b111db79004ae68e45802f81b5455b07f952dc31c",
+      "phrase": "provides some of America\u2019s remote communities",
+      "citation": "/passage?id=archive-documents%3A9e1729535945f812&field=body&start=527&end=572&configVersion=6ee5479b4710fab52593bbd334c897c11a919c6a0162ed14389da8208a607f82&edition=9e1729535945f812&sha256=cd8c3cd9923b314cfb37e61b111db79004ae68e45802f81b5455b07f952dc31c&match=provides+some+of+America%E2%80%99s+remote+communities",
+      "publisher_or_retained_url": "https://congressional-data.spicygov.ai/bodies/sha256/9f/9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede.gz",
+      "immutable_original": "https://congressional-data.spicygov.ai/bodies/sha256/9f/9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede.gz",
+      "search_ranks": {
+        "fulltext quoted": 1,
+        "hybrid quoted": 1,
+        "hybrid bare": 2
+      }
+    },
+    {
+      "id": "archive-documents:9f569476d88ad6b3",
+      "source_sha256": "9f569476d88ad6b37ff2e14928b1472c61a3659603e2ee9239ee1323b2490a25",
+      "text_sha256": "8e9d5f955133dd91e3d1826808dbb5376d23d947aee6ba3af66c901824e31684",
+      "phrase": "skyrocketing calls regarding these drugs",
+      "citation": "/passage?id=archive-documents%3A9f569476d88ad6b3&field=body&start=1934&end=1974&configVersion=6ee5479b4710fab52593bbd334c897c11a919c6a0162ed14389da8208a607f82&edition=9f569476d88ad6b3&sha256=8e9d5f955133dd91e3d1826808dbb5376d23d947aee6ba3af66c901824e31684&match=skyrocketing+calls+regarding+these+drugs",
+      "publisher_or_retained_url": "https://www.drugcaucus.senate.gov/wp-content/uploads/2022/11/GRASSLEY-OPENING-STATEMENT.doc",
+      "immutable_original": "https://congressional-data.spicygov.ai/bodies/sha256/9f/9f569476d88ad6b37ff2e14928b1472c61a3659603e2ee9239ee1323b2490a25.gz",
+      "search_ranks": {
+        "fulltext quoted": 1,
+        "hybrid quoted": 1,
+        "hybrid bare": 2
+      }
+    },
+    {
+      "id": "archive-documents:a66a740c47e470a5",
+      "source_sha256": "a66a740c47e470a558b6504f30de0904fa966ebfb3cdabd769dbc534f2107a30",
+      "text_sha256": "3f13b01a648562294cb93bf03b163f42140c2a9c1f90c3774f131e127d960d65",
+      "phrase": "material reforms to the Congressional Budget Act",
+      "citation": "/passage?id=archive-documents%3Aa66a740c47e470a5&field=body&start=894&end=942&configVersion=6ee5479b4710fab52593bbd334c897c11a919c6a0162ed14389da8208a607f82&edition=a66a740c47e470a5&sha256=3f13b01a648562294cb93bf03b163f42140c2a9c1f90c3774f131e127d960d65&match=material+reforms+to+the+Congressional+Budget+Act",
+      "publisher_or_retained_url": "https://democrats-budget.house.gov/sites/evo-subsites/democrats-budget.house.gov/files/documents/Holtz-Eakin%20Testimony.docx",
+      "immutable_original": "https://congressional-data.spicygov.ai/bodies/sha256/a6/a66a740c47e470a558b6504f30de0904fa966ebfb3cdabd769dbc534f2107a30.gz",
+      "search_ranks": {
+        "fulltext quoted": 1,
+        "hybrid quoted": 1,
+        "hybrid bare": 1
+      }
+    },
+    {
+      "id": "archive-documents:a72016a9a7717fbe",
+      "source_sha256": "a72016a9a7717fbe4906363b1edce560599a887c7885c6b797dfc4d616e2a864",
+      "text_sha256": "b445052cefc0655a33210504b2d5c8b981bc37040eb002b64a7801d5ab9ae782",
+      "phrase": "Our partnership with Tribes is fundamental",
+      "citation": "/passage?id=archive-documents%3Aa72016a9a7717fbe&field=body&start=1264&end=1306&configVersion=6ee5479b4710fab52593bbd334c897c11a919c6a0162ed14389da8208a607f82&edition=a72016a9a7717fbe&sha256=b445052cefc0655a33210504b2d5c8b981bc37040eb002b64a7801d5ab9ae782&match=Our+partnership+with+Tribes+is+fundamental",
+      "publisher_or_retained_url": "https://www.indian.senate.gov/sites/default/files/Yvette%20Roubideaux%20testimony.docx",
+      "immutable_original": "https://congressional-data.spicygov.ai/bodies/sha256/a7/a72016a9a7717fbe4906363b1edce560599a887c7885c6b797dfc4d616e2a864.gz",
+      "search_ranks": {
+        "fulltext quoted": 1,
+        "hybrid quoted": 1,
+        "hybrid bare": 2
+      }
+    },
+    {
+      "id": "archive-documents:c672e9c786785e9a",
+      "source_sha256": "c672e9c786785e9a9cd3e61f4952ecd7fd439393b5e2951caf7ea80fe572cc35",
+      "text_sha256": "1003e7d04240f375b829e868d4e40fcb7edd3d85e0491ab179e527ef78e04e89",
+      "phrase": "interagency coordination and collaboration",
+      "citation": "/passage?id=archive-documents%3Ac672e9c786785e9a&field=body&start=14313&end=14355&configVersion=6ee5479b4710fab52593bbd334c897c11a919c6a0162ed14389da8208a607f82&edition=c672e9c786785e9a&sha256=1003e7d04240f375b829e868d4e40fcb7edd3d85e0491ab179e527ef78e04e89&match=interagency+coordination+and+collaboration",
+      "publisher_or_retained_url": "https://www.indian.senate.gov/sites/default/files/Rose%20Weahkee%20testimony.docx",
+      "immutable_original": "https://congressional-data.spicygov.ai/bodies/sha256/c6/c672e9c786785e9a9cd3e61f4952ecd7fd439393b5e2951caf7ea80fe572cc35.gz",
+      "search_ranks": {
+        "fulltext quoted": 1,
+        "hybrid quoted": 1,
+        "hybrid bare": 10
+      }
+    },
+    {
+      "id": "archive-documents:f9c101261ba4a2a1",
+      "source_sha256": "f9c101261ba4a2a123f51613872b85d692664197eaa68755c32bf5b1c39ad98c",
+      "text_sha256": "3d9eedd5d546b4d0324b71a948c6d40892b10600759fd853b691113e8d16deee",
+      "phrase": "highest honor to have Chickasaw Governor",
+      "citation": "/passage?id=archive-documents%3Af9c101261ba4a2a1&field=body&start=472&end=512&configVersion=6ee5479b4710fab52593bbd334c897c11a919c6a0162ed14389da8208a607f82&edition=f9c101261ba4a2a1&sha256=3d9eedd5d546b4d0324b71a948c6d40892b10600759fd853b691113e8d16deee&match=highest+honor+to+have+Chickasaw+Governor",
+      "publisher_or_retained_url": "https://www.indian.senate.gov/sites/default/files/Kevin%20Washburn%20testimony.docx",
+      "immutable_original": "https://congressional-data.spicygov.ai/bodies/sha256/f9/f9c101261ba4a2a123f51613872b85d692664197eaa68755c32bf5b1c39ad98c.gz",
+      "search_ranks": {
+        "fulltext quoted": 1,
+        "hybrid quoted": 1,
+        "hybrid bare": 1
+      }
+    }
+  ]
+}

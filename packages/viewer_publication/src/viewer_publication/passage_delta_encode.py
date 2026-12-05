@@ -117,20 +117,33 @@ def _serving_codecs(schema: pa.Schema) -> tuple[list[str], dict[str, str]]:
     return metadata, codecs
 
 
-def _scan_serving_part(args: tuple[str, str]) -> tuple[str, int, dict[str, tuple[str, str | None]]]:
-    path_str, expected_source_id = args
+def _scan_serving_part(
+    args: tuple[str, str, frozenset[str] | None],
+) -> tuple[str, int, dict[str, tuple[str, str | None]]]:
+    path_str, expected_source_id, wanted = args
     path = Path(path_str)
     pf = pq.ParquetFile(path)
+    columns = ["source_id", "member_key", "source_field"]
+    names = set(pf.schema_arrow.names)
+    if missing := set(columns) - names:
+        raise ValueError(f"Serving shard {path.name} lacks passage identity columns: {sorted(missing)}")
+    if "text_sha256" in names:
+        columns.append("text_sha256")
     out: dict[str, tuple[str, str | None]] = {}
     rows = 0
-    for batch in pf.iter_batches(batch_size=8192, columns=["source_id", "member_key", "source_field", "text_sha256"]):
-        rows += batch.num_rows
+    for batch in pf.iter_batches(batch_size=8192, columns=columns):
         py = batch.to_pydict()
+        digests = py["text_sha256"] if "text_sha256" in py else [None] * batch.num_rows
         for src, key, field, digest in zip(
-            py["source_id"], py["member_key"], py["source_field"], py["text_sha256"], strict=True
+            py["source_id"], py["member_key"], py["source_field"], digests, strict=True
         ):
+            if wanted is not None and key not in wanted:
+                continue
+            rows += 1
             if src != expected_source_id:
                 raise ValueError(f"Unexpected source_id {src!r} in serving shard {path.name} for {key}")
+            if not key or field not in ("body", "title"):
+                raise ValueError(f"Invalid serving source field {field!r} for {key!r} in {path.name}")
             norm_digest = _hex(digest)
             prev = out.get(key)
             if prev is None:
@@ -238,7 +251,7 @@ def compute_source_delta(
     serving: dict[str, tuple[str, str | None, str]] = {}
     old_passages = 0
     for name, rows, part_map in _map_tasks(
-        _scan_serving_part, [(str(p), source_id) for p in serving_files], workers
+        _scan_serving_part, [(str(p), source_id, None) for p in serving_files], workers
     ):
         old_passages += rows
         for key, (field, digest) in part_map.items():
@@ -858,6 +871,112 @@ def _read_records(
     return records
 
 
+
+def verify_serving_sources(
+    serving: str | Path,
+    prepared: str | Path,
+    *,
+    members: frozenset[str] | None = None,
+    compare_legacy: frozenset[str] | None = None,
+    source_id: str = SOURCE_ID,
+) -> dict[str, Any]:
+    """Verify selected fields and current body identities without reading passage vectors.
+
+    Raw serving shards carry the selected body digest. Unified shards carry literal
+    passage text instead, so check their retained text at the current source coordinates.
+    An explicit member set limits verification to those documents. When the
+    assembler supplies changed legacy keys, report legacy documents whose
+    field was checked but whose stored text was carried forward.
+    """
+    documents = Path(prepared)
+    doc_parts = sorted(documents.glob("*.parquet"))
+    serving_parts = sorted(Path(serving).glob("*.parquet"))
+    if not doc_parts or not serving_parts:
+        raise ValueError("Source verification requires prepared and serving Parquet shards")
+
+    expected: dict[str, tuple[str, str | None]] = {}
+    locations: dict[str, str] = {}
+    for part in doc_parts:
+        # New prepared files declare the selected text state. Read body bytes
+        # only for older prepared files without that state.
+        read_body = "text_status" not in pq.read_schema(part).names
+        name, _, records = _scan_prepared_part((str(part), read_body, source_id))
+        for key, (_, digest, has_body, _, _) in records.items():
+            if members is not None and key not in members:
+                continue
+            if key in expected:
+                raise ValueError(f"Duplicate prepared document {key!r}")
+            expected[key] = ("body" if has_body else "title", digest)
+            locations[key] = name
+    if members is not None and members != expected.keys():
+        raise ValueError(f"Requested passage document is missing from prepared data: {min(members - expected.keys())}")
+
+    seen: set[str] = set()
+    rows = 0
+    digests_checked = 0
+    spans_checked = 0
+    legacy_text_carried = 0
+    for part in serving_parts:
+        _, count, selected = _scan_serving_part((str(part), source_id, members))
+        if repeated := seen & selected.keys():
+            raise ValueError(f"Passage document {min(repeated)!r} occurs in multiple source partitions")
+        if extra := selected.keys() - expected.keys():
+            raise ValueError(f"Passage document {min(extra)!r} is missing from the prepared release")
+        # The producer's status can call whitespace-only text selected. The
+        # encoder uses title in that case, so resolve disagreements from bytes.
+        disagreements = {key for key, (field, _) in selected.items() if field != expected[key][0]}
+        resolved = _read_records(documents, locations, disagreements) if disagreements else {}
+        has_text = "text" in pq.read_schema(part).names
+        check_spans = set()
+        for key, (field, digest) in selected.items():
+            selected_field, current_digest = expected[key]
+            if key in resolved:
+                body = resolved[key][0]
+                selected_field = "body" if body and not body.isspace() else "title"
+            if field != selected_field:
+                raise ValueError(f"Passage source for {key}: expected {selected_field}, found {field}")
+            if field == "body" and digest is not None:
+                if digest != current_digest:
+                    raise ValueError(f"Passages for {key} cite a different body text version")
+                digests_checked += 1
+            elif has_text:
+                if compare_legacy is None or key in compare_legacy:
+                    check_spans.add(key)
+                else:
+                    legacy_text_carried += 1
+            elif field == "body":
+                raise ValueError(f"Body passages for {key} have neither a source digest nor stored text")
+        if check_spans:
+            records = _read_records(documents, locations, check_spans)
+            columns = ["member_key", "source_field", "char_start", "char_end", "text"]
+            for batch in pq.ParquetFile(part).iter_batches(batch_size=1024, columns=columns):
+                for row in batch.to_pylist():
+                    key = row["member_key"]
+                    if key not in records:
+                        continue
+                    body, title, _ = records[key]
+                    source = body if row["source_field"] == "body" else title
+                    start, end = row["char_start"], row["char_end"]
+                    if (start is None or end is None or not 0 <= start < end <= len(source)
+                            or row["text"] != source[start:end]):
+                        raise ValueError(f"Stored passage text for {key} differs from the current source at [{start}:{end}]")
+            spans_checked += len(check_spans)
+        seen.update(selected)
+        rows += count
+    if missing := expected.keys() - seen:
+        raise ValueError(f"Passage source verification is missing {len(missing)} documents, e.g. {min(missing)}")
+
+    return {
+        "scope": "selected_members" if members is not None else "all_prepared_documents",
+        "documents": len(seen),
+        "passages": rows,
+        "body_digests_checked": digests_checked,
+        "stored_text_documents_checked": spans_checked,
+        "legacy_text_documents_carried": legacy_text_carried,
+    }
+
+
+
 def _process_base_shard(
     task: tuple[str, str, str, list[str], list[str], dict[str, str]],
 ) -> tuple[str, str, int, set[str]]:
@@ -1056,8 +1175,10 @@ def prepare_serving(
         total += count
         modes[mode] += 1
 
+    changed_legacy = {key for keys in reanchor.values() for key in keys}
     if delta_path is not None:
         _, mode, count, keys = _process_delta(delta_path, out_dir / delta_path.name, docs_dir, locations)
+        changed_legacy.update(keys)
         if seen & keys:
             raise ValueError(f"Delta overlaps base keys: {len(seen & keys)}")
         seen.update(keys)
@@ -1069,9 +1190,15 @@ def prepare_serving(
         extra = len(seen - locations.keys())
         raise ValueError(f"Passage coverage differs from current release: missing={missing}, extra={extra}")
 
+    source_verification = verify_serving_sources(
+        out_dir, docs_dir, compare_legacy=frozenset(changed_legacy), source_id=source_id,
+    )
+    if source_verification["passages"] != total:
+        raise ValueError("Verified passage count differs from the assembled serving files")
     return {
         "passages": total,
         "documents": len(seen),
+        "source_verification": source_verification,
         "files": len(list(out_dir.glob("*.parquet"))),
         "modes": dict(modes),
         "elapsed_s": round(time.monotonic() - t0, 2),
@@ -1204,6 +1331,11 @@ def main(argv: list[str] | None = None) -> int:
     serving_cmd.add_argument("--output", required=True, type=Path)
     serving_cmd.add_argument("--workers", type=int, default=4)
 
+    sources_cmd = sub.add_parser("verify-serving", help="Verify sources in raw or unified serving Parquet")
+    sources_cmd.add_argument("--serving", required=True, type=Path)
+    sources_cmd.add_argument("--documents", required=True, type=Path)
+    sources_cmd.add_argument("--member", action="append", help="Limit verification to named document keys")
+
     parity_cmd = sub.add_parser("verify-parity", help="Check cosine parity between two vector Parquets")
     parity_cmd.add_argument("--reference", required=True, type=Path)
     parity_cmd.add_argument("--candidate", required=True, type=Path)
@@ -1240,6 +1372,10 @@ def main(argv: list[str] | None = None) -> int:
             args.output,
             workers=args.workers,
         )
+        print(json.dumps(result, sort_keys=True))
+    elif args.command == "verify-serving":
+        members = frozenset(args.member) if args.member else None
+        result = verify_serving_sources(args.serving, args.documents, members=members)
         print(json.dumps(result, sort_keys=True))
     else:
         result = verify_vector_parity(

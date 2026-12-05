@@ -13,7 +13,8 @@ from viewer_publication import cited_authorities as citations
 from viewer_publication import spicyengine_release as release
 
 
-def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, monkeypatch):
+@pytest.mark.parametrize("word_format", ["docx", "doc", "rtf"])
+def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, monkeypatch, word_format):
     from spicy_docs_citations.engine_evidence import extract_document_citation_evidence
 
     def digest(text):
@@ -33,7 +34,7 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
                            (b"cut-doc!", cut_sha), (b"titlepdf", title_pdf_sha), (b"noorig!!", None)]
     ]
     rows.extend(
-        details | dict(link_key=key, saved_body=saved, format="docx", filename="remarks.docx", saved_suffix="")
+        details | dict(link_key=key, saved_body=saved, format=word_format, filename=f"remarks.{word_format}", saved_suffix="")
         for key, saved in ((b"worddoc!", word_sha), (b"otherdoc", other_word_sha),
                            (b"titledoc", title_word_sha), (b"moveddoc", moved_sha))
     )

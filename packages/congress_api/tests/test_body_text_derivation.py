@@ -426,7 +426,7 @@ def test_unreadable_envelope_and_unsupported_payload_are_errors_not_hashes():
 
 def test_body_text_ids_are_their_declarations_and_name_the_page_rule():
     from congress_api.lake.reading_versions import BODY_TEXT_DECLARATIONS, READING_VERSIONS
-    assert set(BODY_TEXT_DECLARATIONS) == {'pdf_text', 'html_text', 'xml_text', 'docx_text', 'warc'}
+    assert set(BODY_TEXT_DECLARATIONS) == {'pdf_text', 'html_text', 'xml_text', 'docx_text', 'doc_text', 'warc'}
     for parser, declaration in BODY_TEXT_DECLARATIONS.items():
         assert READING_VERSIONS[parser] == hashlib.sha256(declaration.encode()).hexdigest()
     # A threshold the code uses must be the one its ID declares; moving it needs a new ID.
@@ -460,6 +460,15 @@ def test_docx_follows_main_part_and_preserves_prose_without_pagination():
     assert reading.row()['text_bytes'] == len(reading.text.encode())
 
 
+def test_rtf_uses_legacy_word_route_without_creating_a_page():
+    data = rb'{\rtf1\ansi Prepared \b testimony\b0.\par Submitted in writing.}'
+    assert sniff(data) == 'doc'
+    reading = derive(data, 'doc_text')
+    assert reading.text == 'Prepared testimony.\nSubmitted in writing.'
+    assert reading.fields == {'word_format': 'rtf'}
+    assert reading.page_offsets == reading.ocr_pages == ()
+
+
 def test_docx_keeps_percent_escapes_in_package_member_name():
     output = BytesIO()
     with ZipFile(DOCX) as source, ZipFile(output, 'w') as target:
@@ -491,8 +500,8 @@ def test_docx_refuses_duplicate_main_part_and_bounds_compressed_xml(monkeypatch)
     duplicate = _docx_with_part('story/main.xml', lambda xml: xml, duplicate=True)
     reading = derive(duplicate, 'docx_text')
     assert (reading.status, reading.error_type, reading.text) == ('error', 'docx_ambiguous_member', None)
-    from congress_api.parsers import docx_text
-    monkeypatch.setattr(docx_text, 'MAX_MAIN_XML_BYTES', 512)
+    from spicy_docs.extraction import word_text
+    monkeypatch.setattr(word_text, 'MAX_MAIN_XML_BYTES', 512)
     oversized = _docx_with_part('story/main.xml', lambda xml: b' ' * 512 + xml)
     reading = derive(oversized, 'docx_text')
     assert (reading.status, reading.error_type, reading.text) == ('size_limit', 'docx_member_size_limit', None)
@@ -511,7 +520,7 @@ def test_body_text_evidence_is_recorded_and_its_drift_is_named():
     from congress_api.lake import reading_version_diagnostics as diagnostics
     recorded = json.loads((diagnostics.ROOT / diagnostics.BASELINE).read_text())
     current = diagnostics.body_text_evidence(diagnostics.ImportClosure(diagnostics.ROOT))
-    assert set(current) == {'pdf_text', 'html_text', 'xml_text', 'docx_text'}
+    assert set(current) == {'pdf_text', 'html_text', 'xml_text', 'docx_text', 'doc_text'}
     for parser in current:
         assert recorded[parser]['version'] == current[parser]['version']
         assert recorded[parser]['sample_sha256'] == diagnostics.sample_digest(parser)
@@ -525,6 +534,7 @@ def test_body_text_evidence_is_recorded_and_its_drift_is_named():
 
 # ct-r91j (owner, 2026-11-11): reading evidence covers only the code a reader runs to turn a body into text.
 BODY_TEXT = ('pdf_text', 'html_text', 'xml_text')
+WORD_TEXT = ('docx_text', 'doc_text')
 PAGE = ('html', 'xml', 'json')
 
 
@@ -575,9 +585,8 @@ def test_an_edit_to_plumbing_no_reader_runs_leaves_every_reading_evidence_value(
 # Code a reader runs to turn a body into text still moves that reader: its parser, the derivation,
 # the format sniff body text routes by, the shared dispatcher and worker, and the bundle's own SQL.
 @pytest.mark.parametrize('code,readers', [
-    ('packages/congress_api/src/congress_api/parsers/body_text.py', {'docx_text', *BODY_TEXT}),
-    ('packages/congress_api/src/congress_api/parsers/docx_text.py', {'docx_text'}),
-    ('packages/congress_api/src/congress_api/lake/body_text.py', {'docx_text', *BODY_TEXT}),
+    ('packages/congress_api/src/congress_api/parsers/body_text.py', {*WORD_TEXT, *BODY_TEXT}),
+    ('packages/congress_api/src/congress_api/lake/body_text.py', {*WORD_TEXT, *BODY_TEXT}),
     ('packages/congress_api/src/congress_api/retention/sniff.py', {'sniff', 'readings', *BODY_TEXT}),
     ('packages/congress_api/src/congress_api/parsers/archive_readings.py', {*PAGE, 'readings', *BODY_TEXT}),
     ('packages/congress_api/src/congress_api/parsers/html_metadata.py', {'html_metadata'}),
@@ -613,7 +622,7 @@ def reader_runs(tmp_path):
     bodies = {'pdf': (two_page_pdf(), 'pdf_text'), 'html': (HTML, 'html_text'), 'xml': (XML, 'xml_text'),
               'web': (WEB_PAGE, 'html_text'), 'gzip': (gzip.compress(HTML), 'html_text'),
               'cover': ((FIXTURES / 'document-covers/house-hearing.pdf').read_bytes(), 'pdf_text')}
-    word_body = (DOCX.read_bytes(), 'docx_text')
+    word_bodies = [(DOCX.read_bytes(), 'docx_text'), (rb'{\rtf1 Prepared testimony.}', 'doc_text')]
     metadata = (FIXTURES / 'html_metadata/marked-no-statement.html').read_bytes()
     written = iter(range(10 ** 6))
 
@@ -642,12 +651,12 @@ def reader_runs(tmp_path):
 
     return {
         ('sniff',): lambda: [readings.parse_payload(payload(data, parser='sniff'))
-                             for data, _ in [*cases, *bodies.values(), word_body]],
+                             for data, _ in [*cases, *bodies.values(), *word_bodies]],
         PAGE: lambda: [readings.parse_payload(payload(data, parser=parser)) for data, parser in cases],
         ('html_metadata',): lambda: readings.parse_payload(payload(metadata, parser='html_metadata')),
         ('readings',): bundle,
         BODY_TEXT: lambda: body_text_worker(bodies.values()),
-        ('docx_text',): lambda: body_text_worker([word_body]),
+        WORD_TEXT: lambda: body_text_worker(word_bodies),
     }
 
 

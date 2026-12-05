@@ -1,0 +1,211 @@
+{
+  "archive_release": "66fa80fe97a61e08e0544b4d1a7cd726f9413420a521c927cd26f6384276906d",
+  "rows": [
+    {
+      "archive_link_key": "9f569476d88ad6b3",
+      "body_sha256": "9f569476d88ad6b37ff2e14928b1472c61a3659603e2ee9239ee1323b2490a25",
+      "capture_receipt": {
+        "capture_index": 0,
+        "receipt_key": "receipts/documents/2026-09-29/assemble-20260930.jsonl.gz",
+        "receipt_line": 117335
+      },
+      "contributor": "Charles E. Grassley",
+      "document_date_evidence": {
+        "date": "2011-04-06",
+        "review_render": "cbwt-816w/alternates/visual/9f569476d88a-word-cover.png",
+        "review_render_sha256": "b012070e097311a92f00d70beb0fe47941b88c95e8afad7e9ba67e33708b56f5",
+        "source": "retained_word_title_page"
+      },
+      "hearing_evidence": {
+        "meeting_key": null,
+        "numeric_event_assessment": "no_supported_numeric_event",
+        "package_id": null,
+        "package_url": null,
+        "publisher_corroboration_url": "https://www.drugcaucus.senate.gov/wp-content/uploads/2022/11/4-6-11_-_Dangers_of_Synthetic_Cannabinoids_and_Stimulants.pdf"
+      },
+      "issuing_body": "Senate Caucus on International Narcotics Control",
+      "publisher_source_url": "https://www.drugcaucus.senate.gov/wp-content/uploads/2022/11/GRASSLEY-OPENING-STATEMENT.doc",
+      "title": "The Dangers of Synthetic Cannabinoids and Stimulants"
+    },
+    {
+      "archive_link_key": "c672e9c786785e9a",
+      "body_sha256": "c672e9c786785e9a9cd3e61f4952ecd7fd439393b5e2951caf7ea80fe572cc35",
+      "capture_receipt": {
+        "capture_index": 0,
+        "receipt_key": "receipts/documents/2026-09-29/assemble-20260930.jsonl.gz",
+        "receipt_line": 6186
+      },
+      "contributor": "Rose Weahkee",
+      "document_date_evidence": {
+        "date": "2011-09-22",
+        "review_render": "cbwt-816w/alternates/visual/c672e9c78678-word-cover.png",
+        "review_render_sha256": "2022928f4fa3c0bb81e0a37d5d404a90a2ced1e3111dcf5d82e7a303bfe70bf0",
+        "source": "retained_word_title_page"
+      },
+      "hearing_evidence": {
+        "meeting_key": null,
+        "numeric_event_assessment": "no_supported_numeric_event",
+        "package_id": "CHRG-112shrg73817",
+        "package_url": "https://www.govinfo.gov/app/details/CHRG-112shrg73817",
+        "package_witness_observations": [
+          {
+            "event_id": null,
+            "name": "Rose L. Weahkee",
+            "occasion": "package:CHRG-112shrg73817",
+            "package_id": "CHRG-112shrg73817",
+            "source": "mods",
+            "source_locator": "mods:witness[9]"
+          }
+        ],
+        "publisher_corroboration_url": "https://www.ihs.gov/sites/newsroom/themes/responsive2017/display_objects/documents/testimony/112/Weahkee_SCIA_TLOA.pdf"
+      },
+      "issuing_body": "Senate Committee on Indian Affairs",
+      "publisher_source_url": "https://www.indian.senate.gov/wp-content/uploads/Rose%20Weahkee%20testimony.docx",
+      "title": "Tribal Law and Order Act One Year Later"
+    },
+    {
+      "archive_link_key": "a72016a9a7717fbe",
+      "body_sha256": "a72016a9a7717fbe4906363b1edce560599a887c7885c6b797dfc4d616e2a864",
+      "capture_receipt": {
+        "capture_index": 0,
+        "receipt_key": "receipts/documents/2026-09-29/assemble-20260930.jsonl.gz",
+        "receipt_line": 7942
+      },
+      "contributor": "Yvette Roubideaux",
+      "document_date_evidence": {
+        "date": "2012-03-08",
+        "review_render": "cbwt-816w/alternates/visual/a72016a9a771-word-cover.png",
+        "review_render_sha256": "816b30e389b93774bfe79ca88d2a1aa6544746d17709f3ec5a7854adb94f2052",
+        "source": "retained_word_title_page"
+      },
+      "hearing_evidence": {
+        "meeting_key": null,
+        "numeric_event_assessment": "no_supported_numeric_event",
+        "package_id": "CHRG-112shrg75828",
+        "package_url": "https://www.govinfo.gov/app/details/CHRG-112shrg75828",
+        "package_witness_observations": [
+          {
+            "event_id": null,
+            "name": "Yvette Roubideaux",
+            "occasion": "package:CHRG-112shrg75828",
+            "package_id": "CHRG-112shrg75828",
+            "source": "mods",
+            "source_locator": "mods:witness[3]"
+          }
+        ],
+        "publisher_corroboration_url": "https://www.ihs.gov/sites/newsroom/themes/responsive2017/display_objects/documents/testimony/112/Roubideaux_SCIA_Budget.pdf"
+      },
+      "issuing_body": "Senate Committee on Indian Affairs",
+      "publisher_source_url": "https://www.indian.senate.gov/wp-content/uploads/Yvette%20Roubideaux%20testimony.docx",
+      "title": "The President’s FY 2013 Budget Request for the Indian Health Service"
+    },
+    {
+      "archive_link_key": "60c4682e8419cc1c",
+      "body_sha256": "60c4682e8419cc1c5d93029661d7f576331325dd7e2283672260ea5f569038f9",
+      "capture_receipt": {
+        "capture_index": 0,
+        "receipt_key": "receipts/documents/2026-09-29/assemble-20260930.jsonl.gz",
+        "receipt_line": 5081
+      },
+      "contributor": "Kevin Gover",
+      "document_date_evidence": {
+        "date": "2012-05-24",
+        "review_render": "cbwt-816w/alternates/visual/60c4682e8419-word-cover.png",
+        "review_render_sha256": "529a86d5bd32e52cbe8f70e40a94e52bf424f21f742a63112b0fdb908cb15580",
+        "source": "retained_word_title_page"
+      },
+      "hearing_evidence": {
+        "meeting_key": null,
+        "numeric_event_assessment": "no_supported_numeric_event",
+        "package_id": "CHRG-112shrg76708",
+        "package_url": "https://www.govinfo.gov/app/details/CHRG-112shrg76708",
+        "package_witness_observations": [
+          {
+            "event_id": null,
+            "name": "Kevin Gover",
+            "occasion": "package:CHRG-112shrg76708",
+            "package_id": "CHRG-112shrg76708",
+            "source": "mods",
+            "source_locator": "mods:witness[4]"
+          }
+        ],
+        "publisher_corroboration_url": "https://www.govinfo.gov/app/details/CHRG-112shrg76708"
+      },
+      "issuing_body": "Senate Committee on Indian Affairs",
+      "publisher_source_url": "https://www.indian.senate.gov/wp-content/uploads/Kevin%20Gover%20testimony.doc",
+      "title": "Testimony on Programs and Services for Native Veterans"
+    },
+    {
+      "archive_link_key": "f9c101261ba4a2a1",
+      "body_sha256": "f9c101261ba4a2a123f51613872b85d692664197eaa68755c32bf5b1c39ad98c",
+      "capture_receipt": {
+        "capture_index": 0,
+        "receipt_key": "receipts/documents/2026-09-29/assemble-20260930.jsonl.gz",
+        "receipt_line": 5121
+      },
+      "contributor": "Kevin Washburn",
+      "document_date_evidence": {
+        "date": "2012-09-14",
+        "review_render": "cbwt-816w/alternates/visual/f9c101261ba4-word-cover.png",
+        "review_render_sha256": "2d1ac262078ffaca205c1c25803f59f3e3a9e2787325009d200dd211db0191b1",
+        "source": "retained_word_title_page"
+      },
+      "hearing_evidence": {
+        "meeting_key": null,
+        "numeric_event_assessment": "no_supported_numeric_event",
+        "package_id": "CHRG-112shrg78677",
+        "package_url": "https://www.govinfo.gov/app/details/CHRG-112shrg78677",
+        "package_witness_observations": [
+          {
+            "event_id": null,
+            "name": "Kevin Washburn",
+            "occasion": "package:CHRG-112shrg78677",
+            "package_id": "CHRG-112shrg78677",
+            "source": "mods",
+            "source_locator": "mods:witness[3]"
+          }
+        ],
+        "publisher_corroboration_url": "https://www.doi.gov/ocl/hearings/112/ConfirmationStatementWashburn_091412"
+      },
+      "issuing_body": "Senate Committee on Indian Affairs",
+      "publisher_source_url": "https://www.indian.senate.gov/wp-content/uploads/Kevin%20Washburn%20testimony.docx",
+      "title": "Nomination for Assistant Secretary for Indian Affairs"
+    },
+    {
+      "archive_link_key": "a66a740c47e470a5",
+      "body_sha256": "a66a740c47e470a558b6504f30de0904fa966ebfb3cdabd769dbc534f2107a30",
+      "capture_receipt": {
+        "capture_index": 0,
+        "receipt_key": "receipts/documents/2026-10-12/download-20261012T105501Z-f0b5f17623dd-000003.jsonl.gz",
+        "receipt_line": 108
+      },
+      "contributor": "Douglas Holtz-Eakin",
+      "document_date_evidence": {
+        "date": "2016-06-15",
+        "review_render": "cbwt-816w/alternates/visual/a66a740c47e4-word-cover.png",
+        "review_render_sha256": "61aa10c2b5bf1a3218e5538b77173230fc4b4c628522c4cef1ef1faf260d356f",
+        "source": "retained_word_title_page"
+      },
+      "hearing_evidence": {
+        "meeting_key": null,
+        "numeric_event_assessment": "official_occurrence_without_statement_link",
+        "package_id": null,
+        "package_url": null,
+        "publisher_corroboration_url": "https://www.americanactionforum.org/testimony/need-budget-process-reforms/",
+        "unbound_numeric_occurrence": {
+          "event_id": 105063,
+          "event_url": "https://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=105063",
+          "publisher_roster_url": "https://docs.house.gov/meetings/BU/BU00/20160615/105063/HHRG-114-BU00-WList-20160615.xml",
+          "record_sha256": "7cc36146164d6abf14da019df68b5334e525d7a6dac7a617f02749c057f7e28e",
+          "source": "house_xml",
+          "source_locator": "house_xml:panel[1]/witness[1]"
+        }
+      },
+      "issuing_body": "House Committee on the Budget",
+      "publisher_source_url": "https://democrats-budget.house.gov/sites/evo-subsites/democrats-budget.house.gov/files/documents/Holtz-Eakin%20Testimony.docx",
+      "title": "The Need for Budget Process Reforms"
+    }
+  ],
+  "scope": "reviewed source evidence only",
+  "version": 1
+}

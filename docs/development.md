@@ -551,6 +551,24 @@ These fixtures cover the cases named here. The selection qualification binds
 the reviewed Banking files and text digests.
 [Open XML Word document structure](https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document)
 
+The cbwt-816w follow-up uses the shared SpicyDocs reader for all Word formats.
+The archived `doc` sniff also represents Rich Text Format and some other
+compound files. The worker routes Rich Text Format by signature and requires
+root Word streams for binary DOC. The DOCX reader verifies the package's
+declared main Word part. Other Office families receive an explicit finished
+refusal, so a retry does not reopen them. Public archive labels and source
+links still come from the frozen archive.
+
+The v16 selection pins only the reviewed additional body digests. It carries
+the v15 Word choices with their original reading versions and uses producer
+text from the current Word versions for the additions. The publisher installs
+the pinned rows and verifies any prior copies by their selected keys and text
+digests. New binary Word readings preserve visible field results, notes and
+body text boxes. Running headers, footers and reviewer annotations remain in
+the downloadable Word files. Fixed fixtures for the existing PDF, markup and
+other readers produced the same digests under the updated SpicyDocs wheel.
+[v16 qualification](../model/jobs/inputs/body-text-selection-v16/qualification.md)
+
 For a deliberate semantic bump, update the affected declaration and the model's
 leaf pin in `model/jobs/publish-model.json` when applicable. Refresh the model
 specification hash and size in `model/jobs/publish.json`. Qualify compatible

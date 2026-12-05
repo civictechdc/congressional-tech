@@ -670,3 +670,88 @@ def test_cli_source_delta_and_prepare_serving_round_trip(tmp_path, capsys):
     assert rc == 0
     srv_out = json.loads(capsys.readouterr().out)
     assert srv_out["documents"] == 1 and srv_out["modes"] == {"hardlinked": 1}
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_prepare_serving_refuses_title_passages_after_a_body_is_selected(tmp_path, legacy):
+    old = _prepared_doc("banking-statement", "Chairman opening remarks", None)
+    new = _prepared_doc("banking-statement", "Chairman opening remarks", "A newly selected statement body")
+    prepared = _write_prepared(tmp_path / "prepared", {"part": [new]})
+    serving = (
+        _write_unified(tmp_path / "base", [old])
+        if legacy else _write_serving(tmp_path / "base", {"part": [_serving_row(old)]})
+    )
+    changes = tmp_path / "delta.json"
+    changes.write_text(json.dumps({"obsolete": {}, "reanchor": {}}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="banking-statement.*expected body.*found title"):
+        delta_mod.prepare_serving(serving, None, prepared, changes, tmp_path / "out")
+
+
+def _write_unified(directory: Path, documents: list[dict[str, object]]) -> Path:
+    from viewer_publication.passage_keywords import unified_schema
+
+    directory.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for document in documents:
+        row = _serving_row(document)
+        selected_text = document[row["source_field"]]
+        rows.append({**row, "text": selected_text[row["char_start"]:row["char_end"]]})
+    pq.write_table(pa.Table.from_pylist(rows, schema=unified_schema(DIM)), directory / "unified.parquet")
+    return directory
+
+
+def test_verify_serving_checks_legacy_unified_text_and_scopes_cli_receipt(tmp_path, capsys):
+    doc = _prepared_doc("word", "Opening remarks", "Current body from the original")
+    old = _prepared_doc("other", "House record", "Former body")
+    current = _prepared_doc("other", "House record", "Revised body")
+    serving = _write_unified(tmp_path / "base", [doc, old])
+    prepared = _write_prepared(tmp_path / "prepared", {"part": [doc, current]})
+
+    rc = delta_mod.main([
+        "verify-serving", "--serving", str(serving), "--documents", str(prepared), "--member", "word",
+    ])
+    assert rc == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["scope"] == "selected_members"
+    assert report["documents"] == 1
+    assert report["stored_text_documents_checked"] == 1
+    with pytest.raises(ValueError, match="Stored passage text for other differs"):
+        delta_mod.verify_serving_sources(serving, prepared)
+
+
+def test_prepare_serving_carries_unchanged_legacy_text_without_loading_current_bodies(tmp_path, monkeypatch):
+    doc = _prepared_doc("stable", "Title", "An unchanged selected body")
+    serving = _write_unified(tmp_path / "base", [doc])
+    prepared = _write_prepared(tmp_path / "prepared", {"part": [doc]})
+    changes = tmp_path / "delta.json"
+    changes.write_text(json.dumps({"obsolete": {}, "reanchor": {}}), encoding="utf-8")
+
+    def reject_body_read(*args):
+        pytest.fail("Unchanged legacy passages should not reopen prepared body text")
+
+    monkeypatch.setattr(delta_mod, "_read_records", reject_body_read)
+    report = delta_mod.prepare_serving(serving, None, prepared, changes, tmp_path / "out")
+    assert report["modes"] == {"hardlinked": 1}
+    assert report["source_verification"]["legacy_text_documents_carried"] == 1
+    assert report["source_verification"]["stored_text_documents_checked"] == 0
+
+
+def test_verify_serving_refuses_stale_body_digest(tmp_path):
+    old = _prepared_doc("word", "Opening remarks", "Former body")
+    current = _prepared_doc("word", "Opening remarks", "Revised body")
+    serving = _write_serving(tmp_path / "base", {"part": [_serving_row(old)]})
+    prepared = _write_prepared(tmp_path / "prepared", {"part": [current]})
+
+    with pytest.raises(ValueError, match="word.*different body text version"):
+        delta_mod.verify_serving_sources(serving, prepared)
+
+
+def test_source_delta_reencodes_a_legacy_body_without_a_digest(tmp_path):
+    doc = _prepared_doc("word", "Opening remarks", "An unchanged selected body")
+    serving = _write_unified(tmp_path / "base", [doc])
+    prepared = _write_prepared(tmp_path / "prepared", {"part": [doc]})
+
+    report = delta_mod.compute_source_delta(prepared, serving, prepared, tmp_path / "delta")
+    assert report["summary"]["reused"] == 0
+    assert report["summary"]["delta_total"] == 1

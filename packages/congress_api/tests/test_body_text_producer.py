@@ -16,29 +16,33 @@ from congress_api.lake import body_text
 
 
 def test_one_run_settles_every_parser_and_leaves_ocr_bodies_listed(tmp_path):
-    assert body_text.FORMAT_PARSERS == {'pdf': 'pdf_text', 'html': 'html_text', 'xml': 'xml_text', 'docx': 'docx_text'}
+    assert body_text.FORMAT_PARSERS == {
+        'pdf': 'pdf_text', 'html': 'html_text', 'xml': 'xml_text', 'docx': 'docx_text', 'doc': 'doc_text'}
     docx = (Path(__file__).parent / 'fixtures/document-covers/main-body.docx').read_bytes()
     bodies = dict(pdf=(two_page_pdf(), 'pdf'), scan=(scanned_pdf(), 'pdf'), html=(HTML, 'html'),
                   xml=(XML, 'xml'), warc=(warc_member(HTML), 'warc'), broken=(b'<x><y>', 'xml'),
                   zip=(b'PK\x03\x04', 'zip'), docx=(docx, 'docx'),
-                  broken_word=(b'PK\x03\x04broken', 'docx'), legacy_word=(b'legacy Word', 'doc'))
+                  broken_word=(b'PK\x03\x04broken', 'docx'), bad_compound=(b'unsupported', 'doc'),
+                  rtf=(rb'{\rtf1 Prepared testimony.}', 'doc'))
     args, names = lake(tmp_path, bodies, gzip_stored={'html'})
     report = body_text.run(**args, work=tmp_path / 'run', execute=True)
-    assert report['status'] == 'pending' and report['work_items'] == 7
+    assert report['status'] == 'pending' and report['work_items'] == 9
     [batch] = report['batches']
     assert (batch['ocr_pending'], batch['pending_reads'], batch['unreadable']) == (1, 0, 0)
     text = {names[bytes.fromhex(r['body'])]: r for r in committed(args, tmp_path / 'text', 'body_text',
             "parser,text,page_offsets,encode(text_sha256,'hex') AS sha,macos_build")}
-    assert set(text) == {'pdf', 'html', 'xml', 'docx'}
+    assert set(text) == {'pdf', 'html', 'xml', 'docx', 'rtf'}
     assert text['pdf']['text'] == PAGE_ONE + '\n' + PAGE_TWO and text['pdf']['page_offsets'] == [0, len(PAGE_ONE) + 1]
     assert 'Café witness testimony.' in text['docx']['text'] and text['docx']['page_offsets'] == []
+    assert text['rtf']['text'] == 'Prepared testimony.' and text['rtf']['page_offsets'] == []
     assert all(r['sha'] == hashlib.sha256(r['text'].encode()).hexdigest() and r['macos_build'] is None
                for r in text.values())
     rows = {names[bytes.fromhex(r['body'])]: r for r in committed(args, tmp_path / 'readings', 'readings',
             'parser,parser_version,status,error_type,text_bytes')}
-    assert set(rows) == {'pdf', 'html', 'xml', 'broken', 'docx', 'broken_word'}
+    assert set(rows) == {'pdf', 'html', 'xml', 'broken', 'docx', 'broken_word', 'bad_compound', 'rtf'}
     assert rows['broken']['status'] == 'error' and rows['broken']['parser'] == 'xml_text'
     assert (rows['broken_word']['status'], rows['broken_word']['error_type']) == ('error', 'docx_corrupt_archive')
+    assert (rows['bad_compound']['status'], rows['bad_compound']['error_type']) == ('error', 'doc_invalid_compound_file')
     assert {r['parser_version'] for r in rows.values()} <= set(body_text.current_versions().values())
     assert all(rows[n]['text_bytes'] == len(text[n]['text'].encode()) for n in text)
     again = body_text.run(**args, work=tmp_path / 'again', execute=False)

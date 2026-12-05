@@ -1,7 +1,7 @@
 """The body-text producer: one read per body writes `body_text` and its `readings` row.
 
 Data model §6.6 (and §6.2 for the narrow readings row). The work list is every body whose
-pinned sniff format is `pdf`, `html`, `xml` or `docx` with no `readings` row at that format's
+pinned sniff format is `pdf`, `html`, `xml`, `docx` or `doc` with no `readings` row at that format's
 declared body-text version and no active `unreadable` decision; an `error` or `size_limit`
 row settles a body too. Per batch, `body_text` commits first and `readings` second, each
 through `append_rows`' PK anti-join, so a crash between the commits leaves the body on the
@@ -42,6 +42,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from congress_api.lake import readings, body_text_selection
+from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 from congress_api.lake.tables import table_input
 from congress_api.retention.body_keys import body_object_digest
 from congress_api.retention.body_store import BodyStore, LocalAdapter, validate_key
@@ -55,7 +56,7 @@ ROOT = Path(__file__).resolve().parents[5]
 # Read here, not through tables.LAKE_SCHEMA_PATHS, whose module every reading version's evidence hashes.
 SCHEMA = ROOT / 'model/lake/body-text.schema.json'
 PK = readings.PK
-FORMAT_PARSERS = {'pdf': 'pdf_text', 'html': 'html_text', 'xml': 'xml_text', 'docx': 'docx_text'}
+FORMAT_PARSERS = {'pdf': 'pdf_text', 'html': 'html_text', 'xml': 'xml_text', 'docx': 'docx_text', 'doc': 'doc_text'}
 PARSERS = tuple(FORMAT_PARSERS.values())
 MAX_STORED_BYTES = readings.MAX_STORED_BYTES
 MAX_DECODED_BYTES = readings.MAX_DECODED_BYTES
@@ -93,7 +94,7 @@ def current_versions():
 
 
 def portable_versions():
-    """Portable CPU execution versions (Tesseract 200 DPI, CMS HTML, XML and DOCX)."""
+    """Portable CPU execution versions (Tesseract 200 DPI, CMS HTML, XML and Word)."""
     from congress_api.lake import reading_versions
     return {
         **current_versions(),
@@ -159,7 +160,7 @@ def recovery_versions():
     return {parser: sha256((declaration + '\nRecovery policy 2026-11-13: no stored, decoded, or page-render '
             'size exclusion; original OCR resolution and routing retained; supervised worker memory and '
             'time limits still apply.').encode()).hexdigest()
-            for parser, declaration in BODY_TEXT_DECLARATIONS.items() if parser != 'docx_text'}
+            for parser, declaration in BODY_TEXT_DECLARATIONS.items() if parser not in WORD_TEXT_PARSERS}
 
 
 def worker_limits(memory_bytes=WORKER_MEMORY_BYTES):
@@ -417,10 +418,10 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
 def batches(items, *, max_cache_bytes=MAX_CACHE_BYTES, max_items=MAX_BATCH_ITEMS):
     """Split the ordered work list by an upper bound on each batch's staged text.
 
-    DOCX text can exceed the compressed input size and reserves its own output bound.
+    Office text can exceed the compressed input size and reserves its own output bound.
     A body over the stored bound is never read, so it counts nothing. One pass, O(N).
     """
-    from congress_api.parsers.docx_text import MAX_TEXT_BYTES as DOCX_MAX_TEXT_BYTES
+    from spicy_docs.extraction.word_text import MAX_TEXT_BYTES as WORD_MAX_TEXT_BYTES
     if type(max_cache_bytes) is not int or not MAX_DECODED_BYTES <= max_cache_bytes <= readings.RAW_CACHE_CEILING:
         raise ValueError('max_cache_bytes must cover one decoded body and stay within the 10 GiB ceiling')
     batch, spent = [], 0
@@ -428,8 +429,8 @@ def batches(items, *, max_cache_bytes=MAX_CACHE_BYTES, max_items=MAX_BATCH_ITEMS
         stored = item['stored_bytes']
         if stored is not None and stored > MAX_STORED_BYTES:
             cost = 0
-        elif item.get('parser') == 'docx_text':
-            cost = DOCX_MAX_TEXT_BYTES
+        elif item.get('parser') in WORD_TEXT_PARSERS:
+            cost = WORD_MAX_TEXT_BYTES
         else:
             decoded = item['decoded_bytes']
             cost = MAX_DECODED_BYTES if decoded is None else min(MAX_DECODED_BYTES, decoded)
