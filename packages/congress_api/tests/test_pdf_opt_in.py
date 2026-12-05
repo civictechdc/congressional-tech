@@ -1,6 +1,8 @@
 """Tests for opt-in PDF recovery & spacing helpers (`pdf_opt_in`)."""
 from __future__ import annotations
 
+from importlib.metadata import version
+
 import pymupdf
 import pytest
 from spicy_docs.extraction.model import ExtractionError
@@ -52,7 +54,7 @@ def test_tesseract_backend_identity_and_selective_scan_ocr():
         ]
     )
     rule = tesseract_300dpi()
-    assert rule.checkpoint_identity['backend_implementation'] == 'spicy-docs-0.85.0+readers.20261203.5'
+    assert rule.checkpoint_identity['backend_implementation'] == f"spicy-docs-{version('spicy-docs')}"
     reading = body_text.pdf_text(pdf_bytes, strategy=rule, page_deadline_seconds=30)
     assert reading.status == "completed"
     assert reading.ocr_pages == (1,)

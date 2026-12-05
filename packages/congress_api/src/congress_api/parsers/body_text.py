@@ -39,8 +39,8 @@ import threading
 import traceback
 import zlib
 
+from congress_api.parsers import WORD_TEXT_PARSERS
 from congress_api.parsers.archive_readings import fingerprint
-from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 
 TEXT_HEAD_BYTES = 2048
 # The declared page rule (reading_versions declares the same): NativeOrOcr's control_characters
