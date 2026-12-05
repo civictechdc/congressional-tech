@@ -9,7 +9,7 @@ import {
   spicyGovHearingUrl,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {PublicLink, RelationNotice, day} from './ArchiveRows.tsx';
+import {PublicLink, RelationNotice, StatementDocuments, day} from './ArchiveRows.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
 import {savedCopy} from '../reader/archive.ts';
 import {transcriptSourceLabel, witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
@@ -309,7 +309,7 @@ export function HearingDetail({
           const wOrgLinks:any[]=Array.isArray(w.org_links)?[...new Map(w.org_links.filter((l:any)=>l?.org_id).map((l:any)=>[String(l.org_id),l])).values()]:[];
           return <li key={`${wKey}-${i}`} className="archive-witness-item">
             <div className="archive-witness-header">
-              {w.panel!=null&&<span className="archive-witness-panel">Panel {String(w.panel)}: </span>}
+              {w.panel!=null&&<span className="archive-witness-panel">{recordLabel ? String(w.panel) : `Panel ${w.panel}`}: </span>}
               {wKey&&onWitness
                 ?<button type="button" className="explorer-text-button archive-entity-link" onClick={()=>onWitness(String(wKey))}><strong>{label}</strong></button>
                 :<strong>{label}</strong>}
@@ -331,9 +331,10 @@ export function HearingDetail({
               {wUnlisted&&<span className="archive-source-meta"> · {wUnlisted}</span>}
             </div>
             {recordLabel&&w.name&&<p className="archive-source-meta">{recordLabel}</p>}
+            <StatementDocuments urls={w.statement_document_urls} reviews={w.statement_document_reviews} />
             {roleParts.length>0&&<p className="archive-source-meta">{roleParts.join(' — ')}</p>}
             {docs.length>0&&onSelect&&<div className="archive-witness-docs">
-              <span className="archive-source-meta">Submitted documents: </span>
+              <span className="archive-source-meta">{w.witness_type==='member_statement'?'Archived member statements':'Submitted documents'}: </span>
               {docs.map((doc:any,di:number)=>{
                 const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
                 return <span key={doc.list_row}>

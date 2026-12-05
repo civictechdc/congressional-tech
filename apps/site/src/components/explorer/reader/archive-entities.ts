@@ -35,7 +35,7 @@ export const formatRankedName = (name: any, rank?: any): string => {
 // no name, ct-rg34), and the key only when nothing else is stated.
 export const witnessLabel = (w: any): string => {
   if (w?.name) {
-    const base = formatRankedName(w.name, w.rank);
+    const base = formatRankedName(w.display_name || w.name, w.rank);
     if (!w.credentials) return base;
     const creds = String(w.credentials).trim();
     return creds ? (/^[(\[]/.test(creds) ? `${base} ${creds}` : `${base}, ${creds}`) : base;
@@ -315,7 +315,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const unlistedSince = date(w.unlisted_since);
     const rank = w.rank ? String(w.rank) : null;
     const credentials = w.credentials ? String(w.credentials) : null;
-    const rawAppearances = Array.isArray(w.appearances) ? w.appearances : (inferredEventId || w.occasion || w.package_id || w.page_url) ? [{
+    const rawAppearances = w.witness_type === 'directory_evidence' ? [] : Array.isArray(w.appearances) ? w.appearances : (inferredEventId || w.occasion || w.package_id || w.page_url) ? [{
       event_id: inferredEventId, occasion: w.occasion ?? null, package_id: w.package_id ?? null, page_url: w.page_url ?? null,
       rank, credentials,
       position: w.position ?? null, organization: w.organization ?? null, on_behalf_of: w.on_behalf_of ?? null, location: w.location ?? null,
@@ -1367,7 +1367,9 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     for (const w of wIdx?.byPersonKey.get(base.person_key.toLowerCase()) ?? []) addWitnessRow(w);
     const personOrgLinks = await loadWitnessOrgLinksMap(witnessRows.map(w => String(w.witness_key ?? '')), signal);
 
+    const directoryEvidence = witnessRows.filter(w => w.witness_type === 'directory_evidence');
     const appearances = witnessRows.flatMap((w: any) => {
+      if (w.witness_type === 'directory_evidence') return [];
       const apps = w.appearances.length ? w.appearances : [{
         event_id: w.event_id, occasion: w.occasion, package_id: w.package_id,
         rank: w.rank, credentials: w.credentials,
@@ -1394,6 +1396,8 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
           congress: a.congress ?? m?.congress ?? pkg?.congress ?? null,
           witness_key: w.witness_key,
           name: w.name,
+          statement_document_urls: w.statement_document_urls,
+          statement_document_reviews: w.statement_document_reviews,
           rank: a.rank ?? w.rank ?? null,
           credentials: a.credentials ?? w.credentials ?? null,
           position: a.position ?? w.position ?? null,
@@ -1428,6 +1432,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     return {
       ...base,
       org_links: [...personOrgLinksMap.values()],
+      directory_evidence: directoryEvidence,
       appearances,
       hearings: appearances,
       list_rows: allListRows,
@@ -1484,7 +1489,11 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const links = ctx.witnessOrgsByOrg
       ? ((await awaitShared(ctx.witnessOrgsByOrg(base.org_id), signal)) ?? [])
       : (woIdx?.byOrgId.get(base.org_id) ?? []);
-    const appearances = links.map((link: any) => {
+    const directoryEvidence = links.map((link: any) => wIdx?.byKey.get(String(link.witness_key).toLowerCase()))
+      .filter((w: any) => w?.witness_type === 'directory_evidence');
+    const appearances = links.filter((link: any) =>
+      wIdx?.byKey.get(String(link.witness_key).toLowerCase())?.witness_type !== 'directory_evidence'
+    ).map((link: any) => {
       const wkLower = String(link.witness_key ?? '').toLowerCase();
       let w = wIdx?.byKey.get(wkLower) ?? null;
       const visited = new Set<string>();
@@ -1547,6 +1556,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       organization_ids: externalIds,
       parent_org: parentOrg ? normalizeOrganization(parentOrg) : null,
       child_orgs: childOrgs,
+      directory_evidence: directoryEvidence,
       appearances,
       hearings: appearances,
       list_rows: allListRows,
