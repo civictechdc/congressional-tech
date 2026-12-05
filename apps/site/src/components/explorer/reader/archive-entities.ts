@@ -1397,6 +1397,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
           witness_key: w.witness_key,
           name: w.name,
           statement_document_urls: w.statement_document_urls,
+          statement_document_reviews: w.statement_document_reviews,
           rank: a.rank ?? w.rank ?? null,
           credentials: a.credentials ?? w.credentials ?? null,
           position: a.position ?? w.position ?? null,

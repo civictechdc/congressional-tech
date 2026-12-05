@@ -331,7 +331,7 @@ export function HearingDetail({
               {wUnlisted&&<span className="archive-source-meta"> · {wUnlisted}</span>}
             </div>
             {recordLabel&&w.name&&<p className="archive-source-meta">{recordLabel}</p>}
-            <StatementDocuments urls={w.statement_document_urls} />
+            <StatementDocuments urls={w.statement_document_urls} reviews={w.statement_document_reviews} />
             {roleParts.length>0&&<p className="archive-source-meta">{roleParts.join(' — ')}</p>}
             {docs.length>0&&onSelect&&<div className="archive-witness-docs">
               <span className="archive-source-meta">{w.witness_type==='member_statement'?'Archived member statements':'Submitted documents'}: </span>

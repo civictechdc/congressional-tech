@@ -831,7 +831,7 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
 
 
 def test_banking_statement_document_links_require_both_exact_bodies_and_explicit_role(tmp_path):
-    from congress_api.retention.provenance import query
+    from congress_api.retention.provenance import run_job
     from viewer_publication.archive_model import ROOT
 
     domain='https://www.banking.senate.gov'
@@ -839,12 +839,16 @@ def test_banking_statement_document_links_require_both_exact_bodies_and_explicit
         return f'{domain}/download/{slug}',f'{domain}/imo/media/doc/{slug}.pdf'
 
     registry=[];captures=[];appearances=[];sources=[];members=[]
-    for idx,slug in enumerate(('verified','changed-wrapper','changed-file','ordinary-roster','ambiguous','shared-wrapper'),1):
+    for idx,slug in enumerate(('verified','changed-wrapper','changed-file','ordinary-roster','ambiguous','shared-wrapper',
+                               'different-hearing','unverified-author'),1):
         wrapper,file=urls(slug)
         wrapper_sha=bytes([idx])*32
         file_sha=bytes([idx+6])*32
         registry.append(dict(wrapper_url=wrapper,wrapper_body_sha=wrapper_sha.hex(),file_url=file,
-                             file_body_sha=file_sha.hex()))
+                             file_body_sha=file_sha.hex(),review_status={
+                                'different-hearing':'contradicted_hearing',
+                                'unverified-author':'unverified_authorship',
+                             }.get(slug,'corroborated'),review_reason='Fixture review evidence'))
         captures.append(dict(url=wrapper,sha256=bytes(32) if slug=='changed-wrapper' else wrapper_sha,
                              member_path=None))
         appearances.append(dict(witness_key=slug,source='senate_page',document_urls=[wrapper],
@@ -863,9 +867,21 @@ def test_banking_statement_document_links_require_both_exact_bodies_and_explicit
             table=table.cast(pa.schema([('url',pa.string()),('sha256',pa.binary(32)),('member_path',pa.string())]))
         path_dict[name]=tmp_path/f'{name}.parquet'
         pq.write_table(table,path_dict[name])
+    files=['banking-statement-links','banking-statement-document-matches','banking-statement-document-reviews']
+    steps=[dict(name=file.replace('-','_'),sql=(ROOT/'model/sql'/f'{file}.sql').read_text(),materialize=True)
+           for file in files]
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
-        rows=query(engine,(ROOT/'model/sql/banking-statement-document-matches.sql').read_text(),path_dict)
-    assert rows==[dict(witness_key='verified',wrapper_url=urls('verified')[0],component='verified')]
+        result=run_job(tmp_path,engine,
+                       inputs=[dict(name=name,kind='parquet',path=str(path)) for name,path in path_dict.items()],
+                       steps=steps,outputs=[],queries=[
+                           dict(name='matches',sql='SELECT * FROM banking_statement_document_matches'),
+                           dict(name='disputed',sql="""SELECT * FROM banking_statement_document_reviews
+                                                      WHERE witness_key IN ('different-hearing','unverified-author')"""),
+                       ])
+    assert result['matches']==[dict(witness_key='verified',wrapper_url=urls('verified')[0],component='verified')]
+    by_key={row['witness_key']:row['statement_document_reviews'][0] for row in result['disputed']}
+    assert by_key['different-hearing']['status']=='contradicted_hearing'
+    assert by_key['unverified-author']['status']=='unverified_authorship'
 
 
 def test_banking_directory_and_statement_decisions_preserve_live_author_links():

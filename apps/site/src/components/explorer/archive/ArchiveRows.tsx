@@ -78,13 +78,27 @@ export function RelationNotice({label,state,coverage}:{
   return detail?<p className="archive-source-meta"><strong>{label}</strong> · {detail}</p>:null;
 }
 
-export function StatementDocuments({urls}: {urls?: string[]}) {
+export function StatementDocuments({urls,reviews}: {
+  urls?: string[];
+  reviews?: {url:string;status:string;reason:string}[];
+}) {
   if (!urls?.length) return null;
-  return <p className="archive-source-meta">
-    {[...new Set(urls)].map((url,index) => <span key={url}>
-      {index>0&&' · '}<PublicLink url={url}>{index===0?'Publisher statement':'Additional statement link'}</PublicLink>
-    </span>)}
-  </p>;
+  const reviewByUrl=new Map(reviews?.map(review=>[review.url,review]));
+  return <ul className="archive-entity-list">
+    {[...new Set(urls)].map(url=>{
+      const review=reviewByUrl.get(url);
+      const corroborated=review?.status==='corroborated';
+      const status=review?.status==='contradicted_hearing'?'Hearing discrepancy'
+        :review?.status==='related_executive_session'?'Related executive session'
+        :review?.status==='unverified_authorship'?'Author unverified'
+        :review?.status==='unverified_hearing_date'?'Hearing unverified'
+        :review?.status==='unverified_scanned'?'Scanned file unverified':'Link unreviewed';
+      return <li key={url} className="archive-source-meta">
+        <PublicLink url={url}>{corroborated?'Publisher statement':'Publisher-listed file'}</PublicLink>
+        {!corroborated&&<span> · {status}{review?.reason&&` · ${review.reason}`}</span>}
+      </li>;
+    })}
+  </ul>;
 }
 
 export function DirectoryEvidence({cards,onWitness}: {cards?: any[];onWitness?:(key:string)=>void}) {

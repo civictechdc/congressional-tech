@@ -152,7 +152,7 @@ export function PersonDetail({
             {statement.meeting_title||statement.panel||'Member statement'}
           </button>}
           {statement.page_url&&<> · <PublicLink url={statement.page_url}>Committee hearing page</PublicLink></>}
-          <StatementDocuments urls={statement.statement_document_urls} />
+          <StatementDocuments urls={statement.statement_document_urls} reviews={statement.statement_document_reviews} />
         </li>)}
       </ul>
     </div>}

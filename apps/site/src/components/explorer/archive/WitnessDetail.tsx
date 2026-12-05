@@ -93,7 +93,7 @@ export function WitnessDetail({
     </header>
 
     {witness.witness_type==='directory_evidence'&&<DirectoryEvidence cards={[witness]} onWitness={onWitness} />}
-    <StatementDocuments urls={witness.statement_document_urls} />
+    <StatementDocuments urls={witness.statement_document_urls} reviews={witness.statement_document_reviews} />
     {appearances.length>0&&<div className="archive-entity-section">
       <h3>{recordLabel?'Related Hearings':'Hearing Appearances'} ({appearances.length})</h3>
       <ul className="archive-entity-list">

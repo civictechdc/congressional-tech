@@ -43,7 +43,7 @@ REGISTRIES={
     'banking_source_statements':dict(record_sha='Utf8',page_url='Utf8',source_locator='Utf8',heading='Utf8',
         label='Utf8',document_url='Utf8',author_bioguide_id='Utf8',evidence='Utf8'),
     'banking_statement_documents':dict(wrapper_url='Utf8',wrapper_body_sha='Utf8',action_url='Utf8',
-        file_url='Utf8',file_body_sha='Utf8'),
+        file_url='Utf8',file_body_sha='Utf8',review_status='Utf8',review_reason='Utf8'),
     'witness_affiliation_corrections':dict(source='Utf8',name='Utf8',original_position='Utf8',
         original_organization='Utf8',original_on_behalf_of='Utf8',position='Utf8',organization='Utf8',
         on_behalf_of='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
@@ -672,6 +672,8 @@ def _validate_banking_source_statements(rows):
 
 def _validate_banking_statement_documents(rows):
     domain='https://www.banking.senate.gov'
+    statuses={'corroborated','contradicted_hearing','related_executive_session',
+        'unverified_authorship','unverified_hearing_date','unverified_scanned'}
     seen=set()
     for row in rows:
         if (set(row)!=set(REGISTRIES['banking_statement_documents'])
@@ -680,6 +682,7 @@ def _validate_banking_statement_documents(rows):
                 or not row['wrapper_url'].startswith(domain+'/download/')
                 or not row['action_url'].startswith(domain+'/download/')
                 or not row['file_url'].startswith(domain+'/imo/media/doc/')
+                or row['review_status'] not in statuses
                 or any(not re.fullmatch('[0-9a-f]{64}',row[field]) for field in ('wrapper_body_sha','file_body_sha'))
                 or row['wrapper_body_sha']==row['file_body_sha']):
             raise ValueError('Invalid or duplicate Banking statement document: '+str(row.get('wrapper_url')))
@@ -1086,8 +1089,9 @@ FROM source_url_normalized s RIGHT JOIN literals l ON s.url=l.url"""
 def witness_key_steps(*,root=ROOT):
     """The engine re-runs a CTE at every reference, so the relations document_witness_keys reads more
     than once are materialized first; as one query it set the whole build's peak memory."""
-    return _sql_steps(['document-witness-url-keys','document-witness-chrg-components','banking-statement-document-matches',
-        'banking-statement-document-components','document-witness-url-matches',
+    return _sql_steps(['document-witness-url-keys','document-witness-chrg-components','banking-statement-links',
+        'banking-statement-document-reviews','banking-statement-document-matches','banking-statement-document-components',
+        'document-witness-url-matches',
         'document-witness-meeting-witnesses','document-witness-single-meeting-components','document-witness-raw-matches',
         'document-witness-keys'],root=root)
 
@@ -1665,11 +1669,13 @@ WITNESSES_SQL=('SELECT r.witness_key,r.occasion,r.source,r.record_sha,r.source_l
     'r.testified,r.bioguide_id,p.superseded_by,m.matched_bioguide_id,m.match_basis,wp.person_key,'
     'r.listing_status,r.last_listed_on,r.unlisted_since,r.unlisted_by_record_sha,dh.directory_hearings,'
     'r.retirement_status,r.display_name,'
-    "CASE WHEN r.source='senate_page' AND r.witness_type='member_statement' THEN r.document_urls END AS statement_document_urls "
+    "CASE WHEN r.source='senate_page' AND r.witness_type='member_statement' THEN r.document_urls END AS statement_document_urls,"
+    'bsr.statement_document_reviews '
     'FROM witness_people wp RIGHT JOIN (witness_transcript_facts t RIGHT JOIN (witness_members m RIGHT JOIN '
     '(witness_precedence p RIGHT JOIN appearance_records_resolved r ON p.witness_key=r.witness_key) '
     'ON m.witness_key=r.witness_key) ON t.witness_key=r.witness_key) ON wp.witness_key=r.witness_key '
-    'LEFT JOIN directory_hearing_references dh ON dh.witness_key=r.witness_key')
+    'LEFT JOIN directory_hearing_references dh ON dh.witness_key=r.witness_key '
+    'LEFT JOIN banking_statement_document_reviews bsr ON bsr.witness_key=r.witness_key')
 
 
 def appearance_steps(*,root=ROOT,has_rank_credentials=True):
