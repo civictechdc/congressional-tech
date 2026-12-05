@@ -839,26 +839,32 @@ def test_banking_statement_document_links_require_both_exact_bodies_and_explicit
         return f'{domain}/download/{slug}',f'{domain}/imo/media/doc/{slug}.pdf'
 
     registry=[];captures=[];appearances=[];sources=[];members=[]
-    for idx,slug in enumerate(('verified','changed-wrapper','changed-file','ordinary-roster','ambiguous','shared-wrapper',
+    for idx,slug in enumerate(('verified','changed-wrapper','changed-file','ordinary-roster','ambiguous','reused-wrapper',
                                'different-hearing','unverified-author'),1):
         wrapper,file=urls(slug)
         wrapper_sha=bytes([idx])*32
         file_sha=bytes([idx+6])*32
         registry.append(dict(wrapper_url=wrapper,wrapper_body_sha=wrapper_sha.hex(),file_url=file,
-                             file_body_sha=file_sha.hex(),review_status={
+                             file_body_sha=file_sha.hex(),hearing_url=f'{domain}/hearings/{slug}',
+                             hearing_body_sha=bytes([idx+12]).hex()*32,source_locator='senate_page:witness[1]',
+                             author_label='Ada Rivera',review_status={
                                 'different-hearing':'contradicted_hearing',
                                 'unverified-author':'unverified_authorship',
                              }.get(slug,'corroborated'),review_reason='Fixture review evidence'))
         captures.append(dict(url=wrapper,sha256=bytes(32) if slug=='changed-wrapper' else wrapper_sha,
                              member_path=None))
         appearances.append(dict(witness_key=slug,source='senate_page',document_urls=[wrapper],
+                                page_url=f'{domain}/hearings/{slug}',record_sha_hex=bytes([idx+12]).hex()*32,
+                                source_locator='senate_page:witness[1]',name='Ada Rivera',
                                 witness_type=None if slug=='ordinary-roster' else 'member_statement'))
         sources.append(dict(source_url=file,body_sha='0'*64 if slug=='changed-file' else file_sha.hex(),
                             source_id=slug,is_real_file=True))
         members.append(dict(source_id=slug,component=slug))
     members.append(dict(source_id='ambiguous',component='other-component'))
-    appearances.append(dict(witness_key='second-claim',source='senate_page',document_urls=[urls('shared-wrapper')[0]],
-                            witness_type='member_statement'))
+    original=next(row for row in appearances if row['witness_key']=='reused-wrapper')
+    appearances.append(dict(original,witness_key='different-hearing-same-wrapper',page_url=f'{domain}/hearings/other',
+                            record_sha_hex='9'*64))
+    appearances.append(dict(original,witness_key='different-author-same-wrapper',name='Another Member'))
     path_dict={}
     for name,rows in [('banking_statement_documents',registry),('good_fetches',captures),
                       ('appearance_records_resolved',appearances),('source_files',sources),('document_members',members)]:
@@ -875,13 +881,14 @@ def test_banking_statement_document_links_require_both_exact_bodies_and_explicit
                        inputs=[dict(name=name,kind='parquet',path=str(path)) for name,path in path_dict.items()],
                        steps=steps,outputs=[],queries=[
                            dict(name='matches',sql='SELECT * FROM banking_statement_document_matches'),
-                           dict(name='disputed',sql="""SELECT * FROM banking_statement_document_reviews
-                                                      WHERE witness_key IN ('different-hearing','unverified-author')"""),
+                           dict(name='reviews',sql='SELECT * FROM banking_statement_document_reviews'),
                        ])
-    assert result['matches']==[dict(witness_key='verified',wrapper_url=urls('verified')[0],component='verified')]
-    by_key={row['witness_key']:row['statement_document_reviews'][0] for row in result['disputed']}
+    assert {r['witness_key'] for r in result['matches']}=={'verified','reused-wrapper'}
+    by_key={row['witness_key']:row['statement_document_reviews'][0] for row in result['reviews']}
     assert by_key['different-hearing']['status']=='contradicted_hearing'
     assert by_key['unverified-author']['status']=='unverified_authorship'
+    assert 'different-hearing-same-wrapper' not in by_key
+    assert 'different-author-same-wrapper' not in by_key
 
 
 def test_banking_directory_and_statement_decisions_preserve_live_author_links():

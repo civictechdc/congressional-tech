@@ -43,7 +43,8 @@ REGISTRIES={
     'banking_source_statements':dict(record_sha='Utf8',page_url='Utf8',source_locator='Utf8',heading='Utf8',
         label='Utf8',document_url='Utf8',author_bioguide_id='Utf8',evidence='Utf8'),
     'banking_statement_documents':dict(wrapper_url='Utf8',wrapper_body_sha='Utf8',action_url='Utf8',
-        file_url='Utf8',file_body_sha='Utf8',review_status='Utf8',review_reason='Utf8'),
+        file_url='Utf8',file_body_sha='Utf8',hearing_url='Utf8',hearing_body_sha='Utf8',source_locator='Utf8',
+        author_label='Utf8',review_status='Utf8',review_reason='Utf8'),
     'witness_affiliation_corrections':dict(source='Utf8',name='Utf8',original_position='Utf8',
         original_organization='Utf8',original_on_behalf_of='Utf8',position='Utf8',organization='Utf8',
         on_behalf_of='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
@@ -676,17 +677,20 @@ def _validate_banking_statement_documents(rows):
         'unverified_authorship','unverified_hearing_date','unverified_scanned'}
     seen=set()
     for row in rows:
+        key=tuple(row.get(field) for field in ('wrapper_url','hearing_url','hearing_body_sha','source_locator'))
         if (set(row)!=set(REGISTRIES['banking_statement_documents'])
                 or any(not isinstance(value,str) or not value.strip() for value in row.values())
-                or row['wrapper_url'] in seen
+                or key in seen
                 or not row['wrapper_url'].startswith(domain+'/download/')
                 or not row['action_url'].startswith(domain+'/download/')
                 or not row['file_url'].startswith(domain+'/imo/media/doc/')
+                or not row['hearing_url'].startswith(domain+'/hearings/')
                 or row['review_status'] not in statuses
-                or any(not re.fullmatch('[0-9a-f]{64}',row[field]) for field in ('wrapper_body_sha','file_body_sha'))
+                or any(not re.fullmatch('[0-9a-f]{64}',row[field]) for field in
+                       ('wrapper_body_sha','file_body_sha','hearing_body_sha'))
                 or row['wrapper_body_sha']==row['file_body_sha']):
             raise ValueError('Invalid or duplicate Banking statement document: '+str(row.get('wrapper_url')))
-        seen.add(row['wrapper_url'])
+        seen.add(key)
 
 
 def _validate_unusable_downloads(rows):
