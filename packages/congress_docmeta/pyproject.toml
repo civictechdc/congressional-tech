@@ -26,4 +26,5 @@ where = ["src"]
 [tool.setuptools.package-data]
 congress_docmeta = [
     "v7/*.yaml",
+    "witness_claims/*.sql",
 ]
