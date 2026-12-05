@@ -30,9 +30,13 @@ WITH known_members AS (
 ), joined AS (
  SELECT
   r.witness_key,
+  r.record_sha_hex,
+  r.source_locator,
+  r.page_url,
   r.occasion,
   r.source,
   r.name,
+  r.display_name,
   r.rank,
   r.credentials,
   r.organization,

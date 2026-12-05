@@ -546,6 +546,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
         compact
         onSelect={select}
         onHearing={inspectHearing}
+        onWitness={inspectWitness}
         onCommittee={inspectCommittee}
         onMember={inspectMember}
         onPerson={inspectPerson}
@@ -671,6 +672,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
                 committeesCatalog={committeesCatalog}
                 onSelect={select}
                 onHearing={inspectHearing}
+                onWitness={inspectWitness}
                 onCommittee={inspectCommittee}
                 onMember={inspectMember}
                 onPerson={inspectPerson}

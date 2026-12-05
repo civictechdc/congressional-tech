@@ -504,7 +504,10 @@ Coverage: A committee member's opening statement stays a member_appearance when 
 | `last_listed_on` | `date32` | yes | Date of the latest Congress.gov read that still listed a no_longer_listed witness; null when listing_status is listed |
 | `unlisted_since` | `date32` | yes | Date of the earliest subsequent Congress.gov read that stopped listing a no_longer_listed witness; null when listing_status is listed |
 | `unlisted_by_record_sha` | `string` | yes | Lowercase SHA-256 of the earliest subsequent Congress.gov read that stopped listing a no_longer_listed witness; null when listing_status is listed |
-| `directory_hearings` | `list<struct<url string,witness_key string>>` | yes | Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry on that page or is null. |
+| `directory_hearings` | `list<struct<url string,witness_key string,statement_witness_key string>>` | yes | Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry. The statement witness key identifies a unique member statement by the same verified person on this page. Either key can be null. |
+| `retirement_status` | `string` | yes | Retired when this Banking directory card explicitly adds Retired to the name. This describes the person as listed on the card. A null value makes no claim about retirement. |
+| `display_name` | `string` | yes | Presentation name for a Banking directory card whose name includes a standalone retirement label. The name field preserves the normalized source name and the original card remains at record_sha and source_locator. |
+| `statement_document_urls` | `list<string>` | yes | Document URLs listed on this Senate member statement card. This records the publisher's links, which can remain present when there is no verified archive copy. |
 
 Nullability: Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without "nullable" there is required. A required column is refused at write time.
 
@@ -512,9 +515,9 @@ Nullability: Nullability transcribes the phase-2 annex §3 file table (docs/plan
 - `witness_type`: A sitting Member of Congress acting officially is a Member appearance, not a witness (ct-kw85): witness_type member_appearance, kept in the hearing's list with that label and left out of witness counts. An archive match needs the row's own state, chamber or committee role and an agreeing first name, a stated House seat whose holder's family name the row gives, a bare initial only one sitting Member in the stated chamber and state shares, or a name alone at a Member Day hearing that only one sitting Member's name fits (match_basis); several fitting Members, a former Member, a state legislator, a congressional employee and the hearing's own nominee stay witnesses, and a row that names a Member with nothing else stays a witness. A committee member's own opening statement at the hearing is a member_statement with its matched Member, not a Member appearance (owner decision 2026-11-10): the row says opening statement and the Member is seated, in the Congress of the hearing date, on the hearing's committee (the meeting's, else the print's: its own documents' committees and its own MODS committee code) or on its parent committee (a subcommittee code's first four letters and '00', since a full committee's chair and ranking member open its subcommittees' hearings but rosters seat them on the full committee only). Seated means the pinned rosters, or, for a Congress they do not hold (before the 113th), the print's own MODS committee member list.
 - `directory_hearings[]`: The original body and card locator preserve the publisher dates and titles. A card without a hearing link remains available as directory_evidence.
 
-Outgoing: `witness_meeting`, `witness_transcript_documents`, `witness_member`, `witness_matched_member`, `witness_person`, `witness_package`, `witness_page`, `banking_directory_hearing_witness`.
+Outgoing: `witness_meeting`, `witness_transcript_documents`, `witness_member`, `witness_matched_member`, `witness_person`, `witness_package`, `witness_page`, `banking_directory_hearing_witness`, `banking_directory_hearing_statement`.
 
-Incoming: `witness_submitted_documents`, `person_witnesses`, `witness_key_map_successor`, `witness_key_map_candidates`, `witness_organization_links`, `banking_directory_hearing_witness`.
+Incoming: `witness_submitted_documents`, `person_witnesses`, `witness_key_map_successor`, `witness_key_map_candidates`, `witness_organization_links`, `banking_directory_hearing_witness`, `banking_directory_hearing_statement`.
 
 ## `witness_key_map` — Earlier witness keys and the current witness each resolves to
 
@@ -1931,6 +1934,12 @@ many-to-one; match: `equal`; nullable: true; resolution: `unresolved_allowed`. S
 ### `banking_directory_hearing_witness`
 
 `witnesses.directory_hearings[].witness_key` → `witnesses.witness_key`. A Banking directory card links to a unique canonical witness on the named hearing page. Unmatched references retain the publisher URL.
+
+many-to-one; match: `equal`; nullable: true; resolution: `required`. Scope: selected release.
+
+### `banking_directory_hearing_statement`
+
+`witnesses.directory_hearings[].statement_witness_key` → `witnesses.witness_key`. A Banking directory card can lead to a unique member statement on the linked page when the card and statement have the same verified person.
 
 many-to-one; match: `equal`; nullable: true; resolution: `required`. Scope: selected release.
 

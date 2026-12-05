@@ -4,7 +4,7 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
+import {DirectoryEvidence, PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
 import {formatRankedName} from '../reader/archive-entities.ts';
 
 const repository=release.repository.url;
@@ -91,7 +91,9 @@ export function PersonDetail({
     :person.organization?[String(person.organization)]:[];
   const orgLinks:any[]=Array.isArray(person.org_links)?[...new Map(person.org_links.filter((l:any)=>l?.org_id).map((l:any)=>[String(l.org_id),l])).values()]:[];
   const positions:string[]=Array.isArray(person.positions)?person.positions:[];
-  const appearances:any[]=Array.isArray(person.appearances)?person.appearances:[];
+  const entries:any[]=Array.isArray(person.appearances)?person.appearances:[];
+  const appearances=entries.filter(entry=>entry.witness_type!=='member_statement');
+  const statements=entries.filter(entry=>entry.witness_type==='member_statement');
   const documents:any[]=Array.isArray(person.documents)?person.documents:[];
   const shownAppearances=compact?appearances.slice(0,5):appearances;
   const issuesUrl=`${repository.replace(/\/+$/,'')}/issues`;
@@ -141,7 +143,19 @@ export function PersonDetail({
       <p className="archive-source-meta">{groupingExplanation(person)}</p>
     </header>
 
-    <DirectoryEvidence cards={person.directory_evidence} />
+    <DirectoryEvidence cards={person.directory_evidence} onWitness={onWitness} />
+    {statements.length>0&&<div className="archive-entity-section">
+      <h3>Member statements</h3>
+      <ul className="archive-entity-list">
+        {(compact?statements.slice(0,5):statements).map(statement=><li key={statement.witness_key}>
+          {onWitness&&<button type="button" className="explorer-text-button" onClick={()=>onWitness(statement.witness_key)}>
+            {statement.meeting_title||statement.panel||'Member statement'}
+          </button>}
+          {statement.page_url&&<> · <PublicLink url={statement.page_url}>Committee hearing page</PublicLink></>}
+          <StatementDocuments urls={statement.statement_document_urls} />
+        </li>)}
+      </ul>
+    </div>}
     {appearances.length>0&&<div className="archive-entity-section">
       <h3>Hearing Appearances ({appearances.length})</h3>
       <ul className="archive-entity-list">

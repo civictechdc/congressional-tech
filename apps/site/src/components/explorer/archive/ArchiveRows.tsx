@@ -1,4 +1,4 @@
-import type {RelationState} from '../reader/archive-entities.ts';
+import {witnessLabel, type RelationState} from '../reader/archive-entities.ts';
 import {dateLabels} from '../reader/archive.ts';
 import {validUrl} from '../browse/provenance.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
@@ -78,15 +78,28 @@ export function RelationNotice({label,state,coverage}:{
   return detail?<p className="archive-source-meta"><strong>{label}</strong> · {detail}</p>:null;
 }
 
-export function DirectoryEvidence({cards}: {cards?: any[]}) {
+export function StatementDocuments({urls}: {urls?: string[]}) {
+  if (!urls?.length) return null;
+  return <p className="archive-source-meta">
+    {[...new Set(urls)].map((url,index) => <span key={url}>
+      {index>0&&' · '}<PublicLink url={url}>{index===0?'Publisher statement':'Additional statement link'}</PublicLink>
+    </span>)}
+  </p>;
+}
+
+export function DirectoryEvidence({cards,onWitness}: {cards?: any[];onWitness?:(key:string)=>void}) {
   if (!cards?.length) return null;
   return <details className="archive-entity-section">
     <summary>Senate Banking directory evidence</summary>
     <ul>{cards.map(card => <li key={card.witness_key}>
-      <PublicLink url={card.page_url}>{card.name || card.witness_key}</PublicLink>
+      <PublicLink url={card.page_url}>{witnessLabel(card)}</PublicLink>
+      {card.retirement_status==='retired'&&<span> · Retired</span>}
       {card.source_locator && <span> · {card.source_locator}</span>}
       {card.directory_hearings?.map((hearing: any) => <span key={hearing.url}>
         {' · '}<PublicLink url={hearing.url}>{hearing.witness_key ? 'Matched hearing' : 'Listed hearing'}</PublicLink>
+        {hearing.statement_witness_key&&onWitness&&<>
+          {' · '}<button type="button" className="explorer-text-button" onClick={()=>onWitness(hearing.statement_witness_key)}>Member statement</button>
+        </>}
       </span>)}
     </li>)}</ul>
   </details>;

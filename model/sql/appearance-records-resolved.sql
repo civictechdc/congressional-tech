@@ -142,6 +142,12 @@ SELECT
  w.page_url,
  w.name_key,
  w.name,
+ CASE WHEN w.source='senate_page' AND w.witness_type='directory_evidence'
+   AND regexp_like(w.name,'(?i),\s*retired$')
+  THEN 'retired' END AS retirement_status,
+ CASE WHEN w.source='senate_page' AND w.witness_type='directory_evidence'
+   AND regexp_like(w.name,'(?i),\s*retired$')
+  THEN regexp_replace(w.name,'(?i),\s*retired$','') END AS display_name,
  w.rank,
  w.credentials,
  w.honorific,

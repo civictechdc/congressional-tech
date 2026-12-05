@@ -146,7 +146,7 @@ export function OrganizationDetail({
       {!compact && organization.org_id && <CitableReceipt kind="organization" releaseId={releaseId} rawBase={rawBase} orgId={String(organization.org_id)} />}
     </header>
 
-    <DirectoryEvidence cards={organization.directory_evidence} />
+    <DirectoryEvidence cards={organization.directory_evidence} onWitness={onWitness} />
     {appearances.length > 0 && <div className="archive-entity-section">
       <h3>Witness Appearances ({appearances.length})</h3>
       <ul className="archive-entity-list">

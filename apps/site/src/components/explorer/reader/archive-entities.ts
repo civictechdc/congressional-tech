@@ -35,7 +35,7 @@ export const formatRankedName = (name: any, rank?: any): string => {
 // no name, ct-rg34), and the key only when nothing else is stated.
 export const witnessLabel = (w: any): string => {
   if (w?.name) {
-    const base = formatRankedName(w.name, w.rank);
+    const base = formatRankedName(w.display_name || w.name, w.rank);
     if (!w.credentials) return base;
     const creds = String(w.credentials).trim();
     return creds ? (/^[(\[]/.test(creds) ? `${base} ${creds}` : `${base}, ${creds}`) : base;
@@ -1396,6 +1396,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
           congress: a.congress ?? m?.congress ?? pkg?.congress ?? null,
           witness_key: w.witness_key,
           name: w.name,
+          statement_document_urls: w.statement_document_urls,
           rank: a.rank ?? w.rank ?? null,
           credentials: a.credentials ?? w.credentials ?? null,
           position: a.position ?? w.position ?? null,

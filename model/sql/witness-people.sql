@@ -14,6 +14,13 @@ WITH active_decisions AS (
  SELECT d.witness_key,m.bioguide_id
  FROM active_decisions d JOIN (SELECT DISTINCT bioguide_id FROM spicy_members) m ON m.bioguide_id=d.target_key
  WHERE d.kind='merge'
+ UNION
+ SELECT f.witness_key,m.bioguide_id
+ FROM banking_source_statements b
+ JOIN (SELECT DISTINCT bioguide_id FROM spicy_members) m ON m.bioguide_id=b.author_bioguide_id
+ JOIN witness_person_facts f ON f.record_sha_hex=b.record_sha AND f.source_locator=b.source_locator
+  AND f.page_url=b.page_url AND f.source='senate_page'
+ WHERE f.eff_witness_type='member_statement'
 ), shown_eligible AS (
  SELECT f.*,m.bioguide_id AS statement_author
  FROM reviewed_statement_members m RIGHT JOIN witness_person_facts f

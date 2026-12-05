@@ -1333,9 +1333,27 @@
         },
         {
           "name": "directory_hearings",
-          "type": "list<struct<url string,witness_key string>>",
+          "type": "list<struct<url string,witness_key string,statement_witness_key string>>",
           "nullable": true,
-          "meaning": "Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry on that page or is null."
+          "meaning": "Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry. The statement witness key identifies a unique member statement by the same verified person on this page. Either key can be null."
+        },
+        {
+          "name": "retirement_status",
+          "type": "string",
+          "nullable": true,
+          "meaning": "Retired when this Banking directory card explicitly adds Retired to the name. This describes the person as listed on the card. A null value makes no claim about retirement."
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "nullable": true,
+          "meaning": "Presentation name for a Banking directory card whose name includes a standalone retirement label. The name field preserves the normalized source name and the original card remains at record_sha and source_locator."
+        },
+        {
+          "name": "statement_document_urls",
+          "type": "list<string>",
+          "nullable": true,
+          "meaning": "Document URLs listed on this Senate member statement card. This records the publisher's links, which can remain present when there is no verified archive copy."
         }
       ],
       "gaps": [
@@ -5399,6 +5417,27 @@
         ]
       },
       "meaning": "A Banking directory card links to a unique canonical witness on the named hearing page. Unmatched references retain the publisher URL.",
+      "cardinality": "many-to-one",
+      "nullable": true,
+      "resolution": "required",
+      "match": "equal",
+      "scope": "selected release"
+    },
+    {
+      "id": "banking_directory_hearing_statement",
+      "source": {
+        "table": "witnesses",
+        "fields": [
+          "directory_hearings[].statement_witness_key"
+        ]
+      },
+      "target": {
+        "table": "witnesses",
+        "fields": [
+          "witness_key"
+        ]
+      },
+      "meaning": "A Banking directory card can lead to a unique member statement on the linked page when the card and statement have the same verified person.",
       "cardinality": "many-to-one",
       "nullable": true,
       "resolution": "required",

@@ -40,6 +40,8 @@ REGISTRIES={
     'recording_sources':dict(id='Utf8',kind='Utf8',provider='Utf8',pattern='Utf8',key_template='Utf8',format='Utf8',default_language='Utf8',default_production='Utf8'),
     'congressional_commissions':dict(id='Utf8',name='Utf8',pattern='Utf8',created_by='Utf8',members_serve='Utf8',citation_status='Utf8'),
     'postponed_hearing_pages':dict(record_sha='Utf8',page_url='Utf8',evidence='Utf8'),
+    'banking_source_statements':dict(record_sha='Utf8',page_url='Utf8',source_locator='Utf8',heading='Utf8',
+        label='Utf8',document_url='Utf8',author_bioguide_id='Utf8',evidence='Utf8'),
     'witness_affiliation_corrections':dict(source='Utf8',name='Utf8',original_position='Utf8',
         original_organization='Utf8',original_on_behalf_of='Utf8',position='Utf8',organization='Utf8',
         on_behalf_of='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
@@ -650,6 +652,22 @@ def _validate_postponed_hearing_pages(rows):
                               lambda row: not row.get('page_url'))
 
 
+def _validate_banking_source_statements(rows):
+    seen=set()
+    for row in rows:
+        key=(row.get('record_sha'),row.get('page_url'),row.get('source_locator'))
+        if (set(row)!=set(REGISTRIES['banking_source_statements'])
+                or any(not isinstance(value,str) or not value.strip() for value in row.values())
+                or key in seen or not re.fullmatch('[0-9a-f]{64}',row['record_sha'])
+                or not re.fullmatch(r'https://www\.banking\.senate\.gov/hearings/[^\s]+',row['page_url'])
+                or not re.fullmatch(r'https://www\.banking\.senate\.gov/download/[^\s]+',row['document_url'])
+                or not row['source_locator'].startswith('/html/')
+                or row['heading'] not in ('Majority Statements','Minority Statements')
+                or not re.fullmatch('[A-Z][0-9]{6}',row['author_bioguide_id'])):
+            raise ValueError('Invalid or duplicate reviewed Banking statement: '+str(key))
+        seen.add(key)
+
+
 def _validate_unusable_downloads(rows):
     _refuse_ambiguous_reviews(rows,'download decision','body_sha','body_sha',lambda row: not row.get('reason'))
 
@@ -660,6 +678,7 @@ REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'document_witness_attributions':_validate_document_witness_attributions,
     'historical_witness_keys':_validate_historical_witness_keys,
     'postponed_hearing_pages':_validate_postponed_hearing_pages,
+    'banking_source_statements':_validate_banking_source_statements,
     'witness_affiliation_corrections':_validate_witness_affiliation_corrections,
     'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_decisions}
 
@@ -1624,7 +1643,9 @@ WITNESSES_SQL=('SELECT r.witness_key,r.occasion,r.source,r.record_sha,r.source_l
     "CASE WHEN r.witness_type IN ('directory_evidence','postponed_listing') THEN r.witness_type WHEN m.outcome='member' AND t.statement_only THEN 'member_statement' WHEN m.outcome='member' THEN 'member_appearance' "
     "WHEN m.outcome='statement' THEN 'member_statement' WHEN t.promote THEN NULL ELSE r.witness_type END AS witness_type,"
     'r.testified,r.bioguide_id,p.superseded_by,m.matched_bioguide_id,m.match_basis,wp.person_key,'
-    'r.listing_status,r.last_listed_on,r.unlisted_since,r.unlisted_by_record_sha,dh.directory_hearings '
+    'r.listing_status,r.last_listed_on,r.unlisted_since,r.unlisted_by_record_sha,dh.directory_hearings,'
+    'r.retirement_status,r.display_name,'
+    "CASE WHEN r.source='senate_page' AND r.witness_type='member_statement' THEN r.document_urls END AS statement_document_urls "
     'FROM witness_people wp RIGHT JOIN (witness_transcript_facts t RIGHT JOIN (witness_members m RIGHT JOIN '
     '(witness_precedence p RIGHT JOIN appearance_records_resolved r ON p.witness_key=r.witness_key) '
     'ON m.witness_key=r.witness_key) ON t.witness_key=r.witness_key) ON wp.witness_key=r.witness_key '
@@ -1678,6 +1699,7 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
         SELECT raw_link AS raw_url FROM raw_links WHERE raw_link IS NOT NULL
     ), distinct_urls AS (
         SELECT DISTINCT raw_url AS url FROM raw_urls WHERE raw_url IS NOT NULL AND trim(raw_url)<>''
+        UNION SELECT document_url FROM banking_source_statements
     ) SELECT encode(sha256(json_array(url)),'hex') AS input_id,url FROM distinct_urls"""
     app_normalize=(Path(root)/'model/sql/url-normalized.sql').read_text().replace('url_inputs','appearance_url_inputs')
     app_keys=(Path(root)/'model/sql/url-keys.sql').read_text().replace('url_inputs','appearance_url_inputs').replace('url_normalized','appearance_url_normalized')
@@ -1699,13 +1721,14 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
             .replace("nullif(trim(a['rank']),'') AS rank,","cast(NULL AS VARCHAR) AS rank,")
             .replace("nullif(trim(a['credentials']),'') AS credentials,","cast(NULL AS VARCHAR) AS credentials,"),materialize=True),
         dict(name='appearance_records_resolved',sql=(Path(root)/'model/sql/appearance-records-resolved.sql').read_text(),materialize=True)]+_sql_steps(
-        ['witness-precedence','directory-hearing-references'],root=root)+transcript_steps(root=root)+_sql_steps(['witness-key-map-fresh','witness-key-map',
+        ['witness-precedence'],root=root)+transcript_steps(root=root)+_sql_steps(['witness-key-map-fresh','witness-key-map',
          'member-terms','witness-member-facts','witness-member-names','witness-member-candidates','witness-member-rows',
          'witness-member-mentions','witness-member-seats','witness-member-tiers','witness-member-decisions'],root=root)+[
         # The pinned rosters as a step: the rosters export and the committee check read the one result.
         dict(name='roster_seats',sql=(Path(root)/'model/sql/entity-rosters.sql').read_text(),materialize=True)]+_sql_steps(
         ['witness-member-committees','witness-members',
-         'witness-person-facts','witness-people','entity-people','person-aliases-fresh','person-aliases'],root=root)
+         'witness-person-facts','witness-people','directory-hearing-references','entity-people',
+         'person-aliases-fresh','person-aliases'],root=root)
 
 
 ORG_DECISION_FIELDS=dict(id='Utf8',subject='Utf8',verdict='Utf8',object='Utf8',

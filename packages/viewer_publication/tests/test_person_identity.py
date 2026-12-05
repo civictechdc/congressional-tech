@@ -737,7 +737,7 @@ def test_source_priority_selects_higher_ranked_publisher_on_same_hearing_date(tm
 
 
 
-def test_directory_references_require_one_canonical_hearing_witness(tmp_path):
+def test_directory_references_keep_roster_and_statement_matches_separate(tmp_path):
     from congress_api.retention.provenance import query
     from viewer_publication.archive_model import ROOT
 
@@ -746,23 +746,36 @@ def test_directory_references_require_one_canonical_hearing_witness(tmp_path):
                     directory_urls=links, witness_type=kind)
 
     rows = [
-        row('card', 'directory', ['matched', 'missing', 'ambiguous', 'statement'], 'directory_evidence'),
-        row('other-card', 'other-directory', ['matched'], 'directory_evidence'),
+        row('card', 'directory', ['matched', 'missing', 'ambiguous', 'statement', 'ambiguous-statement'], 'directory_evidence'),
+        row('other-card', 'other-directory', ['matched', 'statement'], 'directory_evidence'),
         row('no-links', 'directory', [], 'directory_evidence'),
         row('one', 'matched'), row('duplicate', 'matched'),
         row('two', 'ambiguous'), row('three', 'ambiguous'),
         row('statement', 'statement', kind='member_statement'),
+        row('statement-a', 'ambiguous-statement', kind='member_statement'),
+        row('statement-b', 'ambiguous-statement', kind='member_statement'),
     ]
     appearances = tmp_path / 'appearances.parquet'
     precedence = tmp_path / 'precedence.parquet'
+    people = tmp_path / 'people.parquet'
     pq.write_table(pa.Table.from_pylist(rows), appearances)
     pq.write_table(pa.Table.from_pylist([dict(witness_key='duplicate', superseded_by='one')]), precedence)
+    pq.write_table(pa.Table.from_pylist([
+        dict(witness_key=key, person_key=person, grouping_basis=basis) for key, person, basis in [
+            ('card','R000001','reviewed'), ('other-card','R000002','reviewed'),
+            ('statement','R000001','bioguide'), ('statement-a','R000001','bioguide'),
+            ('statement-b','R000001','bioguide'),
+        ]
+    ]), people)
     sql = (ROOT / 'model/sql/directory-hearing-references.sql').read_text()
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
-        result = query(engine, sql, dict(appearance_records_resolved=str(appearances), witness_precedence=str(precedence)))
-    refs = {r['witness_key']: {v['url']: v['witness_key'] for v in r['directory_hearings']} for r in result}
-    assert refs == {'card': {'ambiguous': None, 'matched': 'one', 'missing': None, 'statement': None},
-                    'other-card': {'matched': 'one'}}
+        result = query(engine, sql, dict(appearance_records_resolved=appearances, witness_precedence=precedence,
+                                         witness_people=people))
+    refs = {r['witness_key']: {v['url']: (v['witness_key'], v['statement_witness_key']) for v in r['directory_hearings']}
+            for r in result}
+    assert refs == {'card': {'ambiguous': (None,None), 'ambiguous-statement': (None,None), 'matched': ('one',None),
+                             'missing': (None,None), 'statement': (None,'statement')},
+                    'other-card': {'matched': ('one',None), 'statement': (None,None)}}
 
 
 def test_reviewed_member_statements_keep_public_author_identity_and_count_only_rosters(tmp_path):
@@ -777,6 +790,9 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     facts = [dict(witness_key=key, member_bioguide_id=member, eff_witness_type=kind,
                   name=key, name_key=key, org_key='', occasion=key, source_priority=1)
              for key, member, kind in entries]
+    facts.append(dict(witness_key='source-only',eff_witness_type='member_statement',name='Chairman Crapo',
+                      source='senate_page',record_sha_hex='a'*64,source_locator='/html/body/ol/li',
+                      page_url='https://www.banking.senate.gov/hearings/sample',occasion='page:sample',source_priority=1))
     targets = [('card', 'P000617'), ('statement', 'B001066'), ('unknown-member-id', 'Z999999'),
                ('other', 'reviewed-person')]
     decisions = [dict(decision_id='review-' + key, action='accepted', kind='merge',
@@ -784,10 +800,14 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     inputs = [
         json_input(tmp_path, 'person_decisions', decisions, decision_id='Utf8', action='Utf8', kind='Utf8',
                    witness_key='Utf8', target_key='Utf8'),
-        json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('P000617', 'B001066')], bioguide_id='Utf8'),
+        json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('P000617', 'B001066', 'C000880')], bioguide_id='Utf8'),
+        json_input(tmp_path, 'banking_source_statements', [dict(author_bioguide_id='C000880',record_sha='a'*64,
+                   page_url='https://www.banking.senate.gov/hearings/sample',source_locator='/html/body/ol/li')],
+                   author_bioguide_id='Utf8',record_sha='Utf8',page_url='Utf8',source_locator='Utf8'),
         json_input(tmp_path, 'witness_person_facts', facts, witness_key='Utf8', name='Utf8', occasion='Utf8',
-                   rank='Utf8', credentials='Utf8', organization='Utf8', position='Utf8', hearing_date='Date32',
+                   display_name='Utf8', rank='Utf8', credentials='Utf8', organization='Utf8', position='Utf8', hearing_date='Date32',
                    source_priority='Int64', superseded_by='Utf8', eff_witness_type='Utf8', member_bioguide_id='Utf8',
+                   record_sha_hex='Utf8',source_locator='Utf8',page_url='Utf8',source='Utf8',
                    name_key='Utf8', org_key='Utf8', middle_norm='Utf8', suffix_norm='Utf8'),
     ]
     root = Path(__file__).parents[3] / 'model/sql'
@@ -796,7 +816,7 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs,
                      steps=steps, outputs=[], queries=[dict(name='people', sql='SELECT * FROM people')])
     people = {p['person_key']: p for p in result['people']}
-    assert set(people) == {'P000617', 'B001066', 'reviewed-person'}
+    assert set(people) == {'P000617', 'B001066', 'C000880', 'reviewed-person'}
     assert people['P000617']['bioguide_id'] == 'P000617'
     assert people['P000617']['grouping_basis'] == 'bioguide'
     assert people['P000617']['appearance_count'] == people['P000617']['hearing_count'] == 1
@@ -804,6 +824,8 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     assert people['B001066']['bioguide_id'] == 'B001066'
     assert people['B001066']['appearance_count'] == people['B001066']['hearing_count'] == 0
     assert people['B001066']['witness_keys'] == ['statement']
+    assert people['C000880']['appearance_count'] == people['C000880']['hearing_count'] == 0
+    assert people['C000880']['witness_keys'] == ['source-only']
     assert people['reviewed-person']['grouping_basis'] == 'reviewed'
     assert people['reviewed-person']['bioguide_id'] is None
 

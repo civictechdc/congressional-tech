@@ -6,6 +6,7 @@ WITH shown AS (
   f.witness_key,
   CASE WHEN coalesce(f.eff_witness_type,'') NOT IN ('directory_evidence','member_statement','postponed_listing') THEN f.occasion END AS counted_occasion,
   trim(f.name) AS name_clean,
+  coalesce(f.display_name,trim(f.name)) AS name_display,
   nullif(trim(f.rank),'') AS rank_clean,
   nullif(trim(f.credentials),'') AS cred_clean,
   nullif(trim(f.organization),'') AS org_clean,
@@ -18,7 +19,7 @@ WITH shown AS (
 ), base_agg AS (
  SELECT
   person_key,
-  (array_agg(name_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC))[1] AS name,
+  (array_agg(name_display ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC))[1] AS name,
   (array_agg(rank_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC) FILTER (WHERE rank_clean IS NOT NULL))[1] AS rank,
   (array_agg(cred_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC) FILTER (WHERE cred_clean IS NOT NULL))[1] AS credentials,
   (array_agg(org_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC) FILTER (WHERE org_clean IS NOT NULL))[1] AS organization,
