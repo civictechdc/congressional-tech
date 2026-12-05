@@ -1,6 +1,6 @@
 ---
 id: cbwt-816w
-status: open
+status: closed
 deps: []
 links: [c3p-19ma, ct-81sr]
 created: 2026-12-05T17:16:14Z
@@ -22,3 +22,7 @@ Inspect retained originals and custody evidence, record any unsupported or unrea
 **2026-12-05T18:00:25Z**
 
 Qualified the private v16 Word selection for archive 30c1526a9692. All 536 scoped originals verified by SHA-256. The normal producer completed 488 additional Word originals and retained the 19 earlier Banking selections by their exact text keys. The final non-Word probe recorded 25 explicit refusals and zero repeat work items. Four other bodies already have PDF or HTML text. Per-body decisions and qualified row files are in model/jobs/inputs/body-text-selection-v16. Tracked remaining presentation and spreadsheet work in ct-ml6w.
+
+**2026-12-05T21:15:42Z**
+
+Completed qualification for all 515 genuine Word originals in the frozen inventory. The full candidate has archive 1ee680f5159d and text aeec041a1a8f. The archive gate passed, all seven new quoted phrases ranked first in full-text and hybrid search, and the source checks covered all 515 primary document keys plus the equivalent alternate. Evidence is in model/jobs/inputs/alternate-word-originals-30c1526a9692/REVIEW.md. Publication requires separate approval. Header attribution and hearing metadata remain tracked in ct-e40v and ct-7yls.
