@@ -249,3 +249,34 @@ def test_four_parser_warc_manifest_projects_cleanly_for_single_object_planner(tm
     planned = body_text.plan(**args, work=tmp_path / 'plan-with-warc')
     assert planned['selection']['overrides'] == len(manifest['overrides'])
 
+
+
+def test_docx_can_be_qualified_by_body_without_a_corpus_wide_baseline(tmp_path, mixed):
+    args, _, _, manifest = mixed
+    # A frozen selection from before Word extraction must remain readable.
+    manifest['baseline_versions'].pop('docx_text', None)
+    supported = dict(manifest['baseline_versions'], docx_text=identity('word-reader'))
+    args['selection'].write_text(json.dumps(manifest))
+    original = body_text_selection.load(args['selection'], supported)
+    assert 'docx_text' not in original['versions']
+
+    qualified = dict(body_sha256=identity('qualified word'), parser='docx_text',
+                     parser_version=supported['docx_text'], status='completed', text_sha256=identity('word text'))
+    manifest['overrides'].append(qualified)
+    args['selection'].write_text(json.dumps(manifest))
+    selection = body_text_selection.load(args['selection'], supported)
+    assert 'docx_text' not in selection['versions'] and qualified in selection['overrides']
+
+    rows = [dict(body_sha=bytes.fromhex(digest), parser='docx_text', parser_version=supported['docx_text'])
+            for digest in (qualified['body_sha256'], identity('another word'))]
+    data = tmp_path / 'word-rows.parquet'
+    pq.write_table(pa.Table.from_pylist(rows), data)
+    work = tmp_path / 'word-selection'
+    work.mkdir()
+    selected = body_text_selection.selected_sql('recorded', selection, incremental_versions=supported)
+    reports = run_job(work, args['engine'],
+                      inputs=[dict(name='recorded', kind='parquet', path=str(data)),
+                              body_text_selection.selection_input(work, selection)],
+                      steps=[dict(name='accepted', sql=selected)], outputs=[],
+                      queries=[dict(name='keys', sql="SELECT encode(body_sha, 'hex') AS sha FROM accepted")])
+    assert reports['keys'] == [{'sha': qualified['body_sha256']}]

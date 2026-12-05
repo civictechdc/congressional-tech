@@ -41,10 +41,12 @@ def load(path, versions):
         raise ValueError('Invalid body-text selection manifest')
     baseline = value['baseline_versions']
     supported = set(versions)
-    optional_export = {'warc'}
+    # Older selections predate Word extraction. A Word version in the baseline selects
+    # that version for the corpus. Individual overrides can qualify just the named bodies.
+    optional_parsers = {'warc', 'docx_text'}
     if (not isinstance(baseline, dict)
-            or not (set(baseline) - optional_export == supported - optional_export
-                    and set(baseline) <= supported | optional_export)):
+            or not (set(baseline) - optional_parsers == supported - optional_parsers
+                    and set(baseline) <= supported | optional_parsers)):
         raise ValueError('Selection baseline must name exactly the supported parsers')
     def digest(value):
         return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
@@ -55,12 +57,13 @@ def load(path, versions):
         raise ValueError('Selection requires a pinned qualification report')
     if sha256((path.parent / proof['path']).read_bytes()).hexdigest() != proof['sha256']:
         raise ValueError('Selection qualification digest mismatch')
+    selectable_parsers = set(baseline) | {'docx_text'}
     seen = set()
     for row in value['overrides']:
         if set(row) != {'body_sha256', 'parser', 'parser_version', 'status', 'text_sha256'}:
             raise ValueError('Invalid selected reading key')
         key = (row['body_sha256'], row['parser'])
-        if (not digest(key[0]) or key[1] not in baseline or not digest(row['parser_version'])
+        if (not digest(key[0]) or key[1] not in selectable_parsers or not digest(row['parser_version'])
                 or row['status'] not in {'completed', 'error', 'size_limit', 'unreadable'}):
             raise ValueError('Invalid selected reading identity or status')
         if (row['status'] == 'completed' and not digest(row['text_sha256'])) or (
@@ -86,7 +89,7 @@ def load(path, versions):
     if value['version'] == 2:
         identity['excluded_bodies'] = len(excluded)
     active_versions = {k: v for k, v in baseline.items() if k in supported}
-    active_overrides = [r for r in value['overrides'] if r['parser'] in active_versions]
+    active_overrides = [r for r in value['overrides'] if r['parser'] in supported]
     return dict(versions=active_versions, overrides=active_overrides, excluded_bodies=excluded, identity=identity)
 
 
