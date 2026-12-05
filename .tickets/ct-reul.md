@@ -1,6 +1,6 @@
 ---
 id: ct-reul
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-12-05T04:38:51Z
@@ -42,3 +42,11 @@ Only the Shaun Donovan nomination is an alternate within this review's control s
 The final ledger matches all 236 retained wrapper, canonical URL and SHA-256 combinations. It records 228 corroborated cases, six contradicted hearing associations, one related executive session and one unresolved authorship. Both Shelby scans are corroborated. The September 22 flood-insurance scan names Shelby and matches the date and subject. The March bank-supervision scan prints March 26, 2009, while the official March 24 hearing contains the matching named prepared statement on printed page 44. Preserve the printed date discrepancy. No scan is silently treated as an empty result.
 
 [Final ledger](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/independent-attribution-coverage.json) · [Visual checks](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/independent-attribution-visual-checks.json) · [March 24 official hearing](https://www.govinfo.gov/content/pkg/CHRG-111shrg53085/pdf/CHRG-111shrg53085.pdf#page=48)
+
+**2026-12-05T05:16:47Z**
+
+Accepted locally on rebuilt archive `30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c` (model `80099ae2`, installed reader `6b83d6aa` with identical Explorer source). The normal Congress Explorer prepare and stdio MCP routes passed all nine controls. All six disputed Dodd originals, Kirk’s related executive-session document, and Bennet’s unverified statement remain findable by filename, preserve their exact committee-card review and canonical source, and open to SHA-verified original bytes and first-page text. Their exact witness document routes, witness-plus-kind searches, actual person relationships, hearing URL-plus-kind lookups, and citations confer no confirmed attribution. The Madoff-file citation reopens the exact original text and refuses a witness attribution claim. The good February 4 Dodd control has the matching statement role, witness/person relationships, and a resolving attributed citation.
+
+The published ct-isnv global statement family still discovers the five genuine Dodd opening statements even though they were linked under the wrong hearings. The February 5 card's planning advisory is a `meeting-notice` and now appears through the notice filter and filename search. It is absent from the statement-family filter. This check was against the rebuilt local release. The unrelated broad person-documents timeout is tracked as ct-5kse.
+
+[Final independent reader acceptance](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/ct-reul-reader-acceptance.json) · [Public MCP calls and results](/Users/mikewolfd/Work/congressional-tech/.cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/ct-reul-reader-receipts.jsonl)
