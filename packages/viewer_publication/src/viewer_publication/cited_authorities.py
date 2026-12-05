@@ -249,9 +249,9 @@ def previous_config(path, pin):
     if path is None:
         return None
     value = json.loads(Path(path).read_text())
-    if (not SHA256.fullmatch(value["config_version"]) or value["release_id"] != pin["release_id"]
-            or value["export_sha256"] != pin["text"]["sha256"]):
-        raise ValueError("Previous citation configuration must match this archive and selected text export")
+    if (value["release_id"] != pin["release_id"] or not SHA256.fullmatch(value["config_version"])
+            or not SHA256.fullmatch(value["export_sha256"])):
+        raise ValueError("Previous citation configuration must pin this archive and a text export")
     return value
 
 
@@ -1159,7 +1159,13 @@ class CitationGeneration:
             geometry = (source, edition, saved, digest, pages, aliases)
             if self.previous is not None and status in {"completed", "partial"} and digest:
                 predecessor_geometry, inherited = self.previous_rows.get(key, (None, ()))
-                if predecessor_geometry == geometry:
+                # A title-only Word result only linked to the document. Keep that link when
+                # the same saved original gains readable text with no physical page offsets.
+                word_record_only = (
+                    fmt == "docx" and saved and status == "completed" and pages == []
+                    and predecessor_geometry == (source, edition, saved, None, None, aliases)
+                )
+                if predecessor_geometry == geometry or word_record_only:
                     adopted = self.previous["config_version"]
                     existing = list(dict.fromkeys([*(existing or []), *inherited, adopted]))
             self.db.execute("INSERT INTO members VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (

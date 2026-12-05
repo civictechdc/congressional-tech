@@ -1064,7 +1064,7 @@ def main():
     parser.add_argument("--citation-xml-original", action="append", type=Path, default=[],
                         help="Retained original bill XML to bind to a selected archive member by SHA-256")
     parser.add_argument("--previous-citation-config", type=Path,
-                        help="Verify compatible citation links against a prior serving-shard manifest")
+                        help="Verify saved links against prior serving shards for the same archive release")
     parser.add_argument("--check-query", help="Search to verify before activating a new index")
     parser.add_argument("--staged", action="store_true", help="Resolve staged candidate pointers ahead of the live flip")
     parser.add_argument("--prefer-staged", action="store_true", help="Prefer active staged candidate pointers, else live")

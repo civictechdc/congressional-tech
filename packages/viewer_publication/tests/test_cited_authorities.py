@@ -21,7 +21,7 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
 
     source = tmp_path / "source"
     source.mkdir()
-    pdf_sha, empty_sha, cut_sha = (key * 32 for key in (b"p", b"e", b"t"))
+    pdf_sha, empty_sha, cut_sha, word_sha, other_word_sha = (key * 32 for key in (b"p", b"e", b"t", b"w", b"x"))
     details = dict(hidden=False, title="House record", filename="house.pdf", package_id="H-1",
                    format="pdf", saved_suffix=".pdf", document_date=None, document_date_status=None,
                    congress=119, chambers=["house"], committee_keys=["hsap00"], document_kind=["report"],
@@ -30,6 +30,10 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
         details | dict(link_key=key, saved_body=saved)
         for key, saved in [(b"primary!", pdf_sha), (b"emptydoc", empty_sha), (b"absent!!", None), (b"cut-doc!", cut_sha)]
     ]
+    rows.extend(
+        details | dict(link_key=key, saved_body=saved, format="docx", filename="remarks.docx", saved_suffix="")
+        for key, saved in ((b"worddoc!", word_sha), (b"otherdoc", other_word_sha))
+    )
     pq.write_table(pa.Table.from_pylist(rows), source / "detail.parquet")
     pq.write_table(pa.Table.from_pylist([
         dict(ordinal=0, url="https://example.gov/house.pdf", listed_on="https://example.gov/hearing",
@@ -39,11 +43,13 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     pdf = page_one + "café Executive\nOrder 13747."
     empty = "Order number 13747."
     cut = "Executive Order 13747"
-    pq.write_table(pa.Table.from_pylist([
+    word = "Opening remarks with unpaginated body text."
+    previous_rows = [
         dict(saved_body=pdf_sha, text=pdf, text_sha256=digest(pdf), page_offsets=[0, len(page_one.encode())]),
         dict(saved_body=empty_sha, text=empty, text_sha256=digest(empty), page_offsets=[0]),
         dict(saved_body=cut_sha, text=cut, text_sha256=digest(cut), page_offsets=[0]),
-    ]), source / "body_text.parquet")
+    ]
+    pq.write_table(pa.Table.from_pylist(previous_rows), source / "body_text.parquet")
     pin = dict(release_id="a" * 64, text=dict(sha256="b" * 64, coverage={"truncated": 1},
                                             truncated_body_sha256=[cut_sha.hex()]))
     monkeypatch.setattr(release, "resolve", lambda *args, **kwargs: pin)
@@ -51,6 +57,12 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
         str(source / name) if (source / name).exists() else None))
     root = tmp_path / "search"
     previous = release.update(root, include_hearing_editions=True) / "prepared"
+    previous_export = pin["text"]["sha256"]
+    pin = dict(pin, text=dict(pin["text"], sha256="c" * 64))
+    pq.write_table(pa.Table.from_pylist([*previous_rows, *(
+        dict(saved_body=saved, text=word, text_sha256=digest(word), page_offsets=[])
+        for saved in (word_sha, other_word_sha)
+    )]), source / "body_text.parquet")
     earlier = "f" * 64
     for prior_sha in (pdf_sha, cut_sha):
         prior = previous / f"archive-{prior_sha[:1].hex()}.parquet"
@@ -64,15 +76,23 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     table = pq.read_table(changed)
     offset_field = table.schema.get_field_index("page_offsets")
     pq.write_table(table.set_column(offset_field, "page_offsets", pa.array([[0, 1]])), changed)
+    replaced = previous / f"archive-{other_word_sha[:1].hex()}.parquet"
+    table = pq.read_table(replaced)
+    saved_field = table.schema.get_field_index("saved_body_sha256")
+    pq.write_table(table.set_column(saved_field, "saved_body_sha256", pa.array(["1" * 64])), replaced)
     cfg = "d" * 64
     previous_pin = tmp_path / "previous.json"
-    previous_pin.write_text(json.dumps({
+    previous_config = {
         "config_version": cfg,
         "release_id": pin["release_id"],
-        "export_sha256": pin["text"]["sha256"],
+        "export_sha256": previous_export,
         "serving": str(previous),
         "sha256": {file.name: sha256(file.read_bytes()).hexdigest() for file in previous.glob("*.parquet")},
-    }))
+    }
+    previous_pin.write_text(json.dumps(dict(previous_config, release_id="0" * 64)))
+    with pytest.raises(ValueError, match="must pin this archive"):
+        citations.previous_config(previous_pin, pin)
+    previous_pin.write_text(json.dumps(previous_config))
 
     def failing_extract(fields, **kwargs):
         if fields.get("body") == pdf:
@@ -107,13 +127,16 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     assert primary["citation_versions"] == [earlier, cfg]
     assert rows[b"emptydoc"]["citation_versions"] == [cfg]
     assert rows[b"absent!!"]["citation_versions"] is None and rows[b"cut-doc!"]["citation_versions"] is None
+    assert rows[b"worddoc!"]["citation_versions"] == [cfg]
+    assert rows[b"worddoc!"]["body"] == word and rows[b"worddoc!"]["page_offsets"] == []
+    assert rows[b"otherdoc"]["citation_versions"] is None
     occurrences = json.loads(primary["citation_occurrences"])
     assert [(r["page"], r["page_byte_start"]) for r in occurrences] == [(1, 400_006), (2, 6)]
     assert all(pdf[r["span_start"]:r["span_end"]] == r["matched_text"] for r in occurrences)
     ready = json.loads((work / "prepared.json").read_text())
-    assert ready["citations"]["reads"] == {"completed": 2, "missing": 1, "partial": 1}
-    assert ready["citations"]["completed_zero"] == 1
-    assert ready["citations"]["compatible_config_members"] == 2
+    assert ready["citations"]["reads"] == {"completed": 4, "missing": 1, "partial": 1}
+    assert ready["citations"]["completed_zero"] == 3
+    assert ready["citations"]["compatible_config_members"] == 3
     with sqlite3.connect(work / "citation-evidence.sqlite") as db:
         assert db.execute("SELECT DISTINCT edition_id, package_id, offset_unit FROM occurrences").fetchall() == [
             (b"primary!".hex(), "H-1", "unicode_code_points")
