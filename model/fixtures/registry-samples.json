@@ -395,6 +395,14 @@
       "source": "DM7.5 existing preference/generic stem; Published House Document Naming Conventions: packages/house-naming/src/house_naming/data/guide.json"
     },
     {
+      "id": "formats:generic_stem-undated-statement",
+      "registry": "formats",
+      "entry": "generic_stem-undated-statement",
+      "value": "Holtz-Eakin Testimony",
+      "expected": null,
+      "source": "ct-vckc. The June and September 2016 House Budget statements share this filename stem."
+    },
+    {
       "id": "publisher-kinds:code-br",
       "registry": "publisher-kinds",
       "entry": "code-br",

@@ -1,6 +1,6 @@
 # Congressional Tech Word archive review, December 5, 2026
 
-The wider text candidate covers every retained original identified by a Word-family media type, filename, or archive format in release `30c1526a9692`. The normal producer recovered searchable body text for 488 additional originals. The Banking release covers the first 19. The broader publication requires separate approval. [Qualified selection and row checksums](../../model/jobs/inputs/body-text-selection-v16/qualification.md)
+The wider text candidate covers the 507 genuine Word originals selected as document downloads in release `30c1526a9692`. The normal producer recovered searchable body text for 488 additional originals. The Banking release covers the first 19. The broader publication requires separate approval. [Qualified selection and row checksums](../../model/jobs/inputs/body-text-selection-v16/qualification.md)
 
 ## What the originals establish
 
@@ -15,6 +15,12 @@ The inventory scanned the frozen archive detail table, including hidden rows. Ev
 | PDF or HTML | 4 | Three PDFs and one HTML document already had searchable text through the matching readers |
 
 The old format codes grouped Office files by container. A filename, media type, or Office signature can nominate a file for review. The shared reader verifies the document part or root stream before accepting text. The downloadable original retains the capture metadata. Presentation and spreadsheet reading have separate acceptance criteria. [Per-original results](../../model/jobs/inputs/body-text-selection-v16/scope-outcomes.json.gz) · [Office format follow-up](../../.tickets/ct-ml6w.md)
+
+## Originals outside the selected downloads
+
+Seven additional Word originals appeared as alternate formats. A search of the frozen capture ledger found one more. These eight bring the inventory to 515 distinct Word originals. Each has a private, independently addressable reading. All eight passed a real phrase lookup, a passage citation and a checksum comparison against the downloaded original. One statement has equivalent Word and PDF copies, six were incorrectly paired with another hearing, and one is available only through its retained capture. [Original-by-original evidence](../../model/jobs/inputs/alternate-word-originals-30c1526a9692/REVIEW.md)
+
+The container check verified the original bytes of all 259 remaining archive ZIPs and inspected their members. They held PDF, XML and HTML files. Signature checks on 128 other retained files also found no further Word originals. The recovery URL whose filename named a Lewellyn DOCX returned an archived 404 HTML response. The evidence inventory preserves that response.
 
 ## Text fidelity
 

@@ -1,0 +1,104 @@
+{
+  "archive_detail": {
+    "sha256": "2f14617ee4f8cd60539a7fb533d13983e1671cb30659916efdab0b3c9085a777",
+    "size": 40021635
+  },
+  "archive_release": "1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd",
+  "baseline_rows_compared_all_columns": 320527,
+  "candidate_bytes": 6331223171,
+  "candidate_export_sha256": "aeec041a1a8f62a722300a1510e1fb873c623b77a85d238a17336b6d60f6a597",
+  "candidate_footer_sha256": "9b66d879d20e7b86d655a184626dd196fc26511b158a8a29111150c051c1e0d3",
+  "candidate_local_pointer_etag": "\"0af2fea3124cee8b5aa786ed999f17e9114f7e1aeb71775cbb0a8760550ab903\"",
+  "candidate_rows": 320534,
+  "compared_columns": [
+    "saved_body",
+    "text",
+    "page_offsets",
+    "text_sha256"
+  ],
+  "new_rows_by_parser": {
+    "doc_text": 2,
+    "docx_text": 5
+  },
+  "new_rows_compared_all_columns": 7,
+  "old_detail_scoped_probe": {
+    "detail": {
+      "sha256": "db45925f5217342caa7956820b1fb4e427f3cb142cfdae2f0a8fc2980c75fa2b",
+      "size": 40023646
+    },
+    "rows": 0
+  },
+  "predecessor_archive_release": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "predecessor_detail": {
+    "sha256": "db45925f5217342caa7956820b1fb4e427f3cb142cfdae2f0a8fc2980c75fa2b",
+    "size": 40023646
+  },
+  "predecessor_export_sha256": "dd00df50c7f7a23775f80368993d955775abf09da8614b18baddbbc70032f9cb",
+  "predecessor_selection": {
+    "excluded_bodies": 416,
+    "overrides": 23425,
+    "qualification": {
+      "path": "qualification.md",
+      "sha256": "3b6430ad8c543e59cf06426c3f08f859f5fe0932db700e3b9689846c0a4b07ef"
+    },
+    "sha256": "4b0b0590ba4d4c2b4f1f36ec4367808418198957f0e9a136d891f325b5d590f9"
+  },
+  "scope_export_sha256": "2aa05acba8c1a63fee384d989e391b62ba6bf9d787f534c94ed65df20754d4da",
+  "selection": {
+    "excluded_bodies": 416,
+    "overrides": 23432,
+    "qualification": {
+      "path": "qualification.md",
+      "sha256": "7e88f75c1f5fe3034a35a738d4aedbd3ac91bf5e8a2e092bc5710eea3fadf121"
+    },
+    "sha256": "ebdafd044f2d6a2e3a4d42009a5b5e488c97df4a113c9fa118f7a60101232617"
+  },
+  "wrong_original_digest_refusal": "Body-text selection does not match retained rows: invalid_selected_outcomes",
+  "wrong_pair_refusals": {
+    "exact_predecessor_detail": "Body-text pointer derived/body_text/current.json detail pin disagrees with release 1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd",
+    "exact_predecessor_release": "Body-text pointer derived/body_text/current.json names release '1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd', expected 30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+    "scoped_output_generated_with_predecessor_detail": "Body-text pointer derived/body_text/current.json detail pin disagrees with release 1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd"
+  },
+  "verified_on": "2026-12-05",
+  "native_search_inputs": {
+    "archive_detail": {
+      "sha256": "2f14617ee4f8cd60539a7fb533d13983e1671cb30659916efdab0b3c9085a777",
+      "size": 40021635
+    },
+    "archive_release": "1ee680f5159d4e5643681a4c09282ea59e2084302bbef3bac9f4d506b0cea6bd",
+    "body_text_export_sha256": "aeec041a1a8f62a722300a1510e1fb873c623b77a85d238a17336b6d60f6a597",
+    "compared_fields": [
+      "saved_body",
+      "text_sha256",
+      "page_offsets"
+    ],
+    "document_ids_sharing_a_body": {
+      "22faa292f0e96c91a69ac3b756552537d34b5e2e35f8d18d24987ca17d35244b": [
+        "archive-documents:b18200fd37aaada5",
+        "archive-documents:1ad9528950c1fde3"
+      ]
+    },
+    "native_search_receipt": {
+      "sha256": "358de0f28cb847833e501b28f9aea5cf7f3f707f6bea772a00b7ad20f59dbdae",
+      "size": 7538
+    },
+    "new_source_witnesses_matched": 7,
+    "page_offsets": "empty for all qualified Word rows",
+    "row_groups_read": 417,
+    "selection_sha256": "ebdafd044f2d6a2e3a4d42009a5b5e488c97df4a113c9fa118f7a60101232617",
+    "tested_document_records": 515,
+    "tested_search_documents": {
+      "sha256": "8025353c666c076569d46d7e94d1600aec50662e4ff7672d1382ba79e799ade8",
+      "size": 3738885
+    },
+    "unique_word_bodies_matched": 514
+  },
+  "local_reviewed_installation": {
+    "test": "test_reviewed_v17_installs_only_the_seven_new_word_readings",
+    "existing_selection": "v16",
+    "added_text_rows": 7,
+    "added_reading_rows": 7,
+    "retry_added_rows": 0
+  },
+  "release_state": "private_review"
+}

@@ -1,0 +1,43 @@
+{
+  "archive_release": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "body_bytes": 20168,
+  "body_key": "bodies/sha256/9f/9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede.gz",
+  "body_sha256": "9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede",
+  "capture_index": 0,
+  "captures_snapshot": 1272506179038806442,
+  "committee": "Senate Committee on Indian Affairs",
+  "contributor": "Mark Begich",
+  "event_date": "2011-11-10",
+  "event_subject": "S. 1763, S. 872, and S. 1192",
+  "event_url": "https://www.govinfo.gov/app/details/CHRG-112shrg74885",
+  "original_url": "http://www.indian.authoring.testing.senate.gov/sites/default/files/BEGICH%20stmt.docx",
+  "publisher_readbacks": [
+    {
+      "bytes": 20168,
+      "exact_retained_match": true,
+      "final": "https://www.indian.senate.gov/wp-content/uploads/BEGICH%20stmt.docx",
+      "http_status": 200,
+      "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "requested": "https://www.indian.senate.gov/wp-content/uploads/BEGICH%20stmt.docx",
+      "sha256": "9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede"
+    },
+    {
+      "bytes": 20168,
+      "exact_retained_match": true,
+      "final": "https://www.indian.senate.gov/wp-content/uploads/BEGICH%20stmt.docx",
+      "http_status": 200,
+      "media_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "requested": "https://www.indian.senate.gov/sites/default/files/BEGICH%20stmt.docx",
+      "sha256": "9f1eab80ce81e50453e10c3f9ecd26e01cd2906d4390f8f571cd21c023d36ede"
+    }
+  ],
+  "publisher_url": "https://www.indian.senate.gov/wp-content/uploads/BEGICH%20stmt.docx",
+  "receipt_key": "receipts/documents/2026-09-29/assemble-20260930.jsonl.gz",
+  "receipt_line": 121945,
+  "receipt_line_sha256": "bf674ce8e8e67abb1638b06643bfb608e0320f7acd3b238ec48800ffc33103ce",
+  "receipt_object_sha256": "9845a2abcb7e0195a8e180eec5da6fe90e35d8d5ddc70cf5b818945878ecd371",
+  "review_state": "private candidate",
+  "stored_sha256": "0b7029a03c2e578540feceaa9954a8ebd5fd8cd8ea8249f817f0de4db001c55d",
+  "text_sha256": "cd8c3cd9923b314cfb37e61b111db79004ae68e45802f81b5455b07f952dc31c",
+  "word_title": "Remarks on S. 1192, the Alaska Safe Families and Villages Act"
+}
