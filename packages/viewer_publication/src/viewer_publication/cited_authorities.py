@@ -1175,7 +1175,7 @@ class CitationGeneration:
                     ))
                 )
                 no_text = status == "missing" and digest is None and pages is None
-                new_word_text = fmt == "docx" and saved and status == "completed" and pages == []
+                new_word_text = fmt in {"docx", "doc", "rtf"} and saved and status == "completed" and pages == []
                 if same_cited_text or (same_title_record and (no_text or new_word_text)):
                     adopted = self.previous["config_version"]
                     existing = list(dict.fromkeys([*(existing or []), *inherited, adopted]))
