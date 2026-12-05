@@ -42,6 +42,8 @@ REGISTRIES={
     'postponed_hearing_pages':dict(record_sha='Utf8',page_url='Utf8',evidence='Utf8'),
     'banking_source_statements':dict(record_sha='Utf8',page_url='Utf8',source_locator='Utf8',heading='Utf8',
         label='Utf8',document_url='Utf8',author_bioguide_id='Utf8',evidence='Utf8'),
+    'banking_statement_documents':dict(wrapper_url='Utf8',wrapper_body_sha='Utf8',action_url='Utf8',
+        file_url='Utf8',file_body_sha='Utf8'),
     'witness_affiliation_corrections':dict(source='Utf8',name='Utf8',original_position='Utf8',
         original_organization='Utf8',original_on_behalf_of='Utf8',position='Utf8',organization='Utf8',
         on_behalf_of='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
@@ -668,6 +670,22 @@ def _validate_banking_source_statements(rows):
         seen.add(key)
 
 
+def _validate_banking_statement_documents(rows):
+    domain='https://www.banking.senate.gov'
+    seen=set()
+    for row in rows:
+        if (set(row)!=set(REGISTRIES['banking_statement_documents'])
+                or any(not isinstance(value,str) or not value.strip() for value in row.values())
+                or row['wrapper_url'] in seen
+                or not row['wrapper_url'].startswith(domain+'/download/')
+                or not row['action_url'].startswith(domain+'/download/')
+                or not row['file_url'].startswith(domain+'/imo/media/doc/')
+                or any(not re.fullmatch('[0-9a-f]{64}',row[field]) for field in ('wrapper_body_sha','file_body_sha'))
+                or row['wrapper_body_sha']==row['file_body_sha']):
+            raise ValueError('Invalid or duplicate Banking statement document: '+str(row.get('wrapper_url')))
+        seen.add(row['wrapper_url'])
+
+
 def _validate_unusable_downloads(rows):
     _refuse_ambiguous_reviews(rows,'download decision','body_sha','body_sha',lambda row: not row.get('reason'))
 
@@ -679,6 +697,7 @@ REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'historical_witness_keys':_validate_historical_witness_keys,
     'postponed_hearing_pages':_validate_postponed_hearing_pages,
     'banking_source_statements':_validate_banking_source_statements,
+    'banking_statement_documents':_validate_banking_statement_documents,
     'witness_affiliation_corrections':_validate_witness_affiliation_corrections,
     'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_decisions}
 
@@ -1067,7 +1086,8 @@ FROM source_url_normalized s RIGHT JOIN literals l ON s.url=l.url"""
 def witness_key_steps(*,root=ROOT):
     """The engine re-runs a CTE at every reference, so the relations document_witness_keys reads more
     than once are materialized first; as one query it set the whole build's peak memory."""
-    return _sql_steps(['document-witness-url-keys','document-witness-chrg-components','document-witness-url-matches',
+    return _sql_steps(['document-witness-url-keys','document-witness-chrg-components','banking-statement-document-matches',
+        'banking-statement-document-components','document-witness-url-matches',
         'document-witness-meeting-witnesses','document-witness-single-meeting-components','document-witness-raw-matches',
         'document-witness-keys'],root=root)
 
@@ -3331,7 +3351,8 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
     final_source='CASE WHEN h.doc_key IS NULL THEN n.document_date_source ELSE h.document_date_source END'
     steps += [dict(name='normalized',sql=f"""SELECT n.* EXCLUDE(filename,own_title,own_title_source,link_title,mods_title,component,document_kind,document_family,congress,hidden,review_note,review_decided_at,removed_on,document_date,document_date_source,facts),
         CASE WHEN uf.doc_key IS NULL THEN n.filename ELSE uf.filename END AS filename,
-        t.title,pn.print_number,t.title_source,coalesce(r.kind_override,{printed('document_kind')}) AS document_kind,
+        t.title,pn.print_number,t.title_source,coalesce(r.kind_override,
+            CASE WHEN bsd.component IS NOT NULL THEN make_array('member-statement') ELSE {printed('document_kind')} END) AS document_kind,
         {printed('document_family')} AS document_family,
         coalesce(n.congress,CASE WHEN coalesce({final_source},'')<>'filename'
          AND ({final_date})>=DATE '1935-01-04' AND date_part('year',{final_date})<=2028
@@ -3345,7 +3366,8 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         FROM document_print_numbers pn RIGHT JOIN (titles t RIGHT JOIN (document_page_metadata pm RIGHT JOIN (document_removals x RIGHT JOIN (review_overrides r RIGHT JOIN
             (document_identities d JOIN (html_uuid_slug_fills uf RIGHT JOIN (body_cover_kinds ck RIGHT JOIN (transcript_print_covers pc RIGHT JOIN (document_hearing_date_corrections h RIGHT JOIN base_normalized n ON n.doc_key=h.doc_key)
              ON n.doc_key=pc.doc_key) ON n.doc_key=ck.doc_key) ON n.doc_key=uf.doc_key) ON n.doc_key=d.document_id)
-            ON d.component=r.component) ON d.component=x.component) ON pm.doc_key=n.doc_key) ON t.doc_key=n.doc_key) ON pn.doc_key=n.doc_key""",materialize=True),
+            ON d.component=r.component) ON d.component=x.component) ON pm.doc_key=n.doc_key) ON t.doc_key=n.doc_key) ON pn.doc_key=n.doc_key
+        LEFT JOIN banking_statement_document_components bsd ON bsd.component=d.component""",materialize=True),
         dict(name='source_input',sql=(Path(root)/'model/sql/document-source-input.sql').read_text(),materialize=True),
         dict(name='recovery_input',sql=(Path(root)/'model/sql/document-recovery-input.sql').read_text(),materialize=True)]
     url_state_meeting_dates_sql="""SELECT requested_url,cast(meeting_date AS DATE) AS meeting_date FROM url_state_meeting_dates_input

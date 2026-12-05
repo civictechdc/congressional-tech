@@ -334,7 +334,7 @@ export function HearingDetail({
             <StatementDocuments urls={w.statement_document_urls} />
             {roleParts.length>0&&<p className="archive-source-meta">{roleParts.join(' — ')}</p>}
             {docs.length>0&&onSelect&&<div className="archive-witness-docs">
-              <span className="archive-source-meta">Submitted documents: </span>
+              <span className="archive-source-meta">{w.witness_type==='member_statement'?'Archived member statements':'Submitted documents'}: </span>
               {docs.map((doc:any,di:number)=>{
                 const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
                 return <span key={doc.list_row}>

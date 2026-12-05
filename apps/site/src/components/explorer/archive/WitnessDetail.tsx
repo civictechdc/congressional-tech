@@ -127,7 +127,7 @@ export function WitnessDetail({
     </div>}
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
-      <h3>Submitted Documents ({documents.length})</h3>
+      <h3>{witness.witness_type==='member_statement'?'Archived member statements':'Submitted Documents'} ({documents.length})</h3>
       <ul className="archive-entity-list">
         {documents.slice(0,20).map((doc:any)=>{
           const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
