@@ -2,7 +2,7 @@
 id: ct-3qyj
 status: in_progress
 deps: []
-links: [ct-k93r]
+links: [ct-k93r, ct-5h04]
 created: 2026-12-04T18:46:07Z
 type: task
 priority: 2
