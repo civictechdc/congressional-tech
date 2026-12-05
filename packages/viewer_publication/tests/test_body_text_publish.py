@@ -205,6 +205,30 @@ def test_reviewed_v15_rows_install_and_retry_in_local_catalog(tmp_path, hosted_p
     assert not (tmp_path / 'wrong-word').exists()
 
 
+def test_reviewed_v16_installs_all_word_keys_and_reuses_v15_rows(tmp_path, hosted_pdf_repair):
+    parent = body_text_publish.DEFAULT_SELECTION.parent.parent
+    v15_folder = parent / 'body-text-selection-v15'
+    v16_folder = parent / 'body-text-selection-v16'
+    versions = {parser: readings.current_version(parser) for parser in body_text_export.load_definition()['parsers']}
+    v15 = body_text_selection.load(v15_folder / 'selection.json.gz', versions)
+    v16 = body_text_selection.load(v16_folder / 'selection.json.gz', versions)
+    assert v15['versions'] == v16['versions']
+    assert v15['excluded_bodies'] == v16['excluded_bodies']
+    assert v16['overrides'][:len(v15['overrides'])] == v15['overrides']
+    assert {r['parser'] for r in v16['overrides'][len(v15['overrides']):]} == {'docx_text', 'doc_text'}
+
+    for name in ('reviewed-docx-rows.json', 'docx-body-text.parquet', 'docx-readings.parquet'):
+        copyfile(v15_folder / name, tmp_path / name)
+    apply_reviewed_rows(**dict(hosted_pdf_repair, accepted=v15), work=tmp_path / 'existing-v15')
+    for name in ('reviewed-word-rows.json', 'word-body-text.parquet', 'word-readings.parquet'):
+        copyfile(v16_folder / name, tmp_path / name)
+    args = dict(hosted_pdf_repair, accepted=v16)
+    apply_reviewed_rows(**args, work=tmp_path / 'v16')
+    assert (tmp_path / 'v16/word/applied.json').is_file()
+    apply_reviewed_rows(**args, work=tmp_path / 'retry-v16')
+    assert not (tmp_path / 'retry-v16/word/append').exists()
+
+
 def test_portable_incremental_pipeline_separates_sniff_table_and_exports_mixed_iceberg_versions(tmp_path):
     """Verifies end-to-end over real Iceberg tables:
     1. Sniff rows live in `sniff_readings` while `body_text` outcomes live in `body_text_readings`.

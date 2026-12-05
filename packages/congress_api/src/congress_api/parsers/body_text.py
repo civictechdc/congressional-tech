@@ -40,6 +40,7 @@ import traceback
 import zlib
 
 from congress_api.parsers.archive_readings import fingerprint
+from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 
 TEXT_HEAD_BYTES = 2048
 # The declared page rule (reading_versions declares the same): NativeOrOcr's control_characters
@@ -493,6 +494,26 @@ def _decoded(payload, encoding, max_bytes):
     return None if max_bytes is not None and len(data) > max_bytes else data
 
 
+def _word_text(data, parser):
+    from congress_api.parsers.document_links import response_kind
+    from spicy_docs.extraction.word_text import WordRefusal, read_word
+
+    rendition = 'docx' if parser == 'docx_text' else 'doc'
+    # The frozen sniff groups Rich Text Format and compound binary Word under `doc`.
+    if rendition == 'doc' and response_kind(data[:8192], '') == 'rtf':
+        rendition = 'rtf'
+    fields = {'word_format': rendition}
+    try:
+        result = read_word(data, rendition)
+    except WordRefusal as refusal:
+        reason, _, detail = str(refusal).partition(': ')
+        return Reading('size_limit' if reason.endswith('_limit') else 'error', reason,
+                       fields=fields, diagnostic=detail or None)
+    if result.warnings:
+        fields['word_warnings'] = json.dumps(result.warnings, separators=(',', ':'))
+    return Reading('completed', text=result.text, fields=fields)
+
+
 def derive(data, parser, *, strategy, page_deadline_seconds, sniff_format, max_bytes, evidence=None, checkpoint=None,
            select_publisher_content=False):
     """One body's reading under ``parser``. ``sniff_format(bytes)`` names a WARC payload's format."""
@@ -502,13 +523,8 @@ def derive(data, parser, *, strategy, page_deadline_seconds, sniff_format, max_b
     if parser == 'pdf_text':
         return pdf_text(data, strategy=strategy, page_deadline_seconds=page_deadline_seconds, evidence=evidence,
                         checkpoint=checkpoint)
-    if parser == 'docx_text':
-        from congress_api.parsers.docx_text import DocxRefusal, extract
-        try:
-            return Reading('completed', text=extract(data))
-        except DocxRefusal as refusal:
-            reason = refusal.args[0]
-            return Reading('size_limit' if reason.endswith('_limit') else 'error', reason)
+    if parser in WORD_TEXT_PARSERS:
+        return _word_text(data, parser)
     if parser != 'warc':
         raise ValueError('Unsupported body-text parser')
     try:

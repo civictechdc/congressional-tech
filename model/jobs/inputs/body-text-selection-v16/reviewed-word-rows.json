@@ -1,0 +1,12 @@
+{
+  "files": {
+    "body_text": {
+      "sha256": "e7d196991e85872cdad76ccafa9a07de7549786542af8d9bbe4f631bb5c9c3fa",
+      "size": 2477030
+    },
+    "readings": {
+      "sha256": "a194d5859dadfd66420f55c1acb667454a12b4f7cb3a5799188d3cc5c325c20b",
+      "size": 452205
+    }
+  }
+}

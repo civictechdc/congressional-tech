@@ -15,6 +15,8 @@ import re
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
+
 
 def at_versions(versions, prefix=''):
     if not versions:
@@ -45,7 +47,7 @@ def load(path, versions):
     supported = set(versions)
     # Older selections predate Word extraction. A Word version in the baseline selects
     # that version for the corpus. Individual overrides can qualify just the named bodies.
-    optional_parsers = {'warc', 'docx_text'}
+    optional_parsers = {'warc', *WORD_TEXT_PARSERS}
     if (not isinstance(baseline, dict)
             or not (set(baseline) - optional_parsers == supported - optional_parsers
                     and set(baseline) <= supported | optional_parsers)):
@@ -59,7 +61,7 @@ def load(path, versions):
         raise ValueError('Selection requires a pinned qualification report')
     if sha256((path.parent / proof['path']).read_bytes()).hexdigest() != proof['sha256']:
         raise ValueError('Selection qualification digest mismatch')
-    selectable_parsers = set(baseline) | {'docx_text'}
+    selectable_parsers = set(baseline) | WORD_TEXT_PARSERS
     seen = set()
     for row in value['overrides']:
         if set(row) != {'body_sha256', 'parser', 'parser_version', 'status', 'text_sha256'}:

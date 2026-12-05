@@ -262,7 +262,7 @@ One row per `(body, parser, parser_version)`; a reading depends only on its body
 | Column | Type | Notes |
 |---|---|---|
 | `body_sha` | fixed[32] | — |
-| `parser` | string | `sniff`, `html`, `xml`, `json` and the body-text parsers `pdf_text`, `html_text`, `xml_text`, `docx_text`, `warc` (§6.6). |
+| `parser` | string | `sniff`, `html`, `xml`, `json` and the body-text parsers `pdf_text`, `html_text`, `xml_text`, `docx_text`, `doc_text`, `warc` (§6.6). |
 | `parser_version` | string | — |
 | `status`, `error_type` | string | §6; the byte bound is read against `stored_bytes`. |
 | `format` | string, nullable | On `sniff` rows only, the sniffed format: `pdf`, `zip`, `xml`, `html`, `json`, `vtt`, `m3u8`, `docx`, `doc`, `text`, `image`, `warc`, `other`, `empty`. |
@@ -336,13 +336,13 @@ Phase 2: [[PHASE-2]] §1.2.
 
 ### 6.6 `body_text`
 
-The full text of each completed body-text reading (§6.2), before export truncation. `pdf_text` reads native page text and uses Apple Vision optical character recognition (OCR) when a page's text layer is missing or garbled. `html_text` and `xml_text` use spicy-docs' markup reader. `docx_text` reads the main Word document part in an Office Open XML package and emits text in paragraph order. The reading keeps the archived body key and reports an explicit outcome for an empty, malformed, or unsupported package. `warc` unwraps a Web ARChive (WARC) record, checks its payload digest and reads supported web or PDF payloads by format. Generic ZIP members are captured as their own bodies (`expansion = 'expanded'`) and contribute their own text. See [[BODY-TEXT]] for measurements and decisions.
+The full text of each completed body-text reading (§6.2), before export truncation. `pdf_text` reads native page text and uses Apple Vision optical character recognition (OCR) when a page's text layer is missing or garbled. `html_text` and `xml_text` use SpicyDocs' markup reader. `docx_text` and `doc_text` use the shared Word reader for Office Open XML, binary Word and Rich Text Format. It verifies the package or file signature and keeps the archived body key. A malformed, empty or unsupported file produces a reading outcome without text. The archive's historical file labels are preserved, so the reader may refuse a presentation or spreadsheet whose earlier type was Word. `warc` unwraps a Web ARChive (WARC) record, checks its payload digest and reads supported web or PDF payloads by format. Generic ZIP members are captured as their own bodies (`expansion = 'expanded'`) and contribute their own text. See [[BODY-TEXT]] for measurements and decisions.
 
 | Column | Type | Notes |
 |---|---|---|
 | `body_sha`, `parser`, `parser_version` | fixed[32], string, string | The reading's key. |
 | `text` | string | Plain text, no markup. |
-| `page_offsets` | list<int32> | UTF-8 byte offset of each page's start. One offset for HTML, XML and a WARC page payload. DOCX uses an empty list and retains its document citation. |
+| `page_offsets` | list<int32> | UTF-8 byte offset of each page's start. One offset for HTML, XML and a WARC page payload. Word readings use an empty list and retain their document citations. |
 | `ocr_pages` | list<int32> | Pages read by OCR. |
 | `text_sha256` | fixed[32] | Of `text`. |
 | `macos_build` | string, nullable | The build that ran OCR; null when no page was OCR'd. |
