@@ -22,17 +22,20 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     source = tmp_path / "source"
     source.mkdir()
     pdf_sha, empty_sha, cut_sha, word_sha, other_word_sha = (key * 32 for key in (b"p", b"e", b"t", b"w", b"x"))
+    title_word_sha, title_pdf_sha, moved_sha = (key * 32 for key in (b"y", b"z", b"m"))
     details = dict(hidden=False, title="House record", filename="house.pdf", package_id="H-1",
                    format="pdf", saved_suffix=".pdf", document_date=None, document_date_status=None,
                    congress=119, chambers=["house"], committee_keys=["hsap00"], document_kind=["report"],
                    document_family=["report"], src_start=0, src_len=0)
     rows = [
         details | dict(link_key=key, saved_body=saved)
-        for key, saved in [(b"primary!", pdf_sha), (b"emptydoc", empty_sha), (b"absent!!", None), (b"cut-doc!", cut_sha)]
+        for key, saved in [(b"primary!", pdf_sha), (b"emptydoc", empty_sha), (b"absent!!", None),
+                           (b"cut-doc!", cut_sha), (b"titlepdf", title_pdf_sha), (b"noorig!!", None)]
     ]
     rows.extend(
         details | dict(link_key=key, saved_body=saved, format="docx", filename="remarks.docx", saved_suffix="")
-        for key, saved in ((b"worddoc!", word_sha), (b"otherdoc", other_word_sha))
+        for key, saved in ((b"worddoc!", word_sha), (b"otherdoc", other_word_sha),
+                           (b"titledoc", title_word_sha), (b"moveddoc", moved_sha))
     )
     pq.write_table(pa.Table.from_pylist(rows), source / "detail.parquet")
     pq.write_table(pa.Table.from_pylist([
@@ -71,7 +74,7 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
         pq.write_table(prior_rows.set_column(versions, "citation_versions",
                                              pa.array([[earlier]], type=pa.list_(pa.string()))), prior)
     empty_prior = previous / f"archive-{empty_sha[:1].hex()}.parquet"
-    pq.write_table(pq.read_table(empty_prior).drop(["citation_versions"]), empty_prior)
+    pq.write_table(pq.read_table(empty_prior).drop(["citation_versions", "title"]), empty_prior)
     changed = previous / f"archive-{cut_sha[:1].hex()}.parquet"
     table = pq.read_table(changed)
     offset_field = table.schema.get_field_index("page_offsets")
@@ -80,6 +83,14 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     table = pq.read_table(replaced)
     saved_field = table.schema.get_field_index("saved_body_sha256")
     pq.write_table(table.set_column(saved_field, "saved_body_sha256", pa.array(["1" * 64])), replaced)
+    moved = previous / f"archive-{moved_sha[:1].hex()}.parquet"
+    table = pq.read_table(moved)
+    url_field = table.schema.get_field_index("source_url")
+    pq.write_table(table.set_column(url_field, "source_url", pa.array(["https://example.gov/other.docx"])), moved)
+    renamed = previous / f"archive-{b'absent!!'[:1].hex()}.parquet"
+    table = pq.read_table(renamed)
+    title_field = table.schema.get_field_index("title")
+    pq.write_table(table.set_column(title_field, "title", pa.array(["Earlier record title"])), renamed)
     cfg = "d" * 64
     previous_pin = tmp_path / "previous.json"
     previous_config = {
@@ -130,13 +141,17 @@ def test_opt_in_preparation_binds_filter_and_all_quotes_to_the_member(tmp_path, 
     assert rows[b"worddoc!"]["citation_versions"] == [cfg]
     assert rows[b"worddoc!"]["body"] == word and rows[b"worddoc!"]["page_offsets"] == []
     assert rows[b"otherdoc"]["citation_versions"] is None
+    for key in (b"titledoc", b"titlepdf", b"noorig!!"):
+        assert rows[key]["citation_versions"] == [cfg]
+        assert rows[key]["body"] is rows[key]["page_offsets"] is None
+    assert rows[b"moveddoc"]["citation_versions"] is None
     occurrences = json.loads(primary["citation_occurrences"])
     assert [(r["page"], r["page_byte_start"]) for r in occurrences] == [(1, 400_006), (2, 6)]
     assert all(pdf[r["span_start"]:r["span_end"]] == r["matched_text"] for r in occurrences)
     ready = json.loads((work / "prepared.json").read_text())
-    assert ready["citations"]["reads"] == {"completed": 4, "missing": 1, "partial": 1}
+    assert ready["citations"]["reads"] == {"completed": 4, "missing": 5, "partial": 1}
     assert ready["citations"]["completed_zero"] == 3
-    assert ready["citations"]["compatible_config_members"] == 3
+    assert ready["citations"]["compatible_config_members"] == 6
     with sqlite3.connect(work / "citation-evidence.sqlite") as db:
         assert db.execute("SELECT DISTINCT edition_id, package_id, offset_unit FROM occurrences").fetchall() == [
             (b"primary!".hex(), "H-1", "unicode_code_points")

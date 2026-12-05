@@ -94,7 +94,9 @@ and a `sha256` map from shard names to committed serving-file checksums.
 Use the manifest from the verified previous deployment of the same archive
 release. A new text export may reuse earlier citations when the member, edition,
 saved original, selected text, aliases and page starts match. A saved document
-link also stays valid when the same title-only Word record gains unpaginated text.
+link also stays valid when the same title-only record remains title-only or when
+its saved Word original gains unpaginated text. The source URL must match. For
+records with neither a saved file nor a source URL, the title must also match.
 
 ### Prepare a narrow-target U.S. Code and bill candidate
 
