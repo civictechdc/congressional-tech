@@ -25,6 +25,12 @@ The archive rebuilt from those snapshots and the registered appearance input. Th
 
 The production gate passed all 39 reviewed change groups, with zero refusals and zero waivers. It checked nine producer tables. The archive origin and public manifest both served `158b06ef941b` with ETag `a8cc2a0ff7be01bb998e8aefee4413c7` before and after the gate, at 12:42:14 and 12:45:15 UTC. The verified build and gate ran on the local `codex/archive-ticket-followups` branch. At verification, remote `main` was `f623d36af2ac`. Use a checkout containing the verified producer and gate commits for the release. At 12:54 UTC the release operator rechecked the approved base and ETag. The release procedure qualifies and switches the search index before the conditional archive commit, then checks the hosted reader and live integration. [Production verification record](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/production-staging-verification.json) · [Ticket](../../.tickets/ct-3qyj.md)
 
+### Production search capacity
+
+The production search host had 26.12 GiB free at preflight. The candidate adds 236 documents. All 320,882 existing records retain the same titles, selected files, dates and committee filters. A private build with the current and previous indexes available needs an estimated 58 GiB free, including prepared documents and compaction space. The operator requested a storage decision before changing either existing index. All 256 prepared document files and 256 passage files for the older `679a31123e4d` index have verified recovery checksums. Each older passage file shares its bytes with the corresponding `158b06ef941b` file. Rebuilding the older native index from these inputs would take time.
+
+The December 5 scheduled publisher separately refused to release output that lost person and witness keys. The approved candidate preserved those keys. The scheduled run has its own follow-up. [Scheduled publication ticket](../../.tickets/c3p-ffq0.md)
+
 ## Banking statements and identities
 
 The committee listed 217 distinct statement addresses on named members’ cards. A separate review of 699 retained hearing pages found 19 more addresses on cards labeled “Chairman Crapo.” The 115th Congress committee roster identifies Mike Crapo as Banking chair. The original page, file address and card location identify each statement. His statements do not establish that he testified. [Chairman cards](../../.tickets/ct-epye.md) · [Directory links](../../.tickets/ct-i7av.md)
