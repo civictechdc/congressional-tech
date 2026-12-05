@@ -1,0 +1,20 @@
+{
+  "actual": [
+    "meeting-notice"
+  ],
+  "body_sha256": "c0fe1e20b89c85182044a5b7187f5ca89054aa0903c1d08c35679225583be366",
+  "candidate": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "correct": true,
+  "expected": [
+    "meeting-notice"
+  ],
+  "filename": "DoddOpeningStatement2.pdf",
+  "is_hidden": false,
+  "link_key": "c0fe1e20b89c8518",
+  "source_review": {
+    "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/20261205T050534+0000.jsonl",
+    "sha256": "fae48d77f09eaed9170c4ba92d478374d01be4951b45ff6e441da59ace1c33f9",
+    "size": 527
+  },
+  "witness_keys": []
+}
