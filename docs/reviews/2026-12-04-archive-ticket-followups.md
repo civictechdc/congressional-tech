@@ -1,6 +1,6 @@
 # December 4 archive follow-up review
 
-**The owner approved publication of `30c1526a9692` on December 5.** Production staging began after the archive origin and public manifest confirmed `158b06ef941b` and its reviewed ETag. The production gate had passed against that same release. [Previous publication decision](2026-12-04-158b06ef941b-publication.md)
+**Congressional Tech published `30c1526a9692` from `158b06ef941b` on December 5 at 16:21:55 UTC.** SpicyEngine, the archive, the public website and the hosted reader serve the approved release. All three Banking witness cards and the live SpicyRegs integration passed. [Previous publication decision](2026-12-04-158b06ef941b-publication.md)
 
 ## Release comparison and production readiness
 
@@ -23,7 +23,7 @@ Congressional Tech commit `85285dc56d8657068dc57737f534ed0d6fa1419f` replayed th
 
 The archive rebuilt from those snapshots and the registered appearance input. The resulting release ID was `30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c`. All 38 release files matched the reviewed files byte for byte.
 
-The production gate passed all 39 reviewed change groups, with zero refusals and zero waivers. It checked nine producer tables. The archive origin and public manifest both served `158b06ef941b` with ETag `a8cc2a0ff7be01bb998e8aefee4413c7` before and after the gate, at 12:42:14 and 12:45:15 UTC. The verified build and gate ran on the local `codex/archive-ticket-followups` branch. At verification, remote `main` was `f623d36af2ac`. Use a checkout containing the verified producer and gate commits for the release. At 12:54 UTC the release operator rechecked the approved base and ETag. The release procedure qualifies and switches the search index before the conditional archive commit, then checks the hosted reader and live integration. [Production verification record](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/production-staging-verification.json) · [Ticket](../../.tickets/ct-3qyj.md)
+The production gate passed all 39 reviewed change groups, with zero refusals and zero waivers. It checked nine producer tables. The archive origin and public manifest both served `158b06ef941b` with ETag `a8cc2a0ff7be01bb998e8aefee4413c7` before and after the gate, at 12:42:14 and 12:45:15 UTC. The verified build and gate ran on the local `codex/archive-ticket-followups` branch. At verification, remote `main` was `f623d36af2ac`. Production staging used a checkout containing the verified producer and gate commits. At 12:54 UTC the release operator rechecked the approved base and ETag. The release procedure qualifies and switches the search index before the conditional archive commit, then checks the hosted reader and live integration. [Production verification record](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/production-staging-verification.json) · [Ticket](../../.tickets/ct-3qyj.md)
 
 Archive and body-text staging finished at 13:41 UTC. The staged archive names the approved candidate and its expected predecessor. The official text export contains 320,020 rows. It includes the body text of all 217 new PDFs. The 19 Word originals have document records and downloadable files. Their body text is absent from full-text search. [Word extraction follow-up](../../.tickets/c3p-19ma.md)
 
@@ -32,6 +32,20 @@ Archive and body-text staging finished at 13:41 UTC. The staged archive names th
 The production search host had 26.12 GiB free at preflight. The candidate adds 236 documents. All 320,882 existing records retain the same titles, selected files, dates and committee filters. A private build with the current and previous indexes available needs an estimated 58 GiB free, including prepared documents and compaction space. The owner approved retiring the older `679a31123e4d` search index after verification of its recovery inputs, with the currently live `158b06ef941b` retained for immediate rollback. All 256 prepared document files and 256 passage files for the older `679a31123e4d` index have verified recovery checksums. Each older passage file shares its bytes with the corresponding `158b06ef941b` file. The operator reverified all 512 recovery files and retired the older native index. Free space increased by 38.48 GiB to 64.60 GiB. A future restore of that generation requires an index rebuild.
 
 The December 5 scheduled publisher separately refused to release output that lost person and witness keys. The approved candidate preserved those keys. The scheduled run has its own follow-up. [Scheduled publication ticket](../../.tickets/c3p-ffq0.md)
+
+## Publication and hosted verification
+
+SpicyEngine preserved every incumbent document and indexed 236 additions, including 520 new passages. The private build held 321,118 documents and 10,875,159 passages. The initial hybrid query for “housing finance” exceeded 30 seconds. Compaction retained all documents and reduced the document index from 1,256 segments to one. All ten paired search comparisons then passed. Production checks reopened 11 saved citation pages, five bookmark versions and nine historical hearing URLs. The operator tested rollback and retained the previous release in the `spicyengine_previous` schema.
+
+At 16:21 UTC, public search served `30c1526a9692`. The release operator then verified the staged archive, the staged body-text checksum and the unchanged live predecessor ETag at the origin. The conditional commit selected the approved release and promoted its text export. [Archive publication workflow](https://github.com/civictechdc/congressional-tech/actions/runs/47541516742)
+
+The reviewed website change passed the protected merge checks and deployed at commit `95f585d418532e008065c05aaf2930652a854b6d`. The deployed JavaScript matched the locally qualified build byte for byte. [Banking website pull request](https://github.com/civictechdc/congressional-tech/pull/309) · [Pages deployment](https://github.com/civictechdc/congressional-tech/actions/runs/47540362733)
+
+A real browser followed the public archive pointer and opened all three Dodd witness cards on the deployed website. The February 4 card opened its verified archived PDF. The Madoff card and February 5 advisory showed the committee’s original links and explained the hearing discrepancies. Both withheld a verified member-statement association. The advisory displayed “Meeting Notice.” The Madoff card was still loading at the first check. A full retry and an independent direct visit both passed. [Closed website ticket](../../.tickets/c3p-0koj.md)
+
+The hosted Congress Explorer reader reopened the same three saved originals, resolved the verified citations and refused the incorrect Madoff hearing attribution. Both the reader and the public website confirmed hearing print `CHRG-111hhrg66029`, September 15, 2010, the House Committee on Homeland Security and Serial No. 111-79. A separate pre-existing display issue affects postponed witness listings. [Postponed listing ticket](../../.tickets/c3p-df62.md)
+
+The live SpicyRegs integration completed at 16:33:03 UTC. Both its live tests and its catalog merge-and-rollback probe passed. [Live integration](https://github.com/mikewolfd/spicy-regs/actions/runs/47541733067) · [Production publication evidence](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/publication-verification.json)
 
 ## Banking statements and identities
 

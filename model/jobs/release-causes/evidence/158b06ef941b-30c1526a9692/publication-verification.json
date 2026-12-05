@@ -1,0 +1,145 @@
+{
+  "candidate": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "previous_release": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+  "published_at": "2026-12-05T16:21:55.183595Z",
+  "live_etag": "\"d53010822dfaa83bf2ddc1f325c23a75\"",
+  "timestamp_of_live_readback": "2026-12-05T16:23:20.961404+00:00",
+  "archive_workflow": {
+    "conclusion": "success",
+    "headSha": "95f585d418532e008065c05aaf2930652a854b6d",
+    "status": "completed",
+    "updatedAt": "2026-12-05T16:23:09Z",
+    "url": "https://github.com/civictechdc/congressional-tech/actions/runs/47541516742"
+  },
+  "integration_workflow": {
+    "conclusion": "success",
+    "headSha": "a1ebe5b7af94fa001b6a2fc5515f322d69636ab3",
+    "status": "completed",
+    "updatedAt": "2026-12-05T16:33:03Z",
+    "url": "https://github.com/mikewolfd/spicy-regs/actions/runs/47541733067"
+  },
+  "pages": {
+    "commit": "95f585d418532e008065c05aaf2930652a854b6d",
+    "pull_request": "https://github.com/civictechdc/congressional-tech/pull/309",
+    "deployment": "https://github.com/civictechdc/congressional-tech/actions/runs/47540362733",
+    "bundle": "ArchiveExplorer.CqWX2bx6.js",
+    "sha256": "1c37998f5a32097539ff76bc24c12f415dab466d78d0a092a1b556d187554c8c",
+    "live_verification": {
+      "releaseMatches": true,
+      "savedCopiesOpen": true,
+      "directDocumentLabelsMatch": true,
+      "disputedDocumentsWithholdWitnessAttribution": true,
+      "verifiedCardShowsSourceAndArchive": true,
+      "disputedCardsShowLinksAndWarnings": true
+    }
+  },
+  "search": {
+    "at": "2026-12-05T16:21:00.382116+00:00",
+    "config_version": "230f6b8c2c6b58589908e261529bcd20c4282402bd6b58105d67a1a8eb49a551",
+    "documents": 321118,
+    "new_documents": 236,
+    "passages": 10875159,
+    "new_passages": 520,
+    "rollback_schema": "spicyengine_previous",
+    "compacted": true
+  },
+  "body_text": {
+    "rows": 320020,
+    "sha256": "2b91193da3ffec85abc3f4ca73263e6ccca35eec5af3dd73ab9bdf254830e00f",
+    "bytes": 6329223363
+  },
+  "reader": {
+    "status": "ready",
+    "version": "0.6.7",
+    "release_id": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c"
+  },
+  "verified_hearing_print": {
+    "filename": "CHRG-111hhrg66029.pdf",
+    "title": "THE EVOLVING NATURE OF TERRORISM: NINE YEARS AFTER THE 9/11 ATTACKS",
+    "document_date": "2010-09-15",
+    "document_date_status": "accepted",
+    "committee_keys": [
+      "hshm00"
+    ],
+    "print_number": "Serial No. 111-79",
+    "saved_url": "https://congressional-data.spicygov.ai/bodies/sha256/cb/cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357.gz"
+  },
+  "evidence_root": ".cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/approved-publication",
+  "evidence": [
+    {
+      "path": "archive/staged.json",
+      "size": 4482,
+      "sha256": "eab1f6cce762797beae0358056226ac882b6e67937c58bc7844676300d67a090"
+    },
+    {
+      "path": "archive/statement-text-coverage.json",
+      "size": 107408,
+      "sha256": "c9e0f49acbc8a131c1a439b12dd41dee750af4dad27330d76fb0a81d6a3451d2"
+    },
+    {
+      "path": "search/search-live-accepted.json",
+      "size": 3161,
+      "sha256": "ccfc418e957102a057c55e9cc0a85f0cd23067aea531cffc748900616682d5cb"
+    },
+    {
+      "path": "search/host-input-receipts/documents-readback.json",
+      "size": 883,
+      "sha256": "7b9a6590ab91292aa871c38409e1fe3cac77f0333de958ee86e7ed8772e7e47c"
+    },
+    {
+      "path": "search/older-679a-recovery-inputs.json",
+      "size": 2061561,
+      "sha256": "fadd96dd2e797f536fe98f12ddbbc54aad15311c612566b275ec858f25dcd002"
+    },
+    {
+      "path": "search/retirement.log",
+      "size": 1325,
+      "sha256": "747ce196f9a968753bcbb325c8c0f7bf7becf9b8a13657237e8be3005c629251"
+    },
+    {
+      "path": "reader/deployed-pages-158b06ef941b-smoke.json",
+      "size": 2147,
+      "sha256": "97a9b1fa3a6ddfcd7205c8288f60dcf60d4fe423e2eba6b819cf822f7bd86571"
+    },
+    {
+      "path": "reader/published-browser-first-read.json",
+      "size": 10052,
+      "sha256": "8c1d9752547dc1726e6ebc173036ba548d3ca1daa95b08e2b12679b67b69f881"
+    },
+    {
+      "path": "reader/published-browser-results.json",
+      "size": 10265,
+      "sha256": "df4f2b074062b16bb28154833db582373d3f23976804f9730bf24a925afe47b0"
+    },
+    {
+      "path": "reader/published-hearings-browser.json",
+      "size": 4467,
+      "sha256": "4b3255a2bc607a380301663f520092c153df2bcc33760c5023e097be08f99b74"
+    },
+    {
+      "path": "reader/published-mcp-results.json",
+      "size": 4083,
+      "sha256": "f8eaa6f81db29b4a280928352b658600a3bf99f23d176b0654a3919f661e2e97"
+    },
+    {
+      "path": "coordination/staged-origin.json",
+      "size": 3695,
+      "sha256": "832be51f31eeb3639d98b70f82faf467c2c5323c154e86d44269080241e1b972"
+    },
+    {
+      "path": "coordination/live-origin.json",
+      "size": 3335,
+      "sha256": "a55666c7b394a37983bccf4cd63e98387481647107a81e6a04dc0d34317600ae"
+    },
+    {
+      "path": "coordination/archive-result.json",
+      "size": 238,
+      "sha256": "0e9262063706a058e8982f4d30af167afb2def151fd52dd062fd2b1a302fa5fd"
+    },
+    {
+      "path": "coordination/integration-result.json",
+      "size": 228,
+      "sha256": "bf2facef0bbc9785367ca660ac1fbc79396f9c68249f862c5809e661cc216c65"
+    }
+  ]
+}
