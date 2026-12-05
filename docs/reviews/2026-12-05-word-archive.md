@@ -39,3 +39,13 @@ Originals are addressed by their full digest under `inputs/originals/` in the re
 | `d6dedc0f85d8` | Senate Caucus on International Narcotics Control, page 1 | The question number, topic, hearing, primary member and committee appear in a header table above the question and response. |
 
 The main checkout retains the original receipts, per-body text hashes, source renderings, reader comparisons, and native export and search results under `.cache/archive-release/reviews/cbwt-816w/`. The source and consumer use the same versioned reader. [SpicyDocs implementation](https://github.com/mikewolfd/spicy-docs/pull/104)
+
+## Native export and search checks
+
+The wider export is `dd00df50c7f7a23775f80368993d955775abf09da8614b18baddbbc70032f9cb`. It has 320,527 rows. The native comparison verified all four columns of every one of the 320,039 Banking-release rows and exactly 488 added rows. The archive gate found matching digests across all 38 release files. The text gate verified the full export and footer hashes and rejected substitutions for both an original and the archive detail file. Evidence is in `gate/text-verification.json` and `gate/release-gate.json`.
+
+A private SpicyEngine index included all 508 document links for the 507 Word originals and additional comparison records. We opened every Word link before and after the upgrade using both the preceding private search configuration and the exact predecessor production configuration. After the upgrade each link returned the expected title, source identity, byte digest and independently verified text digest. Each record had an empty physical-page map.
+
+The browser found “private practice of law representing Indian tribes” in William Rice's RTF statement, “mandate entrusted to it by the General Assembly” in the binary Word decision on China, and “100 incremental projects” in the Open XML equation. Opening each result displayed the correct original link. Two historical configurations still resolved the same PDF page citation and exact highlighted passage for Executive Order 13747. Altering the saved byte offset returned HTTP 409. See `search/v15-word-bookmarks.json`, `search/candidate-http.json` and `search/browser.json`. These private checks exercised full-text search.
+
+The same shared reader is pinned in the SpicyRegs document and comment attachment paths. Two retained binary Word originals matched their independently verified text digests through that consumer, with no assigned physical page count. [SpicyRegs changes](https://github.com/mikewolfd/spicy-regs/pull/442)
