@@ -1,6 +1,6 @@
 ---
 id: ct-3qyj
-status: open
+status: in_progress
 deps: []
 links: [ct-k93r]
 created: 2026-12-04T18:46:07Z
@@ -31,3 +31,7 @@ Final coverage confirms 218 named member rows, 217 distinct raw statement URLs, 
 **2026-12-04T19:18:16Z**
 
 The December 4 identity review verified that Senate /download/ wrappers can redirect to canonical /imo/media/doc/ PDFs. The earlier 217-URL result measured exact addresses and does not establish how many underlying document bodies are missing. Reconcile original wrapper URL, redirect destination and body digest before proposing any acquisition. Elizabeth Gardner’s signed testimony is a recovered example. Evidence: .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/source-review/identity-review/resolution/document-redirects.json.
+
+**2026-12-05T04:56:24Z**
+
+The review accounted for all 217 named-statement wrappers and 19 additional Chairman Crapo wrappers. Each wrapper was retained in the frozen input. No canonical file matched the selected archive by URL or SHA-256. The 236 publisher files now have local custody, a writer receipt, and staged captures and filename selectors. The independent review corroborated 228 statements, identified six wrong-hearing files and one related executive-session file, and left the authorship of one file unresolved. The archive requires the reviewed hearing bytes, card, author label, wrapper bytes, and canonical file bytes before attaching a statement. Publisher-listed links and review details preserve the eight cases for ct-reul. Evidence in the main checkout is .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/independent-attribution-coverage.json, .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/visual-source-review/sample.json, .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/statement-capture-stage/staged-selectors.json, .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/banking-review-card-scope.json and .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/banking-card-scope-negative-control.json. Production handoff requires registered custody and producer evidence, publication approval, and a live reader check.
