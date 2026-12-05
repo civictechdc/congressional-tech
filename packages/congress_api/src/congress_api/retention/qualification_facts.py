@@ -177,6 +177,17 @@ def _maintained():
     return importlib.import_module("corpus_recovery.qualification")
 
 
+def readability_checker_pin() -> str:
+    """Identify the checker rules and tool versions that select usable evidence."""
+    module = _maintained()
+    current = module._identity()
+    fields = ("version", "implementation_sha256", "classifier_sha256", "pypdf", "lxml")
+    policy = {key: current[key] for key in fields}
+    policy.update({key: current[key]["version"] for key in ("pdfinfo", "pdftoppm")})
+    policy["config"] = asdict(module.QualificationConfig())
+    return hashlib.sha256(canonical_json_bytes(policy)).hexdigest()
+
+
 def _verify_record(record: Mapping[str, Any]) -> dict[str, Any]:
     """Checksum, then the maintained verifier under the current version and configuration."""
     if not isinstance(record, Mapping):
@@ -191,11 +202,11 @@ def _verify_record(record: Mapping[str, Any]) -> dict[str, Any]:
     validator = body.get("validator")
     if not isinstance(validator, Mapping) or not isinstance(body.get("config"), Mapping):
         raise ValueError("Invalid qualification record fields")
-    if validator.get("version") != module.VERSION or dict(body["config"]) != asdict(module.QualificationConfig()):
-        raise StaleQualification("Qualification record predates the maintained validator or configuration")
     sha, size = body.get("body_sha256"), body.get("body_bytes")
     if not isinstance(sha, str) or not HEX64.fullmatch(sha) or type(size) is not int or size < 0:
         raise ValueError("Invalid qualification record fields")
+    if validator.get("version") != module.VERSION or dict(body["config"]) != asdict(module.QualificationConfig()):
+        raise StaleQualification("Qualification record predates the maintained validator or configuration")
     module.verify_qualification_record(
         dict(record), body_sha256=sha, body_bytes=size, config=module.QualificationConfig()
     )
@@ -489,8 +500,8 @@ def merge_fact(by_sha256: dict, by_url: dict, fact: Mapping[str, Any], by_reques
                 by_requested_url[req_target] = req_entry
 
 
-def load_qualification_facts(source: Any) -> dict[str, Any]:
-    """Load verified body and URL facts; stale records are counted and ignored."""
+def load_qualification_facts(source: Any, *, require_replays: bool = False) -> dict[str, Any]:
+    """Load current facts and identify historical bodies still needing a settled replay."""
     by_sha256: dict[str, dict[str, Any]] = {}
     by_url: dict[str, dict[str, Any]] = {}
     by_requested_url: dict[str, dict[str, Any]] = {}
@@ -499,12 +510,21 @@ def load_qualification_facts(source: Any) -> dict[str, Any]:
     unbound_facts = 0
     verified_facts: list[dict[str, Any]] = []
     retryable_by_key: dict[tuple[str, str | None, str | None], dict[str, Any]] = {}
+    stale_by_key: dict[bytes, dict[str, Any]] = {}
     stale = 0
     for raw in _iter_raw_entries(source):
         try:
             fact = verify_qualification_fact(raw)
         except StaleQualification:
             stale += 1
+            record = raw.get("qualification_record", raw)
+            if not record.get("retryable", False):
+                prior = {key: raw.get(key) for key in (
+                    "requested_url", "url", "receipt_key", "retrieved_at", "http_status",
+                    "content_type", "etag", "last_modified", "content_length",
+                )}
+                prior.update(body_sha256=record["body_sha256"], body_bytes=record["body_bytes"])
+                stale_by_key[canonical_json_bytes(prior)] = prior
             continue
         verified_facts.append(fact)
         merge_fact(by_sha256, by_url, fact, by_requested_url)
@@ -522,6 +542,13 @@ def load_qualification_facts(source: Any) -> dict[str, Any]:
         for fact in retryable_by_key.values()
         if by_sha256.get(fact["body_sha256"], {}).get("retryable")
     ]
+    settled = {(sha, fact["body_bytes"]) for sha, fact in by_sha256.items() if not fact["retryable"]}
+    stale_facts = [prior for prior in stale_by_key.values()
+                   if (prior["body_sha256"], prior["body_bytes"]) not in settled]
+    if require_replays and stale_facts:
+        pending = sorted({prior["body_sha256"] for prior in stale_facts})
+        raise StaleQualification(f"Readability replay required before publication ({len(pending)} pending). "
+                                 f"Pending body SHA-256 values include {', '.join(pending[:5])}")
     return {
         "by_sha256": by_sha256,
         "by_url": by_url,
@@ -531,6 +558,7 @@ def load_qualification_facts(source: Any) -> dict[str, Any]:
         "unbound_facts": unbound_facts,
         "facts": verified_facts,
         "stale": stale,
+        "stale_facts": stale_facts,
         "retryable_facts": retryable_facts,
     }
 
@@ -653,7 +681,7 @@ def _read_retained_body(store: Any, body_sha256: str, dest: Path) -> Path | None
     if adapter is None or not hasattr(adapter, "head") or not hasattr(adapter, "get"):
         return None
     base_key = f"bodies/sha256/{body_sha256[:2]}/{body_sha256}"
-    for suffix in ("", ".gz"):
+    for suffix in ("", ".gz", ".pdf"):
         key = base_key + suffix
         head_meta = adapter.head(key)
         if head_meta is None:
@@ -824,29 +852,37 @@ def retry_retained_qualifications(
     cache_dir: str | Path,
     work: str | Path,
 ) -> list[dict[str, Any]]:
-    """Retry prior transient (``retryable=True``) checker failures directly against retained store bytes."""
+    """Recheck transient failures or stale facts directly against retained store bytes."""
     from tempfile import TemporaryDirectory
 
     work_dir = Path(work)
     work_dir.mkdir(parents=True, exist_ok=True)
     cache_path = Path(cache_dir)
     retried: list[dict[str, Any]] = []
+    records = {}
     with TemporaryDirectory(prefix="retry-qual-", dir=work_dir) as temp_dir:
         temp_root = Path(temp_dir)
         for index, prior in enumerate(retryable_facts):
             sha = extract_sha256_hex(prior.get("body_sha256"))
             if sha is None:
                 continue
-            target_file = _read_retained_body(store, sha, temp_root / f"{index}-{sha}.body")
-            if target_file is None:
-                continue
             expected_size = prior.get("body_bytes")
-            verified = verify_local_file(
-                target_file,
-                expected_sha256=sha,
-                expected_size=expected_size if type(expected_size) is int and expected_size >= 0 else target_file.stat().st_size,
-            )
-            q_record = qualify_fn(verified, cache_path)
+            if type(expected_size) is not int or expected_size < 0:
+                expected_size = None
+            key = (sha, expected_size)
+            if key not in records:
+                target_file = _read_retained_body(store, sha, temp_root / f"{index}-{sha}.body")
+                records[key] = None
+                if target_file is not None:
+                    verified = verify_local_file(
+                        target_file, expected_sha256=sha,
+                        expected_size=expected_size if expected_size is not None else target_file.stat().st_size,
+                    )
+                    records[key] = qualify_fn(verified, cache_path)
+                    target_file.unlink()
+            q_record = records[key]
+            if q_record is None:
+                continue
             headers: dict[str, str] = {}
             if isinstance(prior.get("content_type"), str) and prior["content_type"]:
                 headers["Content-Type"] = prior["content_type"]
@@ -949,14 +985,14 @@ def scan_local_store_validators(
     return by_url
 
 
-def model_qualification_input(source: Any, scratch: str | Path) -> tuple[dict[str, Any], dict[str, Any]]:
+def model_qualification_input(source: Any, scratch: str | Path, *, require_replays: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
     """Build the native JSONL input and materialized relation ``body_qualifications``.
 
     Retryable checker failures are omitted: they are not a fact about the body.
     """
     scratch_path = Path(scratch)
     scratch_path.mkdir(parents=True, exist_ok=True)
-    loaded = load_qualification_facts(source)
+    loaded = load_qualification_facts(source, require_replays=require_replays)
     rows = [
         {k: row[k] for k in MODEL_QUALIFICATION_FIELDS}
         for _, row in sorted(loaded["by_sha256"].items())

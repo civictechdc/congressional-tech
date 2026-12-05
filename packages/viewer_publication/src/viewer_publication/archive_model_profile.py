@@ -163,6 +163,7 @@ def profile_record(*,parser_versions,catalog_version,engine_revision,runtime_pin
                    lake_versions,writer_settings,snapshots,file_hashes=None,root=ROOT,
                    relationship_metadata_update=None,recovery_policy=None,
                    historical_recording_matcher=None,pdf_cover_evidence=None,refspec=None,
+                   readability_checker=None,
                    include_org_entities=False,publish_org_entities=False,
                    include_wikidata_links=False):
     """Pin semantic definitions; retain exact physical selectors outside their digest."""
@@ -181,6 +182,10 @@ def profile_record(*,parser_versions,catalog_version,engine_revision,runtime_pin
         engine_revision=engine_revision,runtime_pins=runtime_pins,lake_versions=lake_versions,
         writer_settings=writer_settings,file_hashes=hashes))
     if recovery_policy is not None:profile['recovery_policy']=_copy(recovery_policy)
+    if readability_checker is not None:
+        if not isinstance(readability_checker,str) or not re.fullmatch('[0-9a-f]{64}',readability_checker):
+            raise ValueError('Model profile requires a SHA-256 readability checker pin')
+        profile['readability_checker']=readability_checker
     if historical_recording_matcher is not None:
         profile['historical_recording_matcher']={key:historical_recording_matcher[key] for key in ('sha256','size')}
     if pdf_cover_evidence is not None:

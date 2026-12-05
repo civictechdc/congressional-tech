@@ -123,7 +123,13 @@ def completed_daily_inputs(template,production,records):
 def produce_daily_inputs(template,daily,*,engine,raw_store,producer_records=None,retain=False):
     """Run the maintained producer once against one complete raw snapshot."""
     from congress_api.lake.daily import produce_daily,_validate as validate_daily
+    from congress_api.retention.body_store import BodyStore,LocalAdapter
     from congress_api.retention.provenance_inventory import provenance_inventory
+    from congress_api.retention.qualification_facts import (
+        import_qualifications,load_qualification_facts,reconcile_store_receipt_qualifications,
+        retry_retained_qualifications,
+    )
+    from corpus_recovery.qualification import qualify as run_qualify
     if not isinstance(daily,dict) or daily.get('provenance')!={kind:[] for kind in ['recoveries','reviews','unreadable']}:
         raise ValueError('Daily publication selects provenance from the current raw inventory')
     validate_daily(daily,engine,raw_store)
@@ -149,34 +155,44 @@ def produce_daily_inputs(template,daily,*,engine,raw_store,producer_records=None
         with summary_path.open('x') as target:json.dump(summary,target,sort_keys=True)
     new_receipts=list(production.get('new_receipt_keys') or [])
     is_completed=production['status']=='completed'
-    if template.get('recovery_requirements') is not None and new_receipts:
-        from congress_api.retention.body_store import BodyStore,LocalAdapter
-        from congress_api.retention.qualification_facts import (
-            load_qualification_facts,reconcile_store_receipt_qualifications,
-        )
-        from corpus_recovery.qualification import qualify as run_qualify
-        prov_work=work.with_name(work.name+'-provenance')
-        existing_quals=load_qualification_facts([r for r in records if provenance_record_kind(r['key'])=='qualifications'])
-        reconcile_keys=list(new_receipts)
+    reconcile_new=bool(template.get('recovery_requirements') is not None and new_receipts)
+    if not is_completed and not reconcile_new:return dict(status=production['status'],daily=summary)
+    prov_work=work.with_name(work.name+'-provenance')
+    body_reader=BodyStore(LocalAdapter(daily['local_root'])) if daily.get('local_root') else raw_store
+    cache_dir=work/'qualification-cache'
+    sources=[row for row in records if provenance_record_kind(row['key'])=='qualifications']
+    if template.get('body_qualifications') is not None:
+        sources.append(template['body_qualifications'])
+    existing_quals=load_qualification_facts(sources)
+    if reconcile_new:
         local_paths={
             item['key']:item['path']
             for item in (daily.get('receipt_inventory') or ())
             if isinstance(item,dict) and isinstance(item.get('key'),str) and isinstance(item.get('path'),str)
         }
-        for rk in reconcile_keys:
+        for rk in new_receipts:
             copied=work/'receipts'/rk
             if copied.is_file():
                 local_paths[rk]=copied
-        body_reader=BodyStore(LocalAdapter(daily['local_root'])) if daily.get('local_root') else raw_store
         reconcile_store_receipt_qualifications(
             raw_store,existing_loaded=existing_quals,qualify_fn=run_qualify,
-            cache_dir=work/'qualification-cache',work=work/'qualification-reconcile',
-            decided_at=daily['decided_at'],receipt_keys=reconcile_keys,
+            cache_dir=cache_dir,work=work/'qualification-reconcile',
+            decided_at=daily['decided_at'],receipt_keys=new_receipts,
             local_receipt_paths=local_paths,body_store=body_reader,
             persist=True,remember=is_completed,provenance_cache=prov_work)
     if not is_completed:return dict(status=production['status'],daily=summary)
+    if existing_quals['stale_facts']:
+        # The body may have arrived many nights ago. Replay it independently of
+        # the receipt delta and preserve the old facts under their original pins.
+        replayed=retry_retained_qualifications(body_reader,existing_quals['stale_facts'],
+            qualify_fn=run_qualify,cache_dir=cache_dir,work=work/'qualification-replay')
+        settled=[fact for fact in replayed if not fact['retryable']]
+        import_qualifications(raw_store,settled,decided_at=daily['decided_at'],cache=prov_work,remember=True)
     records=snapshot.rows()
     model,keys=completed_daily_inputs(template,production,records)
+    if existing_quals['stale_facts']:
+        load_qualification_facts([*sources, *(row for row in model['qualification_files'] if row['key'] not in full)],
+            require_replays=True)
     for row in records:
         if row['key'] not in full:
             if provenance_record_kind(row['key']) not in {'unreadable','qualifications'}:

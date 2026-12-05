@@ -3049,9 +3049,9 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
     cover_input,cover_step=pdf_cover_input(pdf_cover_evidence,scratch/'pdf-cover')
     inputs.append(cover_input)
     prelude.append(cover_step)
-    from congress_api.retention.qualification_facts import model_qualification_input
+    from congress_api.retention.qualification_facts import model_qualification_input,readability_checker_pin
     qual_sources=[*qualification_files,*([body_qualifications] if body_qualifications is not None else [])]
-    qual_input,qual_step=model_qualification_input(qual_sources or None,scratch/'qualifications')
+    qual_input,qual_step=model_qualification_input(qual_sources,scratch/'qualifications',require_replays=True)
     inputs.append(qual_input)
     prelude.append(qual_step)
     from viewer_publication.refspec_inputs import refspec_profile_pin
@@ -3183,6 +3183,7 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
             release_row_group_overrides=ROW_GROUP_OVERRIDES),root=root,
         recovery_policy=recovery_policy,historical_recording_matcher=historical_recording_matcher,
         pdf_cover_evidence=pdf_cover_evidence,refspec=refspec_pin,
+        readability_checker=readability_checker_pin() if qual_sources else None,
         include_org_entities=include_org_entities,publish_org_entities=publish_org_entities,
         include_wikidata_links=include_wikidata_links)
     (scratch/'profile.json').write_text(json.dumps(model_profile,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n')
