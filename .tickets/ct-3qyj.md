@@ -1,6 +1,6 @@
 ---
 id: ct-3qyj
-status: in_progress
+status: closed
 deps: []
 links: [ct-k93r, ct-5h04]
 created: 2026-12-04T18:46:07Z
@@ -39,3 +39,7 @@ The review accounted for all 217 named-statement wrappers and 19 additional Chai
 **2026-12-05T05:17:14Z**
 
 Local implementation and reader QA passed on release 30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c. The release contains all 236 exact canonical files and 228 verified member-statement associations. The eight held files retain their publisher link and review status, with zero incorrect witness or hearing associations. The comparison preserved all prior witness rows, roster links, person appearance and hearing counts, and prepared-testimony counts. Chromium navigated from a directory card to the statement, opened Crapo's archived document detail and verified its saved-body link, and displayed the Dodd hearing discrepancy without an archived member-statement link. MCP confirmed the separate scheduling advisory correction in ct-5h04. Evidence is .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/banking-frozen-comparison.json, .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/banking-browser-results.json and .cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups/advisory-form-review/public-verification.json. Production remains in progress. Register the local raw bodies and receipt, produce registered captures and filename evidence with the verified pins, register the ct-5h04 review object, obtain publication approval, and verify the live browser and MCP reader.
+
+**2026-12-05T12:45:47Z**
+
+Production staging and release readiness verified. Production holds 236 originals, their receipt and the advisory correction. All 238 objects passed a full readback. Captures snapshot 1272506179038806442 and filename_readings snapshot 616387108223762938 each added 236 distinct keys. The production rebuild reproduced all 38 reviewed files for 30c1526a9692. The gate accepted all 39 change groups with zero refusals or waivers. At 12:45:15 UTC both origin and public manifest still served 158b06ef941b. Publication awaits owner approval. The release record tracks conditional publication and hosted reader and integration checks after approval. See docs/reviews/2026-12-04-archive-ticket-followups.md and model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/production-staging-verification.json.

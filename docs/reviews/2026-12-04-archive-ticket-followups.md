@@ -1,14 +1,29 @@
 # December 4 archive follow-up review
 
-**Candidate `30c1526a9692` passes the reviewed data comparison. Publication is blocked on production inputs.** The archive origin and the public pointer both served `158b06ef941b` before and after the comparison. The previously approved release remains live. [Previous publication decision](2026-12-04-158b06ef941b-publication.md)
+**Candidate `30c1526a9692` is ready for publication approval.** The production gate passed on December 5. Both the archive origin and public manifest still served `158b06ef941b` after the gate. Publication is on hold for the owner’s approval. [Previous publication decision](2026-12-04-158b06ef941b-publication.md)
 
 ## Release comparison and production readiness
 
 All 39 change groups have pinned evidence. The gate accepted them with zero refusals or waivers. No existing document keys were removed, and all existing public link and address lookups retained their targets. Of the 39 groups, 27 reflect Parquet encoding or row-position changes with equivalent values and targets. The remaining groups cover seven sets of additions, three person fields, the new directory-to-statement link and the schema. The 255 added address keys consist of 236 canonical document addresses and 19 alternate spellings of those same addresses. [Group-by-group record](../../model/jobs/release-causes/158b06ef941b-30c1526a9692.json)
 
-The final model used Congressional Tech commit `80099ae29a7e` and the advisory decision now retained in Git. All 38 release files matched their manifest hashes. Compared with the first complete candidate, `90c0105aa401`, only the scheduling advisory’s document type changed, in the list and detail files. The other 36 release files matched byte for byte. [Advisory decision](../../model/jobs/inputs/document-review-ct-5h04-20261205.jsonl)
+The original reviewed model used Congressional Tech commit `80099ae29a7e` and the advisory decision now retained in Git. All 38 release files matched their manifest hashes. Compared with the first complete candidate, `90c0105aa401`, only the scheduling advisory’s document type changed, in the list and detail files. The other 36 release files matched byte for byte. [Advisory decision](../../model/jobs/inputs/document-review-ct-5h04-20261205.jsonl)
 
-Production still needs the original files, their acquisition receipt and the reviewed advisory decision. Read-only checks of their exact storage keys confirmed that production holds none of those 236 files and neither metadata object. The capture and filename tables also need registered production inputs that reproduce the reviewed contents. The appearance input has an existing registered copy with the identical checksum and size. The production check distinguishes the cloned local path from that registered input. After input registration, rerun the gate, verify the candidate identity, then obtain publication approval. [Production handoff](../../.tickets/ct-3qyj.md) · [Verification and production results](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/followup-verification.json)
+The initial production check found missing originals and metadata and refused the unregistered capture and filename inputs. The appearance table already had a registered copy with the reviewed checksum and size. [Initial verification](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/followup-verification.json)
+
+## December 5 production staging
+
+Production storage now holds all 236 committee originals, their acquisition receipt and the advisory correction. A full readback verified the content hash, size and media type of all 238 objects. A separate check opened a PDF statement, a Word statement and the corrected meeting notice through the file URLs used by the archive reader.
+
+Congressional Tech commit `85285dc56d8657068dc57737f534ed0d6fa1419f` replayed the staged receipt against the registered inputs. The replay added 236 distinct keys to each table, with zero overlap, and reproduced both reviewed Parquet inputs byte for byte. The producer registered the following new production snapshots.
+
+| Input | Rows before | Rows after | Registered snapshot |
+|---|---:|---:|---|
+| Captures | 4,225,435 | 4,225,671 | `1272506179038806442` |
+| Filename readings | 2,866,740 | 2,866,976 | `616387108223762938` |
+
+The archive rebuilt from those snapshots and the registered appearance input. The resulting release ID was `30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c`. All 38 release files matched the reviewed files byte for byte.
+
+The production gate passed all 39 reviewed change groups, with zero refusals and zero waivers. It checked nine producer tables. The archive origin and public manifest both served `158b06ef941b` with ETag `a8cc2a0ff7be01bb998e8aefee4413c7` before and after the gate, at 12:42:14 and 12:45:15 UTC. The verified build and gate ran on the local `codex/archive-ticket-followups` branch. At verification, remote `main` was `f623d36af2ac`. Use a checkout containing the verified producer and gate commits for the release. The next release action requires owner approval. After approval, recheck the live base, follow the search switch and conditional publication procedure, and verify the hosted reader and live integration. [Production verification record](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/production-staging-verification.json) · [Ticket](../../.tickets/ct-3qyj.md)
 
 ## Banking statements and identities
 
@@ -47,7 +62,7 @@ Production logs tied intermittent search failures to an unavailable query embedd
 
 ## Ticket disposition
 
-Five original tickets closed after the local checks — `ct-mx67`, `ct-z69j`, `ct-epye`, `ct-i7av` and `ct-f0m8`. The Banking document publication (`ct-3qyj`) and the two hosted repairs (`ct-s9jm` and `ct-g05y`) remain in progress. The newly discovered wrong-hearing and scheduling-advisory tickets (`ct-reul` and `ct-5h04`) closed after verification on the final candidate. The two operational issues below remain open.
+Banking statement staging (`ct-3qyj`) closed after the production gate passed. Five other original tickets closed after their local checks — `ct-mx67`, `ct-z69j`, `ct-epye`, `ct-i7av` and `ct-f0m8`. The two hosted repairs (`ct-s9jm` and `ct-g05y`) remain in progress. The newly discovered wrong-hearing and scheduling-advisory tickets (`ct-reul` and `ct-5h04`) closed after verification on the final candidate. The two operational issues below remain open.
 
 ## Build custody
 
