@@ -1,4 +1,4 @@
-import type {RelationState} from '../reader/archive-entities.ts';
+import {witnessLabel, type RelationState} from '../reader/archive-entities.ts';
 import {dateLabels} from '../reader/archive.ts';
 import {validUrl} from '../browse/provenance.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
@@ -76,4 +76,45 @@ export function RelationNotice({label,state,coverage}:{
     :state==='unavailable'?'This information could not be loaded.'
     :coverage?COVERAGE_LABELS[coverage]:null;
   return detail?<p className="archive-source-meta"><strong>{label}</strong> · {detail}</p>:null;
+}
+
+export function StatementDocuments({urls,reviews}: {
+  urls?: string[];
+  reviews?: {url:string;status:string;reason:string}[];
+}) {
+  if (!urls?.length) return null;
+  const reviewByUrl=new Map(reviews?.map(review=>[review.url,review]));
+  return <ul className="archive-entity-list">
+    {[...new Set(urls)].map(url=>{
+      const review=reviewByUrl.get(url);
+      const corroborated=review?.status==='corroborated';
+      const status=review?.status==='contradicted_hearing'?'Hearing discrepancy'
+        :review?.status==='related_executive_session'?'Related executive session'
+        :review?.status==='unverified_authorship'?'Author unverified'
+        :review?.status==='unverified_hearing_date'?'Hearing unverified'
+        :review?.status==='unverified_scanned'?'Scanned file unverified':'Link unreviewed';
+      return <li key={url} className="archive-source-meta">
+        <PublicLink url={url}>{corroborated?'Publisher statement':'Publisher-listed file'}</PublicLink>
+        {!corroborated&&<span> · {status}{review?.reason&&` · ${review.reason}`}</span>}
+      </li>;
+    })}
+  </ul>;
+}
+
+export function DirectoryEvidence({cards,onWitness}: {cards?: any[];onWitness?:(key:string)=>void}) {
+  if (!cards?.length) return null;
+  return <details className="archive-entity-section">
+    <summary>Senate Banking directory evidence</summary>
+    <ul>{cards.map(card => <li key={card.witness_key}>
+      <PublicLink url={card.page_url}>{witnessLabel(card)}</PublicLink>
+      {card.retirement_status==='retired'&&<span> · Retired</span>}
+      {card.source_locator && <span> · {card.source_locator}</span>}
+      {card.directory_hearings?.map((hearing: any) => <span key={hearing.url}>
+        {' · '}<PublicLink url={hearing.url}>{hearing.witness_key ? 'Matched hearing' : 'Listed hearing'}</PublicLink>
+        {hearing.statement_witness_key&&onWitness&&<>
+          {' · '}<button type="button" className="explorer-text-button" onClick={()=>onWitness(hearing.statement_witness_key)}>Member statement</button>
+        </>}
+      </span>)}
+    </li>)}</ul>
+  </details>;
 }

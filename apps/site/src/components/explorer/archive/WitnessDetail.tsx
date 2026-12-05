@@ -3,7 +3,7 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {PublicLink, day} from './ArchiveRows.tsx';
+import {DirectoryEvidence, PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
 import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 
 function unlistedText(item:any):string|null{
@@ -19,6 +19,7 @@ export function WitnessDetail({
   compact,
   onSelect,
   onHearing,
+  onWitness,
   onCommittee,
   onMember,
   onPerson,
@@ -33,6 +34,7 @@ export function WitnessDetail({
   compact?:boolean;
   onSelect?:(row:number)=>void;
   onHearing?:(key:string)=>void;
+  onWitness?:(key:string)=>void;
   onCommittee?:(key:string)=>void;
   onMember?:(bioguideId:string)=>void;
   onPerson?:(personKey:string)=>void;
@@ -66,6 +68,7 @@ export function WitnessDetail({
         </div>
       </div>
       <h2>{witnessLabel(witness)}</h2>
+      {witness.retirement_status==='retired'&&<p className="archive-source-meta">Retired</p>}
       {witnessUnlisted&&<p className="archive-source-meta">{witnessUnlisted}</p>}
       {witness.credentials&&<p className="archive-entity-meta"><strong>Credentials:</strong> {witness.credentials}</p>}
       {(uniqueOrgLinks.length>0||organizations.length>0)&&<p className="archive-entity-meta">
@@ -89,13 +92,16 @@ export function WitnessDetail({
       </p>}
     </header>
 
+    {witness.witness_type==='directory_evidence'&&<DirectoryEvidence cards={[witness]} onWitness={onWitness} />}
+    <StatementDocuments urls={witness.statement_document_urls} reviews={witness.statement_document_reviews} />
     {appearances.length>0&&<div className="archive-entity-section">
       <h3>{recordLabel?'Related Hearings':'Hearing Appearances'} ({appearances.length})</h3>
       <ul className="archive-entity-list">
         {shownAppearances.map((app:any,i:number)=>{
           const ev=String(app.event_id??app.meeting_key??'').trim();
           const cleanTitle=String(app.meeting_title||app.title||'').trim().replace(/^[-–—]+\s+/,'').trim();
-          const title=cleanTitle||(app.package_id?`Hearing Print ${app.package_id}`:(ev?`Hearing ${ev}`:(app.occasion||'Recorded Hearing Appearance')));
+          const title=cleanTitle||(app.package_id?`Hearing Print ${app.package_id}`:(ev?`Hearing ${ev}`
+            :app.page_url?'Committee hearing page':'Recorded Hearing Appearance'));
           const role=[app.position,app.organization,app.on_behalf_of?`on behalf of ${app.on_behalf_of}`:null].filter(Boolean).join(' — ');
           const appUnlisted=unlistedText(app);
           return <li key={ev||app.package_id||i}>
@@ -103,9 +109,11 @@ export function WitnessDetail({
               ?<button type="button" className="explorer-text-button" onClick={()=>onHearing(ev)}><strong>{title}</strong></button>
               :app.package_id
                 ?<PublicLink url={`https://www.govinfo.gov/app/details/${encodeURIComponent(String(app.package_id))}`}><strong>{title}</strong></PublicLink>
-                :<strong>{title}</strong>}
+                :app.page_url
+                  ?<PublicLink url={app.page_url}><strong>{title}</strong></PublicLink>
+                  :<strong>{title}</strong>}
             {app.meeting_date&&<span className="archive-source-meta"> · {day(app.meeting_date)}</span>}
-            {app.panel!=null&&<span className="archive-source-meta"> · Panel {String(app.panel)}</span>}
+            {app.panel!=null&&<span className="archive-source-meta"> · {recordLabel ? String(app.panel) : `Panel ${app.panel}`}</span>}
             {appUnlisted&&<span className="archive-source-meta"> · {appUnlisted}</span>}
             {role&&<p className="archive-source-meta">{role}</p>}
             {Array.isArray(app.committee_keys)&&app.committee_keys.length>0&&<div className="archive-pill-list">
@@ -119,7 +127,7 @@ export function WitnessDetail({
     </div>}
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
-      <h3>Submitted Documents ({documents.length})</h3>
+      <h3>{witness.witness_type==='member_statement'?'Archived member statements':'Submitted Documents'} ({documents.length})</h3>
       <ul className="archive-entity-list">
         {documents.slice(0,20).map((doc:any)=>{
           const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
