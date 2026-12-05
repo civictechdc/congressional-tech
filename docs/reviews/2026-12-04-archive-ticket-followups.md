@@ -1,6 +1,6 @@
 # December 4 archive follow-up review
 
-**Candidate `30c1526a9692` is ready for publication approval.** The production gate passed on December 5. Both the archive origin and public manifest still served `158b06ef941b` after the gate. Publication is on hold for the owner’s approval. [Previous publication decision](2026-12-04-158b06ef941b-publication.md)
+**The owner approved publication of `30c1526a9692` on December 5.** Production staging began after the archive origin and public manifest confirmed `158b06ef941b` and its reviewed ETag. The production gate had passed against that same release. [Previous publication decision](2026-12-04-158b06ef941b-publication.md)
 
 ## Release comparison and production readiness
 
@@ -23,7 +23,7 @@ Congressional Tech commit `85285dc56d8657068dc57737f534ed0d6fa1419f` replayed th
 
 The archive rebuilt from those snapshots and the registered appearance input. The resulting release ID was `30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c`. All 38 release files matched the reviewed files byte for byte.
 
-The production gate passed all 39 reviewed change groups, with zero refusals and zero waivers. It checked nine producer tables. The archive origin and public manifest both served `158b06ef941b` with ETag `a8cc2a0ff7be01bb998e8aefee4413c7` before and after the gate, at 12:42:14 and 12:45:15 UTC. The verified build and gate ran on the local `codex/archive-ticket-followups` branch. At verification, remote `main` was `f623d36af2ac`. Use a checkout containing the verified producer and gate commits for the release. The next release action requires owner approval. After approval, recheck the live base, follow the search switch and conditional publication procedure, and verify the hosted reader and live integration. [Production verification record](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/production-staging-verification.json) · [Ticket](../../.tickets/ct-3qyj.md)
+The production gate passed all 39 reviewed change groups, with zero refusals and zero waivers. It checked nine producer tables. The archive origin and public manifest both served `158b06ef941b` with ETag `a8cc2a0ff7be01bb998e8aefee4413c7` before and after the gate, at 12:42:14 and 12:45:15 UTC. The verified build and gate ran on the local `codex/archive-ticket-followups` branch. At verification, remote `main` was `f623d36af2ac`. Use a checkout containing the verified producer and gate commits for the release. At 12:54 UTC the release operator rechecked the approved base and ETag. The release procedure qualifies and switches the search index before the conditional archive commit, then checks the hosted reader and live integration. [Production verification record](../../model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/production-staging-verification.json) · [Ticket](../../.tickets/ct-3qyj.md)
 
 ## Banking statements and identities
 
