@@ -21,7 +21,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from viewer_publication import archive_ddk_sidecar as sidecar
-from viewer_publication import archive_odcs, archive_publish
+from viewer_publication import archive_odcs, archive_publish, archive_schema
 
 FIXTURE_RELEASE_DIR = Path(__file__).resolve().parents[3] / 'model' / 'fixtures' / 'archive-contract' / 'current'
 WRAPPER_SCRIPT = Path(__file__).resolve().parents[3] / 'scripts' / 'publication' / 'publish-ddk-sidecar.py'
@@ -332,6 +332,17 @@ def test_build_sidecar_descriptor_deterministic_zero_copy_and_body_text_binding(
     assert pointer['key'] in product['context']['instructions']
 
 
+def test_sidecar_rejects_missing_manifest_listed_schema(tmp_path: Path) -> None:
+    rel_dir, manifest = _build_fixture_five_table_dir(tmp_path)
+    fixture_manifest = json.loads((FIXTURE_RELEASE_DIR / 'manifest.json').read_text())
+    manifest['files'].append(next(entry for entry in fixture_manifest['files'] if entry['name'] == 'schema.json'))
+    (rel_dir / 'manifest.json').write_text(json.dumps(manifest), encoding='utf-8')
+
+    for release in (rel_dir, manifest):
+        with pytest.raises(FileNotFoundError, match=r'Release manifest lists schema\.json.*no storage reader'):
+            sidecar.build_sidecar_descriptor(release)
+
+
 def test_archive_table_layer_classifications_cover_all_canonical_tables(tmp_path: Path) -> None:
     from collections import Counter
 
@@ -596,6 +607,109 @@ def test_body_text_ssot_rejects_mismatched_release_detail_and_remote_edges(tmp_p
             manifest=manifest,
             storage=storage,
         )
+
+
+def test_release_schema_drives_remote_sidecar_parity() -> None:
+    registry = archive_schema.build_schema()
+    witness_registry = next(t for t in registry['files'] if t['name'] == 'witnesses.parquet')
+    witness_columns = {
+        'directory_hearings': 'list<struct<url string,witness_key string,statement_witness_key string>>',
+        'retirement_status': 'string',
+        'display_name': 'string',
+        'statement_document_urls': 'list<string>',
+        'statement_document_reviews': 'list<struct<url string,status string,reason string>>',
+    }
+    witness_registry['columns'].extend(
+        dict(name=name, type=kind, nullable=True, meaning=f'Published meaning of {name}')
+        for name, kind in witness_columns.items()
+    )
+    registry['relationships'].append({
+        'id': 'directory_testimony_test',
+        'source': {'table': 'witnesses', 'fields': ['directory_hearings[].statement_witness_key']},
+        'target': {'table': 'witnesses', 'fields': ['witness_key']},
+        'cardinality': 'many-to-one',
+        'match': 'shared_list_value',
+        'resolution': 'unresolved_allowed',
+        'nullable': True,
+    })
+    contracts = archive_odcs.export_odcs_contracts()['table_contracts']
+
+    def base(name):
+        return archive_odcs.odcs_object_to_arrow_schema(contracts[name]['schema'][0])
+
+    def string_struct_list(*names):
+        return pa.list_(pa.struct([pa.field(name, pa.string()) for name in names]))
+
+    schemas = {
+        'witnesses': pa.schema([
+            *base('witnesses'),
+            pa.field('directory_hearings', string_struct_list('url', 'witness_key', 'statement_witness_key')),
+            pa.field('retirement_status', pa.string()),
+            pa.field('display_name', pa.string()),
+            pa.field('statement_document_urls', pa.list_(pa.string())),
+            pa.field('statement_document_reviews', string_struct_list('url', 'status', 'reason')),
+        ]),
+        'organization_ids': base('organization_ids').append(pa.field('evidence', pa.string())),
+        'witness_organizations': pa.schema([
+            *base('witness_organizations'),
+            pa.field('method', pa.string(), nullable=False),
+            pa.field('score', pa.float64()),
+            pa.field('evidence', pa.string()),
+        ]),
+        'roll_call_votes': _make_drifted_roll_call_votes_schema(contracts)[1],
+    }
+    release_id = 'a' * 64
+    prefix = f'viewer-publications/releases/{release_id}'
+    client = _InMemoryBotoClient()
+    storage = sidecar._BotoSidecarStorage(client, bucket='test-bucket')
+    manifest = dict(schema_version=1, release_id=release_id, files=[])
+
+    def store(name, payload):
+        digest = sha256(payload).hexdigest()
+        entry = dict(name=name, sha256=digest, size=len(payload), rows=0)
+        content_type = 'application/json' if name == 'schema.json' else 'application/vnd.apache.parquet'
+        client.store[f'{prefix}/{name}'] = dict(body=payload, etag=digest, content_type=content_type)
+        return entry
+
+    schema_payload = json.dumps(registry).encode()
+    manifest['files'].append(store('schema.json', schema_payload))
+    for table, schema in schemas.items():
+        manifest['files'].append(store(f'{table}.parquet', _parquet_bytes_from_schema(schema)))
+
+    def build():
+        return sidecar.build_sidecar_descriptor(manifest, storage=storage, verify_storage_schemas=True)
+
+    descriptor = build()
+    assert descriptor['parity_summary']['passed_tables'] == sorted(schemas)
+    assert descriptor['parity_summary']['canonical_parity_passed'] is True
+    assert descriptor['parity_summary']['documented_sql_drift_tables'] == []
+    assert all(call['Range'] for call in client.get_calls if call['Key'].endswith('.parquet'))
+    tables = {t['table_name']: t['contract']['schema'][0] for t in descriptor['tables']}
+    witness_props = {p['name']: p for p in tables['witnesses']['properties']}
+    for name in witness_columns:
+        assert witness_props[name]['description'] == f'Published meaning of {name}'
+        assert witness_props[name]['required'] is False
+    org_props = {p['name']: p for p in tables['witness_organizations']['properties']}
+    assert org_props['method']['required'] is True
+    assert org_props['score']['physicalType'] == 'Float64'
+    assert org_props['score']['required'] is False
+    assert any(r['id'].endswith(':directory_testimony_test') for r in descriptor['relationships'])
+
+    # The metadata is independently pinned and cannot bless a wrong nested physical type.
+    tampered_schema = schema_payload.replace(b'Published', b'Publishex')
+    assert len(tampered_schema) == len(schema_payload)
+    assert tampered_schema != schema_payload
+    client.store[f'{prefix}/schema.json']['body'] = tampered_schema
+    with pytest.raises(ValueError, match='schema.json does not match its release manifest'):
+        build()
+    client.store[f'{prefix}/schema.json']['body'] = schema_payload
+    bad = schemas['witnesses'].set(
+        schemas['witnesses'].get_field_index('statement_document_reviews'),
+        pa.field('statement_document_reviews', string_struct_list('url', 'status', 'unexpected')),
+    )
+    manifest['files'][1] = store('witnesses.parquet', _parquet_bytes_from_schema(bad))
+    with pytest.raises(sidecar.SchemaDriftError, match='type mismatch.*statement_document_reviews'):
+        build()
 
 
 def test_documented_sql_drift_reported_without_faking_parity_and_unexpected_drift_fails_closed(tmp_path: Path) -> None:

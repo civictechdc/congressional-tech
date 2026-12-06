@@ -8,7 +8,9 @@ offline drift/Parquet schema parity checks without duplicating schema tables.
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable, Mapping
 from copy import deepcopy
+from hashlib import sha256
 import io
 import ipaddress
 import json
@@ -368,6 +370,33 @@ TABLE_FIELD_URN_BINDINGS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
     },
 }
 
+# Producer fields emitted in Parquet but omitted from the discovery registry.
+# Both release-bound ODCS and the sidecar's legacy drift check use these declarations.
+PUBLISHED_PRODUCER_FIELDS: dict[str, dict[str, Any]] = {
+    'organization_ids': {
+        'fields': (
+            ('evidence', 'string', True, 'Evidence retained for this organization identifier, such as a registry or decision reference, a receipt checksum, or the source anchor.'),
+        ),
+        'note': 'Emitted by archive_model.py organization_ids SQL, absent from release-schema.json.',
+    },
+    'witness_organizations': {
+        'fields': (
+            ('method', 'string', False, 'How this witness affiliation was linked to the organization, such as a registry match, normalized name tokens, a reviewed decision, an automatic Wikidata match, or a witness-specific identity.'),
+            ('score', 'float64', True, 'Score of an automatic Wikidata affiliation match. Other linking methods use 1.0, which is not a calibrated probability.'),
+            ('evidence', 'string', True, 'Evidence for the affiliation link, such as a registry or review reference, a Wikidata receipt checksum, an organization anchor, or a normalized-name token key.'),
+        ),
+        'note': 'Emitted by archive_model.py witness_organizations SQL, absent from release-schema.json.',
+    },
+    'roll_call_votes': {
+        'struct_column': 'documents',
+        'fields': (
+            ('nomination_id', 'string', True, 'Upstream identifier of the nomination associated with this vote document, when supplied.'),
+        ),
+        'note': 'Present in SPICY_SCHEMAS spicy_roll_call_votes.documents, omitted in release-schema.json.',
+    },
+}
+
+
 # Empirical Parquet parity findings documented from live release efd7973e200f05a15c5f9d732d343a3b2bab1ac88915d15b7053cba096d8943c.
 LIVE_PARQUET_PARITY_NOTES: dict[str, Any] = {
     'verifiedReleaseId': 'efd7973e200f05a15c5f9d732d343a3b2bab1ac88915d15b7053cba096d8943c',
@@ -389,19 +418,15 @@ LIVE_PARQUET_PARITY_NOTES: dict[str, Any] = {
         'note': 'Appended dynamically at write time by archive_format.py when capture_profile.json version == 2.',
     },
     'producerSqlDriftInLiveRelease': {
-        'organization_ids': {
-            'extraParquetColumns': ['evidence'],
-            'note': 'Emitted by archive_model.py organization_ids SQL, absent from release-schema.json.',
-        },
-        'witness_organizations': {
-            'extraParquetColumns': ['method', 'score', 'evidence'],
-            'note': 'Emitted by archive_model.py witness_organizations SQL, absent from release-schema.json.',
-        },
-        'roll_call_votes': {
-            'field': 'documents[]',
-            'extraStructField': 'nomination_id',
-            'note': 'Present in SPICY_SCHEMAS spicy_roll_call_votes.documents, omitted in release-schema.json.',
-        },
+        table_name: {
+            **(
+                {'field': f'{spec["struct_column"]}[]', 'extraStructField': spec['fields'][0][0]}
+                if 'struct_column' in spec else
+                {'extraParquetColumns': [name for name, *_ in spec['fields']]}
+            ),
+            'note': spec['note'],
+        }
+        for table_name, spec in PUBLISHED_PRODUCER_FIELDS.items()
     },
     'arrowEncodingNuances': [
         'Top-level dict columns read back as string in Parquet footers, while recording_matches.meeting_links[] preserves dictionary<values=string, indices=int32, ordered=0> on basis and scope.',
@@ -751,14 +776,64 @@ def _collect_urn_bindings(
     return bindings
 
 
+def read_published_release_schema(
+    manifest: Mapping[str, Any], read_bytes: Callable[[str], bytes],
+) -> dict[str, Any] | None:
+    """Read the producer's schema for this release, not for the running checkout."""
+    entries = [
+        entry for entry in manifest['files'] if isinstance(entry, Mapping) and entry.get('name') == 'schema.json'
+    ]
+    if not entries:
+        return None
+    if len(entries) != 1:
+        raise ValueError('Duplicate schema.json entries in release manifest')
+    entry = entries[0]
+    payload = read_bytes('schema.json')
+    if entry.get('size') != len(payload) or entry.get('sha256') != sha256(payload).hexdigest():
+        raise ValueError('Published schema.json does not match its release manifest size and SHA-256')
+    schema = json.loads(payload)
+    if not isinstance(schema, dict) or schema.get('schema_version') != manifest.get('schema_version'):
+        raise ValueError('Published schema.json does not match the release manifest schema_version')
+    # Early releases shipped columns only, without the identities and relationships ODCS needs.
+    if 'relationships_version' not in schema:
+        return None
+    return schema
+
+
+def _add_published_producer_fields(schema: dict[str, Any]) -> None:
+    for table in schema['files']:
+        spec = PUBLISHED_PRODUCER_FIELDS.get(table['name'].removesuffix('.parquet'))
+        if spec is None:
+            continue
+        struct_column = spec.get('struct_column')
+        if struct_column is None:
+            existing = {col['name'] for col in table['columns']}
+            table['columns'].extend(
+                dict(name=name, type=kind, nullable=nullable, meaning=meaning)
+                for name, kind, nullable, meaning in spec['fields']
+                if name not in existing
+            )
+            continue
+
+        documents = next((col for col in table['columns'] if col['name'] == struct_column), None)
+        base = 'list<struct<congress int64,name string,number string,short_title string,title string,type string>>'
+        if documents is not None and documents['type'] == base:
+            (name, kind, _, meaning), = spec['fields']
+            documents['type'] = base.replace('name string,', f'name string,{name} {kind},')
+            table.setdefault('notes', {})[f'{struct_column}[].{name}'] = meaning
+
+
 def export_odcs_contracts(
     *,
     registry: dict[str, Any] | None = None,
     root: Path = ROOT,
     include_capture_eligibility: bool = False,
+    include_published_producer_fields: bool = False,
 ) -> dict[str, Any]:
     """Build deterministic ODCS v3.2.0 contracts and RefSpec URN bindings from archive_schema."""
     schema = build_schema(registry=registry)
+    if include_published_producer_fields:
+        _add_published_producer_fields(schema)
     if include_capture_eligibility:
         extra_fields = json.loads((root / 'model/registries/capture-eligibility-fields.json').read_text(encoding='utf-8'))
         url_state = next(item for item in schema['files'] if item['name'] == 'url_state.parquet')
@@ -802,7 +877,11 @@ def export_odcs_contracts(
         'domain': 'congressional-archive',
         'description': {
             'purpose': 'Canonical ODCS v3.2.0 DataContract for all published Congressional Tech archive Parquet tables.',
-            'usage': 'Derived directly from viewer_publication.archive_schema and model/registries/release-schema.json.',
+            'usage': (
+                'Derived from the published release schema.json and known producer fields.'
+                if include_published_producer_fields else
+                'Derived directly from viewer_publication.archive_schema and model/registries/release-schema.json.'
+            ),
             'limitations': (
                 'Logical required flags reflect write-time publication_checks invariants; physical Parquet '
                 'Arrow schemas mark most DataFusion SQL projected columns nullable=True.'
@@ -876,7 +955,7 @@ def export_odcs_contracts(
     urn_bindings = {
         'version': 1,
         'apiVersion': ODCS_API_VERSION,
-        'sourceRegistry': 'model/registries/release-schema.json',
+        'sourceRegistry': 'schema.json' if include_published_producer_fields else 'model/registries/release-schema.json',
         'refspec': refspec_pin,
         'spicyRegs': spicy_pin,
         'concepts': dict(sorted(concepts_summary.items())),
@@ -1356,7 +1435,11 @@ def verify_live_release_parity(release_id_or_url: str, *, root: Path = ROOT) -> 
     else:
         include_cap = False
 
-    exported = export_odcs_contracts(root=root, include_capture_eligibility=include_cap)
+    registry = read_published_release_schema(manifest, lambda name: _get(f'{base_url}/{name}'))
+    exported = export_odcs_contracts(
+        root=root, registry=registry, include_capture_eligibility=include_cap,
+        include_published_producer_fields=registry is not None,
+    )
     by_name = {obj['name']: obj for obj in exported['bundle_contract']['schema']}
     results: dict[str, Any] = {
         'release_url': base_url,

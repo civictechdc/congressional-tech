@@ -259,6 +259,7 @@ def test_archive_schema_remains_single_owner_without_model_hash_churn():
     hashes = _definition_hashes(ROOT)
     assert 'packages/viewer_publication/src/viewer_publication/archive_schema.py' in hashes
     assert 'packages/viewer_publication/src/viewer_publication/archive_odcs.py' not in hashes
+    assert 'packages/viewer_publication/src/viewer_publication/archive_ddk_sidecar.py' not in hashes
     assert not any(k.startswith('model/contracts/') for k in hashes)
 
 

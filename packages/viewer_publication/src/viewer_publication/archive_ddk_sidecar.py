@@ -182,22 +182,22 @@ def classify_table_layer(table_name: str) -> TableLayerClassification:
     return ARCHIVE_TABLE_LAYERS[table_name]
 
 DOCUMENTED_LIVE_SQL_DRIFT: dict[str, dict[str, Any]] = {
-    'organization_ids': {
-        'kind': 'extra_columns',
-        'extra_columns': {'evidence': 'string'},
-        'note': archive_odcs.LIVE_PARQUET_PARITY_NOTES['producerSqlDriftInLiveRelease']['organization_ids']['note'],
-    },
-    'witness_organizations': {
-        'kind': 'extra_columns',
-        'extra_columns': {'method': 'string', 'score': 'float64', 'evidence': 'string'},
-        'note': archive_odcs.LIVE_PARQUET_PARITY_NOTES['producerSqlDriftInLiveRelease']['witness_organizations']['note'],
-    },
-    'roll_call_votes': {
-        'kind': 'extra_struct_fields',
-        'field': 'documents',
-        'extra_struct_fields': {'nomination_id': 'string'},
-        'note': archive_odcs.LIVE_PARQUET_PARITY_NOTES['producerSqlDriftInLiveRelease']['roll_call_votes']['note'],
-    },
+    table_name: {
+        **(
+            {
+                'kind': 'extra_struct_fields',
+                'field': spec['struct_column'],
+                'extra_struct_fields': {name: kind for name, kind, *_ in spec['fields']},
+            }
+            if 'struct_column' in spec else
+            {
+                'kind': 'extra_columns',
+                'extra_columns': {name: kind for name, kind, *_ in spec['fields']},
+            }
+        ),
+        'note': spec['note'],
+    }
+    for table_name, spec in archive_odcs.PUBLISHED_PRODUCER_FIELDS.items()
 }
 
 
@@ -1186,10 +1186,11 @@ def _build_ddk_relationships(
     selected_tables: Sequence[str] | set[str],
     *,
     contracts_by_table: Mapping[str, Mapping[str, Any]],
+    registry: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Translate DDK-compatible relationships from canonical ``archive_schema`` for selected tables."""
     selected_set = set(selected_tables)
-    schema = archive_schema.build_schema()
+    schema = archive_schema.build_schema(registry=registry)
     pks_by_table = {
         tname: _odcs_pk_paths(_schema_object_from_contract(contracts_by_table[tname], tname))
         for tname in selected_set
@@ -1524,8 +1525,21 @@ def build_sidecar_descriptor(
         storage=storage,
     )
     eff_capture_eligibility = bool(profile_info['include_capture_eligibility'])
+
+    def read_release_schema(name: str) -> bytes:
+        path = release_dir / name if release_dir is not None else None
+        if path is not None and path.is_file():
+            return path.read_bytes()
+        get_bytes = getattr(storage, 'get_bytes', None)
+        if callable(get_bytes):
+            return get_bytes(f'{PUBLIC_RELEASE_PREFIX}/{eff_release_id}/{name}')
+        raise FileNotFoundError(f'Release manifest lists {name}, but it is unavailable locally and no storage reader was provided')
+
+    registry = archive_odcs.read_published_release_schema(manifest, read_release_schema)
     contracts_bundle = archive_odcs.export_odcs_contracts(
-        include_capture_eligibility=eff_capture_eligibility
+        registry=registry,
+        include_capture_eligibility=eff_capture_eligibility,
+        include_published_producer_fields=registry is not None,
     )
     canonical_tables: dict[str, dict[str, Any]] = contracts_bundle['table_contracts']
 
@@ -1691,6 +1705,7 @@ def build_sidecar_descriptor(
     ddk_relationships = _build_ddk_relationships(
         list(sidecar_contracts_by_table),
         contracts_by_table=sidecar_contracts_by_table,
+        registry=registry,
     )
 
     product = _build_odps_product(
