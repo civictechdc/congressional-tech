@@ -15748,7 +15748,6 @@ CHRG-111hhrg58236,111,house,hspw00,2010-09-15,,hearing,clips_only,,,,,,,auto,
 CHRG-111hhrg58250,111,house,hsju00,2010-09-15,,hearing,before_channel,,,,,,,auto,
 CHRG-111hhrg61755,111,house,hsvr00,2010-09-15,,hearing,before_channel,,,,,,,auto,
 CHRG-111hhrg62678,111,house,hsba00,2010-09-15,,hearing,no_video_found,,,,,,,auto,
-CHRG-111hhrg66029,111,house,hshm00,2010-09-15,,hearing,no_video_found,,,,,,,auto,
 CHRG-111hhrg78131,111,house,hsif00,2010-09-15,,hearing,full_recording,boAYIy09OZI,@EnergyCommerce,date in video + title,80,102,,auto,
 CHRG-111hhrg78132,111,house,hsif00,2010-09-15,,hearing,full_recording,1SYlm7FChgk boAYIy09OZI,@EnergyCommerce,date in video + title,80,320,,auto,
 CHRG-111jhrg75529,111,joint,jcse00,2010-09-15,,hearing,full_recording,H_iF22M7TLQ bC1PbRm-Vl8,@HelsinkiCommission,date in video + title; date window + title,80,189,,auto,
@@ -25191,7 +25190,8 @@ CHRG-115shrg62892,115,senate,ssas00,2017-05-18,,hearing,full_recording_offsite,h
 CHRG-115hhrg25868,115,house,hsas00,2017-05-19,,hearing,full_recording,ogsEV1cuOsc,@HouseArmedServices,research,99,79,,research,"Strategic Forces 'FY18 Priorities & Posture of the National Security Space Enterprise (ID: 105974)', 5/19/2017."
 CHRG-115hhrg26456,115,house,hsif00,2017-05-19,,hearing,full_recording,IpP2GvnowDg XldTV78F5BI,@EnergyCommerce @energyandcommerce,congress.gov link; date in video + title,100,208,,auto,
 CHRG-115hhrg33425,115,house,hswm00,2017-05-19,,hearing,full_recording,oixjDWtvfp8,@waysmeanscmte,date in video,70,73,,auto,research verdict was partial_only; newer evidence found a recording
-CHRG-111hhrg33426,111,house,hswm00,2017-05-23,,hearing,full_recording,JNXRc-v-VPc,@waysmeanscmte,date in video,70,223,,auto,
+CHRG-111hhrg33426,111,house,hswm00,2017-05-23,,hearing,no_video_found,,,,,,,auto,
+CHRG-111hhrg66029,111,house,hswm00,2017-05-23,,errata,not_public,,,,,,,auto,"errata cover sheet, not a proceeding"
 CHRG-115hhrg25418,115,house,hssm00,2017-05-23,,hearing,full_recording,OQ7O_g_o8cU,@HouseSmallBiz,congress.gov link,90,76,,auto,
 CHRG-115hhrg25427,115,house,hsed00,2017-05-23,,hearing,full_recording,FCyI26Krr0w,@EdWorkforceCmte,date window + title,60,135,,auto,
 CHRG-115hhrg25469,115,house,hssy00,2017-05-23,,hearing,full_recording,eox5D2WEvyU,@housescience,event ID in video,95,97,,auto,
@@ -29117,6 +29117,7 @@ CHRG-116hhrg42615,116,house,hsag00,2020-09-24,,hearing,full_recording,sTBGqxy4OZ
 CHRG-116hhrg42635,116,house,hsju00,2020-09-24,,hearing,full_recording,Xs_gC13RLI8 egGeD_hBOVs,@JudiciaryDems @USHouseJudiciaryGOP,date window + title; event ID in video,95,336,,auto,
 CHRG-116hhrg42636,116,house,hsju00,2020-09-24,,hearing,full_recording,fRfRZXH2Cfo FpV03DQK8eU,@JudiciaryDems @USHouseJudiciaryGOP,date window + title; event ID in video,95,362,,auto,
 CHRG-116hhrg43460,116,house,hspw00,2020-09-24,,hearing,full_recording,xTCmjGyEeWM lsX5_8E5OmI,@transport @transportdems,date window + title; event ID in video,95,193,,auto,
+CHRG-116hhrg56466,116,house,hsif00,2020-09-24,,hearing,full_recording,6plfD4xPRiU mstNE5KIM-g,@EnergyCommerce @energyandcommerce,date window + title,60,290,,auto,
 CHRG-116shrg42870,116,senate,ssga00,2020-09-24,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=govtaff&filename=govtaff092420,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording govtaff092420 exists on the Senate Recording Studio's player for this committee and day
 CHRG-116shrg43349,116,senate,ssbk00,2020-09-24,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=banking&filename=banking092420,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording banking092420 exists on the Senate Recording Studio's player for this committee and day
 CHRG-116shrg46841,116,senate,spag00,2020-09-24,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=aging&filename=aging092420,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording aging092420 exists on the Senate Recording Studio's player for this committee and day
@@ -30510,6 +30511,7 @@ CHRG-117shrg47713,117,senate,ssfr00,2022-02-01,,hearing,full_recording_offsite,h
 CHRG-117shrg48699,117,senate,ssap00,2022-02-01,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=approps&filename=appropsA020122,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording appropsA020122 exists on the Senate Recording Studio's player for this committee and day
 CHRG-117shrg48898,117,senate,sshr00,2022-02-01,,hearing,no_video_found,,,,,,,auto,
 CHRG-117shrg55075,117,senate,sscm00,2022-02-01,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=commerce&filename=commerce020122,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording commerce020122 exists on the Senate Recording Studio's player for this committee and day
+CHRG-117shrg58563,117,senate,ssju00,2022-02-01,,hearing,before_channel,,,,,,,auto,
 CHRG-117hhrg47104,117,house,hsba00,2022-02-02,,hearing,full_recording,UJpKVonlAKE,@USHouseFSC,date in video + title,80,148,,auto,
 CHRG-117hhrg47364,117,house,hshm00,2022-02-02,,hearing,full_recording,Xtc4rzkKmeY,@HouseHomeland,congress.gov link,100,185,,auto,
 CHRG-117hhrg47461,117,house,hlcn00,2022-02-02,,hearing,full_recording,OJ8tASZxHPw,@HouseClimateCrisis,date window + title,60,151,,auto,
@@ -32586,6 +32588,7 @@ CHRG-118hhrg55021,118,house,hsba00,2023-11-02,,hearing,full_recording,IH5CoKSgZR
 CHRG-118hhrg55022,118,house,hsba00,2023-11-02,,hearing,full_recording,k1vHfFHDExY _0LvCVJhnTQ,@GOPFinancialServices @USHouseFSC,congress.gov link; event ID in video,95,303,,auto,
 CHRG-118shrg53995,118,senate,ssga00,2023-11-02,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=govtaff&filename=govtaff110223,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording govtaff110223 exists on the Senate Recording Studio's player for this committee and day
 CHRG-118shrg55816,118,senate,sseg00,2023-11-02,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=energy&filename=energy110223,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording energy110223 exists on the Senate Recording Studio's player for this committee and day
+CHRG-118shrg60364,118,senate,ssbk00,2023-11-02,,hearing,full_recording,gXAKO0Mz5pw,@senatebankinghousingandurbdems,date window + title,60,80,,auto,
 CHRG-118shrg61980,118,senate,ssfi00,2023-11-02,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=finance&filename=finance110223,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording finance110223 exists on the Senate Recording Studio's player for this committee and day
 CHRG-118hhrg54119,118,house,hsju00,2023-11-03,,hearing,full_recording,cuNXbJlACK0 JuYjyJBZDf4,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; event ID in video,100,162,,auto,
 CHRG-118hhrg54165,118,house,hsfa00,2023-11-03,,hearing,full_recording,5LNWMjD5eoc,@houseforeign,date window + title,60,45,,auto,
@@ -32783,6 +32786,7 @@ CHRG-118hhrg56309,118,house,hsed00,2024-01-11,,hearing,full_recording,t6Bc_9Q9WP
 CHRG-118hhrg56990,118,house,hsfa00,2024-01-11,,hearing,full_recording,ITcUb7y_joQ 6xpo_Boe30U,@HouseForeignGOP @houseforeign,congress.gov link; date window + title,90,321,,auto,
 CHRG-118hhrg57069,118,house,hshm00,2024-01-11,,hearing,full_recording,HWGNSwTmkUQ,@HouseHomeland,event ID in video,95,92,,auto,
 CHRG-118shrg55845,118,senate,sseg00,2024-01-11,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=energy&filename=energy011124,senate.gov,congress.gov link (senate.gov),90,,,auto,
+CHRG-118shrg60737,118,senate,ssbk00,2024-01-11,,hearing,full_recording,AWNvtrQF8sQ,@senatebankinghousingandurbdems,date window + title,60,153,,auto,
 CHRG-118hhrg54502,118,house,hssy00,2024-01-17,,hearing,full_recording,P3ZFqd4DNlk,@housescience,date window + title,60,108,,auto,
 CHRG-118hhrg54569,118,house,hsgo00,2024-01-17,,hearing,full_recording,zjDX2g9rjtQ,@OversightandGovernmentReform,research,99,231,,research,"Congress.gov meeting record for this hearing (same title, 2024-01-17) links video zjDX2g9rjtQ; tracked video 'Full Committee Hearing' posted 2024-01-17."
 CHRG-118hhrg54570,118,house,hsgo00,2024-01-17,,hearing,full_recording,tbGQ_sslUuA,@OversightandGovernmentReform,congress.gov link,100,94,,auto,
@@ -33426,6 +33430,7 @@ CHRG-118shrg56441,118,senate,ssbu00,2024-07-09,,hearing,full_recording,InqCggDRv
 CHRG-118shrg57245,118,senate,sshr00,2024-07-09,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=help&filename=help070924,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-118shrg61842,118,senate,ssev00,2024-07-09,,hearing,full_recording,98JqMR5Cd6I,@EPWCmte,date window + title,60,83,,auto,
 CHRG-118shrg63648,118,senate,ssbk00,2024-07-09,,hearing,full_recording,rfzg07kXD6M,@senatebankinghousingandurbdems,date window + title,60,133,,auto,
+CHRG-118shrg65642,118,senate,ssfi00,2024-07-09,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=finance&filename=finance070924,senate.gov,congress.gov link (senate.gov),100,,,auto,
 CHRG-118hhrg56137,118,house,hssm00,2024-07-10,,hearing,full_recording,uUsv7Jo34t0,@HouseSmallBiz,date window + title,60,100,,auto,
 CHRG-118hhrg56299,118,house,hsju00,2024-07-10,,hearing,full_recording,ZwJszmaTxXM vmUfdnECOpA,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; date window + title,100,480,,auto,
 CHRG-118hhrg56322,118,house,hsgo00,2024-07-10,,hearing,full_recording,o_gaCkbSZks,@OversightandGovernmentReform,congress.gov link,90,243,,auto,
@@ -33695,6 +33700,7 @@ CHRG-119shrg60279,119,senate,ssap00,2025-01-03,,hearing,no_video_found,,,,,,,aut
 CHRG-119hhrg59656,119,house,hswm00,2025-01-14,,hearing,full_recording,4WjTj3SC-I4,@WaysandMeansCommittee,congress.gov link,90,300,,auto,
 CHRG-119hhrg58538,119,house,hsgo00,2025-01-15,,hearing,full_recording,p_-VNx2Bpwg,@OversightandGovernmentReform,congress.gov link,90,292,,auto,
 CHRG-119hhrg61513,119,house,hsas00,2025-01-15,,hearing,full_recording,qKVeWoHoxYs,@HouseArmedServices,congress.gov link,90,37,,auto,
+CHRG-119hhrg65764,119,house,hspw00,2025-01-15,,hearing,full_recording,eAC9WVT9VXs ghkq5kdmplA,@transport @transportdems,congress.gov link; date window + title,90,576,,auto,
 CHRG-119shrg58382,119,senate,ssga00,2025-01-15,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=govtaff&filename=govtaff011525,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119shrg58615,119,senate,slin00,2025-01-15,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=intel&filename=intel011525,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119shrg58955,119,senate,ssfr00,2025-01-15,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=foreign&filename=foreign011525,senate.gov,congress.gov link (senate.gov),90,,,auto,
@@ -33808,6 +33814,7 @@ CHRG-119hhrg59390,119,house,hsii00,2025-02-25,,hearing,full_recording,wLSKLsXfQ8
 CHRG-119hhrg59420,119,house,hsju00,2025-02-25,,hearing,full_recording,tzKV6i_DCwU 8pFW2ElbjcQ,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; event ID in video,95,313,,auto,
 CHRG-119hhrg59601,119,house,hsba00,2025-02-25,,hearing,full_recording,NmAhn2LxEUM ut_Q2qbkcmg,@GOPFinancialServices @USHouseFSC,congress.gov link; event ID in video,95,478,video_shared_with_same_day_hearing,auto,
 CHRG-119hhrg59865,119,house,hsvr00,2025-02-25,,hearing,full_recording,LEJQ0xUa4rQ bgPglVbr7u8,@HouseVeteransAffairs @VetAffairsDems,congress.gov link; event ID in video,95,254,,auto,
+CHRG-119hhrg60042,119,house,hsap00,2025-02-25,2025-02-25,hearing,full_recording,1XCYX52Cw_g w0lxTsG9fI0,@HouseAppropriationsCommittee,event ID in video,95,337,volume_days_with_video=1/1,auto,
 CHRG-119hhrg60092,119,house,hsfa00,2025-02-25,,hearing,full_recording,LS3ZHezBGZc 4UZAZPdJ9iE,@HouseForeignGOP @houseforeign,congress.gov link; date window + title,90,246,,auto,
 CHRG-119hhrg60155,119,house,hspw00,2025-02-25,,hearing,full_recording,jti9bLHLY3s uSzN_gOLpQM,@transport @transportdems,congress.gov link; date window + title,90,283,,auto,
 CHRG-119hhrg61933,119,house,hsap00,2025-02-25,,hearing,full_recording,wv1VGrgBusg PDcBb25ghes -KWpSPKMiMI,@HouseAppropriationsCommittee,research,99,265,,research,"agent_05 (medium): Defense FY26 Part 1 (text n/a; MODS heldDates 2025-02-25, 2025-05-06, 2025-05-07): Member's Day, Army, Air Force/Space Force. All three are on the committee channel: wv1VGrgBusg 'Defense - Member Day' (EventID=117870, 2025-02-25, 11:40); PDcBb25ghes 'Oversight Hearing – The United States Air Force and Space Force' (EventID=118187, published 2025-05-07 08:25Z, 2:09:11); -KWpSPKMiMI 'Oversight Hearing – The United States Army' (EventID=118195, published 2025-05-08 04:12Z, 2:04:26). The Member Day video is short, and there is no transcript text to check it against; the two posture hearings are full length. The earlier pass saw only the Member Day (held_date). Source: the tracked-channel metadata already on disk (agents/agent_08/pd/youtube_*.json), confirmed alive with yt_status; no new YouTube search."
@@ -33824,6 +33831,7 @@ CHRG-119hhrg59414,119,house,hsii00,2025-02-26,,hearing,full_recording,7Eq8A8cDxU
 CHRG-119hhrg59636,119,house,hsba00,2025-02-26,,hearing,full_recording,ppes-XEKK-A AShz3qUez40,@GOPFinancialServices @USHouseFSC,congress.gov link; event ID in video,95,315,,auto,
 CHRG-119hhrg59886,119,house,hsif00,2025-02-26,,hearing,full_recording,dqtWf5AVqlY 7_bb2vec-f4,@EnergyCommerce @energyandcommerce,congress.gov link; date in video + title,90,255,,auto,
 CHRG-119hhrg60852,119,house,hsed00,2025-02-26,,hearing,full_recording,JO8zSAu_CwA en06jhBbgdA,@EdWorkforceCmte @EdWorkforceDemocrats,congress.gov link; event ID in video,95,371,,auto,
+CHRG-119hhrg61511,119,house,hsap00,2025-02-26,2025-02-26,hearing,full_recording,9oxHRomWlXQ B42JtfPli4A,@HouseAppropriationsCommittee,event ID in video,95,290,volume_days_with_video=1/1,auto,
 CHRG-119hhrg62496,119,house,ssas00,2025-02-26,,hearing,full_recording,oqTzfEcVOP8,@HouseArmedServices,research,99,207,,research,"Candidate ""20250226: FC: Strengthening America’s DIB, Workforce and Production Lines to Deter War"" (HASC EventID=4996) posted next day; @armedservices8789 has only Smith clips."
 CHRG-119hhrg63873,119,house,hsas00,2025-02-26,,hearing,full_recording,MiTe9nd_2eI,@HouseArmedServices,congress.gov link,90,82,,auto,
 CHRG-119shrg59385,119,senate,ssva00,2025-02-26,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=vetaff&filename=vetaff022625,senate.gov,congress.gov link (senate.gov),90,,,auto,
@@ -33835,6 +33843,7 @@ CHRG-119shrg61325,119,senate,ssju00,2025-02-26,,hearing,full_recording_offsite,h
 CHRG-119shrg62668,119,senate,ssev00,2025-02-26,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=epw&filename=epw022625,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119shrg63448,119,senate,ssbk00,2025-02-26,,hearing,full_recording,yRzT8z_fAO0,@SenBankingGOP,date window + title,60,102,,auto,
 CHRG-119hhrg59437,119,house,hsju00,2025-02-27,,hearing,full_recording,tPIoHsRtPQ4 NimdA3XW8AA _2HW0hW8d-s,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; event ID in video,95,543,,auto,
+CHRG-119hhrg61512,119,house,hsap00,2025-02-27,2025-02-27,hearing,full_recording,1b0o7TaNJfI,@HouseAppropriationsCommittee,event ID in video,95,254,volume_days_with_video=1/1,auto,
 CHRG-119shrg59493,119,senate,sshr00,2025-02-27,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=help&filename=help022725,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119shrg61246,119,senate,sscm00,2025-02-27,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=commerce&filename=commerce022725,senate.gov,research,0,,,research,senate.gov archive probe (Sept 2026): recording commerce022725 exists on the Senate Recording Studio's player for this committee and day
 CHRG-119shrg62905,119,senate,ssas00,2025-02-27,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=armed&filename=armedA022725,senate.gov,congress.gov link (senate.gov),90,,,auto,
@@ -34381,6 +34390,7 @@ CHRG-119shrg63889,119,senate,sscm00,2025-09-17,,hearing,full_recording_offsite,h
 CHRG-119hhrg61654,119,house,hssy00,2025-09-18,,hearing,full_recording,nS7oETA3sxY,@housescience,congress.gov link,90,118,,auto,
 CHRG-119hhrg61690,119,house,hsju00,2025-09-18,,hearing,full_recording,9hLn4q9d0yE q_9XFWpNdVw,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; event ID in video,100,279,,auto,
 CHRG-119hhrg61736,119,house,hsgo00,2025-09-18,,hearing,full_recording,W4Fcfe9-o9w,@OversightandGovernmentReform,congress.gov link,100,349,,auto,
+CHRG-119hhrg61816,119,house,hsif00,2025-09-18,,hearing,full_recording,QuezGOgTPQs ysPusB3LHDE,@EnergyCommerce @energyandcommerce,congress.gov link; date in video + title,90,362,,auto,
 CHRG-119hhrg61853,119,house,hsif00,2025-09-18,,hearing,full_recording,wZqKNBhbPlo DLzlrp7EPAY,@EnergyCommerce @energyandcommerce,congress.gov link; date in video + title,100,419,,auto,
 CHRG-119hhrg61954,119,house,hsag00,2025-09-18,,hearing,full_recording,u3ZZ62KZbNQ j4qNJL4c8zs,@AgRepublicans @HouseAgDems,congress.gov link; date in video + title,100,233,,auto,
 CHRG-119hhrg62705,119,house,hshm00,2025-09-18,2025-07-08;2025-09-18,hearing,full_recording,Tw23WzVR51U,@HouseHomeland,event ID in video,95,137,volume_days_with_video=1/2,auto,
@@ -34422,6 +34432,7 @@ CHRG-119jhrg62220,119,joint,jcse00,2025-11-17,,hearing,full_recording,dR6cmcsaG7
 CHRG-119hhrg61999,119,house,hsif00,2025-11-18,,hearing,full_recording,6rGZxWs-TA0 krl4GxfqvsI,@EnergyCommerce @energyandcommerce,congress.gov link; date in video + title,90,440,,auto,
 CHRG-119hhrg62202,119,house,hssm00,2025-11-18,,hearing,full_recording,_09tCm3FOSo,@HouseSmallBiz,congress.gov link,100,139,,auto,
 CHRG-119hhrg63433,119,house,hsba00,2025-11-18,,hearing,full_recording,A8_LuqPyqTA f6JzZVmbncs,@GOPFinancialServices @USHouseFSC,congress.gov link; event ID in video,95,489,,auto,
+CHRG-119jhrg63984,119,joint,jsec00,2025-11-18,,hearing,full_recording,vNnIGn_gRGc,@JointEconomicCommittee,congress.gov link,90,111,,auto,
 CHRG-119hhrg61917,119,house,hsju00,2025-11-19,,hearing,full_recording,qJbtWbi7pZo _7OR1JfEvRk,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; date window + title,100,290,,auto,
 CHRG-119hhrg61918,119,house,hsju00,2025-11-19,,hearing,full_recording,LqfAlETBT00 JiMSsRx2bic,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; event ID in video,100,268,,auto,
 CHRG-119hhrg61940,119,house,hsha00,2025-11-19,,hearing,full_recording,Ddca-YUFmKc,@CommitteeonHouseAdministration,congress.gov link,90,84,,auto,
@@ -34514,6 +34525,7 @@ CHRG-119hhrg62382,119,house,hsgo00,2025-12-17,,hearing,full_recording,h41d7JQu2B
 CHRG-119hhrg62401,119,house,hsju00,2025-12-17,,hearing,full_recording,nQb8009HEUA rXQEJxMI3Ys,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; event ID in video,100,205,,auto,
 CHRG-119hhrg62402,119,house,hsju00,2025-12-17,,hearing,full_recording,afI6qKBfCUc syT7B-eolPA,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; event ID in video,100,265,,auto,
 CHRG-119hhrg62407,119,house,hsha00,2025-12-17,,hearing,full_recording,OhYkjmq40QA,@CommitteeonHouseAdministration,congress.gov link,100,92,,auto,
+CHRG-119hhrg62675,119,house,hsif00,2025-12-17,,hearing,full_recording,n2s_sYFHhPQ SJskuYvYJ3w,@EnergyCommerce @energyandcommerce,congress.gov link; date in video + title,90,405,,auto,
 CHRG-119hhrg62963,119,house,hspw00,2025-12-17,,hearing,full_recording,z7a8ninsjAc n7xQ38K7Axc,@transport @transportdems,congress.gov link; date window + title,90,360,,auto,
 CHRG-119hhrg63128,119,house,hshm00,2025-12-17,,hearing,full_recording,z29sTcAOmgQ,@HouseHomeland,event ID in video,95,177,,auto,
 CHRG-119hhrg63129,119,house,hshm00,2025-12-17,,hearing,full_recording,6EfINOiM5Rc,@HouseHomeland,event ID in video,95,112,,auto,
@@ -34595,6 +34607,7 @@ CHRG-119hhrg63863,119,house,hsba00,2026-02-10,,hearing,full_recording,LfchRzbIpd
 CHRG-119hhrg63964,119,house,hsba00,2026-02-10,,hearing,full_recording,HmZ82B863d0 B31y4JWZUwE lLLvbRufTtA,@GOPFinancialServices @USHouseFSC,congress.gov link; event ID in video,95,330,,auto,
 CHRG-119hhrg64333,119,house,hsap00,2026-02-10,2026-02-10;2026-03-04;2026-03-05,hearing,full_recording,EB3jdtfKxis HE1Gy-CONys FZAlYUn4yp0,@HouseAppropriationsCommittee,event ID in video,95,263,volume_days_with_video=3/3,auto,
 CHRG-119hhrg65590,119,house,hsed00,2026-02-10,,hearing,full_recording,FSm3Q_C0d74 RzOTC6kSM8E,@EdWorkforceCmte @EdWorkforceDemocrats,congress.gov link; event ID in video,95,208,,auto,
+CHRG-119shrg64181,119,senate,slia00,2026-02-10,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=indian&filename=indian021026,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119shrg64348,119,senate,sscm00,2026-02-10,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=commerce&filename=commerce021026,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119shrg65582,119,senate,ssju00,2026-02-10,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=judiciary&filename=judiciary021026,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119hhrg62874,119,house,hsju00,2026-02-11,,hearing,full_recording,y-a21mymUrE fq6XipA8Dkw,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; event ID in video,100,659,,auto,
@@ -34643,6 +34656,7 @@ CHRG-119shrg63061,119,senate,ssbu00,2026-03-10,,hearing,full_recording_offsite,h
 CHRG-119shrg63068,119,senate,ssaf00,2026-03-10,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=ag&filename=ag031026,senate.gov,congress.gov link (senate.gov),100,,,auto,
 CHRG-119shrg63734,119,senate,ssev00,2026-03-11,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=epw&filename=epw031126,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119shrg63836,119,senate,spag00,2026-03-11,,hearing,full_recording,56RUuAWRMgU,@SenateAging,date window + title,60,67,,auto,
+CHRG-119shrg64511,119,senate,slia00,2026-03-11,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=indian&filename=indian031126,senate.gov,congress.gov link (senate.gov),90,,,auto,
 CHRG-119hhrg64105,119,house,hsba00,2026-03-13,,hearing,full_recording,S5-Vqpn_T1Q d_Db7k5ig7k,@GOPFinancialServices @USHouseFSC,congress.gov link; event ID in video,95,243,,auto,
 CHRG-119jhrg63124,119,joint,jcse00,2026-03-16,,hearing,full_recording,NTDsgi8mwUs,@HelsinkiCommission,congress.gov link,90,65,,auto,
 CHRG-119hhrg63145,119,house,hsju00,2026-03-17,,hearing,full_recording,Z5DNOWdHzTU D7mk45usX5U,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; date window + title,100,206,,auto,
@@ -34767,6 +34781,7 @@ CHRG-119hhrg63977,119,house,hsju00,2026-06-10,,hearing,full_recording,vXXWVDRfo6
 CHRG-119hhrg63978,119,house,hsha00,2026-06-10,,hearing,full_recording,IDrEtGTWum8,@CommitteeonHouseAdministration,congress.gov link,90,71,,auto,
 CHRG-119hhrg64482,119,house,hsba00,2026-06-10,,hearing,full_recording,TOafR3d3YzY 2EsyZvU5XNs,@GOPFinancialServices @USHouseFSC,congress.gov link; event ID in video,95,271,,auto,
 CHRG-119hhrg65550,119,house,hsag00,2026-06-10,,hearing,full_recording,a56zdXhDvm4 MLuppR6Glj0,@AgRepublicans @HouseAgDems,congress.gov link; date in video + title,90,383,,auto,
+CHRG-119shrg63998,119,senate,sseg00,2026-06-10,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=energy&filename=energy061026,senate.gov,congress.gov link (senate.gov),100,,,auto,
 CHRG-119hhrg64483,119,house,hsba00,2026-06-12,,hearing,full_recording,uM7t-MBy9kA ZXUegTT31Bk,@GOPFinancialServices @USHouseFSC,congress.gov link; event ID in video,95,221,,auto,
 CHRG-119hhrg64564,119,house,hsvr00,2026-06-12,,hearing,full_recording,iqFxulvSNeY HZ5LL7gVzGU,@HouseVeteransAffairs @VetAffairsDems,congress.gov link; event ID in video,100,251,,auto,
 CHRG-119shrg64122,119,senate,ssga00,2026-06-17,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=govtaff&filename=govtaff061726,senate.gov,congress.gov link (senate.gov),100,,,auto,
@@ -34776,6 +34791,7 @@ CHRG-119shrg64163,119,senate,sseg00,2026-06-23,,hearing,full_recording_offsite,h
 CHRG-119shrg64617,119,senate,sscm00,2026-06-23,,hearing,full_recording,sLPXNObYsGc,@CommerceRepublicans,date in video + title,80,122,,auto,
 CHRG-119hhrg64097,119,house,hsju00,2026-06-24,,hearing,full_recording,lGylX5-jGlU HB07nBgV3Ck,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; date window + title,100,200,,auto,
 CHRG-119shrg64300,119,senate,ssev00,2026-06-24,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=epw&filename=epw062426,senate.gov,congress.gov link (senate.gov),100,,,auto,
+CHRG-119shrg64357,119,senate,scnc00,2026-06-24,,hearing,full_recording,pzjs7BRkfPI,@senatecaucusoninternationa2031,date window + title,60,96,,auto,
 CHRG-119shrg65667,119,senate,sscm00,2026-06-24,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=commerce&filename=commerce062426,senate.gov,congress.gov link (senate.gov),100,,,auto,
 CHRG-119hhrg64103,119,house,hsha00,2026-06-25,,hearing,full_recording,xB79ey569Cg,@CommitteeonHouseAdministration,congress.gov link,90,68,,auto,
 CHRG-119hhrg64138,119,house,hsgo00,2026-06-25,,hearing,full_recording,ID-pEkGtgSs,@OversightandGovernmentReform,congress.gov link,100,115,,auto,
@@ -34786,6 +34802,8 @@ CHRG-119hhrg64139,119,house,hsju00,2026-06-30,,hearing,full_recording,5WD04woytq
 CHRG-119hhrg64141,119,house,hsgo00,2026-06-30,,hearing,full_recording,6uupR54Euys,@OversightandGovernmentReform,date window + title,60,104,,auto,
 CHRG-119hhrg64158,119,house,hsju00,2026-06-30,,hearing,full_recording,gY7aZIqR4P0 To3GUYZWdcM,@JudiciaryDems @USHouseJudiciaryGOP,congress.gov link; date window + title,100,335,,auto,
 CHRG-119hhrg64383,119,house,hspw00,2026-06-30,,hearing,full_recording,cGgziSHhbvM 52dKHA7VTUA,@transport @transportdems,date window + title,60,192,,auto,
+CHRG-119hhrg64566,119,house,hsvr00,2026-06-30,,hearing,full_recording,9esEgjzwFWY ZpXxWxZMTWo,@HouseVeteransAffairs @VetAffairsDems,congress.gov link; event ID in video,95,257,,auto,
+CHRG-119hhrg65579,119,house,hsvr00,2026-06-30,,hearing,full_recording,uJXMY48IcOk vLevoPPLgV0,@HouseVeteransAffairs @VetAffairsDems,date in video + title; date window + title,80,348,,auto,
 CHRG-119hhrg64146,119,house,hssm00,2026-07-01,,hearing,full_recording,KyxA1nlj3rc,@HouseSmallBiz,congress.gov link,100,100,,auto,
 CHRG-119hhrg64224,119,house,hsgo00,2026-07-14,,hearing,full_recording,BF7eT1Lgu0A,@OversightandGovernmentReform,date window + title,60,98,,auto,
 CHRG-119hhrg64242,119,house,hssm00,2026-07-14,,hearing,full_recording,DBeEROP03Ok,@HouseSmallBiz,congress.gov link,100,133,,auto,
@@ -34819,4 +34837,6 @@ CHRG-119hhrg65555,119,house,hspw00,2026-09-16,,hearing,full_recording,IV-jgLlzMY
 CHRG-119jhrg64578,119,joint,jcpk00,2026-09-16,,hearing,full_recording,0NyfNUwytjs,@ChinaCommission,date window + title,60,61,,auto,
 CHRG-119shrg65552,119,senate,spag00,2026-09-16,,hearing,full_recording,gBFT4mpKsC8,@SenateAging,date window + title,60,73,,auto,
 CHRG-119shrg65521,119,senate,ssev00,2026-09-23,,hearing,full_recording,u4oM6cJ6u2Y,@EPWCmte,date window + title,60,85,,auto,
+CHRG-119shrg65553,119,senate,spag00,2026-09-23,,hearing,full_recording,YZNOW-f9Aa4,@SenateAging,date window + title,60,58,,auto,
 CHRG-119shrg60252,119,senate,ssap00,2026-09-30,2025-05-08;2025-06-04;2025-06-25;2025-12-09,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=approps&filename=appropsA120925,senate.gov,congress.gov link (senate.gov),75,,volume_days_with_video=0/4,auto,
+CHRG-119shrg65876,119,senate,ssev00,2026-11-10,,hearing,full_recording_offsite,https://www.senate.gov/isvp/?comm=epw&filename=epw111026,senate.gov,congress.gov link (senate.gov),100,,,auto,
