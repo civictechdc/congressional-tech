@@ -1,6 +1,6 @@
 ---
 id: ct-wh7w
-status: in_progress
+status: closed
 deps: []
 links: []
 created: 2026-12-04T19:23:51Z
@@ -76,3 +76,10 @@ The release build verifies the native input digest and row count before re-encod
 **2026-12-04T20:04:58Z**
 
 Claude CLI Opus (high), round 3, returned VERDICT: APPROVE. The code lands on origin/main with this commit. The ticket stays in progress until the next archive release publishes the indexed Parquet files to R2.
+
+### Resolution
+
+- The PyArrow 25.0.1 release encoder with page indexes landed on `main` in `f623d36a`. `validate-explorer` run `47414969336` passed.
+- `commit-staged` run `47541516742` promoted R2 release `30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c`. The live audit verified 35/35 indexed tables, 8,923/8,923 offset indexes (100%), and 8,912/8,923 column indexes. Only 11 `detail.selected_text` chunks lacked column indexes. The largest footer was 238.5 KiB.
+- Commit `aa9bed29` synced ODCS/DDK sidecar schema parity. `validate-explorer` run `47594903745` passed, and `archive-jobs.yml` run `47598514633` published the sidecar with `operation=ddk-sidecar`.
+- Live checks at <https://ddk.spicygov.ai> found all 35/35 representations pointing to `30c1526a9692`, with 0 on `679a3112`. Unprojected `POST /api/read` returned HTTP 200 for `meetings` in 2.67s, `detail` in 3.48s, and `witnesses` (including the new columns) in 0.97s.
