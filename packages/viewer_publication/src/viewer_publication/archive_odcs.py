@@ -708,13 +708,17 @@ def _build_schema_object(
             'value': archive_rels,
         })
 
+    concise_business_names = {
+        'detail': 'Archive document detail',
+        'historical_recording_matches': 'Historical recording matches',
+    }
     obj: dict[str, Any] = {
         'id': table_name,
         'name': table_name,
         'logicalType': 'object',
         'physicalType': 'table',
         'physicalName': table['name'],
-        'businessName': table['purpose'],
+        'businessName': concise_business_names.get(table_name, table['purpose']),
         'dataGranularityDescription': table['row_meaning'],
         'description': table.get('description') or table['purpose'],
         'properties': properties,
@@ -892,6 +896,10 @@ def export_odcs_contracts(
         'schema': schema_objects,
     }
 
+    table_purposes = {
+        table['name'].removesuffix('.parquet'): table['purpose']
+        for table in schema['files']
+    }
     table_contracts: dict[str, dict[str, Any]] = {}
     all_bindings: list[dict[str, Any]] = []
     for obj in schema_objects:
@@ -922,7 +930,7 @@ def export_odcs_contracts(
             'status': 'active',
             'domain': 'congressional-archive',
             'description': {
-                'purpose': obj['businessName'],
+                'purpose': table_purposes.get(tname, obj['businessName']),
                 'usage': obj['description'],
             },
             'authoritativeDefinitions': [

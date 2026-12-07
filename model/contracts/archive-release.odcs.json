@@ -749,7 +749,7 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "detail.parquet",
-      "businessName": "The keyed document table: one row per document with its stable link_key, files and every list field; list is its no-ID browser projection",
+      "businessName": "Archive document detail",
       "dataGranularityDescription": "One document edition, in exactly the same order as list",
       "description": "Explore document details, associated files and repeated information for each document edition. Stable link keys identify document entries.",
       "properties": [
@@ -9315,7 +9315,7 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "historical_recording_matches.parquet",
-      "businessName": "Retained package-level scores, methods and observations from the historical recording matcher",
+      "businessName": "Historical recording matches",
       "dataGranularityDescription": "One original CSV record from one exact historical matcher snapshot",
       "description": "Inspect retained package-level scores, methods and observations from the historical recording matcher snapshot.",
       "properties": [

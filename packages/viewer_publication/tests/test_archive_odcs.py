@@ -592,3 +592,16 @@ def test_verify_live_release_parity_security_and_range_hardening(monkeypatch, tm
     links_bytes = bad_buf.getvalue()
     manifest_payload = {'files': [{'name': 'links.parquet', 'size': len(links_bytes)}]}
     assert archive_odcs.main(['--verify-live', valid_id]) == 1
+
+
+def test_detail_and_historical_matches_use_concise_business_name_and_preserve_purpose():
+    exported = archive_odcs.export_odcs_contracts()
+    detail_contract = exported['table_contracts']['detail']
+    detail_obj = detail_contract['schema'][0]
+    assert detail_obj['businessName'] == 'Archive document detail'
+    assert detail_contract['description']['purpose'].startswith('The keyed document table:')
+    assert detail_obj['description']
+
+    hist_contract = exported['table_contracts']['historical_recording_matches']
+    assert hist_contract['schema'][0]['businessName'] == 'Historical recording matches'
+    assert 'historical recording matcher' in hist_contract['description']['purpose']
