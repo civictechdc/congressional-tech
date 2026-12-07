@@ -585,25 +585,78 @@ def test_fast_subset_and_parallel_workers_isolate_workspaces_and_keep_honest_sco
 
 
 def test_pytest_session_exempts_loopback_hosts_from_proxy_without_disabling_external_proxies(monkeypatch):
+    import types
     import urllib.request
+
     conftest_spec = importlib.util.spec_from_file_location('_root_conftest', ROOT / 'conftest.py')
     root_conftest = importlib.util.module_from_spec(conftest_spec)
     conftest_spec.loader.exec_module(root_conftest)
 
-    for name in ('NO_PROXY', 'no_proxy'):
-        hosts = {host.strip() for host in os.environ.get(name, '').split(',') if host.strip()}
-        assert {'127.0.0.1', 'localhost', '::1'} <= hosts
+    proxy_vars = ('HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy')
 
-    monkeypatch.setenv('HTTP_PROXY', 'http://127.0.0.1:9')
-    monkeypatch.setenv('http_proxy', 'http://127.0.0.1:9')
-    monkeypatch.setenv('NO_PROXY', 'internal.example, 127.0.0.1')
-    monkeypatch.delenv('no_proxy', raising=False)
-    root_conftest._exempt_loopback_from_proxy()
+    # Check the live pytest session invariant: only mutates NO_PROXY when a proxy env var is active.
+    if any(os.environ.get(name, '').strip() for name in proxy_vars):
+        for name in ('NO_PROXY', 'no_proxy'):
+            raw = os.environ.get(name, '').strip()
+            if raw != '*':
+                hosts = {host.strip() for host in raw.split(',') if host.strip()}
+                assert {'127.0.0.1', 'localhost', '::1'} <= hosts
 
-    assert os.environ['NO_PROXY'] == 'internal.example,127.0.0.1,localhost,::1'
-    assert os.environ['no_proxy'] == 'internal.example,127.0.0.1,localhost,::1'
-    assert urllib.request.proxy_bypass_environment('127.0.0.1:18080') is True
-    assert urllib.request.proxy_bypass_environment('localhost:8080') is True
-    assert urllib.request.proxy_bypass_environment('internal.example:443') is True
-    assert urllib.request.proxy_bypass_environment('example.com:443') is False
+    # Load apps/explorer_mcp/tests/conftest.py directly (stubbing explorer-mcp-only imports in root venv).
+    mcp_pkg = types.ModuleType('congressional_explorer_mcp')
+    mcp_release = types.ModuleType('congressional_explorer_mcp.release')
+    mcp_release.encoded = mcp_release.prepare = mcp_release.literal = None
+    mcp_reader = types.ModuleType('congressional_explorer_mcp.reader')
+    mcp_reader.Reader = object
+    monkeypatch.setitem(sys.modules, 'congressional_explorer_mcp', mcp_pkg)
+    monkeypatch.setitem(sys.modules, 'congressional_explorer_mcp.release', mcp_release)
+    monkeypatch.setitem(sys.modules, 'congressional_explorer_mcp.reader', mcp_reader)
+    if 'duckdb' not in sys.modules:
+        monkeypatch.setitem(sys.modules, 'duckdb', types.ModuleType('duckdb'))
+    mcp_spec = importlib.util.spec_from_file_location('_mcp_conftest', ROOT / 'apps/explorer_mcp/tests/conftest.py')
+    mcp_conftest = importlib.util.module_from_spec(mcp_spec)
+    mcp_spec.loader.exec_module(mcp_conftest)
+
+    hooks = (
+        ('root', root_conftest._exempt_loopback_from_proxy),
+        ('explorer_mcp', lambda: mcp_conftest.pytest_configure(None)),
+    )
+
+    for _label, apply_hook in hooks:
+        # (a) Unset proxy env vars leave NO_PROXY/no_proxy untouched (neither created nor mutated).
+        for var in (*proxy_vars, 'NO_PROXY', 'no_proxy'):
+            monkeypatch.delenv(var, raising=False)
+        apply_hook()
+        assert 'NO_PROXY' not in os.environ
+        assert 'no_proxy' not in os.environ
+        assert urllib.request.getproxies_environment() == {}
+
+        monkeypatch.setenv('NO_PROXY', 'internal.example')
+        apply_hook()
+        assert os.environ['NO_PROXY'] == 'internal.example'
+        assert 'no_proxy' not in os.environ
+
+        # (b) Wildcard NO_PROXY='*' stays exact '*' and continues bypassing external hosts.
+        monkeypatch.setenv('HTTP_PROXY', 'http://127.0.0.1:9')
+        monkeypatch.setenv('NO_PROXY', '*')
+        monkeypatch.delenv('no_proxy', raising=False)
+        apply_hook()
+        assert os.environ['NO_PROXY'] == '*'
+        assert os.environ['no_proxy'] == '*'
+        assert urllib.request.proxy_bypass_environment('example.com:443') is True
+        assert urllib.request.proxy_bypass_environment('127.0.0.1:18080') is True
+
+        # (c) Configured proxy exempts loopback while preserving caller exemptions and external proxies.
+        for var in (*proxy_vars, 'NO_PROXY', 'no_proxy'):
+            monkeypatch.delenv(var, raising=False)
+        monkeypatch.setenv('HTTP_PROXY', 'http://127.0.0.1:9')
+        monkeypatch.setenv('http_proxy', 'http://127.0.0.1:9')
+        monkeypatch.setenv('NO_PROXY', 'internal.example, 127.0.0.1')
+        apply_hook()
+        assert os.environ['NO_PROXY'] == 'internal.example,127.0.0.1,localhost,::1'
+        assert os.environ['no_proxy'] == 'internal.example,127.0.0.1,localhost,::1'
+        assert urllib.request.proxy_bypass_environment('127.0.0.1:18080') is True
+        assert urllib.request.proxy_bypass_environment('localhost:8080') is True
+        assert urllib.request.proxy_bypass_environment('internal.example:443') is True
+        assert urllib.request.proxy_bypass_environment('example.com:443') is False
 

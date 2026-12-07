@@ -228,20 +228,32 @@ def pytest_addoption(parser):
 
 
 _LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '::1')
+_PROXY_ENV_VARS = ('HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy')
 
 
-def pytest_configure(config):
-    # Exempt local test servers from shell HTTP(S)_PROXY while preserving caller
-    # exemptions and keeping proxies active for external URLs; subprocesses inherit this.
+def _exempt_loopback_from_proxy():
+    # Exempt local test servers when a proxy env var is configured, preserving
+    # exact '*' wildcard bypass and caller exemptions while keeping external proxies
+    # (and macOS SystemConfiguration when no proxy env var is set) intact.
+    if not any(os.environ.get(name, '').strip() for name in _PROXY_ENV_VARS):
+        return
     hosts = []
     for name in ('NO_PROXY', 'no_proxy'):
         for host in os.environ.get(name, '').split(','):
             cleaned = host.strip()
             if cleaned and cleaned not in hosts:
                 hosts.append(cleaned)
+    if '*' in hosts:
+        os.environ['NO_PROXY'] = '*'
+        os.environ['no_proxy'] = '*'
+        return
     for host in _LOOPBACK_HOSTS:
         if host not in hosts:
             hosts.append(host)
     merged = ','.join(hosts)
     os.environ['NO_PROXY'] = merged
     os.environ['no_proxy'] = merged
+
+
+def pytest_configure(config):
+    _exempt_loopback_from_proxy()

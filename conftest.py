@@ -16,24 +16,32 @@ dev = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(dev)
 
 _LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '::1')
+_PROXY_ENV_VARS = ('HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy', 'ALL_PROXY', 'all_proxy')
 
 
 def _exempt_loopback_from_proxy():
-    """Keep loopback test servers reachable when the shell configures HTTP(S)_PROXY.
+    """Keep loopback test servers reachable when the shell configures a proxy.
 
     Tests start local servers on 127.0.0.1 and read them back with urllib (or
     spawn helpers that do). Both honor HTTP(S)_PROXY, so a shell with a proxy
     configured sends loopback requests to the proxy, which answers HTTP 400.
-    Exempt only loopback hosts, preserving every caller NO_PROXY/no_proxy
-    exemption and keeping proxies active for external URLs; subprocesses
-    inherit this.
+    Leave NO_PROXY/no_proxy untouched when no proxy env var is configured
+    (avoiding suppressing macOS SystemConfiguration proxies), preserve '*' as
+    an exact wildcard, and otherwise exempt only loopback hosts while keeping
+    caller exemptions and external proxies active; subprocesses inherit this.
     """
+    if not any(os.environ.get(name, '').strip() for name in _PROXY_ENV_VARS):
+        return
     hosts = []
     for name in ('NO_PROXY', 'no_proxy'):
         for host in os.environ.get(name, '').split(','):
             cleaned = host.strip()
             if cleaned and cleaned not in hosts:
                 hosts.append(cleaned)
+    if '*' in hosts:
+        os.environ['NO_PROXY'] = '*'
+        os.environ['no_proxy'] = '*'
+        return
     for host in _LOOPBACK_HOSTS:
         if host not in hosts:
             hosts.append(host)
