@@ -238,3 +238,15 @@ class ResearchQuery(DatedPage):
     subject: str | None = Field(default=None, max_length=256)
     org_id: str | None = Field(default=None, max_length=256)
     churn_kind: Literal['all', 'removed', 'retired', 'recovered', 'multi_edition'] | None = None
+
+
+class SpicyEntityQuery(Query):
+    system: str = Field(min_length=1, max_length=64)
+    identifier: str = Field(min_length=1, max_length=256)
+    entity_kind: Literal['person', 'organization'] | None = None
+    limit: int = Field(default=5, ge=1, le=25)
+
+    @field_validator('limit', mode='before')
+    @classmethod
+    def _limit(cls, value):
+        return exact_scalar(value, 'INTEGER', 'limit')

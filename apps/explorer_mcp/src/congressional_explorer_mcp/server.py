@@ -15,7 +15,8 @@ from . import __version__
 from .archive_search import backend_origin, register_tools
 from .models import (DocumentSearch, DocumentQuery, DocumentBatch, EntitySearch, EntityQuery,
                      SqlQuery, ExplorerError, MAX_BYTES, BillActions, RollCalls, MemberBallots,
-                     ActivityQuery, ResearchQuery)
+                     ActivityQuery, ResearchQuery, SpicyEntityQuery)
+from .spicyentities_bridge import resolve_spicy_entity
 from .prompt_contract import build_server_instructions, register_prompts
 from .worker import Worker
 from .release import PUBLICATION, encoded, load_selection, prepare
@@ -435,5 +436,27 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         collection coverage are explicit. Continue with the returned cursor.
         """
         return await call('run_research_query', query.model_dump())
+
+    @mcp.tool(annotations=annotations)
+    async def resolve_entity(query: SpicyEntityQuery) -> dict:
+        """Resolve a person, organization, agency, or hearing witness across federal registries via SpicyEntities.
+
+        Pass system='name' to search canonical names, system='entity_id' for an opaque SpicyEntities ID
+        (person:... or org:...), system='witness_key' for reviewed REF-085 witness-to-lobbyist verdicts,
+        or any native scheme (bioguide, uei, cik, ein, fec_candidate, fec_committee, fr_agency,
+        regulations_gov_agency, lda_lobbyist, lda_registrant, lda_client, wikidata, ror, lei, fjc).
+        Returns canonical identity, agency succession walks, cross-system IDs with RefSpec URLs,
+        and SpicyGov/CT links while strictly enforcing publishable visibility.
+        """
+        result = await anyio.to_thread.run_sync(
+            partial(
+                resolve_spicy_entity,
+                system=query.system,
+                identifier=query.identifier,
+                entity_kind=query.entity_kind,
+                limit=query.limit,
+            )
+        )
+        return bounded(result)
 
     return mcp

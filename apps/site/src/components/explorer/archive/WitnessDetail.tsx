@@ -4,6 +4,8 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {DirectoryEvidence, PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
+import {buildSpicyGovLinks} from './entity-resolvers.ts';
+import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 
 function unlistedText(item:any):string|null{
@@ -89,7 +91,18 @@ export function WitnessDetail({
               View Member Profile ({named.name_matched?`${named.bioguide_id}, name-matched`:named.bioguide_id})
             </button>
           :<span>{named.name_matched?`${named.bioguide_id} (name-matched)`:named.bioguide_id}</span>}
+        {(() => {
+          const crossLinks = buildSpicyGovLinks([{scheme: 'bioguide', value: named.bioguide_id}]);
+          return crossLinks.length > 0 ? <>{' '}<span className="archive-measure-pill"><PublicLink url={crossLinks[0].href}>{crossLinks[0].label}</PublicLink></span></> : null;
+        })()}
       </p>}
+      <SpicyEntitiesCard
+        identifiers={named ? [{scheme: 'bioguide', value: named.bioguide_id}] : []}
+        witnessKeys={[
+          ...(witness.witness_key ? [String(witness.witness_key)] : []),
+          ...appearances.map((a: any) => String(a?.witness_key ?? '').trim()).filter(Boolean),
+        ]}
+      />
     </header>
 
     {witness.witness_type==='directory_evidence'&&<DirectoryEvidence cards={[witness]} onWitness={onWitness} />}

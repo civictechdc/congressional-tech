@@ -119,6 +119,12 @@ LOCAL_TOOL_CAPABILITIES: Mapping[str, ToolCapability] = MappingProxyType({
         backing='worker.run_research_query',
         summary='Named composite read-only research recipes including organization dossiers and accountability churn.',
     ),
+    'resolve_entity': ToolCapability(
+        name='resolve_entity',
+        profile='local',
+        backing='server.resolve_entity',
+        summary='Resolve a person, organization, agency, or witness across federal registries via SpicyEntities (publishable-only).',
+    ),
     'get_transcript': ToolCapability(
         name='get_transcript',
         profile='local',

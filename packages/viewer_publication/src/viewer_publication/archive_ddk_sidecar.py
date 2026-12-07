@@ -54,6 +54,8 @@ _DERIVATIONS = (
 _LINEAGE = 'urn:ddk:lineage:derivations'
 _PRESETS = 'urn:ddk:read-presets'
 _SEARCH_SOURCE_MAP = 'urn:ddk:search:source-map'
+_LOOKUP_KEYS_EXT = 'urn:ddk:lookup-keys'
+_SPICYENTITIES_CATALOG_ID = 'urn:spicyentities:catalog'
 _DOCUMENT_SEARCH = {
     'archive-documents': {
         'dataset': 'detail', 'keyFields': ['link_key'], 'keyEncoding': 'hex',
@@ -61,6 +63,27 @@ _DOCUMENT_SEARCH = {
         'allowPageOffsetColumns': ['page_offsets'],
     },
 }
+
+_LOOKUP_KEYS: tuple[dict[str, Any], ...] = (
+    {'dataset': 'members', 'fields': ['bioguide_id'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one Member of Congress by official Bioguide ID.'},
+    {'dataset': 'people', 'fields': ['person_key'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one CT witness person grouping by person_key.'},
+    {'dataset': 'people', 'fields': ['bioguide_id'], 'cardinality': 'one-to-one', 'meaning': 'Lookup a Member-linked CT witness person grouping by Bioguide ID.'},
+    {'dataset': 'witnesses', 'fields': ['witness_key'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one hearing witness appearance record by witness_key.'},
+    {'dataset': 'witnesses', 'fields': ['event_id'], 'cardinality': 'one-to-many', 'meaning': 'List witness appearances recorded for one committee meeting event_id.'},
+    {'dataset': 'organizations', 'fields': ['org_id'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one CT witness organization profile by org_id.'},
+    {'dataset': 'organization_ids', 'fields': ['scheme', 'value'], 'cardinality': 'one-to-many', 'meaning': 'Resolve an external organization identifier (UEI, EIN, CIK, ROR, Wikidata, LDA) to CT org_id.'},
+    {'dataset': 'meetings', 'fields': ['event_id'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one congressional committee hearing/meeting by event_id.'},
+    {'dataset': 'bills', 'fields': ['bill_id'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one referenced congressional bill profile by bill_id.'},
+    {'dataset': 'bills', 'fields': ['sponsor_bioguide_id'], 'cardinality': 'one-to-many', 'meaning': 'List archive-referenced bills sponsored by a Member Bioguide ID.'},
+    {'dataset': 'nominations', 'fields': ['nomination_id'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one archive-referenced Senate nomination by nomination_id.'},
+    {'dataset': 'committees', 'fields': ['system_code'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one House, Senate, or Joint committee by system_code.'},
+    {'dataset': 'rosters', 'fields': ['bioguide_id'], 'cardinality': 'one-to-many', 'meaning': 'List committee roster assignments for a Member Bioguide ID.'},
+    {'dataset': 'rosters', 'fields': ['system_code'], 'cardinality': 'one-to-many', 'meaning': 'List committee seat assignments for a committee system_code.'},
+    {'dataset': 'roll_call_votes', 'fields': ['vote_id'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one recorded House or Senate roll-call vote by vote_id.'},
+    {'dataset': 'member_votes', 'fields': ['vote_id'], 'cardinality': 'one-to-many', 'meaning': 'List individual Member ballots cast on one roll-call vote_id.'},
+    {'dataset': 'member_votes', 'fields': ['bioguide_id'], 'cardinality': 'one-to-many', 'meaning': 'List recorded roll-call ballots cast by one Member Bioguide ID.'},
+    {'dataset': 'detail', 'fields': ['link_key'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one archived document detail record by hex link_key.'},
+)
 
 _TABLE_SCOPE_GUIDANCE: dict[str, dict[str, str]] = {
     'nominations': {
@@ -115,6 +138,30 @@ _READ_PRESETS = (
         'title': 'Organizations with the most appearances',
         'columns': ['org_id', 'display_name', 'kind', 'appearance_count'],
         'sort': [{'column': 'appearance_count', 'direction': 'desc'}], 'limit': 25,
+    },
+    {
+        'id': 'recent-roll-calls', 'dataset': 'roll_call_votes',
+        'title': 'Recent recorded roll-call votes',
+        'columns': ['vote_id', 'congress', 'chamber', 'vote_date', 'question', 'result'],
+        'sort': [{'column': 'vote_date', 'direction': 'desc'}], 'limit': 25,
+    },
+    {
+        'id': 'member-roster', 'dataset': 'members',
+        'title': 'Members of Congress directory',
+        'columns': ['bioguide_id', 'name'],
+        'sort': [{'column': 'name', 'direction': 'asc'}], 'limit': 25,
+    },
+    {
+        'id': 'recent-bills', 'dataset': 'bills',
+        'title': 'Recently introduced archive-referenced bills',
+        'columns': ['bill_id', 'title', 'sponsor_bioguide_id', 'introduced', 'stage'],
+        'sort': [{'column': 'introduced', 'direction': 'desc'}], 'limit': 25,
+    },
+    {
+        'id': 'recent-nominations', 'dataset': 'nominations',
+        'title': 'Recent archive-referenced Senate nominations',
+        'columns': ['nomination_id', 'organization', 'received', 'latest_action_date'],
+        'sort': [{'column': 'received', 'direction': 'desc'}], 'limit': 25,
     },
 )
 
@@ -1302,6 +1349,138 @@ def _build_ddk_relationships(
     return ddk_rels
 
 
+def _resolve_spicyentities_peer_binding(
+    *,
+    spicyentities_catalog_dir: Path | str | None = None,
+    spicyentities_lock_sha256: str | None = None,
+) -> tuple[Path | None, str | None]:
+    """Validate and resolve optional SpicyEntities peer catalog directory and exact lock SHA-256."""
+    if spicyentities_catalog_dir is None and spicyentities_lock_sha256 is None:
+        return None, None
+    resolved_dir: Path | None = None
+    computed_lock: str | None = None
+    if spicyentities_catalog_dir is not None:
+        resolved_dir = Path(spicyentities_catalog_dir).expanduser().resolve(strict=True)
+        lock_file = resolved_dir / 'catalog.lock.json'
+        if not lock_file.is_file():
+            raise FileNotFoundError(f'Missing catalog.lock.json in spicyentities_catalog_dir: {resolved_dir}')
+        computed_lock = sha256(lock_file.read_bytes()).hexdigest()
+    eff_lock = spicyentities_lock_sha256.strip().lower() if isinstance(spicyentities_lock_sha256, str) and spicyentities_lock_sha256.strip() else computed_lock
+    if eff_lock is None or not _HEX64_RE.fullmatch(eff_lock):
+        raise ValueError(f'spicyentities_lock_sha256 must be a 64-hex lowercase SHA-256, got {eff_lock!r}')
+    if computed_lock is not None and eff_lock != computed_lock:
+        raise ValueError(
+            f'spicyentities_catalog_dir lock {computed_lock} does not match pinned spicyentities_lock_sha256 {eff_lock}'
+        )
+    return resolved_dir, eff_lock
+
+
+def _build_spicyentities_peer_relationships(
+    selected_tables: Sequence[str] | set[str],
+    *,
+    contracts_by_table: Mapping[str, Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build cross-catalog DDK relationships from CT tables into the SpicyEntities peer catalog.
+
+    Uses DDK multi-predicate ``when.all`` discriminators so Bioguide joins carry true
+    ``one_to_one`` / ``many_to_one`` cardinality against ``linked/entity-identifiers``
+    and witness appearances link to REF-085 ``answers/witness-appearance-decisions``.
+    """
+    selected_set = set(selected_tables)
+    cols_by_table = {
+        tname: {p['name'] for p in _schema_object_from_contract(contracts_by_table[tname], tname).get('properties', ())}
+        for tname in selected_set
+        if tname in contracts_by_table
+    }
+    bioguide_when = {
+        'all': [
+            {'field': 'entity_kind', 'equals': 'person'},
+            {'field': 'source_system', 'equals': 'bioguide'},
+        ]
+    }
+    specs = (
+        ('members', 'bioguide_id', 'members-spicyentities-people', 'one_to_one',
+         'Each Member of Congress Bioguide ID resolves to one canonical SpicyEntities person.'),
+        ('people', 'bioguide_id', 'people-spicyentities-people', 'many_to_one',
+         'Member-linked witness person groupings resolve to their canonical SpicyEntities person.'),
+        ('rosters', 'bioguide_id', 'rosters-spicyentities-people', 'many_to_one',
+         'Committee roster seat assignments resolve to their canonical SpicyEntities person.'),
+        ('member_votes', 'bioguide_id', 'member-votes-spicyentities-people', 'many_to_one',
+         'Individual roll-call ballots with Bioguide IDs resolve to their canonical SpicyEntities person.'),
+        ('bills', 'sponsor_bioguide_id', 'bills-sponsor-spicyentities-people', 'many_to_one',
+         'Archive-referenced bill sponsors resolve to their canonical SpicyEntities person.'),
+    )
+    rels: list[dict[str, Any]] = []
+    for table_name, field_name, slug, cardinality, meaning in specs:
+        if table_name not in selected_set or field_name not in cols_by_table.get(table_name, ()):
+            continue
+        rels.append({
+            'id': f'urn:congressional-tech:relationship:{slug}',
+            'source': {
+                'dataset': _normalize_port_alias(table_name),
+                'paths': [[{'field': field_name}]],
+            },
+            'target': {
+                'catalog': 'spicyentities',
+                'dataset': 'linked/entity-identifiers',
+                'paths': [[{'field': 'source_identifier'}]],
+                'when': deepcopy(bioguide_when),
+            },
+            'match': 'equal',
+            'cardinality': cardinality,
+            'scope': 'version_pair',
+            'resolution': 'unresolved_allowed',
+            'meaning': meaning,
+            'nulls': 'skip',
+        })
+    if 'witnesses' in selected_set and 'witness_key' in cols_by_table.get('witnesses', ()):
+        rels.append({
+            'id': 'urn:congressional-tech:relationship:witnesses-spicyentities-ref085-decisions',
+            'source': {
+                'dataset': _normalize_port_alias('witnesses'),
+                'paths': [[{'field': 'witness_key'}]],
+            },
+            'target': {
+                'catalog': 'spicyentities',
+                'dataset': 'answers/witness-appearance-decisions',
+                'paths': [[{'field': 'witness_key'}]],
+            },
+            'match': 'equal',
+            'cardinality': 'one_to_many',
+            'scope': 'version_pair',
+            'resolution': 'unresolved_allowed',
+            'meaning': 'Witness appearances link to reviewed REF-085 witness-to-lobbyist resolution decisions in SpicyEntities.',
+            'nulls': 'skip',
+        })
+    return rels
+
+
+def _build_lookup_keys(
+    table_descriptors: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Build normalized ``urn:ddk:lookup-keys`` entries for selected tables and present columns."""
+    cols_by_table = {
+        str(td['table_name']): {
+            p['name']
+            for p in _schema_object_from_contract(td['contract'], str(td['table_name'])).get('properties', ())
+        }
+        for td in table_descriptors
+    }
+    out: list[dict[str, Any]] = []
+    for entry in _LOOKUP_KEYS:
+        tname = entry['dataset']
+        tcols = cols_by_table.get(tname)
+        if not tcols or not all(f in tcols for f in entry['fields']):
+            continue
+        out.append({
+            'dataset': _normalize_port_alias(tname),
+            'fields': list(entry['fields']),
+            'cardinality': entry['cardinality'],
+            'meaning': entry['meaning'],
+        })
+    return out
+
+
 def _enrich_contract_concept_descriptions(
     contract: dict[str, Any],
     *,
@@ -1526,6 +1705,9 @@ def build_sidecar_descriptor(
     verify_body_text_storage: bool = False,
     observed_at: str | None = None,
     local_parquet_paths: Mapping[str, Path | str] | None = None,
+    audience: str = 'public',
+    spicyentities_catalog_dir: Path | str | None = None,
+    spicyentities_lock_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Deterministically build a zero-copy DDK external-generation descriptor and parity report."""
     manifest, release_dir = resolve_release_manifest(manifest_or_dir, release_id=release_id)
@@ -1735,6 +1917,32 @@ def build_sidecar_descriptor(
         contracts_by_table=sidecar_contracts_by_table,
         registry=registry,
     )
+    se_dir, se_lock = _resolve_spicyentities_peer_binding(
+        spicyentities_catalog_dir=spicyentities_catalog_dir,
+        spicyentities_lock_sha256=spicyentities_lock_sha256,
+    )
+    if audience not in {'public', 'local'}:
+        raise ValueError(f"audience must be 'public' or 'local', got {audience!r}")
+    ddk_imports: dict[str, dict[str, Any]] = {}
+    if se_lock is not None:
+        ddk_imports['spicyentities'] = {
+            'id': _SPICYENTITIES_CATALOG_ID,
+            'audience': audience,
+            'lockSha256': se_lock,
+        }
+        ddk_relationships.extend(
+            _build_spicyentities_peer_relationships(
+                list(sidecar_contracts_by_table),
+                contracts_by_table=sidecar_contracts_by_table,
+            )
+        )
+
+    extensions: dict[str, Any] = {}
+    if 'detail' in grouped_members:
+        extensions[_SEARCH_SOURCE_MAP] = deepcopy(_DOCUMENT_SEARCH)
+    lookup_keys = _build_lookup_keys(table_descriptors)
+    if lookup_keys:
+        extensions[_LOOKUP_KEYS_EXT] = lookup_keys
 
     product = _build_odps_product(
         release_id=eff_release_id,
@@ -1756,7 +1964,7 @@ def build_sidecar_descriptor(
         'version': _format_semver_version(manifest.get('schema_version', 1)),
         'authority': DEFAULT_AUTHORITY_ID,
         'purpose': 'zero-copy-public-sidecar',
-        'audience': 'public',
+        'audience': audience,
         'release_id': eff_release_id,
         'base_url': clean_origin,
         'bucket': clean_bucket,
@@ -1776,15 +1984,21 @@ def build_sidecar_descriptor(
         'parity_summary': parity_summary,
         'local_parquet_paths': resolved_local_paths,
         'relationships': ddk_relationships,
+        **({'imports': ddk_imports} if ddk_imports else {}),
+        **({'spicyentities_catalog_dir': str(se_dir)} if se_dir is not None else {}),
         'derivations': [
             {'upstream': _normalize_port_alias(source), 'downstream': _normalize_port_alias(target)}
             for source, target in _DERIVATIONS
             if source in grouped_members and target in grouped_members
         ],
-        'read_presets': [deepcopy(p) for p in _READ_PRESETS if p['dataset'] in grouped_members],
+        'read_presets': [
+            {**deepcopy(p), 'dataset': _normalize_port_alias(p['dataset'])}
+            for p in _READ_PRESETS
+            if p['dataset'] in grouped_members
+        ],
         # Live Worker search uses its searchSourceMap registration. The descriptor records
-        # the same canonical map for forward compatibility.
-        'extensions': {_SEARCH_SOURCE_MAP: deepcopy(_DOCUMENT_SEARCH)} if 'detail' in grouped_members else {},
+        # the same canonical map + urn:ddk:lookup-keys for DDK Viewer and MCP consumers.
+        'extensions': extensions,
         'tables': table_descriptors,
     }
     if observed_at is not None:
@@ -1824,6 +2038,7 @@ def build_sidecar_bundle(
     synthesize_iceberg: bool = True,
     observed_at: str | None = None,
     local_parquet_paths: Mapping[str, Path | str] | None = None,
+    peer_catalogs: Mapping[str, Any] | None = None,
 ) -> Any:
     """Assemble a DDK + Iceberg v2 external-generation bundle from a CT sidecar descriptor."""
     dp = _load_ddk_publication()
@@ -1836,6 +2051,12 @@ def build_sidecar_bundle(
     merged_local_paths = dict(descriptor.get('local_parquet_paths') or {})
     if local_parquet_paths:
         merged_local_paths.update({k: str(v) for k, v in local_parquet_paths.items()})
+
+    merged_peers: dict[str, Any] = {}
+    if descriptor.get('spicyentities_catalog_dir'):
+        merged_peers['spicyentities'] = Path(str(descriptor['spicyentities_catalog_dir']))
+    if peer_catalogs:
+        merged_peers.update(peer_catalogs)
 
     kwargs: dict[str, Any] = {
         'descriptor': descriptor,
@@ -1852,7 +2073,12 @@ def build_sidecar_bundle(
         'local_parquet_paths': merged_local_paths or None,
         'allow_insecure_http': allow_insecure_http,
         'observed_at': observed_at or descriptor.get('observed_at'),
+        'audience': str(descriptor.get('audience') or 'public'),
     }
+    if descriptor.get('imports'):
+        kwargs['imports'] = descriptor['imports']
+    if merged_peers:
+        kwargs['peer_catalogs'] = merged_peers
     if expected_pointer is not None:
         kwargs['expected_pointer'] = expected_pointer
     if expected_prior_release_id is not _SENTINEL:
@@ -2179,6 +2405,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument('--allow-insecure-http', action='store_true', help='Permit http://127.0.0.1 / localhost / ::1 origins for local testing.')
     parser.add_argument('--require-ddk', action='store_true', help='Fail closed in --dry-run if ddk.publication is not importable.')
     parser.add_argument('--verify-member-bytes', action='store_true', help='Opt in to full HTTPS/local Parquet member byte readback during audit/publish (default: false, verify manifests + HEAD metadata).')
+    parser.add_argument('--spicyentities-catalog-dir', type=Path, default=None, help='Optional compiled SpicyEntities DDK catalog directory to bind as a federated peer.')
+    parser.add_argument('--spicyentities-lock-sha256', default=None, help='Optional pinned 64-hex SpicyEntities catalog.lock.json SHA-256.')
     parser.add_argument('--out', type=Path, default=None, help='Write machine-readable JSON output to this file.')
     return parser
 
@@ -2281,6 +2509,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         storage=storage,
         verify_storage_schemas=bool(args.publish),
         verify_body_text_storage=bool(args.publish),
+        spicyentities_catalog_dir=args.spicyentities_catalog_dir,
+        spicyentities_lock_sha256=args.spicyentities_lock_sha256,
     )
 
     result: dict[str, Any] = {
