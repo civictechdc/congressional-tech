@@ -582,9 +582,14 @@ def prepare_rows(path, schema, sources, citations, stats):
                 extras += sponsors.occurrences(source)
             if titles is not None and "bill_number" in citations.kinds:
                 extras = (*extras, *bill_evidence.field_occurrences(titles, source))
+            doc_ctx = cited_authorities._build_document_context(
+                document_date=source.document_date,
+                chambers=source.chambers,
+                committee_keys=source.committee_keys,
+            )
             status, error, entries = citations.find(
                 text, None, digest, None, pdf=False, verified_digest=True, source_congress=source.congress,
-                extra_occurrences=extras,
+                extra_occurrences=extras, document_context=doc_ctx,
             )
             if status != "completed":
                 raise ValueError(f"Reading {source.table}/{source.record_id}/{source.path}: {error or status}")
@@ -594,6 +599,7 @@ def prepare_rows(path, schema, sources, citations, stats):
                 # independently corroborated or locally printed identity at that mention.
                 no_host_status, no_host_error, no_host = citations.find(
                     text, None, digest, None, pdf=False, verified_digest=True, extra_occurrences=extras,
+                    document_context=doc_ctx,
                 )
                 if no_host_status != "completed":
                     raise ValueError(f"Reading historical title in {source.record_id}: {no_host_error or no_host_status}")
