@@ -1,0 +1,78 @@
+{
+ "recovered_previously_unreadable": 16,
+ "replayed_rows": 86594,
+ "frozen_rows": 86578,
+ "unchanged": {
+  "unaffected_senate": {
+   "rows": 10636,
+   "omitted": 0,
+   "extra": 0
+  },
+  "other_sources": {
+   "rows": 75319,
+   "omitted": 0,
+   "extra": 0
+  }
+ },
+ "cards": 15945,
+ "name_tokens_absent_from_publisher_name": 0,
+ "name_token_exceptions": [],
+ "normalized_examples": [
+  [
+   "Rosenfeld, Mr. Ronald A.",
+   "Ronald A. Rosenfeld"
+  ],
+  [
+   "Gruenberg, The Honorable Martin",
+   "Martin Gruenberg"
+  ],
+  [
+   "Gruenberg, The Honorable Martin J.",
+   "Martin J. Gruenberg"
+  ],
+  [
+   "Simpson, Ms. Anne",
+   "Anne Simpson"
+  ],
+  [
+   "Lachman, Mr. Desmond",
+   "Desmond Lachman"
+  ],
+  [
+   "Maloney, Mr. Eugene F.",
+   "Eugene F. Maloney"
+  ],
+  [
+   "Matz, The Honorable Deborah",
+   "Deborah Matz"
+  ],
+  [
+   "Abbot, USN (Ret.), Steve",
+   "Steve Abbot"
+  ],
+  [
+   "Bernanke, The Honorable Ben S.",
+   "Ben S. Bernanke"
+  ],
+  [
+   "Scissors, Dr. Derek",
+   "Derek Scissors"
+  ],
+  [
+   "Scott, Mr. Hal S.",
+   "Hal S. Scott"
+  ],
+  [
+   "Pollack, Mr. Frank",
+   "Frank Pollack"
+  ]
+ ],
+ "earlier_additions": {
+  "neither exact field | card": 270,
+  "neither exact field | hearing": 56,
+  "hearing-title | hearing": 204,
+  "witness-name | card": 222
+ },
+ "all_labeled_jobs_employers_locations_match": true,
+ "all_card_source_locators_match": true
+}

@@ -9,7 +9,9 @@
 WITH people AS (
  SELECT w.witness_key,w.occasion,coalesce(w.listing_status,'listed')='listed' AS is_listed,s.priority,w.source,w.record_sha_hex,w.source_locator,w.ordinal,w.name_key,p.statement,p.family,p.given,p.given_canon,
   sha256(json_array(w.position,w.organization,w.on_behalf_of,w.location,w.panel,w.panel_order,
-   w.witness_type,w.testified,w.bioguide_id,array_sort(array_distinct(w.document_urls)))) AS occurrence_facts
+   w.witness_type,w.testified,w.bioguide_id,
+   -- A directory card cites hearings instead of documents. Separate references are separate observations.
+   array_sort(array_distinct(coalesce(w.directory_urls,w.document_urls))))) AS occurrence_facts
  FROM appearance_records_resolved w
  JOIN meeting_sources s ON s.kind='appearance' AND s.source=w.source
  JOIN appearance_people p ON p.record_sha_hex=w.record_sha_hex AND p.source=w.source AND p.ordinal=w.ordinal

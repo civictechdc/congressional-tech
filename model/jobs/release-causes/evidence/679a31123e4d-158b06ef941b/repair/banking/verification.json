@@ -1,0 +1,123 @@
+{
+ "base": "679a31123e4dee717043efe5090834c111364b6fd81655c89ee2f1bb916f06bf",
+ "candidate": "fe50a320523af449639a83c5889616073dfb8600ed10d150d60dfaa05564ff56",
+ "coverage": {
+  "frozen_cards": 15945,
+  "frozen_bodies": 639,
+  "categories": {
+   "neither exact field / card": 270,
+   "neither exact field / hearing": 56,
+   "hearing-title / hearing": 204,
+   "live / hearing": 264,
+   "live / card": 506,
+   "witness-name / card": 222
+  },
+  "candidate_directory_rows": 8010,
+  "candidate_directory_bodies": 321,
+  "candidate_directory_name_or_field_mismatches": 0,
+  "page_based_occasions": 8010,
+  "directory_with_event_id": 0,
+  "directory_claiming_testimony": 0,
+  "title_rows_without_witness": 524,
+  "candidate_only_title_people_absent": 192,
+  "surviving_title_person_keys": [],
+  "live_card_witnesses_resolve": {
+   "True": 506
+  },
+  "live_card_people_resolve": {
+   "True": 506
+  },
+  "live_card_person_resolution": {
+   "unambiguous": 256,
+   "direct": 250
+  },
+  "live_title_witness_disposition": {
+   "unresolved": 264
+  },
+  "live_title_person_disposition": {
+   "unresolved": 264
+  },
+  "all_former_card_locations_preserved": true,
+  "all_old_headings_gone": true,
+  "outside_directory_changed_appearances": 0,
+  "non_directory_live_witnesses_missing": 0,
+  "unaccounted_live_witness_or_person_keys": {
+   "witnesses": 0,
+   "people": 0
+  },
+  "dangling_published_references": {
+   "witness_person": 0,
+   "person_witness": 0,
+   "witness_org": 0,
+   "org_witness": 0,
+   "witness_map": 0,
+   "person_alias": 0
+  }
+ },
+ "hearing": {
+  "list": {
+   "link_key": "cba664aa19e3a4cf",
+   "hearing_date": "2010-09-15",
+   "document_date_status": "accepted",
+   "committee_keys": [
+    "hshm00"
+   ],
+   "print_number": "Serial No. 111-79"
+  },
+  "detail": {
+   "link_key": "cba664aa19e3a4cf",
+   "hearing_date": "2010-09-15",
+   "document_date_status": "accepted",
+   "committee_keys": [
+    "hshm00"
+   ],
+   "print_number": "Serial No. 111-79",
+   "document_date_source": "content",
+   "saved_body": "cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357"
+  }
+ },
+ "identical_previous_files": [
+  "list.parquet",
+  "detail.parquet",
+  "links.parquet",
+  "urls.parquet",
+  "sources.parquet",
+  "recoveries.parquet",
+  "videos.parquet",
+  "channels.parquet",
+  "recording_matches.parquet",
+  "recordings.parquet",
+  "meetings.parquet",
+  "caption_resources.parquet",
+  "committees.parquet",
+  "members.parquet",
+  "rosters.parquet",
+  "bills.parquet",
+  "nominations.parquet",
+  "bill_actions.parquet",
+  "roll_call_votes.parquet",
+  "member_votes.parquet",
+  "committee_records.parquet",
+  "meeting_coverage.parquet",
+  "historical_recording_matches.parquet",
+  "url_state.parquet",
+  "url_variants.parquet",
+  "retired_links.parquet",
+  "corrections.parquet",
+  "organization_redirects.parquet",
+  "schema.json",
+  "capture_scope.json",
+  "capture_profile.json"
+ ],
+ "changed_previous_files": [
+  "witnesses.parquet",
+  "witness_key_map.parquet",
+  "people.parquet",
+  "person_aliases.parquet",
+  "organizations.parquet",
+  "organization_ids.parquet",
+  "witness_organizations.parquet"
+ ],
+ "sample_field_mismatch": [],
+ "examples_live_ambiguous": []
+}

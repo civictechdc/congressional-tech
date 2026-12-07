@@ -139,6 +139,10 @@ def _require_model_definition(saved,engine):
         profile=saved['profile']['profile']
         if profile['file_hashes']!=_definition_hashes(Path(__file__).parents[4]):
             raise PublicationInputsChanged('Model definitions changed since the retained intent')
+        if profile.get('readability_checker') is not None:
+            from congress_api.retention.qualification_facts import readability_checker_pin
+            if profile['readability_checker']!=readability_checker_pin():
+                raise PublicationInputsChanged('Readability checker changed since the retained intent; start a fresh daily replay')
         # Limits are physical (C3): a resume with a different pool continues the same model.
         if profile['engine_revision']!=engine.source_revision or profile['runtime_pins']!=runtime_pins(engine):
             raise PublicationInputsChanged('Native runtime changed since the retained intent')
@@ -282,6 +286,15 @@ def run_publish(model_spec,*,client,engine,bucket,work,receipt_keys,provenance,r
     try:
         with model_arguments(model_spec,provenance_etags={item['key']:item['etag'] for item in provenance if item['key'] in records},
                              verified_files=verified_files,allow_existing_output=resume) as arguments:
+            if checkpoint is not None:
+                from congress_api.retention.qualification_facts import StaleQualification,load_qualification_facts
+                sources=list(arguments['qualification_files'])
+                if arguments.get('body_qualifications') is not None:
+                    sources.append(arguments['body_qualifications'])
+                try:
+                    load_qualification_facts(sources,require_replays=True)
+                except StaleQualification as error:
+                    raise PublicationInputsChanged(str(error)) from error
             engine.verify_runtime()
             storage_ready=True
             if check_current_daily is None:provenance=_provenance_snapshot(client,bucket,provenance)

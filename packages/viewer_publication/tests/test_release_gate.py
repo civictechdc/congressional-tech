@@ -3189,3 +3189,32 @@ def test_require_release_gates_reuses_single_diff_and_closes_duckdb(pair, tmp_pa
     with pytest.raises(Exception):
         created[0].con.execute('SELECT 1')
 
+
+
+def test_candidate_readiness_requires_producer_proof_even_with_no_data_changes(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from types import SimpleNamespace
+    from congress_shared import storage
+    from docspec_client.client import NativeDatasets
+    from viewer_publication import archive_publish, archive_publish_job, release_gate
+
+    base = tmp_path / 'base'
+    base.mkdir()
+    live = {'release_id': 'a' * 64}
+    (base / 'manifest.json').write_text(json.dumps(live))
+    spec = {'_model': {'engine_config': 'runtime'}, 'bucket': 'archive'}
+    monkeypatch.setattr(archive_publish_job, 'load_spec', lambda _: spec)
+    monkeypatch.setattr(archive_publish_job, 'publication_configuration', lambda *a, **k: (None, None, 'endpoint', ()))
+    monkeypatch.setattr(storage, 'connect_r2', lambda **k: object())
+    monkeypatch.setattr(archive_publish, 'read_pointer', lambda *a, **k: (live, 'etag'))
+    monkeypatch.setattr(release_gate, 'fetch_release', lambda *a: None)
+    monkeypatch.setattr(NativeDatasets, 'from_config', lambda _: nullcontext(SimpleNamespace(verify_runtime=lambda: None)))
+
+    def refuse(*args, **kwargs):
+        raise ValueError('appearance_records: the producer record names another selector')
+
+    monkeypatch.setattr(archive_publish_job, 'check_candidate_inputs', refuse)
+    work = tmp_path / 'review'
+    with pytest.raises(ValueError, match='another selector'):
+        release_gate.review_candidate(tmp_path / 'publish.json', base, work)
+    assert not (work / 'reviewed.json').exists()

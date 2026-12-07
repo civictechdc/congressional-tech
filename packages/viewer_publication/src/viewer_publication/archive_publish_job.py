@@ -123,7 +123,13 @@ def completed_daily_inputs(template,production,records):
 def produce_daily_inputs(template,daily,*,engine,raw_store,producer_records=None,retain=False):
     """Run the maintained producer once against one complete raw snapshot."""
     from congress_api.lake.daily import produce_daily,_validate as validate_daily
+    from congress_api.retention.body_store import BodyStore,LocalAdapter
     from congress_api.retention.provenance_inventory import provenance_inventory
+    from congress_api.retention.qualification_facts import (
+        import_qualifications,load_qualification_facts,reconcile_store_receipt_qualifications,
+        retry_retained_qualifications,
+    )
+    from corpus_recovery.qualification import qualify as run_qualify
     if not isinstance(daily,dict) or daily.get('provenance')!={kind:[] for kind in ['recoveries','reviews','unreadable']}:
         raise ValueError('Daily publication selects provenance from the current raw inventory')
     validate_daily(daily,engine,raw_store)
@@ -149,34 +155,44 @@ def produce_daily_inputs(template,daily,*,engine,raw_store,producer_records=None
         with summary_path.open('x') as target:json.dump(summary,target,sort_keys=True)
     new_receipts=list(production.get('new_receipt_keys') or [])
     is_completed=production['status']=='completed'
-    if template.get('recovery_requirements') is not None and new_receipts:
-        from congress_api.retention.body_store import BodyStore,LocalAdapter
-        from congress_api.retention.qualification_facts import (
-            load_qualification_facts,reconcile_store_receipt_qualifications,
-        )
-        from corpus_recovery.qualification import qualify as run_qualify
-        prov_work=work.with_name(work.name+'-provenance')
-        existing_quals=load_qualification_facts([r for r in records if provenance_record_kind(r['key'])=='qualifications'])
-        reconcile_keys=list(new_receipts)
+    reconcile_new=bool(template.get('recovery_requirements') is not None and new_receipts)
+    if not is_completed and not reconcile_new:return dict(status=production['status'],daily=summary)
+    prov_work=work.with_name(work.name+'-provenance')
+    body_reader=BodyStore(LocalAdapter(daily['local_root'])) if daily.get('local_root') else raw_store
+    cache_dir=work/'qualification-cache'
+    sources=[row for row in records if provenance_record_kind(row['key'])=='qualifications']
+    if template.get('body_qualifications') is not None:
+        sources.append(template['body_qualifications'])
+    existing_quals=load_qualification_facts(sources)
+    if reconcile_new:
         local_paths={
             item['key']:item['path']
             for item in (daily.get('receipt_inventory') or ())
             if isinstance(item,dict) and isinstance(item.get('key'),str) and isinstance(item.get('path'),str)
         }
-        for rk in reconcile_keys:
+        for rk in new_receipts:
             copied=work/'receipts'/rk
             if copied.is_file():
                 local_paths[rk]=copied
-        body_reader=BodyStore(LocalAdapter(daily['local_root'])) if daily.get('local_root') else raw_store
         reconcile_store_receipt_qualifications(
             raw_store,existing_loaded=existing_quals,qualify_fn=run_qualify,
-            cache_dir=work/'qualification-cache',work=work/'qualification-reconcile',
-            decided_at=daily['decided_at'],receipt_keys=reconcile_keys,
+            cache_dir=cache_dir,work=work/'qualification-reconcile',
+            decided_at=daily['decided_at'],receipt_keys=new_receipts,
             local_receipt_paths=local_paths,body_store=body_reader,
             persist=True,remember=is_completed,provenance_cache=prov_work)
     if not is_completed:return dict(status=production['status'],daily=summary)
+    if existing_quals['stale_facts']:
+        # The body may have arrived many nights ago. Replay it independently of
+        # the receipt delta and preserve the old facts under their original pins.
+        replayed=retry_retained_qualifications(body_reader,existing_quals['stale_facts'],
+            qualify_fn=run_qualify,cache_dir=cache_dir,work=work/'qualification-replay')
+        settled=[fact for fact in replayed if not fact['retryable']]
+        import_qualifications(raw_store,settled,decided_at=daily['decided_at'],cache=prov_work,remember=True)
     records=snapshot.rows()
     model,keys=completed_daily_inputs(template,production,records)
+    if existing_quals['stale_facts']:
+        load_qualification_facts([*sources, *(row for row in model['qualification_files'] if row['key'] not in full)],
+            require_replays=True)
     for row in records:
         if row['key'] not in full:
             if provenance_record_kind(row['key']) not in {'unreadable','qualifications'}:
@@ -433,6 +449,65 @@ def load_spec(path):
     return result
 
 
+def _producer_ledger(spec, client):
+    from congress_api.lake.producer_records import ProducerRecords
+    anchors = {}
+    for name, entry in spec.get('producers', {}).items():
+        identity = _verify_metadata(entry)
+        anchors[name] = Path(entry['path']).read_bytes()
+        identity.require(entry['path'])
+    return ProducerRecords(anchors, client=client, bucket=spec['bucket']), anchors
+
+
+def _prove_selected_producers(model, engine, work, ledger, anchors):
+    from viewer_publication.producer_proof import find_records, require_producers
+    return require_producers(model, engine=engine, work=work,
+                             records=find_records(model, ledger, anchors), ledger=ledger)
+
+
+def check_candidate_inputs(spec, *, client, engine, work):
+    """Run the publisher's producer check against the inputs of a completed frozen model."""
+    from congress_api.retention.provenance import file_pin
+    from viewer_publication.archive_publish import _candidate
+    from viewer_publication.producer_proof import ROW_VERSIONED
+
+    if '_daily' in spec:
+        raise ValueError('Review requires the resolved frozen model and its producer records')
+    model = spec['_model']
+    release = Path(model['output'])
+    scratch = Path(model['scratch'])
+    profile = json.loads((scratch / 'profile.json').read_text())
+    def pin(path):
+        return dict(path=str(path), **file_pin(path))
+    manifest, _, release_id, _ = _candidate(
+        release, pin(release / 'manifest.json'), pin(scratch / 'result.json'),
+        input_record=profile, receipt_keys=spec['receipt_keys'])
+    for entry in manifest['files']:
+        if file_pin(release / entry['name']) != {key: entry[key] for key in ('sha256', 'size')}:
+            raise ValueError('Reviewed candidate file changed: ' + entry['name'])
+
+    tables = {'captures', *ROW_VERSIONED}
+    built = {name: value for name, value in profile['snapshots'].items() if name in tables}
+    selected = {name: model[name] for name in tables if model.get(name) is not None}
+    if built.keys() != selected.keys():
+        raise ValueError('Candidate and publication spec have different producer inputs')
+    for name, selector in selected.items():
+        if selector.get('kind') == 'parquet':
+            actual = dict(kind='parquet', **file_pin(selector['path']))
+            expected = {k: v for k, v in selector.items() if k != 'path'}
+            observed = {k: v for k, v in built[name].items() if k != 'path'}
+            if actual != expected or actual != observed:
+                raise ValueError('Candidate Parquet input differs from its producer selection: ' + name)
+        elif {k: v for k, v in built[name].items() if k != 'name'} != selector:
+            raise ValueError('Candidate snapshot differs from its producer selection: ' + name)
+    if profile['profile']['parser_versions'] != model['parser_versions']:
+        raise ValueError('Candidate parser versions differ from its producer selection')
+    ledger, anchors = _producer_ledger(spec, client)
+    report = _prove_selected_producers(model, engine, work, ledger, anchors)
+    return dict(candidate_release=release_id, model_spec_sha256=spec['model_spec']['sha256'],
+                producer_checks=report)
+
+
 def _public_configuration(path):
     path=Path(path)
     if path.stat().st_size>METADATA_BYTES:raise ValueError('Publication destination metadata is oversized')
@@ -616,11 +691,7 @@ def execute(spec,*,runtime_factory=None,storage_factory=None,process_runner=None
             # 44031131350 lost a built candidate to one 180 s read timeout) does not end the night.
             client=configure_read_retries(storage_factory(bucket=spec['bucket'],endpoint_url=endpoint,retries={'total_max_attempts':1}))
             selected_model=spec['_model'];keys=spec['receipt_keys'];provenance=spec['provenance'];verified=None;daily=None;reads=None
-            from congress_api.lake.producer_records import ProducerRecords
-            anchors={}
-            for name,pin in spec.get('producers',{}).items():
-                identity=_verify_metadata(pin);anchors[name]=Path(pin['path']).read_bytes();identity.require(pin['path'])
-            ledger=ProducerRecords(anchors,client=client,bucket=spec['bucket'])
+            ledger, anchors = _producer_ledger(spec, client)
             if '_daily' in spec:
                 from congress_api.retention.body_store import BodyStore,R2Adapter
                 spec['_daily_identity'].require(spec['daily']['path'])
@@ -639,10 +710,8 @@ def execute(spec,*,runtime_factory=None,storage_factory=None,process_runner=None
                 if daily['status']!='ready':return daily
                 selected_model=daily['model'];keys=daily['receipt_keys'];provenance=daily['provenance'];verified=daily['verified_files']
             # Gate 5: every pinned derived row names a current or compatible producer, before any build.
-            from viewer_publication.producer_proof import find_records,require_producers
             proof_work=(parent/'producer-proof'/uuid4().hex if spec.get('_nightly') else directory/'producer-proof')
-            require_producers(selected_model,engine=model,work=proof_work,
-                records=find_records(selected_model,ledger,anchors),ledger=ledger)
+            _prove_selected_producers(selected_model, engine, proof_work, ledger, anchors)
             def probe(name,context):
                 target_identity.require(spec['targets']['path']);require_configuration()
                 probe_spec=spec

@@ -1,0 +1,141 @@
+{
+ "candidate": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+ "excluded_rows": [
+  {
+   "witness_key": "bc59382112d9f3fe",
+   "name": "Jay Lerner",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "person_key": "ed06a506915b6ad7",
+   "testified": null,
+   "source_locator": "senate_page:witness[1]",
+   "witness_type": "postponed_listing",
+   "prior_type": null
+  },
+  {
+   "witness_key": "f93eb648a4db160a",
+   "name": "Amias Gerety",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "person_key": "5249d76f30b355b7",
+   "testified": null,
+   "source_locator": "senate_page:witness[2]",
+   "witness_type": "postponed_listing",
+   "prior_type": null
+  },
+  {
+   "witness_key": "22bcc2f4bc108865",
+   "name": "Lisa Fairfax",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "person_key": "34f257f6084676cc",
+   "testified": null,
+   "source_locator": "senate_page:witness[3]",
+   "witness_type": "postponed_listing",
+   "prior_type": null
+  },
+  {
+   "witness_key": "46425966013d4bda",
+   "name": "Matthew Jeppson",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "person_key": "ddedd0ed37a514ad",
+   "testified": null,
+   "source_locator": "senate_page:witness[4]",
+   "witness_type": "postponed_listing",
+   "prior_type": null
+  },
+  {
+   "witness_key": "ba55da8dfda0c80a",
+   "name": "Hester Peirce",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "person_key": "9e7802828523599d",
+   "testified": null,
+   "source_locator": "senate_page:witness[5]",
+   "witness_type": "postponed_listing",
+   "prior_type": null
+  },
+  {
+   "witness_key": "c50b5e7ff613e77f",
+   "name": "James B. Lockhart III",
+   "page_url": "https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac",
+   "person_key": "1cf327504f9665a3",
+   "testified": null,
+   "source_locator": "senate_page:witness[1]",
+   "witness_type": "postponed_listing",
+   "prior_type": null
+  },
+  {
+   "witness_key": "86de3ea014b6bae8",
+   "name": "Henry M. Paulson",
+   "page_url": "https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac",
+   "person_key": "19d77dfb8db52de6",
+   "testified": null,
+   "source_locator": "senate_page:witness[2]",
+   "witness_type": "postponed_listing",
+   "prior_type": null
+  }
+ ],
+ "lost_witness_keys": 0,
+ "changed_testimony_assertions": 0,
+ "other_dates": [
+  {
+   "name": "Darin Bergquist",
+   "source_locator": "senate_page:witness[1]",
+   "witness_key": "57132d699ec56432",
+   "witness_type": null
+  },
+  {
+   "name": "Peter Rogoff",
+   "source_locator": "senate_page:witness[2]",
+   "witness_key": "9105a9420385aa4e",
+   "witness_type": null
+  },
+  {
+   "name": "Barbara K. Cline",
+   "source_locator": "senate_page:witness[3]",
+   "witness_key": "ea3061c002f325a5",
+   "witness_type": null
+  },
+  {
+   "name": "Emma Featherman-Sam",
+   "source_locator": "senate_page:witness[4]",
+   "witness_key": "af07c52a64fee1f6",
+   "witness_type": null
+  },
+  {
+   "name": "Cosette Fester",
+   "source_locator": "senate_page:witness[5]",
+   "witness_key": "dea15ce04ae2135e",
+   "witness_type": null
+  },
+  {
+   "name": "Kristin J. Forbes",
+   "source_locator": "senate_page:witness[6]",
+   "witness_key": "ed047cd9761bd41d",
+   "witness_type": null
+  },
+  {
+   "name": "Sarah Jennings",
+   "source_locator": "senate_page:witness[7]",
+   "witness_key": "8b218cd3af935184",
+   "witness_type": null
+  },
+  {
+   "name": "Winnie Jo Jons",
+   "source_locator": "senate_page:witness[8]",
+   "witness_key": "66a833bb169caa91",
+   "witness_type": null
+  }
+ ],
+ "held_hearing": [
+  {
+   "witness_key": "dea15ce04ae2135e",
+   "name": "Cosette Fester",
+   "page_url": "https://www.banking.senate.gov/hearings/2012/10/26/improving-transportation-options-in-rural-states-and-tribal-areas-under-map-21",
+   "person_key": "4d416bc02664ab2a"
+  },
+  {
+   "witness_key": "3b893217a2d383ad",
+   "name": "Cosette Fester",
+   "page_url": "https://www.banking.senate.gov/hearings/improving-transportation-options-in-rural-states-and-tribal-areas-under-map-21",
+   "person_key": "4d416bc02664ab2a"
+  }
+ ]
+}

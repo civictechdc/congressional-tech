@@ -685,7 +685,10 @@ def test_org_sql_explain_plans_clean(tmp_path):
     inputs += org_entity_inputs(tmp_path, root=ROOT)
 
     # Check EXPLAIN on org-strings.sql directly over appearance_records_resolved.
-    plan_strings = explain(engine, (Path(ROOT) / 'model/sql/org-strings.sql').read_text(), dict(appearance_records_resolved=str(app_path)))
+    distinct_names = tmp_path / 'distinct-names.parquet'
+    pq.write_table(pa.table({'normalized_name': pa.array([], type=pa.string())}), distinct_names)
+    plan_strings = explain(engine, (Path(ROOT) / 'model/sql/org-strings.sql').read_text(),
+                           dict(appearance_records_resolved=str(app_path), distinct_organization_names=str(distinct_names)))
     assert 'physical_plan_error' not in plan_strings
     assert 'CrossJoinExec' not in plan_strings['physical_plan']
 
@@ -695,3 +698,98 @@ def test_org_sql_explain_plans_clean(tmp_path):
     step_names = [s['name'] for s in steps]
     assert len(step_names) == len(set(step_names))
     check_relations(inputs, steps)
+
+
+def test_prior_category_requires_a_current_spelling_of_the_same_organization(tmp_path):
+    from viewer_publication.archive_model import build_org_entities
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        def organizations(stage, names, prior=None):
+            output = tmp_path / stage
+            source = _write_appearance_parquet(tmp_path / f'{stage}.parquet', [
+                _app_row(f'w{i}', name) for i, name in enumerate(names)])
+            build_org_entities(appearance_records_resolved=source, engine=engine, output=output,
+                               scratch=tmp_path / f'{stage}-scratch', prior_org_release=prior)
+            return {o['display_name']: o for o in pq.read_table(output / 'organizations.parquet').to_pylist()}
+
+        old = organizations('base', ['Barker Tools, Inc.', 'Dove Tools, Inc.'])
+        new = organizations('candidate', ['Barker Tools', 'Barker Tools', 'Barker Tools, Inc.', 'Dove Tools',
+                                          'Hedge Tools', 'Hedge Tools', 'Hedge Tools, Inc.'], tmp_path / 'base')
+    assert old['Barker Tools, Inc.']['org_id'] == new['Barker Tools']['org_id']
+    assert new['Barker Tools']['taxonomy_category'] == 'corporation'
+    assert old['Dove Tools, Inc.']['org_id'] == new['Dove Tools']['org_id']
+    assert new['Dove Tools']['taxonomy_category'] is None
+    assert new['Hedge Tools']['taxonomy_category'] is None
+
+
+def test_reviewed_organization_aliases_keep_publisher_spellings(tmp_path):
+    from viewer_publication.archive_model import build_org_entities
+
+    pairs = {
+        'ct-304-williams-brothers-construction': (
+            'Williams Brothers Construction', 'Williams Brothers Construction Company'),
+        'ct-304-policing-project': ('Policing Project', 'Policing Project, New York University School of Law'),
+        'ct-304-rutgers-miller-center': ('Rutgers University Miller Center for Community Protection and Resilience',
+                                         'Miller Center for Community Protection and Resiliency, Rutgers University'),
+        'ct-304-cat-advisory-committee': ('SEC CAT Advisory Committee', 'CAT NMS Plan Advisory Committee'),
+    }
+    records = [_app_row(f'{decision}_{i}', spelling) for decision, pair in pairs.items()
+               for i, spelling in enumerate(pair)]
+    source = _write_appearance_parquet(tmp_path / 'appearances.parquet', records)
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        release = build_org_entities(appearance_records_resolved=source, engine=engine,
+                                     output=tmp_path / 'release', scratch=tmp_path / 'scratch')
+    links = pq.read_table(release['outputs']['witness_organizations.parquet']).to_pylist()
+    for decision, spellings in pairs.items():
+        rows = [row for row in links if row['witness_key'].startswith(decision + '_')]
+        assert {row['raw_text'] for row in rows} == set(spellings)
+        assert {row['org_id'] for row in rows} == {_org_sha16('org-v1', 'decision:' + decision)}
+
+
+def test_reviewed_word_order_and_fbi_identifier(tmp_path):
+    from viewer_publication.archive_model import build_org_entities
+
+    names = ['Development Finance International', 'U.S. International Development Finance Corporation',
+             'Federal Bureau of Investigation']
+    source = _write_appearance_parquet(tmp_path / 'appearances.parquet', [
+        _app_row(f'w{i}', name) for i, name in enumerate(names)])
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        release = build_org_entities(appearance_records_resolved=source, engine=engine,
+                                     output=tmp_path / 'release', scratch=tmp_path / 'scratch')
+    links = {x['raw_text']: x for x in pq.read_table(release['outputs']['witness_organizations.parquet']).to_pylist()}
+    assert links[names[0]]['bag_key'] != links[names[1]]['bag_key']
+    assert links[names[0]]['org_id'] != links[names[1]]['org_id']
+    ids = pq.read_table(release['outputs']['organization_ids.parquet']).to_pylist()
+    assert any(x['org_id'] == links[names[2]]['org_id'] and x['scheme'] == 'wikidata' and x['value'] == 'Q8333'
+               for x in ids)
+
+
+def test_reviewed_office_parents_require_distinct_present_organizations(tmp_path):
+    from viewer_publication.archive_model import ROOT, build_org_entities
+
+    office = 'Office of Terrorism and Financial Intelligence'
+    institute = 'Civitas Institute, University of Texas at Austin'
+    treasury = 'U.S. Department of the Treasury'
+    university = 'University of Texas at Austin'
+    division = 'West Virginia Attorney General’s Office, Solicitor General Division'
+    university_link = _write_decisions_jsonl(tmp_path / 'university.jsonl', [
+        _make_decision('fixture-ut-austin', 'bag:1eacdb4190bce53b', 'same', 'wikidata:Q49213')])
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        def resolve(stage, names):
+            source = _write_appearance_parquet(tmp_path / f'{stage}.parquet', [
+                _app_row(f'w{i}', name) for i, name in enumerate(names)])
+            tables = build_org_entities(appearance_records_resolved=source, engine=engine,
+                                        output=tmp_path / stage, scratch=tmp_path / f'{stage}-scratch',
+                                        refspec=ROOT / 'model/jobs/refspec/refspec.json',
+                                        org_decision_files=[university_link])['outputs']
+            orgs = {o['org_id']: o for o in pq.read_table(tables['organizations.parquet']).to_pylist()}
+            return {edge['raw_text']: orgs[edge['org_id']] for edge in
+                    pq.read_table(tables['witness_organizations.parquet']).to_pylist()}
+
+        present = resolve('present', [office, treasury, institute, university, division, 'Office of the Attorney General'])
+        absent = resolve('absent', [office, institute, division])
+    for child, parent in ((office, treasury), (institute, university)):
+        assert present[child]['parent_org_id'] == present[parent]['org_id'] != present[child]['org_id']
+        assert absent[child]['parent_org_id'] is None
+    assert present[division]['parent_org_id'] is None

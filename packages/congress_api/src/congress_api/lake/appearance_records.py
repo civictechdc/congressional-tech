@@ -1038,7 +1038,7 @@ def extract_senate_page_observation(
         for idx, p in enumerate(people):
             raw_rows.append(
                 {
-                    "source_locator": f"senate_page:witness[{idx + 1}]",
+                    "source_locator": p.get("source_locator") or f"senate_page:witness[{idx + 1}]",
                     "name": _opt_str(p.get("name")),
                     "honorific": _opt_str(p.get("honorific")),
                     "rank": _opt_str(p.get("rank")),
@@ -1048,8 +1048,11 @@ def extract_senate_page_observation(
                     "location": _opt_str(p.get("location")),
                     "panel": _opt_str(p.get("panel")),
                     "display_order": idx + 1,
-                    "witness_type": "record_material" if p.get("related_file") else None,
-                    "document_links": list(p.get("document_links") or ()),
+                    "witness_type": ("directory_evidence" if "hearing_urls" in p else
+                                     "record_material" if p.get("related_file") else p.get("witness_type")),
+                    # Directory cards link to hearing pages. The model separates those links
+                    # from witness documents using the explicit occurrence type.
+                    "document_links": list(p.get("hearing_urls", p.get("document_links")) or ()),
                 }
             )
         appearances = preserve_appearances(raw_rows, default_source="senate_page")

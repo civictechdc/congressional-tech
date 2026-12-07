@@ -23,6 +23,8 @@
     "archive_container_links": 171892,
     "archive_layouts": 1,
     "archive_member_addresses": 68786,
+    "banking_source_statements": 19,
+    "banking_statement_documents": 236,
     "base_normalized": 323087,
     "base_person_aliases": 0,
     "base_retired": 35278,
@@ -187,6 +189,7 @@
     "placeholders": 19,
     "playlist_records": 4362,
     "playlist_segment_urls": 3584436,
+    "postponed_hearing_pages": 2,
     "print_meeting_agreement": 11425,
     "prior_links": 407698,
     "prior_people": 101876,
@@ -352,6 +355,7 @@
     "verification_records": 1366266,
     "video_records": 398,
     "videos_export": 67424,
+    "witness_affiliation_corrections": 83,
     "witness_key_map": 155654,
     "witness_key_map_export": 155654,
     "witness_key_map_fresh": 0,
@@ -377,13 +381,17 @@
     "youtube_cache_bodies": 52
   },
   "overlaid_registries": [
+    "banking_source_statements",
+    "banking_statement_documents",
     "document_witness_attributions",
     "historical_witness_keys",
     "person_decisions",
+    "postponed_hearing_pages",
     "recovered_file_roles",
     "title_overrides",
     "title_rules",
     "unusable_downloads",
+    "witness_affiliation_corrections",
     "witness_precedence_decisions"
   ]
 }

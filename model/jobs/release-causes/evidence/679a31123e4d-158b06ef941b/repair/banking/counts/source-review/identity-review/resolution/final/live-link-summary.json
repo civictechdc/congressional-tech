@@ -1,0 +1,22 @@
+{
+ "candidate": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+ "checked": 506,
+ "witness": {
+  "direct": 506
+ },
+ "correct_witness": 506,
+ "person": {
+  "unambiguous": 504,
+  "direct": 2
+ },
+ "correct_person": 506,
+ "changed_destinations": 277,
+ "changed_destinations_basis": "Compared with the previously reviewed corrected links in banking/witness-crosswalk.json.gz",
+ "different_from_original_live_person_key": 504,
+ "needs_review": [],
+ "lost_person_key_disposition": {
+  "unresolved": 221,
+  "unambiguous": 573
+ },
+ "unresolved_previously_named_nonheading": []
+}

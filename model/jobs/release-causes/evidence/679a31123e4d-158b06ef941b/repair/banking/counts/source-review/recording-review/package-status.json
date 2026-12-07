@@ -1,0 +1,357 @@
+[
+ {
+  "match_id": "0efb267cdde754ad1ae521d4857c4b5a8286a86e8ac0b3a95695fa191abcd9b9",
+  "package": "CHRG-118hhrg54611",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "d8ddbfe8f5f0a0680edb37dc4a5800e78712eb11c48813012123d8e439263598",
+   "lock": null,
+   "note": "Transcript shows a 1-minute full committee business meeting (4:06-4:07 p.m., 5/24/2023) adopting Committee Resolution 118-16; Congress.gov event 116020 has no video and CHA channels show no business-meeting upload that day (only the Elections subcommittee hearing 1MQdKZHnEVI).",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-118hhrg54611",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "no_video_found",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "0b1d36284a88a486",
+    "pdf_sha": "0b1d36284a88a4860ae92414b21f2e0e65251de99b341f24e3e4d597e56f217d",
+    "filename": "CHRG-118hhrg54611.pdf",
+    "title": "BUSINESS MEETING",
+    "meeting_keys": []
+   }
+  ]
+ },
+ {
+  "match_id": "1a7a7d326ffbf8f1b878aa33aa0e0d56d7c17897901d59a89e1e48c2db60d468",
+  "package": "CHRG-114hhrg94182",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [
+   {
+    "event_id": 103270,
+    "basis": "print_agreement",
+    "scope": "package_context"
+   }
+  ],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "f25e8521486a163de67c6670eb5b6ad06847924e513eb5b96ce8c2c8740ac324",
+   "lock": null,
+   "note": "Public but not on YouTube: the committee's hearing page embeds only a Ustream recording (defunct), not YouTube; nothing found on T&I channels or YouTube search. @transportdems posted only clips from other hearings that week.",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-114hhrg94182",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "no_video_found",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "c3b913847c6ad51e",
+    "pdf_sha": "c3b913847c6ad51e13d8e6f040ac6ad91c39cf4e8aaf5eee1565b6a54f0aedcb",
+    "filename": "CHRG-114hhrg94182.pdf",
+    "title": "AN OVERVIEW OF THE U.S. COAST GUARD'S MISSIONS",
+    "meeting_keys": [
+     "103270"
+    ]
+   }
+  ]
+ },
+ {
+  "match_id": "217a952b157cbc188c9931f45d2e99cf6b0599bdf887f3a29a54a6d00a4d691c",
+  "package": "CHRG-116hhrg39947",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [
+   {
+    "event_id": 110647,
+    "basis": "print_agreement",
+    "scope": "package_context"
+   }
+  ],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "22820c105ad744fa0aae4c07a30461d76bf1ab65adf19059ff6e0cace1955beb",
+   "lock": null,
+   "note": "No separate video of the FY2021 views & estimates markup (Congress.gov event 110647 has no video). The same-day blockchain hearing video (Y44NAunjNXw) describes only the 11:30 hearing.",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-116hhrg39947",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "no_video_found",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "f323bb93fa75b07f",
+    "pdf_sha": "f323bb93fa75b07fba9618dd0cb74966f8dd4d6553805cef7dae7504eab0f3d4",
+    "filename": "CHRG-116hhrg39947.pdf",
+    "title": "COMMITTEE'S BUDGET VIEWS AND ESTIMATES FOR FISCAL YEAR 2021",
+    "meeting_keys": [
+     "110647"
+    ]
+   }
+  ]
+ },
+ {
+  "match_id": "24e90291ebe24f3c381a06046496fa80cc4e36ced3b6e5dc6e87322458e3fccd",
+  "package": "CHRG-114hhrg95424",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [
+   {
+    "event_id": 103725,
+    "basis": "print_agreement",
+    "scope": "package_context"
+   }
+  ],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "c52f3c0e3009a205b95bbffeac29f62192c9e38503cc183733b7c75f4f1fa2c7",
+   "lock": null,
+   "note": "No clip or full video for the 2015-07-09 'Africa's Displaced People' hearing: 'EventID=103725' and title channel searches returned only unrelated refugee hearings.",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-114hhrg95424",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "no_video_found",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "8c3cc7d4f8d77afd",
+    "pdf_sha": "8c3cc7d4f8d77afdfc6f989eee89e372d56f0ce1f650c3e1b7c48613b4d655d2",
+    "filename": "CHRG-114hhrg95424.pdf",
+    "title": "AFRICA'S DISPLACED PEOPLE",
+    "meeting_keys": [
+     "103725"
+    ]
+   }
+  ]
+ },
+ {
+  "match_id": "49f7986ae35d96e8ef0d641f0dd85c2e5133770396c66e3dc4e44b2dce43d412",
+  "package": "CHRG-114hhrg94687",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [
+   {
+    "event_id": 103487,
+    "basis": "print_agreement",
+    "scope": "package_context"
+   }
+  ],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "fac04ebfbb2f7d82ea6f9307e9de20366d2c641e23df71240fc69e4d852c64a8",
+   "lock": null,
+   "note": "No clip or full video for the 2015-05-19 Hungary hearing: nothing in local tracked data, and @HouseForeignGOP searches for 'EventID=103487' and 'Hungary relations hearing' found nothing relevant.",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-114hhrg94687",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "no_video_found",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "3d5a76ecbba29b47",
+    "pdf_sha": "3d5a76ecbba29b47284fda42046de59fbe397d119bc3a26caae4a7252d9c3de4",
+    "filename": "CHRG-114hhrg94687.pdf",
+    "title": "THE FUTURE OF U.S. - HUNGARY RELATIONS",
+    "meeting_keys": [
+     "103487"
+    ]
+   }
+  ]
+ },
+ {
+  "match_id": "56dadfa93d04247a7c4738496c23c4bd09d252f1622e1f5afef2b7a760059a29",
+  "package": "CHRG-117hhrg46075",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "c484e9ee3445008c930971e7f9e18fbb8e900da8606fd5bcc0f98996e586a87a",
+   "lock": null,
+   "note": "Package is FSGG FY2022 'Answers to Questions Submitted for the Record' (EAC, IRS, Judiciary, USPS, Treasury, OMB): a written QFR record, not a proceeding.",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-117hhrg46075",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "not_public",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "cc8fd76828b3a53e",
+    "pdf_sha": "cc8fd76828b3a53eb72d7c0487344e97f8b97a725b6562af896aac1c94b0f61b",
+    "filename": "CHRG-117hhrg46075.pdf",
+    "title": "Subcommittee in Financial Services and General Government. Fiscal Year 2022 Answers to Questions Submitted for the Record",
+    "meeting_keys": []
+   }
+  ]
+ },
+ {
+  "match_id": "5e3216e660e503bb6fb9b17bf2a70015bce31c1e4cd38e3bda881b02508c4536",
+  "package": "CHRG-114hhrg93915",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "da63aa4b198d1ebecdc1e937e38bc148b9e161605b90820897e557f49747d6b6",
+   "lock": null,
+   "note": "No video of the 2015-03-25 Terrorism subcommittee markup of H.R. 237. Channel search found only the later full-committee markup (EventID=103370) and the 2017 FTO Passport Revocation markup, which are different proceedings.",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-114hhrg93915",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "no_video_found",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "763119fb271f3567",
+    "pdf_sha": "763119fb271f3567f5b76dedeab4dbd161675c0f21a7badb882876c43329561b",
+    "filename": "CHRG-114hhrg93915.pdf",
+    "title": "FTO PASSPORT REVOCATION ACT OF 2015",
+    "meeting_keys": []
+   }
+  ]
+ },
+ {
+  "match_id": "ac8d0216ea62f23fad9b837f9972585965b1c91682d2bd53ceddbfdee2a34ae1",
+  "package": "CHRG-118hhrg51409",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [
+   {
+    "event_id": 115354,
+    "basis": "print_agreement",
+    "scope": "package_context"
+   }
+  ],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "ad2bbc2b7fb119e790c167397e65ccba56411c32822ad4d195e352f9dbf4e195",
+   "lock": null,
+   "note": "No video of the 2023-02-28 budget views & estimates markup (Congress.gov event 115354, no video). Only the same-day hearing 'From Nothing to Something' (tbsHu9PZlBA) was posted.",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-118hhrg51409",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "no_video_found",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "93906e5598aa783c",
+    "pdf_sha": "93906e5598aa783c6f9c11f3c83180a76b5af1e68bd815c45840eb90ab3e4461",
+    "filename": "CHRG-118hhrg51409.pdf",
+    "title": "MARKUP OF COMMITTEE'S BUDGET VIEWS AND ESTIMATES",
+    "meeting_keys": [
+     "115354"
+    ]
+   }
+  ]
+ },
+ {
+  "match_id": "c4b1db5ffdaee3851bf83b0e0093d519efa4f1327bffeaddc9d74b24d61be983",
+  "package": "CHRG-117hhrg46346",
+  "prior": "conflicting",
+  "expected": "decided",
+  "qualified_meeting_links": [],
+  "source_decision": {
+   "channel": null,
+   "decided_at": null,
+   "disputed_by": null,
+   "found_by": null,
+   "id": "0a87d68d54c6db7d43c3783065f2f19f2b4a19077d244990ff1ef27f79287466",
+   "lock": null,
+   "note": "CJS FY22 Part 7 is a written-record volume (Public Testimony for the Record, DOJ Community Relations Service, STEM Engagement, NASA Moon landing proposal, Additional Material) with no hearing dates/witness sessions; no corresponding subcommittee hearing videos exist among CJS FY22 uploads.",
+   "origin": {
+    "commit": "8addb2dc9c803a91640db8b7258cfe576c4fbc8e",
+    "path": "apps/committee_youtube/data/hearing_video_overrides.csv",
+    "sha256": "d38a8c1a34624ebe3f537d98799a132006a42bfe547b9100547e108dcfebd437"
+   },
+   "subject_id": "CHRG-117hhrg46346",
+   "subject_kind": "package",
+   "supersedes": null,
+   "verdict": "not_public",
+   "video_refs": []
+  },
+  "retained_prints": [
+   {
+    "link_key": "44ed8c3cd678cb04",
+    "pdf_sha": "44ed8c3cd678cb04b90ed9e1ae10c1ff36eb7e91608a4d4303d96593a4870f5c",
+    "filename": "CHRG-117hhrg46346.pdf",
+    "title": "COMMERCE, JUSTICE, SCIENCE, AND RELATED AGENCIES APPROPRIATIONS FOR 2022",
+    "meeting_keys": []
+   }
+  ]
+ }
+]

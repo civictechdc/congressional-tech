@@ -30,9 +30,13 @@ WITH known_members AS (
 ), joined AS (
  SELECT
   r.witness_key,
+  r.record_sha_hex,
+  r.source_locator,
+  r.page_url,
   r.occasion,
   r.source,
   r.name,
+  r.display_name,
   r.rank,
   r.credentials,
   r.organization,
@@ -41,6 +45,7 @@ WITH known_members AS (
   coalesce(mr.meeting_date,pd.pkg_hearing_date) AS hearing_date,
   coalesce(ms.priority,99) AS source_priority,
   CASE
+   WHEN r.witness_type IN ('directory_evidence','postponed_listing') THEN r.witness_type
    WHEN wm.outcome='member' AND tf.statement_only THEN 'member_statement'
    WHEN wm.outcome='member' THEN 'member_appearance'
    WHEN wm.outcome='statement' THEN 'member_statement'
@@ -179,9 +184,13 @@ WITH known_members AS (
 )
 SELECT
  witness_key,
+ record_sha_hex,
+ source_locator,
+ page_url,
  occasion,
  source,
  name,
+ display_name,
  rank,
  credentials,
  organization,

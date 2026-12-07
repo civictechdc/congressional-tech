@@ -1,0 +1,18 @@
+{
+ "checked": {
+  "last_good_at": 1868,
+  "next_attempt_at": 1981,
+  "links": 322,
+  "urls": 309,
+  "sources": 219
+ },
+ "errors": [],
+ "total_receipts": 17,
+ "timestamp_control": {
+  "receipt": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+  "line": 297,
+  "original": "2026-12-04T03:39:47.007206+00:00",
+  "injected_error_seconds": 1,
+  "rejected": true
+ }
+}

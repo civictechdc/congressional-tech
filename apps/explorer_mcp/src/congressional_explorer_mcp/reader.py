@@ -241,11 +241,14 @@ class Reader(HearingReader, LegislativeReader):
                 return found[0][0], None
         if 'organization_redirects' in self.schemas:
             order_by = ' ORDER BY release DESC' if 'release' in self.schemas['organization_redirects'] else ''
+            event = 'event' if 'event' in self.schemas['organization_redirects'] else 'NULL'
             mapped = self.db.execute(
-                f'SELECT org_id FROM organization_redirects WHERE old_org_id=?{order_by} LIMIT 1', [key]
+                f'SELECT org_id,{event} FROM organization_redirects WHERE old_org_id=?{order_by} LIMIT 1', [key]
             ).fetchall()
             if mapped:
-                target = mapped[0][0]
+                target, disposition = mapped[0]
+                if disposition == 'unresolved':
+                    raise ExplorerError(f'Organization {key!r} has no uniquely supported successor in this release')
                 if not target:
                     raise ExplorerError(f'Organization {key!r} is retired with no target org_id')
                 live = self.db.execute('SELECT org_id FROM organizations WHERE org_id=? LIMIT 1', [target]).fetchall() \
@@ -912,6 +915,7 @@ class Reader(HearingReader, LegislativeReader):
             if 'witness_organizations' in self.schemas:
                 if 'witnesses' in self.schemas:
                     sup_filter = ' AND w.superseded_by IS NULL' if 'superseded_by' in self.schemas['witnesses'] else ''
+                    sup_filter += " AND w.witness_type IS DISTINCT FROM 'directory_evidence'"
                     app_sql = (
                         'SELECT wo.witness_key,wo.field,wo.raw_text,w.name,w.position,w.organization,'
                         'w.on_behalf_of,w.occasion,w.event_id,w.package_id,w.witness_type '

@@ -65,6 +65,9 @@ def load_spec(path):
     if 'record_only' in value:
         from viewer_publication.archive_record_backfill import load_record_only
         return load_record_only(value,base=path.parent)
+    if 'receipt_append' in value:
+        from viewer_publication.archive_receipt_backfill import load_receipt_append
+        return load_receipt_append(value, base=path.parent)
     if 'house_xml_disposition' in value:
         from viewer_publication.archive_house_xml_dispositions import load_dispositions
         return load_dispositions(value, base=path.parent)
@@ -189,6 +192,8 @@ def plan(spec, *, runtime_factory=None):
     if spec.get('status')=='blocked':return dict(spec)
     if 'record_only' in spec:
         return dict(status='planned',executed=False,work=spec['work'],**spec['record_only'])
+    if 'receipt_append' in spec:
+        return dict(status='planned', executed=False, work=spec['work'], bucket=spec['bucket'], **spec['receipt_append'])
     if 'house_xml_disposition' in spec:
         return dict(status='planned', executed=False, work=spec['work'], **spec['house_xml_disposition'])
     if 'house_xml_activation' in spec:
@@ -543,6 +548,9 @@ def execute(spec,*,runtime_factory=None,storage_factory=None,producer=None,activ
     if 'record_only' in spec:
         from viewer_publication.archive_record_backfill import execute_record_only
         return execute_record_only(spec,runtime_factory=runtime_factory)
+    if 'receipt_append' in spec:
+        from viewer_publication.archive_receipt_backfill import execute_receipt_append
+        return execute_receipt_append(spec, runtime_factory=runtime_factory, storage_factory=storage_factory)
     if 'house_xml_disposition' in spec:
         from viewer_publication.archive_house_xml_dispositions import execute_dispositions
         return execute_dispositions(spec, runtime_factory=runtime_factory)

@@ -1,0 +1,106 @@
+{
+ "previous": "5ec68ee6a57d116ee1ee1e493d52cbef42478b2763e7e4d4544d0ef363b3a372",
+ "candidate": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+ "unchanged": [
+  "list.parquet",
+  "detail.parquet",
+  "links.parquet",
+  "urls.parquet",
+  "sources.parquet",
+  "recoveries.parquet",
+  "videos.parquet",
+  "channels.parquet",
+  "recording_matches.parquet",
+  "recordings.parquet",
+  "meetings.parquet",
+  "witness_key_map.parquet",
+  "caption_resources.parquet",
+  "committees.parquet",
+  "members.parquet",
+  "rosters.parquet",
+  "bills.parquet",
+  "nominations.parquet",
+  "bill_actions.parquet",
+  "roll_call_votes.parquet",
+  "member_votes.parquet",
+  "committee_records.parquet",
+  "meeting_coverage.parquet",
+  "historical_recording_matches.parquet",
+  "url_state.parquet",
+  "url_variants.parquet",
+  "retired_links.parquet",
+  "corrections.parquet",
+  "capture_scope.json",
+  "capture_profile.json"
+ ],
+ "changed": [
+  "witnesses.parquet",
+  "people.parquet",
+  "person_aliases.parquet",
+  "organizations.parquet",
+  "organization_ids.parquet",
+  "witness_organizations.parquet",
+  "organization_redirects.parquet",
+  "schema.json"
+ ],
+ "tables": {
+  "witnesses": {
+   "added": 0,
+   "removed": 0,
+   "position": 4,
+   "organization": 6,
+   "witness_type": 7,
+   "person_key": 114,
+   "directory_hearings": 14
+  },
+  "people": {
+   "added": 2,
+   "removed": 84,
+   "name_variants": 1,
+   "positions": 3,
+   "grouping_basis": 12,
+   "appearance_count": 14,
+   "hearing_count": 14,
+   "witness_keys": 22
+  },
+  "person_aliases": {
+   "added": 25,
+   "removed": 0,
+   "person_key": 6,
+   "kind": 6,
+   "decision_id": 6
+  },
+  "organizations": {
+   "added": 1,
+   "removed": 3,
+   "parent_org_id": 2,
+   "appearance_count": 3
+  },
+  "organization_ids": {
+   "added": 1,
+   "removed": 3
+  },
+  "witness_organizations": {
+   "added": 0,
+   "removed": 0,
+   "org_id": 6,
+   "bag_key": 6,
+   "string_key": 6,
+   "raw_text": 6,
+   "evidence": 6
+  },
+  "organization_redirects": {
+   "added": 2,
+   "removed": 0
+  }
+ },
+ "stable_primary_keys": {
+  "witnesses": true,
+  "people": true,
+  "person_aliases": true,
+  "organizations": true,
+  "organization_ids": true,
+  "witness_organizations": true,
+  "organization_redirects": true
+ }
+}

@@ -167,8 +167,8 @@
               "url": "urn:congressional-tech:concept:org-id"
             }
           ],
-          "required": true,
-          "description": "Current live organizations.org_id that old_org_id resolves to in one hop"
+          "required": false,
+          "description": "Current live successor, or null for a confirmed non-organization or an unresolved identity."
         },
         {
           "name": "event",
@@ -182,7 +182,7 @@
             }
           ],
           "required": true,
-          "description": "Redirect cause: merged, split_from, or restored"
+          "description": "Disposition: merged, split_from, restored, retired (confirmed non-organization), or unresolved (no supported unique target)."
         },
         {
           "name": "release",
@@ -220,7 +220,7 @@
         {
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
-          "value": "All columns are required."
+          "value": "Only org_id can be null, for retired or unresolved keys."
         },
         {
           "vendor": "congressional-tech",

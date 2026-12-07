@@ -1,0 +1,270 @@
+{
+  "added_document_keys": 236,
+  "added_document_keys_outside_reviewed_files": 0,
+  "added_public_link_keys": 236,
+  "added_public_link_keys_outside_reviewed_files": 0,
+  "added_reviewed_chair_witnesses": 19,
+  "added_witnesses": 19,
+  "all_gate_group_ids": {
+    "bill_actions.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "bills.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "caption_resources.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "channels.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "committee_records.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "committees.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "corrections.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "detail.parquet|added rows|no surviving link key": {
+      "count": 236,
+      "status": "unverified"
+    },
+    "historical_recording_matches.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "links.parquet|added keys|no evidence given": {
+      "count": 236,
+      "status": "unverified"
+    },
+    "list.parquet|added rows|no surviving link key": {
+      "count": 236,
+      "status": "unverified"
+    },
+    "meeting_coverage.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "meetings.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "member_votes.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "members.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "nominations.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "organization_ids.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "organization_redirects.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "organizations.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "people.parquet|changed name_variants|value differs on matched key": {
+      "count": 1,
+      "status": "unverified",
+      "value": true
+    },
+    "people.parquet|changed name|value differs on matched key": {
+      "count": 1,
+      "status": "unverified",
+      "value": true
+    },
+    "people.parquet|changed witness_keys|value differs on matched key": {
+      "count": 1,
+      "status": "unverified",
+      "value": true
+    },
+    "person_aliases.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "recording_matches.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "recordings.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "recoveries.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "retired_links.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "roll_call_votes.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "rosters.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "schema.json|changed file without a comparison|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "sources.parquet|new URLs|no previous row has this address": {
+      "count": 236,
+      "status": "unverified"
+    },
+    "url_state.parquet|added URLs|new attempts": {
+      "count": 236,
+      "status": "unverified"
+    },
+    "url_variants.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "urls.parquet|keys new|key absent from the previous release": {
+      "count": 255,
+      "status": "unverified"
+    },
+    "videos.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "witness_key_map.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "witness_organizations.parquet|changed bytes, no key or value difference found|unexplained": {
+      "count": 0,
+      "flag": true,
+      "status": "unexplained"
+    },
+    "witnesses.parquet|added keys|no evidence given": {
+      "count": 19,
+      "status": "unverified"
+    },
+    "witnesses.parquet|added subfield directory_hearings[].statement_witness_key|subfield new in the candidate, set on matched rows": {
+      "count": 436,
+      "status": "unverified",
+      "value": true
+    }
+  },
+  "base": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+  "candidate": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "coverage_rows_changed": 0,
+  "different_unreviewed_saved_keys": [],
+  "exact_canonical_source_rows": 236,
+  "held_document_keys_removed": 0,
+  "new_url_states": [
+    {
+      "capture_disposition": "eligible",
+      "capture_reason": "no_satisfying_recovery",
+      "category": "reviewed canonical file URL",
+      "n": 236
+    }
+  ],
+  "old_people_counts_changed": 0,
+  "old_witness_rows_removed_or_changed_in_shared_non_roster_fields": 0,
+  "recording_rows_changed": 0,
+  "retired_directory_labels": [
+    {
+      "display_name": "Charles S. Abbot",
+      "n": 3,
+      "name": "Charles S. Abbot, Retired"
+    },
+    {
+      "display_name": "Daniel K. Akaka",
+      "n": 10,
+      "name": "Daniel K. Akaka, Retired"
+    },
+    {
+      "display_name": "Jim DeMint",
+      "n": 2,
+      "name": "Jim DeMint, Retired"
+    },
+    {
+      "display_name": "Kevin Bergner",
+      "n": 2,
+      "name": "Kevin Bergner, Retired"
+    }
+  ],
+  "reviewed_document_outcomes": [
+    {
+      "as_member_statement": 0,
+      "attached_to_matching_statement": 0,
+      "hidden": 0,
+      "n": 6,
+      "review_status": "contradicted_hearing"
+    },
+    {
+      "as_member_statement": 228,
+      "attached_to_matching_statement": 228,
+      "hidden": 0,
+      "n": 228,
+      "review_status": "corroborated"
+    },
+    {
+      "as_member_statement": 0,
+      "attached_to_matching_statement": 0,
+      "hidden": 0,
+      "n": 1,
+      "review_status": "related_executive_session"
+    },
+    {
+      "as_member_statement": 0,
+      "attached_to_matching_statement": 0,
+      "hidden": 0,
+      "n": 1,
+      "review_status": "unverified_authorship"
+    }
+  ],
+  "reviewed_files": 236,
+  "typed_statement_refs": 436,
+  "wrong_typed_statement_refs": 0
+}

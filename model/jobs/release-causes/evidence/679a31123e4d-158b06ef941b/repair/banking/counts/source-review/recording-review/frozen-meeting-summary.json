@@ -1,0 +1,13 @@
+{
+ "traced": 7978,
+ "source_snap": {
+  "metadata_location": "s3://congressional-tech-raw/__r2_data_catalog/ct-archive-v2/archive_r1b/meeting_records_metadata_current_20261130/metadata/00005-01a23f4c-497d-7b33-88b7-cf0f86278f5c.gz.metadata.json",
+  "schema_id": 0,
+  "snapshot": 2165050077219060624,
+  "table_uuid": "01a22d19-2f6b-7dd2-9428-7f3a041f36b3",
+  "kind": "native_table"
+ },
+ "source_version": "26d7a3f3b9fcfa7faaea0224654d1a28b31f149930974b7aa13d36ea58b18b91",
+ "observations": 16063,
+ "missing": []
+}

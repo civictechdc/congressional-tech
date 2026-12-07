@@ -31,12 +31,14 @@ def _write_resolved_appearances(path: Path, rows: list[dict]) -> Path:
         ('witness_key', pa.string()),
         ('organization', pa.string()),
         ('on_behalf_of', pa.string()),
+        ('witness_type', pa.string()),
     ])
     table = pa.table(
         {
             'witness_key': [r['witness_key'] for r in rows],
             'organization': [r.get('organization') for r in rows],
             'on_behalf_of': [r.get('on_behalf_of') for r in rows],
+            'witness_type': [r.get('witness_type') for r in rows],
         },
         schema=schema,
     )

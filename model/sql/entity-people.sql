@@ -4,8 +4,9 @@ WITH shown AS (
   wp.person_key,
   wp.grouping_basis,
   f.witness_key,
-  f.occasion,
+  CASE WHEN coalesce(f.eff_witness_type,'') NOT IN ('directory_evidence','member_statement','postponed_listing') THEN f.occasion END AS counted_occasion,
   trim(f.name) AS name_clean,
+  coalesce(f.display_name,trim(f.name)) AS name_display,
   nullif(trim(f.rank),'') AS rank_clean,
   nullif(trim(f.credentials),'') AS cred_clean,
   nullif(trim(f.organization),'') AS org_clean,
@@ -18,25 +19,26 @@ WITH shown AS (
 ), base_agg AS (
  SELECT
   person_key,
-  (array_agg(name_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC))[1] AS name,
+  (array_agg(name_display ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC))[1] AS name,
   (array_agg(rank_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC) FILTER (WHERE rank_clean IS NOT NULL))[1] AS rank,
   (array_agg(cred_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC) FILTER (WHERE cred_clean IS NOT NULL))[1] AS credentials,
   (array_agg(org_clean ORDER BY hearing_date DESC NULLS LAST,source_priority ASC,witness_key ASC) FILTER (WHERE org_clean IS NOT NULL))[1] AS organization,
   CASE
-   WHEN bool_or(grouping_basis='reviewed') THEN 'reviewed'
+   -- A reviewed card can corroborate an already identified Member. Keep that public identifier.
    WHEN bool_or(grouping_basis='bioguide') THEN 'bioguide'
+   WHEN bool_or(grouping_basis='reviewed') THEN 'reviewed'
    WHEN bool_or(grouping_basis='name_organization') THEN 'name_organization'
    ELSE 'singleton'
   END AS grouping_basis,
-  cast(count(*) AS INT) AS appearance_count,
+  cast(count(counted_occasion) AS INT) AS appearance_count,
   min(hearing_date) AS first_seen_date,
   max(hearing_date) AS last_seen_date,
   array_agg(witness_key ORDER BY witness_key) AS witness_keys
  FROM shown
  GROUP BY person_key
 ), hearings_agg AS (
- SELECT person_key,cast(count(*) AS INT) AS hearing_count
- FROM (SELECT DISTINCT person_key,occasion FROM shown)
+ SELECT person_key,cast(count(counted_occasion) AS INT) AS hearing_count
+ FROM (SELECT DISTINCT person_key,counted_occasion FROM shown)
  GROUP BY person_key
 ), variants_agg AS (
  SELECT person_key,array_agg(name_clean ORDER BY name_clean) AS name_variants

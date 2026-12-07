@@ -1,0 +1,3496 @@
+{
+ "changed_witness_rows": [
+  {
+   "witness_key": "1049b7ba343247ba",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "4ad63bb7d1b285ec7eedc52b2116d6d6ea169c6b2691ba74dd7a7d1b9991e94a"
+  },
+  {
+   "witness_key": "8afff188ea61561b",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "8052b882c47c324103247d2545868f916509a1ff12d423f4f13f98c1bc956f72"
+  },
+  {
+   "witness_key": "a20f38d58c964236",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "c285e6dc2955689da162fa07c13e617fa1b5fe0e1c0ef7cfdaaed0b69e6706e6"
+  },
+  {
+   "witness_key": "dffb5db3072ffd66",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "311b4cb37456d4c00e9580bd1f70ba71110373b1ade12f77daa3e0d513364ce8"
+  },
+  {
+   "witness_key": "9e887793f0ca81dc",
+   "name": "Mike Crapo",
+   "person_key": "C000880",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "d2601e415ca620c7d55314d0703a5f136264241a14e8ce327d23cf4e57832b45"
+  },
+  {
+   "witness_key": "bb399b12e86763ed",
+   "name": "Roger F. Wicker",
+   "person_key": "W000437",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "9e1b9a6187125c4e1ccf21d2f7a64281f6afd79e378e00fc50dcfd69ae296ac7"
+  },
+  {
+   "witness_key": "cffa775e77c5952b",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "a94741b6e3297647587ddce04a54ca2381da8cf57ed784cf5ce76e795874061b"
+  },
+  {
+   "witness_key": "ecc473c60044faa6",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "05772a797ebbed08a5c5cafaf9c5bb6b2fdf05f6d5cf2ed547dd8f32dcd41cd6"
+  },
+  {
+   "witness_key": "ca160302cc38dff9",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "05772a797ebbed08a5c5cafaf9c5bb6b2fdf05f6d5cf2ed547dd8f32dcd41cd6"
+  },
+  {
+   "witness_key": "7fc0389a5a50d33e",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "05772a797ebbed08a5c5cafaf9c5bb6b2fdf05f6d5cf2ed547dd8f32dcd41cd6"
+  },
+  {
+   "witness_key": "17bf2e2bc861a410",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "a66ab60d22ab4407becd2e89d86bf0db96c9d85bbbbaebfaae72d4223a4708dd"
+  },
+  {
+   "witness_key": "7d56b838de27088a",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "69d1230f3b8d37403ba3c2ec87f81014c364add2fbf55a58198fb89d9ebe0b19"
+  },
+  {
+   "witness_key": "38ae36d0885f3a6e",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "2291358fdb23be47ae180c5dbfe5006873625a8e0e7731cdefbab8a4863c76c4"
+  },
+  {
+   "witness_key": "7a9722a912617a7c",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "2291358fdb23be47ae180c5dbfe5006873625a8e0e7731cdefbab8a4863c76c4"
+  },
+  {
+   "witness_key": "0f9e082eb4cd89f1",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "2291358fdb23be47ae180c5dbfe5006873625a8e0e7731cdefbab8a4863c76c4"
+  },
+  {
+   "witness_key": "529684570d5754e7",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "b1933494fda602af2a59499546c790eb2e0c132be14fa2a61ff30f235668f93e"
+  },
+  {
+   "witness_key": "04862d6f749a180f",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "b1933494fda602af2a59499546c790eb2e0c132be14fa2a61ff30f235668f93e"
+  },
+  {
+   "witness_key": "2278f860bea44052",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "b1933494fda602af2a59499546c790eb2e0c132be14fa2a61ff30f235668f93e"
+  },
+  {
+   "witness_key": "b7d5a4f2b7f97960",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "cf7060364ebba0f3b4f8b92266281749100b057a71f8f0529ed2b2f2ca7f4016"
+  },
+  {
+   "witness_key": "b0c25c785cab42cd",
+   "name": "Robert Menendez",
+   "person_key": "M000639",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "cf7060364ebba0f3b4f8b92266281749100b057a71f8f0529ed2b2f2ca7f4016"
+  },
+  {
+   "witness_key": "030233f3074b0af6",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "2ace9d9fe86153aa86038925bf19f4d4e3bf370796e1d226f88ce99f3aff4e17"
+  },
+  {
+   "witness_key": "4718ce7db94938fc",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "a72f2bbdcfc28ff9baf896fadfa0f37227b8d57bbadc6e9c9ad375d489ac7182"
+  },
+  {
+   "witness_key": "44c8d4b38c7057b9",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492"
+  },
+  {
+   "witness_key": "71c99bee5e612478",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492"
+  },
+  {
+   "witness_key": "6100d4288908d410",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492"
+  },
+  {
+   "witness_key": "a58e0ee2bdbe686e",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492"
+  },
+  {
+   "witness_key": "03ced5f2ceec1c25",
+   "name": "Jim Bunning",
+   "person_key": "B001066",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[5]",
+   "sha": "f514740ebc0aaa6fb94ad7d177055df5243316ce8265567a10a8689062911492"
+  },
+  {
+   "witness_key": "6969ec450b0d88b7",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "d24efe2b5296ff95d8164f7f377b18c11b56fe824bdd4d25beeda72e2df9729c"
+  },
+  {
+   "witness_key": "0f4c803e1e18375a",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "a1ed0b104415c9037ea4680886a00c2480bfc6760678f29c6ebefdf7d61f1028"
+  },
+  {
+   "witness_key": "23c4a497c57c9b1b",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "b59eb2ec16250e6b5c890696b9296a4b69c1aa2c1c870a7142cd4a1f8c1b2518"
+  },
+  {
+   "witness_key": "3fbafb6cd9f4d1f9",
+   "name": "Jerry Moran",
+   "person_key": "M000934",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "b59eb2ec16250e6b5c890696b9296a4b69c1aa2c1c870a7142cd4a1f8c1b2518"
+  },
+  {
+   "witness_key": "0b95094c824c32a1",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "af338b8dd51a725add6335ae754548ad5f9a02a4878d0100b2c132bd88256ee1"
+  },
+  {
+   "witness_key": "2509894d7b1cee24",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "af338b8dd51a725add6335ae754548ad5f9a02a4878d0100b2c132bd88256ee1"
+  },
+  {
+   "witness_key": "e85c956f6679dd32",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "c62fcfd8afdad609669faa58a7afa157cffe700b9183161303c87fe113c1fd0b"
+  },
+  {
+   "witness_key": "94ebcd6b8d7b1cb3",
+   "name": "Mike Crapo",
+   "person_key": "C000880",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "c62fcfd8afdad609669faa58a7afa157cffe700b9183161303c87fe113c1fd0b"
+  },
+  {
+   "witness_key": "102a8a187c61ab61",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "6ebe9a76f9b24cc61a898295f05be38f7b542b2ee53bf2274e35b1d119c8e950"
+  },
+  {
+   "witness_key": "9806ce8c527f368b",
+   "name": "Charles E. Schumer",
+   "person_key": "S000148",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "6ebe9a76f9b24cc61a898295f05be38f7b542b2ee53bf2274e35b1d119c8e950"
+  },
+  {
+   "witness_key": "e832f50d33fd4ab2",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "6ebe9a76f9b24cc61a898295f05be38f7b542b2ee53bf2274e35b1d119c8e950"
+  },
+  {
+   "witness_key": "de3728076ad9dc31",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "6ebe9a76f9b24cc61a898295f05be38f7b542b2ee53bf2274e35b1d119c8e950"
+  },
+  {
+   "witness_key": "f4ea23213089104c",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "5d4fa4300ed6660c9da584a13c9f945532eee8e74bb061133588e50c504dc076"
+  },
+  {
+   "witness_key": "2486d1ebc1733b9d",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "4bd14bd0b1d8d9754ef4de8526157093c85c4f988efd3250dadab53d2765cf70"
+  },
+  {
+   "witness_key": "f750c84068498e5b",
+   "name": "Robert Menendez",
+   "person_key": "M000639",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "4bd14bd0b1d8d9754ef4de8526157093c85c4f988efd3250dadab53d2765cf70"
+  },
+  {
+   "witness_key": "82fe943934b8f700",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "3fe6673c5dcd248311a20fe55c0658edebe6fc167d583ff8d9347943222df8e5"
+  },
+  {
+   "witness_key": "641af090d35efb06",
+   "name": "Mark Kirk",
+   "person_key": "K000360",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "7fbe4059b903b17bf66dcc42d0dcabce92f100238b25c51aa2429783465e5655"
+  },
+  {
+   "witness_key": "a8cb0febcd589848",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2"
+  },
+  {
+   "witness_key": "4485ec0a15f9a3d5",
+   "name": "Robert Menendez",
+   "person_key": "M000639",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2"
+  },
+  {
+   "witness_key": "2888fbdf9c45a9c8",
+   "name": "Charles E. Schumer",
+   "person_key": "S000148",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2"
+  },
+  {
+   "witness_key": "2d13a77337fc5e7e",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2"
+  },
+  {
+   "witness_key": "3139cfb560e91a93",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[5]",
+   "sha": "7b4f107cde7d273dbf843cb931d9ac67fee01b2c734240558ac189696a2504e2"
+  },
+  {
+   "witness_key": "aa9732c4d4d1bb40",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "14d32a564770135c87f3110ff8a1d81fc60cbef333688a43cb4993e192b38cd9"
+  },
+  {
+   "witness_key": "ec107d14916af77c",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "3ce16c8b9bfe8a216c53d1d3b98aad968780f4e783a29523bf5f0bc513b0e2b8"
+  },
+  {
+   "witness_key": "40919b25f976ce76",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "2113be83344c094ec2a34b08d56c8859a98558da2c1907f90ca359e5d625f6d6"
+  },
+  {
+   "witness_key": "ace4831b7cf4440f",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "2113be83344c094ec2a34b08d56c8859a98558da2c1907f90ca359e5d625f6d6"
+  },
+  {
+   "witness_key": "4d5c9123d2498c6c",
+   "name": "Jon Tester",
+   "person_key": "T000464",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "2fffcdf59bae61a5",
+   "name": "Herb Kohl",
+   "person_key": "K000305",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "d1d2da62d2a4ee4b",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "25978c8df6590f5d",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "382d4a36e3eadea5",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[5]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "b6f3f114e3fa373e",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[6]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "962867b73f66be6d",
+   "name": "Charles E. Schumer",
+   "person_key": "S000148",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[7]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "824ecae235897fa3",
+   "name": "Jeff Merkley",
+   "person_key": "M001176",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[8]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "fd84fec120e31f72",
+   "name": "Robert Menendez",
+   "person_key": "M000639",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[9]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "e3899e7e79324f7f",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[10]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "4f61c980d5f17bdc",
+   "name": "Kay Bailey Hutchison",
+   "person_key": "H001016",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[11]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "7f4b8ce4d3c57ac0",
+   "name": "Mike Johanns",
+   "person_key": "J000291",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[12]",
+   "sha": "4e71f7207ef500d826f0617d1e3738658997836d1c4cfa4946ad7f81b86d06a8"
+  },
+  {
+   "witness_key": "08acc270105b022a",
+   "name": "Evan Bayh",
+   "person_key": "B001233",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "501592810525b45c5dcb77cf45f9e0eb55e6d2f12709412f06f58ebfb575f5ce"
+  },
+  {
+   "witness_key": "e2b64ec261a988f0",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "e253cdf717ebec82c0efea5818b36854737c5b05283f8741571ab3b534193e87"
+  },
+  {
+   "witness_key": "981aacb593269aa6",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "762ae6e5185d10e41037decb2b05f466df48fca1e7aadda8943da2bc05224874"
+  },
+  {
+   "witness_key": "f31ca2d539a58e4a",
+   "name": "Daniel K. Akaka",
+   "person_key": "A000069",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "42cc16d246907b2019b4ece1fcb9830799708a69f3ab5db4ae27046aa5512ea3"
+  },
+  {
+   "witness_key": "0db53a1b64f9da6d",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "010107e08b363ae9d7d723dbd070742eff554e3e02d8785eb08f5144f3b20fa4"
+  },
+  {
+   "witness_key": "22fea00bc1c105e1",
+   "name": "Mark R. Warner",
+   "person_key": "W000805",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "010107e08b363ae9d7d723dbd070742eff554e3e02d8785eb08f5144f3b20fa4"
+  },
+  {
+   "witness_key": "0c4d722bd420b805",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "cebe3a98637ff43b56e0a32af78d0cdc946dbb0841e0a895200a1613d8ff4f4f"
+  },
+  {
+   "witness_key": "4e4d13031fd2a253",
+   "name": "Jim Bunning",
+   "person_key": "B001066",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "533860148072b355c1ce7bdd1d59bc19ffe4a2c0f8d73a81a948227787a16079"
+  },
+  {
+   "witness_key": "8676e36f4ac03a3c",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "8e2cb4f047f936cdc2f1b38f8fb4572d6029ce1af8aacc52f52b5b7270afe3fe"
+  },
+  {
+   "witness_key": "733c7abf3e4575eb",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "8e2cb4f047f936cdc2f1b38f8fb4572d6029ce1af8aacc52f52b5b7270afe3fe"
+  },
+  {
+   "witness_key": "401d0dee5b94f82e",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "4d3ae220ad0b6a086bf7a7de98de334198938da189c13c343655baa2399af5d9"
+  },
+  {
+   "witness_key": "1155a136f156e398",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "4d3ae220ad0b6a086bf7a7de98de334198938da189c13c343655baa2399af5d9"
+  },
+  {
+   "witness_key": "e6212bd2db19a053",
+   "name": "Daniel K. Akaka",
+   "person_key": "A000069",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "4d3ae220ad0b6a086bf7a7de98de334198938da189c13c343655baa2399af5d9"
+  },
+  {
+   "witness_key": "fff6325aedba86be",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "4d3ae220ad0b6a086bf7a7de98de334198938da189c13c343655baa2399af5d9"
+  },
+  {
+   "witness_key": "107a8358c6aa88c6",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "6920ac80a2d3b601b227f6fac9553b922aa53c17fc30e7bce17cb38bc87c4474"
+  },
+  {
+   "witness_key": "5821c7e47e41416f",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "ff075e2800369142e971b2e9727e488cedc4322202461da153b50a73e2442a24"
+  },
+  {
+   "witness_key": "5c5e2b19d33487ca",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "92bcad73c91769ea72af32be12971d1b3dd44b2ab93e38e3e1966088d243a75c"
+  },
+  {
+   "witness_key": "83fdec93c9228a91",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "ffc47de7579f7f0f9999fdb736260a1e189c15544597308c252a5e3ce3586d89"
+  },
+  {
+   "witness_key": "f48a87e94dabe47e",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946"
+  },
+  {
+   "witness_key": "f5e0bb7010a09182",
+   "name": "Evan Bayh",
+   "person_key": "B001233",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946"
+  },
+  {
+   "witness_key": "a23cffb6a2994373",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946"
+  },
+  {
+   "witness_key": "a6aea15571133c6a",
+   "name": "Mike Johanns",
+   "person_key": "J000291",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "90abedbdaa1f95760444084e416b450b9ed4eefc4380d2d500462dfcf8393946"
+  },
+  {
+   "witness_key": "5f85aea125f495fd",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "b1d2bfbcbca44f9d7fbfdcaa6a460fd0b954743463e36aa9b67ee2880fc48eeb"
+  },
+  {
+   "witness_key": "beca90636b66c3d4",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "b1d2bfbcbca44f9d7fbfdcaa6a460fd0b954743463e36aa9b67ee2880fc48eeb"
+  },
+  {
+   "witness_key": "75a98702f31cd001",
+   "name": "Jim Bunning",
+   "person_key": "B001066",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "b1d2bfbcbca44f9d7fbfdcaa6a460fd0b954743463e36aa9b67ee2880fc48eeb"
+  },
+  {
+   "witness_key": "ff2e7649c7b53141",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "b1d2bfbcbca44f9d7fbfdcaa6a460fd0b954743463e36aa9b67ee2880fc48eeb"
+  },
+  {
+   "witness_key": "e9475713e48a6d45",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "4327a945c47a2d523be60e41db863b95596c534d99f7f6b7db450831314f2091"
+  },
+  {
+   "witness_key": "3b88fadf36f20a75",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "bdd12013099455aa68aa3d625f9a19e51dc43d3994bfd501eb72665bf6cc20f6"
+  },
+  {
+   "witness_key": "a5cf3c7e1d691c3a",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "c2bfcde0dbb6d7686e285beeabb6508b1d355bd6a20302b43baa7a18ce39e6aa"
+  },
+  {
+   "witness_key": "526f9ccd999e9239",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "c2bfcde0dbb6d7686e285beeabb6508b1d355bd6a20302b43baa7a18ce39e6aa"
+  },
+  {
+   "witness_key": "5691f33abb302d6c",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "c2bfcde0dbb6d7686e285beeabb6508b1d355bd6a20302b43baa7a18ce39e6aa"
+  },
+  {
+   "witness_key": "609e667b46d81a73",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "1367873792ff1dd565750c1a017082b076639e0efa1b88c35bc67e819184ea1e"
+  },
+  {
+   "witness_key": "9ef02ed974afc18e",
+   "name": "Evan Bayh",
+   "person_key": "B001233",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "6e5a3b0d8c9de729",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "d6c957580065b986",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "a9d5a3c41c7d3981",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "aca8e17c385d1791",
+   "name": "Mark R. Warner",
+   "person_key": "W000805",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[5]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "b85fc80f8da56de3",
+   "name": "Herb Kohl",
+   "person_key": "K000305",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[6]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "1860d4144486b65e",
+   "name": "Charles E. Schumer",
+   "person_key": "S000148",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[7]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "3de9f1d7ace1f9cc",
+   "name": "Jon Tester",
+   "person_key": "T000464",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[8]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "258727608c88555d",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[9]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "114759ea23d9e3b7",
+   "name": "Jim DeMint",
+   "person_key": "D000595",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[10]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "dc019fa02c803f55",
+   "name": "Kay Bailey Hutchison",
+   "person_key": "H001016",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[11]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "5c4366529efa3cb1",
+   "name": "Jim Bunning",
+   "person_key": "B001066",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[12]",
+   "sha": "87072c97984ebe9969fa51d3ac0551695699bb5e5004bb00309a7e5288119411"
+  },
+  {
+   "witness_key": "881df026fb480bfa",
+   "name": "Charles E. Schumer",
+   "person_key": "S000148",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d"
+  },
+  {
+   "witness_key": "aee9a1e8f3d60a26",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d"
+  },
+  {
+   "witness_key": "ffc1c91b9fd5d576",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "47dbef33f8bb2607d3cfe830e4fe191956cdcc1df4e03b4576c5012915e2e10d"
+  },
+  {
+   "witness_key": "dd4eb0d1e082190a",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "5ef987a7fd65728dc7521f26aa047dc2f38bcdc7dca67c2a312181ec0bb8704b"
+  },
+  {
+   "witness_key": "2dc0c3728ee4504e",
+   "name": "Jim Bunning",
+   "person_key": "B001066",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "5ef987a7fd65728dc7521f26aa047dc2f38bcdc7dca67c2a312181ec0bb8704b"
+  },
+  {
+   "witness_key": "08590eb5990cad0d",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "bbbdac1cd563051beff47e94d228754ab09e055a926d4c8554d93543de06133d"
+  },
+  {
+   "witness_key": "3d6e33f0a4fa95bb",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "e63cd39bebe16bf3d9158edf2a7c5abf8420e88f76ffbf4503b0c58fe4cdbc80"
+  },
+  {
+   "witness_key": "fd71b886187f7579",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "12e3234e3a7fc6a7e11b4158de04f881657f17ba290c142cc80299360232a2d5"
+  },
+  {
+   "witness_key": "1cad346de926650a",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "12e3234e3a7fc6a7e11b4158de04f881657f17ba290c142cc80299360232a2d5"
+  },
+  {
+   "witness_key": "4b1ad6fee5b7d55c",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "0197475a52ba8dce0403b6a55a1e048a7e010fb5a9d1b71ca5bf12d23fa090ce"
+  },
+  {
+   "witness_key": "846521f35c464e28",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "27cc820de14b7506bd987bb5747fd3f324166c9e12b40ffdebc08f34de783370"
+  },
+  {
+   "witness_key": "1a25e06beae589aa",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "5d16dae8c3675355b7c39bccfd8d224d2fe52fe8fb0c8e7a1673b7027a5d7ee6"
+  },
+  {
+   "witness_key": "db2f499a92e96b81",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "5d16dae8c3675355b7c39bccfd8d224d2fe52fe8fb0c8e7a1673b7027a5d7ee6"
+  },
+  {
+   "witness_key": "3194063ab84aa40c",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "0bcdf19c62169a09e33c8b4a4a142d1ce09fb260407190f7a10e80222eaebf9e"
+  },
+  {
+   "witness_key": "ac32e553673900d1",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "0bcdf19c62169a09e33c8b4a4a142d1ce09fb260407190f7a10e80222eaebf9e"
+  },
+  {
+   "witness_key": "96d9452fef15b853",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "f126d3cb16ec1cdc885569f9c5a2e67a1bc790d38fda28e72245fc89a5ab7c94"
+  },
+  {
+   "witness_key": "a303399fbdbec2e3",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "81709e4d7e562c6ac6517a36fff413e475a12c4fe2e29cd8709e9cee852c4a9a"
+  },
+  {
+   "witness_key": "7546d4963e5c0c83",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "97081d8f5a5a8ee1c745facde6a5b1ac775528b9cf53cc434c82e6f5d60292f6"
+  },
+  {
+   "witness_key": "151a2e1f28e3d6d6",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "54eab9aa2ad03e5452f65829e711a67e95d5c3e9a5a65730c28fd236abb6b5df"
+  },
+  {
+   "witness_key": "1aa4c2bbcde9b90f",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "d419b88d2f0e9b2d241f94237800cae06acc2cbaa1bf2de06c718b80643862d5"
+  },
+  {
+   "witness_key": "8c01f339ecf8c441",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "d419b88d2f0e9b2d241f94237800cae06acc2cbaa1bf2de06c718b80643862d5"
+  },
+  {
+   "witness_key": "52a2fce11bab49f4",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "d419b88d2f0e9b2d241f94237800cae06acc2cbaa1bf2de06c718b80643862d5"
+  },
+  {
+   "witness_key": "4818d4037122201c",
+   "name": "Mike Johanns",
+   "person_key": "J000291",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "ec15b8fd86a3a97dd250031a0bedfc04850256895fea44fc274ad98e7ac302eb"
+  },
+  {
+   "witness_key": "30f038a65f5a556f",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "30d200be4ab6393b4226164b05d948324afbd5488320eecc5dd9b09d703627b5"
+  },
+  {
+   "witness_key": "e94e62b63660171a",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "9be1111e4a8abda448b92281be2e06ec2fca1002745e4b564fce63da76cb9895"
+  },
+  {
+   "witness_key": "d1233e43bfd59f87",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "9be1111e4a8abda448b92281be2e06ec2fca1002745e4b564fce63da76cb9895"
+  },
+  {
+   "witness_key": "0b257a1414a61a04",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "9be1111e4a8abda448b92281be2e06ec2fca1002745e4b564fce63da76cb9895"
+  },
+  {
+   "witness_key": "216b9d7b15ab1dc8",
+   "name": "Robert Menendez",
+   "person_key": "M000639",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "a854ef7e4a3fcd86a91bda7f62672bc493578fc8988eebc38f1c6d8b76084d5a"
+  },
+  {
+   "witness_key": "9498f3bcb2533f1f",
+   "name": "Mike Crapo",
+   "person_key": "C000880",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "1f173ce103dc77f1e10ae39102224010550ca2676dd50035413dd21504728a28"
+  },
+  {
+   "witness_key": "ea69a4e6c3b2d4ef",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "c38bdc6f83b323282d5d37c4efaadf6824b6dd3d526f13c71724d5ed88112dca"
+  },
+  {
+   "witness_key": "9d37ef90e9a40371",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "c38bdc6f83b323282d5d37c4efaadf6824b6dd3d526f13c71724d5ed88112dca"
+  },
+  {
+   "witness_key": "addabe3ba2ee0d84",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "c38bdc6f83b323282d5d37c4efaadf6824b6dd3d526f13c71724d5ed88112dca"
+  },
+  {
+   "witness_key": "f43cd975d9fab376",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "c38bdc6f83b323282d5d37c4efaadf6824b6dd3d526f13c71724d5ed88112dca"
+  },
+  {
+   "witness_key": "83a89e715668e4f5",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "fe25f855f80e6d8aedca0f9ad387dbddb338c1e9826f7add41f99d8640dc2865"
+  },
+  {
+   "witness_key": "45790e3ceddac396",
+   "name": "Jon Tester",
+   "person_key": "T000464",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "fe25f855f80e6d8aedca0f9ad387dbddb338c1e9826f7add41f99d8640dc2865"
+  },
+  {
+   "witness_key": "822398f236aff3a2",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "fe25f855f80e6d8aedca0f9ad387dbddb338c1e9826f7add41f99d8640dc2865"
+  },
+  {
+   "witness_key": "718fbc5577754016",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "5755fc8bb40ba2a0bf560851c56bc04a0f76c01206af79d1c9c1e7fe454790ae"
+  },
+  {
+   "witness_key": "191513000c3c3e9f",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "eb1ce64709c5f2caf9be1dd4de0a82da231e7db079f30e507e16fd4834d242d1"
+  },
+  {
+   "witness_key": "b58cf14ac17e7399",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "030d148ec1d6ffe3d668c259cbe9bacc915f0787454b410ccb8c9f182055281f"
+  },
+  {
+   "witness_key": "8a7efbceb5f16977",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "030d148ec1d6ffe3d668c259cbe9bacc915f0787454b410ccb8c9f182055281f"
+  },
+  {
+   "witness_key": "4b6468df390ab5a1",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "ea1b5e69d2e5f98f5fff2233f8502d4ec28183cbb635a952f08ef75bd56f6d2a"
+  },
+  {
+   "witness_key": "3247358ae0dffbc2",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "8e51146017b17231d49085b58ca9521f81b307e37bd6b972bb9401ed279032dd"
+  },
+  {
+   "witness_key": "46d500312681d47d",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "b5ef08cd2b518e5fcd55f15c33716ff36da36dfd7c8d8d655bd1ce9875f45795"
+  },
+  {
+   "witness_key": "911f2b53889b5024",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "b5ef08cd2b518e5fcd55f15c33716ff36da36dfd7c8d8d655bd1ce9875f45795"
+  },
+  {
+   "witness_key": "96e27026f09fd547",
+   "name": "Mike Crapo",
+   "person_key": "C000880",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "b5ef08cd2b518e5fcd55f15c33716ff36da36dfd7c8d8d655bd1ce9875f45795"
+  },
+  {
+   "witness_key": "90d5f75040866f4c",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "4048bce697c0c6d0a2d32c2ffd0ff1c903cfa0da37c13cd8de412b60e35e2506"
+  },
+  {
+   "witness_key": "1edb119b28ef7e7d",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "4048bce697c0c6d0a2d32c2ffd0ff1c903cfa0da37c13cd8de412b60e35e2506"
+  },
+  {
+   "witness_key": "fbfec2f862a27a09",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "3daec117f63d55720a15d48259e009bbb0e75dde60404345645a8921d3122654"
+  },
+  {
+   "witness_key": "bd392597550c4f28",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "ef50651bdfcdff5e2b8be2e60b35fb1399f6c33e751c97be45243520008e90b5"
+  },
+  {
+   "witness_key": "c5706cd9c687bb47",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "217b6094338df6e7955342fd2503abe03b9d7e0a03d59ac94a0ba1a3e7bdb1d6"
+  },
+  {
+   "witness_key": "f98221b68c94985d",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "217b6094338df6e7955342fd2503abe03b9d7e0a03d59ac94a0ba1a3e7bdb1d6"
+  },
+  {
+   "witness_key": "f02f7bf1a274447e",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "e85ce62b93f4904011af318c6ba50aab71bfca788c5001f348940cfaef39233c"
+  },
+  {
+   "witness_key": "cfc016d28549ba69",
+   "name": "Mike Crapo",
+   "person_key": "C000880",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "e85ce62b93f4904011af318c6ba50aab71bfca788c5001f348940cfaef39233c"
+  },
+  {
+   "witness_key": "2ca6acf584ce0043",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "968f67253125514035577ca3b15acb18d4d8dd38c9dced4b83a4dc6431775702"
+  },
+  {
+   "witness_key": "3165b835f0368f81",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "2a44c52d701b6beaeeb54af8a8c88da2e54ef0282fdb017130c27d5a49f98066"
+  },
+  {
+   "witness_key": "0e3eac6714f48e92",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "3ca85a1458c6fba000634dbe520a44aa0409a73d8cf3bbb173662329e333a394"
+  },
+  {
+   "witness_key": "73ef7a6e37cd4b54",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "3ca85a1458c6fba000634dbe520a44aa0409a73d8cf3bbb173662329e333a394"
+  },
+  {
+   "witness_key": "8a35d04134e50465",
+   "name": "Mike Crapo",
+   "person_key": "C000880",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "3ca85a1458c6fba000634dbe520a44aa0409a73d8cf3bbb173662329e333a394"
+  },
+  {
+   "witness_key": "7dea7ae5732a7cf2",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "1b51587450940b98545083ae9a61b3ef5cbeb2e81678686a8a3057b3abc45855"
+  },
+  {
+   "witness_key": "ea88f1bba7189424",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "8428a602ff6c948d4062bcd8a84cb29c6889b7e8b56ec69e273848902cda99c0"
+  },
+  {
+   "witness_key": "869e662ae3ac4259",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "6ea1996a122c593d0fca8e581eabd6287bd65af7950bd80476a76d1a8b135419"
+  },
+  {
+   "witness_key": "7129113ceb5f3b30",
+   "name": "Charles E. Schumer",
+   "person_key": "S000148",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "6ea1996a122c593d0fca8e581eabd6287bd65af7950bd80476a76d1a8b135419"
+  },
+  {
+   "witness_key": "e364a984800bb529",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "6ea1996a122c593d0fca8e581eabd6287bd65af7950bd80476a76d1a8b135419"
+  },
+  {
+   "witness_key": "b9689040ae20c019",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "1960039a40e4488d06ba7116d99949f9660db1203d1bdcb282312e2a95c0a38e"
+  },
+  {
+   "witness_key": "2ae520a83f37302e",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "196cd34ff581136af4cebf6d53e792b8a0e58feb33da4fa5dface29925025195"
+  },
+  {
+   "witness_key": "5a505470990afaf4",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "196cd34ff581136af4cebf6d53e792b8a0e58feb33da4fa5dface29925025195"
+  },
+  {
+   "witness_key": "afaa23acaa53f14d",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "938f3ea6250289bcf6385a826922cbb52e1d6d7bfa0d1a601b828ee5f9f38ad9"
+  },
+  {
+   "witness_key": "d5e7a73c055da9e3",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "8cbedf4689854771243616f739b1f96b44b7f7af500c3c05ff795d773597212a"
+  },
+  {
+   "witness_key": "7e701d6a1bfe5c39",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "8cbedf4689854771243616f739b1f96b44b7f7af500c3c05ff795d773597212a"
+  },
+  {
+   "witness_key": "b45d91103bfffa4a",
+   "name": "Jon Tester",
+   "person_key": "T000464",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "8cbedf4689854771243616f739b1f96b44b7f7af500c3c05ff795d773597212a"
+  },
+  {
+   "witness_key": "8dd244abca4f8394",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "f4ef8f0a4c6da4b73470c37b67640b414134e2e193f8c130da1cb10963a74159"
+  },
+  {
+   "witness_key": "6881ae0bc2e3016e",
+   "name": "Mark Kirk",
+   "person_key": "K000360",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "393e7a1cf7e31eabd5fdcaced59d6fd55528457c0624a2fb87e24b8c1d75fe3c"
+  },
+  {
+   "witness_key": "053eca8dd545f084",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "e0afdc7ce370d9ebbacfa08c28d6a31d68f41223edea7e64b99f69a06ebe2359"
+  },
+  {
+   "witness_key": "271802998550ff6e",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "013d758fdab1940b44b804ac3c6630c4f52bc8834e033bda4f6cba2d6fef21e2"
+  },
+  {
+   "witness_key": "6315dcd3a73fa307",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "013d758fdab1940b44b804ac3c6630c4f52bc8834e033bda4f6cba2d6fef21e2"
+  },
+  {
+   "witness_key": "f719d689e1a36e7e",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "3d290c5370c9fb6f5bfe792a6e088b4953ae8d7bc508504a6a5f7932b17db6d9"
+  },
+  {
+   "witness_key": "92bf21ae92158dae",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "32477e5f234812f64e7dd16d5fc5af2d8461f9bffd0542f08b37ec80a9413074"
+  },
+  {
+   "witness_key": "9365675f5a448d55",
+   "name": "Jerry Moran",
+   "person_key": "M000934",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "32477e5f234812f64e7dd16d5fc5af2d8461f9bffd0542f08b37ec80a9413074"
+  },
+  {
+   "witness_key": "7aaf8f80a2babf0c",
+   "name": "Jack Reed",
+   "person_key": "R000122",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "f9ec37edaf01896e843a36ad9762ec2169c02659f9894f3dfd0e3ea1b9e4a3ef"
+  },
+  {
+   "witness_key": "8314c7022b63b049",
+   "name": "Daniel K. Akaka",
+   "person_key": "A000069",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "d65aa9f39bb70a083995c77d2fdc0fc9da51744de8fdc95934762d217da3b694"
+  },
+  {
+   "witness_key": "6695e0c639f3ac8c",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "4eedbcb5fc24cae275d5e581313b47b0f86451d8a2a1e443a990e79f86f72bde"
+  },
+  {
+   "witness_key": "e9f3e4cb63348b54",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "4eedbcb5fc24cae275d5e581313b47b0f86451d8a2a1e443a990e79f86f72bde"
+  },
+  {
+   "witness_key": "c89bcb7f99e0ba27",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "4eedbcb5fc24cae275d5e581313b47b0f86451d8a2a1e443a990e79f86f72bde"
+  },
+  {
+   "witness_key": "7e47eccdf1c7db0d",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "2bce583bd904dd201abcbc4c149adbfe7fb8469f2f9c8671a2d828c3dec278ea"
+  },
+  {
+   "witness_key": "e12cde9bd1c20bf9",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "455c16bf9e7d0a8d62f727a6bca2062ac3b65c98832213e93d25d2933eb5edaa"
+  },
+  {
+   "witness_key": "8146b72a536ff92e",
+   "name": "Jim Bunning",
+   "person_key": "B001066",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "455c16bf9e7d0a8d62f727a6bca2062ac3b65c98832213e93d25d2933eb5edaa"
+  },
+  {
+   "witness_key": "ca0471e211c9071a",
+   "name": "Daniel K. Akaka",
+   "person_key": "A000069",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "28e9b65e2a31a7ee63478ccbc378b869a8265162d7718929f7a9d89b9883cbc2"
+  },
+  {
+   "witness_key": "cf7acdf7eedda806",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "28e9b65e2a31a7ee63478ccbc378b869a8265162d7718929f7a9d89b9883cbc2"
+  },
+  {
+   "witness_key": "0d138f6eaa3fb497",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "28e9b65e2a31a7ee63478ccbc378b869a8265162d7718929f7a9d89b9883cbc2"
+  },
+  {
+   "witness_key": "fb9eaec8274f68ec",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "f449b9d5b33865e93c4d4b7ee107b550e494e07184c5a5133b5d4679bbc91a17"
+  },
+  {
+   "witness_key": "2c7a36895e04f114",
+   "name": "Mark Kirk",
+   "person_key": "K000360",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "f449b9d5b33865e93c4d4b7ee107b550e494e07184c5a5133b5d4679bbc91a17"
+  },
+  {
+   "witness_key": "9615ed10a45e24fe",
+   "name": "Sherrod Brown",
+   "person_key": "B000944",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "8696c3ba051497b86ad45d65b07cffe756b5ed99956edc41314e73bcf6df1955"
+  },
+  {
+   "witness_key": "6aa3debbe0816d12",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "9229ced89809219919eaad5222362f90319c00e8ddd1db9733b0e5f77c07722e"
+  },
+  {
+   "witness_key": "53190b87d0d3798d",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "5f8f57b5b28970b7d6b3734d07c9a7650cff493edaf37e9f20402eea98444f68"
+  },
+  {
+   "witness_key": "e03adf60d99a892c",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "008a8a70d17ed6eaa77171a024277995720a9056edcb3f2572d101f71840d4a2"
+  },
+  {
+   "witness_key": "a8eaf46adadcc112",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "008a8a70d17ed6eaa77171a024277995720a9056edcb3f2572d101f71840d4a2"
+  },
+  {
+   "witness_key": "95113a765075534a",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "8060f5ca0dcade24709abbef7b0a69dfb742ceff20ede681952876c2791c798b"
+  },
+  {
+   "witness_key": "dca365da1a303019",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "a5074ee596c08dafc95ea6914537e2b5c27e8e8f6efb6d34990fa07ef53400c3"
+  },
+  {
+   "witness_key": "ce156a69d047764b",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "a5074ee596c08dafc95ea6914537e2b5c27e8e8f6efb6d34990fa07ef53400c3"
+  },
+  {
+   "witness_key": "368911ca9178571f",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "9b0daba04f73c323e34abf058b24a9ab4b4f54af4f0f9b8bc61406b9987cd141"
+  },
+  {
+   "witness_key": "6eb4392fc402f91c",
+   "name": "Michael F. Bennet",
+   "person_key": "B001267",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "b2273aa4ad4d5216f8abf12560cd204ec55ef891317c40d2544c1a11904693c0"
+  },
+  {
+   "witness_key": "8d57ad0fa1fe8588",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "3348ea805795d129d09d7b1032e181b3f90b422e2c2e65184544301719be181f"
+  },
+  {
+   "witness_key": "a27f7697a5985a45",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6"
+  },
+  {
+   "witness_key": "d6275eea0ae5ccd4",
+   "name": "Daniel K. Akaka",
+   "person_key": "A000069",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6"
+  },
+  {
+   "witness_key": "90767b828a55b7b5",
+   "name": "Tim Johnson",
+   "person_key": "J000177",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6"
+  },
+  {
+   "witness_key": "aec30db5ec49d21d",
+   "name": "Kay Bailey Hutchison",
+   "person_key": "H001016",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6"
+  },
+  {
+   "witness_key": "38cf342cddc2d11e",
+   "name": "Richard C. Shelby",
+   "person_key": "S000320",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[5]",
+   "sha": "00546845286b1d1442e712d77d28fc79b0751e452d6f3f44ce4b22eead52e2d6"
+  },
+  {
+   "witness_key": "7108f3c223395340",
+   "name": "Christopher J. Dodd",
+   "person_key": "D000388",
+   "panel": "Majority Statements",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "b0e87b5f8c0a12af726388360c3aac8c128e2c58b87e74fba1987f94bbc8951d"
+  },
+  {
+   "witness_key": "1f118b4ce3d8b61b",
+   "name": "Jim Bunning",
+   "person_key": "B001066",
+   "panel": "Minority Statements",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "b0e87b5f8c0a12af726388360c3aac8c128e2c58b87e74fba1987f94bbc8951d"
+  }
+ ],
+ "expected_members": 218,
+ "unresolved_keys": [],
+ "live_person_migrations": [
+  {
+   "old_person": "06cfc1ef7f2f65dc",
+   "target_key": "D000595",
+   "witness_key": "114759ea23d9e3b7",
+   "name": "James Demint",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "49df7badbcc37994",
+   "target_key": "B001066",
+   "witness_key": "1f118b4ce3d8b61b",
+   "name": "Jim Bunning",
+   "appearance_count": 0,
+   "hearing_count": 0
+  },
+  {
+   "old_person": "1537b7518b39d56d",
+   "target_key": "B001267",
+   "witness_key": "6eb4392fc402f91c",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "fb855d3d1dc6ab8e",
+   "target_key": "B001233",
+   "witness_key": "08acc270105b022a",
+   "name": "Evan Bayh",
+   "appearance_count": 7,
+   "hearing_count": 7
+  },
+  {
+   "old_person": "428760b7cc4b685d",
+   "target_key": "B001233",
+   "witness_key": "9ef02ed974afc18e",
+   "name": "Evan Bayh",
+   "appearance_count": 7,
+   "hearing_count": 7
+  },
+  {
+   "old_person": "e0792053b64d10da",
+   "target_key": "C000880",
+   "witness_key": "94ebcd6b8d7b1cb3",
+   "name": "Michael D. Crapo",
+   "appearance_count": 2,
+   "hearing_count": 2
+  },
+  {
+   "old_person": "5173e7d3294d97b3",
+   "target_key": "B001066",
+   "witness_key": "4e4d13031fd2a253",
+   "name": "Jim Bunning",
+   "appearance_count": 0,
+   "hearing_count": 0
+  },
+  {
+   "old_person": "152300ba9dee9a8b",
+   "target_key": "C000880",
+   "witness_key": "9e887793f0ca81dc",
+   "name": "Michael D. Crapo",
+   "appearance_count": 2,
+   "hearing_count": 2
+  },
+  {
+   "old_person": "7fac600b37f4a6ec",
+   "target_key": "A000069",
+   "witness_key": "f31ca2d539a58e4a",
+   "name": "Daniel K. Akaka",
+   "appearance_count": 5,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "88475f0edd7c9329",
+   "target_key": "B000944",
+   "witness_key": "401d0dee5b94f82e",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "01ebce20709cb1ea",
+   "target_key": "B001233",
+   "witness_key": "f5e0bb7010a09182",
+   "name": "Evan Bayh",
+   "appearance_count": 7,
+   "hearing_count": 7
+  },
+  {
+   "old_person": "895de8ee7d3f2831",
+   "target_key": "A000069",
+   "witness_key": "d6275eea0ae5ccd4",
+   "name": "Daniel K. Akaka",
+   "appearance_count": 5,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "7391bb86f99955d5",
+   "target_key": "B001267",
+   "witness_key": "733c7abf3e4575eb",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "be880f482a8ee12c",
+   "target_key": "A000069",
+   "witness_key": "e6212bd2db19a053",
+   "name": "Daniel K. Akaka",
+   "appearance_count": 5,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "2a3b764a4bdc3996",
+   "target_key": "B000944",
+   "witness_key": "382d4a36e3eadea5",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "158b0b5554668159",
+   "target_key": "D000388",
+   "witness_key": "1155a136f156e398",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "4ec8c9e030255ab6",
+   "target_key": "B001066",
+   "witness_key": "03ced5f2ceec1c25",
+   "name": "Jim Bunning",
+   "appearance_count": 0,
+   "hearing_count": 0
+  },
+  {
+   "old_person": "292f2e735db9d6eb",
+   "target_key": "D000388",
+   "witness_key": "107a8358c6aa88c6",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "11ac1a4a3b63f631",
+   "target_key": "A000069",
+   "witness_key": "ca0471e211c9071a",
+   "name": "Daniel K. Akaka",
+   "appearance_count": 5,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "002a5c0ad96062b2",
+   "target_key": "B001267",
+   "witness_key": "44c8d4b38c7057b9",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "5b31795d977ec8a2",
+   "target_key": "C000880",
+   "witness_key": "cfc016d28549ba69",
+   "name": "Michael D. Crapo",
+   "appearance_count": 2,
+   "hearing_count": 2
+  },
+  {
+   "old_person": "24de7e243a232b9a",
+   "target_key": "B000944",
+   "witness_key": "7fc0389a5a50d33e",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "60bc0ccca0d42e21",
+   "target_key": "C000880",
+   "witness_key": "96e27026f09fd547",
+   "name": "Michael D. Crapo",
+   "appearance_count": 2,
+   "hearing_count": 2
+  },
+  {
+   "old_person": "26d06ee3405e79ac",
+   "target_key": "B001267",
+   "witness_key": "0b95094c824c32a1",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "9018d9a29e44a45e",
+   "target_key": "C000880",
+   "witness_key": "8a35d04134e50465",
+   "name": "Michael D. Crapo",
+   "appearance_count": 2,
+   "hearing_count": 2
+  },
+  {
+   "old_person": "f112f1928354fe25",
+   "target_key": "B001066",
+   "witness_key": "8146b72a536ff92e",
+   "name": "Jim Bunning",
+   "appearance_count": 0,
+   "hearing_count": 0
+  },
+  {
+   "old_person": "e0e723dd13b3855d",
+   "target_key": "A000069",
+   "witness_key": "8314c7022b63b049",
+   "name": "Daniel K. Akaka",
+   "appearance_count": 5,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "2b2b1df0161e501e",
+   "target_key": "B000944",
+   "witness_key": "1049b7ba343247ba",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "4d9885c11d268130",
+   "target_key": "C000880",
+   "witness_key": "9498f3bcb2533f1f",
+   "name": "Michael D. Crapo",
+   "appearance_count": 2,
+   "hearing_count": 2
+  },
+  {
+   "old_person": "742da10e07d50215",
+   "target_key": "B001066",
+   "witness_key": "2dc0c3728ee4504e",
+   "name": "Jim Bunning",
+   "appearance_count": 0,
+   "hearing_count": 0
+  },
+  {
+   "old_person": "d3f23c588632d2b5",
+   "target_key": "B001066",
+   "witness_key": "5c4366529efa3cb1",
+   "name": "Jim Bunning",
+   "appearance_count": 0,
+   "hearing_count": 0
+  },
+  {
+   "old_person": "ee05bacee605aecd",
+   "target_key": "B001267",
+   "witness_key": "2d13a77337fc5e7e",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "c6c8ddc7a081ebfa",
+   "target_key": "B001066",
+   "witness_key": "75a98702f31cd001",
+   "name": "Jim Bunning",
+   "appearance_count": 0,
+   "hearing_count": 0
+  },
+  {
+   "old_person": "55cea35785e7a1e4",
+   "target_key": "B000944",
+   "witness_key": "92bf21ae92158dae",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "7d850d13e377124e",
+   "target_key": "B001267",
+   "witness_key": "7e701d6a1bfe5c39",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "fe2b909f5289ab1a",
+   "target_key": "B000944",
+   "witness_key": "9615ed10a45e24fe",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "5ba3f602f78f6581",
+   "target_key": "D000388",
+   "witness_key": "7108f3c223395340",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "ee4cecebe818ee88",
+   "target_key": "B001267",
+   "witness_key": "e9f3e4cb63348b54",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "2b52cd69352cca74",
+   "target_key": "B000944",
+   "witness_key": "1edb119b28ef7e7d",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "5213d32fa5751b5b",
+   "target_key": "B001267",
+   "witness_key": "4b6468df390ab5a1",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "f3e587ab49e931aa",
+   "target_key": "B000944",
+   "witness_key": "5a505470990afaf4",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "c2b9532e186e888e",
+   "target_key": "B001267",
+   "witness_key": "52a2fce11bab49f4",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "d0d9cee7407b50b4",
+   "target_key": "B000944",
+   "witness_key": "8c01f339ecf8c441",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "a3da788e5cd8ce39",
+   "target_key": "B001267",
+   "witness_key": "a5cf3c7e1d691c3a",
+   "name": "Michael Bennet",
+   "appearance_count": 9,
+   "hearing_count": 9
+  },
+  {
+   "old_person": "3b3529ba307d2cea",
+   "target_key": "B000944",
+   "witness_key": "526f9ccd999e9239",
+   "name": "U.S. Senator Sherrod Brown",
+   "appearance_count": 20,
+   "hearing_count": 19
+  },
+  {
+   "old_person": "a1d692841f36771a",
+   "target_key": "D000388",
+   "witness_key": "a27f7697a5985a45",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "384f09efd3e5171b",
+   "target_key": "D000388",
+   "witness_key": "d1d2da62d2a4ee4b",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "3c44de9ad03682bb",
+   "target_key": "D000388",
+   "witness_key": "f4ea23213089104c",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "590fd217fdfe6210",
+   "target_key": "D000388",
+   "witness_key": "e832f50d33fd4ab2",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "66815856d7fe5d34",
+   "target_key": "D000388",
+   "witness_key": "aa9732c4d4d1bb40",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "cd49314181e246f5",
+   "target_key": "D000388",
+   "witness_key": "a8cb0febcd589848",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "d2f7cb63aee6c732",
+   "target_key": "D000388",
+   "witness_key": "6100d4288908d410",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "10545df704a0b481",
+   "target_key": "D000388",
+   "witness_key": "17bf2e2bc861a410",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "5638107da3867da5",
+   "target_key": "D000388",
+   "witness_key": "e03adf60d99a892c",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "96a359fa61cb7f8d",
+   "target_key": "D000388",
+   "witness_key": "ecc473c60044faa6",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "a614b82a6f6c4a1b",
+   "target_key": "D000388",
+   "witness_key": "368911ca9178571f",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "de6cba146ea72723",
+   "target_key": "D000388",
+   "witness_key": "dca365da1a303019",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "e2239adc33a27470",
+   "target_key": "D000388",
+   "witness_key": "8afff188ea61561b",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "4732f91df8c08552",
+   "target_key": "D000388",
+   "witness_key": "8dd244abca4f8394",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "76e563be5f981692",
+   "target_key": "D000388",
+   "witness_key": "afaa23acaa53f14d",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "9adb50c83e160f7d",
+   "target_key": "D000388",
+   "witness_key": "6aa3debbe0816d12",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "c3c909da1aaece33",
+   "target_key": "D000388",
+   "witness_key": "6695e0c639f3ac8c",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "c51650fdbdb17e16",
+   "target_key": "D000388",
+   "witness_key": "e12cde9bd1c20bf9",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "7fb38cdba40f0fdb",
+   "target_key": "D000388",
+   "witness_key": "f98221b68c94985d",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "8fc156197426cf3f",
+   "target_key": "D000388",
+   "witness_key": "911f2b53889b5024",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "a7a2f934e765fb7b",
+   "target_key": "D000388",
+   "witness_key": "2ae520a83f37302e",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "b867bbda2ed0c6bc",
+   "target_key": "D000388",
+   "witness_key": "0e3eac6714f48e92",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "40f2595729efb364",
+   "target_key": "D000388",
+   "witness_key": "1aa4c2bbcde9b90f",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "843e185add113222",
+   "target_key": "D000388",
+   "witness_key": "83a89e715668e4f5",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "886e19d0e278902b",
+   "target_key": "D000388",
+   "witness_key": "e94e62b63660171a",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "a570dd17543e58ae",
+   "target_key": "D000388",
+   "witness_key": "3247358ae0dffbc2",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "abddc266f08c04c9",
+   "target_key": "D000388",
+   "witness_key": "718fbc5577754016",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "ec1ca28868e87e6f",
+   "target_key": "D000388",
+   "witness_key": "ea69a4e6c3b2d4ef",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "28ab5f03f5b38248",
+   "target_key": "D000388",
+   "witness_key": "151a2e1f28e3d6d6",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "2d6bfea4f0a7fa81",
+   "target_key": "D000388",
+   "witness_key": "a303399fbdbec2e3",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "44a70de335fae975",
+   "target_key": "D000388",
+   "witness_key": "aee9a1e8f3d60a26",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "45fa73a2105738a5",
+   "target_key": "D000388",
+   "witness_key": "1a25e06beae589aa",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "4b53ee5311660899",
+   "target_key": "D000388",
+   "witness_key": "fd71b886187f7579",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "887a48235189eaa6",
+   "target_key": "D000388",
+   "witness_key": "96d9452fef15b853",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "e5757970e0e2152d",
+   "target_key": "D000388",
+   "witness_key": "7546d4963e5c0c83",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "f5c0cf01ef1a8712",
+   "target_key": "D000388",
+   "witness_key": "6e5a3b0d8c9de729",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "091278317f681621",
+   "target_key": "D000388",
+   "witness_key": "3b88fadf36f20a75",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "0e92757e47085e99",
+   "target_key": "D000388",
+   "witness_key": "5f85aea125f495fd",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "4fcb877d82123f7d",
+   "target_key": "D000388",
+   "witness_key": "f48a87e94dabe47e",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "57ad76125151f7d4",
+   "target_key": "D000388",
+   "witness_key": "5691f33abb302d6c",
+   "name": "Christopher J. Dodd",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "a14ab9f0003f7680",
+   "target_key": "M000934",
+   "witness_key": "3fbafb6cd9f4d1f9",
+   "name": "Jerry Moran",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "1823cf4991e176f4",
+   "target_key": "M001176",
+   "witness_key": "824ecae235897fa3",
+   "name": "Jeff Merkley",
+   "appearance_count": 8,
+   "hearing_count": 8
+  },
+  {
+   "old_person": "0b01f6096a3201eb",
+   "target_key": "S000320",
+   "witness_key": "38cf342cddc2d11e",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "014944190e3d9cf4",
+   "target_key": "W000437",
+   "witness_key": "bb399b12e86763ed",
+   "name": "Roger F. Wicker",
+   "appearance_count": 6,
+   "hearing_count": 6
+  },
+  {
+   "old_person": "83b4da4012e38c4b",
+   "target_key": "H001016",
+   "witness_key": "aec30db5ec49d21d",
+   "name": "Kay Bailey Hutchison",
+   "appearance_count": 12,
+   "hearing_count": 12
+  },
+  {
+   "old_person": "7cd37ee4c241d536",
+   "target_key": "K000305",
+   "witness_key": "2fffcdf59bae61a5",
+   "name": "Herb Kohl",
+   "appearance_count": 4,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "925617cf1cc2f50a",
+   "target_key": "K000360",
+   "witness_key": "641af090d35efb06",
+   "name": "Mark Kirk",
+   "appearance_count": 4,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "3172c099356ccbd4",
+   "target_key": "T000464",
+   "witness_key": "4d5c9123d2498c6c",
+   "name": "Jon Tester",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "34e9bb9bb8ada384",
+   "target_key": "S000148",
+   "witness_key": "9806ce8c527f368b",
+   "name": "Charles Schumer",
+   "appearance_count": 24,
+   "hearing_count": 24
+  },
+  {
+   "old_person": "652005570ce701ff",
+   "target_key": "W000805",
+   "witness_key": "22fea00bc1c105e1",
+   "name": "Mark R. Warner",
+   "appearance_count": 12,
+   "hearing_count": 12
+  },
+  {
+   "old_person": "aab0a55b34578869",
+   "target_key": "J000291",
+   "witness_key": "7f4b8ce4d3c57ac0",
+   "name": "Mike Johanns",
+   "appearance_count": 1,
+   "hearing_count": 1
+  },
+  {
+   "old_person": "06a1e19970a57f86",
+   "target_key": "W000805",
+   "witness_key": "aca8e17c385d1791",
+   "name": "Mark R. Warner",
+   "appearance_count": 12,
+   "hearing_count": 12
+  },
+  {
+   "old_person": "a491af9c7889dc94",
+   "target_key": "M000934",
+   "witness_key": "9365675f5a448d55",
+   "name": "Jerry Moran",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "a8d4a22a5cedaca6",
+   "target_key": "K000305",
+   "witness_key": "b85fc80f8da56de3",
+   "name": "Herb Kohl",
+   "appearance_count": 4,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "72db0a69a5f34a16",
+   "target_key": "M000639",
+   "witness_key": "4485ec0a15f9a3d5",
+   "name": "Robert Menendez",
+   "appearance_count": 10,
+   "hearing_count": 10
+  },
+  {
+   "old_person": "007bfe42bd353c50",
+   "target_key": "T000464",
+   "witness_key": "b45d91103bfffa4a",
+   "name": "Jon Tester",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "8ddb29f9c6e7986c",
+   "target_key": "H001016",
+   "witness_key": "4f61c980d5f17bdc",
+   "name": "Kay Bailey Hutchison",
+   "appearance_count": 12,
+   "hearing_count": 12
+  },
+  {
+   "old_person": "967fbed118899163",
+   "target_key": "J000291",
+   "witness_key": "4818d4037122201c",
+   "name": "Mike Johanns",
+   "appearance_count": 1,
+   "hearing_count": 1
+  },
+  {
+   "old_person": "7aefa7c6ac7b8659",
+   "target_key": "S000148",
+   "witness_key": "962867b73f66be6d",
+   "name": "Charles Schumer",
+   "appearance_count": 24,
+   "hearing_count": 24
+  },
+  {
+   "old_person": "615a6dd7eb9d7531",
+   "target_key": "H001016",
+   "witness_key": "dc019fa02c803f55",
+   "name": "Kay Bailey Hutchison",
+   "appearance_count": 12,
+   "hearing_count": 12
+  },
+  {
+   "old_person": "94a263a3abf3d031",
+   "target_key": "M000639",
+   "witness_key": "fd84fec120e31f72",
+   "name": "Robert Menendez",
+   "appearance_count": 10,
+   "hearing_count": 10
+  },
+  {
+   "old_person": "8edfd053b9cc3787",
+   "target_key": "J000291",
+   "witness_key": "a6aea15571133c6a",
+   "name": "Mike Johanns",
+   "appearance_count": 1,
+   "hearing_count": 1
+  },
+  {
+   "old_person": "ccce31525dc4a2a3",
+   "target_key": "K000360",
+   "witness_key": "6881ae0bc2e3016e",
+   "name": "Mark Kirk",
+   "appearance_count": 4,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "e6f02a80af5611a7",
+   "target_key": "K000360",
+   "witness_key": "2c7a36895e04f114",
+   "name": "Mark Kirk",
+   "appearance_count": 4,
+   "hearing_count": 4
+  },
+  {
+   "old_person": "9f79e7ff5e786834",
+   "target_key": "R000122",
+   "witness_key": "981aacb593269aa6",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "4da5d235dce946cd",
+   "target_key": "T000464",
+   "witness_key": "45790e3ceddac396",
+   "name": "Jon Tester",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "c3dc37629bb3d893",
+   "target_key": "M000639",
+   "witness_key": "f750c84068498e5b",
+   "name": "Robert Menendez",
+   "appearance_count": 10,
+   "hearing_count": 10
+  },
+  {
+   "old_person": "0533e9873ff9873e",
+   "target_key": "J000177",
+   "witness_key": "0db53a1b64f9da6d",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "cd16d457d73d7065",
+   "target_key": "M000639",
+   "witness_key": "b0c25c785cab42cd",
+   "name": "Robert Menendez",
+   "appearance_count": 10,
+   "hearing_count": 10
+  },
+  {
+   "old_person": "00b11d3bb14d68e0",
+   "target_key": "R000122",
+   "witness_key": "82fe943934b8f700",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "dcd5a1c27c6325dd",
+   "target_key": "T000464",
+   "witness_key": "3de9f1d7ace1f9cc",
+   "name": "Jon Tester",
+   "appearance_count": 11,
+   "hearing_count": 11
+  },
+  {
+   "old_person": "db3ecb4ed9ec7875",
+   "target_key": "S000148",
+   "witness_key": "2888fbdf9c45a9c8",
+   "name": "Charles Schumer",
+   "appearance_count": 24,
+   "hearing_count": 24
+  },
+  {
+   "old_person": "02a8fe04135f0aff",
+   "target_key": "R000122",
+   "witness_key": "ace4831b7cf4440f",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "a51fe866d907cb75",
+   "target_key": "S000148",
+   "witness_key": "7129113ceb5f3b30",
+   "name": "Charles Schumer",
+   "appearance_count": 24,
+   "hearing_count": 24
+  },
+  {
+   "old_person": "bfa2a5be022e8976",
+   "target_key": "S000320",
+   "witness_key": "fff6325aedba86be",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "ee30ed7051d59297",
+   "target_key": "M000639",
+   "witness_key": "216b9d7b15ab1dc8",
+   "name": "Robert Menendez",
+   "appearance_count": 10,
+   "hearing_count": 10
+  },
+  {
+   "old_person": "495f21c61ed30c47",
+   "target_key": "S000148",
+   "witness_key": "1860d4144486b65e",
+   "name": "Charles Schumer",
+   "appearance_count": 24,
+   "hearing_count": 24
+  },
+  {
+   "old_person": "855fc79e7ffbf246",
+   "target_key": "S000148",
+   "witness_key": "881df026fb480bfa",
+   "name": "Charles Schumer",
+   "appearance_count": 24,
+   "hearing_count": 24
+  },
+  {
+   "old_person": "81f645df9d07d920",
+   "target_key": "R000122",
+   "witness_key": "b6f3f114e3fa373e",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "35717efcad04f5c2",
+   "target_key": "S000320",
+   "witness_key": "de3728076ad9dc31",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "4843ffdf93531e57",
+   "target_key": "S000320",
+   "witness_key": "e3899e7e79324f7f",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "8b28e2d491733d35",
+   "target_key": "R000122",
+   "witness_key": "2509894d7b1cee24",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "e6a4695067ceb258",
+   "target_key": "R000122",
+   "witness_key": "a58e0ee2bdbe686e",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "4784653ceb0e72a5",
+   "target_key": "R000122",
+   "witness_key": "04862d6f749a180f",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "fc5de637630e9838",
+   "target_key": "S000320",
+   "witness_key": "3139cfb560e91a93",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "aabddf20a73e6c0f",
+   "target_key": "R000122",
+   "witness_key": "7a9722a912617a7c",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "0cb3b35955bbbc71",
+   "target_key": "S000320",
+   "witness_key": "2278f860bea44052",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "48dfffaa7fb2a1ab",
+   "target_key": "J000177",
+   "witness_key": "0c4d722bd420b805",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "252f414396d9d218",
+   "target_key": "R000122",
+   "witness_key": "d5e7a73c055da9e3",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "8a484978f995ff66",
+   "target_key": "R000122",
+   "witness_key": "7aaf8f80a2babf0c",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "7a1fea65759afb31",
+   "target_key": "J000177",
+   "witness_key": "90767b828a55b7b5",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "8f3c22793b778fc9",
+   "target_key": "S000320",
+   "witness_key": "ce156a69d047764b",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "36c918c6358245f5",
+   "target_key": "R000122",
+   "witness_key": "c5706cd9c687bb47",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "72904d057ce36269",
+   "target_key": "R000122",
+   "witness_key": "bd392597550c4f28",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "fe01821c8d516b8b",
+   "target_key": "S000320",
+   "witness_key": "0f9e082eb4cd89f1",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "756e9daf714a8f21",
+   "target_key": "R000122",
+   "witness_key": "addabe3ba2ee0d84",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "463c2640542e2ac4",
+   "target_key": "S000320",
+   "witness_key": "f719d689e1a36e7e",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "51320810a2a4f509",
+   "target_key": "S000320",
+   "witness_key": "0d138f6eaa3fb497",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "b38a975210eabf4a",
+   "target_key": "R000122",
+   "witness_key": "dd4eb0d1e082190a",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "dd875516ecd0003a",
+   "target_key": "R000122",
+   "witness_key": "a9d5a3c41c7d3981",
+   "name": "Jack Reed",
+   "appearance_count": 13,
+   "hearing_count": 13
+  },
+  {
+   "old_person": "f4819ad8a281b090",
+   "target_key": "S000320",
+   "witness_key": "6315dcd3a73fa307",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "c1eaff511b69e7e6",
+   "target_key": "J000177",
+   "witness_key": "5821c7e47e41416f",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "d07a0c6ceedd0442",
+   "target_key": "J000177",
+   "witness_key": "8676e36f4ac03a3c",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "76e2ad8737b02cd2",
+   "target_key": "S000320",
+   "witness_key": "fbfec2f862a27a09",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "81dd40fe9e20a9f5",
+   "target_key": "S000320",
+   "witness_key": "e364a984800bb529",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "c8ca2c5cec3b052f",
+   "target_key": "S000320",
+   "witness_key": "ea88f1bba7189424",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "1e282612cb19f198",
+   "target_key": "S000320",
+   "witness_key": "0b257a1414a61a04",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "f844d790007f5758",
+   "target_key": "J000177",
+   "witness_key": "8d57ad0fa1fe8588",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "68a2973e3cd73c5e",
+   "target_key": "S000320",
+   "witness_key": "f43cd975d9fab376",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "a9556bc59f97a5a2",
+   "target_key": "S000320",
+   "witness_key": "8a7efbceb5f16977",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "019bef8df6589d6c",
+   "target_key": "J000177",
+   "witness_key": "23c4a497c57c9b1b",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "45a4b44642ea1a42",
+   "target_key": "S000320",
+   "witness_key": "ac32e553673900d1",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "84197ff59ac1768d",
+   "target_key": "S000320",
+   "witness_key": "258727608c88555d",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "bc324f23072da09e",
+   "target_key": "S000320",
+   "witness_key": "ffc1c91b9fd5d576",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "c61d043e17041402",
+   "target_key": "S000320",
+   "witness_key": "1cad346de926650a",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "1451d563c0e2ddbc",
+   "target_key": "J000177",
+   "witness_key": "b7d5a4f2b7f97960",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "17691e4ce7f8c43c",
+   "target_key": "J000177",
+   "witness_key": "2486d1ebc1733b9d",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "20af4729513dfbd5",
+   "target_key": "J000177",
+   "witness_key": "6969ec450b0d88b7",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "dab3b9a474f4ff82",
+   "target_key": "S000320",
+   "witness_key": "609e667b46d81a73",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "dca7d96998da6977",
+   "target_key": "S000320",
+   "witness_key": "a23cffb6a2994373",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "e0dc7e9ddffa902b",
+   "target_key": "S000320",
+   "witness_key": "ff2e7649c7b53141",
+   "name": "Richard C. Shelby",
+   "appearance_count": 5,
+   "hearing_count": 5
+  },
+  {
+   "old_person": "4f08db9d79bcdc6e",
+   "target_key": "J000177",
+   "witness_key": "71c99bee5e612478",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "632761cfad094dcf",
+   "target_key": "J000177",
+   "witness_key": "e2b64ec261a988f0",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "7ce987f6ca121598",
+   "target_key": "J000177",
+   "witness_key": "102a8a187c61ab61",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "7d9c0ca06159b674",
+   "target_key": "J000177",
+   "witness_key": "0f4c803e1e18375a",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "8f68f5add8d966b1",
+   "target_key": "J000177",
+   "witness_key": "ec107d14916af77c",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "9acf7e2418891828",
+   "target_key": "J000177",
+   "witness_key": "e85c956f6679dd32",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "b19870b92d0f788e",
+   "target_key": "J000177",
+   "witness_key": "4718ce7db94938fc",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "b9e2ac0f7d3a0dce",
+   "target_key": "J000177",
+   "witness_key": "030233f3074b0af6",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "d7a3b8f0bb9c938d",
+   "target_key": "J000177",
+   "witness_key": "40919b25f976ce76",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "e6712b6ad1e75dd0",
+   "target_key": "J000177",
+   "witness_key": "25978c8df6590f5d",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "1a8697e9fe735b7f",
+   "target_key": "J000177",
+   "witness_key": "53190b87d0d3798d",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "3b9bfe65fc137cee",
+   "target_key": "J000177",
+   "witness_key": "a20f38d58c964236",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "3c304f952aa59698",
+   "target_key": "J000177",
+   "witness_key": "dffb5db3072ffd66",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "46e63c89adba5d34",
+   "target_key": "J000177",
+   "witness_key": "95113a765075534a",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "75076ba21454bc64",
+   "target_key": "J000177",
+   "witness_key": "a8eaf46adadcc112",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "88688687f0dda37f",
+   "target_key": "J000177",
+   "witness_key": "ca160302cc38dff9",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "8cf16f4565132877",
+   "target_key": "J000177",
+   "witness_key": "cffa775e77c5952b",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "9b174a937f4255f4",
+   "target_key": "J000177",
+   "witness_key": "7d56b838de27088a",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "efba3a236aad1c03",
+   "target_key": "J000177",
+   "witness_key": "529684570d5754e7",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "fdfc55593e91fa8e",
+   "target_key": "J000177",
+   "witness_key": "38ae36d0885f3a6e",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "09fd38015251836c",
+   "target_key": "J000177",
+   "witness_key": "053eca8dd545f084",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "431a01efef275dfb",
+   "target_key": "J000177",
+   "witness_key": "7e47eccdf1c7db0d",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "44fbe413e09546c2",
+   "target_key": "J000177",
+   "witness_key": "cf7acdf7eedda806",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "4f5e981b3b1a8267",
+   "target_key": "J000177",
+   "witness_key": "271802998550ff6e",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "86978c3ef29d9275",
+   "target_key": "J000177",
+   "witness_key": "fb9eaec8274f68ec",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "da77d0aa10bb51e8",
+   "target_key": "J000177",
+   "witness_key": "c89bcb7f99e0ba27",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "08485dea072fe36b",
+   "target_key": "J000177",
+   "witness_key": "2ca6acf584ce0043",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "b3ab6c757fc655c6",
+   "target_key": "J000177",
+   "witness_key": "90d5f75040866f4c",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "b7b3ccd984a1ee99",
+   "target_key": "J000177",
+   "witness_key": "46d500312681d47d",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "b8da4f55aa69c96b",
+   "target_key": "J000177",
+   "witness_key": "869e662ae3ac4259",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "c12b877b9abbd7ec",
+   "target_key": "J000177",
+   "witness_key": "7dea7ae5732a7cf2",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "cfdad30424b20364",
+   "target_key": "J000177",
+   "witness_key": "73ef7a6e37cd4b54",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "e50c54ed53b9fbee",
+   "target_key": "J000177",
+   "witness_key": "b9689040ae20c019",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "ea17b1ef1a4b9591",
+   "target_key": "J000177",
+   "witness_key": "3165b835f0368f81",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "f57a334fd56694e5",
+   "target_key": "J000177",
+   "witness_key": "f02f7bf1a274447e",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "00d21c268541ff16",
+   "target_key": "J000177",
+   "witness_key": "b58cf14ac17e7399",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "1a7d0efaf3ec6a9c",
+   "target_key": "J000177",
+   "witness_key": "191513000c3c3e9f",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "2eba35f649450552",
+   "target_key": "J000177",
+   "witness_key": "d1233e43bfd59f87",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "ab3868228c0917c5",
+   "target_key": "J000177",
+   "witness_key": "9d37ef90e9a40371",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "f3fcffafd2b8c749",
+   "target_key": "J000177",
+   "witness_key": "822398f236aff3a2",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "fa83d70f4ee4f087",
+   "target_key": "J000177",
+   "witness_key": "30f038a65f5a556f",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "0a1a90ee57e3719b",
+   "target_key": "J000177",
+   "witness_key": "db2f499a92e96b81",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "1c34adc3e58f2b19",
+   "target_key": "J000177",
+   "witness_key": "846521f35c464e28",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "3d1c1aee9c5aa109",
+   "target_key": "J000177",
+   "witness_key": "08590eb5990cad0d",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "7e289edc15714a3c",
+   "target_key": "J000177",
+   "witness_key": "3d6e33f0a4fa95bb",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "ae8a4451d9f261ec",
+   "target_key": "J000177",
+   "witness_key": "d6c957580065b986",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "cbc6b5bfbbb0b142",
+   "target_key": "J000177",
+   "witness_key": "4b1ad6fee5b7d55c",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "e173dd0803d28a8b",
+   "target_key": "J000177",
+   "witness_key": "3194063ab84aa40c",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "0d28d8d850cc6d9e",
+   "target_key": "J000177",
+   "witness_key": "83fdec93c9228a91",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "0d734fc0cef9ce1a",
+   "target_key": "J000177",
+   "witness_key": "beca90636b66c3d4",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "9fde4a49db53df1c",
+   "target_key": "J000177",
+   "witness_key": "5c5e2b19d33487ca",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  },
+  {
+   "old_person": "bdb1d04f3fa0cef1",
+   "target_key": "J000177",
+   "witness_key": "e9475713e48a6d45",
+   "name": "Tim Johnson",
+   "appearance_count": 3,
+   "hearing_count": 3
+  }
+ ]
+}

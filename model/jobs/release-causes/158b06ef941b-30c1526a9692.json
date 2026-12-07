@@ -1,0 +1,628 @@
+{
+  "base_release_id": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+  "candidate_release_id": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "corrections": [],
+  "groups": [
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "bill_actions.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "bills.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "caption_resources.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "channels.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "committee_records.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "committees.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "corrections.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "All 236 new document keys bind to the retained canonical publisher files. The 228 corroborated member statements carry that role, eight exceptions stay uncredited, and the May 30 advisory displays as a meeting notice.",
+      "count": 236,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/source-scope-checks.json",
+          "sha256": "6e7c629bb0e50df0e2fa96b2842c2a0905f64e502cf90915ca54ea1b976965ec",
+          "size": 8240
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/advisory-kind-check.json",
+          "sha256": "aa2daa54ff83e77cb61690c3e094f456d6e537c65625fb403335734acec6790b",
+          "size": 620
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/20261205T050534+0000.jsonl",
+          "sha256": "fae48d77f09eaed9170c4ba92d478374d01be4951b45ff6e441da59ace1c33f9",
+          "size": 527
+        }
+      ],
+      "id": "detail.parquet|added rows|no surviving link key",
+      "tickets": [
+        "ct-5h04",
+        "ct-3qyj",
+        "ct-reul"
+      ]
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "historical_recording_matches.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "All added public links resolve to captured canonical Senate files. The existing-release link check found no changed answers or lost keys.",
+      "count": 236,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/source-scope-checks.json",
+          "sha256": "6e7c629bb0e50df0e2fa96b2842c2a0905f64e502cf90915ca54ea1b976965ec",
+          "size": 8240
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/release-gate.json",
+          "sha256": "2b47bf908ef612d167781e0e8928c96c8e23e9e53a6e0136a719126eb475f587",
+          "size": 28083
+        }
+      ],
+      "id": "links.parquet|added keys|no evidence given",
+      "tickets": [
+        "ct-3qyj"
+      ]
+    },
+    {
+      "cause": "All 236 new document keys bind to the retained canonical publisher files. The 228 corroborated member statements carry that role, eight exceptions stay uncredited, and the May 30 advisory displays as a meeting notice.",
+      "count": 236,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/source-scope-checks.json",
+          "sha256": "6e7c629bb0e50df0e2fa96b2842c2a0905f64e502cf90915ca54ea1b976965ec",
+          "size": 8240
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/advisory-kind-check.json",
+          "sha256": "aa2daa54ff83e77cb61690c3e094f456d6e537c65625fb403335734acec6790b",
+          "size": 620
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/20261205T050534+0000.jsonl",
+          "sha256": "fae48d77f09eaed9170c4ba92d478374d01be4951b45ff6e441da59ace1c33f9",
+          "size": 527
+        }
+      ],
+      "id": "list.parquet|added rows|no surviving link key",
+      "tickets": [
+        "ct-5h04",
+        "ct-3qyj",
+        "ct-reul"
+      ]
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "meeting_coverage.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The added files shifted 12,651 transcript row addresses. Each still resolves to the same stable document key, in the same position within the meeting. All other meeting fields agree.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "meetings.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": [
+        "ct-3qyj"
+      ]
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "member_votes.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "members.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "nominations.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "organization_ids.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "organization_redirects.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "organizations.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Kevin Bergner profile uses the reviewed display name. The original retirement wording remains on the source card and in the profile variants.",
+      "count": 1,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/address-person-schema-checks.json",
+          "sha256": "a68f580b2ecaef9ddbf2b85872071284a3af2b3d307a00f1856da8d762386945",
+          "size": 344105
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/source-scope-checks.json",
+          "sha256": "6e7c629bb0e50df0e2fa96b2842c2a0905f64e502cf90915ca54ea1b976965ec",
+          "size": 8240
+        }
+      ],
+      "id": "people.parquet|changed name|value differs on matched key",
+      "tickets": [
+        "ct-f0m8"
+      ]
+    },
+    {
+      "cause": "The Michael D. Crapo profile gains Chairman Crapo from the reviewed Banking source cards. Its identity, existing variants and appearance counts are preserved.",
+      "count": 1,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/address-person-schema-checks.json",
+          "sha256": "a68f580b2ecaef9ddbf2b85872071284a3af2b3d307a00f1856da8d762386945",
+          "size": 344105
+        }
+      ],
+      "id": "people.parquet|changed name_variants|value differs on matched key",
+      "tickets": [
+        "ct-epye"
+      ]
+    },
+    {
+      "cause": "The Michael D. Crapo profile gains exactly the 19 new source-only statement keys. It loses none of its existing keys and its testimony and hearing totals agree with live.",
+      "count": 1,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/address-person-schema-checks.json",
+          "sha256": "a68f580b2ecaef9ddbf2b85872071284a3af2b3d307a00f1856da8d762386945",
+          "size": 344105
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/source-scope-checks.json",
+          "sha256": "6e7c629bb0e50df0e2fa96b2842c2a0905f64e502cf90915ca54ea1b976965ec",
+          "size": 8240
+        }
+      ],
+      "id": "people.parquet|changed witness_keys|value differs on matched key",
+      "tickets": [
+        "ct-epye"
+      ]
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "person_aliases.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed. An exact comparison of the full decoded row sets found zero differences.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "recording_matches.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "recordings.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "Adding documents shifted stored row addresses. The full recovery row sets agree after resolving those addresses to stable document keys.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": [
+        "ct-3qyj"
+      ]
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "retired_links.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "roll_call_votes.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "rosters.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The witness schema adds the reviewed display, retirement and document evidence fields and the new directory-to-statement relationship. All existing relationship definitions are preserved.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/address-person-schema-checks.json",
+          "sha256": "a68f580b2ecaef9ddbf2b85872071284a3af2b3d307a00f1856da8d762386945",
+          "size": 344105
+        }
+      ],
+      "id": "schema.json|changed file without a comparison|unexplained",
+      "tickets": [
+        "ct-i7av",
+        "ct-f0m8",
+        "ct-3qyj"
+      ]
+    },
+    {
+      "cause": "Each new source address matches the successful canonical GET and the exact retained body digest it serves.",
+      "count": 236,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/source-scope-checks.json",
+          "sha256": "6e7c629bb0e50df0e2fa96b2842c2a0905f64e502cf90915ca54ea1b976965ec",
+          "size": 8240
+        },
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/address-person-schema-checks.json",
+          "sha256": "a68f580b2ecaef9ddbf2b85872071284a3af2b3d307a00f1856da8d762386945",
+          "size": 344105
+        }
+      ],
+      "id": "sources.parquet|new URLs|no previous row has this address",
+      "tickets": [
+        "ct-3qyj"
+      ]
+    },
+    {
+      "cause": "Each new URL history matches the retained canonical GET with a single HTTP 200 stored outcome and the recorded retrieval time.",
+      "count": 236,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/address-person-schema-checks.json",
+          "sha256": "a68f580b2ecaef9ddbf2b85872071284a3af2b3d307a00f1856da8d762386945",
+          "size": 344105
+        }
+      ],
+      "id": "url_state.parquet|added URLs|new attempts",
+      "tickets": [
+        "ct-3qyj"
+      ]
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "url_variants.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "All 236 canonical URL keys and 19 serialization aliases independently match the current lookup hash and resolve to the captured bodies.",
+      "count": 255,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/address-person-schema-checks.json",
+          "sha256": "a68f580b2ecaef9ddbf2b85872071284a3af2b3d307a00f1856da8d762386945",
+          "size": 344105
+        }
+      ],
+      "id": "urls.parquet|keys new|key absent from the previous release",
+      "tickets": [
+        "ct-3qyj"
+      ]
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "videos.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "witness_key_map.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The Parquet bytes changed while all typed fields and row order remained equal in a full streaming comparison.",
+      "count": 0,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/parquet-rewrite-checks.json",
+          "sha256": "9fde8fcffe2225c4c2a1bc6889709bce81f581b26eeed3b1a36b1564578eb21e",
+          "size": 23074
+        }
+      ],
+      "id": "witness_organizations.parquet|changed bytes, no key or value difference found|unexplained",
+      "tickets": []
+    },
+    {
+      "cause": "The new non-testifying member-statement rows match all 19 reviewed Chairman Crapo cards by hearing page, body digest, original locator and document address.",
+      "count": 19,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/source-scope-checks.json",
+          "sha256": "6e7c629bb0e50df0e2fa96b2842c2a0905f64e502cf90915ca54ea1b976965ec",
+          "size": 8240
+        }
+      ],
+      "id": "witnesses.parquet|added keys|no evidence given",
+      "tickets": [
+        "ct-epye"
+      ]
+    },
+    {
+      "cause": "Every new directory-to-statement reference resolves to a member statement for the same person and hearing page. The shared witness fields agree with the live release.",
+      "count": 436,
+      "disposition": "explained",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/158b06ef941b-30c1526a9692/source-scope-checks.json",
+          "sha256": "6e7c629bb0e50df0e2fa96b2842c2a0905f64e502cf90915ca54ea1b976965ec",
+          "size": 8240
+        }
+      ],
+      "id": "witnesses.parquet|added subfield directory_hearings[].statement_witness_key|subfield new in the candidate, set on matched rows",
+      "tickets": [
+        "ct-i7av"
+      ]
+    }
+  ],
+  "version": 1
+}

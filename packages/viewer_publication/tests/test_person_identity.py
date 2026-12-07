@@ -735,3 +735,203 @@ def test_source_priority_selects_higher_ranked_publisher_on_same_hearing_date(tm
     assert thornton[0]['organization'] == 'National Energy Lab'
 
 
+
+
+def test_directory_references_keep_roster_and_statement_matches_separate(tmp_path):
+    from congress_api.retention.provenance import query
+    from viewer_publication.archive_model import ROOT
+
+    def row(key, url, links=None, kind=None):
+        return dict(witness_key=key, name_t='ada rivera', page_url=url, source='senate_page',
+                    directory_urls=links, witness_type=kind)
+
+    rows = [
+        row('card', 'directory', ['matched', 'missing', 'ambiguous', 'statement', 'ambiguous-statement'], 'directory_evidence'),
+        row('other-card', 'other-directory', ['matched', 'statement'], 'directory_evidence'),
+        row('no-links', 'directory', [], 'directory_evidence'),
+        row('one', 'matched'), row('duplicate', 'matched'),
+        row('two', 'ambiguous'), row('three', 'ambiguous'),
+        row('statement', 'statement', kind='member_statement'),
+        row('statement-a', 'ambiguous-statement', kind='member_statement'),
+        row('statement-b', 'ambiguous-statement', kind='member_statement'),
+    ]
+    appearances = tmp_path / 'appearances.parquet'
+    precedence = tmp_path / 'precedence.parquet'
+    people = tmp_path / 'people.parquet'
+    pq.write_table(pa.Table.from_pylist(rows), appearances)
+    pq.write_table(pa.Table.from_pylist([dict(witness_key='duplicate', superseded_by='one')]), precedence)
+    pq.write_table(pa.Table.from_pylist([
+        dict(witness_key=key, person_key=person, grouping_basis=basis) for key, person, basis in [
+            ('card','R000001','reviewed'), ('other-card','R000002','reviewed'),
+            ('statement','R000001','bioguide'), ('statement-a','R000001','bioguide'),
+            ('statement-b','R000001','bioguide'),
+        ]
+    ]), people)
+    sql = (ROOT / 'model/sql/directory-hearing-references.sql').read_text()
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result = query(engine, sql, dict(appearance_records_resolved=appearances, witness_precedence=precedence,
+                                         witness_people=people))
+    refs = {r['witness_key']: {v['url']: (v['witness_key'], v['statement_witness_key']) for v in r['directory_hearings']}
+            for r in result}
+    assert refs == {'card': {'ambiguous': (None,None), 'ambiguous-statement': (None,None), 'matched': ('one',None),
+                             'missing': (None,None), 'statement': (None,'statement')},
+                    'other-card': {'matched': ('one',None), 'statement': (None,None)}}
+
+
+def test_reviewed_member_statements_keep_public_author_identity_and_count_only_rosters(tmp_path):
+    from congress_api.retention.provenance import json_input, run_job
+
+    # One Member appears on a roster. Another is known here only from a reviewed member statement.
+    entries = [
+        ('hearing', 'P000617', None), ('postponed', 'P000617', 'postponed_listing'), ('card', None, 'directory_evidence'),
+        ('statement', None, 'member_statement'), ('unreviewed', None, 'member_statement'),
+        ('unknown-member-id', None, 'member_statement'), ('other', None, None),
+    ]
+    facts = [dict(witness_key=key, member_bioguide_id=member, eff_witness_type=kind,
+                  name=key, name_key=key, org_key='', occasion=key, source_priority=1)
+             for key, member, kind in entries]
+    facts.append(dict(witness_key='source-only',eff_witness_type='member_statement',name='Chairman Crapo',
+                      source='senate_page',record_sha_hex='a'*64,source_locator='/html/body/ol/li',
+                      page_url='https://www.banking.senate.gov/hearings/sample',occasion='page:sample',source_priority=1))
+    targets = [('card', 'P000617'), ('statement', 'B001066'), ('unknown-member-id', 'Z999999'),
+               ('other', 'reviewed-person')]
+    decisions = [dict(decision_id='review-' + key, action='accepted', kind='merge',
+                      witness_key=key, target_key=target) for key, target in targets]
+    inputs = [
+        json_input(tmp_path, 'person_decisions', decisions, decision_id='Utf8', action='Utf8', kind='Utf8',
+                   witness_key='Utf8', target_key='Utf8'),
+        json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('P000617', 'B001066', 'C000880')], bioguide_id='Utf8'),
+        json_input(tmp_path, 'banking_source_statements', [dict(author_bioguide_id='C000880',record_sha='a'*64,
+                   page_url='https://www.banking.senate.gov/hearings/sample',source_locator='/html/body/ol/li')],
+                   author_bioguide_id='Utf8',record_sha='Utf8',page_url='Utf8',source_locator='Utf8'),
+        json_input(tmp_path, 'witness_person_facts', facts, witness_key='Utf8', name='Utf8', occasion='Utf8',
+                   display_name='Utf8', rank='Utf8', credentials='Utf8', organization='Utf8', position='Utf8', hearing_date='Date32',
+                   source_priority='Int64', superseded_by='Utf8', eff_witness_type='Utf8', member_bioguide_id='Utf8',
+                   record_sha_hex='Utf8',source_locator='Utf8',page_url='Utf8',source='Utf8',
+                   name_key='Utf8', org_key='Utf8', middle_norm='Utf8', suffix_norm='Utf8'),
+    ]
+    root = Path(__file__).parents[3] / 'model/sql'
+    steps = [dict(name=name, sql=(root / file).read_text(), materialize=True)
+             for name, file in [('witness_people', 'witness-people.sql'), ('people', 'entity-people.sql')]]
+    result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs,
+                     steps=steps, outputs=[], queries=[dict(name='people', sql='SELECT * FROM people')])
+    people = {p['person_key']: p for p in result['people']}
+    assert set(people) == {'P000617', 'B001066', 'C000880', 'reviewed-person'}
+    assert people['P000617']['bioguide_id'] == 'P000617'
+    assert people['P000617']['grouping_basis'] == 'bioguide'
+    assert people['P000617']['appearance_count'] == people['P000617']['hearing_count'] == 1
+    assert sorted(people['P000617']['witness_keys']) == ['card', 'hearing', 'postponed']
+    assert people['B001066']['bioguide_id'] == 'B001066'
+    assert people['B001066']['appearance_count'] == people['B001066']['hearing_count'] == 0
+    assert people['B001066']['witness_keys'] == ['statement']
+    assert people['C000880']['appearance_count'] == people['C000880']['hearing_count'] == 0
+    assert people['C000880']['witness_keys'] == ['source-only']
+    assert people['reviewed-person']['grouping_basis'] == 'reviewed'
+    assert people['reviewed-person']['bioguide_id'] is None
+
+
+def test_banking_statement_document_links_require_both_exact_bodies_and_explicit_role(tmp_path):
+    from congress_api.retention.provenance import run_job
+    from viewer_publication.archive_model import ROOT
+
+    domain='https://www.banking.senate.gov'
+    def urls(slug):
+        return f'{domain}/download/{slug}',f'{domain}/imo/media/doc/{slug}.pdf'
+
+    registry=[];captures=[];appearances=[];sources=[];members=[]
+    for idx,slug in enumerate(('verified','changed-wrapper','changed-file','ordinary-roster','ambiguous','reused-wrapper',
+                               'different-hearing','unverified-author','failed-wrapper','archive-member-wrapper'),1):
+        wrapper,file=urls(slug)
+        wrapper_sha=bytes([idx])*32
+        file_sha=bytes([idx+16])*32
+        registry.append(dict(wrapper_url=wrapper,wrapper_body_sha=wrapper_sha.hex(),file_url=file,
+                             file_body_sha=file_sha.hex(),hearing_url=f'{domain}/hearings/{slug}',
+                             hearing_body_sha=bytes([idx+32]).hex()*32,source_locator='senate_page:witness[1]',
+                             author_label='Ada Rivera',review_status={
+                                'different-hearing':'contradicted_hearing',
+                                'unverified-author':'unverified_authorship',
+                             }.get(slug,'corroborated'),review_reason='Fixture review evidence'))
+        captures.append(dict(mode='fetch',complete=True,
+                             outcome='failed' if slug=='failed-wrapper' else 'stored',
+                             http_status=500 if slug=='failed-wrapper' else 200,
+                             url=wrapper,sha256=bytes(32) if slug=='changed-wrapper' else wrapper_sha,
+                             member_path='inner.html' if slug=='archive-member-wrapper' else None))
+        appearances.append(dict(witness_key=slug,source='senate_page',document_urls=[wrapper],
+                                page_url=f'{domain}/hearings/{slug}',record_sha_hex=bytes([idx+32]).hex()*32,
+                                source_locator='senate_page:witness[1]',name='Ada Rivera',
+                                witness_type=None if slug=='ordinary-roster' else 'member_statement'))
+        sources.append(dict(source_url=file,body_sha='0'*64 if slug=='changed-file' else file_sha.hex(),
+                            source_id=slug,is_real_file=True))
+        members.append(dict(source_id=slug,component=slug))
+    members.append(dict(source_id='ambiguous',component='other-component'))
+    original=next(row for row in appearances if row['witness_key']=='reused-wrapper')
+    appearances.append(dict(original,witness_key='different-hearing-same-wrapper',page_url=f'{domain}/hearings/other',
+                            record_sha_hex='9'*64))
+    appearances.append(dict(original,witness_key='different-author-same-wrapper',name='Another Member'))
+    path_dict={}
+    for name,rows in [('banking_statement_documents',registry),('captures',captures),
+                      ('appearance_records_resolved',appearances),('source_files',sources),('document_members',members)]:
+        table=pa.Table.from_pylist(rows)
+        if name=='captures':
+            table=table.cast(pa.schema([
+                ('mode',pa.string()),('complete',pa.bool_()),('outcome',pa.string()),
+                ('http_status',pa.int32()),('url',pa.string()),('sha256',pa.binary(32)),
+                ('member_path',pa.string()),
+            ]))
+        path_dict[name]=tmp_path/f'{name}.parquet'
+        pq.write_table(table,path_dict[name])
+    files=['banking-statement-links','banking-statement-document-matches','banking-statement-document-reviews']
+    steps=[dict(name=file.replace('-','_'),sql=(ROOT/'model/sql'/f'{file}.sql').read_text(),materialize=True)
+           for file in files]
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result=run_job(tmp_path,engine,
+                       inputs=[dict(name=name,kind='parquet',path=str(path)) for name,path in path_dict.items()],
+                       steps=steps,outputs=[],queries=[
+                           dict(name='matches',sql='SELECT * FROM banking_statement_document_matches'),
+                           dict(name='reviews',sql='SELECT * FROM banking_statement_document_reviews'),
+                       ])
+    assert {r['witness_key'] for r in result['matches']}=={'verified','reused-wrapper'}
+    by_key={row['witness_key']:row['statement_document_reviews'][0] for row in result['reviews']}
+    assert by_key['different-hearing']['status']=='contradicted_hearing'
+    assert by_key['unverified-author']['status']=='unverified_authorship'
+    assert 'different-hearing-same-wrapper' not in by_key
+    assert 'different-author-same-wrapper' not in by_key
+
+
+def test_banking_directory_and_statement_decisions_preserve_live_author_links():
+    registry = Path(__file__).parents[3] / 'model/registries/person-decisions.json'
+    accepted = {row['witness_key']: row for row in json.loads(registry.read_text())
+                if row['action'] == 'accepted'}
+
+    # Separate Shelby directory observations have distinct hearing links in one retained list.
+    # Their legacy public person was shared before their source observations became independent.
+    for key in ('d7c5dbe3de52dc85', '2fe8d591209b7f38', '9dcedba675406230'):
+        assert accepted[key]['target_key'] == 'S000320'
+        assert 'Statements' in accepted[key]['evidence']
+    for key, member in [('f31ca2d539a58e4a', 'A000069'), ('114759ea23d9e3b7', 'D000595')]:
+        assert accepted[key]['target_key'] == member
+        assert ', Retired' in accepted[key]['evidence']
+    for key in ('ba70d30bc38668c7', 'f7026bcbbee03e9f'):
+        assert accepted[key]['target_key'] == '8ff777a1722e0558'
+        assert 'Financial Author' in accepted[key]['evidence']
+
+
+def test_connected_banking_decisions_respect_signed_authors_and_superseded_decisions():
+    registry = Path(__file__).parents[3] / 'model/registries/person-decisions.json'
+    decisions = json.loads(registry.read_text())
+    revoked = {row['target_key'] for row in decisions if row['action'] == 'revoked'}
+    active = {}
+    for row in decisions:
+        if row['action'] == 'accepted' and row['decision_id'] not in revoked:
+            assert row['witness_key'] not in active
+            active[row['witness_key']] = row['target_key']
+
+    # The linked hearing identifies retired Army captain John M. Harrison.
+    # Neither the law professor nor the housing advocate occurs in this decision.
+    assert {active[key] for key in ('7e7754b93d3a6795', 'd47e2a694f17f7bb')} == {'6f170487c3a097c8'}
+    assert not any(row['target_key'] in ('e39e35bb323de8fd', '1a6b7e6ee076a9f1')
+                   for row in decisions if row['decision_id'].startswith('ct-304-connected-'))
+    assert active['14c3f8aa4c759b3c'] == 'aa0709ebddb56c48'  # GovInfo's Juanita Periman of Butte
+    assert active['05bd8b9aafdaa2bd'] == 'H001073'  # TX-23 in both of Hurd's listed hearings
+    assert 'ct-304-directory-3fced33dc8240f5b' in revoked
+    assert active['3fced33dc8240f5b'] == 'ddedd0ed37a514ad'

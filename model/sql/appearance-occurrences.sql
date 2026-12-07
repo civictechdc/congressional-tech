@@ -61,6 +61,19 @@ WITH selected_observations AS (
   cast(NULL AS DATE) AS unlisted_since,
   cast(NULL AS VARCHAR) AS unlisted_by_record_sha
  FROM unnested_listed
+ UNION ALL
+ -- Reviewed source-only statements have their own locator and leave the roster observation unchanged.
+ SELECT s.record_sha_hex,s.source,s.occasion,s.context_key,s.event_id,s.package_id,s.page_url,s.resolved_base,s.priority,
+  -cast(row_number() OVER (PARTITION BY s.record_sha_hex,s.context_key ORDER BY b.source_locator) AS BIGINT) AS ordinal,
+  b.source_locator,lower(b.label) AS name_key,b.label AS name,
+  NULL AS rank,NULL AS credentials,NULL AS honorific,NULL AS given,NULL AS middle,NULL AS family,NULL AS suffix,
+  NULL AS position,NULL AS organization,NULL AS on_behalf_of,NULL AS location,
+  b.heading AS panel,NULL AS panel_order,NULL AS display_order,'member_statement' AS witness_type,
+  NULL AS testified,NULL AS bioguide_id,make_array(b.document_url) AS document_links,'listed' AS listing_status,
+  NULL AS last_listed_on,NULL AS unlisted_since,NULL AS unlisted_by_record_sha
+ FROM banking_source_statements b
+ JOIN appearance_ranked_sources s ON s.record_sha_hex=b.record_sha AND s.page_url=b.page_url
+ WHERE s.source='senate_page' AND s.effective_state IN ('present','empty')
 ), all_occurrences AS (
  SELECT * FROM listed_occurrences
  UNION ALL

@@ -446,13 +446,14 @@ def test_lost_witness_key_refuses_export_before_manifest(tmp_path):
     assert not (cand_out / 'manifest.json').exists()
 
 
-def test_historical_25_senate_keys_map_cleanly(tmp_path):
-    """The 25 lost Senate keys from e4538f00/e145d24c resolve to 20 unambiguous + 5 unresolved map rows."""
+def test_historical_senate_keys_keep_their_reviewed_dispositions(tmp_path):
+    """Exercise both redirects and explicit retirements with the retained source observations present."""
     from viewer_publication.archive_model import ROOT, build_release
 
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     registry = json.loads((ROOT / 'model/registries/historical-witness-keys.json').read_text())
-    assert len(registry) == 25
+    original = [row for row in registry if 'e4538f00/e145d24c' in row['evidence']]
+    assert len(original) == 25
 
     sen_captures = [dict(
         url='https://docs.house.gov/meetings/IF/IF00/20240501/500/hist-doc.pdf',
@@ -515,7 +516,9 @@ def test_historical_25_senate_keys_map_cleanly(tmp_path):
     assert set(wmap) == {r['old_key'] for r in registry}
     unamb = [r for r in wmap.values() if r['status'] == 'unambiguous']
     unres = [r for r in wmap.values() if r['status'] == 'unresolved']
-    assert len(unamb) == 20 and len(unres) == 5
+    assert {key: row['status'] for key, row in wmap.items()} == {row['old_key']: row['status'] for row in registry}
+    assert sum(wmap[row['old_key']]['status'] == 'unambiguous' for row in original) == 20
+    assert wmap['af2a320a21ea123f']['status'] == 'unresolved'  # Safeguarding Consumers’ Financial Data
     assert all(r['witness_key'] in wkeys and r['basis'] == 'occurrence' for r in unamb)
     assert all(r['witness_key'] is None and r['basis'] is None for r in unres)
 
@@ -1072,3 +1075,48 @@ def test_mods_occasion_move_duplicate_collapse_and_congress_gov_absent_wipes(tmp
     eval_res = retained_check.evaluate(cw_rows, list(cmeetings.values()), raw_reads, h_docs, h_subjs)
     assert eval_res['flag_count'] == 0, eval_res['flags']
 
+
+
+def test_reviewed_affiliation_keeps_source_identity_and_excludes_ambiguous_employer(tmp_path):
+    from viewer_publication.archive_model import build_release
+
+    document = 'https://docs.house.gov/meetings/IF/IF00/20261201/919/agenda.pdf'
+    raw = json.dumps({'committeeMeeting': {
+        'eventId': '919', 'chamber': 'House', 'congress': 119,
+        'title': 'Affiliation review', 'date': '2026-12-01T10:00:00Z',
+        'committees': [{'systemCode': 'hsif00', 'name': 'Energy and Commerce'}],
+        'meetingDocuments': [{'url': document, 'name': 'Agenda', 'documentType': 'Support Document', 'format': 'PDF'}],
+        'witnesses': [
+            {'name': 'Dr. Terence Tao', 'position': 'Professor, Department of Mathematics',
+             'organization': 'niversity of California at Los Angeles'},
+            {'name': 'Dr. Terence Tao', 'position': 'Visiting Professor',
+             'organization': 'Another University'},
+            {'name': 'Mr. Mark Mix', 'position': 'President',
+             'organization': 'National Right to Work Committee and National Right to Work Foundation'},
+        ],
+    }}).encode()
+    digest = hashlib.sha256(raw).hexdigest()
+    observation = ar_lake.extract_congress_gov_observation(raw)
+    staged_appearance = dict(record_sha=digest, source='congress_gov', event_id=919,
+                             collection_state=observation['collection_state'], appearances=observation['appearances'])
+    release = tmp_path / 'release'
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        staged = _stage_raw(tmp_path, engine, [dict(
+            url='https://api.congress.gov/v3/committee-meeting/119/house/919?format=json',
+            data=raw, format='json', family='congress/meetings'),
+            dict(url=document, data=_pdf_bytes('agenda'), format='pdf', suffix='.pdf')])
+        build_release(**staged, engine=engine, output=release, scratch=tmp_path / 'scratch',
+                      appearance_records=[staged_appearance], meeting_records=[dict(
+                          record_sha=digest, source='congress_gov', meetings=mr_lake.extract_congress_gov_meetings(raw))],
+                      spicy_regs=_spicy_fixture(), include_entities=True, publish_org_entities=True)
+
+    first, other, multi = sorted(pq.read_table(release / 'witnesses.parquet').to_pylist(),
+                                 key=lambda w: w['source_locator'])
+    assert all(row['record_sha'].hex() == digest for row in (first, other, multi))
+    assert first['organization'] == 'University of California at Los Angeles'
+    assert other['organization'] == 'Another University'
+    assert multi['organization'] is None
+    assert multi['position'] == 'President, National Right to Work Committee and National Right to Work Foundation'
+    edges = pq.read_table(release / 'witness_organizations.parquet').to_pylist()
+    assert {(edge['witness_key'], edge['raw_text']) for edge in edges} == {
+        (first['witness_key'], first['organization']), (other['witness_key'], other['organization'])}

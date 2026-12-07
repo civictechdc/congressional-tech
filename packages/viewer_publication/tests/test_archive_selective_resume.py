@@ -498,8 +498,8 @@ def test_historical_record_only_replay_preserves_rows_but_refuses_head_producer_
     records = {name:json.loads(Path(item['producer']['path']).read_text()) for name,item in result.items()}
     assert all(r['job']==BACKFILL for r in records.values())
     selected = {name:item['selector'] for name,item in result.items()}
-    # Gate 5 reads real checked-in code in a separate process, outside this historical simulation.
-    # Real current-code acceptance remains covered in test_producer_proof.py.
+    # The clean-tree fast path evaluates the checked-in producer in this process.
+    monkeypatch.undo()
     producing_commit = records['meeting_records']['commit']
     assert snapshot_reasons(dict(**selected,parser_versions=dict(meeting_records=MEETING_DOCUMENT_REFERENCES,
         appearance_records=appearance_records.current_versions())),records) == [
@@ -723,3 +723,23 @@ def test_record_only_retained_committee_checks_custody_and_returns_only_append_r
     assert combined_proof['job'] == BACKFILL and 'delta_only' not in combined_proof
     assert snapshot_reasons(dict(committee_records=result['selector'], parser_versions=dict(committee_records=version)),
                             {'committee_records': combined_proof}) == []
+
+
+def test_appearance_replay_recovers_only_active_refusals_for_moved_sources(tmp_path):
+    from viewer_publication.archive_record_backfill import _prior_appearance_refusals
+    v = {'senate_page': 'v1', 'mods': 'm1'}
+    rows = [
+        dict(id='recover', parser='appearance_records', parser_version='v1', record_sha='01' * 32),
+        dict(id='dismissed', parser='appearances', parser_version='v1', record_sha='02' * 32),
+        dict(id='other', parser='appearance_records.mods', parser_version='m1', record_sha='03' * 32),
+        dict(id='unrelated', parser='meeting_records', parser_version='v1', record_sha='04' * 32),
+        dict(id='older', parser='appearance_records', parser_version='v0', record_sha='05' * 32),
+        dict(id='superseder', supersedes='dismissed'),
+    ]
+    files = []
+    for name, records in [('one', rows[:-1]), ('two', rows[-1:])]:
+        path = tmp_path / name
+        path.write_text(''.join(json.dumps(row) + '\n' for row in records))
+        files.append({'path': str(path)})
+    expected = {(bytes.fromhex('01' * 32), 'senate_page')}
+    assert _prior_appearance_refusals(files, v, {'senate_page'}) == expected

@@ -1049,3 +1049,61 @@ def test_bare_uuid_html_ignores_unrelated_secondary_trailing_slash_url(tmp_path)
         dict(doc_key='d2', filename=f'hearings-2021-5-nomination-business-meeting-{uuid_str}'),
     ]
 
+
+
+def test_reused_govinfo_package_keeps_its_hearing_facts(tmp_path):
+    from viewer_publication.archive_model import _sql_steps
+
+    package = 'CHRG-111hhrg66029'
+    cover = 'cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357'
+    observations = [
+        (package, 'Hearing', '2010-09-15', 'hshm00'),
+        (package, '[ERRATA]: another hearing', '2017-05-23', 'hswm00'),
+        ('CHRG-solo', '[ERRATA] standalone', '2017-05-23', 'hswm00'),
+        ('CHRG-related', 'Hearing', '2010-09-15', 'hshm00'),
+        ('CHRG-related', '[ERRATA] same sitting', '2010-09-15', 'hswm00'),
+        ('CHRG-related', '[ERRATA] same committee', '2017-05-23', 'hshm00'),
+        ('CHRG-related', '[ERRATA] incomplete', '2017-05-23', None),
+    ]
+    strings = list_of('Utf8')
+    facts, readings = [], []
+    for index, (pid, title, day, committee) in enumerate(observations, 1):
+        digest = f'{index:064x}'
+        facts.append(dict(record_sha_hex=digest, source='mods', status='completed', title=title,
+                          package_id=pid, held_dates=[day], committees=[committee] if committee else [],
+                          committee_members=[]))
+        fields = [dict(field='package_id', value=pid)]
+        if index in (2, 3):
+            fields.append(dict(field='preferred_citation', value='Serial No. 111-FC02'))
+        readings.append(dict(digest=digest, fields=fields))
+    inputs = [
+        json_input(tmp_path, 'selected_appearance_records', facts, record_sha_hex='Utf8',
+                   source='Utf8', status='Utf8', title='Utf8', package_id='Utf8',
+                   held_dates=strings, committees=strings, committee_members=strings),
+        json_input(tmp_path, 'citations', readings, digest='Utf8',
+                   fields=list_of(struct(field='Utf8', value='Utf8'))),
+        json_input(tmp_path, 'base_normalized', [
+            dict(doc_key=key, component=key, body_hex=body, package_id=pid, filename=pid+'.pdf')
+            for key, body, pid in [('hearing', cover, package), ('other-body', 'a'*64, package),
+                                   ('standalone', 'b'*64, 'CHRG-solo')]],
+            doc_key='Utf8', component='Utf8', body_hex='Utf8', package_id='Utf8', filename='Utf8'),
+        json_input(tmp_path, 'landing_page_print_numbers', [], component='Utf8', print_number='Utf8'),
+    ]
+    steps = [
+        dict(name='selected_readings', sql="""SELECT arrow_cast(decode(digest,'hex'),'FixedSizeBinary(32)')
+             AS body_sha,fields,'gpo_mods' AS parser,'completed' AS status FROM citations""", materialize=True),
+        dict(name='page_facts', sql="""SELECT body_sha,status,make_array(cast(1 AS BIGINT)) AS named_meetings
+             FROM selected_readings WHERE false""", materialize=True),
+        *_sql_steps(['unrelated-mods-errata', 'package-mods-facts', 'gpo-mods-fields',
+                     'gpo-mods-packages', 'gpo-mods-granules', 'document-print-numbers']),
+    ]
+    result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']),
+                     inputs=inputs, steps=steps, outputs=[], queries=[
+                         dict(name='excluded', sql='SELECT record_sha_hex FROM unrelated_mods_errata'),
+                         dict(name='facts', sql=f"""SELECT held_dates,committees FROM package_mods_facts
+                              WHERE package_id='{package}'"""),
+                         dict(name='prints', sql='SELECT * FROM document_print_numbers ORDER BY doc_key')])
+    assert result['excluded'] == [dict(record_sha_hex=f'{2:064x}')]
+    assert result['facts'] == [dict(held_dates=['2010-09-15'], committees=['hshm00'])]
+    assert result['prints'] == [dict(doc_key='hearing', print_number='Serial No. 111-79'),
+                                dict(doc_key='standalone', print_number='Serial No. 111-FC02')]

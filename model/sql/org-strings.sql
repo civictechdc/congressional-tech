@@ -170,9 +170,11 @@ SELECT
  tokens,
  bag_text,
  substr(encode(sha256(
-  CASE WHEN cardinality(bag_tokens)>0 THEN 'org-bag-v1'||bag_text ELSE 'org-bag-empty-v1'||string_key END
+  CASE WHEN dn.normalized_name IS NOT NULL THEN 'org-reviewed-name-v1'||string_key
+       WHEN cardinality(bag_tokens)>0 THEN 'org-bag-v1'||bag_text
+       ELSE 'org-bag-empty-v1'||string_key END
  ),'hex'),1,16) AS bag_key,
  display_text,
  raw_texts,
  appearance_count
-FROM with_bag
+FROM distinct_organization_names dn RIGHT JOIN with_bag b ON b.l2_text=dn.normalized_name

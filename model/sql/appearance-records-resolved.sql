@@ -142,6 +142,12 @@ SELECT
  w.page_url,
  w.name_key,
  w.name,
+ CASE WHEN w.source='senate_page' AND w.witness_type='directory_evidence'
+   AND regexp_like(w.name,'(?i),\s*retired$')
+  THEN 'retired' END AS retirement_status,
+ CASE WHEN w.source='senate_page' AND w.witness_type='directory_evidence'
+   AND regexp_like(w.name,'(?i),\s*retired$')
+  THEN regexp_replace(w.name,'(?i),\s*retired$','') END AS display_name,
  w.rank,
  w.credentials,
  w.honorific,
@@ -149,20 +155,24 @@ SELECT
  w.middle,
  w.family,
  w.suffix,
- w.position,
- w.organization,
- w.on_behalf_of,
+ CASE WHEN c.name IS NULL THEN w.position ELSE c.position END AS position,
+ CASE WHEN c.name IS NULL THEN w.organization ELSE c.organization END AS organization,
+ CASE WHEN c.name IS NULL THEN w.on_behalf_of ELSE c.on_behalf_of END AS on_behalf_of,
  w.location,
  w.panel,
  w.panel_order,
  w.display_order,
- w.witness_type,
+ CASE WHEN postponed.record_sha IS NOT NULL AND w.witness_type IS NULL AND w.testified IS NULL
+      THEN 'postponed_listing' ELSE w.witness_type END AS witness_type,
  w.testified,
  w.bioguide_id,
- coalesce(al.document_urls,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS document_urls,
+ CASE WHEN w.witness_type='directory_evidence' THEN al.document_urls END AS directory_urls,
+ coalesce(CASE WHEN coalesce(w.witness_type,'')<>'directory_evidence' THEN al.document_urls END,
+  arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS document_urls,
  w.ordinal,
  w.occurrence_ordinal,
  w.name_t,
+ -- Keep original normalized fields for historical witness key resolution.
  w.organization_t,
  w.position_t,
  w.carry_tier,
@@ -170,5 +180,11 @@ SELECT
  w.last_listed_on,
  w.unlisted_since,
  w.unlisted_by_record_sha
-FROM aggregated_links al
-RIGHT JOIN with_witness_key w ON w.witness_key=al.witness_key
+FROM postponed_hearing_pages postponed
+RIGHT JOIN (aggregated_links al
+ RIGHT JOIN (witness_affiliation_corrections c RIGHT JOIN with_witness_key w
+  ON c.source=w.source AND c.name=w.name
+  AND c.original_position IS NOT DISTINCT FROM w.position
+  AND c.original_organization IS NOT DISTINCT FROM w.organization
+  AND c.original_on_behalf_of IS NOT DISTINCT FROM w.on_behalf_of) ON w.witness_key=al.witness_key)
+ ON w.source='senate_page' AND w.record_sha_hex=postponed.record_sha AND w.page_url=postponed.page_url

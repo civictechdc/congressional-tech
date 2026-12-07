@@ -299,6 +299,9 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
         dict(name='prior_witnesses', kind='parquet', path=str(pw_path)),
         dict(name='base_witness_key_map', kind='parquet', path=str(bm_path)),
         json_input(tmp_path, 'historical_witness_keys', list(historical_keys), **REGISTRIES['historical_witness_keys']),
+        json_input(tmp_path, 'postponed_hearing_pages', json.loads((ROOT / 'model/registries/postponed-hearing-pages.json').read_text()), **REGISTRIES['postponed_hearing_pages']),
+        json_input(tmp_path, 'witness_affiliation_corrections', [], **REGISTRIES['witness_affiliation_corrections']),
+        json_input(tmp_path, 'banking_source_statements', [], **REGISTRIES['banking_source_statements']),
         json_input(tmp_path, 'appearance_observation_exclusions',
                    json.loads((ROOT / 'model/registries/appearance-observation-exclusions.json').read_text()) if observation_exclusions is None else observation_exclusions,
                    **REGISTRIES['appearance_observation_exclusions']),
@@ -628,6 +631,36 @@ def test_one_house_list_keeps_distinct_roles_panels_and_documents(tmp_path):
     assert [(r['source_locator'], r['superseded_by']) for r in sorted(got, key=lambda r: r['source_locator'])] == [
         ('house_xml:witness[1]', None), ('house_xml:witness[2]', None), ('house_xml:witness[3]', None),
         ('house_xml:witness[4]', None), ('house_xml:witness[5]', 'W. Ron Allen'),
+    ]
+
+
+@pytest.mark.parametrize("reviewed", [True, False])
+def test_postponed_roster_keeps_named_row_and_checks_original_body(tmp_path, reviewed):
+    import json
+    notice = json.loads((ROOT / 'model/registries/postponed-hearing-pages.json').read_text())[0]
+    listing = record('later-hearing', 'senate_page', [witness('Lisa Fairfax')], context_url=notice['page_url'])
+    if reviewed:
+        listing['record_sha_hex'] = notice['record_sha']
+    found = resolve(tmp_path, [listing], [], {}, rows=True)
+    assert [(r['name'], r['witness_type']) for r in found] == [
+        ('Lisa Fairfax', 'postponed_listing' if reviewed else None)]
+
+
+def test_directory_cards_with_distinct_hearing_references_remain_canonical(tmp_path):
+    base = 'https://www.banking.senate.gov/hearings/'
+    references = [[base + 'coronavirus-crisis'], [base + 'mortgage-finance'], [base + 'mortgage-finance']]
+    cards = [
+        dict(witness('Douglas Holtz-Eakin', links=links, kind='directory_evidence'),
+             position='President', organization='American Action Forum',
+             source_locator=f'senate_page:directory[collapse{i}]', display_order=i)
+        for i, links in enumerate(references, 1)
+    ]
+    directory = record('banking-directory', 'senate_page', cards, context_url=base + 'witness-list')
+    found = resolve(tmp_path, [directory], [], {}, rows=True)
+    assert [(row['source_locator'], row['superseded_by']) for row in sorted(found, key=lambda r: r['source_locator'])] == [
+        ('senate_page:directory[collapse1]', None),
+        ('senate_page:directory[collapse2]', None),
+        ('senate_page:directory[collapse3]', 'Douglas Holtz-Eakin'),
     ]
 
 
@@ -1541,7 +1574,7 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                  name='. X', document_urls=[]),
         ], witness_key='Utf8', occasion='Utf8', source='Utf8', record_sha_hex='Utf8',
            source_locator='Utf8', ordinal='Int64', event_id='Int64', package_id='Utf8', name='Utf8', name_key='Utf8', page_url='Utf8',
-           document_urls=list_of('Utf8')),
+           witness_type='Utf8', document_urls=list_of('Utf8')),
         json_input(tmp_path, 'senate_page_meeting_links', [
             dict(record_sha_hex='44' * 32, event_id=327161, banking_hearing_url=banking),
         ], record_sha_hex='Utf8', event_id='Int64', banking_hearing_url='Utf8'),
@@ -1627,9 +1660,18 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                   ('accents_omitted', 'HegT'), ('accents_folded', 'HoegT'), ('initial', 'VernuccioF'),
                   ('collision', 'HegT'), ('x', 'X'), ('modern_collision', 'HoegT'), ('historic_collision', 'HegT'),
               ]),
-        ], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8'),
+        ], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8', is_real_file='Boolean'),
+        json_input(tmp_path, 'banking_statement_documents', [], **REGISTRIES['banking_statement_documents']),
     ]
-    steps = witness_key_steps(root=ROOT)
+    steps = [
+        dict(name='captures',
+             sql=("SELECT cast(NULL AS VARCHAR) AS mode,cast(NULL AS BOOLEAN) AS complete,"
+                  "cast(NULL AS VARCHAR) AS outcome,cast(NULL AS INT) AS http_status,"
+                  "cast(NULL AS VARCHAR) AS url,arrow_cast(NULL,'FixedSizeBinary(32)') AS sha256,"
+                  "cast(NULL AS VARCHAR) AS member_path WHERE false"),
+             materialize=True),
+        *witness_key_steps(root=ROOT),
+    ]
     res = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[], queries=[
         dict(name='dwk', sql='SELECT component, witness_keys, witness_name FROM document_witness_keys ORDER BY component')
     ])['dwk']

@@ -1,0 +1,600 @@
+[
+ {
+  "key": "f03a2e4ae859fc3c",
+  "publisher_member_reference": "U.S. Rep. Anna Paulina Luna (FL-13)",
+  "district": "FL-13",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "L000596",
+    "Anna Luna"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "0460f053c2f84025",
+  "publisher_member_reference": "U.S. Rep. Bill Pascrell, Jr. (NJ-09)",
+  "district": "NJ-9",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "P000096",
+    "Bill Pascrell"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "3b4a2623c9ba7063",
+  "publisher_member_reference": "U.S. Rep. Bobby Scott (VA-03)",
+  "district": "VA-3",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "S000185",
+    "Robert Scott"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "0fc65fa794b04112",
+  "publisher_member_reference": "U.S. Rep. Bryan Steil (WI-01)",
+  "district": "WI-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "S001213",
+    "Bryan Steil"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "a9cffd888a570328",
+  "publisher_member_reference": "U.S. Rep. Earl L. \u201cBuddy\u201d Carter (GA-01)",
+  "district": "GA-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "C001103",
+    "Earl Carter"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "5318463c86247e68",
+  "publisher_member_reference": "U.S. Rep. Byron Donalds (FL-19)",
+  "district": "FL-19",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "D000032",
+    "Byron Donalds"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "b1c6b777d52c3cbc",
+  "publisher_member_reference": "U.S. Rep. Carol Miller (WV-01)",
+  "district": "WV-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "M001205",
+    "Carol Miller"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "cb28354fad9fa06e",
+  "publisher_member_reference": "U.S. Rep. Clay Higgins (LA-03)",
+  "district": "LA-3",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "H001077",
+    "Clay Higgins"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "6aa5e9158ec95d53",
+  "publisher_member_reference": "U.S. Rep. Dan Newhouse (WA-04)",
+  "district": "WA-4",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "N000189",
+    "Dan Newhouse"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "8a5a17b64fc40051",
+  "publisher_member_reference": "U.S. Rep. Danny K. Davis (IL-07)",
+  "district": "IL-7",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "D000096",
+    "Danny Davis"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "2ba719ae8bf39965",
+  "publisher_member_reference": "U.S. Rep. Darren Soto (FL-09)",
+  "district": "FL-9",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "S001200",
+    "Darren Soto"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "28aa607049247631",
+  "publisher_member_reference": "U.S. Rep. Debbie Wasserman Schultz (FL-25)",
+  "district": "FL-25",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "W000797",
+    "Debbie Wasserman Schultz"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "e83047b19a37d0de",
+  "publisher_member_reference": "U.S. Rep. Derek Kilmer (WA-06)",
+  "district": "WA-6",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "K000381",
+    "Derek Kilmer"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "b2c4974904200cea",
+  "publisher_member_reference": "U.S. Rep. Donald Davis (NC-01)",
+  "district": "NC-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "D000230",
+    "Donald Davis"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "56c0c24c13ed419c",
+  "publisher_member_reference": "U.S. Rep. Ed Case (HI-01)",
+  "district": "HI-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "C001055",
+    "Ed Case"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "c58502640d34117e",
+  "publisher_member_reference": "U.S. Rep. Eric Sorenson (IL-17)",
+  "district": "IL-17",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "S001225",
+    "Eric Sorensen"
+   ]
+  ],
+  "surname_agrees": false
+ },
+ {
+  "key": "9033e500d5c7dd88",
+  "publisher_member_reference": "U.S. Rep. Erin Houchin (IN-09)",
+  "district": "IN-9",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "H001093",
+    "Erin Houchin"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "8711b64cf3599a40",
+  "publisher_member_reference": "U.S. Rep. Gabe Amo (RI-01)",
+  "district": "RI-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "A000380",
+    "Gabe Amo"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "85108eaa9a89cecb",
+  "publisher_member_reference": "U.S. Rep. Andrew Garbarino (NY-02)",
+  "district": "NY-2",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "G000597",
+    "Andrew Garbarino"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "279711b7c0a88c68",
+  "publisher_member_reference": "U.S. Rep. Grace Meng (NY-06)",
+  "district": "NY-6",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "M001188",
+    "Grace Meng"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "9050f8a36dec759a",
+  "publisher_member_reference": "U.S. Rep. Greg Landsman (OH-01)",
+  "district": "OH-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "L000601",
+    "Greg Landsman"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "16a9af7b22b119f6",
+  "publisher_member_reference": "U.S. Rep. Hal Rogers (KY-05)",
+  "district": "KY-5",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "R000395",
+    "Harold Rogers"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "a9cec4ba6a738343",
+  "publisher_member_reference": "U.S. Rep. James C. Moylan (Guam)",
+  "district": "GU-0",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "M001219",
+    "James (Jim) Moylan"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "283835f638445139",
+  "publisher_member_reference": "U.S. Rep. Jasmine Crockett (TX-30)",
+  "district": "TX-30",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "C001130",
+    "Jasmine Crockett"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "46c52852b2bb4883",
+  "publisher_member_reference": "U.S. Rep. Jim Costa (CA-21)",
+  "district": "CA-21",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "C001059",
+    "Jim Costa"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "d727b3dbbb88651a",
+  "publisher_member_reference": "U.S. Rep. John B. Larson (CT-01)",
+  "district": "CT-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "L000557",
+    "John Larson"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "f7489039fd97b87d",
+  "publisher_member_reference": "U.S. Rep. Katie Porter (CA-47)",
+  "district": "CA-47",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "P000618",
+    "Katie Porter"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "971e796f15890b13",
+  "publisher_member_reference": "U.S. Rep. Kevin Mullin (CA-15)",
+  "district": "CA-15",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "M001225",
+    "Kevin Mullin"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "c20001f21932f78f",
+  "publisher_member_reference": "U.S. Rep. Kim Schrier (WA-08)",
+  "district": "WA-8",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "S001216",
+    "Kim Schrier"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "e88b0aa950812711",
+  "publisher_member_reference": "U.S. Rep. Lizzie Fletcher (TX-07)",
+  "district": "TX-7",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "F000468",
+    "Lizzie Fletcher"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "c189d17196802186",
+  "publisher_member_reference": "U.S. Rep. Lloyd Doggett (TX-37)",
+  "district": "TX-37",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "D000399",
+    "Lloyd Doggett"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "63a4e80e89770c1d",
+  "publisher_member_reference": "U.S. Rep. Luis Correa (CA-46)",
+  "district": "CA-46",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "C001110",
+    "J. Correa"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "da3ae1d86089cfc2",
+  "publisher_member_reference": "U.S. Rep. Marcy Kaptur (OH-09)",
+  "district": "OH-9",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "K000009",
+    "Marcy Kaptur"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "a04c9eda3680bb12",
+  "publisher_member_reference": "U.S. Rep. Marie Gluesenkamp Perez (WA-03)",
+  "district": "WA-3",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "G000600",
+    "Marie Gluesenkamp Perez"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "7bbe6df1f3c5946c",
+  "publisher_member_reference": "U.S. Rep. Mary Miller (IL-15)",
+  "district": "IL-15",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "M001211",
+    "Mary Miller"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "15659f37ea7d3b49",
+  "publisher_member_reference": "U.S. Rep. Mike Levin (CA-49)",
+  "district": "CA-49",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "L000593",
+    "Mike Levin"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "f53dbb11dce83925",
+  "publisher_member_reference": "U.S. Rep. Nick LaLota (NY-01)",
+  "district": "NY-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "L000598",
+    "Nicolas LaLota"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "0924afea788dbb70",
+  "publisher_member_reference": "U.S. Rep. Nikki Budzinski (IL-13)",
+  "district": "IL-13",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "B001315",
+    "Nicole (Nikki) Budzinski"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "df0c2127be633d86",
+  "publisher_member_reference": "U.S. Rep. Rick Allen (GA-12)",
+  "district": "GA-12",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "A000372",
+    "Rick Allen"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "3bf5d3557a80fee5",
+  "publisher_member_reference": "U.S Rep. Rob Wittman (VA-01)",
+  "district": "VA-1",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "W000804",
+    "Robert Wittman"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "91037a53a6e73e2d",
+  "publisher_member_reference": "U.S. Rep. Russell Fry (SC-07)",
+  "district": "SC-7",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "F000478",
+    "Russell Fry"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "b6ceae5ca6430aa8",
+  "publisher_member_reference": "U.S. Rep. Susie Lee (NV-03)",
+  "district": "NV-3",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "L000590",
+    "Susie Lee"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "a0beca54758b1f2a",
+  "publisher_member_reference": "U.S. Rep. Sylvia R. Garcia (TX-29)",
+  "district": "TX-29",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "G000587",
+    "Sylvia Garcia"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "3e93e99f3aba820e",
+  "publisher_member_reference": "U.S. Rep. Terri A. Sewell (AL-07)",
+  "district": "AL-7",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "S001185",
+    "Terri Sewell"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "512430d964f89334",
+  "publisher_member_reference": "U.S. Rep. Rashida Tlaib (MI-12)",
+  "district": "MI-12",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "T000481",
+    "Rashida Tlaib"
+   ]
+  ],
+  "surname_agrees": true
+ },
+ {
+  "key": "7d941968d1472d13",
+  "publisher_member_reference": "U.S. Rep. Zoe Lofgren (CA-18)",
+  "district": "CA-18",
+  "day": "2024-01-11",
+  "member_lookup": [
+   [
+    "L000397",
+    "Zoe Lofgren"
+   ]
+  ],
+  "surname_agrees": true
+ }
+]

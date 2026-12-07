@@ -1,0 +1,197 @@
+{
+  "ticket": "ct-3qyj",
+  "status": "ready_for_publication_approval",
+  "publication_decision": "held_for_owner_approval",
+  "candidate_release": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "live_release": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+  "live_etag": "\"a8cc2a0ff7be01bb998e8aefee4413c7\"",
+  "live_pointer_before": "2026-12-05T12:42:14.972269+00:00",
+  "live_pointer_after": "2026-12-05T12:45:15.757749+00:00",
+  "public_manifest": "https://congressional-data.spicygov.ai/viewer-publications/manifest.json",
+  "raw_storage": {
+    "bucket": "congressional-tech-raw",
+    "checked_at": "2026-12-05T12:24:30.595751+00:00",
+    "originals": 236,
+    "original_bytes": 14268098,
+    "verified_objects": 238,
+    "total_bytes_read": 14295972,
+    "metadata": [
+      {
+        "key": "receipts/documents/2026-12-05/ct-3qyj-canonical-senate-statements-batch-000001.jsonl.gz",
+        "kind": "receipt",
+        "sha256": "982da7ebe77eb281d4a09f89f187adac74ebaceb8dee870948763c6fac340768",
+        "size": 27347
+      },
+      {
+        "key": "provenance/reviews/20261205T050534+0000.jsonl",
+        "kind": "new_review_provenance",
+        "sha256": "fae48d77f09eaed9170c4ba92d478374d01be4951b45ff6e441da59ace1c33f9",
+        "size": 527
+      }
+    ]
+  },
+  "producer_commit": "85285dc56d8657068dc57737f534ed0d6fa1419f",
+  "registered_inputs": {
+    "captures": {
+      "selector": {
+        "kind": "native_table",
+        "metadata_location": "s3://congressional-tech-raw/__r2_data_catalog/ct-archive-v2/archive_r1b/captures_ct_3qyj_30c1526a9692/metadata/00001-01a2462d-cd5f-7f40-9425-d8f81f34f25d.gz.metadata.json",
+        "schema_id": 0,
+        "snapshot": 1272506179038806442,
+        "table_uuid": "01a2462d-65d7-7291-818a-4063d89af1d6"
+      },
+      "production_ledger_record": {
+        "key": "lake/producers/01a2462d-65d7-7291-818a-4063d89af1d6/1272506179038806442.json",
+        "sha256": "5c8bb4865c9d97438085ec9a8592c8923c11f919cec39da843727ba948c72cc1",
+        "size": 3693
+      },
+      "base_snapshot": 5265823310641396450,
+      "counts": {
+        "base_rows": 4225435,
+        "combined_rows": 4225671,
+        "delta_key_rows": 236,
+        "delta_rows": 236,
+        "key_overlap": 0
+      },
+      "reviewed_parquet_sha256": "74add29b1e614951cbf4773a84542670379b605296f1f745ddeb4f85dffdce22"
+    },
+    "filename_readings": {
+      "selector": {
+        "kind": "native_table",
+        "metadata_location": "s3://congressional-tech-raw/__r2_data_catalog/ct-archive-v2/archive_r1b/filename_readings_ct_3qyj_30c1526a9692/metadata/00001-01a2462e-976e-7200-9596-a794a748bba3.gz.metadata.json",
+        "schema_id": 0,
+        "snapshot": 616387108223762938,
+        "table_uuid": "01a2462e-4f86-7563-9201-30392bdbf42e"
+      },
+      "production_ledger_record": {
+        "key": "lake/producers/01a2462e-4f86-7563-9201-30392bdbf42e/616387108223762938.json",
+        "sha256": "2c22f3e4acbec608b84de77d7ae7137e6db9000f2a42d3087f244fa0c65f79e8",
+        "size": 3793
+      },
+      "base_snapshot": 4098202839720737603,
+      "counts": {
+        "base_rows": 2866740,
+        "combined_rows": 2866976,
+        "delta_key_rows": 236,
+        "delta_rows": 236,
+        "key_overlap": 0
+      },
+      "reviewed_parquet_sha256": "de2eb6b97d5cb423157a7859158cd5cbe4cde0b2ec1d683b84c62978c6c340d9"
+    }
+  },
+  "verified_file_urls": [
+    {
+      "link_key": "acb98f098631ea31",
+      "url": "https://congressional-data.spicygov.ai/bodies/sha256/ac/acb98f098631ea3135e4019deb5963c9f957c19eefef8b207c5e16df97911b2e",
+      "response": 200,
+      "size": 21325,
+      "sha256": "acb98f098631ea3135e4019deb5963c9f957c19eefef8b207c5e16df97911b2e",
+      "kind": [
+        "member-statement"
+      ],
+      "format": "docx"
+    },
+    {
+      "link_key": "da56d5647e74c8df",
+      "url": "https://congressional-data.spicygov.ai/bodies/sha256/da/da56d5647e74c8df7ac47af6ae1ec128c78c8884efd9b878c15e091af71264e0",
+      "response": 200,
+      "size": 58435,
+      "sha256": "da56d5647e74c8df7ac47af6ae1ec128c78c8884efd9b878c15e091af71264e0",
+      "kind": [
+        "member-statement"
+      ],
+      "format": "pdf"
+    },
+    {
+      "link_key": "c0fe1e20b89c8518",
+      "url": "https://congressional-data.spicygov.ai/bodies/sha256/c0/c0fe1e20b89c85182044a5b7187f5ca89054aa0903c1d08c35679225583be366",
+      "response": 200,
+      "size": 28996,
+      "sha256": "c0fe1e20b89c85182044a5b7187f5ca89054aa0903c1d08c35679225583be366",
+      "kind": [
+        "meeting-notice"
+      ],
+      "format": "pdf"
+    }
+  ],
+  "gate": {
+    "archive_files_verified": 38,
+    "approved_cause_groups": 39,
+    "gate_refusals": 0,
+    "waived_corrections": 0,
+    "producer_tables": [
+      "appearance_records",
+      "captures",
+      "committee_records",
+      "filename_readings",
+      "meeting_records",
+      "playlist_records",
+      "readings",
+      "transcript_headings",
+      "video_records"
+    ]
+  },
+  "evidence_root_in_main_checkout": ".cache/archive-release/reviews/ct-304-647d5eda6a56/repair/banking/counts/ticket-followups",
+  "evidence": [
+    {
+      "path": "production-staging/raw-object-manifest.json",
+      "sha256": "8873c4e6baba700c462de83a804c4a538f21a33a9d6109aeb20bf586e1c5d04a",
+      "size": 159981
+    },
+    {
+      "path": "production-staging/apply-journal.jsonl",
+      "sha256": "35b0de0aa68abf2c4f6e6d1effc27ba14c6f0e61675bace0ad925536f29fb0cb",
+      "size": 121976
+    },
+    {
+      "path": "production-staging/apply-summary.json",
+      "sha256": "cdcea12b42f59601dea1cb66a9c52010e4fd5a92df94a3ed5f27f61ab78aea81",
+      "size": 393
+    },
+    {
+      "path": "producer-registration/replay/backfill-report.json",
+      "sha256": "e3a794791047b9ad9d0a2e76e3301f65788c7d2f9fe0acac4ed4dbfa0ee046aa",
+      "size": 4886
+    },
+    {
+      "path": "producer-registration/registration.json",
+      "sha256": "bee4b18b558178020ece17bec3a580bbcafab9c62143763bc971c858fb3d58af",
+      "size": 3363
+    },
+    {
+      "path": "registered-build/model-spec.json",
+      "sha256": "2f3a92994bf70307ba6dd181b96f46b44aab960ab52d1488c8ffffede243e142",
+      "size": 54924
+    },
+    {
+      "path": "registered-build/release-equality.json",
+      "sha256": "79f178ddc429f097ea37208d59f092a3d451f0ecbd9539edc03ff864409dbf64",
+      "size": 8545
+    },
+    {
+      "path": "registered-build/site-body-check.json",
+      "sha256": "7b3edee077e2cbc01b83584c99ca0c1d02f877b874f8bcabe84943bce7a50e45",
+      "size": 1386
+    },
+    {
+      "path": "production-readiness/production-metadata-readback.json",
+      "sha256": "f699634b6a33fbc18bdf7f0c3bf9b7279f9791940f3ad3367d23bea9bdc9e4f2",
+      "size": 778
+    },
+    {
+      "path": "production-readiness/live-production-before.json",
+      "sha256": "7920475fa2f573897cfe89deb37ca7d0629f70f22441e460474a88973bcc950e",
+      "size": 805
+    },
+    {
+      "path": "production-readiness/live-production-after.json",
+      "sha256": "53166fddbcd2ca23691a7277d3a0e38b8cc1095f15176cad84ca1c295d2cf63f",
+      "size": 805
+    },
+    {
+      "path": "production-readiness/final-readiness.json",
+      "sha256": "0c8a327ddedc5c91e3f96b86b9d083c88dfdebab475ed995bf4047420ad25c4e",
+      "size": 6659
+    }
+  ]
+}

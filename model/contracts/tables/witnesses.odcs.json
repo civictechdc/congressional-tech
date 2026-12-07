@@ -281,7 +281,7 @@
             }
           ],
           "required": false,
-          "description": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha)"
+          "description": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a directory card. postponed_listing marks a named roster on a verified postponed notice. Both preserve the source and contribute zero appearances or hearings."
         },
         {
           "name": "testified",
@@ -459,6 +459,91 @@
           "physicalType": "Utf8",
           "required": false,
           "description": "Lowercase SHA-256 of the earliest subsequent Congress.gov read that stopped listing a no_longer_listed witness; null when listing_status is listed"
+        },
+        {
+          "name": "directory_hearings",
+          "logicalType": "array",
+          "items": {
+            "logicalType": "object",
+            "properties": [
+              {
+                "name": "url",
+                "logicalType": "string",
+                "physicalType": "Utf8",
+                "description": "Publisher hearing-page URL linked from this Banking directory card."
+              },
+              {
+                "name": "witness_key",
+                "logicalType": "string",
+                "physicalType": "Utf8",
+                "description": "Uniquely matched canonical witness_key on the linked hearing page, or null when unmatched."
+              },
+              {
+                "name": "statement_witness_key",
+                "logicalType": "string",
+                "physicalType": "Utf8",
+                "description": "Uniquely matched member statement witness_key by the same verified person on the linked hearing page, or null when absent or ambiguous."
+              }
+            ],
+            "description": "The original body and card locator preserve the publisher dates and titles. A card without a hearing link remains available as directory_evidence."
+          },
+          "required": false,
+          "description": "Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry. The statement witness key identifies a unique member statement by the same verified person on this page. Either key can be null."
+        },
+        {
+          "name": "retirement_status",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Retired when this Banking directory card explicitly adds Retired to the name. This describes the person as listed on the card. A null value makes no claim about retirement."
+        },
+        {
+          "name": "display_name",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Presentation name for a Banking directory card whose name includes a standalone retirement label. The name field preserves the normalized source name and the original card remains at record_sha and source_locator."
+        },
+        {
+          "name": "statement_document_urls",
+          "logicalType": "array",
+          "items": {
+            "logicalType": "string",
+            "physicalType": "Utf8",
+            "description": "The publisher-listed document address remains visible even when the archive has no verified copy. Consult statement_document_reviews[] for evidence about the linked file."
+          },
+          "required": false,
+          "description": "Document URLs listed on this Senate member statement card. This records the publisher's links, which can remain present when there is no verified archive copy."
+        },
+        {
+          "name": "statement_document_reviews",
+          "logicalType": "array",
+          "items": {
+            "logicalType": "object",
+            "properties": [
+              {
+                "name": "url",
+                "logicalType": "string",
+                "physicalType": "Utf8",
+                "description": "Publisher-listed wrapper URL on the Banking member statement card."
+              },
+              {
+                "name": "status",
+                "logicalType": "string",
+                "physicalType": "Utf8",
+                "description": "Review outcome for the linked Banking file (for example corroborated when the exact held file supports the member statement association, or a discrepancy/unresolved status)."
+              },
+              {
+                "name": "reason",
+                "logicalType": "string",
+                "physicalType": "Utf8",
+                "description": "Short reason explaining the review status for this Banking statement file."
+              }
+            ],
+            "description": "Review results identify the exact hearing-page bytes, card, author label, wrapper action, and file bytes. They preserve what the original committee card lists."
+          },
+          "required": false,
+          "description": "Review results for publisher-listed Banking files. A corroborated result supports a member statement association when the exact file is held. Other statuses preserve an identified discrepancy or an unresolved authorship, hearing date, or scanned text."
         }
       ],
       "customProperties": [
@@ -638,6 +723,48 @@
               "resolution": "external",
               "match": "identifier",
               "scope": "external identifier or retained object; no local entity table implied"
+            },
+            {
+              "id": "banking_directory_hearing_witness",
+              "source": {
+                "table": "witnesses",
+                "fields": [
+                  "directory_hearings[].witness_key"
+                ]
+              },
+              "target": {
+                "table": "witnesses",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "meaning": "A Banking directory card links to a unique canonical witness on the named hearing page. Unmatched references retain the publisher URL.",
+              "cardinality": "many-to-one",
+              "nullable": true,
+              "resolution": "required",
+              "match": "equal",
+              "scope": "selected release"
+            },
+            {
+              "id": "banking_directory_hearing_statement",
+              "source": {
+                "table": "witnesses",
+                "fields": [
+                  "directory_hearings[].statement_witness_key"
+                ]
+              },
+              "target": {
+                "table": "witnesses",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "meaning": "A Banking directory card can lead to a unique member statement on the linked page when the card and statement have the same verified person.",
+              "cardinality": "many-to-one",
+              "nullable": true,
+              "resolution": "required",
+              "match": "equal",
+              "scope": "selected release"
             }
           ]
         }

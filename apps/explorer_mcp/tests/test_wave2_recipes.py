@@ -23,7 +23,19 @@ def test_organization_dossier_resolves_redirects_and_witness_breakdown(phase2, t
             SELECT * FROM read_parquet({literal(root / 'organization_redirects.parquet')})
             UNION ALL
             SELECT '1111cccc2222dddd' AS old_org_id, 'e5b88f10d3d5a5ea' AS org_id, 'merged' AS event, 'rel-2' AS release
+            UNION ALL SELECT '1111cccc2222eeee', NULL, 'unresolved', 'rel-2'
+            UNION ALL SELECT '1111cccc2222ffff', NULL, 'retired', 'rel-2'
         ) TO {literal(root / 'organization_redirects.parquet')} (FORMAT PARQUET)""")
+        for table in ('witnesses', 'witness_organizations'):
+            path = literal(root / (table + '.parquet'))
+            fields = "'directory-card' AS witness_key"
+            if table == 'witnesses':
+                fields += ", 'directory_evidence' AS witness_type"
+            db.execute(f"""COPY (SELECT * FROM read_parquet({path}) UNION ALL
+                SELECT * REPLACE ({fields}) FROM (SELECT * FROM read_parquet({path})
+                    WHERE witness_key IN (SELECT witness_key FROM read_parquet({literal(root / 'witness_organizations.parquet')})
+                        WHERE org_id='e5b88f10d3d5a5ea') ORDER BY witness_key LIMIT 1)
+                ) TO {path} (FORMAT PARQUET)""")
     selected = prepare(tmp_path / 'cache', manifest(root), archive_origin='https://archive.fixture.test')
     with closing(Reader(selected)) as reader:
         dossier_res = reader.run_research_query({'name': 'organization_dossier', 'org_id': '1111CCCC2222DDDD'})
@@ -43,6 +55,10 @@ def test_organization_dossier_resolves_redirects_and_witness_breakdown(phase2, t
         assert wb['by_field'] == [{'field': 'organization', 'count': 2}]
         assert [c['system_code'] for c in wb['by_committee']] == ['hsif00']
         assert len(wb['appearances']) == 2
+        for old, reason in [('1111cccc2222eeee', 'no uniquely supported successor'), ('1111cccc2222ffff', 'retired')]:
+            with pytest.raises(ExplorerError, match=reason):
+                reader.get_entity({'table': 'organizations', 'id': old})
+
         assert [d['list_row'] for d in dossier['documents']] == [0]
         assert len(encoded(dossier_res)) <= MAX_BYTES
 
@@ -147,10 +163,11 @@ def test_accountability_documents_surfaces_removed_retired_recovered_and_edition
         assert any('retired_links records do not carry' in msg for msg in filtered_all['coverage']['limits'])
 
 
-def test_mcp_tool_surface_remains_exact_20_tools_and_warm_unchanged(selection):
+def test_mcp_tool_surface_remains_exact_21_tools_and_warm_unchanged(selection):
     assert 'search_text' not in TOOL_NAMES
-    assert len(TOOL_NAMES) == 17
-    assert len(TOOL_NAMES | ARCHIVE_SEARCH_TOOLS) == 20
+    assert 'resolve_entity' in TOOL_NAMES
+    assert len(TOOL_NAMES) == 18
+    assert len(TOOL_NAMES | ARCHIVE_SEARCH_TOOLS) == 21
 
     async def run():
         async with Client(create_server(selection)) as client:

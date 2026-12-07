@@ -368,3 +368,18 @@ def test_versions_at_fast_path_and_slim_archive_match_head(monkeypatch):
     # Subsequent call hits cache
     assert module.versions_at(commit, cache=fast_cache) == archive_versions
 
+
+def test_versions_at_skips_fast_path_when_producer_version_is_monkeypatched(monkeypatch):
+    from congress_api.lake import filenames
+    from viewer_publication import producer_proof as module
+
+    commit = head()
+    real_version = filenames.current_version()
+    monkeypatch.setattr(filenames, 'current_version', lambda: 'f' * 64)
+    monkeypatch.setattr(module, '_working_tree_clean_for', lambda _root, _paths: True)
+    monkeypatch.setattr(module, '_local_poppler_matches', lambda _pinned: True)
+
+    cache = {}
+    computed = module.versions_at(commit, cache=cache)
+    assert computed['filename_readings'] == real_version
+    assert module.versions_at(commit, cache=cache)['filename_readings'] == real_version
