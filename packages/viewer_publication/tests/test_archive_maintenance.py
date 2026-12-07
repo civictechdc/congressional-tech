@@ -1000,3 +1000,27 @@ def test_prune_only_mode_skips_raw_verification_and_engine_and_prunes_only_expir
     assert (exec_work / 'maintenance-report.json').is_file()
     assert SPICY_PINS not in store.deleted
 
+
+@pytest.mark.parametrize('pin', ['f' * 64, 'not-a-sha256', 123])
+def test_kept_records_with_readability_checker_pin_validate_and_reject_invalid_pins(pin):
+    from viewer_publication.archive_maintenance import maintain_releases
+    from viewer_publication.receipt_pins import read_receipt_list
+
+    store, records = fixture()
+    record = deepcopy(records[0])
+    keys = read_receipt_list(record['receipt_keys_sha256'], store.get(
+        PREFIX + LIVE + '/inputs/receipts/' + record['receipt_keys_sha256'] + '.json.gz'))
+    record['profile']['readability_checker'] = pin
+    record['input_digest'] = input_digest(
+        receipt_keys=keys, **{k: record[k] for k in ('profile', 'provenance', 'entity_digests')})
+    write_input_receipts(store, LIVE, record['input_digest'], record, keys)
+    if pin == 'f' * 64:
+        result = maintain_releases(store, now=NOW, external_pins=[PINNED])
+        kept = next(item for item in result['kept_inputs'] if item['input_digest'] == record['input_digest'])
+        assert kept['profile']['readability_checker'] == pin
+    else:
+        with pytest.raises(ValueError, match='readability checker'):
+            maintain_releases(store, now=NOW, external_pins=[PINNED], execute=True)
+        assert store.deleted == []
+
+

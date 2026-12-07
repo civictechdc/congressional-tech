@@ -178,6 +178,13 @@ def build_steps_and_outputs(*, output, has_document_references, has_caption_reso
         dict(name='document_packages', sql='SELECT package_id,cast(list_row AS BIGINT) AS component FROM released_detail WHERE package_id IS NOT NULL', materialize=True),
         dict(name='document_metadata', sql='SELECT cast(list_row AS BIGINT) AS component,committee_keys,meeting_keys FROM released_list', materialize=True),
         *appearance_steps(),
+        # Banking statement wrapper fetches live in the full document pipeline, not the frozen Explorer inputs.
+        dict(name='banking_statement_links', sql=(
+            'SELECT cast(NULL AS VARCHAR) AS witness_key,cast(NULL AS VARCHAR) AS wrapper_url,'
+            'cast(NULL AS VARCHAR) AS file_url,cast(NULL AS VARCHAR) AS file_body_sha,'
+            'cast(NULL AS VARCHAR) AS review_status,cast(NULL AS VARCHAR) AS review_reason WHERE false'
+        ), materialize=True),
+        dict(name='banking_statement_document_reviews', sql=sql('banking-statement-document-reviews'), materialize=True),
         dict(name='witnesses_export', sql=WITNESSES_SQL, materialize=True),
         selected_record_step('video_records', 'video_records'),
         selected_record_step('committee_records', 'committee_records'),

@@ -301,6 +301,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
         json_input(tmp_path, 'historical_witness_keys', list(historical_keys), **REGISTRIES['historical_witness_keys']),
         json_input(tmp_path, 'postponed_hearing_pages', json.loads((ROOT / 'model/registries/postponed-hearing-pages.json').read_text()), **REGISTRIES['postponed_hearing_pages']),
         json_input(tmp_path, 'witness_affiliation_corrections', [], **REGISTRIES['witness_affiliation_corrections']),
+        json_input(tmp_path, 'banking_source_statements', [], **REGISTRIES['banking_source_statements']),
         json_input(tmp_path, 'appearance_observation_exclusions',
                    json.loads((ROOT / 'model/registries/appearance-observation-exclusions.json').read_text()) if observation_exclusions is None else observation_exclusions,
                    **REGISTRIES['appearance_observation_exclusions']),

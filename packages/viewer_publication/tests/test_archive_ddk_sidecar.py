@@ -618,11 +618,11 @@ def test_release_schema_drives_remote_sidecar_parity() -> None:
     registry = archive_schema.build_schema()
     witness_registry = next(t for t in registry['files'] if t['name'] == 'witnesses.parquet')
     witness_columns = {
-        'directory_hearings': 'list<struct<url string,witness_key string,statement_witness_key string>>',
-        'retirement_status': 'string',
-        'display_name': 'string',
-        'statement_document_urls': 'list<string>',
-        'statement_document_reviews': 'list<struct<url string,status string,reason string>>',
+        'future_directory_hearings': 'list<struct<url string,witness_key string,statement_witness_key string>>',
+        'future_retirement_status': 'string',
+        'future_display_name': 'string',
+        'future_statement_document_urls': 'list<string>',
+        'future_statement_document_reviews': 'list<struct<url string,status string,reason string>>',
     }
     witness_registry['columns'].extend(
         dict(name=name, type=kind, nullable=True, meaning=f'Published meaning of {name}')
@@ -630,7 +630,7 @@ def test_release_schema_drives_remote_sidecar_parity() -> None:
     )
     registry['relationships'].append({
         'id': 'directory_testimony_test',
-        'source': {'table': 'witnesses', 'fields': ['directory_hearings[].statement_witness_key']},
+        'source': {'table': 'witnesses', 'fields': ['future_directory_hearings[].statement_witness_key']},
         'target': {'table': 'witnesses', 'fields': ['witness_key']},
         'cardinality': 'many-to-one',
         'match': 'shared_list_value',
@@ -648,11 +648,11 @@ def test_release_schema_drives_remote_sidecar_parity() -> None:
     schemas = {
         'witnesses': pa.schema([
             *base('witnesses'),
-            pa.field('directory_hearings', string_struct_list('url', 'witness_key', 'statement_witness_key')),
-            pa.field('retirement_status', pa.string()),
-            pa.field('display_name', pa.string()),
-            pa.field('statement_document_urls', pa.list_(pa.string())),
-            pa.field('statement_document_reviews', string_struct_list('url', 'status', 'reason')),
+            pa.field('future_directory_hearings', string_struct_list('url', 'witness_key', 'statement_witness_key')),
+            pa.field('future_retirement_status', pa.string()),
+            pa.field('future_display_name', pa.string()),
+            pa.field('future_statement_document_urls', pa.list_(pa.string())),
+            pa.field('future_statement_document_reviews', string_struct_list('url', 'status', 'reason')),
         ]),
         'organization_ids': base('organization_ids').append(pa.field('evidence', pa.string())),
         'witness_organizations': pa.schema([
@@ -709,11 +709,11 @@ def test_release_schema_drives_remote_sidecar_parity() -> None:
         build()
     client.store[f'{prefix}/schema.json']['body'] = schema_payload
     bad = schemas['witnesses'].set(
-        schemas['witnesses'].get_field_index('statement_document_reviews'),
-        pa.field('statement_document_reviews', string_struct_list('url', 'status', 'unexpected')),
+        schemas['witnesses'].get_field_index('future_statement_document_reviews'),
+        pa.field('future_statement_document_reviews', string_struct_list('url', 'status', 'unexpected')),
     )
     manifest['files'][1] = store('witnesses.parquet', _parquet_bytes_from_schema(bad))
-    with pytest.raises(sidecar.SchemaDriftError, match='type mismatch.*statement_document_reviews'):
+    with pytest.raises(sidecar.SchemaDriftError, match='type mismatch.*future_statement_document_reviews'):
         build()
 
 
@@ -1930,10 +1930,10 @@ def test_ddk_external_table_spec_accepts_all_35_archive_table_classifications() 
 def test_build_ddk_relationships_and_concept_enrichment() -> None:
     contracts = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
     rels = sidecar._build_ddk_relationships(list(contracts), contracts_by_table=contracts)
-    assert len(rels) == 80
+    assert len(rels) == 82
     internal = [r for r in rels if 'dataset' in r['target']]
     external = [r for r in rels if 'external' in r['target']]
-    assert len(internal) == 52
+    assert len(internal) == 54
     assert len(external) == 28
     assert not any('list_row' in step.get('field', '') for r in rels for step in r['source']['paths'][0])
 

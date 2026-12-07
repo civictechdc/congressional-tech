@@ -11,7 +11,7 @@ WITH card_links AS (
  WHERE h.source='senate_page' AND coalesce(h.witness_type,'') NOT IN
   ('directory_evidence','postponed_listing','statement_for_record','member_statement','record_material')
  GROUP BY h.page_url,h.name_t
- HAVING count(DISTINCT coalesce(p.superseded_by,h.witness_key))=1
+ HAVING min(coalesce(p.superseded_by,h.witness_key))=max(coalesce(p.superseded_by,h.witness_key))
 ), hearing_statements AS (
  -- A statement requires the same reviewed Member on the publisher's actual hearing page.
  -- Keep a distinct target so a statement can never stand in for a roster entry.

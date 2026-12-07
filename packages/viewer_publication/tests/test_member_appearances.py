@@ -372,10 +372,12 @@ def result(tmp_path_factory):
             CASE WHEN event_id IS NOT NULL THEN 'meeting:'||cast(event_id AS VARCHAR) ELSE 'package:'||package_id END AS occasion,source,
             arrow_cast(decode(repeat('ab',32),'hex'),'FixedSizeBinary(32)') AS record_sha,source||':witness[1]' AS source_locator,
             repeat('c',64) AS context_key,event_id,package_id,cast(NULL AS VARCHAR) AS page_url,name,
+            cast(NULL AS VARCHAR) AS retirement_status,cast(NULL AS VARCHAR) AS display_name,
             cast(NULL AS VARCHAR) AS rank,cast(NULL AS VARCHAR) AS credentials,honorific,position,organization,
             cast(NULL AS VARCHAR) AS on_behalf_of,cast(NULL AS VARCHAR) AS location,cast(NULL AS VARCHAR) AS panel,
             cast(NULL AS SMALLINT) AS panel_order,cast(NULL AS SMALLINT) AS display_order,witness_type,cast(NULL AS BOOLEAN) AS testified,
-            bioguide_id,'listed' AS listing_status,cast(NULL AS DATE) AS last_listed_on,cast(NULL AS DATE) AS unlisted_since,
+            bioguide_id,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)') AS document_urls,
+            'listed' AS listing_status,cast(NULL AS DATE) AS last_listed_on,cast(NULL AS DATE) AS unlisted_since,
             cast(NULL AS VARCHAR) AS unlisted_by_record_sha FROM appearance_rows""", materialize=True),
         dict(name='witness_precedence', sql='SELECT witness_key,superseded_by FROM precedence_rows', materialize=True),
         dict(name='captures', sql="""SELECT arrow_cast(decode(sha,'hex'),'FixedSizeBinary(32)') AS sha256,'fetch' AS mode,true AS complete,
@@ -386,6 +388,16 @@ def result(tmp_path_factory):
             FROM heading_rows""", materialize=True),
         *transcript_steps(),
         dict(name='witness_people', sql='SELECT cast(NULL AS VARCHAR) AS witness_key,cast(NULL AS VARCHAR) AS person_key WHERE false', materialize=True),
+        dict(name='directory_hearing_references', sql="""SELECT witness_key,
+            array_agg(named_struct('url',url,'witness_key',ref_witness_key,'statement_witness_key',statement_witness_key) ORDER BY url) AS directory_hearings
+            FROM (SELECT cast(NULL AS VARCHAR) AS witness_key,cast(NULL AS VARCHAR) AS url,
+                  cast(NULL AS VARCHAR) AS ref_witness_key,cast(NULL AS VARCHAR) AS statement_witness_key WHERE false)
+            GROUP BY witness_key""", materialize=True),
+        dict(name='banking_statement_document_reviews', sql="""SELECT witness_key,
+            array_agg(named_struct('url',wrapper_url,'status',review_status,'reason',review_reason) ORDER BY wrapper_url) AS statement_document_reviews
+            FROM (SELECT cast(NULL AS VARCHAR) AS witness_key,cast(NULL AS VARCHAR) AS wrapper_url,
+                  cast(NULL AS VARCHAR) AS review_status,cast(NULL AS VARCHAR) AS review_reason WHERE false)
+            GROUP BY witness_key""", materialize=True),
         *[dict(name=STEP_NAMES.get(n, n.replace('-', '_')), sql=sql(n), materialize=True) for n in STEPS],
     ]
     return run_job(work, engine, inputs=inputs, steps=steps, outputs=[], queries=[

@@ -32,6 +32,9 @@ import tomllib
 # and nothing else; 66,490 published records re-produced under 6.1.0 equal their
 # published rows in every column (evidence: .cache/archive-release/reviews/
 # deps-batch-20261117/producers-new.json), so each keeps its published ID.
+# 359eda19/d0ce5e92 intentionally changed Senate Banking directory parsing, so
+# appearance_records.senate_page publishes its new fingerprint and its prior
+# entry was removed.
 _REVIEWED_PRODUCER_VERSIONS = {
     # appearance_records.congress_gov
     "f7f818b8ad74af414003ef9f94b7ed44399a7a0413dc2af12230fda4b6f80c39":
@@ -42,9 +45,6 @@ _REVIEWED_PRODUCER_VERSIONS = {
     # appearance_records.mods
     "506d288669c57a05390e66dbe941221f88f513bb690b1d7ba88ebb6b620ff4f4":
         "610bb71978173326dc605a7b86e60124d951f8b03fa2e8f69e53b221fe1a37a0",
-    # appearance_records.senate_page
-    "25959da2bd10f2ad22f265beaa7c82a85b3a8671027d3f437210cef70adad666":
-        "4456507ba7600802801882568674a27c75000a3fe9dc151f8cd8a5fbb534b5c5",
     # playlist_records.hls
     "8a66fe42927b6e1d5586a2532ab8d58164890369226e30aa7214456343d05135":
         "53e6d0904cbc43c20c215505d012fdd054a5eb262d842478dfbdd6891ee4a557",
