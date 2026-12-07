@@ -582,3 +582,28 @@ def test_fast_subset_and_parallel_workers_isolate_workspaces_and_keep_honest_sco
         dev.test(config, 'production-offline', ['tests/test_fast_a.py'], [], max_file_ms=5000)
     with pytest.raises(ValueError, match='--max-file-ms must be >= 1'):
         dev.test(config, 'production-offline', [], [], max_file_ms=0)
+
+
+def test_pytest_session_exempts_loopback_hosts_from_proxy_without_disabling_external_proxies(monkeypatch):
+    import urllib.request
+    conftest_spec = importlib.util.spec_from_file_location('_root_conftest', ROOT / 'conftest.py')
+    root_conftest = importlib.util.module_from_spec(conftest_spec)
+    conftest_spec.loader.exec_module(root_conftest)
+
+    for name in ('NO_PROXY', 'no_proxy'):
+        hosts = {host.strip() for host in os.environ.get(name, '').split(',') if host.strip()}
+        assert {'127.0.0.1', 'localhost', '::1'} <= hosts
+
+    monkeypatch.setenv('HTTP_PROXY', 'http://127.0.0.1:9')
+    monkeypatch.setenv('http_proxy', 'http://127.0.0.1:9')
+    monkeypatch.setenv('NO_PROXY', 'internal.example, 127.0.0.1')
+    monkeypatch.delenv('no_proxy', raising=False)
+    root_conftest._exempt_loopback_from_proxy()
+
+    assert os.environ['NO_PROXY'] == 'internal.example,127.0.0.1,localhost,::1'
+    assert os.environ['no_proxy'] == 'internal.example,127.0.0.1,localhost,::1'
+    assert urllib.request.proxy_bypass_environment('127.0.0.1:18080') is True
+    assert urllib.request.proxy_bypass_environment('localhost:8080') is True
+    assert urllib.request.proxy_bypass_environment('internal.example:443') is True
+    assert urllib.request.proxy_bypass_environment('example.com:443') is False
+

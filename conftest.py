@@ -15,12 +15,39 @@ _SPEC = importlib.util.spec_from_file_location('_checkout_preflight', Path(__fil
 dev = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(dev)
 
+_LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '::1')
+
+
+def _exempt_loopback_from_proxy():
+    """Keep loopback test servers reachable when the shell configures HTTP(S)_PROXY.
+
+    Tests start local servers on 127.0.0.1 and read them back with urllib (or
+    spawn helpers that do). Both honor HTTP(S)_PROXY, so a shell with a proxy
+    configured sends loopback requests to the proxy, which answers HTTP 400.
+    Exempt only loopback hosts, preserving every caller NO_PROXY/no_proxy
+    exemption and keeping proxies active for external URLs; subprocesses
+    inherit this.
+    """
+    hosts = []
+    for name in ('NO_PROXY', 'no_proxy'):
+        for host in os.environ.get(name, '').split(','):
+            cleaned = host.strip()
+            if cleaned and cleaned not in hosts:
+                hosts.append(cleaned)
+    for host in _LOOPBACK_HOSTS:
+        if host not in hosts:
+            hosts.append(host)
+    merged = ','.join(hosts)
+    os.environ['NO_PROXY'] = merged
+    os.environ['no_proxy'] = merged
+
 
 def pytest_configure(config):
     # A test of the nightly's failure path must not alert the person at this Mac: notify_failure
     # posts a real "Archive nightly publish" notification unless this is set (2026-11-17: each
     # local run of test_archive_publish_job.py popped one, and read as a nightly failing here).
     os.environ['ARCHIVE_NIGHTLY_NO_MACOS_NOTIFY'] = '1'
+    _exempt_loopback_from_proxy()
     declaration = dev.declaration()
     errors = dev.checkout_errors(declaration)
     for lane, spec in declaration['lanes'].items():

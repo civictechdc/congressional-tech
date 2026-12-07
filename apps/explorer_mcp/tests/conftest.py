@@ -2,6 +2,7 @@
 from hashlib import sha256, md5
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import shutil
 
@@ -224,3 +225,23 @@ def linked_transcripts(phase2, tmp_path_factory):
 
 def pytest_addoption(parser):
     parser.addoption('--native-fixture-root', help='Retained output directory of the producer phase 2 fixture runner')
+
+
+_LOOPBACK_HOSTS = ('127.0.0.1', 'localhost', '::1')
+
+
+def pytest_configure(config):
+    # Exempt local test servers from shell HTTP(S)_PROXY while preserving caller
+    # exemptions and keeping proxies active for external URLs; subprocesses inherit this.
+    hosts = []
+    for name in ('NO_PROXY', 'no_proxy'):
+        for host in os.environ.get(name, '').split(','):
+            cleaned = host.strip()
+            if cleaned and cleaned not in hosts:
+                hosts.append(cleaned)
+    for host in _LOOPBACK_HOSTS:
+        if host not in hosts:
+            hosts.append(host)
+    merged = ','.join(hosts)
+    os.environ['NO_PROXY'] = merged
+    os.environ['no_proxy'] = merged
