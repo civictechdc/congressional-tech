@@ -39,6 +39,15 @@ REGISTRIES={
     'recovered_file_roles':dict(original_url='Utf8',body_sha='Utf8',role='Utf8',evidence='Utf8',equivalent_body_sha='Utf8'),
     'recording_sources':dict(id='Utf8',kind='Utf8',provider='Utf8',pattern='Utf8',key_template='Utf8',format='Utf8',default_language='Utf8',default_production='Utf8'),
     'congressional_commissions':dict(id='Utf8',name='Utf8',pattern='Utf8',created_by='Utf8',members_serve='Utf8',citation_status='Utf8'),
+    'postponed_hearing_pages':dict(record_sha='Utf8',page_url='Utf8',evidence='Utf8'),
+    'banking_source_statements':dict(record_sha='Utf8',page_url='Utf8',source_locator='Utf8',heading='Utf8',
+        label='Utf8',document_url='Utf8',author_bioguide_id='Utf8',evidence='Utf8'),
+    'banking_statement_documents':dict(wrapper_url='Utf8',wrapper_body_sha='Utf8',action_url='Utf8',
+        file_url='Utf8',file_body_sha='Utf8',hearing_url='Utf8',hearing_body_sha='Utf8',source_locator='Utf8',
+        author_label='Utf8',review_status='Utf8',review_reason='Utf8'),
+    'witness_affiliation_corrections':dict(source='Utf8',name='Utf8',original_position='Utf8',
+        original_organization='Utf8',original_on_behalf_of='Utf8',position='Utf8',organization='Utf8',
+        on_behalf_of='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
     'historical_witness_keys':dict(old_key='Utf8',status='Utf8',basis='Utf8',occasion='Utf8',source='Utf8',record_sha='Utf8',source_locator='Utf8',target_occasion='Utf8',evidence='Utf8'),
     'witness_precedence_decisions':dict(event_id='Int64',witness_key='Utf8',canonical_witness_key='Utf8',
         record_sha='Utf8',canonical_record_sha='Utf8',evidence='Utf8'),
@@ -614,6 +623,21 @@ def _validate_witness_precedence_decisions(rows):
         seen.add(key)
 
 
+def _validate_witness_affiliation_corrections(rows):
+    seen = set()
+    fields = ('position', 'organization', 'on_behalf_of')
+    for row in rows:
+        original = tuple(row.get('original_' + field) for field in fields)
+        key = (row.get('source'), row.get('name'), *original)
+        if (not all(key[:2]) or not any(original) or key in seen
+                or not re.fullmatch('[0-9a-f]{64}', str(row.get('record_sha')))
+                or not row.get('source_locator') or not row.get('evidence')
+                or not all(field in row for field in fields)
+                or original == tuple(row[field] for field in fields)):
+            raise ValueError('Invalid or duplicate reviewed witness affiliation: ' + str(key))
+        seen.add(key)
+
+
 def _validate_person_decisions(rows):
     seen=set()
     for row in rows:
@@ -626,6 +650,49 @@ def _validate_person_decisions(rows):
         seen.add(did)
 
 
+def _validate_postponed_hearing_pages(rows):
+    _refuse_ambiguous_reviews(rows,'postponed hearing page','record_sha','page_url',
+                              lambda row: not row.get('page_url'))
+
+
+def _validate_banking_source_statements(rows):
+    seen=set()
+    for row in rows:
+        key=(row.get('record_sha'),row.get('page_url'),row.get('source_locator'))
+        if (set(row)!=set(REGISTRIES['banking_source_statements'])
+                or any(not isinstance(value,str) or not value.strip() for value in row.values())
+                or key in seen or not re.fullmatch('[0-9a-f]{64}',row['record_sha'])
+                or not re.fullmatch(r'https://www\.banking\.senate\.gov/hearings/[^\s]+',row['page_url'])
+                or not re.fullmatch(r'https://www\.banking\.senate\.gov/download/[^\s]+',row['document_url'])
+                or not row['source_locator'].startswith('/html/')
+                or row['heading'] not in ('Majority Statements','Minority Statements')
+                or not re.fullmatch('[A-Z][0-9]{6}',row['author_bioguide_id'])):
+            raise ValueError('Invalid or duplicate reviewed Banking statement: '+str(key))
+        seen.add(key)
+
+
+def _validate_banking_statement_documents(rows):
+    domain='https://www.banking.senate.gov'
+    statuses={'corroborated','contradicted_hearing','related_executive_session',
+        'unverified_authorship','unverified_hearing_date','unverified_scanned'}
+    seen=set()
+    for row in rows:
+        key=tuple(row.get(field) for field in ('wrapper_url','hearing_url','hearing_body_sha','source_locator'))
+        if (set(row)!=set(REGISTRIES['banking_statement_documents'])
+                or any(not isinstance(value,str) or not value.strip() for value in row.values())
+                or key in seen
+                or not row['wrapper_url'].startswith(domain+'/download/')
+                or not row['action_url'].startswith(domain+'/download/')
+                or not row['file_url'].startswith(domain+'/imo/media/doc/')
+                or not row['hearing_url'].startswith(domain+'/hearings/')
+                or row['review_status'] not in statuses
+                or any(not re.fullmatch('[0-9a-f]{64}',row[field]) for field in
+                       ('wrapper_body_sha','file_body_sha','hearing_body_sha'))
+                or row['wrapper_body_sha']==row['file_body_sha']):
+            raise ValueError('Invalid or duplicate Banking statement document: '+str(row.get('wrapper_url')))
+        seen.add(key)
+
+
 def _validate_unusable_downloads(rows):
     _refuse_ambiguous_reviews(rows,'download decision','body_sha','body_sha',lambda row: not row.get('reason'))
 
@@ -635,6 +702,10 @@ REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'recovered_file_roles':_validate_recovered_file_roles,'title_overrides':_validate_title_overrides,
     'document_witness_attributions':_validate_document_witness_attributions,
     'historical_witness_keys':_validate_historical_witness_keys,
+    'postponed_hearing_pages':_validate_postponed_hearing_pages,
+    'banking_source_statements':_validate_banking_source_statements,
+    'banking_statement_documents':_validate_banking_statement_documents,
+    'witness_affiliation_corrections':_validate_witness_affiliation_corrections,
     'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_decisions}
 
 
@@ -1022,7 +1093,9 @@ FROM source_url_normalized s RIGHT JOIN literals l ON s.url=l.url"""
 def witness_key_steps(*,root=ROOT):
     """The engine re-runs a CTE at every reference, so the relations document_witness_keys reads more
     than once are materialized first; as one query it set the whole build's peak memory."""
-    return _sql_steps(['document-witness-url-keys','document-witness-chrg-components','document-witness-url-matches',
+    return _sql_steps(['document-witness-url-keys','document-witness-chrg-components','banking-statement-links',
+        'banking-statement-document-reviews','banking-statement-document-matches','banking-statement-document-components',
+        'document-witness-url-matches',
         'document-witness-meeting-witnesses','document-witness-single-meeting-components','document-witness-raw-matches',
         'document-witness-keys'],root=root)
 
@@ -1244,10 +1317,28 @@ RECORDING_PAGE_MEETINGS_SQL="""WITH raw_routes AS (
 SELECT page_body,event_id,route_priority,link_rule,match_note
 FROM ranked
 WHERE rn=1"""
-RECORDING_PAGE_VIDEO_EVENTS_SQL="""SELECT DISTINCT pvl.page_body,pvl.extracted_key AS video_key,pm.event_id,
- pm.route_priority,pm.link_rule,pm.match_note
-FROM recording_page_meetings pm JOIN recording_video_links pvl ON pvl.page_body=pm.page_body
-WHERE pvl.extracted_key IS NOT NULL AND pm.event_id IS NOT NULL"""
+RECORDING_PAGE_VIDEO_EVENTS_SQL="""WITH reviewed_pages(page_body,video_key,event_id,wrong_event_id,match_note) AS (VALUES
+ -- The April 15 markup's seven voted bills match 103339, labelled Meeting by Congress.gov.
+ ('6167c050601e1b4a85040471b8213046b4f1cbc9b0479a8ae78c745d3c33d147','youtube:072RzpsUep8',103339,NULL,'Committee markup page and Congress.gov agenda agree on date, committee and bills voted on'),
+ ('c60cad568a76fb69e0a95dd9933ac3c1e34e3926cfdf99bbb6e7b64d761560de','youtube:072RzpsUep8',103339,NULL,'Committee markup page and Congress.gov agenda agree on date, committee and bills voted on'),
+ -- The January 13 Financial Services organizational meeting page embeds Waters' opening statement.
+ ('e4d1e5db04777f48c346e01e0e2e13e6a59863fe9182aa0fbb2a280f4fa4e5d0','youtube:omd0RTd7Eaw',102813,NULL,'house_single_day_title: organizational'),
+ -- Each VA page and its player identify the subcommittee. The site masthead alone names only the parent.
+ ('40c0723dc99939c50bda8fa3bac18faa07f8121be3329b5fe2459b423fe5ddcf','youtube:I6vz5am7MK8',109396,NULL,'Committee page and player name the Economic Opportunity Subcommittee'),
+ ('8469aea57d45532319132655e2d3841c92403b4dea5988d353c42bbad9e8d0d5','youtube:uqoLNSLBMdg',116223,NULL,'Committee page and player name the Oversight and Investigations Subcommittee'),
+ -- Two same-day VA markups were previously assigned to sibling subcommittees.
+ ('8d2a5fb1970964f524f180356aa42a333985628c8a2c649e4d8c5c748e901f76','youtube:NXTaYw6cj18',116221,116223,'Committee page and player name the Economic Opportunity Subcommittee'),
+ ('f75bd2e7168ea56f46cc0cc84b1d75f89d4030eb51928c3d3107f4829e9556d4','youtube:_4UZJ-Oh68Y',117110,117111,'Committee page and player name the Disability Assistance and Memorial Affairs Subcommittee')
+), reviewed_links AS (
+ SELECT r.* FROM reviewed_pages r JOIN recording_video_links v ON r.page_body=v.page_body AND r.video_key=v.extracted_key
+), inferred AS (
+ SELECT DISTINCT v.page_body,v.extracted_key AS video_key,p.event_id,p.route_priority,p.link_rule,p.match_note
+ FROM recording_page_meetings p JOIN recording_video_links v ON v.page_body=p.page_body
+ WHERE v.extracted_key IS NOT NULL AND p.event_id IS NOT NULL
+)
+SELECT i.* FROM reviewed_links r RIGHT ANTI JOIN inferred i ON r.video_key=i.video_key AND r.wrong_event_id=i.event_id
+UNION ALL
+SELECT page_body,video_key,cast(event_id AS BIGINT),cast(0 AS INT),'reviewed_committee_agenda',match_note FROM reviewed_links"""
 
 
 def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwords=False):
@@ -1408,7 +1499,7 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
          CROSS JOIN recording_topic_stopwords tsw
         ), page_meeting_facts AS (
          SELECT event_id,meeting_date,parent_codes,has_full,has_sub,has_select,
-          lower(coalesce(meeting_type,''))='markup'
+          lower(coalesce(meeting_type,'')) IN ('markup','hmkp')
            OR regexp_like(coalesce(title,''),'(?i)\\b(markup|business\\s+meeting|organizational|subcommittee\\s+assignments)\\b') AS is_markup_meeting,
           regexp_like(coalesce(meeting_type,'')||' '||coalesce(title,''),'(?i)\\bround[- ]?tables?\\b') AS is_roundtable_meeting,
           regexp_like(coalesce(title,''),'(?i)\\bfield\\s+hearing\\b') AS is_field_hearing,
@@ -1493,7 +1584,12 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
           min(e.page_body) OVER (PARTITION BY e.video_key,e.event_id) AS min_page_body,
           row_number() OVER (PARTITION BY e.video_key,e.event_id ORDER BY e.route_priority ASC,e.page_body ASC) AS rn
          FROM page_disambiguated e
-         WHERE (NOT e.is_markup_video OR e.is_markup_meeting)
+         WHERE (NOT e.is_markup_video OR e.is_markup_meeting OR e.link_rule='reviewed_committee_agenda')
+          -- The VA site masthead supplies these two words to every subcommittee. It cannot
+          -- disambiguate a markup even when both recordings carry the parent committee's channel.
+          AND NOT (e.is_markup_video AND e.says_subcommittee AND e.has_sub AND array_has(e.parent_codes,'hsvr')
+              AND e.link_rule='house_title_words' AND e.match_note='house_title_words: affairs, veterans'
+              AND NOT e.states_this_event)
           AND NOT (e.is_roundtable_video AND NOT e.is_roundtable_meeting)
           AND NOT (e.is_roundtable_meeting AND e.is_hearing_or_markup_video AND NOT e.is_roundtable_video)
           AND NOT (
@@ -1554,7 +1650,8 @@ def recording_match_prep_steps(*,videos_relation='videos_export',include_stopwor
         WHERE e.rn=1""",materialize=True),
         dict(name='recording_linked_packages',sql="""SELECT DISTINCT l.package_id
         FROM (SELECT event_id FROM recording_publisher_match_rows UNION SELECT event_id FROM recording_page_match_rows) p
-        JOIN meeting_transcript_links l ON p.event_id=l.event_id""",materialize=True),
+        -- A shared or incorrect jacket alone cannot contradict a curated finding on another print.
+         JOIN package_meeting_links l ON p.event_id=l.event_id""",materialize=True),
     ]
     return steps
 
@@ -1571,13 +1668,18 @@ def recordings_export_sql(*,root=ROOT,explorer_inputs=False):
 # record entry of someone it does seat (and the occasion lists nowhere else) is a witness.
 WITNESSES_SQL=('SELECT r.witness_key,r.occasion,r.source,r.record_sha,r.source_locator,r.context_key,r.event_id,r.package_id,r.page_url,'
     'r.name,r.rank,r.credentials,r.position,r.organization,r.on_behalf_of,r.location,r.panel,r.panel_order,r.display_order,'
-    "CASE WHEN m.outcome='member' AND t.statement_only THEN 'member_statement' WHEN m.outcome='member' THEN 'member_appearance' "
+    "CASE WHEN r.witness_type IN ('directory_evidence','postponed_listing') THEN r.witness_type WHEN m.outcome='member' AND t.statement_only THEN 'member_statement' WHEN m.outcome='member' THEN 'member_appearance' "
     "WHEN m.outcome='statement' THEN 'member_statement' WHEN t.promote THEN NULL ELSE r.witness_type END AS witness_type,"
     'r.testified,r.bioguide_id,p.superseded_by,m.matched_bioguide_id,m.match_basis,wp.person_key,'
-    'r.listing_status,r.last_listed_on,r.unlisted_since,r.unlisted_by_record_sha '
+    'r.listing_status,r.last_listed_on,r.unlisted_since,r.unlisted_by_record_sha,dh.directory_hearings,'
+    'r.retirement_status,r.display_name,'
+    "CASE WHEN r.source='senate_page' AND r.witness_type='member_statement' THEN r.document_urls END AS statement_document_urls,"
+    'bsr.statement_document_reviews '
     'FROM witness_people wp RIGHT JOIN (witness_transcript_facts t RIGHT JOIN (witness_members m RIGHT JOIN '
     '(witness_precedence p RIGHT JOIN appearance_records_resolved r ON p.witness_key=r.witness_key) '
-    'ON m.witness_key=r.witness_key) ON t.witness_key=r.witness_key) ON wp.witness_key=r.witness_key')
+    'ON m.witness_key=r.witness_key) ON t.witness_key=r.witness_key) ON wp.witness_key=r.witness_key '
+    'LEFT JOIN directory_hearing_references dh ON dh.witness_key=r.witness_key '
+    'LEFT JOIN banking_statement_document_reviews bsr ON bsr.witness_key=r.witness_key')
 
 
 def appearance_steps(*,root=ROOT,has_rank_credentials=True):
@@ -1627,6 +1729,7 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
         SELECT raw_link AS raw_url FROM raw_links WHERE raw_link IS NOT NULL
     ), distinct_urls AS (
         SELECT DISTINCT raw_url AS url FROM raw_urls WHERE raw_url IS NOT NULL AND trim(raw_url)<>''
+        UNION SELECT document_url FROM banking_source_statements
     ) SELECT encode(sha256(json_array(url)),'hex') AS input_id,url FROM distinct_urls"""
     app_normalize=(Path(root)/'model/sql/url-normalized.sql').read_text().replace('url_inputs','appearance_url_inputs')
     app_keys=(Path(root)/'model/sql/url-keys.sql').read_text().replace('url_inputs','appearance_url_inputs').replace('url_normalized','appearance_url_normalized')
@@ -1654,7 +1757,8 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
         # The pinned rosters as a step: the rosters export and the committee check read the one result.
         dict(name='roster_seats',sql=(Path(root)/'model/sql/entity-rosters.sql').read_text(),materialize=True)]+_sql_steps(
         ['witness-member-committees','witness-members',
-         'witness-person-facts','witness-people','entity-people','person-aliases-fresh','person-aliases'],root=root)
+         'witness-person-facts','witness-people','directory-hearing-references','entity-people',
+         'person-aliases-fresh','person-aliases'],root=root)
 
 
 ORG_DECISION_FIELDS=dict(id='Utf8',subject='Utf8',verdict='Utf8',object='Utf8',
@@ -1684,22 +1788,42 @@ def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,rel
         json_input(work,'ban_park_you_org_taxonomy',taxonomy_rows,**ORG_TAXONOMY_FIELDS),
         json_input(work,'org_release_meta',[dict(release=str(release_label))],release='Utf8'),
     ]
+    parents=json.loads((Path(root)/'model/registries/organization-parent-decisions.json').read_text())
+    child_anchors={r['child_anchor'] for r in parents}
+    if (len(child_anchors)!=len(parents) or any(not r['child_anchor'] or not r['parent_anchor']
+            or r['child_anchor']==r['parent_anchor'] or not r['evidence'] for r in parents)):
+        raise ValueError('Invalid or duplicate reviewed organization parent')
+    inputs.append(json_input(work,'organization_parent_decisions',parents,child_anchor='Utf8',parent_anchor='Utf8',
+                             evidence='Utf8'))
+    distinct_names=json.loads((Path(root)/'model/registries/distinct-organization-names.json').read_text())
+    names={row['normalized_name'] for row in distinct_names}
+    if len(names)!=len(distinct_names) or any(not row['normalized_name'] or not row['evidence'] for row in distinct_names):
+        raise ValueError('Invalid or duplicate reviewed organization name')
+    inputs.append(json_input(work,'distinct_organization_names',distinct_names,normalized_name='Utf8',evidence='Utf8'))
+    decisions=json.loads((Path(root)/'model/registries/organization-key-decisions.json').read_text())
+    seen=set()
+    for row in decisions:
+        old=row['old_org_id'];target=row['org_id']
+        if (old in seen or not re.fullmatch('[0-9a-f]{16}',old) or old==target
+                or row['event'] not in ('merged','retired','unresolved')
+                or (target is not None)!=(row['event']=='merged')
+                or (target is not None and not re.fullmatch('[0-9a-f]{16}',target))
+                or not re.fullmatch('[0-9a-f]{64}',row['record_sha']) or not row['source_locator'] or not row['evidence']):
+            raise ValueError('Invalid reviewed organization key: '+old)
+        seen.add(old)
+    inputs.append(json_input(work,'organization_key_decisions',decisions,old_org_id='Utf8',org_id='Utf8',
+                             event='Utf8',record_sha='Utf8',source_locator='Utf8',evidence='Utf8'))
     refspec_inputs,_pin=refspec_model_inputs(refspec,work)
     inputs += refspec_inputs
-    if org_decision_files:
-        normalized_files=[
-            dict(entry) if isinstance(entry,dict)
-            else dict(key=Path(entry).name,path=str(Path(entry).resolve()))
-            for entry in org_decision_files
-        ]
-        inputs.append(dict(
-            name='org_decisions',
-            kind='json_lines',
-            files=normalized_files,
-            schema=dict(fields=[field(k,v) for k,v in ORG_DECISION_FIELDS.items()],metadata={}),
-        ))
-    else:
-        inputs.append(json_input(work,'org_decisions',[],**ORG_DECISION_FIELDS))
+    alias_file=Path(root)/'model/registries/organization-alias-decisions.jsonl'
+    normalized_files=[dict(key='reviewed-organization-aliases',path=str(alias_file.resolve()))]
+    normalized_files.extend(
+        dict(entry) if isinstance(entry,dict)
+        else dict(key=Path(entry).name,path=str(Path(entry).resolve()))
+        for entry in org_decision_files
+    )
+    inputs.append(dict(name='org_decisions',kind='json_lines',files=normalized_files,
+                       schema=dict(fields=[field(k,v) for k,v in ORG_DECISION_FIELDS.items()],metadata={})))
     prior_map={}
     if isinstance(prior_org_release,dict):
         prior_map=dict(prior_org_release)
@@ -2720,8 +2844,9 @@ SELECT
         dict(name='org_invariants',sql="""SELECT
  (SELECT count(*) FROM (SELECT org_id FROM organizations GROUP BY org_id HAVING count(*)>1)) AS duplicate_org_ids,
  (SELECT count(*) FROM (SELECT o.org_id FROM organizations o RIGHT JOIN witness_organizations w ON o.org_id=w.org_id WHERE o.org_id IS NULL)) AS missing_witness_org_ids,
- (SELECT count(*) FROM (SELECT o.org_id FROM organizations o RIGHT JOIN organization_redirects r ON o.org_id=r.org_id WHERE o.org_id IS NULL)) AS missing_redirect_target_org_ids,
+ (SELECT count(*) FROM (SELECT o.org_id FROM organizations o RIGHT JOIN organization_redirects r ON o.org_id=r.org_id WHERE r.org_id IS NOT NULL AND o.org_id IS NULL)) AS missing_redirect_target_org_ids,
  (SELECT count(*) FROM organizations o JOIN organization_redirects r ON o.org_id=r.old_org_id WHERE r.event<>'restored') AS non_one_hop_redirects,
+ (SELECT count(*) FROM organization_redirects WHERE (org_id IS NULL)<>(event IN ('retired','unresolved'))) AS invalid_org_disposition,
  (SELECT count(*) FROM (SELECT old_org_id FROM organization_redirects GROUP BY old_org_id HAVING count(*)>1)) AS duplicate_redirect_old_org_ids,
  (SELECT count(*) FROM organizations WHERE has_conflict AND cardinality(bag_keys)>1) AS conflicted_orgs_still_merged,
  (SELECT count(*) FROM (SELECT string_key FROM org_strings GROUP BY string_key HAVING count(*)>1)) AS duplicate_org_strings,
@@ -2837,7 +2962,7 @@ def senate_page_prelim_links_sql(*,root=ROOT):
 def package_link_steps(*,root=ROOT):
     """Packages to meetings: the jacket and MODS links, then the ones a raw record justifies (ct-dx22, ct-uul8)."""
     return _sql_steps(['person-nicknames','appearance-people','person-same-family','person-given-tokens','person-given-matches',
-        'package-mods-facts','senate-page-records','senate-page-candidates'],root=root)+[
+        'unrelated-mods-errata','package-mods-facts','senate-page-records','senate-page-candidates'],root=root)+[
         dict(name='senate_page_prelim_links',sql=senate_page_prelim_links_sql(root=root),materialize=True)]+_sql_steps(
         ['print-meeting-agreement','meeting-mods-links','meeting-transcript-links','package-meeting-links'],root=root)
 
@@ -2954,9 +3079,9 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
     cover_input,cover_step=pdf_cover_input(pdf_cover_evidence,scratch/'pdf-cover')
     inputs.append(cover_input)
     prelude.append(cover_step)
-    from congress_api.retention.qualification_facts import model_qualification_input
+    from congress_api.retention.qualification_facts import model_qualification_input,readability_checker_pin
     qual_sources=[*qualification_files,*([body_qualifications] if body_qualifications is not None else [])]
-    qual_input,qual_step=model_qualification_input(qual_sources or None,scratch/'qualifications')
+    qual_input,qual_step=model_qualification_input(qual_sources,scratch/'qualifications',require_replays=True)
     inputs.append(qual_input)
     prelude.append(qual_step)
     from viewer_publication.refspec_inputs import refspec_profile_pin
@@ -3088,6 +3213,7 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
             release_row_group_overrides=ROW_GROUP_OVERRIDES),root=root,
         recovery_policy=recovery_policy,historical_recording_matcher=historical_recording_matcher,
         pdf_cover_evidence=pdf_cover_evidence,refspec=refspec_pin,
+        readability_checker=readability_checker_pin() if qual_sources else None,
         include_org_entities=include_org_entities,publish_org_entities=publish_org_entities,
         include_wikidata_links=include_wikidata_links)
     (scratch/'profile.json').write_text(json.dumps(model_profile,ensure_ascii=False,sort_keys=True,separators=(',',':'))+'\n')
@@ -3235,7 +3361,8 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
     final_source='CASE WHEN h.doc_key IS NULL THEN n.document_date_source ELSE h.document_date_source END'
     steps += [dict(name='normalized',sql=f"""SELECT n.* EXCLUDE(filename,own_title,own_title_source,link_title,mods_title,component,document_kind,document_family,congress,hidden,review_note,review_decided_at,removed_on,document_date,document_date_source,facts),
         CASE WHEN uf.doc_key IS NULL THEN n.filename ELSE uf.filename END AS filename,
-        t.title,pn.print_number,t.title_source,coalesce(r.kind_override,{printed('document_kind')}) AS document_kind,
+        t.title,pn.print_number,t.title_source,coalesce(r.kind_override,
+            CASE WHEN bsd.component IS NOT NULL THEN make_array('member-statement') ELSE {printed('document_kind')} END) AS document_kind,
         {printed('document_family')} AS document_family,
         coalesce(n.congress,CASE WHEN coalesce({final_source},'')<>'filename'
          AND ({final_date})>=DATE '1935-01-04' AND date_part('year',{final_date})<=2028
@@ -3249,7 +3376,8 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         FROM document_print_numbers pn RIGHT JOIN (titles t RIGHT JOIN (document_page_metadata pm RIGHT JOIN (document_removals x RIGHT JOIN (review_overrides r RIGHT JOIN
             (document_identities d JOIN (html_uuid_slug_fills uf RIGHT JOIN (body_cover_kinds ck RIGHT JOIN (transcript_print_covers pc RIGHT JOIN (document_hearing_date_corrections h RIGHT JOIN base_normalized n ON n.doc_key=h.doc_key)
              ON n.doc_key=pc.doc_key) ON n.doc_key=ck.doc_key) ON n.doc_key=uf.doc_key) ON n.doc_key=d.document_id)
-            ON d.component=r.component) ON d.component=x.component) ON pm.doc_key=n.doc_key) ON t.doc_key=n.doc_key) ON pn.doc_key=n.doc_key""",materialize=True),
+            ON d.component=r.component) ON d.component=x.component) ON pm.doc_key=n.doc_key) ON t.doc_key=n.doc_key) ON pn.doc_key=n.doc_key
+        LEFT JOIN banking_statement_document_components bsd ON bsd.component=d.component""",materialize=True),
         dict(name='source_input',sql=(Path(root)/'model/sql/document-source-input.sql').read_text(),materialize=True),
         dict(name='recovery_input',sql=(Path(root)/'model/sql/document-recovery-input.sql').read_text(),materialize=True)]
     url_state_meeting_dates_sql="""SELECT requested_url,cast(meeting_date AS DATE) AS meeting_date FROM url_state_meeting_dates_input

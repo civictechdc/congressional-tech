@@ -1,0 +1,85 @@
+{
+ "fields": [
+  {
+   "file": "witnesses.parquet",
+   "column": "witness_type",
+   "prior": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha)",
+   "current": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a directory card. postponed_listing marks a named roster on a verified postponed notice. Both preserve the source and contribute zero appearances or hearings."
+  },
+  {
+   "file": "witnesses.parquet",
+   "column": "directory_hearings",
+   "prior": null,
+   "current": "Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry on that page or is null."
+  },
+  {
+   "file": "people.parquet",
+   "column": "bioguide_id",
+   "prior": "Bioguide identifier in members.parquet when grouping_basis is bioguide; null otherwise",
+   "current": "Bioguide identifier for a person who has a verified member identity, including a profile joined through reviewed evidence."
+  },
+  {
+   "file": "people.parquet",
+   "column": "appearance_count",
+   "prior": "Count of canonical (superseded_by IS NULL) appearances belonging to this person",
+   "current": "Number of canonical hearing appearances by this person. Banking directory cards, member statements and verified postponed listings contribute zero appearances."
+  },
+  {
+   "file": "people.parquet",
+   "column": "hearing_count",
+   "prior": "Count of distinct hearing occasions across canonical appearances belonging to this person",
+   "current": "Number of distinct hearing occasions across this person’s canonical appearances. Banking directory cards, member statements and verified postponed listings contribute zero hearings."
+  },
+  {
+   "file": "people.parquet",
+   "column": "witness_keys",
+   "prior": "Sorted canonical witness_key values belonging to this person",
+   "current": "Sorted canonical witness_key values for this person, including directory evidence and source-confirmed member statements."
+  },
+  {
+   "file": "organizations.parquet",
+   "column": "appearance_count",
+   "prior": "Count of distinct witness_key appearances linked to this organization",
+   "current": "Count of distinct witness_key appearances linked to this organization. The count excludes Banking directory cards and verified postponed listings."
+  },
+  {
+   "file": "organization_redirects.parquet",
+   "column": "org_id",
+   "prior": "Current live organizations.org_id that old_org_id resolves to in one hop",
+   "current": "Current live successor, or null for a confirmed non-organization or an unresolved identity."
+  },
+  {
+   "file": "organization_redirects.parquet",
+   "column": "event",
+   "prior": "Redirect cause: merged, split_from, or restored",
+   "current": "Disposition: merged, split_from, restored, retired (confirmed non-organization), or unresolved (no supported unique target)."
+  }
+ ],
+ "added_relationships": [
+  {
+   "available": true,
+   "cardinality": "many-to-one",
+   "id": "banking_directory_hearing_witness",
+   "match": "equal",
+   "meaning": "A Banking directory card links to a unique canonical witness on the named hearing page. Unmatched references retain the publisher URL.",
+   "missing_tables": [],
+   "nullable": true,
+   "resolution": "required",
+   "scope": "selected release",
+   "source": {
+    "fields": [
+     "directory_hearings[].witness_key"
+    ],
+    "table": "witnesses"
+   },
+   "target": {
+    "fields": [
+     "witness_key"
+    ],
+    "table": "witnesses"
+   }
+  }
+ ],
+ "removed_relationships": [],
+ "all_columns_checked_against_registry": true
+}

@@ -1,0 +1,1234 @@
+{
+ "base_release": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+ "candidate_release": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+ "compared_at": "2026-12-05T05:16:08.268352+00:00",
+ "capture_flips": null,
+ "files": {
+  "bill_actions.parquet": {
+   "rows": {
+    "base": 933856,
+    "candidate": 933856
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "bills.parquet": {
+   "rows": {
+    "base": 52465,
+    "candidate": 52465
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "caption_resources.parquet": {
+   "rows": {
+    "base": 454524,
+    "candidate": 454524
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "capture_profile.json": {
+   "rows": {
+    "base": 0,
+    "candidate": 0
+   },
+   "delta": 0,
+   "digest_identical": true,
+   "groups": [],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "capture_scope.json": {
+   "rows": {
+    "base": 0,
+    "candidate": 0
+   },
+   "delta": 0,
+   "digest_identical": true,
+   "groups": [],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "channels.parquet": {
+   "rows": {
+    "base": 119,
+    "candidate": 119
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "committee_records.parquet": {
+   "rows": {
+    "base": 21110,
+    "candidate": 21110
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "committees.parquet": {
+   "rows": {
+    "base": 819,
+    "candidate": 819
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "corrections.parquet": {
+   "rows": {
+    "base": 69,
+    "candidate": 69
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "detail.parquet": {
+   "rows": {
+    "base": 321146,
+    "candidate": 321382
+   },
+   "delta": 236,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "added rows",
+     "cause": "no surviving link key",
+     "count": 236,
+     "status": "unverified"
+    }
+   ],
+   "check": {
+    "sum": 236,
+    "ok": true
+   }
+  },
+  "historical_recording_matches.parquet": {
+   "rows": {
+    "base": 34641,
+    "candidate": 34641
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "links.parquet": {
+   "rows": {
+    "base": 407725,
+    "candidate": 407961
+   },
+   "delta": 236,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "added keys",
+     "cause": "no evidence given",
+     "count": 236,
+     "status": "unverified"
+    }
+   ],
+   "check": {
+    "sum": 236,
+    "ok": true
+   }
+  },
+  "list.parquet": {
+   "rows": {
+    "base": 321146,
+    "candidate": 321382
+   },
+   "delta": 236,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "added rows",
+     "cause": "no surviving link key",
+     "count": 236,
+     "status": "unverified"
+    }
+   ],
+   "base_rows_by_candidate_rows": {
+    "1": 321146
+   },
+   "candidate_rows_by_base_rows": {
+    "1": 321146
+   },
+   "components_with_split_and_merge": 0,
+   "one_to_one_rows": 321146,
+   "check": {
+    "sum": 236,
+    "ok": true
+   }
+  },
+  "meeting_coverage.parquet": {
+   "rows": {
+    "base": 94025,
+    "candidate": 94025
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "meetings.parquet": {
+   "rows": {
+    "base": 18805,
+    "candidate": 18805
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "member_votes.parquet": {
+   "rows": {
+    "base": 10569345,
+    "candidate": 10569345
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "members.parquet": {
+   "rows": {
+    "base": 12770,
+    "candidate": 12770
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "nominations.parquet": {
+   "rows": {
+    "base": 1366,
+    "candidate": 1366
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "organization_ids.parquet": {
+   "rows": {
+    "base": 68532,
+    "candidate": 68532
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "organization_redirects.parquet": {
+   "rows": {
+    "base": 11227,
+    "candidate": 11227
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "organizations.parquet": {
+   "rows": {
+    "base": 50366,
+    "candidate": 50366
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "people.parquet": {
+   "rows": {
+    "base": 101760,
+    "candidate": 101760
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed name",
+     "cause": "value differs on matched key",
+     "count": 1,
+     "status": "unverified",
+     "value": true
+    },
+    {
+     "group": "changed name_variants",
+     "cause": "value differs on matched key",
+     "count": 1,
+     "status": "unverified",
+     "value": true
+    },
+    {
+     "group": "changed witness_keys",
+     "cause": "value differs on matched key",
+     "count": 1,
+     "status": "unverified",
+     "value": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "person_aliases.parquet": {
+   "rows": {
+    "base": 1044,
+    "candidate": 1044
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "recording_matches.parquet": {
+   "rows": {
+    "base": 43870,
+    "candidate": 43870
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "recordings.parquet": {
+   "rows": {
+    "base": 17696,
+    "candidate": 17696
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "recoveries.parquet": {
+   "rows": {
+    "base": 12529,
+    "candidate": 12529
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "retired_links.parquet": {
+   "rows": {
+    "base": 44024,
+    "candidate": 44024
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "roll_call_votes.parquet": {
+   "rows": {
+    "base": 30738,
+    "candidate": 30738
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "rosters.parquet": {
+   "rows": {
+    "base": 25165,
+    "candidate": 25165
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "schema.json": {
+   "rows": {
+    "base": 0,
+    "candidate": 0
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed file without a comparison",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "sources.parquet": {
+   "rows": {
+    "base": 584414,
+    "candidate": 584650
+   },
+   "delta": 236,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "new URLs",
+     "cause": "no previous row has this address",
+     "count": 236,
+     "status": "unverified"
+    }
+   ],
+   "null_url_rows": {
+    "base": 0,
+    "candidate": 0
+   },
+   "member_rows": {
+    "base": 68934,
+    "candidate": 68934
+   },
+   "same_url_rows_on_removed_documents": 0,
+   "check": {
+    "sum": 236,
+    "ok": true
+   }
+  },
+  "url_state.parquet": {
+   "rows": {
+    "base": 1232672,
+    "candidate": 1232908
+   },
+   "delta": 236,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "added URLs",
+     "cause": "new attempts",
+     "count": 236,
+     "status": "unverified"
+    }
+   ],
+   "check": {
+    "sum": 236,
+    "ok": true
+   }
+  },
+  "url_variants.parquet": {
+   "rows": {
+    "base": 0,
+    "candidate": 0
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "urls.parquet": {
+   "rows": {
+    "base": 655887,
+    "candidate": 656142
+   },
+   "delta": 255,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "keys new",
+     "cause": "key absent from the previous release",
+     "count": 255,
+     "status": "unverified"
+    }
+   ],
+   "histogram": [
+    {
+     "base_rows": 0,
+     "candidate_rows": 1,
+     "keys": 255
+    }
+   ],
+   "check": {
+    "sum": 255,
+    "ok": true
+   }
+  },
+  "videos.parquet": {
+   "rows": {
+    "base": 67567,
+    "candidate": 67567
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "witness_key_map.parquet": {
+   "rows": {
+    "base": 156147,
+    "candidate": 156147
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "witness_organizations.parquet": {
+   "rows": {
+    "base": 162194,
+    "candidate": 162194
+   },
+   "delta": 0,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "changed bytes, no key or value difference found",
+     "cause": "unexplained",
+     "count": 0,
+     "status": "unexplained",
+     "flag": true
+    }
+   ],
+   "check": {
+    "sum": 0,
+    "ok": true
+   }
+  },
+  "witnesses.parquet": {
+   "rows": {
+    "base": 183887,
+    "candidate": 183906
+   },
+   "delta": 19,
+   "digest_identical": false,
+   "groups": [
+    {
+     "group": "added keys",
+     "cause": "no evidence given",
+     "count": 19,
+     "status": "unverified"
+    },
+    {
+     "group": "added subfield directory_hearings[].statement_witness_key",
+     "cause": "subfield new in the candidate, set on matched rows",
+     "count": 436,
+     "status": "unverified",
+     "value": true
+    }
+   ],
+   "check": {
+    "sum": 19,
+    "ok": true
+   }
+  }
+ },
+ "link_rule": {
+  "missing": 0,
+  "missing_keys": [],
+  "dangling": 0,
+  "dangling_keys": [],
+  "published_and_retired": 0,
+  "published_and_retired_keys": [],
+  "changed": 0,
+  "changed_keys": [],
+  "changed_answers": [],
+  "lookup_changed": 0,
+  "lookup_changed_keys": [],
+  "lookup_changed_answers": [],
+  "address_changed": 0,
+  "address_changed_keys": [],
+  "address_changed_answers": [],
+  "demoted": 0,
+  "demoted_keys": [],
+  "unchecked": [],
+  "demoted_answers": [],
+  "ok": true
+ },
+ "cannot_see": [
+  "witnesses_paired.display_name: new in the candidate; no base values to compare",
+  "witnesses_paired.retirement_status: new in the candidate; no base values to compare",
+  "witnesses_paired.statement_document_reviews: new in the candidate; no base values to compare",
+  "witnesses_paired.statement_document_urls: new in the candidate; no base values to compare"
+ ],
+ "inputs": [],
+ "ok": false,
+ "failing": [
+  {
+   "file": "bill_actions.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "bills.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "caption_resources.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "channels.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "committee_records.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "committees.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "corrections.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "detail.parquet",
+   "group": "added rows",
+   "cause": "no surviving link key",
+   "count": 236,
+   "status": "unverified"
+  },
+  {
+   "file": "historical_recording_matches.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "links.parquet",
+   "group": "added keys",
+   "cause": "no evidence given",
+   "count": 236,
+   "status": "unverified"
+  },
+  {
+   "file": "list.parquet",
+   "group": "added rows",
+   "cause": "no surviving link key",
+   "count": 236,
+   "status": "unverified"
+  },
+  {
+   "file": "meeting_coverage.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "meetings.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "member_votes.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "members.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "nominations.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "organization_ids.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "organization_redirects.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "organizations.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "people.parquet",
+   "group": "changed name",
+   "cause": "value differs on matched key",
+   "count": 1,
+   "status": "unverified",
+   "value": true
+  },
+  {
+   "file": "people.parquet",
+   "group": "changed name_variants",
+   "cause": "value differs on matched key",
+   "count": 1,
+   "status": "unverified",
+   "value": true
+  },
+  {
+   "file": "people.parquet",
+   "group": "changed witness_keys",
+   "cause": "value differs on matched key",
+   "count": 1,
+   "status": "unverified",
+   "value": true
+  },
+  {
+   "file": "person_aliases.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "recording_matches.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "recordings.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "recoveries.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "retired_links.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "roll_call_votes.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "rosters.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "schema.json",
+   "group": "changed file without a comparison",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "sources.parquet",
+   "group": "new URLs",
+   "cause": "no previous row has this address",
+   "count": 236,
+   "status": "unverified"
+  },
+  {
+   "file": "url_state.parquet",
+   "group": "added URLs",
+   "cause": "new attempts",
+   "count": 236,
+   "status": "unverified"
+  },
+  {
+   "file": "url_variants.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "urls.parquet",
+   "group": "keys new",
+   "cause": "key absent from the previous release",
+   "count": 255,
+   "status": "unverified"
+  },
+  {
+   "file": "videos.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "witness_key_map.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "witness_organizations.parquet",
+   "group": "changed bytes, no key or value difference found",
+   "cause": "unexplained",
+   "count": 0,
+   "status": "unexplained",
+   "flag": true
+  },
+  {
+   "file": "witnesses.parquet",
+   "group": "added keys",
+   "cause": "no evidence given",
+   "count": 19,
+   "status": "unverified"
+  },
+  {
+   "file": "witnesses.parquet",
+   "group": "added subfield directory_hearings[].statement_witness_key",
+   "cause": "subfield new in the candidate, set on matched rows",
+   "count": 436,
+   "status": "unverified",
+   "value": true
+  }
+ ],
+ "reasons": [
+  "comparison: no recorded cause for bill_actions.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for bills.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for caption_resources.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for channels.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for committee_records.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for committees.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for corrections.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for detail.parquet|added rows|no surviving link key (236)",
+  "comparison: no recorded cause for historical_recording_matches.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for links.parquet|added keys|no evidence given (236)",
+  "comparison: no recorded cause for list.parquet|added rows|no surviving link key (236)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for meetings.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for member_votes.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for members.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for nominations.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for organization_ids.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for organization_redirects.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for organizations.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for people.parquet|changed name_variants|value differs on matched key (1)",
+  "comparison: no recorded cause for people.parquet|changed name|value differs on matched key (1)",
+  "comparison: no recorded cause for people.parquet|changed witness_keys|value differs on matched key (1)",
+  "comparison: no recorded cause for person_aliases.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for recording_matches.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for recordings.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for recoveries.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for retired_links.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for roll_call_votes.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for rosters.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for schema.json|changed file without a comparison|unexplained (0)",
+  "comparison: no recorded cause for sources.parquet|new URLs|no previous row has this address (236)",
+  "comparison: no recorded cause for url_state.parquet|added URLs|new attempts (236)",
+  "comparison: no recorded cause for url_variants.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for urls.parquet|keys new|key absent from the previous release (255)",
+  "comparison: no recorded cause for videos.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for witness_key_map.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for witness_organizations.parquet|changed bytes, no key or value difference found|unexplained (0)",
+  "comparison: no recorded cause for witnesses.parquet|added keys|no evidence given (19)",
+  "comparison: no recorded cause for witnesses.parquet|added subfield directory_hearings[].statement_witness_key|subfield new in the candidate, set on matched rows (436)"
+ ],
+ "named_corrections": {
+  "link_key": {
+   "waived": 0,
+   "keys": []
+  },
+  "lookup_key": {
+   "waived": 0,
+   "keys": []
+  },
+  "address": {
+   "waived": 0,
+   "keys": []
+  }
+ },
+ "proven_corrections": {
+  "link_key": {
+   "proven": 0,
+   "keys": []
+  },
+  "lookup_key": {
+   "proven": 0,
+   "keys": []
+  },
+  "address": {
+   "proven": 0,
+   "keys": []
+  }
+ }
+}

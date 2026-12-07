@@ -1,0 +1,549 @@
+[
+ {
+  "changed_event": 109449,
+  "verified_event": 109449,
+  "video": "youtube:krME54tExh4",
+  "video_title": "05/09/2019 - Full Committee Markup - Part 2 (ID=109449)",
+  "video_description": "Thursday, May 9, 2019 (10:00 AM) -- (Continuation) Committee on Financial Services Markup of H.R. 1988, the “Protect Affordable Mortgages for Veterans Act of 2019”; H.R. 2409, the “Expanding Access to Capital for Rural Job Creators Act”; H.R. 2513, the \"Corporate Transparency Act of 2019”; H.R. 2514, the “Coordinating Oversight, Upgrading and Innovating Technology, and Examiner Reform Act of 2019\"; H.R. 2515, “To amend the Securities and Exchange Act of 1934 to amend the definition of whistleblower”; H.R. 2534, the “Insider Trading Prohibition Act of 2019”",
+  "source_sha": "14a1edebcdbeb9a1fafb3cf309f8a74888cdfed6c38cd3c00826779096d1d26e",
+  "source_url": "https://democrats-financialservices.house.gov/events/eventsingle.aspx?EventID=403650",
+  "source_title": "H.R. 1988; H.R. 2409; H.R. 2513; H.R. 2514; H.R. 2515; and H.R. 2534 | U.S. House Committee on Financial Services Democrats",
+  "source_dates": [],
+  "calendar_dates": [
+   "2019-05-08"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-12/20261112T204110Z-fc2d35e98d37-bd7799542a60d7d35f03a14ff7487d5603d19e9c58077c8709f876677472744c.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "14a1edebcdbeb9a1fafb3cf309f8a74888cdfed6c38cd3c00826779096d1d26e",
+   "url": "https://democrats-financialservices.house.gov/events/EventSingle.aspx?EventID=403650"
+  },
+  "raw_event_sha": "c8b89ce2d10127fe2cd02057d9a4bec029f7dc42890a205c5bb869614d63b01f",
+  "raw_event_title": "Various Measures",
+  "raw_event_committees": [
+   {
+    "name": "House Financial Services",
+    "systemCode": "hsba00",
+    "url": "https://api.congress.gov/v3/committee/house/hsba00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hsba00": "Financial Services Committee"
+  },
+  "frozen_calendars": [
+   109449
+  ],
+  "reason": "The recording title explicitly identifies event 109449 and calls itself part 2 on May 9. The committee page contains the same player and six matching agenda bills. The meeting began May 8."
+ },
+ {
+  "changed_event": 111196,
+  "verified_event": 111196,
+  "video": "youtube:dCZFY7eJ00M",
+  "video_title": "Full Committee Organizational Meeting and Markup",
+  "video_description": null,
+  "source_sha": "aba8e3eb57744cc46a1b8eef03742d2f0688ec2704eb1e3bd2681856de61316a",
+  "source_url": "https://democrats-veterans.house.gov/events/hearings/02/09/2021/full-committee-organizational-meeting-and-markup",
+  "source_title": "The House Committee on Veterans' Affairs",
+  "source_dates": [],
+  "calendar_dates": [
+   "2021-02-11"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-d800f0fbfc31a1accc0a03a2811f9e734ca93ccd14b2fcb6f7a5ad97a1068175.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "aba8e3eb57744cc46a1b8eef03742d2f0688ec2704eb1e3bd2681856de61316a",
+   "url": "https://democrats-veterans.house.gov/events/hearings/02/09/2021/full-committee-organizational-meeting-and-markup"
+  },
+  "raw_event_sha": "f9a8970222eb96e0c70f2a9a66fa72ed221bd65c84aaa9dd0fc2092369e1e20e",
+  "raw_event_title": "Committee Print to comply with reconciliation directives included in section 2001 (k) of the Concurrent Resolution on the Budget for Fiscal Year 2021, S.Con.Res. 5",
+  "raw_event_committees": [
+   {
+    "name": "House Veterans' Affairs",
+    "systemCode": "hsvr00",
+    "url": "https://api.congress.gov/v3/committee/house/hsvr00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hsvr00": "Veterans' Affairs Committee"
+  },
+  "frozen_calendars": [
+   111196
+  ],
+  "reason": "The committee page and video both call the proceeding a full committee organizational meeting and markup, the video is dated February 11, and the published agenda and page share a bill. The committee held one markup on this date."
+ },
+ {
+  "changed_event": 116223,
+  "verified_event": 116221,
+  "video": "youtube:NXTaYw6cj18",
+  "video_title": "Subcommittee on Economic Opportunity markup",
+  "video_description": "On Wednesday, July 19, 2023, at 9:00 a.m., the Subcommittee on Economic Opportunity markup on pending legislation.",
+  "source_sha": "8d2a5fb1970964f524f180356aa42a333985628c8a2c649e4d8c5c748e901f76",
+  "source_url": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-economic-opportunity-markup",
+  "source_title": "The House Committee on Veterans' Affairs",
+  "source_dates": [
+   "2023-07-19"
+  ],
+  "calendar_dates": [
+   "2023-07-19"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T084956Z-e9bc75ea4d91-48d4ac6ea793ce7d11f547c6119734f79d8178eebce18417f34003acb81854d1.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "8d2a5fb1970964f524f180356aa42a333985628c8a2c649e4d8c5c748e901f76",
+   "url": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-economic-opportunity-markup"
+  },
+  "raw_event_sha": "d8e3f35a6f0f047e71d41e2b977e825209e19a372651890152b966444f73d2ca",
+  "raw_event_title": "H.R. 3848, HOME Act of 2023; H.R. 3874, Veterans Education Assistance Improvement Act; H.R. 3898, Transcript Assurance for Heroes Act; H.R. 3900, To amend title 38, United States Code, to establish certain rights for spouses of members of the uniformed services; H.R. 3933, TAP Promotion Act; H.R. 3943, Servicemember Employment Protection Act of 2023; and H.R. 3981, Veterans Education Oversight Expansion Act",
+  "raw_event_committees": [
+   {
+    "name": "House Veterans' Affairs Subcommittee on Economic Opportunity",
+    "systemCode": "hsvr10",
+    "url": "https://api.congress.gov/v3/committee/house/hsvr10?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hsvr10": "Economic Opportunity Subcommittee"
+  },
+  "frozen_calendars": [
+   116221,
+   116223
+  ],
+  "reason": "The committee page and video name the sibling subcommittee, confirmed by the distinct same-day Congress.gov event and committee code. The reviewed route replaces the incorrect inference."
+ },
+ {
+  "changed_event": 116265,
+  "verified_event": 116265,
+  "video": "youtube:TSx9DRDENRI",
+  "video_title": "Full Committee Markup",
+  "video_description": "On Wednesday, July 26, 2023, at 10:00 am, the full committee will hold a markup on pending legislation.",
+  "source_sha": "726c530bea4b70757d854b8511cb62410735196ff2942a2e7c5ddf25ea9e10a2",
+  "source_url": "https://democrats-veterans.house.gov/events/hearings/07/20/2023/full-committee-markup",
+  "source_title": "The House Committee on Veterans' Affairs",
+  "source_dates": [
+   "2023-07-26"
+  ],
+  "calendar_dates": [
+   "2023-07-26"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T084956Z-e9bc75ea4d91-9fe230ace8c29a1e31d0dfee0549c63a4316c398f413131ebbaa8b2dc505a0a0.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "726c530bea4b70757d854b8511cb62410735196ff2942a2e7c5ddf25ea9e10a2",
+   "url": "https://democrats-veterans.house.gov/events/hearings/07/20/2023/full-committee-markup"
+  },
+  "raw_event_sha": "69a56db256313e124300f12b8e2b1c1dc35eeaeb24bbdb794bc849b04153850a",
+  "raw_event_title": "H.R. 3848, HOME Act; H.R. 3943, Servicemember Employment Protection Act of 2023; H.R. 3874, Veterans Education Assistance Improvement Act; H.R. 3933, TAP Promotion Act; H.R. 4278, Restore Department of Veteran Affairs Accountability Act; H.R. 4461, Modernizing Department of Veteran Affairs Disability Benefit Questionnaires Act; H.R. 3581, COPE Act; H.R. 1767, To amend title 38, United States Code, to provide that educational assistance paid under Department of Veterans Affairs educational assistance programs to an individual who pursued a program or course of education that was suspended or terminated for certain reasons shall not be charged against the entitlement of the individual, and for other purposes; H.R. 3981, Veterans Education Oversight Expansion Act; H.R. 542, Elizabeth Dole Home Care Act of 2023; and H.R. 984, Commitment to Veteran Support and Outreach Act",
+  "raw_event_committees": [
+   {
+    "name": "House Veterans' Affairs",
+    "systemCode": "hsvr00",
+    "url": "https://api.congress.gov/v3/committee/house/hsvr00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hsvr00": "Veterans' Affairs Committee"
+  },
+  "frozen_calendars": [
+   116265
+  ],
+  "reason": "The committee page announces the full committee markup on this exact date and embeds the named player. The frozen calendar identifies one markup for this committee/date; the video title also names the hearing type, committee or agenda. The upload date may differ from the meeting date."
+ },
+ {
+  "changed_event": 116223,
+  "verified_event": 116223,
+  "video": "youtube:uqoLNSLBMdg",
+  "video_title": "Subcommittee on Oversight and Investigations Markup",
+  "video_description": "On Wednesday, July 19, 2023, at 2:00 p.m., the Subcommittee on Oversight and Investigations will hold a markup on pending legislation.",
+  "source_sha": "8469aea57d45532319132655e2d3841c92403b4dea5988d353c42bbad9e8d0d5",
+  "source_url": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-oversight-and-investigations-markup",
+  "source_title": "The House Committee on Veterans' Affairs",
+  "source_dates": [
+   "2023-07-19"
+  ],
+  "calendar_dates": [
+   "2023-07-19"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T084956Z-e9bc75ea4d91-f42b62d9a0488c918ea5f0be478954f12a5fe56f284b9f97e65e3d31d79a0b8f.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "8469aea57d45532319132655e2d3841c92403b4dea5988d353c42bbad9e8d0d5",
+   "url": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-oversight-and-investigations-markup"
+  },
+  "raw_event_sha": "b439b36f299f443fb23011720094fbbf3e4dbce7ba1d614345b4f4d913d1658f",
+  "raw_event_title": "H.R. 592, Department of Veterans Affairs Electronic Health Record Modernization Improvement Act; H.R. 608, To terminate the Electronic Health Record Modernization Program of the Department of Veterans Affairs; H.R. 1659, Department of Veterans Affairs IT Modernization Improvement Act; H.R. 2499, VA Supply Chain Management System Authorization Act; H.R. 4278, Restore Department of Veterans Affairs Accountability Act; H.R. 196, Expediting Temporary Ratings for Veterans Act; H.R. 4461, Modernizing Department of Veteran Affairs Disability Benefit Questionnaires Act; H.R. 3504, VA Medical Center Security Report Act; H.R. 2733, Department of Veterans Affairs Office of Inspector General Training Act; and H.R. 4225, VA Acquisition Review Board Act",
+  "raw_event_committees": [
+   {
+    "name": "House Veterans' Affairs Subcommittee on Oversight and Investigations",
+    "systemCode": "hsvr08",
+    "url": "https://api.congress.gov/v3/committee/house/hsvr08?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hsvr08": "Oversight and Investigations Subcommittee"
+  },
+  "frozen_calendars": [
+   116221,
+   116223
+  ],
+  "reason": "The video and its enclosing committee page both name Oversight and Investigations (hsvr08), the subcommittee conducting this event, rather than its same-day Economic Opportunity sibling."
+ },
+ {
+  "changed_event": 117111,
+  "verified_event": 117110,
+  "video": "youtube:_4UZJ-Oh68Y",
+  "video_title": "Subcommittee on Disability and Memorial Affairs Markup",
+  "video_description": "On Tuesday, April 16, 2024, at 1:00 p.m., the Subcommittee on Disability and Memorial Affairs will hold a markup on pending legislation. \n\nDocuments for the hearing can be found on the Committee Repository here: https://docs.house.gov/Committee/Committees.aspx?Code=VR00",
+  "source_sha": "f75bd2e7168ea56f46cc0cc84b1d75f89d4030eb51928c3d3107f4829e9556d4",
+  "source_url": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-disability-assistance-and-memorial-affairs-markup",
+  "source_title": "The House Committee on Veterans' Affairs",
+  "source_dates": [
+   "2024-04-16"
+  ],
+  "calendar_dates": [
+   "2024-04-16"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-10-31/20261031T001950Z-39c3fc2e7833-000106.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "f75bd2e7168ea56f46cc0cc84b1d75f89d4030eb51928c3d3107f4829e9556d4",
+   "url": "https://democrats-veterans.house.gov/events/hearings/subcommittee-on-disability-assistance-and-memorial-affairs-markup"
+  },
+  "raw_event_sha": "9225b382416fe9161cfb7e14f298b2a5b901aa4d840d270cc356c593ffb61f71",
+  "raw_event_title": "H.R. 1083, Caring for Survivors Act of 2023; H.R. 2911, Fairness for Servicemembers and their Families Act of 2023; H.R. 3651, Love Lies On Act of 2023; H.R. 7100, Prioritizing Veterans’ Survivors Act; H.R. 7150, Survivor Benefits Delivery Improvement Act of 2024; H.R. 7777. Veterans’ Compensation Cost-of-Living Adjustment Act of 2024; H.R. 7793, Veterans Appeals Options Expansion Act of 2024; H.R. 7816, Clear Communications for Veterans Claims Act; H.R. 7883, Toxic Exposures Examination Improvement Act; H.R. 7917, Veterans Appeals Efficiency Act of 2024; and H.R. 7919, Veterans Claims Quality Improvement Act of 2024.",
+  "raw_event_committees": [
+   {
+    "name": "House Veterans' Affairs Subcommittee on Disability Assistance and Memorial Affairs",
+    "systemCode": "hsvr09",
+    "url": "https://api.congress.gov/v3/committee/house/hsvr09?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hsvr09": "Disability Assistance and Memorial Affairs Subcommittee"
+  },
+  "frozen_calendars": [
+   117110,
+   117111
+  ],
+  "reason": "The committee page and video name the sibling subcommittee, confirmed by the distinct same-day Congress.gov event and committee code. The reviewed route replaces the incorrect inference."
+ },
+ {
+  "changed_event": 117371,
+  "verified_event": 117371,
+  "video": "youtube:m2EiUYrupBA",
+  "video_title": "U.S. House Agriculture Committee Markup of the 2024 Farm Bill",
+  "video_description": "Thursday, May 23, 2024 | 11:00 AM ET\nHouse Agriculture Committee markup of the 2024 Farm Bill.\n\nVisit us online at https://democrats-agriculture.house.gov/ and follow us at https://twitter.com/HouseAgDems.",
+  "source_sha": "c2cb940d65d48ff72d2a4ab63a788ca43d2afe98a7d8ab8add3293ad503c0d67",
+  "source_url": "https://democrats-agriculture.house.gov/calendar/eventsingle.aspx?EventID=2853",
+  "source_title": "Markup of the 2024 Farm Bill | House Agriculture Committee",
+  "source_dates": [
+   "2024-05-23"
+  ],
+  "calendar_dates": [
+   "2024-05-23"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-10-31/20261031T001052Z-f66c924ccaa2-000094.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "c2cb940d65d48ff72d2a4ab63a788ca43d2afe98a7d8ab8add3293ad503c0d67",
+   "url": "https://democrats-agriculture.house.gov/calendar/EventSingle.aspx?EventID=2853"
+  },
+  "raw_event_sha": "c370d169e8b8077556b63e096b5ae1b7eef3d1a1700faecf081a2bb10e84e116",
+  "raw_event_title": "H.R. 8467 The Farm, Food, and National Security Act of 2024",
+  "raw_event_committees": [
+   {
+    "name": "House Agriculture",
+    "systemCode": "hsag00",
+    "url": "https://api.congress.gov/v3/committee/house/hsag00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hsag00": "Agriculture Committee"
+  },
+  "frozen_calendars": [
+   117371
+  ],
+  "reason": "The committee page announces the full committee markup on this exact date and embeds the named player. The frozen calendar identifies one markup for this committee/date; the video title also names the hearing type, committee or agenda. The upload date may differ from the meeting date."
+ },
+ {
+  "changed_event": 116070,
+  "verified_event": 116070,
+  "video": "youtube:VTsGbsBbCtc",
+  "video_title": "Full Committee Markup",
+  "video_description": null,
+  "source_sha": "9ead51c705d24c96bafd80bac26f94e75fa8a62e573a940abcacd46c13f50e57",
+  "source_url": "https://democrats-transportation.house.gov/committee-activity/hearings/06/09/2023/full-committee-markup",
+  "source_title": "Full Committee Markup | The House Committee on Transportation and Infrastructure",
+  "source_dates": [
+   "2023-06-13"
+  ],
+  "calendar_dates": [
+   "2023-06-13"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T120858Z-54fa7e067e15-5cd2b57734d770be6fac1ed7be731d62de6a549c9b003980860e6d1e4e85d167.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "9ead51c705d24c96bafd80bac26f94e75fa8a62e573a940abcacd46c13f50e57",
+   "url": "https://democrats-transportation.house.gov/committee-activity/hearings/06/09/2023/full-committee-markup"
+  },
+  "raw_event_sha": "1b4f02ddb6ba928cda4b0a304aab690f0d26e9ac6ab532214a5f9bf569742549",
+  "raw_event_title": "H.R. 3935, the \"Securing Growth and Robust Leadership in American Aviation Act\"; and other matters cleared for consideration.",
+  "raw_event_committees": [
+   {
+    "name": "House Transportation and Infrastructure",
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hspw00": "Transportation and Infrastructure Committee"
+  },
+  "frozen_calendars": [
+   116070
+  ],
+  "reason": "The committee page announces the full committee markup on this exact date and embeds the named player. The frozen calendar identifies one markup for this committee/date; the video title also names the hearing type, committee or agenda. The upload date may differ from the meeting date."
+ },
+ {
+  "changed_event": 118688,
+  "verified_event": 118688,
+  "video": "youtube:yNAKkKLq9dc",
+  "video_title": "Full Committee Markup",
+  "video_description": null,
+  "source_sha": "c27da5dc6afff8d887c6ddb1db75e4e667cc59079e0d55d7baeef60db740254d",
+  "source_url": "https://democrats-transportation.house.gov/committee-activity/hearings/12/18/2025/full-committee-markup",
+  "source_title": "Full Committee Markup | The House Committee on Transportation and Infrastructure",
+  "source_dates": [
+   "2025-12-18"
+  ],
+  "calendar_dates": [
+   "2025-12-18"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T084956Z-e9bc75ea4d91-1f45eeeb77712ae2e0ae65259d58b9c02a3e3e17930ea7773b34cb19065867af.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "c27da5dc6afff8d887c6ddb1db75e4e667cc59079e0d55d7baeef60db740254d",
+   "url": "https://democrats-transportation.house.gov/committee-activity/hearings/12/18/2025/full-committee-markup"
+  },
+  "raw_event_sha": "6a910f0816736f605303c3dd6596500b9adf69b4e9d0c400e00336b070d8dbb2",
+  "raw_event_title": "of an ANS to H.R. 6422, the American Water Stewardship Act; H.R. 6267, the Aviation Supply Chain Safety and Security Digitization Act of 2025; an ANS to H.R. 5663, the ACPAC Modernization Act; an ANS to H.R. 6427, the Airport Regulatory Relief Act of 2025; H.R. 6460, the Recreational Drone Empowerment Act; an ANS to H.R. 6086, the Aviation Funding Solvency Act; an ANS to H.R. 3410, the Supersonic Aviation Modernization Act; H.R. 5783, the SAFE TRACKS Act; H.R. 6480, To direct the Administrator of General Services to submit a report to Congress on the state of the real estate portfolio of the Public Building Service, and for other purposes; H.R. 6481, the Federal Building Threat Notification Act; and General Service Administration Capital Investment and Leasing Program Resolutions.",
+  "raw_event_committees": [
+   {
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hspw00": "Transportation and Infrastructure Committee"
+  },
+  "frozen_calendars": [
+   118688
+  ],
+  "reason": "The committee page announces the full committee markup on this exact date and embeds the named player. The frozen calendar identifies one markup for this committee/date; the video title also names the hearing type, committee or agenda. The upload date may differ from the meeting date."
+ },
+ {
+  "changed_event": 118698,
+  "verified_event": 118698,
+  "video": "youtube:zAab6VvENls",
+  "video_title": "Full Committee Markup",
+  "video_description": null,
+  "source_sha": "2e848697c0b195a400f6311db0fade5cab825eaf0068603bf5ec1fef6ab3ab77",
+  "source_url": "https://democrats-transportation.house.gov/committee-activity/hearings/12/01/2025/full-committee-markup",
+  "source_title": "Full Committee Markup | The House Committee on Transportation and Infrastructure",
+  "source_dates": [
+   "2025-12-03"
+  ],
+  "calendar_dates": [
+   "2025-12-03"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T084956Z-e9bc75ea4d91-7b119180adde4430a6852b018db1c58b49b0686c27f85ddd521d109b3ddb4828.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "2e848697c0b195a400f6311db0fade5cab825eaf0068603bf5ec1fef6ab3ab77",
+   "url": "https://democrats-transportation.house.gov/committee-activity/hearings/12/01/2025/full-committee-markup"
+  },
+  "raw_event_sha": "450468af2b76a8a00fb48937fb7c908b327800b363dc624c4982406699b82344",
+  "raw_event_title": "updated Subcommittee Rosters due to changes on the Minority side; revised leadership of the Subcommittee on Aviation of the Committee on Transportation and Infrastructure due to changes on the Minority side; and other matters cleared for consideration",
+  "raw_event_committees": [
+   {
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hspw00": "Transportation and Infrastructure Committee"
+  },
+  "frozen_calendars": [
+   118698
+  ],
+  "reason": "The committee page announces the full committee markup on this exact date and embeds the named player. The frozen calendar identifies one markup for this committee/date; the video title also names the hearing type, committee or agenda. The upload date may differ from the meeting date."
+ },
+ {
+  "changed_event": 118962,
+  "verified_event": 118962,
+  "video": "youtube:mxQ6LJWrrPs",
+  "video_title": "Full Committee Markup",
+  "video_description": "On Thursday, February 12, 2026, at 10:15 am, the Full Committee will hold a markup on the following legislation; \n\nH.R. 6047, the “Sharri Briley and Eric Edmundson Veterans Benefits Expansion Act of 2025”\nH.R. 3726, the “Fisher House Availability Act of 2025”\nH.R. 3482, the “Veterans Community Care Scheduling Improvement Act”\nH.R. 785, the “Representing our Seniors at VA Act of 2025”\nH.R. 2148, the “Veteran Caregiver Reeducation, Reemployment, and Retirement Act”. \n\nDocuments for the Hearing can be found on the Committee Repository: \nhttps://docs.house.gov/Committee/Calendar/ByEvent.aspx?EventID=118831",
+  "source_sha": "758b6d4da7d12021cbe880e421c94ca1261489249b43f7a4a3979931ea663097",
+  "source_url": "https://democrats-veterans.house.gov/events/hearings/01/09/2026/full-committee-markup",
+  "source_title": "The House Committee on Veterans' Affairs",
+  "source_dates": [
+   "2026-02-12"
+  ],
+  "calendar_dates": [
+   "2026-02-12"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-10-31/20261031T001950Z-39c3fc2e7833-000043.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "758b6d4da7d12021cbe880e421c94ca1261489249b43f7a4a3979931ea663097",
+   "url": "https://democrats-veterans.house.gov/events/hearings/01/09/2026/full-committee-markup"
+  },
+  "raw_event_sha": "ba00ac8615f3af0f205805743b5801a9c3272eedb7ba701baaac86c6f46cf521",
+  "raw_event_title": "H.R. 6047, the “Sharri Briley and Eric Edmundson Veterans \r\nBenefits Expansion Act of 2026”; H.R. 3726, the “Fisher House Availability Act \r\nof 2025”; H.R. 3482, the “Veterans Community Care Scheduling Improvement \r\nAct”; H.R. 785, the “Representing our Seniors at VA Act of 2025”; H.R. 2148, \r\nthe “Veteran Caregiver Reeducation, Reemployment, and Retirement Act",
+  "raw_event_committees": [
+   {
+    "name": "House Veterans' Affairs",
+    "systemCode": "hsvr00",
+    "url": "https://api.congress.gov/v3/committee/house/hsvr00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hsvr00": "Veterans' Affairs Committee"
+  },
+  "frozen_calendars": [
+   118962
+  ],
+  "other_event": {
+   "sha": "02bf60f8d31617529cd1e3c7da4510ff43fab44c57ef7450bb6ab6b76e188035",
+   "title": "H.R. 6047, the “Sharri Briley and Eric Edmundson Veterans Benefits Expansion Act of 2025”; H.R. 3726, the “Fisher House Availability Act of 2025”; H.R. 3482, the “Veterans Community Care Scheduling Improvement Act”; H.R. 785, the “Representing our Seniors at VA Act of 2025”; H.R. 2148, the “Veteran Caregiver Reeducation, Reemployment, and Retirement Act”",
+   "status": "Postponed",
+   "derived_status": "Postponed",
+   "date": "2026-01-14T15:15:00Z"
+  },
+  "reason": "The video description cites the postponed January event 118831. The committee page announces the February 12 markup and embeds this player. The video was published February 13 and both agendas identify the same five bills. Retain the stated January claim separately from the committee assertion about the February meeting."
+ },
+ {
+  "changed_event": 119116,
+  "verified_event": 119116,
+  "video": "youtube:pzaTuS2YxiU",
+  "video_title": "Full Committee Markup",
+  "video_description": null,
+  "source_sha": "736d41de47741e19b22d895340e6a790702bf2f06dbf5770d1f3b475e6613a42",
+  "source_url": "https://democrats-transportation.house.gov/committee-activity/hearings/03/24/2026/-full-committee-markup",
+  "source_title": "Full Committee Markup | The House Committee on Transportation and Infrastructure",
+  "source_dates": [
+   "2026-03-26"
+  ],
+  "calendar_dates": [
+   "2026-03-26"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T084956Z-e9bc75ea4d91-198e3ef471e153d0eafb86538b9ffa8b99b3d892ae32db2bc0f9f4a6e7c912ea.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "736d41de47741e19b22d895340e6a790702bf2f06dbf5770d1f3b475e6613a42",
+   "url": "https://democrats-transportation.house.gov/committee-activity/hearings/03/24/2026/-full-committee-markup"
+  },
+  "raw_event_sha": "f39154218cd22806495c0d7424f7fbaa820193d493b03282433bffee026da930",
+  "raw_event_title": "An Amendment in the Nature of a Substitute to H.R. 7613, the Airspace Location and Enhanced Risk Transparency (ALERT) Act of 2026; and other matters cleared for consideration",
+  "raw_event_committees": [
+   {
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hspw00": "Transportation and Infrastructure Committee"
+  },
+  "frozen_calendars": [
+   119116
+  ],
+  "reason": "The committee page announces the full committee markup on this exact date and embeds the named player. The frozen calendar identifies one markup for this committee/date; the video title also names the hearing type, committee or agenda. The upload date may differ from the meeting date."
+ },
+ {
+  "changed_event": 119551,
+  "verified_event": 119551,
+  "video": "youtube:BhjRdNcu-0k",
+  "video_title": "Full Committee Markup",
+  "video_description": null,
+  "source_sha": "8ed2f0c8ab1d95b1a772480de2067a0f89ca460ab02b674f90b2b1b9837ff530",
+  "source_url": "https://democrats-transportation.house.gov/committee-activity/hearings/09/14/2026/full-committee-markup",
+  "source_title": "Full Committee Markup | The House Committee on Transportation and Infrastructure",
+  "source_dates": [
+   "2026-09-15"
+  ],
+  "calendar_dates": [
+   "2026-09-15"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T084956Z-e9bc75ea4d91-1d67f0c6bec7e49415b789a5d1c307e307046d095f3ff86d14dd016282e7c58c.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "8ed2f0c8ab1d95b1a772480de2067a0f89ca460ab02b674f90b2b1b9837ff530",
+   "url": "https://democrats-transportation.house.gov/committee-activity/hearings/09/14/2026/full-committee-markup"
+  },
+  "raw_event_sha": "4d69f7c72ac1909c6c4d9a43b469e0fa29da0727e5ba5d1582ea7d3ef9b0c203",
+  "raw_event_title": "an Amendment in the Nature of a Substitute to H.R. 10304, the Drone Safety Statement Modernization Act of 2026; ANS to H.R. 6448, the Rural Airport Infrastructure Support Act of 2026; ANS to H.R. 9530, the Quiet Skies Act; ANS to 2592, the Aviation Medication Transparency Act of 2026; ANS to H.R. 8597, the Air Traffic Situational Awareness Enhancement Act; ANS to H.R. 7553, the Aviation Innovation and Global Competitiveness Act; ANS to H.R. 7625, the Marine Transportation System Cybersecurity Budget and Evaluation Report (MTS CYBER) Act of 2026; ANS to H.R. 5645, the Pray Safe Act of 2025; H.R. 8409, the Post-Disaster Protection Act; ANS to H.R. 10305, the Strengthening Oversight in Public Buildings Act of 2026; and General Services Administration Capital Investment and Leasing Program Resolutions",
+  "raw_event_committees": [
+   {
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hspw00": "Transportation and Infrastructure Committee"
+  },
+  "frozen_calendars": [
+   119551
+  ],
+  "reason": "The committee page announces the full committee markup on this exact date and embeds the named player. The frozen calendar identifies one markup for this committee/date; the video title also names the hearing type, committee or agenda. The upload date may differ from the meeting date."
+ },
+ {
+  "changed_event": 119211,
+  "verified_event": 119211,
+  "video": "youtube:jPlQOB4GpiA",
+  "video_title": "Full Committee Markup",
+  "video_description": null,
+  "source_sha": "5bf064d7af9db60c742048249ce26e9ca608f7753d834a67d9a9bee6550401c2",
+  "source_url": "https://democrats-transportation.house.gov/committee-activity/hearings/05/20/2026/full-committee-markup",
+  "source_title": "Full Committee Markup | The House Committee on Transportation and Infrastructure",
+  "source_dates": [
+   "2026-05-21"
+  ],
+  "calendar_dates": [
+   "2026-05-21"
+  ],
+  "publisher_capture": {
+   "receipt_key": "receipts/house/pages/2026-11-17/20261117T084956Z-e9bc75ea4d91-88b1d8fbe37991c3f19e64c3af245a12babbb10761f7d257675bdaf76673894c.jsonl.gz",
+   "line": 1,
+   "index": 0,
+   "sha": "5bf064d7af9db60c742048249ce26e9ca608f7753d834a67d9a9bee6550401c2",
+   "url": "https://democrats-transportation.house.gov/committee-activity/hearings/05/20/2026/full-committee-markup"
+  },
+  "raw_event_sha": "e4ae945ccd2795a79d46989d3216633619e53381c8d4a4eb9d21d389200ed036",
+  "raw_event_title": "H.R. 8870, Building Unrivaled Infrastructure and Long-term Development for America's 250th Act (BUILD America 250 Act); and other matters cleared for consideration",
+  "raw_event_committees": [
+   {
+    "systemCode": "hspw00",
+    "url": "https://api.congress.gov/v3/committee/house/hspw00?format=json"
+   }
+  ],
+  "subcommittee_names": {
+   "hspw00": "Transportation and Infrastructure Committee"
+  },
+  "frozen_calendars": [
+   119211
+  ],
+  "reason": "The committee page announces the full committee markup on this exact date and embeds the named player. The frozen calendar identifies one markup for this committee/date; the video title also names the hearing type, committee or agenda. The upload date may differ from the meeting date."
+ }
+]

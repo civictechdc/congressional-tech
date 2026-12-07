@@ -1,0 +1,5587 @@
+[
+ {
+  "video": "senate:aging120926",
+  "before": [],
+  "after": [
+   338915,
+   338916
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-03/20261203T033844Z-7b41eaeb9b08-batch-000001.jsonl.gz",
+     "line": 61,
+     "index": 0,
+     "sha": "5a7fe3cf2513ee2a9c15a6276c055ff1572f7cdbef76a68bd4a68132f5afc98c",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338915?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=aging&filename=aging120926",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-03/20261203T033844Z-7b41eaeb9b08-batch-000001.jsonl.gz",
+     "line": 58,
+     "index": 0,
+     "sha": "70008cfd50ae42c9096a5bb942da6346d82f4f6fd106f05aab35a9686294232e",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338916?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=aging&filename=aging120926",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338915,
+   338916
+  ],
+  "removed": [],
+  "match_ids": [
+   "7cb1219839ef0ec972a63feaca406bf34958d96c12e75c822a14345e16ce337f",
+   "c5d604d1b89815a1741efa510c5041e6df087a474cdaf85a113284c5b6bab517"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:commerce120826",
+  "before": [],
+  "after": [
+   338914
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-02/20261202T033819Z-4703b9026716-000041.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "ef8481f85c1c042f228b7f01269ee1ac5b377b6e85d1ee87cc90d49d008d2982",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338914?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=commerce&filename=commerce120826",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338914
+  ],
+  "removed": [],
+  "match_ids": [
+   "aac9387b04a7d7d5afc1b32618d97fc9c60f6c5bf977479b00ba05ca1b91b777"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:energy120926",
+  "before": [],
+  "after": [
+   338919
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+     "line": 68,
+     "index": 0,
+     "sha": "8767590e60d449ea365f1fb48b62b093c2bc2f8706e58760c648290cdc9ee126",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338919?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=energy&filename=energy120926",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338919
+  ],
+  "removed": [],
+  "match_ids": [
+   "249792418dbc526ff1962a550057c9298b0de1c8a98f87d9d90e0c0c853f1824"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:govtaff121026",
+  "before": [],
+  "after": [
+   338920
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+     "line": 69,
+     "index": 0,
+     "sha": "cc1cc810340d8a8b7fcdbca959ed7c3c97f49b67c39e287f3ce2e581a9829ddc",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338920?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=govtaff&filename=govtaff121026",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338920
+  ],
+  "removed": [],
+  "match_ids": [
+   "cf5d8f900b57de5d04464b2a14c2b8bb1170b9a0971b1fce2f0a1edf7098fbac"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:help121026",
+  "before": [],
+  "after": [
+   338921
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+     "line": 70,
+     "index": 0,
+     "sha": "71bd8b85eb3fe18c699bfd904f857afa9dd32b93cc1dc53833702099d8e9a1fd",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338921?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=help&filename=help121026",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338921
+  ],
+  "removed": [],
+  "match_ids": [
+   "735b0efc25a9489d1b5a81b261c574cee6ec4bbb1c466df23ed106ded13315cb"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:intel120926",
+  "before": [],
+  "after": [
+   338918
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-03/20261203T033844Z-7b41eaeb9b08-batch-000001.jsonl.gz",
+     "line": 57,
+     "index": 0,
+     "sha": "bd9df63e63a1b331e614ec61eaf97f61acbedca025e25e582958cba1fe4de7f6",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338918?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=intel&filename=intel120926",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338918
+  ],
+  "removed": [],
+  "match_ids": [
+   "f4d4326f80c7055aebef43caa2054c670c146b7f40f93ad8a223c3f9baf91a9b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:judiciary120826",
+  "before": [],
+  "after": [
+   338913
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-02/20261202T033819Z-4703b9026716-000042.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "75f3c7392788ecff3b4d4abf36f2639586254d499f39065624d486e8832897c2",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338913?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=judiciary&filename=judiciary120826",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+     "line": 77,
+     "index": 0,
+     "sha": "82736966fb8e6e4bec85da08bddb37c8a4c846ad9eb04c7f3f659edde5913891",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338913?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=judiciary&filename=judiciary120826",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338913
+  ],
+  "removed": [],
+  "match_ids": [
+   "672f4094ee5733a54da54f63cdc2890498bb274cbddced3d4723305abe7274d8"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:foreign120126",
+  "before": [],
+  "after": [
+   338904
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-02/20261202T033819Z-4703b9026716-000048.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fdc9c1b469b9e18bb94c87225929249674f526821063e51cc6b3c708eb88bd9a",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/senate/338904?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=foreign&filename=foreign120126",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338904
+  ],
+  "removed": [],
+  "match_ids": [
+   "275639a8e783abd64b8e1cbdb9ae22fc19c8cda811087838d0119dab49d914de"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:commerce120126",
+  "before": [],
+  "after": [
+   338860
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 180,
+     "index": 0,
+     "sha": "10f82d3f452eee85e7464743a098c77a5e49d1a39aa14aeb7255c5041b52343d",
+     "url": "https://www.commerce.senate.gov/meetings/58665/"
+    },
+    "url": "https://www.senate.gov/isvp/?type=arch&auto_play=false&comm=commerce&poster=https%3A%2F%2Fwww.commerce.senate.gov%2Fwp-content%2Fuploads%2F2025%2F10%2Fcommerce-video-poster.png&filename=commerce120126",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 180,
+     "index": 0,
+     "sha": "1d8728efc2ccc07a881c41bc4691e8668b7c7fbbb56a00a8c2eed30c63f18a6d",
+     "url": "https://www.commerce.senate.gov/meetings/58665/"
+    },
+    "url": "https://www.senate.gov/isvp/?type=arch&auto_play=false&comm=commerce&poster=https%3A%2F%2Fwww.commerce.senate.gov%2Fwp-content%2Fuploads%2F2025%2F10%2Fcommerce-video-poster.png&filename=commerce120126",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338860
+  ],
+  "removed": [],
+  "match_ids": [
+   "f5a77d9f0683082e7d3b837cd98873b296e13a32a7c9edd9cdc2e849db5f51cd"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:csce120726",
+  "before": [],
+  "after": [
+   338917
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-03/20261203T033844Z-7b41eaeb9b08-batch-000001.jsonl.gz",
+     "line": 77,
+     "index": 0,
+     "sha": "5e80bc304ae5ca81ffa29e75edbf164dbcdb208e1abe901e3f9e3695f827db4a",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/nochamber/338917?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=csce&filename=csce120726",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+     "line": 91,
+     "index": 0,
+     "sha": "cc42069691c091c61238f99fedca02a7411612211fac53ed67450ea2351129d6",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/nochamber/338917?format=json"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=csce&filename=csce120726",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338917
+  ],
+  "removed": [],
+  "match_ids": [
+   "3c21e3ea6ff5ae0777a03136b5d554e5ff5656593d48b76b844fdd598c949b58"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:072RzpsUep8",
+  "before": [],
+  "after": [
+   103339
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 180,
+     "index": 0,
+     "sha": "6167c050601e1b4a85040471b8213046b4f1cbc9b0479a8ae78c745d3c33d147",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=398780"
+    },
+    "url": "https://www.youtube.com/embed/072RzpsUep8",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 180,
+     "index": 0,
+     "sha": "c60cad568a76fb69e0a95dd9933ac3c1e34e3926cfdf99bbb6e7b64d761560de",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=398780"
+    },
+    "url": "https://www.youtube.com/embed/072RzpsUep8",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   103339
+  ],
+  "removed": [],
+  "match_ids": [
+   "e5bafefde0ad46e7fdad85283f46774ec20344a737d285091d23809a50101f54"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:5faLpjvfaLg",
+  "before": [],
+  "after": [
+   117679
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 129,
+     "index": 0,
+     "sha": "4fb81ccc89db768cbdf9d87aed3ff0a23eea3aaa8e9a908d1783991c1668cd44",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=411923"
+    },
+    "url": "https://www.youtube.com/watch?v=5faLpjvfaLg",
+    "field": "href",
+    "text": "Watch"
+   }
+  ],
+  "newly_justified_events": [
+   117679
+  ],
+  "removed": [],
+  "match_ids": [
+   "0e77fa36a2075ea60a98874de3d6670c99a72cfadc1fd2fe2135bc75c24aa551"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:83171N5kwag",
+  "before": [],
+  "after": [
+   117745
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 130,
+     "index": 0,
+     "sha": "1bde8f112384acda34f970ae7a4f8929b5ea020f83043c03144f5a0a9cd7d8c3",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=412060"
+    },
+    "url": "https://www.youtube.com/watch?v=83171N5kwag",
+    "field": "href",
+    "text": "Watch"
+   }
+  ],
+  "newly_justified_events": [
+   117745
+  ],
+  "removed": [],
+  "match_ids": [
+   "50943c2dcf281faa5b33638868d34434222bd4479ce917555bf30ef997e907f2"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:99KuKrsrTMA",
+  "before": [],
+  "after": [
+   104111
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 184,
+     "index": 0,
+     "sha": "0724868b78b619de5e33d13e9dcdff196258ee81d286d25f3559b3701a93f62d",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=399372"
+    },
+    "url": "https://www.youtube.com/embed/99KuKrsrTMA",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 184,
+     "index": 0,
+     "sha": "d086254e19b47cf1eeac3789462b90b5217059a8194c15047121958cf48fcd22",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=399372"
+    },
+    "url": "https://www.youtube.com/embed/99KuKrsrTMA",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   104111
+  ],
+  "removed": [],
+  "match_ids": [
+   "0de01af3120bbc38f1d1517841526e1eccf31103b26101b505be650915705297"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:9aSFVcbCVCc",
+  "before": [],
+  "after": [
+   117546
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 125,
+     "index": 0,
+     "sha": "9c6cd66d3b895f9b4024ebe4b58eaba42531360b8d5d45771cc3238a756f6b69",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=411798"
+    },
+    "url": "https://www.youtube.com/watch?v=9aSFVcbCVCc",
+    "field": "href",
+    "text": "Watch"
+   }
+  ],
+  "newly_justified_events": [
+   117546
+  ],
+  "removed": [],
+  "match_ids": [
+   "51863ca9621afdeff1f113b4d571d5ba54c3bec41492f8aa300f365b111b7095"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:AckuWfb_zig",
+  "before": [],
+  "after": [
+   103794
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 183,
+     "index": 0,
+     "sha": "31085a12136791b30fc97219a7c911dc168e888f4ad1d107d6ad3a94b631902e",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=399239"
+    },
+    "url": "https://www.youtube.com/embed/AckuWfb_zig",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 183,
+     "index": 0,
+     "sha": "476272e02436621770957d338290310686cc0180f182fa7cde4aed97ce225c53",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=399239"
+    },
+    "url": "https://www.youtube.com/embed/AckuWfb_zig",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   103794
+  ],
+  "removed": [],
+  "match_ids": [
+   "e11466c24e509661223a6bef59a270345c9e82c042bb38710a6595dd0a727ba4"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:BAd02G5Mlno",
+  "before": [],
+  "after": [
+   103424
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 181,
+     "index": 0,
+     "sha": "0b1de3e80e52340129427120e9d71978c620b1dbfde9f3ae2907b22ea77dfbce",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=398850"
+    },
+    "url": "https://www.youtube.com/embed/BAd02G5Mlno",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 181,
+     "index": 0,
+     "sha": "7a95fe7d65a6a5e7c0a0bd755d40cf852221945e3360af4442a3df3246c5e6e9",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=398850"
+    },
+    "url": "https://www.youtube.com/embed/BAd02G5Mlno",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   103424
+  ],
+  "removed": [],
+  "match_ids": [
+   "721ac9e51faa37b66cdea29275fcd88cbd858213c6aecf576924d7764935301a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:EhPGPz4XiSo",
+  "before": [],
+  "after": [
+   117759
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 131,
+     "index": 0,
+     "sha": "88c7889e047b59c353b511a6f23e5889d1a713b0a371f2bbf5d545c202e4a5d1",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=412073"
+    },
+    "url": "https://www.youtube.com/live/EhPGPz4XiSo",
+    "field": "href",
+    "text": "Watch"
+   }
+  ],
+  "newly_justified_events": [
+   117759
+  ],
+  "removed": [],
+  "match_ids": [
+   "d491c996082f9e45264df40751a59bacecdb8a543c5dd2244c75d84ff4ae1df6"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:HBWCnlzj9i0",
+  "before": [],
+  "after": [
+   117689
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 126,
+     "index": 0,
+     "sha": "56b57a5dcc9f904eacb18410168007472300a1465a7630a24160caadd35ca390",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=411826"
+    },
+    "url": "https://www.youtube.com/live/HBWCnlzj9i0",
+    "field": "href",
+    "text": "Watch"
+   }
+  ],
+  "newly_justified_events": [
+   117689
+  ],
+  "removed": [],
+  "match_ids": [
+   "46e69b42130363e002aed1b2f750590c039696e9373e581fee7023bfedd9f94e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:JrbcTH38s_U",
+  "before": [],
+  "after": [
+   338917
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/congress/meetings/2026-12-04/20261204T033238Z-9feac44a2414-batch-000001.jsonl.gz",
+     "line": 91,
+     "index": 0,
+     "sha": "cc42069691c091c61238f99fedca02a7411612211fac53ed67450ea2351129d6",
+     "url": "https://api.congress.gov/v3/committee-meeting/119/nochamber/338917?format=json"
+    },
+    "url": "https://www.youtube.com/v/JrbcTH38s_U",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   338917
+  ],
+  "removed": [],
+  "match_ids": [
+   "778be633841199d8695d47dce536549cc359e1588e0a0652bacd8f9ff9b66317"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:QNtm-_rmEOM",
+  "before": [],
+  "after": [
+   117664
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 128,
+     "index": 0,
+     "sha": "9fabc07aacd2ac2fcd0bb1ab12f819b696e9fd30404783e8e15041537460eae9",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=411910"
+    },
+    "url": "https://www.youtube.com/watch?v=QNtm-_rmEOM",
+    "field": "href",
+    "text": "Watch"
+   }
+  ],
+  "newly_justified_events": [
+   117664
+  ],
+  "removed": [],
+  "match_ids": [
+   "9a93577d9cb2e35a5fa5560d6a6a0a3fe5c31fb7f36349cc682daca0e57e0a49"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:W_xEeUOEzD0",
+  "before": [],
+  "after": [
+   117615
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 127,
+     "index": 0,
+     "sha": "4a4c23a458763122e5df168eea7c44853664769c627aeb081f5ef42c636b0160",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=411878"
+    },
+    "url": "https://www.youtube.com/watch?v=W_xEeUOEzD0",
+    "field": "href",
+    "text": "Watch"
+   }
+  ],
+  "newly_justified_events": [
+   117615
+  ],
+  "removed": [],
+  "match_ids": [
+   "d5176ad35085afd6487172f482e0285681697245cf69167404be0eba259183f8"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:aLW3dm8Ei_4",
+  "before": [],
+  "after": [
+   104471
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 185,
+     "index": 0,
+     "sha": "4bd14881042dc25e315496a0cd71718fad46eb48e843758f73bae984126b88c9",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=399742"
+    },
+    "url": "https://www.youtube.com/embed/aLW3dm8Ei_4",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 185,
+     "index": 0,
+     "sha": "e3e8fef4211b917631ff309a79fbbc6e0d25ab3f744726aa798cd56e22e2c6fb",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=399742"
+    },
+    "url": "https://www.youtube.com/embed/aLW3dm8Ei_4",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   104471
+  ],
+  "removed": [],
+  "match_ids": [
+   "d95f1efbdd410ed0e194b317e36dac54e835916bc761144717b8624dd8260bf4"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:cBjxoZRx-v0",
+  "before": [],
+  "after": [
+   104882
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 123,
+     "index": 0,
+     "sha": "675b437d268ef0ccf0ef816ab07a3f83fcb8d6bb535a18abf32f3334745fa09b",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=400626"
+    },
+    "url": "https://www.youtube.com/watch?v=cBjxoZRx-v0",
+    "field": "href",
+    "text": "Archived Webcast"
+   }
+  ],
+  "newly_justified_events": [
+   104882
+  ],
+  "removed": [],
+  "match_ids": [
+   "4ca6e4887604c045bedaaf41c8f815237372b61578781ded47f8917936b18f42"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:ef28GuyWvZQ",
+  "before": [],
+  "after": [
+   102974
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 179,
+     "index": 0,
+     "sha": "0159ba60a3527376041361ccbf8f0281f93bc458ad42e45157231197bfff437e",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=398651"
+    },
+    "url": "https://www.youtube.com/embed/ef28GuyWvZQ",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 179,
+     "index": 0,
+     "sha": "59782aa98a0b3911d52f797149a91f1e3c4fc2644fd7529aa381e9eca48f6692",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=398651"
+    },
+    "url": "https://www.youtube.com/embed/ef28GuyWvZQ",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   102974
+  ],
+  "removed": [],
+  "match_ids": [
+   "a0f03ecf773d0c0d8594166709756973cef2b1ecc75e444f27eba96baa017148"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:mMQU0KWGB2w",
+  "before": [],
+  "after": [
+   103796
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 115,
+     "index": 0,
+     "sha": "7edb7332955ccbde05aed313a870425f267e81b1fd7a1d858360374a4ca74807",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=399156"
+    },
+    "url": "https://youtu.be/mMQU0KWGB2w",
+    "field": "href",
+    "text": "Archived Webcast"
+   }
+  ],
+  "newly_justified_events": [
+   103796
+  ],
+  "removed": [],
+  "match_ids": [
+   "d69018783f5b54e06d7569b49f5ca3190fc52695a2db2d2d6e57c8ee05410ca6"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:oGC0CbpWGCE",
+  "before": [],
+  "after": [
+   104599
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 186,
+     "index": 0,
+     "sha": "d33cbf6668cf3e868f4930eaa7bf7c0d4ffe0e9724fc8b9889c5a49308ed87e5",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=399945"
+    },
+    "url": "https://www.youtube.com/embed/oGC0CbpWGCE",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 186,
+     "index": 0,
+     "sha": "d84df1d7377d1130dfe28fa0fe9dba689a9d5349226afe093c2fbbed33779277",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=399945"
+    },
+    "url": "https://www.youtube.com/embed/oGC0CbpWGCE",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   104599
+  ],
+  "removed": [],
+  "match_ids": [
+   "074e7852437bc41ece2523983ec7b64d153fd07f4b03b7fa0194927361efa1fc"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:wwHP6Fl-cO8",
+  "before": [],
+  "after": [
+   119603
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 199,
+     "index": 0,
+     "sha": "0336b06be6b52d0c4885095fcea7ae20e408d961a6b67d8f98173540f38b10d4",
+     "url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=410357"
+    },
+    "url": "https://www.youtube.com/embed/wwHP6Fl-cO8?si=H2JjGBzLvdS8yVtE",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 199,
+     "index": 0,
+     "sha": "e94a3e1cfcc4e6520eaf657b002a675824de17cd4c9911b6f8100e3494293e34",
+     "url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=410357"
+    },
+    "url": "https://www.youtube.com/embed/wwHP6Fl-cO8?si=H2JjGBzLvdS8yVtE",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   119603
+  ],
+  "removed": [],
+  "match_ids": [
+   "dbfc044532110aabcd0927ff0f1eb500edfe8d79bf27fc21c86aceb3fc5be579"
+  ],
+  "supported": true
+ },
+ {
+  "video": "senate:banking020618",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 12,
+     "index": 0,
+     "sha": "4d2ba2e998b9094d2204b272e40abecb09daba817e055b18ca83a19e210b5b4f",
+     "url": "https://www.banking.senate.gov/hearings/virtual-currencies-the-oversight-role-of-the-us-securities-and-exchange-commission-and-the-us-commodity-futures-trading-commission"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking020618&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 12,
+     "index": 0,
+     "sha": "dcecef4d52367647f5072a28592fdb52a549ee8e7520a92892b681389d1a00d3",
+     "url": "https://www.banking.senate.gov/hearings/virtual-currencies-the-oversight-role-of-the-us-securities-and-exchange-commission-and-the-us-commodity-futures-trading-commission"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking020618&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking021413",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 14,
+     "index": 0,
+     "sha": "06b3fbce02fa70e51e40f580fc6a81787758e43dfbf6923204cc12789bf1d163",
+     "url": "https://www.banking.senate.gov/hearings/wall-street-reform-oversight-of-financial-stability-and-consumer-and-investor-protections"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking021413&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 14,
+     "index": 0,
+     "sha": "877c50e8b51f905694403e1c3248f6c32c9cfee186bc0411eaac473af3456964",
+     "url": "https://www.banking.senate.gov/hearings/wall-street-reform-oversight-of-financial-stability-and-consumer-and-investor-protections"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking021413&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking041508",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 3,
+     "index": 0,
+     "sha": "5b96588a7d2ca693f1bf2ad3eb3f3bb0ef8951a0c578657c78a8707b9400756f",
+     "url": "https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-impact-on-the-cost-and-availability-of-student-loans"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking041508&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking041608",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "359ef3cb32e1e4778ca1c57f51ee3e7caedb091915b30d1328acb898a79c6898",
+     "url": "https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-examining-proposals-to-mitigate-foreclosures-and-restore-liquidity-to-the-mortgage-markets"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking041608&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "ecac96e0d8e5ffc874c4c0aef5683752d6bddcaabe98e14d2a4c217c9fc881c7",
+     "url": "https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-examining-proposals-to-mitigate-foreclosures-and-restore-liquidity-to-the-mortgage-markets"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking041608&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking042208",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 5,
+     "index": 0,
+     "sha": "732ec87c887872a6c302e82a3e8c8a8dedd3f797aa7bf7ece9e77ab1958dfa0e",
+     "url": "https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-the-role-of-the-credit-rating-agencies"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking042208&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking042408",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 2,
+     "index": 0,
+     "sha": "9869ce5add9189b6609791496bc61f9c915b0e069827c2279c0c84162d17a650",
+     "url": "https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-examining-the-us-regulatory-framework-for-assessing-sovereign-investments"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking042408&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking052307",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 11,
+     "index": 0,
+     "sha": "7f7ad1c82ffea5332f7d70c5556cf297caaff4fc1aa2b29097ad33feae3d5a5d",
+     "url": "https://www.banking.senate.gov/hearings/us-economic-relations-with-china-strategies-and-options-on-exchange-rates-and-market-access"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking052307&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 11,
+     "index": 0,
+     "sha": "b7a46dd87a6c9425e2db9297f65c9cbdeb0843fa6ec1190487d29a3d0046dee5",
+     "url": "https://www.banking.senate.gov/hearings/us-economic-relations-with-china-strategies-and-options-on-exchange-rates-and-market-access"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking052307&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking052416",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 7,
+     "index": 0,
+     "sha": "3f6bf1f1efdf31b9b9ee2ddd334a1310800e2ff1fdbc8361e236cf3cdbd3e870",
+     "url": "https://www.banking.senate.gov/hearings/understanding-the-role-of-sanctions-under-the-iran-deal"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking052416&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 7,
+     "index": 0,
+     "sha": "77298cec2ee97d4fd712edb8e3856f3f5d40b732daf97be8f56b851f20becd71",
+     "url": "https://www.banking.senate.gov/hearings/understanding-the-role-of-sanctions-under-the-iran-deal"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking052416&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking052516",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 8,
+     "index": 0,
+     "sha": "53025034527302e4477de320b68e42fe6f5df80ebcf521c325783dec62f888d4",
+     "url": "https://www.banking.senate.gov/hearings/understanding-the-role-of-sanctions-under-the-iran-deal-administration-perspectives"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking052516&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 8,
+     "index": 0,
+     "sha": "74a1b3fa031fc5a2dc8bd9c829664ce3e7be83ddf7faa52b328d50071c3c9b87",
+     "url": "https://www.banking.senate.gov/hearings/understanding-the-role-of-sanctions-under-the-iran-deal-administration-perspectives"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking052516&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking061418",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 9,
+     "index": 0,
+     "sha": "34208242a18b50ebe6027afb89b7660e0bbc7afd703c9b081be525433c421211",
+     "url": "https://www.banking.senate.gov/hearings/update-from-the-comptroller-of-the-currency"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=0&filename=banking061418&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 9,
+     "index": 0,
+     "sha": "f8229638c5fcc63d46d5a2a4bed44bf78c5cc1b1c0e41c440e6d114e6546e6c6",
+     "url": "https://www.banking.senate.gov/hearings/update-from-the-comptroller-of-the-currency"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=0&filename=banking061418&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking062107",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 177,
+     "index": 0,
+     "sha": "24904b905dfb83696e4ce62e2ac39e9c4514778a19a5c2820ba0e3511f2e856d",
+     "url": "https://www.banking.senate.gov/hearings/working-towards-ending-homelessness-reauthorization-of-the-mckinney-vento-homeless-assistance-act"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking062107&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 177,
+     "index": 0,
+     "sha": "e40a60e70e1d57d98976b91613613f0a82f11d2831f80a41f9f6e020ccc27b10",
+     "url": "https://www.banking.senate.gov/hearings/working-towards-ending-homelessness-reauthorization-of-the-mckinney-vento-homeless-assistance-act"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking062107&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking071614",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 17,
+     "index": 0,
+     "sha": "620aca36e8ee27cbeb8aefe105dd78967c3db84c139ddbf5b53004f094773796",
+     "url": "https://www.banking.senate.gov/hearings/what-makes-a-bank-systemically-importantd"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking071614&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 17,
+     "index": 0,
+     "sha": "9eb8bd4dc2522e39a43608f7084be3c09bcb943502b7ab6c40d3384401b74492",
+     "url": "https://www.banking.senate.gov/hearings/what-makes-a-bank-systemically-importantd"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking071614&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking090914",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 13,
+     "index": 0,
+     "sha": "2073eeaf15765f55700c0b11c8560cd5349ed6444f934f1484f18c9511cc1351",
+     "url": "https://www.banking.senate.gov/hearings/wall-street-reform-assessing-and-enhancing-the-financial-regulatory-system"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking090914&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 13,
+     "index": 0,
+     "sha": "84f388eb831188af134d04fc8b33c8bd5c05784dc6c35254c9460745b4aed8fa",
+     "url": "https://www.banking.senate.gov/hearings/wall-street-reform-assessing-and-enhancing-the-financial-regulatory-system"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking090914&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking092308",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 4,
+     "index": 0,
+     "sha": "ea6ca99150abb34cfe5eea5ed17353dda4a4fb5180d6a2fe14fc5b7634df3ff3",
+     "url": "https://www.banking.senate.gov/hearings/turmoil-in-us-credit-markets-recent-actions-regarding-government-sponsored-entities-investment-banks-and-other-financial-institutions"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking092308&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking092507",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 6,
+     "index": 0,
+     "sha": "bedfe164690de873e7e8ec094ea1891f1a9d63ff683860b24c259229060f35ff",
+     "url": "https://www.banking.senate.gov/hearings/two-years-after-the-storm-housing-needs-in-the-gulf-coast"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking092507&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 6,
+     "index": 0,
+     "sha": "e645434b1e3191d41ddc75a0a81b892fc6dbfd246303425575e9b58e96de4614",
+     "url": "https://www.banking.senate.gov/hearings/two-years-after-the-storm-housing-needs-in-the-gulf-coast"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking092507&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking100317",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 16,
+     "index": 0,
+     "sha": "7c9b63e1aa8455dd194a49ef032850350473a4d18e713e9aaa083b8bfc2f6620",
+     "url": "https://www.banking.senate.gov/hearings/wells-fargo-one-year-later"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking100317&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 16,
+     "index": 0,
+     "sha": "9385f08e2e24af83c3ce72e7ec315edaff27e09fd4a03e977db73aaaf4cbd2cc",
+     "url": "https://www.banking.senate.gov/hearings/wells-fargo-one-year-later"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking100317&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:banking120909",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 15,
+     "index": 0,
+     "sha": "ab2a43560511a673792ae07598da41d041a58cef55f8e0b77b7186b608232a2e",
+     "url": "https://www.banking.senate.gov/hearings/weathering-the-storm-creating-jobs-in-the-recession"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking120909&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 15,
+     "index": 0,
+     "sha": "c891a09d85d34f9c5f99c54a24cf129d18a3b2cfe10550123ae377f0a1123e79",
+     "url": "https://www.banking.senate.gov/hearings/weathering-the-storm-creating-jobs-in-the-recession"
+    },
+    "url": "https://www.senate.gov/isvp/?comm=banking&type=live&stt=&filename=banking120909&auto_play=false&wmode=transparent&poster=https%3A%2F%2Fwww%2Ebanking%2Esenate%2Egov%2Fthemes%2Fbanking%2Fimages%2Fvideo%2Dposter%2Dflash%2Dfit%2Epng",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:commerce011619",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 182,
+     "index": 0,
+     "sha": "1b183f7b8905fa0a5e90b46da0122a301537e14bb0709111a8ecc22332478e5f",
+     "url": "https://www.commerce.senate.gov/meetings/executive-session-55/"
+    },
+    "url": "https://www.senate.gov/isvp/?type=arch&auto_play=false&comm=commerce&poster=https%3A%2F%2Fwww.commerce.senate.gov%2Fwp-content%2Fuploads%2F2025%2F10%2Fcommerce-video-poster.png&filename=commerce011619",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 182,
+     "index": 0,
+     "sha": "1b634f6f341461c0cee77503ba6ea60717e7d99b4785e1af0f2a01df20f59ea2",
+     "url": "https://www.commerce.senate.gov/meetings/executive-session-55/"
+    },
+    "url": "https://www.senate.gov/isvp/?type=arch&auto_play=false&comm=commerce&poster=https%3A%2F%2Fwww.commerce.senate.gov%2Fwp-content%2Fuploads%2F2025%2F10%2Fcommerce-video-poster.png&filename=commerce011619",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:commerce030719",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 181,
+     "index": 0,
+     "sha": "10176e803079862d33b91f67b82c9fbdd14b84a7d8940c066882a1d8e48c80dd",
+     "url": "https://www.commerce.senate.gov/meetings/china-challenges-for-u-s-commerce/"
+    },
+    "url": "https://www.senate.gov/isvp/?type=arch&auto_play=false&comm=commerce&poster=https%3A%2F%2Fwww.commerce.senate.gov%2Fwp-content%2Fuploads%2F2025%2F10%2Fcommerce-video-poster.png&filename=commerce030719",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 181,
+     "index": 0,
+     "sha": "eec93da190e34d97a3cc3463312f72ec8042394c5b0f94defc9bae0776a29f48",
+     "url": "https://www.commerce.senate.gov/meetings/china-challenges-for-u-s-commerce/"
+    },
+    "url": "https://www.senate.gov/isvp/?type=arch&auto_play=false&comm=commerce&poster=https%3A%2F%2Fwww.commerce.senate.gov%2Fwp-content%2Fuploads%2F2025%2F10%2Fcommerce-video-poster.png&filename=commerce030719",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "senate:commerce062018",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 183,
+     "index": 0,
+     "sha": "3016ee78e3d66d4a6b8ad96c821d3a572ef5b06674d2c44b1dbdd464fb098db6",
+     "url": "https://www.commerce.senate.gov/meetings/nominations-hearing-12/"
+    },
+    "url": "https://www.senate.gov/isvp/?type=arch&auto_play=false&comm=commerce&poster=https%3A%2F%2Fwww.commerce.senate.gov%2Fwp-content%2Fuploads%2F2025%2F10%2Fcommerce-video-poster.png&filename=commerce062018",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/senate/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 183,
+     "index": 0,
+     "sha": "bda23b5162d447e2eb9463646f667f4590497f6feb3b70bececa373632c8dfff",
+     "url": "https://www.commerce.senate.gov/meetings/nominations-hearing-12/"
+    },
+    "url": "https://www.senate.gov/isvp/?type=arch&auto_play=false&comm=commerce&poster=https%3A%2F%2Fwww.commerce.senate.gov%2Fwp-content%2Fuploads%2F2025%2F10%2Fcommerce-video-poster.png&filename=commerce062018",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:-3qhiDPnO0Y",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 148,
+     "index": 0,
+     "sha": "af8649110ccd1427e537be4223648f2388679308eef42ecd51a97918463ce934",
+     "url": "https://oversight.house.gov/hearing/afghanistan-and-pakistan-understanding-a-complex-threat-environment/"
+    },
+    "url": "https://www.youtube.com/embed/-3qhiDPnO0Y",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:-ahsL0EVVGM",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 118,
+     "index": 0,
+     "sha": "681b6ad442a3a84911ab45942199bb540fbf9d2e25e68290ce3488d403afedc5",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=399769"
+    },
+    "url": "https://www.youtube.com/watch?v=-ahsL0EVVGM",
+    "field": "href",
+    "text": "here"
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:1xCNu_l-Vtg",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 204,
+     "index": 0,
+     "sha": "832d21c7cab43bdc1d0ca4f7fa42e80766e764c6f0fdda31f5a537ecb27b2456",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-democrats-partisan-approach-to-social-security-hurts-current-and-future-workers/"
+    },
+    "url": "https://www.youtube.com/watch?v=1xCNu_l-Vtg",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 204,
+     "index": 0,
+     "sha": "bdcbb3fab0f3134549aea1609afa053231829353166151e02ae97cd4431fee42",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-democrats-partisan-approach-to-social-security-hurts-current-and-future-workers/"
+    },
+    "url": "https://www.youtube.com/watch?v=1xCNu_l-Vtg",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Information</strong><br />\nWednesday, June 29, 2022 at 12:00 PM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=1xCNu_l-Vtg\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/06/Social-Security_Advisory.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 304,
+     "index": 0,
+     "sha": "12c263b10d659c1eeceabe847e9765c3edb1d221c043be097f6a75694bbdebbb",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1678"
+    },
+    "url": "<p><strong>Information</strong><br />\nWednesday, June 29, 2022 at 12:00 PM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=1xCNu_l-Vtg\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/06/Social-Security_Advisory.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:6uupR54Euys",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 162,
+     "index": 0,
+     "sha": "b4ad56edf2aef6addb4e695c2bcc9db9c2236fdd6f137e96fc285870f9e5bef6",
+     "url": "https://oversight.house.gov/hearing/mind-control-and-accountability-uncovering-the-truth-of-the-cias-mkultra-project/"
+    },
+    "url": "https://www.youtube.com/embed/6uupR54Euys",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:77ftokn5-oM",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 117,
+     "index": 0,
+     "sha": "fd46f0b539f40a1ae34e6051f5c349029b6601b8c96782ea5672b337066acaac",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=399601"
+    },
+    "url": "https://www.youtube.com/watch?v=77ftokn5-oM",
+    "field": "href",
+    "text": "Archived Webcast"
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:9tIqY4snU88",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 208,
+     "index": 0,
+     "sha": "4fff6fea6c8627fae581ccdfe2c722c0e619201dc6af873bd0b5e35d2d8b2b97",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-on-the-perils-of-president-bidens-student-debt-forgiveness-plan/"
+    },
+    "url": "https://www.youtube.com/watch?v=9tIqY4snU88",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 208,
+     "index": 0,
+     "sha": "e50cc57cf48d7d4eb96fa6f3bbaa60310f01e41a9d54e6f5d43b9806572972e3",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-on-the-perils-of-president-bidens-student-debt-forgiveness-plan/"
+    },
+    "url": "https://www.youtube.com/watch?v=9tIqY4snU88",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Information</strong><br />\nWednesday, June 20, 2022 at 10:00 AM.<br />\nLive stream available at the following link:<a href=\"https://www.youtube.com/watch?v=9tIqY4snU88\"> Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/07/Advisory-OS-Roundtable.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 305,
+     "index": 0,
+     "sha": "040fa398922225933164c9cfdcdbef648419964f749d1b85ce535417a0825074",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1680"
+    },
+    "url": "<p><strong>Information</strong><br />\nWednesday, June 20, 2022 at 10:00 AM.<br />\nLive stream available at the following link:<a href=\"https://www.youtube.com/watch?v=9tIqY4snU88\"> Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/07/Advisory-OS-Roundtable.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:FSug4ddzpCw",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 182,
+     "index": 0,
+     "sha": "6c7a2ff7768d821853184fa97f1b0b886c4fbac30d2f1caa6c9149b798cd0e75",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=398951"
+    },
+    "url": "https://www.youtube.com/embed/FSug4ddzpCw",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 182,
+     "index": 0,
+     "sha": "ff0b452503f0090b26641dda81bf445e5f00275c3b7db8c53f79b96c426d5ac1",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=398951"
+    },
+    "url": "https://www.youtube.com/embed/FSug4ddzpCw",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:KTpoQh6BKcw",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 157,
+     "index": 0,
+     "sha": "30c8c60f2c0b839029ea65af1a7ff9e0b273323b5c8a361a91316e62da983bef",
+     "url": "https://oversight.house.gov/hearing/half-way-home-to-the-district-the-role-of-halfway-houses-in-reducing-crime-and-recidivism-in-dc/"
+    },
+    "url": "https://www.youtube.com/embed/KTpoQh6BKcw",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:Rq4b5lrIMHk",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 116,
+     "index": 0,
+     "sha": "606b37f913096231794b6f21258cf1d67fb01a8f9a4e203b9d1e43903aa52841",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=399191"
+    },
+    "url": "https://youtu.be/Rq4b5lrIMHk",
+    "field": "href",
+    "text": "Archived Webcast"
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:V5CZuT0SFhM",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 205,
+     "index": 0,
+     "sha": "3623442e7c7b42f5f829d6e30d841cd333d29df98c12d566d5bc2364188aa99e",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-enforce-usmca-to-make-trade-work-for-all-americans/"
+    },
+    "url": "https://youtu.be/V5CZuT0SFhM",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 205,
+     "index": 0,
+     "sha": "fbc92eb1b666b946ff5d9c2e41c0e1854bce2a3253e30ad109c1afba76fb9666",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-enforce-usmca-to-make-trade-work-for-all-americans/"
+    },
+    "url": "https://youtu.be/V5CZuT0SFhM",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Information</strong><br />\nWednesday, May 25, 2022 at 12:00 PM.<br />\nLive stream available at the following link: <a href=\"https://youtu.be/V5CZuT0SFhM\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/05/GOP-Roundtable-Advisory.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 433,
+     "index": 0,
+     "sha": "04e90f8c630d553da2a1332c36e0f16afda9c093019792d3434687e82890d9d5",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/posts/10332"
+    },
+    "url": "<p><span style=\"font-weight: 400;\">“USMCA’s dispute settlement mechanisms ensure U.S. exporters, innovators, investors, farmers, and ranchers enjoy the benefit of the bargain we negotiated,” Republican Leader of the Trade Subcommittee Rep. Adrian Smith (R-NE) said in opening remarks in a Ways and Means Republican Meeting titled </span><a href=\"https://waysandmeans.house.gov/advisory-gop-meeting-enforce-usmca-to-make-trade-work-for-all-americans/\"><span style=\"font-weight: 400;\">“Enforce USMCA to Make Trade Work for All Americans.”</span></a></p>\n<p><span style=\"font-weight: 400;\">Rep. Smith underscored the importance of enforcing </span><i><span style=\"font-weight: 400;\">all </span></i><span style=\"font-weight: 400;\">aspects of the bipartisan United-States-Mexico-Canada Agreement (USMCA) to advocate for American goods, particularly citing",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 303,
+     "index": 0,
+     "sha": "a14454360859141df9478e18b7e15e902c4ebc70f4920e4c635b22a81a1357b0",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1675"
+    },
+    "url": "<p><strong>Information</strong><br />\nWednesday, May 25, 2022 at 12:00 PM.<br />\nLive stream available at the following link: <a href=\"https://youtu.be/V5CZuT0SFhM\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/05/GOP-Roundtable-Advisory.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 436,
+     "index": 0,
+     "sha": "bf686143e1f37e55265961d95de8a3757d6c5da867009cd4eb68de4201cb7cf5",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/posts/10336"
+    },
+    "url": "<p><span style=\"font-weight: 400;\">Ways and Means Republicans today held a meeting titled “Enforce USMCA to Make Trade Work for All Americans” to discuss how President Biden’s trade moratorium has worsened America’s supply chain and inflation crises. </span></p>\n<p>&nbsp;</p>\n<p><span style=\"font-weight: 400;\">Ways and Means Republicans emphasized that the U.S. needs to fully enforce USMCA and pursue new trade agreements that open markets to “sell American” to more customers, while unleashing American innovation.</span></p>\n<p>&nbsp;</p>\n<p><span style=\"font-weight: 400;\">The meeting featured </span><b>Mark McHargue</b><span style=\"font-weight: 400;\">, President of the Nebraska Farm Bureau, and </span><b>Stephen Comstock</b><span style=\"font-weight: 400;\">, Vice President of Corporate Policy at the American Petroleum Institute.</span></p>",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:dnWj3ezE2Fc",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 206,
+     "index": 0,
+     "sha": "7137d99602d8f982ba6a6a955f207f6e83ad543424ef9770d50c94506c8d08f2",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-make-tcja-permanent-to-lock-in-low-taxes-for-families-and-small-businesses/"
+    },
+    "url": "https://www.youtube.com/watch?v=dnWj3ezE2Fc&t=37s",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 206,
+     "index": 0,
+     "sha": "772e3c1d2af6525615b551db52ee319b3f72d705ccc798eb872b6eea259a0e46",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-make-tcja-permanent-to-lock-in-low-taxes-for-families-and-small-businesses/"
+    },
+    "url": "https://www.youtube.com/watch?v=dnWj3ezE2Fc&t=37s",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Meeting Information</strong><br />\nWednesday, October 26, 2022 at 10:30 AM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=dnWj3ezE2Fc&amp;t=37s\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/10/ADVISORY.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 306,
+     "index": 0,
+     "sha": "43c7dddb45137567449461ff13424492e0d2a3ef74491ce075f82d393f3e08aa",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1691"
+    },
+    "url": "<p><strong>Meeting Information</strong><br />\nWednesday, October 26, 2022 at 10:30 AM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=dnWj3ezE2Fc&amp;t=37s\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/10/ADVISORY.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 451,
+     "index": 0,
+     "sha": "4e4a62f4fdb092c6d3436b329b233bf1351198a612ac936ac92d4eaea7ae55eb",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/posts/10770"
+    },
+    "url": "<p>“Some of the greatest benefits of TCJA is the effect that it has had on the growth of jobs, enhancing productivity, and increasing the paychecks for our employees,” shared John John Frangakis, owner of a small business in Pennsylvania. As the economy slows towards a Biden recession John added, “there’s no worse thing to do than raise taxes.”</p>\n<p>&nbsp;</p>\n<p>Permanent middle-class and small business tax cuts are key to House Republicans’ Commitment to America and restoring an economy that’s strong.</p>\n<p>&nbsp;</p>\n<p>To examine how Americans and small businesses will benefit by making permanent the lower tax rates originally enacted as part of the Republican Tax Cuts and Jobs Act (TCJA), Ways and Means Republicans, led by <strong>Tax Subcommittee Republican Leader Rep. Mike Kelly (R-PA)</strong>, held a virtual meeting titled <a ",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:eVuwwLga5MA",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 210,
+     "index": 0,
+     "sha": "75ff989c52a494f126ac0978f51b2a00580a982195737ce76b2aad83864c623e",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-washington-control-of-paid-leave-child-care-strips-choice-from-families-and-harms-small-business/"
+    },
+    "url": "https://www.youtube.com/watch?v=eVuwwLga5MA&list=PLuwnx31uAgxCwzLDxshuJ1L1I72EWO-S_&index=5",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 210,
+     "index": 0,
+     "sha": "d59143f520b413b21cb6cda57b3cebcdd89af90d8b41285db3e33094dca12b8b",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-washington-control-of-paid-leave-child-care-strips-choice-from-families-and-harms-small-business/"
+    },
+    "url": "https://www.youtube.com/watch?v=eVuwwLga5MA&list=PLuwnx31uAgxCwzLDxshuJ1L1I72EWO-S_&index=5",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Information</strong><br />\nTuesday, November 2, 2021 at 11:00 AM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=eVuwwLga5MA&amp;list=PLuwnx31uAgxCwzLDxshuJ1L1I72EWO-S_&amp;index=5\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/05/11.2.22-Advisory.pdf\">Advisory</a></p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 302,
+     "index": 0,
+     "sha": "db3611ced908a09295c8888b1b32a0c4f16b23b6826f17af8ea215e78c72987d",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1674"
+    },
+    "url": "<p><strong>Information</strong><br />\nTuesday, November 2, 2021 at 11:00 AM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=eVuwwLga5MA&amp;list=PLuwnx31uAgxCwzLDxshuJ1L1I72EWO-S_&amp;index=5\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/05/11.2.22-Advisory.pdf\">Advisory</a></p>\n",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:hwXTLutHS0k",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 122,
+     "index": 0,
+     "sha": "d8f49d6d751fbb1a587ac5f14990c42865da93ba0679bd545070d76a3009932d",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=400604"
+    },
+    "url": "https://www.youtube.com/watch?v=hwXTLutHS0k",
+    "field": "href",
+    "text": "Archived Webcast"
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:ksof-4NGqWQ",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 119,
+     "index": 0,
+     "sha": "9cccc59ab4536a2c709db3c09f2b75df2f891695bf59bf128533f864069c6994",
+     "url": "https://edworkforce.house.gov/calendar/EventSingle.aspx?EventID=399771"
+    },
+    "url": "https://www.youtube.com/watch?v=ksof-4NGqWQ",
+    "field": "href",
+    "text": "here"
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:lhPXxQIFtxY",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 202,
+     "index": 0,
+     "sha": "1fc4a05882fa01862b31572c8ee6576a13653ff36fa19b1afdd6cf20ec522251",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-bidens-crippling-tax-hikes-will-decimate-americans-shrinking-paychecks/"
+    },
+    "url": "https://www.youtube.com/watch?v=lhPXxQIFtxY",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 300,
+     "index": 0,
+     "sha": "28cad394dcd097c836893ddc40604501b873843194ffec5b8bf4da5fc67fa1da",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1670"
+    },
+    "url": "<p><strong>Information</strong><br />\nWednesday, May 4, 2022 at 12:00 PM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=lhPXxQIFtxY\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/05/Advisory-3.3.22.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 202,
+     "index": 0,
+     "sha": "beb5add344769f24791fc0a44ccfb6cbf31b0d537c6402bfb4160a268d009620",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-bidens-crippling-tax-hikes-will-decimate-americans-shrinking-paychecks/"
+    },
+    "url": "https://www.youtube.com/watch?v=lhPXxQIFtxY",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Information</strong><br />\nWednesday, May 4, 2022 at 12:00 PM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=lhPXxQIFtxY\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/05/Advisory-3.3.22.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 426,
+     "index": 0,
+     "sha": "29667165d5c128bc16a5aa4dd0dfa7d480717848a4ad6cea7a79b7720e710cc7",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/posts/10247"
+    },
+    "url": "<p>Ways and Means Republicans held a <a href=\"https://waysandmeans.house.gov/advisory-gop-meeting-bidens-crippling-tax-hikes-will-decimate-americans-shrinking-paychecks/\">GOP meeting</a> titled <strong>“Biden’s Crippling Tax Hikes Will Decimate Americans’ Shrinking Paychecks,”</strong> to discuss what’s at stake under Democrats’ failed economic policies: Bidenflation is surging, the economy is shrinking, and now President Biden wants more crippling tax hikes.</p>\n<p>&nbsp;</p>\n<p>The meeting featured <strong>Scott Hodge</strong>, President of The Tax Foundation.</p>\n<p>&nbsp;</p>\n<p style=\"text-align: center;\"><a href=\"https://www.youtube.com/watch?v=lhPXxQIFtxY\">CLICK HERE</a> to watch the full meeting.</p>\n<p>&nbsp;</p>\n<p><strong>Key Takeaways:</strong></p>\n<p><strong>Republicans believe more can be done to help Americans:</strong></p>",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:n1M1d9u9sDk",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 149,
+     "index": 0,
+     "sha": "1661bc5089ccf60e43eea8ea643093d64606c674ea4b105fefc2bdd646291f0a",
+     "url": "https://oversight.house.gov/hearing/amnesty-and-chaos-abuse-of-u-s-immigration-policy/"
+    },
+    "url": "https://www.youtube.com/embed/n1M1d9u9sDk",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:n6XTdK4Djvw",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 157,
+     "index": 0,
+     "sha": "30c8c60f2c0b839029ea65af1a7ff9e0b273323b5c8a361a91316e62da983bef",
+     "url": "https://oversight.house.gov/hearing/half-way-home-to-the-district-the-role-of-halfway-houses-in-reducing-crime-and-recidivism-in-dc/"
+    },
+    "url": "https://www.youtube.com/embed/n6XTdK4Djvw",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:nbWLbuoXrR8",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 178,
+     "index": 0,
+     "sha": "23c342b8f2c36a16fc8b6d86e4e9b1a3ef4a32504fb88688c47a1708d59e9648",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=393460"
+    },
+    "url": "https://www.youtube.com/embed/nbWLbuoXrR8",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 178,
+     "index": 0,
+     "sha": "cfef2bca31935dae0d7882221e9b0c468bae289db6db0da49cbcbf44814f94ce",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=393460"
+    },
+    "url": "https://www.youtube.com/embed/nbWLbuoXrR8",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:pMfqlLi0VXA",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 175,
+     "index": 0,
+     "sha": "e118bdf544782201131d3a96e2c3cfa90aa55fe3205114fef882004004628752",
+     "url": "https://oversight.house.gov/hearing/universal-basic-fraud-vulnerabilities-in-medicaid-waiver-programs/"
+    },
+    "url": "https://www.youtube.com/embed/pMfqlLi0VXA",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:qG3D2rZnfak",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 177,
+     "index": 0,
+     "sha": "30745f1ff6af528b27fb9e8ec654b96a453bdce664dc87ce195c0b9ca55758df",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=387580"
+    },
+    "url": "https://www.youtube.com/embed/qG3D2rZnfak",
+    "field": "src",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 177,
+     "index": 0,
+     "sha": "a7e5f8975dedefb0c351a1401d5369fb582452755166c2cdb5c0fbbce8c8dad1",
+     "url": "https://transportation.house.gov/calendar/EventSingle.aspx?EventID=387580"
+    },
+    "url": "https://www.youtube.com/embed/qG3D2rZnfak",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:tnV9-XYFtXA",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 207,
+     "index": 0,
+     "sha": "414afb7b23009c574718b6ed42a455df3ee111a17e3b2ce6c549cda65dc6725f",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-on-the-democrats-tax-hikes-crush-american-small-business/"
+    },
+    "url": "https://www.youtube.com/watch?v=tnV9-XYFtXA",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 207,
+     "index": 0,
+     "sha": "c799f02e80d97ed17ad4440dfe89464ca6db0da548c9e648f375fb001d76b95d",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-on-the-democrats-tax-hikes-crush-american-small-business/"
+    },
+    "url": "https://www.youtube.com/watch?v=tnV9-XYFtXA",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Information</strong><br />\nTuesday, December 7, 2021 at 11:00 AM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=tnV9-XYFtXA\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2021/12/View-this-email-in-your-browser.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 297,
+     "index": 0,
+     "sha": "8c079239316885d1bc1f7293b696b6a471eb040a0c7bade49b795f120efbdf48",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1654"
+    },
+    "url": "<p><strong>Information</strong><br />\nTuesday, December 7, 2021 at 11:00 AM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=tnV9-XYFtXA\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2021/12/View-this-email-in-your-browser.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:uYI9xpBwex8",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 148,
+     "index": 0,
+     "sha": "af8649110ccd1427e537be4223648f2388679308eef42ecd51a97918463ce934",
+     "url": "https://oversight.house.gov/hearing/afghanistan-and-pakistan-understanding-a-complex-threat-environment/"
+    },
+    "url": "https://www.youtube.com/embed/uYI9xpBwex8",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:uxwjHZgF3Pg",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 157,
+     "index": 0,
+     "sha": "30c8c60f2c0b839029ea65af1a7ff9e0b273323b5c8a361a91316e62da983bef",
+     "url": "https://oversight.house.gov/hearing/half-way-home-to-the-district-the-role-of-halfway-houses-in-reducing-crime-and-recidivism-in-dc/"
+    },
+    "url": "https://www.youtube.com/embed/uxwjHZgF3Pg",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:v4kz77IbcwQ",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 153,
+     "index": 0,
+     "sha": "357a25e2642bf933de58321abae5d504da27751fae94673f71e5a6d9674685a7",
+     "url": "https://oversight.house.gov/hearing/declassified-mlk-records-what-they-reveal-and-why-they-matter/"
+    },
+    "url": "https://www.youtube.com/embed/v4kz77IbcwQ",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:wOxSYlf3dCM",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 209,
+     "index": 0,
+     "sha": "0b0681943cc0e1c70aef0816fcfd66216b092b5cbc518e23feceba1ff87ee05f",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-the-devastating-consequences-of-bidens-irs-surveillance-of-americans-bank-accounts/"
+    },
+    "url": "https://www.youtube.com/watch?v=wOxSYlf3dCM&list=PLuwnx31uAgxCwzLDxshuJ1L1I72EWO-S_&index=6",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 209,
+     "index": 0,
+     "sha": "ac76cdfe6e8d8d33eff1256c48738fbeab88371b3ebb7f45e4585b6f53166fdf",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-the-devastating-consequences-of-bidens-irs-surveillance-of-americans-bank-accounts/"
+    },
+    "url": "https://www.youtube.com/watch?v=wOxSYlf3dCM&list=PLuwnx31uAgxCwzLDxshuJ1L1I72EWO-S_&index=6",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Information</strong><br />\nTuesday, October 26, 2021 at 11:00 AM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=wOxSYlf3dCM&amp;list=PLuwnx31uAgxCwzLDxshuJ1L1I72EWO-S_&amp;index=6\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/05/2021.10.26-Advisory.pdf\">Advisory</a></p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 487,
+     "index": 0,
+     "sha": "1399f1e4d2b88763672530ed8b71b666ec4bcb9541d823c8c055908e0c54301b",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/posts/9699"
+    },
+    "url": "<p>Ways and Means Republicans are fighting back against Democrats’ plan to have the IRS conduct surveillance on Americans’ bank accounts. Democrats are developing this plan behind closed doors and out of the public eye, claiming that this will go after the wealthy when in fact it goes after blue-collar workers, hair dressers, farmers, and small businesses.</p>\n<p>&nbsp;</p>\n<p>Ways and Means Republican Oversight Subcommittee Leader Rep. Mike Kelly (R-PA) will host a virtual roundtable titled <strong>“The Devastating Consequences of Biden’s IRS Surveillance of Americans’ Bank Accounts” </strong>on<strong> Tuesday, October 26, at 11 am ET.</strong></p>\n<p>&nbsp;</p>\n<p><strong>WITNESSES:</strong></p>\n<p>&nbsp;</p>\n<ul>\n<li><strong>Clem Rosenberger, President &amp; CEO of NexTier Bank. </strong></li>\n</ul>\n<p>&nbsp;</p>\n<ul>\n<li><strong>Bob ",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 493,
+     "index": 0,
+     "sha": "9204c3c57fa71d0fc90396ef67424b0f28b255b07d82981c61c640868d615d99",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/posts/9735"
+    },
+    "url": "<p><span style=\"font-weight: 400;\">Ways and Means Republicans heard from expert witnesses during an Oversight Subcommittee Republican Roundtable examining the devastating consequences of </span><a href=\"https://waysandmeans.house.gov/opposing-bidens-bank-surveillance-scheme/\"><span style=\"font-weight: 400;\">President Biden’s scheme</span></a><span style=\"font-weight: 400;\"> to surveil the bank accounts of hard-working Americans.</span></p>\n<p>&nbsp;</p>\n<p><span style=\"font-weight: 400;\">The American people are </span><a href=\"https://waysandmeans.house.gov/brady-dems-irs-spying-scheme-should-frighten-every-american/\"><span style=\"font-weight: 400;\">right to oppose Democrats’ plan</span></a><span style=\"font-weight: 400;\"> to turn local banks into chapters of the IRS under the guise of closing the “tax gap” &#8212; an argument founded upo",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 301,
+     "index": 0,
+     "sha": "98dfc6d198bb31e80f973cd2d2531ca60a1917da40daebaee4149227e5a7fcb2",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1672"
+    },
+    "url": "<p><strong>Information</strong><br />\nTuesday, October 26, 2021 at 11:00 AM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=wOxSYlf3dCM&amp;list=PLuwnx31uAgxCwzLDxshuJ1L1I72EWO-S_&amp;index=6\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/05/2021.10.26-Advisory.pdf\">Advisory</a></p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 489,
+     "index": 0,
+     "sha": "a759d9f10afe378e9e198c2c256f318b808e2ca9a2fdb67c43aee55baadd50ed",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/posts/9704"
+    },
+    "url": "<p><span style=\"font-weight: 400;\">Top Republican on the Ways Committee Rep. Kevin Brady (R-TX) and top Republican on the Oversight Subcommittee Rep. Mike Kelly (R-PA) opened a Republican roundtable highlighting how President Biden’s dangerous plan to expand the IRS will result in an invasion of privacy of Americans’ bank accounts.</span></p>\n<p>&nbsp;</p>\n<p><span style=\"font-weight: 400;\">Expert testimony from several community bankers outlined how the burdens and regulations of the IRS surveillance scheme would be passed on to customers.</span></p>\n<p>&nbsp;</p>\n<p><span style=\"font-weight: 400;\">Rep. Brady said:</span></p>\n<p>&nbsp;</p>\n<blockquote><p><i><span style=\"font-weight: 400;\">“Despite their claims, Democrats are not targeting high-net income individuals or big corporations with the IRS surveillance. They believe that it is f",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:xmZbEsF4SqM",
+  "before": [],
+  "after": [],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 201,
+     "index": 0,
+     "sha": "5a068920cf0dadebfb13c576164b64a29a87a9fe49bffcfcff0faa9c33237b0a",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-80-billion-and-counting-in-pandemic-unemployment-fraud-part-ii/"
+    },
+    "url": "https://www.youtube.com/watch?v=xmZbEsF4SqM",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-04/20261204T033350Z-1f2ec89aba92-batch-000001.jsonl.gz",
+     "line": 201,
+     "index": 0,
+     "sha": "f6ec24cdeab6c804501d9829bbbaacdcbb1b3e272e64a4f5ba58719c8a10e96f",
+     "url": "https://waysandmeans.house.gov/event/republican-meeting-80-billion-and-counting-in-pandemic-unemployment-fraud-part-ii/"
+    },
+    "url": "https://www.youtube.com/watch?v=xmZbEsF4SqM",
+    "field": "href",
+    "text": "Click Here"
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-e693f8f250b8b409f6fcc0c454056d412c7cd8aa62587c56f0ce7b516478107c.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "fef3a7b87e63dd40d495b1d2905c6c5532749a6db8157f9608792386e7bc25af",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event?categories=21"
+    },
+    "url": "<p><strong>Information</strong><br />\nTuesday, February 22, 2021 at 12:00 PM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=xmZbEsF4SqM\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/02/Advisory.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   },
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-12-03/20261203T033946Z-9778f9849fa1-batch-000001.jsonl.gz",
+     "line": 298,
+     "index": 0,
+     "sha": "b1406b6954eaf985040524b4776e23b530644f35a91d7e0a405c91b9b0a9f70f",
+     "url": "https://waysandmeans.house.gov/wp-json/wp/v2/event/1659"
+    },
+    "url": "<p><strong>Information</strong><br />\nTuesday, February 22, 2021 at 12:00 PM.<br />\nLive stream available at the following link: <a href=\"https://www.youtube.com/watch?v=xmZbEsF4SqM\">Click Here</a></p>\n<p><a href=\"https://waysandmeans.house.gov/wp-content/uploads/2022/02/Advisory.pdf\">Advisory</a></p>\n<p>&nbsp;</p>\n",
+    "field": "JSON value",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [],
+  "removed": [],
+  "match_ids": [],
+  "supported": true
+ },
+ {
+  "video": "youtube:-3_FQoExMiM",
+  "before": [],
+  "after": [
+   109452
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   109452
+  ],
+  "removed": [],
+  "match_ids": [
+   "046d0ef7522f3dbfd7057bbdebcd4ba55d37838ac36d0b6843fab82f20d9e321"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:-NLPm8FyAXA",
+  "before": [],
+  "after": [
+   106690
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106690
+  ],
+  "removed": [],
+  "match_ids": [
+   "bd9550ec91314f0bba49d03a7dc7d53afa6257acc5ce509b96f88dc3f980dd41"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:-w4LxcDnj3E",
+  "before": [],
+  "after": [
+   114799
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114799
+  ],
+  "removed": [],
+  "match_ids": [
+   "f55be89b48dbe24e45c47e563584989e3799422a76bd202b35c9bc82df2fb0b3"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:07JRqNh9AjA",
+  "before": [],
+  "after": [
+   108376
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108376
+  ],
+  "removed": [],
+  "match_ids": [
+   "0ae8d42312811a47c4e90006d0f40949f832479a7d38813418ca5b8e2739e7f0"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:0dM2KDf1zJw",
+  "before": [],
+  "after": [
+   118259
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118259
+  ],
+  "removed": [],
+  "match_ids": [
+   "b606bf758f500614e8c8d88aaf959d6fd6e59fddbaf5b2a6ed2352812ba8a68c"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:0hGJErLgjrs",
+  "before": [],
+  "after": [
+   106412
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106412
+  ],
+  "removed": [],
+  "match_ids": [
+   "fe24ed52c8f99877ee4fff3f68195af607bad1de0a8d5f477862714826c34dd0"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:0lNpADMW_8w",
+  "before": [],
+  "after": [
+   119465
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   119465
+  ],
+  "removed": [],
+  "match_ids": [
+   "85c35fb19dd630d5e5f2ab5aa21bd97a55abb10e50e54cca19081bbc5f4d985f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:0yeKWZaytU4",
+  "before": [],
+  "after": [
+   114184
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114184
+  ],
+  "removed": [],
+  "match_ids": [
+   "e7c55817d616e9a4b708f80f7993e94dd1a3b02673216dab18a1f03782429fe1"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:1FwNLj_oY1M",
+  "before": [],
+  "after": [
+   112745
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   112745
+  ],
+  "removed": [],
+  "match_ids": [
+   "97ba639116b3d20ec78d5ad10ad3a51e7a9240b64dc1f28278dcfd05d9b59f1b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:1rmzwdEKAgo",
+  "before": [],
+  "after": [
+   110385
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   110385
+  ],
+  "removed": [],
+  "match_ids": [
+   "341c8b37a5bf5e5777d3815045fa8ade0a14a9d9dc5c447617bd8d4e1069f22a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:1veeRjXFFKA",
+  "before": [],
+  "after": [
+   106683
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106683
+  ],
+  "removed": [],
+  "match_ids": [
+   "9e2d0f52fc8fdf8c172dc41cca12194588a4c1bbaaa113cdd0c7f0c1d1261534"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:2W2ZvL13EU8",
+  "before": [],
+  "after": [
+   105236
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105236
+  ],
+  "removed": [],
+  "match_ids": [
+   "392e2b6c727c24598fc1510ce00d7789eeb096cb14de92eda1d4881914806869"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:33A7EiflsVE",
+  "before": [],
+  "after": [
+   119211
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   119211
+  ],
+  "removed": [],
+  "match_ids": [
+   "e359c5e55af8121578d37ac65e4309441cac792a7f0de596b6a434a853fdba54"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:3BTSeFeMnp0",
+  "before": [],
+  "after": [
+   118990
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118990
+  ],
+  "removed": [],
+  "match_ids": [
+   "58f7612e3dece964ccb31793a288d76161dbe573c95c230ebad759056de55d21"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:3BgIZIBElHg",
+  "before": [],
+  "after": [
+   110528
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   110528
+  ],
+  "removed": [],
+  "match_ids": [
+   "b8941f7b38359f534d09d3b62b363c0dbd4c2547fcf79362134fe965047391cd"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:4CvvOZuzQFo",
+  "before": [],
+  "after": [
+   115661
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   115661
+  ],
+  "removed": [],
+  "match_ids": [
+   "503988d259f7eb785e0a255932ab943f91ef7d5e3110aff86c286ad218101daf"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:4WNMT_oGgjk",
+  "before": [],
+  "after": [
+   112745
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   112745
+  ],
+  "removed": [],
+  "match_ids": [
+   "18164015f56e3289d9e029f595c79f80f6af0918e30984536a07cfbf09036f2e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:4fdZrh-PYOY",
+  "before": [],
+  "after": [
+   114167
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114167
+  ],
+  "removed": [],
+  "match_ids": [
+   "2cc2de726b1fe6bd88456ad2a0f1b9a0829fc68b7f58cfb5226f65c1e3f3884e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:5Yi8UnIWubg",
+  "before": [],
+  "after": [
+   105584
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105584
+  ],
+  "removed": [],
+  "match_ids": [
+   "39c4e452afec5f982d2c4871aa7416813442e58993c32ab2917081ec37880730"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:5hNFw43oQCw",
+  "before": [],
+  "after": [
+   114025
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114025
+  ],
+  "removed": [],
+  "match_ids": [
+   "9049951511caf35dde27625d765b3dee1d2368c75aa29457ebbb76b90925424e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:5wa9EVGnMXw",
+  "before": [],
+  "after": [
+   103263
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103263
+  ],
+  "removed": [],
+  "match_ids": [
+   "899b0fc63069517402d8ef0bddd6bacc71653440daa973770d1d315842b66449"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:5zVAqLbm-8U",
+  "before": [],
+  "after": [
+   105850
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105850
+  ],
+  "removed": [],
+  "match_ids": [
+   "563973312cbbb88efe40499d12e525f95b0a714a643c96bc608e57fb1b9f7cae"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:6MNCMGypt4I",
+  "before": [],
+  "after": [
+   108573
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108573
+  ],
+  "removed": [],
+  "match_ids": [
+   "334aaf60b28e5e44bb87b23baf6674c3ec3629dac511e95b342a620dd7140275"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:6zC9OAcf3c0",
+  "before": [],
+  "after": [
+   114799
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114799
+  ],
+  "removed": [],
+  "match_ids": [
+   "9ddd64c0983b0bd0b503dd465391f10cc0c29df2d4a7edc2261daab5ae7b3d2f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:8BmZ6jGFxrw",
+  "before": [],
+  "after": [
+   119602
+  ],
+  "retained_player_observations": [
+   {
+    "source": {
+     "receipt_key": "receipts/house/pages/2026-11-26/20261126T033648Z-0da592cca28c-9eb40923bc02681236d567695388e69c6ff128d907720f0ecf56e76a884e1476.jsonl.gz",
+     "line": 1,
+     "index": 0,
+     "sha": "49842100ba125feb0eac411fb915591d2d469a1096fc2b48d08e15fa7b4782e9",
+     "url": "https://transportation.house.gov/calendar/eventsingle.aspx?EventID=410356"
+    },
+    "url": "https://www.youtube.com/embed/8BmZ6jGFxrw?si=e-VshCkW2zl9np5g",
+    "field": "src",
+    "text": ""
+   }
+  ],
+  "newly_justified_events": [
+   119602
+  ],
+  "removed": [],
+  "match_ids": [
+   "606fb84e739b2c69bdd57d9093468a32ff0a3cb3b237265be84bc43d2a157f8e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:8tmcl9bYOmo",
+  "before": [],
+  "after": [
+   105589
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105589
+  ],
+  "removed": [],
+  "match_ids": [
+   "421f6d436e77ba82e5b230d8b6e711a4a118b3814230fe1287991c1c6da94755"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:9z2tPFwIY8w",
+  "before": [],
+  "after": [
+   116708
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116708
+  ],
+  "removed": [],
+  "match_ids": [
+   "a9ff81aac4c8b7281c8d8f03834ebf3402c4a17de57ef8061cb024f186981087"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:AwOexSzIwwI",
+  "before": [],
+  "after": [
+   110107
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   110107
+  ],
+  "removed": [],
+  "match_ids": [
+   "5f8a2f4204ed5571eb8cb483002228e260503dc43a3f4123a022360af5bbaf4a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:BFbpEx7M_v0",
+  "before": [],
+  "after": [
+   114029
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114029
+  ],
+  "removed": [],
+  "match_ids": [
+   "12fc2cc8bbfd39065a76262e032a009c4c40010723cf0691230539bb5340e4b4"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Beyv4kMYtmM",
+  "before": [],
+  "after": [
+   114184
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114184
+  ],
+  "removed": [],
+  "match_ids": [
+   "47ae69c9ac355070623978ca09e4c0fc68d791d782ff550d5f2448eb39d91f8f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:BhjRdNcu-0k",
+  "before": [],
+  "after": [
+   119551
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   119551
+  ],
+  "removed": [],
+  "match_ids": [
+   "7f8271ff55b83628ffa00665d4a379c6c08683b0aeaa052b08fc952bfe5dc60a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:BjdpLfZBR4c",
+  "before": [],
+  "after": [
+   109639
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   109639
+  ],
+  "removed": [],
+  "match_ids": [
+   "a95ef20c8e71aed57cf6a36c057ccb0c2a21f5143f190330d4eabb8fd44aec6b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:C-Uq8qfFVjc",
+  "before": [],
+  "after": [
+   105936
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105936
+  ],
+  "removed": [],
+  "match_ids": [
+   "fcd07caa51c4da05dd842411cfca8384563ef91edbad521ef166f3a445fc5aa5"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:CBvhCGf7lVM",
+  "before": [],
+  "after": [
+   105934
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105934
+  ],
+  "removed": [],
+  "match_ids": [
+   "e01acfb5952f467902730272f35e9644df0f7c674fb348df938c6d60109936ad"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:CwduW_zw18U",
+  "before": [],
+  "after": [
+   114029
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114029
+  ],
+  "removed": [],
+  "match_ids": [
+   "912c1634799c9f4fae2dea173613df324c9f4349079d61f2a66db157e07bebf6"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:DtiDdNy9LJY",
+  "before": [],
+  "after": [
+   103533
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103533
+  ],
+  "removed": [],
+  "match_ids": [
+   "cb7afe5801445889a22221dc0dab8238b510db7a8f18de72458eb7a357fb65a2"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:EBJmu5kgBpo",
+  "before": [],
+  "after": [
+   103795
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103795
+  ],
+  "removed": [],
+  "match_ids": [
+   "9e35158190ed60d4b5d7720b4236790a2f06db48bcd03dd862a9aab010e338a0"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:EQS1tvOOmDI",
+  "before": [],
+  "after": [
+   111047
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   111047
+  ],
+  "removed": [],
+  "match_ids": [
+   "2c8ebbebb937d4b758edb02f00f56ed33a1a0f7ae4f3fdccd3bf2d97e46d0bd6"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Fag5mSzcUTU",
+  "before": [],
+  "after": [
+   117450
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117450
+  ],
+  "removed": [],
+  "match_ids": [
+   "fee7b6c903801e8459fbae66eefbf3638ba0feb0a4fd8944bbcec35f2f73bc21"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:G98-j4twidk",
+  "before": [],
+  "after": [
+   117943
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117943
+  ],
+  "removed": [],
+  "match_ids": [
+   "1f7cfbf0c4c9b7fe3d4ea5f5d3c1178455c852c25528cfa9eec6ad8439c37a26"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:GQn8BGWq0TU",
+  "before": [],
+  "after": [
+   117021
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117021
+  ],
+  "removed": [],
+  "match_ids": [
+   "064a68a34fa0cea6d4d8b8455c1b01196a2d21484eb908a1e3cd70862f1bf71b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:GRdl3NoeymE",
+  "before": [],
+  "after": [
+   117181
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117181
+  ],
+  "removed": [],
+  "match_ids": [
+   "c1e9a232027a48a597f80bdc52a73a3bd0a2ddc14401ac93bcbed17cb7a47af4"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Gp9PjAG8dQQ",
+  "before": [],
+  "after": [
+   109043
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   109043
+  ],
+  "removed": [],
+  "match_ids": [
+   "ad7439bea0f2c9917efc0dddf796a4634c201a607d5ad063be97977b8bd68080"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:GpWFM-iSpkw",
+  "before": [],
+  "after": [
+   117644
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117644
+  ],
+  "removed": [],
+  "match_ids": [
+   "23bc420b9037dc790c9839c06d90f416fc28d32a8c67631dc29222752af7fb22"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:I4SqkPhLGl8",
+  "before": [],
+  "after": [
+   105814
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105814
+  ],
+  "removed": [],
+  "match_ids": [
+   "ee454355d96cb7e20c159d909bda8ed04bfd89b14c11bde398de88cc0cdb144a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:IFmWWyJQuJg",
+  "before": [],
+  "after": [
+   114029
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114029
+  ],
+  "removed": [],
+  "match_ids": [
+   "0660a9c214e95dc226e63ef303dc57c55654ab09ea93d2d0fd1f8bc4349685bb"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:IcWNoiISsYg",
+  "before": [],
+  "after": [
+   110907
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   110907
+  ],
+  "removed": [],
+  "match_ids": [
+   "8a4b373dcbceada29ec7ca9308fa4c2548fd58d43231302f1a89155ff309b19c"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:JCNjDOreVsM",
+  "before": [],
+  "after": [
+   114031
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114031
+  ],
+  "removed": [],
+  "match_ids": [
+   "2a8156188cf6264885bac7981d6a988f20b4d8d0aa9fb2375fb159f312c757ec"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:JKfFJ25Br8E",
+  "before": [],
+  "after": [
+   106922
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106922
+  ],
+  "removed": [],
+  "match_ids": [
+   "2c1c61c6e0478f1c1240ca46f800283f90d6ab73f20f23c76232958bfceea995"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:JKkx9P3OT0M",
+  "before": [],
+  "after": [
+   105461
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105461
+  ],
+  "removed": [],
+  "match_ids": [
+   "977134cb25a06d1805f46fcf446ba8fda505555eb420195f26bf868f467b3527"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:J_KS4-CzsWw",
+  "before": [],
+  "after": [
+   109646
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   109646
+  ],
+  "removed": [],
+  "match_ids": [
+   "b5c5f90a01005dfcb78c5e298aa12e93becc6ac344f4fae01efa084b9d7df66e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Jivpb2QOdas",
+  "before": [],
+  "after": [
+   104172
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   104172
+  ],
+  "removed": [],
+  "match_ids": [
+   "f3a7b083e1f58e03d9d6bc65b780b98ebdef26526fb400599d79bb5f8393e6f0"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:KKcg3idn5Cs",
+  "before": [],
+  "after": [
+   119565
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   119565
+  ],
+  "removed": [],
+  "match_ids": [
+   "ad267dd13a0bf5d782665697c9746aef6e710f0e2c10f6bfd4b4a2e0e553b56c"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:KLOyE5p-tX0",
+  "before": [],
+  "after": [
+   106683
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106683
+  ],
+  "removed": [],
+  "match_ids": [
+   "535380217d61a26cf9fe02de77165273cae66279ccec174b73d4af658f86112a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:KNXkvUPmh4s",
+  "before": [],
+  "after": [
+   116551
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116551
+  ],
+  "removed": [],
+  "match_ids": [
+   "0ebd59ee3150231c385369db659068821ae5f3ab9a4f29e616a284b72bd460cb"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:KdT0fN6pGIE",
+  "before": [],
+  "after": [
+   108743
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108743
+  ],
+  "removed": [],
+  "match_ids": [
+   "e1602703e94bef681204c25e396576f48a64360885a2b7ef684493bfa5df2e9b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Kq_QaTO51Ek",
+  "before": [],
+  "after": [
+   112791
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   112791
+  ],
+  "removed": [],
+  "match_ids": [
+   "c30f263190bfc2a0cddebb17d55c216839d42368b2a23c8b62cac0e23f5d87c8"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:L-lO_t6h9NE",
+  "before": [],
+  "after": [
+   106202
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106202
+  ],
+  "removed": [],
+  "match_ids": [
+   "9f488f92fc3104537c304ebb93e39b67f16c13778fff5b4c9d18f9a0f8e15a5b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:L93jNG19GXY",
+  "before": [],
+  "after": [
+   114463
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114463
+  ],
+  "removed": [],
+  "match_ids": [
+   "0ea5db02cbb9f914d0059e415f08997bd8a5961017234bd842384efa21c8363b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:LFsu-suI-N4",
+  "before": [],
+  "after": [
+   105818
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105818
+  ],
+  "removed": [],
+  "match_ids": [
+   "c54908bb667014f95ef49f5a6b106002c06675e7ccb07f11968635c96dbc70e5"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:MCQshHVg0N8",
+  "before": [],
+  "after": [
+   116073
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116073
+  ],
+  "removed": [],
+  "match_ids": [
+   "2084035c6b27a3f57c0e62e5fa52ce919a09a96b1af71fdfae8b6ead0b659ac3"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:MK0TZPrrLRQ",
+  "before": [],
+  "after": [
+   105515
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105515
+  ],
+  "removed": [],
+  "match_ids": [
+   "859e6fc2adc57fafbfa884b230d371cbc11444e0339f8165878c09e5e74e5e06"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:MgAyEDkiEgw",
+  "before": [],
+  "after": [
+   102970
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   102970
+  ],
+  "removed": [],
+  "match_ids": [
+   "8c8083326c8655dca4439278231724f9697b1846de0241038fd881e6ca695668"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:MjR-Z3ZQ7HY",
+  "before": [],
+  "after": [
+   103263
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103263
+  ],
+  "removed": [],
+  "match_ids": [
+   "e709c344df71d118d283d23249f4fb46cda700cbcc521cb91099787ded06b79c"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:NXTaYw6cj18",
+  "before": [],
+  "after": [
+   116221
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116221
+  ],
+  "removed": [],
+  "match_ids": [
+   "ecee4cb96f23d5e2ccba0cce95864367a3943e58a3c56ff48e07d8fbebebd891"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:NwqwcT0O57s",
+  "before": [],
+  "after": [
+   113922
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   113922
+  ],
+  "removed": [],
+  "match_ids": [
+   "40b5dac105cb895adbef3b940dca125cac16d2820f8157314048712c927863bc"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:ODztJZlxL9o",
+  "before": [],
+  "after": [
+   115382
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   115382
+  ],
+  "removed": [],
+  "match_ids": [
+   "b7d1b85e3e0710b39d21b7e697e34ba770690835baaf908d765eb40aa1d2c58b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:P8Zp8dpuFNI",
+  "before": [],
+  "after": [
+   117200
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117200
+  ],
+  "removed": [],
+  "match_ids": [
+   "38f2506874b7b1c3ef442be601cf9b2ad7613ca79bbe93e8de25a707d2f976c3"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:PcVp9xTqhi8",
+  "before": [],
+  "after": [
+   105732
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105732
+  ],
+  "removed": [],
+  "match_ids": [
+   "84d63a2c77a5f6471c5b37878608f7a9dcfb37a040f800a6421d023584b14971"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Pm_WFvpKdsE",
+  "before": [],
+  "after": [
+   102970
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   102970
+  ],
+  "removed": [],
+  "match_ids": [
+   "f249c26f156d2dacb0302b83c4a2bcf2691adba786f29a75ec8b88a77d70d70b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:PuvdxtZ2dnE",
+  "before": [],
+  "after": [
+   108975
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108975
+  ],
+  "removed": [],
+  "match_ids": [
+   "32485bdc64552160930d5be95bd6eb31994d26df7d10338eb0be895f356bf552"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Q-c_Nj6Hhic",
+  "before": [],
+  "after": [
+   118618
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118618
+  ],
+  "removed": [],
+  "match_ids": [
+   "96176bbbf242f882015233f2d92acb7c08fb6db8d67afb84e29e7c660d72ab5b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:QBAQtkO2W48",
+  "before": [],
+  "after": [
+   106202
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106202
+  ],
+  "removed": [],
+  "match_ids": [
+   "8842ade49940925f4b424cdac22f3f95a8ddbf3bf574aec14b5d0d70a2dd703f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:QRVoI9Xgczs",
+  "before": [],
+  "after": [
+   104802
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   104802
+  ],
+  "removed": [],
+  "match_ids": [
+   "659410a0e3f215cf8fae87f49403b01fc307b63d59ad9633797c607312417b59"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:R5C1-R7Aze0",
+  "before": [],
+  "after": [
+   103350
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103350
+  ],
+  "removed": [],
+  "match_ids": [
+   "4e1ab6156272059932537f13e9a8740fab13a3f53484bd392e2c68e53a7cfeba"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:SG0oSPLOsWY",
+  "before": [],
+  "after": [
+   115656
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   115656
+  ],
+  "removed": [],
+  "match_ids": [
+   "2585beb37c56192ff60c864bc3d19a8efe9d23082b0ce450ad1cdeac31c5bec9"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:SlqBRpGW_CM",
+  "before": [],
+  "after": [
+   117826
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117826
+  ],
+  "removed": [],
+  "match_ids": [
+   "93cd15a6eac0df9595db44a912f49aca433bb74c90d435cf43a383aaa3d6d051"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:TIjbb2Cjmmo",
+  "before": [],
+  "after": [
+   106305
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106305
+  ],
+  "removed": [],
+  "match_ids": [
+   "e35aeafe28b34c7bce6d24aee41cac72006e537d9a59de5b7f2c6f1696d546e3"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:TSsq5JL7irE",
+  "before": [],
+  "after": [
+   116367
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116367
+  ],
+  "removed": [],
+  "match_ids": [
+   "1afb2dc078c765590dc22861763689b80798b0ac59b7fdf9cbb39e12608e4d6f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:TSx9DRDENRI",
+  "before": [],
+  "after": [
+   116265
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116265
+  ],
+  "removed": [],
+  "match_ids": [
+   "99d0c61f3033693ee7f41804454efb16b452671966ad21c42c2002482ab7e631"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:TYfvmo196oQ",
+  "before": [],
+  "after": [
+   106880
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106880
+  ],
+  "removed": [],
+  "match_ids": [
+   "c061a620fdd3213e360131cef94d0d1e0feb75dc27c971566514cc3f7084eb00"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:TqMYs_9M7_U",
+  "before": [],
+  "after": [
+   101751
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   101751
+  ],
+  "removed": [],
+  "match_ids": [
+   "7aff36a91c27f853cdab862dfb65995be7c4e7e7eb31cd348c7592c28f3e079f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:U4h1M9vcUZ4",
+  "before": [],
+  "after": [
+   114519
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114519
+  ],
+  "removed": [],
+  "match_ids": [
+   "5ce6b62cf77f0e5b9f0229d3aab184bf16e07d78bc288cf902bba111480fadcd"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:U53q6ZlICrk",
+  "before": [],
+  "after": [
+   117111
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117111
+  ],
+  "removed": [],
+  "match_ids": [
+   "9241660b677876585f2704f2e6b312d8daff5c655a3815569799722196bdaabb"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:UFA0VJZXFLA",
+  "before": [],
+  "after": [
+   105516
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105516
+  ],
+  "removed": [],
+  "match_ids": [
+   "0cd869c3b88af251d37cbb5c3caa99cfb70d2bcb5f10ee93cd4f813937dc38a5"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:U_d1riIjq1w",
+  "before": [],
+  "after": [
+   115037
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   115037
+  ],
+  "removed": [],
+  "match_ids": [
+   "a43560a66d539bec793293ed2944a9c67acb773666e36f5c2624c6155c6ffc31"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Ugmy2985qRk",
+  "before": [],
+  "after": [
+   105678
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105678
+  ],
+  "removed": [],
+  "match_ids": [
+   "958d38bd3a857676b35fe06d3a8e17d5ca6867492c6a28cbc3c82f414b1ecbe6"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Urv_LmjBlyo",
+  "before": [],
+  "after": [
+   106343
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106343
+  ],
+  "removed": [],
+  "match_ids": [
+   "5ea0a34eebbf1a22bd5e18c3e6fa3b7e8c93355d0f9bc5fab8a65e2e4107e232"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:UtiN_HsHEXU",
+  "before": [],
+  "after": [
+   114818
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114818
+  ],
+  "removed": [],
+  "match_ids": [
+   "03a74fc7f82cdb570843ede97d56efb65a8088b2c1546f9e5d747f699c799a4d"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:VTsGbsBbCtc",
+  "before": [],
+  "after": [
+   116070
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116070
+  ],
+  "removed": [],
+  "match_ids": [
+   "1c490169df1a310dfd24615301ae0c7744524b9674f7fa88e5782d83cf8597ed"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Vlw3zxB5gtw",
+  "before": [],
+  "after": [
+   104840
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   104840
+  ],
+  "removed": [],
+  "match_ids": [
+   "74df5f66000ad040bd49b8f90e7487a00fd8a827b8892ff90f210622bd30038a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:WHMzTEIOsLM",
+  "before": [],
+  "after": [
+   118618
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118618
+  ],
+  "removed": [],
+  "match_ids": [
+   "5949f94468b1d2650579f3310d90eec38d759e53b8ea1d5cc2f463b736c6ef12"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:WT-1ewKgcYo",
+  "before": [],
+  "after": [
+   119333
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   119333
+  ],
+  "removed": [],
+  "match_ids": [
+   "7e5b6d22ab535f6594c3aa64a2973136a50b196c65dcc5fa9e53dcb647bd0c05"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Wfoe4XbCFTc",
+  "before": [],
+  "after": [
+   114619
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114619
+  ],
+  "removed": [],
+  "match_ids": [
+   "49ebe693a0243248b1466f5b7374cf701fe0a93756a309688485855be372a1b3"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:WkOYU647KFI",
+  "before": [],
+  "after": [
+   102970
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   102970
+  ],
+  "removed": [],
+  "match_ids": [
+   "946189fbcfcfd9ef9e2ea068a926e8825147b58be0026a6145479ff57c4ceef8"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:WlRFaTdeLC8",
+  "before": [],
+  "after": [
+   106349
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106349
+  ],
+  "removed": [],
+  "match_ids": [
+   "032afeeb04862ac9de9926f7c02fbc4e008e06b7a26fc0f473fc5b30d5df92e5"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:WpnOblFaNdk",
+  "before": [],
+  "after": [
+   106304
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106304
+  ],
+  "removed": [],
+  "match_ids": [
+   "823ec15ba5feb416914264cf84aa1eb33e3c22e144aae56b44af3a14f6f7dea1"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:X1uxtQVp-uY",
+  "before": [],
+  "after": [
+   111178
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   111178
+  ],
+  "removed": [],
+  "match_ids": [
+   "a484ec063dc02b1c7065ef4731e6dc6e8d13c642e36215ca9b104b141e1d91fe"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:XZpId899oPE",
+  "before": [],
+  "after": [
+   114917
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114917
+  ],
+  "removed": [],
+  "match_ids": [
+   "1404433643f61ec7bcf9b18055be45d3bbb1c9afd05e6b76781677d6896cd68a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:XhId3KN13Ak",
+  "before": [],
+  "after": [
+   106508
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106508
+  ],
+  "removed": [],
+  "match_ids": [
+   "81ca609ba4c3ccdfa2328e6f007719e23c59b6eb5c3403d1f129c3e980243364"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:YxcfqUaeLx4",
+  "before": [],
+  "after": [
+   103651
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103651
+  ],
+  "removed": [],
+  "match_ids": [
+   "3d12ded70211d206d9520745ef65a89f05204879cc955792ca15e91251798b6a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Z3KI2XiIRK8",
+  "before": [],
+  "after": [
+   103533
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103533
+  ],
+  "removed": [],
+  "match_ids": [
+   "ecf561aa10a284ae2293a6eb9ef567b4b01e6650b6fecac92ce71db8d32a2cc2"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:ZOD0FSYnRBA",
+  "before": [],
+  "after": [
+   116609
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116609
+  ],
+  "removed": [],
+  "match_ids": [
+   "f51f1ef9b7d0cf90531fb0554109801d5346de4c011d59fee1409a3333cb3f3e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Z_0a2z3OdsI",
+  "before": [],
+  "after": [
+   106836
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106836
+  ],
+  "removed": [],
+  "match_ids": [
+   "a501f3ed861b7ec9902be645c13df95dbe2ca8a45a155d35c278b49827b0fa80"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:Z_8uvqyxleI",
+  "before": [],
+  "after": [
+   105638
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105638
+  ],
+  "removed": [],
+  "match_ids": [
+   "c086058cdec94576cf17dfa04438029513a9cf51f6ac51ec7b2a83ffb43b5d33"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:_4UZJ-Oh68Y",
+  "before": [],
+  "after": [
+   117110
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117110
+  ],
+  "removed": [],
+  "match_ids": [
+   "927de9272d2464834a754822f3e3db279d630f78aefcad55b58416b1e0361039"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:__4MqL5eaHo",
+  "before": [],
+  "after": [
+   110781
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   110781
+  ],
+  "removed": [],
+  "match_ids": [
+   "224b0bca71c1832ace478e59ffe73a522e0cd6a57a2e2b626994680365c8b538"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:_r9DqJSLPe8",
+  "before": [],
+  "after": [
+   109310
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   109310
+  ],
+  "removed": [],
+  "match_ids": [
+   "b52ef918ac4fb2880e1106b8d598fe7e2d5c47ab7b67f04eb3007cf99c4589f0"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:_t9KM8ez3Ag",
+  "before": [],
+  "after": [
+   116294
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116294
+  ],
+  "removed": [],
+  "match_ids": [
+   "0207f529f037fbbe32a9a84f0119a50d2e8381874db081db99a148962d49f450"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:_wblM5ZQP_A",
+  "before": [],
+  "after": [
+   102970
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   102970
+  ],
+  "removed": [],
+  "match_ids": [
+   "a6403c54379c0f9b2037162971572d67e823f6f6772451e6610e62950619c36b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:_z0_oAtIvZ8",
+  "before": [],
+  "after": [
+   119464
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   119464
+  ],
+  "removed": [],
+  "match_ids": [
+   "03bec027bb7e6988196cb231cd96b77b8416abe7dcac31b21c29f1adddaf00a7"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:a7i_w_LpvMc",
+  "before": [],
+  "after": [
+   114090
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114090
+  ],
+  "removed": [],
+  "match_ids": [
+   "dad71b3798a012463afcf4abf1da0e215b830066b19a55528f2d27455860a4a8"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:aorScx9hvC4",
+  "before": [],
+  "after": [
+   106478
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106478
+  ],
+  "removed": [],
+  "match_ids": [
+   "208a61d1afe50d76d9ac8c7a383657fe4ad1e4b36805700a7ec5864c839ab82e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:aw6ieZzPtIg",
+  "before": [],
+  "after": [
+   112745
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   112745
+  ],
+  "removed": [],
+  "match_ids": [
+   "7c495727ec22c4bd526cdaf859aaf9a8d70e33e9ce0ac2cc20fbd551b4ec34f3"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:bF0Yp5IftE0",
+  "before": [],
+  "after": [
+   106045
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106045
+  ],
+  "removed": [],
+  "match_ids": [
+   "3f6dbae52b08348c4237ebd644dd95b6217d1d5484d14cb45211eda497b1974f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:bLPVbs_ehx4",
+  "before": [],
+  "after": [
+   105422
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105422
+  ],
+  "removed": [],
+  "match_ids": [
+   "94273b1eaedc43a134bc12acc92a44b0170775f12a0ce536db440033d17c1060"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:c13k9DZ62N0",
+  "before": [],
+  "after": [
+   106733
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106733
+  ],
+  "removed": [],
+  "match_ids": [
+   "3bd1b9b46b2182b75f0f7eb16472768116154dc7ff14c00c8ce8cdea46394901"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:c9TIcNkIH14",
+  "before": [],
+  "after": [
+   116070
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116070
+  ],
+  "removed": [],
+  "match_ids": [
+   "34c360c006dddcbc4044f153f52db6f6cd50b974434613f1f90e84008a6a4fb4"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:d6jpSxvEfHs",
+  "before": [],
+  "after": [
+   118536
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118536
+  ],
+  "removed": [],
+  "match_ids": [
+   "eb999c98a7e8c59a15e85d7546819fb6773497b680ed890b1a289b84cd094ffa"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:dCZFY7eJ00M",
+  "before": [],
+  "after": [
+   111196
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   111196
+  ],
+  "removed": [],
+  "match_ids": [
+   "db43ad7d5f6dafc0a79e02cfbf4c0d86906bacb2135ee4e18f30b8cb7485fa4c"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:eBjIiIVzW2M",
+  "before": [],
+  "after": [
+   117440
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   117440
+  ],
+  "removed": [],
+  "match_ids": [
+   "cd9feb7077a9a8ec7523d204905ac27570b4464ecb2a82b03186d446ddd4236e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:eLDpng7vczE",
+  "before": [],
+  "after": [
+   116563
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116563
+  ],
+  "removed": [],
+  "match_ids": [
+   "1abfde9fa6c4dd3b5bdc53a4167e743565e01f57ac323b1182d68839c8212b19"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:f-LxR7GxLEo",
+  "before": [],
+  "after": [
+   105231
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105231
+  ],
+  "removed": [],
+  "match_ids": [
+   "cdc711a18c61d57b4000d8d1c781384527687e4ba58917604530f5ea3f62ef9f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:f4fmNfgXoxQ",
+  "before": [],
+  "after": [
+   108017
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108017
+  ],
+  "removed": [],
+  "match_ids": [
+   "56182dd6be48284c3cdd57b1fd9347aa2d8256f1b21304df05dda00222ca398d"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:fvRUsxdWHgo",
+  "before": [],
+  "after": [
+   118400
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118400
+  ],
+  "removed": [],
+  "match_ids": [
+   "d9df7b1877db0ee78bea19268a4a3feaa33e96acabbbe1d77faf516b7db784c5"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:fxfb1v4-JwA",
+  "before": [],
+  "after": [
+   115796
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   115796
+  ],
+  "removed": [],
+  "match_ids": [
+   "566cae24b14d7197ee24b2b60b3d6c74b0c29a89e91ac8004a4b4e82ee81b6b0"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:g1OqVWKV-As",
+  "before": [],
+  "after": [
+   105177
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105177
+  ],
+  "removed": [],
+  "match_ids": [
+   "912f63a3eba3accb140e16af198fc2b87fef4f9c7c7fc5ee95ffccfd31f01900"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:gVrIMdtwL5s",
+  "before": [],
+  "after": [
+   105133
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105133
+  ],
+  "removed": [],
+  "match_ids": [
+   "3cbde164148a7f03cdf31de0a776ac5453ddc88d784115bb42e9c1ca86f0e58f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:grsDnJ8ZTWY",
+  "before": [],
+  "after": [
+   101751
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   101751
+  ],
+  "removed": [],
+  "match_ids": [
+   "87c0223bfb600a7a02861cad043dfa5eb894965f447fef954afb687f976dbf03"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:hPIoZHCOUpg",
+  "before": [],
+  "after": [
+   111077
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   111077
+  ],
+  "removed": [],
+  "match_ids": [
+   "661a259f7cebd0fb6fc694a1343472e3b84e69540020da268645b139829cb5fb"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:hSWnOfQ6_0w",
+  "before": [],
+  "after": [
+   111166
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   111166
+  ],
+  "removed": [],
+  "match_ids": [
+   "f010d900a5d3779e78186edc82163f49a7df2ed7db78e69e82936acb1516534f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:hY4H9SV27EM",
+  "before": [],
+  "after": [
+   108626
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108626
+  ],
+  "removed": [],
+  "match_ids": [
+   "20ac56f9b2bdcebd236fca563219a67c8700464fdf22e7841fc514ad5be07755"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:h_14fZrYSu4",
+  "before": [],
+  "after": [
+   118260
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118260
+  ],
+  "removed": [],
+  "match_ids": [
+   "ed4aa3dbd93661b82dcd92ca85abe4bc023b60e59341d85348dccb036c31f5ec"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:iykghmGmoEg",
+  "before": [],
+  "after": [
+   104968
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   104968
+  ],
+  "removed": [],
+  "match_ids": [
+   "3a0bd6c4ad9a8916b2e9d1720ecbfb809dd57bc73121ab55e11e2c5ba2510123"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:j-eJ3KiuodM",
+  "before": [],
+  "after": [
+   106136
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106136
+  ],
+  "removed": [],
+  "match_ids": [
+   "57a2e3e0ca5b7178b467dc5ada14e6d8b8e0bdab608f1ef9d66238b1ebabce26"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:j4N6u8OScTU",
+  "before": [],
+  "after": [
+   103767
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103767
+  ],
+  "removed": [],
+  "match_ids": [
+   "9be6a29b013df7563306e3180fe8e33dcb445808d7b148b019e4281f62601172"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:jIopoJmlM7M",
+  "before": [],
+  "after": [
+   105516
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105516
+  ],
+  "removed": [],
+  "match_ids": [
+   "fa70f591ba0e427a878d3a231275292cb83d8b04033aa747840377c7ad8cce3b"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:jPlQOB4GpiA",
+  "before": [],
+  "after": [
+   119211
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   119211
+  ],
+  "removed": [],
+  "match_ids": [
+   "92b15dd16cf40307b037c2724d0525e5f895295771f34a1cb1bdd2986692dcf9"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:jdE2Ur32IcU",
+  "before": [],
+  "after": [
+   104284
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   104284
+  ],
+  "removed": [],
+  "match_ids": [
+   "aa2a14985345da9c32caf311a24edd49ea733e07edc60eaa6f65e1e28a44d86e"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:jxBB2_qVVx0",
+  "before": [],
+  "after": [
+   101081
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   101081
+  ],
+  "removed": [],
+  "match_ids": [
+   "2af9c576f86c013fbeb03b95957b3f226c6cdb41bf43f3bfbe7db199454cbedd"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:kVILIU2INJ8",
+  "before": [],
+  "after": [
+   102970
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   102970
+  ],
+  "removed": [],
+  "match_ids": [
+   "75f2510811722f12e1c99ae93f6d9b6722af648ed1334a7320c3e6bdc7e940ff"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:l7sfMKIlh1Q",
+  "before": [],
+  "after": [
+   113997
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   113997
+  ],
+  "removed": [],
+  "match_ids": [
+   "8452b7a7ba416a6a44a5dbdd1edec4c7b4afd8fce48d1a2bc66a9eca179d0fe4"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:lMwZ9J8VbLg",
+  "before": [],
+  "after": [
+   105732
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105732
+  ],
+  "removed": [],
+  "match_ids": [
+   "75b0613baf6e135979272dfbca15cfbc0b989fa1b8575d9ee78ef5c70b7fc595"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:lzukggMls_A",
+  "before": [],
+  "after": [
+   114519
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114519
+  ],
+  "removed": [],
+  "match_ids": [
+   "f04ee04b8298fc1951c17fc2d93a0e9687bec85b643518a678c84de19961fcb1"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:m2EiUYrupBA",
+  "before": [],
+  "after": [
+   116294,
+   117371
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116294,
+   117371
+  ],
+  "removed": [],
+  "match_ids": [
+   "53519fc162afd10ce9981c86af0a2b0742f20b0c32a8d0b5a03a067a0ea005d6",
+   "94b8a89418b39c76b398934f9df3a9d7a4ca57e345d0885dcd0ecfd135fe851f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:mdxylgooZ-M",
+  "before": [],
+  "after": [
+   105975
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105975
+  ],
+  "removed": [],
+  "match_ids": [
+   "9fded9f51b5d21b46985654393e8c24d4b3149e5747e5b896318dc0eea836610"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:mgH4ekEV7_A",
+  "before": [],
+  "after": [
+   115129
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   115129
+  ],
+  "removed": [],
+  "match_ids": [
+   "ed61495a2cb63ec310db1275367450552ffe4c455ba910373e51643b095e552a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:mgRmi0xrSls",
+  "before": [],
+  "after": [
+   105895
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105895
+  ],
+  "removed": [],
+  "match_ids": [
+   "4bde83b4809a6ace0ca2429cc04b0cc012f5c658d2794937d5c5859a0532b406"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:mk5IJQlJyl8",
+  "before": [],
+  "after": [
+   114038
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114038
+  ],
+  "removed": [],
+  "match_ids": [
+   "d9e1419882a9f299de3045002e40a7693767094117ec25892cfec3a915c0b386"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:mxQ6LJWrrPs",
+  "before": [
+   118831
+  ],
+  "after": [
+   118831,
+   118962
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118962
+  ],
+  "removed": [],
+  "match_ids": [
+   "54c7e5d167fff8dce14bc9a1cffadebaa37edc377ddbff14a409ca5a0c076e41",
+   "eb286be639a12b1e5b6d14723e59897e68330234570974501400f5e7fbf63f9c"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:oMj2arbyc1I",
+  "before": [],
+  "after": [
+   114807
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114807
+  ],
+  "removed": [],
+  "match_ids": [
+   "8e020ad7bde1cc7425b4f0d3604b22da2e41b0edfbf9b5745ada8f90d11c5048"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:oSGQKx5usGs",
+  "before": [],
+  "after": [
+   108068
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108068
+  ],
+  "removed": [],
+  "match_ids": [
+   "eb82054344ab6a8908fe50f1fc286096afbbd1aded1ae8ac4ad8a0180c5b72b4"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:oSVzQiAJlbA",
+  "before": [],
+  "after": [
+   110510
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   110510
+  ],
+  "removed": [],
+  "match_ids": [
+   "a4367a0361df5edb0224a8638c29dd957e3057bfb025370cb4b589c33aab434a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:omL83j1-nSA",
+  "before": [],
+  "after": [
+   118618
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118618
+  ],
+  "removed": [],
+  "match_ids": [
+   "8adec205319b61d38b12b08a3a58dff98ee8548c9e35bb62c427eda5acc51c85"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:p5LoDHvW-Gw",
+  "before": [],
+  "after": [
+   106683
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106683
+  ],
+  "removed": [],
+  "match_ids": [
+   "0ef7aca3f6ad7699a89bfa51cc980afc75df65d385cd5bb2fd6c53ab7cf9842a"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:p6Ie2S9sTxs",
+  "before": [],
+  "after": [
+   111413
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   111413
+  ],
+  "removed": [],
+  "match_ids": [
+   "d171a17207ee20ace7395bd1ba4d83ec765ada06df437b32d82be9fa20de14d0"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:pFSRF73qewo",
+  "before": [],
+  "after": [
+   105584
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105584
+  ],
+  "removed": [],
+  "match_ids": [
+   "cbc3622f9b58ec19d7e2eecea1097170a90f3a258faf4cf091be4ba8d8f5efae"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:pN5c7CPqikc",
+  "before": [],
+  "after": [
+   111166
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   111166
+  ],
+  "removed": [],
+  "match_ids": [
+   "ef7f1e185a4df56d15cefdb922b33c8a8408e4576ad387e00b1d18e67bd337e5"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:pzaTuS2YxiU",
+  "before": [],
+  "after": [
+   119116
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   119116
+  ],
+  "removed": [],
+  "match_ids": [
+   "1df6b504fe848a98e82eb9aceb655f07ebe4225d8b3ce37402535c06d4e522e7"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:qkGTqYvsxf8",
+  "before": [],
+  "after": [
+   118260
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118260
+  ],
+  "removed": [],
+  "match_ids": [
+   "af940a2aab26ba69089defe2dbf6830f365fa1f1ffb0280ad1b9c2449f856676"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:reTw36ChIaU",
+  "before": [],
+  "after": [
+   106211
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106211
+  ],
+  "removed": [],
+  "match_ids": [
+   "faf0497193950427b640317b8578f9f18ef9ec6c047c46918838effd19a82aa0"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:sFHh1q5YEE0",
+  "before": [],
+  "after": [
+   103350
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103350
+  ],
+  "removed": [],
+  "match_ids": [
+   "6b802b1cab77f1b0ed3e24c0008cacc5389e26f1346422af72a02b439821213d"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:sKWMng0VoRA",
+  "before": [],
+  "after": [
+   114025
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   114025
+  ],
+  "removed": [],
+  "match_ids": [
+   "5cbcd6561ddd199c24ef86d18bcc3e2d799ed161f41657497a0c8a70698df17f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:sMAL0PMZ0fk",
+  "before": [],
+  "after": [
+   118581
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118581
+  ],
+  "removed": [],
+  "match_ids": [
+   "bca22a383ef51ecbe9be24df7fb8c22c0359efab68f8ace835e5f945d890594f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:t89TOrqgn9g",
+  "before": [],
+  "after": [
+   116562
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116562
+  ],
+  "removed": [],
+  "match_ids": [
+   "3fbb040a68581b943886fe9ed8576ab687432a6f7114c05b13a3c61bdaf19e27"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:uNTLzkwN2bU",
+  "before": [],
+  "after": [
+   104020
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   104020
+  ],
+  "removed": [],
+  "match_ids": [
+   "8c836c66104f900709a32da9457dea1dc0aab4a2b60ca21792d1077678b39b1f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:uqoLNSLBMdg",
+  "before": [],
+  "after": [
+   116223
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116223
+  ],
+  "removed": [],
+  "match_ids": [
+   "5a5c707f9101ac847a057ba2f25956bfebf50781c125141fbaa3b45bb4df356f"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:v1C_4iFT3ME",
+  "before": [],
+  "after": [
+   115072
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   115072
+  ],
+  "removed": [],
+  "match_ids": [
+   "1e9b509765fd8269fcd36601a3259f05f39ddfabdb6f4aaa02389f3c2a3fa52d"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:v1pOV0db468",
+  "before": [],
+  "after": [
+   108507
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108507
+  ],
+  "removed": [],
+  "match_ids": [
+   "262e78afa8b66ad6b2ebe295a5d7e83368501a9b71091f94ec9d6b9f2cb12c37"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:vnMVsrUMVHU",
+  "before": [],
+  "after": [
+   118382
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118382
+  ],
+  "removed": [],
+  "match_ids": [
+   "61b63afe8d9d35628a0d4c2bb2f9474484b8c137ceaba93b8931481f1d1ad746"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:vpEc7stzrTk",
+  "before": [],
+  "after": [
+   115854
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   115854
+  ],
+  "removed": [],
+  "match_ids": [
+   "b9a49dfde69921de2d60745f051cc0b9f3350fb4c39342706e920e087402a711"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:w07IdlQy0Vc",
+  "before": [],
+  "after": [
+   105635
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105635
+  ],
+  "removed": [],
+  "match_ids": [
+   "1849f5eed25d4b5bcdce1bae3711b073e2bbc0ce1ed23dffe5c16531c3d508f1"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:wE9126vfoME",
+  "before": [],
+  "after": [
+   103269
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   103269
+  ],
+  "removed": [],
+  "match_ids": [
+   "3ec8b3734ca8ecb454367920f1b479a52c334794eb14bbfe8d627b8805a7a19d"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:xYNlcZcrxr0",
+  "before": [],
+  "after": [
+   118618
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118618
+  ],
+  "removed": [],
+  "match_ids": [
+   "4eb84a645f39121f1684e5408c54f9f8cc038cc3080be91a4628df958627cffc"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:yNAKkKLq9dc",
+  "before": [],
+  "after": [
+   118688
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118688
+  ],
+  "removed": [],
+  "match_ids": [
+   "eac33a54b6a6a537b74ab070542dec232f89f72ad28f5d46b362ed095ed1aca5"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:yYIfGVaoJtc",
+  "before": [],
+  "after": [
+   106480
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   106480
+  ],
+  "removed": [],
+  "match_ids": [
+   "e5b278e0fcc907b3b1f25f9df0bea9ca7d1a0e4ed63c0d12cf572bb6786a8998"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:ysUvPel-Gdc",
+  "before": [],
+  "after": [
+   105340
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   105340
+  ],
+  "removed": [],
+  "match_ids": [
+   "a5c08128cb9808549a76ed3a24e71464cb3fe3d9b23f0250787022fd8bf6d2e8"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:zAab6VvENls",
+  "before": [],
+  "after": [
+   118698
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   118698
+  ],
+  "removed": [],
+  "match_ids": [
+   "3f24b69ec91e0d7a901afafaa9729ef9085e0c951646f8fdf23f4a59007c7795"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:zQ1lLdbxR-U",
+  "before": [],
+  "after": [
+   104062
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   104062
+  ],
+  "removed": [],
+  "match_ids": [
+   "de8a85f6f81dd3befbfb4d84b8ed1cfc18fce9a8190d521bc10e21aade05c336"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:zdqpTNavAF8",
+  "before": [],
+  "after": [
+   116656
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   116656
+  ],
+  "removed": [],
+  "match_ids": [
+   "f5f0dd22df019ede83dc211b3c639484a8940413fc159c901f939acd1ba6f81d"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:znWeptd-qXw",
+  "before": [],
+  "after": [
+   108017
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   108017
+  ],
+  "removed": [],
+  "match_ids": [
+   "d1830c2c895279dee2880dcd241ca0ca427e92ce76cf99960b3605fdf00d9a95"
+  ],
+  "supported": true
+ },
+ {
+  "video": "youtube:zuQtl4ljTdY",
+  "before": [],
+  "after": [
+   101081
+  ],
+  "retained_player_observations": [],
+  "newly_justified_events": [
+   101081
+  ],
+  "removed": [],
+  "match_ids": [
+   "84151d0d458cb52e9194a75fc559a3e487d031532bbd0e9507dcc756e20a8d57"
+  ],
+  "supported": true
+ }
+]

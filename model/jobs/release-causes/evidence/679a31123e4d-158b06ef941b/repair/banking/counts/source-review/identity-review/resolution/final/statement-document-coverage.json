@@ -1,0 +1,12 @@
+{
+ "source_statement_witnesses": 218,
+ "distinct_raw_document_urls": 217,
+ "raw_document_urls_present_in_public_sources": 0,
+ "previous_public_document_associations": 0,
+ "retained_public_document_associations": 0,
+ "new_public_document_associations": 0,
+ "lost_public_document_associations": [],
+ "source_url_document_pairs": 0,
+ "source_url_document_pairs_with_witness_link": 0,
+ "unlinked_public_source_pairs": []
+}

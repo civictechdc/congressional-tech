@@ -61,3 +61,35 @@ def test_malformed_applicable_review_value_is_a_fatal_diagnostic(tmp_path):
     result=run_job(tmp_path,NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']),inputs=inputs,
         steps=[current_steps()[1]]+application_steps(),outputs=[],queries=[dict(name='invalid',sql='SELECT id,error FROM review_value_diagnostics ORDER BY id')])
     assert result['invalid']==[dict(id='empty-kind',error='invalid_review_value'),dict(id='invalid-hide',error='invalid_review_value')]
+
+
+def test_scheduling_advisory_review_does_not_relabel_other_opening_statements(tmp_path):
+    from pathlib import Path
+    from congress_api.retention.provenance import file_pin, list_of
+    from viewer_publication.archive_provenance import current_steps, provenance_inputs
+    from viewer_publication.archive_reviews import application_steps
+
+    advisory = 'c0fe1e20b89c85182044a5b7187f5ca89054aa0903c1d08c35679225583be366'
+    receipt = Path(__file__).parents[3] / 'model/jobs/inputs/document-review-ct-5h04-20261205.jsonl'
+    assert file_pin(receipt) == dict(sha256='fae48d77f09eaed9170c4ba92d478374d01be4951b45ff6e441da59ace1c33f9',size=527)
+    pin = dict(key='provenance/reviews/20261205T050534+0000.jsonl',path=str(receipt))
+    inputs, prelude = provenance_inputs(tmp_path/'provenance', review_files=[pin])
+    docs = [
+        dict(component='advisory', link_key=advisory[:16], kind=['opening-statement']),
+        dict(component='remarks', link_key='f'*16, kind=['opening-statement']),
+    ]
+    inputs += [
+        json_input(tmp_path,'document_link_keys',docs,component='Utf8',link_key='Utf8'),
+        json_input(tmp_path,'document_identities',[
+            dict(component=row['component'],document_id=row['link_key']) for row in docs
+        ],component='Utf8',document_id='Utf8'),
+        json_input(tmp_path,'filename_kinds',docs,component='Utf8',kind=list_of('Utf8')),
+    ]
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result=run_job(tmp_path,engine,inputs=inputs,steps=prelude+[current_steps()[1]]+application_steps(),
+            outputs=[],queries=[dict(name='kinds',sql="""SELECT f.component,coalesce(r.kind_override,f.kind) AS kind
+                FROM review_overrides r RIGHT JOIN filename_kinds f ON r.component=f.component ORDER BY f.component""")])
+    assert result['kinds']==[
+        dict(component='advisory',kind=['meeting-notice']),
+        dict(component='remarks',kind=['opening-statement']),
+    ]

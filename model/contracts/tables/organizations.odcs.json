@@ -222,7 +222,7 @@
           },
           "physicalType": "Int64",
           "required": true,
-          "description": "Count of distinct witness_key appearances linked to this organization"
+          "description": "Count of distinct witness_key appearances linked to this organization. The count excludes Banking directory cards and verified postponed listings."
         },
         {
           "name": "bag_keys",

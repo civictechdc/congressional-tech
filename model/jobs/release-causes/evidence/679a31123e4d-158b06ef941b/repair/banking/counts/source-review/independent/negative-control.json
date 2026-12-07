@@ -1,0 +1,13 @@
+{
+  "frozen_listing_sha": "9fabc07aacd2ac2fcd0bb1ab12f819b696e9fd30404783e8e15041537460eae9",
+  "frozen_listing_url": "https://edworkforce.house.gov/calendar/eventsingle.aspx?EventID=411910",
+  "document_href": "https://edworkforce.house.gov/uploadedfiles/9.18.24_wp_sub._cmte._hearing_on_tipped_workers_boucher_testimony.pdf",
+  "document_sha": "e23e1d4d0e7a74aa62c2794087bbd6ff598ba4934580f34dc6e3ff4b6fef88cb",
+  "control_label": "Ms. Simone Barron",
+  "expected_label": "Mr. Tom Boucher",
+  "control_present_elsewhere_on_same_listing": true,
+  "true_label_matches_document_href": true,
+  "wrong_label_matches_document_href": false,
+  "true_label_in_pdf_page1": true,
+  "wrong_label_in_pdf_page1": false
+}

@@ -1,0 +1,720 @@
+{
+  "base_release_id": "679a31123e4dee717043efe5090834c111364b6fd81655c89ee2f1bb916f06bf",
+  "candidate_release_id": "647d5eda6a5609b9e404bcb659527736573853f1ac69a6a0f9d4ea7d4c9e1a65",
+  "hosted_gate_run": 47263321937,
+  "candidate_recovery_run": 47348629821,
+  "base_manifest_sha256": "f6a7bf9080e5077ecc91b8bd2cf7137837d5d875777a5b93f1372a28ec9f8d6c",
+  "candidate_manifest_sha256": "b38f2bbd83744cc22f50a393abfd3318dbf180cb067f27436880f4853487a7a0",
+  "gate_report_sha256": "aaa60d74433b790040dfd90e2d08b0e21fca28007e4c36417bdc359db68d3329",
+  "link_rule": {
+    "missing": 0,
+    "dangling": 0,
+    "published_and_retired": 0,
+    "changed": 0,
+    "lookup_changed": 0,
+    "address_changed": 0,
+    "demoted": 0,
+    "unchecked": [],
+    "ok": true
+  },
+  "meeting_338917": {
+    "event_id": 338917,
+    "title": "To receive a briefing on the war spillover into the Baltic States, focusing on drones, electronic warfare, and sabotage.",
+    "meeting_date": "2026-12-07",
+    "status": "Scheduled",
+    "outcome": "unknown",
+    "chamber_basis": "source_chamber_unknown",
+    "sittings": [
+      {
+        "start": "2026-12-07 12:00:00-05:00",
+        "end": null,
+        "place": "2247, Rayburn House Office Building",
+        "room": "2247",
+        "building": "Rayburn House Office Building",
+        "address": null
+      }
+    ],
+    "committees": [
+      {
+        "system_code": "jcse00",
+        "role": null
+      }
+    ],
+    "congress_gov_detail_observation": {
+      "state": "unknown",
+      "coverage": "unknown",
+      "successful_read": null,
+      "latest_attempt": null,
+      "listing": null,
+      "has_undated_attempt": false
+    },
+    "publisher_status_observations": [
+      {
+        "source": "congress_gov",
+        "status": "Scheduled",
+        "meeting_date": "2026-12-07",
+        "record_sha": "5e80bc304ae5ca81ffa29e75edbf164dbcdb208e1abe901e3f9e3695f827db4a",
+        "observed_at": "2026-12-02 22:39:28.075730-05:00"
+      },
+      {
+        "source": "congress_gov",
+        "status": "Scheduled",
+        "meeting_date": "2026-12-07",
+        "record_sha": "cc42069691c091c61238f99fedca02a7411612211fac53ed67450ea2351129d6",
+        "observed_at": "2026-12-03 22:33:33.886470-05:00"
+      }
+    ],
+    "calendar_evidence": {
+      "url": "https://www.senate.gov/committees/hearings_meetings.htm?lv=true",
+      "sha256": "ca9b729fe02d276b0c1636c9dc23ad2008dac0e674a5e382d5edabe644dfb051"
+    }
+  },
+  "new_meetings": 27,
+  "automatically_verified_meetings": 26,
+  "held_outcomes": [
+    {
+      "event_id": 117768,
+      "meeting_date": "2025-01-15",
+      "before": "unknown",
+      "after": "held",
+      "outcome_basis": "printed_hearing",
+      "package": "CHRG-119hhrg65764",
+      "govinfo": {
+        "url": "https://www.govinfo.gov/metadata/pkg/CHRG-119hhrg65764/mods.xml",
+        "sha256": "fe11a8bd1eb0f7d452c82560729b39c17fabadf36bb3283f01c441f2a9480e8f",
+        "held_dates": [
+          "2025-01-15"
+        ]
+      }
+    },
+    {
+      "event_id": 118632,
+      "meeting_date": "2025-09-18",
+      "before": "unknown",
+      "after": "held",
+      "outcome_basis": "printed_hearing",
+      "package": "CHRG-119hhrg61816",
+      "govinfo": {
+        "url": "https://www.govinfo.gov/metadata/pkg/CHRG-119hhrg61816/mods.xml",
+        "sha256": "3d8a04bf6d963bc6e8ae964fceb2a6cbfe4b79b5dfbd20202b2f4c0b0a8df90b",
+        "held_dates": [
+          "2025-09-18"
+        ]
+      }
+    },
+    {
+      "event_id": 118773,
+      "meeting_date": "2025-12-17",
+      "before": "unknown",
+      "after": "held",
+      "outcome_basis": "printed_hearing",
+      "package": "CHRG-119hhrg62675",
+      "govinfo": {
+        "url": "https://www.govinfo.gov/metadata/pkg/CHRG-119hhrg62675/mods.xml",
+        "sha256": "057c8dcbff020251daa74aa6521f72a10ff84ceb4e24b5ce13513b014fcea88e",
+        "held_dates": [
+          "2025-12-17"
+        ]
+      }
+    },
+    {
+      "event_id": 119416,
+      "meeting_date": "2026-06-30",
+      "before": "unknown",
+      "after": "held",
+      "outcome_basis": "printed_hearing",
+      "package": "CHRG-119hhrg65579",
+      "govinfo": {
+        "url": "https://www.govinfo.gov/metadata/pkg/CHRG-119hhrg65579/mods.xml",
+        "sha256": "5b79df0fe84d962d3c1dc057aacdaf4b0485171ddda070316a45b0c01b096583",
+        "held_dates": [
+          "2026-06-30"
+        ]
+      }
+    },
+    {
+      "event_id": 119422,
+      "meeting_date": "2026-06-30",
+      "before": "unknown",
+      "after": "held",
+      "outcome_basis": "printed_hearing",
+      "package": "CHRG-119hhrg64566",
+      "govinfo": {
+        "url": "https://www.govinfo.gov/metadata/pkg/CHRG-119hhrg64566/mods.xml",
+        "sha256": "1c1a00a7b00af87fca32e2cdc01fa418f0472f3cfcaa34342c7da83290769515",
+        "held_dates": [
+          "2026-06-30"
+        ]
+      }
+    },
+    {
+      "event_id": 338548,
+      "meeting_date": "2026-06-10",
+      "before": "unknown",
+      "after": "held",
+      "outcome_basis": "printed_hearing",
+      "package": "CHRG-119shrg63998",
+      "govinfo": {
+        "url": "https://www.govinfo.gov/metadata/pkg/CHRG-119shrg63998/mods.xml",
+        "sha256": "01ab8de448d52c781736497f2e29dc6c117b0c2da2d72b03defd5034d504d768",
+        "held_dates": [
+          "2026-06-10"
+        ]
+      }
+    },
+    {
+      "event_id": 338763,
+      "meeting_date": "2026-09-23",
+      "before": "unknown",
+      "after": "held",
+      "outcome_basis": "printed_hearing",
+      "package": "CHRG-119shrg65553",
+      "govinfo": {
+        "url": "https://www.govinfo.gov/metadata/pkg/CHRG-119shrg65553/mods.xml",
+        "sha256": "fbe193e9841d8fa165f2d23504a1e7ac08371e89b1a97fad51722cfa667592fb",
+        "held_dates": [
+          "2026-09-23"
+        ]
+      }
+    }
+  ],
+  "conflicting_hearing": {
+    "package_id": "CHRG-111hhrg66029",
+    "title": "THE EVOLVING NATURE OF TERRORISM: NINE YEARS AFTER THE 9/11 ATTACKS",
+    "link_key": "cba664aa19e3a4cf",
+    "candidate_body": "cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357",
+    "base_body": "cba664aa19e3a4cf26033a6a3e6b66be11c825493f845f258ca848e466307357",
+    "base_date": "2010-09-15",
+    "candidate_date": null,
+    "base_date_source": "content",
+    "candidate_date_source": null,
+    "base_date_status": "accepted",
+    "candidate_date_status": null,
+    "base_print": null,
+    "candidate_print": "Serial No. 111-FC02",
+    "base_committees": [
+      "hshm00"
+    ],
+    "candidate_committees": [
+      "hshm00",
+      "hswm00"
+    ],
+    "govinfo": {
+      "print_html": "https://www.govinfo.gov/content/pkg/CHRG-111hhrg66029/html/CHRG-111hhrg66029.htm",
+      "print_date": "2010-09-15",
+      "print_serial": "111-79",
+      "current_pdf": {
+        "url": "https://www.govinfo.gov/content/pkg/CHRG-111hhrg66029/pdf/CHRG-111hhrg66029.pdf",
+        "sha256": "6c1f3eed9a1c9b45456f6212f64ccb6ac1a6b8eaff873d325dedbd090edbf822",
+        "page": 1,
+        "print_date": "2017-05-23",
+        "print_serial": "115-FC02",
+        "cover": "Errata unrelated to the 2010 hearing"
+      },
+      "current_mods": {
+        "url": "https://www.govinfo.gov/metadata/pkg/CHRG-111hhrg66029/mods.xml",
+        "sha256": "cc3e442e70b3d5043338146337511d462bb34eceed0de31bafc8d6ffd26f8231",
+        "date_issued": "2017-05-23",
+        "preferred_citation": "Serial No. 111-FC02"
+      },
+      "current_zip": {
+        "url": "https://www.govinfo.gov/content/pkg/CHRG-111hhrg66029.zip",
+        "sha256": "48d15e6c52a154627e486b0fec7b8f4e61bd88999585419a9ee8cf058dec4339"
+      }
+    }
+  },
+  "stable_recoveries": {
+    "base_only": 0,
+    "candidate_only": 0,
+    "base_rows": 12529,
+    "candidate_rows": 12529
+  },
+  "other_observed_changes": {
+    "titles": [
+      {
+        "title_source": "copy_link_text",
+        "changed": 23,
+        "previously_blank": 23
+      },
+      {
+        "title_source": "label_witness",
+        "changed": 24,
+        "previously_blank": 24
+      },
+      {
+        "title_source": "link_text",
+        "changed": 147,
+        "previously_blank": 147
+      }
+    ],
+    "new_witnesses": [
+      {
+        "source": "congress_gov",
+        "added": 29,
+        "with_source": 29,
+        "without_event": 0
+      },
+      {
+        "source": "mods",
+        "added": 37,
+        "with_source": 37,
+        "without_event": 12
+      },
+      {
+        "source": "senate_page",
+        "added": 841,
+        "with_source": 841,
+        "without_event": 838
+      }
+    ],
+    "new_people": {
+      "added": 492,
+      "with_new_witness": 492
+    },
+    "new_org_ids": [
+      {
+        "scheme": "bag",
+        "added": 31,
+        "with_evidence": 31
+      }
+    ],
+    "new_recordings": [
+      {
+        "publisher": "senate",
+        "linked": false,
+        "added": 20
+      },
+      {
+        "publisher": "senate",
+        "linked": true,
+        "added": 10
+      },
+      {
+        "publisher": "youtube",
+        "linked": false,
+        "added": 35
+      },
+      {
+        "publisher": "youtube",
+        "linked": true,
+        "added": 9
+      }
+    ],
+    "new_queue": [
+      {
+        "attempts": 0,
+        "last_outcome": null,
+        "added": 742
+      },
+      {
+        "attempts": 1,
+        "last_outcome": "stored",
+        "added": 20
+      },
+      {
+        "attempts": 1,
+        "last_outcome": "unchanged",
+        "added": 2
+      },
+      {
+        "attempts": 2,
+        "last_outcome": "stored",
+        "added": 3
+      },
+      {
+        "attempts": 2,
+        "last_outcome": "unchanged",
+        "added": 18
+      },
+      {
+        "attempts": 3,
+        "last_outcome": "stored",
+        "added": 1
+      },
+      {
+        "attempts": 3,
+        "last_outcome": "unchanged",
+        "added": 8
+      }
+    ],
+    "changed_queue_attempts": [
+      {
+        "attempt_delta": 1,
+        "last_outcome": "stored",
+        "changed": 4
+      },
+      {
+        "attempt_delta": 1,
+        "last_outcome": "unchanged",
+        "changed": 5
+      },
+      {
+        "attempt_delta": 2,
+        "last_outcome": "failed",
+        "changed": 140
+      },
+      {
+        "attempt_delta": 2,
+        "last_outcome": "request_failed",
+        "changed": 1
+      },
+      {
+        "attempt_delta": 2,
+        "last_outcome": "stored",
+        "changed": 439
+      },
+      {
+        "attempt_delta": 2,
+        "last_outcome": "unchanged",
+        "changed": 1338
+      },
+      {
+        "attempt_delta": 3,
+        "last_outcome": "stored",
+        "changed": 4
+      },
+      {
+        "attempt_delta": 3,
+        "last_outcome": "unchanged",
+        "changed": 50
+      }
+    ]
+  },
+  "gate_groups": [
+    {
+      "id": "detail.parquet|added rows|no surviving link key",
+      "count": 219,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "detail.parquet|changed committee_keys|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "detail.parquet|changed document_date|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "detail.parquet|changed document_date_source|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "detail.parquet|changed document_date_status|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "detail.parquet|changed print_number|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "detail.parquet|changed title|value differs on matched key",
+      "count": 194,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "detail.parquet|changed title_source|value differs on matched key",
+      "count": 194,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "links.parquet|added keys|no evidence given",
+      "count": 322,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "list.parquet|added rows|no surviving link key",
+      "count": 219,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "list.parquet|changed committee_keys|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "list.parquet|changed document_date|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "list.parquet|changed document_date_status|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "list.parquet|changed print_number|value differs on matched key",
+      "count": 1,
+      "review_status": "publisher identity conflict"
+    },
+    {
+      "id": "list.parquet|changed title|value differs on matched key",
+      "count": 194,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "meeting_coverage.parquet|added keys|no evidence given",
+      "count": 5,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+      "count": 2,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+      "count": 8,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+      "count": 9,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "meetings.parquet|added keys|unexplained",
+      "count": 1,
+      "review_status": "evidence supports explanation"
+    },
+    {
+      "id": "meetings.parquet|changed congress_gov_updated|value differs on matched key",
+      "count": 1,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "meetings.parquet|changed outcome|value differs on matched key",
+      "count": 7,
+      "review_status": "evidence supports explanation"
+    },
+    {
+      "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+      "count": 7,
+      "review_status": "evidence supports explanation"
+    },
+    {
+      "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+      "count": 7,
+      "review_status": "evidence supports explanation"
+    },
+    {
+      "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+      "count": 7,
+      "review_status": "evidence supports explanation"
+    },
+    {
+      "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+      "count": 1,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "meetings.parquet|changed title|value differs on matched key",
+      "count": 1,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "meetings.parquet|changed videos|value differs on matched key",
+      "count": 1,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "organization_ids.parquet|added keys|no evidence given",
+      "count": 31,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "organizations.parquet|added keys|no evidence given",
+      "count": 27,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+      "count": 145,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "organizations.parquet|changed bag_keys|value differs on matched key",
+      "count": 3,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "organizations.parquet|changed display_name|value differs on matched key",
+      "count": 2,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "organizations.parquet|changed string_keys|value differs on matched key",
+      "count": 3,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|added keys|no evidence given",
+      "count": 468,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|changed appearance_count|value differs on matched key",
+      "count": 127,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|changed first_seen_date|value differs on matched key",
+      "count": 1,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|changed hearing_count|value differs on matched key",
+      "count": 127,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|changed last_seen_date|value differs on matched key",
+      "count": 1,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|changed name_variants|value differs on matched key",
+      "count": 6,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|changed organizations|value differs on matched key",
+      "count": 5,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|changed positions|value differs on matched key",
+      "count": 8,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "people.parquet|changed witness_keys|value differs on matched key",
+      "count": 127,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "recording_matches.parquet|added keys|no evidence given",
+      "count": 14,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "recording_matches.parquet|changed note|value differs on matched key",
+      "count": 52,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+      "count": 60,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "recordings.parquet|added keys|with event_ids; source not traced",
+      "count": 11,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "recordings.parquet|added keys|empty event_ids; source not traced",
+      "count": 55,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "recordings.parquet|changed event_ids|value differs on matched key",
+      "count": 1,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+      "count": 0,
+      "review_status": "evidence supports explanation"
+    },
+    {
+      "id": "sources.parquet|new URLs|no previous row has this address",
+      "count": 219,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "sources.parquet|changed link_text|value differs on matched key",
+      "count": 577,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "sources.parquet|changed listed_on|value differs on matched key",
+      "count": 577,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|added URLs|new attempts",
+      "count": 52,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+      "count": 742,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed attempts|value differs on matched key",
+      "count": 1981,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed capture_reason|value differs on matched key",
+      "count": 5,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+      "count": 1981,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+      "count": 1868,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+      "count": 1956,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed last_status|value differs on matched key",
+      "count": 1910,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed linked_from|value differs on matched key",
+      "count": 1972,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+      "count": 1981,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+      "count": 10,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "urls.parquet|keys new|key absent from the previous release",
+      "count": 309,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "witness_organizations.parquet|added keys|no evidence given",
+      "count": 245,
+      "review_status": "requires further review"
+    },
+    {
+      "id": "witnesses.parquet|added keys|no evidence given",
+      "count": 878,
+      "review_status": "requires further review"
+    }
+  ]
+}

@@ -108,6 +108,112 @@ def test_daily_handoff_uses_completed_heads_full_receipts_and_acknowledged_recor
     assert not Path(records[0]['path']).exists()  # Handoff consumes metadata only.
 
 
+def test_daily_replays_old_readability_evidence_without_new_receipts(tmp_path,monkeypatch):
+    from collections import Counter
+    from hashlib import md5
+    from types import SimpleNamespace
+    from botocore.exceptions import ClientError
+    from pypdf import PdfWriter
+    from pypdf.generic import EncodedStreamObject,NameObject
+
+    from congress_api.lake import daily
+    from congress_api.retention.body_store import BodyStore,R2Adapter
+    from congress_api.retention.qualification_facts import StaleQualification,build_qualification_fact,load_qualification_facts
+    from congress_shared.custody import verify_local_file
+    from corpus_recovery import qualification
+    from viewer_publication.archive_publish_job import produce_daily_inputs
+    from test_archive_publish import Store
+
+    class RawStore(Store):
+        def get_paginator(self,operation):
+            assert operation=='list_objects_v2'
+            return SimpleNamespace(paginate=lambda **request:[self.list_objects_v2(**request)])
+        def list_objects_v2(self,**request):
+            result=super().list_objects_v2(**request)
+            for row in result['Contents']:
+                raw=self.objects[row['Key']]
+                row.update(Size=len(raw),ETag=md5(raw).hexdigest())
+            return result
+        def head_object(self,*,Bucket,Key):
+            if Key not in self.objects:
+                raise ClientError({'Error':{'Code':'404'}},'HeadObject')
+            return super().head_object(Bucket=Bucket,Key=Key)
+        def get_object(self,*,Bucket,Key,IfMatch=None):
+            response=super().get_object(Bucket=Bucket,Key=Key)
+            response['ETag']=md5(self.objects[Key]).hexdigest()
+            assert IfMatch is None or IfMatch.strip('"')==response['ETag']
+            return response
+        def put_object(self,**request):
+            data=request['Body'].read()
+            assert request['IfNoneMatch']=='*' and request['Key'] not in self.objects
+            super().put_object(**dict(request,Body=data))
+            return {'ETag':md5(data).hexdigest()}
+
+    report,_=daily_report(tmp_path)
+    report.update(new_receipt_keys=[],provenance=dict(recoveries=[],reviews=[],unreadable=[]))
+    def complete(selected,**_):
+        Path(selected['work']).mkdir()
+        return report
+    monkeypatch.setattr(daily,'_validate',lambda *args:None)
+    monkeypatch.setattr(daily,'produce_daily',complete)
+    client=RawStore()
+    current_identity=qualification._identity()
+    old_identity=dict(current_identity,implementation_sha256='1'*64)
+    monkeypatch.setattr(qualification,'_identity',lambda:old_identity)
+    reasons={};keys={};old_facts=[]
+    for kind,reason in [('encrypted','encrypted_pdf'),('corrupt','corrupt_pdf_stream'),('empty','empty_document_body')]:
+        path=tmp_path/f'{kind}.pdf'
+        if kind=='empty':
+            empty_html=b'<html><head><title>Empty hearing</title></head><body></body></html>'
+            path.write_bytes(empty_html)
+        else:
+            writer=PdfWriter()
+            page=writer.add_blank_page(width=72,height=72)
+            if kind=='encrypted':
+                writer.encrypt('')
+            else:
+                stream=EncodedStreamObject()
+                stream._data=b'not valid zlib data'
+                stream[NameObject('/Filter')]=NameObject('/FlateDecode')
+                page[NameObject('/Contents')]=writer._add_object(stream)
+            with path.open('wb') as output:
+                writer.write(output)
+        body=verify_local_file(path)
+        fact=qualification.qualify(body,tmp_path/'old-cache')
+        assert fact['reason']==reason and not fact['retryable']
+        key=f'bodies/sha256/{body.sha256[:2]}/{body.sha256}'
+        keys[kind]=key+'.pdf' if kind=='corrupt' else key
+        reasons[body.sha256]=reason
+        old_facts.append(build_qualification_fact(fact,url=f'https://archive.fixture.test/{kind}.pdf',
+            receipt_key=report['receipt_keys'][1]))
+        if kind!='empty':
+            client.objects[keys[kind]]=path.read_bytes()
+    old_key='provenance/qualifications/old.jsonl'
+    old_bytes=''.join(json.dumps(fact)+'\n' for fact in old_facts).encode()
+    client.objects[old_key]=old_bytes
+    monkeypatch.setattr(qualification,'_identity',lambda:current_identity)
+    loaded=load_qualification_facts(old_facts)
+    assert loaded['stale']==3 and not loaded['by_sha256']
+    assert {fact['body_sha256'] for fact in loaded['stale_facts']}==reasons.keys()
+
+    def nightly(name):
+        return produce_daily_inputs(model_spec(tmp_path),dict(work=str(tmp_path/name),
+            decided_at='2026-12-04T12:00:00Z',provenance=dict(recoveries=[],reviews=[],unreadable=[])),
+            engine=None,raw_store=BodyStore(R2Adapter(client,'derived-fixture')))
+
+    with pytest.raises(StaleQualification,match='replay required.*1 pending.*'+keys['empty'].split('/')[-1]):
+        nightly('missing-body')
+    client.objects[keys['empty']]=empty_html
+    ready=nightly('body-restored')
+    assert ready['status']=='ready' and ready['daily']['new_receipt_keys']==[]
+    selected=load_qualification_facts(ready['model']['qualification_files'],require_replays=True)
+    assert {sha:fact['reason'] for sha,fact in selected['by_sha256'].items()}==reasons
+    assert selected['all_receipt_keys']=={report['receipt_keys'][1]}
+    assert client.objects[old_key]==old_bytes
+    assert nightly('retry')['provenance']==ready['provenance']
+    assert Counter(key for op,key in client.events if op=='get' and key.startswith('bodies/'))==Counter(keys.values())
+
+
 @pytest.mark.parametrize('derived_ran', [False, True], ids=['reuse-template', 'select-fresh'])
 def test_daily_handoff_keeps_selected_html_metadata(tmp_path, derived_ran):
     from congress_api.lake.readings import current_version

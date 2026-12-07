@@ -3,7 +3,7 @@
   "model_spec": {
     "path": "publish-model.json",
     "size": 6833,
-    "sha256": "d0b6e8669a59e4f0b432281545d9443bd8a6d7a2bc88d1080b65264426b355e1"
+    "sha256": "d724e529cffece0865986da83131f49e02ead55012e32a5bd5f5fab51716748d"
   },
   "daily": {
     "path": "publish-daily.json",

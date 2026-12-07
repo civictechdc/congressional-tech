@@ -267,10 +267,10 @@ WITH house_hosts AS (
   coalesce(m.title,'') AS title,
   coalesce(m.title,'')||' '||coalesce(array_to_string(m.subject_keys,' '),'') AS title_and_subjects,
   regexp_like(coalesce(m.title,''),'(?i)\bround[- ]?tables?\b') AS is_roundtable,
-  lower(coalesce(m.meeting_type,''))='markup' OR regexp_like(coalesce(m.title,''),'(?i)\b(markup|business\s+meeting)\b') AS is_markup,
+  lower(coalesce(m.meeting_type,'')) IN ('markup','hmkp') OR regexp_like(coalesce(m.title,''),'(?i)\b(markup|business\s+meeting)\b') AS is_markup,
   CASE
    WHEN regexp_like(coalesce(m.title,''),'(?i)\bround[- ]?tables?\b') THEN 'roundtable'
-   WHEN lower(coalesce(m.meeting_type,''))='markup' OR regexp_like(coalesce(m.title,''),'(?i)\b(markup|business\s+meeting)\b') THEN 'markup'
+   WHEN lower(coalesce(m.meeting_type,'')) IN ('markup','hmkp') OR regexp_like(coalesce(m.title,''),'(?i)\b(markup|business\s+meeting)\b') THEN 'markup'
    ELSE 'hearing'
   END AS proceeding_kind,
   substr(lower(c['system_code']),1,4)||'00' AS parent_committee

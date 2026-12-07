@@ -1,0 +1,1 @@
+SELECT DISTINCT component FROM banking_statement_document_matches

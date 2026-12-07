@@ -61,6 +61,8 @@ def run_organization_dossier(reader, query):
     if 'witness_organizations' in reader.schemas:
         if 'witnesses' in reader.schemas:
             sup_filter = ' AND w.superseded_by IS NULL' if 'superseded_by' in reader.schemas['witnesses'] else ''
+            if 'witness_type' in reader.schemas['witnesses']:
+                sup_filter += " AND w.witness_type IS DISTINCT FROM 'directory_evidence'"
             has_meetings = 'meetings' in reader.schemas
             m_cols = reader.schemas.get('meetings', {})
             meeting_join = ' LEFT JOIN meetings m ON w.event_id=m.event_id' if has_meetings else ''

@@ -1,0 +1,686 @@
+{
+  "base_release": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+  "candidate_release": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+  "files": {
+    "bill_actions.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "54cfa0d7aecc03ae7493fc7eeb00291c5906b43b8a5cd487137a2ced595330cb",
+        "size": 9348554
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 25778,
+      "base_row_groups": 15,
+      "base_rows": 933856,
+      "candidate": {
+        "sha256": "6c4cd2b36e225bd28365a07352d9faaa123f8c60f2fdfb531473d6a16089411e",
+        "size": 9724092
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 129358,
+      "candidate_row_groups": 57,
+      "candidate_rows": 933856,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 933856,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "bills.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "37f974883ed955c5c283e74989d64714f9c52564ae021cc92c4139e3c925a18f",
+        "size": 6750613
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 10167,
+      "base_row_groups": 1,
+      "base_rows": 52465,
+      "candidate": {
+        "sha256": "78d405be67d0b7749e8f058e6f5efc649c067e4d90fb44805cae0e5e3f3a7e08",
+        "size": 7316332
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 79403,
+      "candidate_row_groups": 13,
+      "candidate_rows": 52465,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 52465,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "caption_resources.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "0f099abab59aafd1d9cb742274e8f3b56dd322ada6bcc5856df2e0cbfa4d8b70",
+        "size": 12123048
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 10184,
+      "base_row_groups": 7,
+      "base_rows": 454524,
+      "candidate": {
+        "sha256": "453f9d4f98889a17696a1f9f44550fda924b477f661ecb0d890e0a3231b00d2b",
+        "size": 12840576
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 43529,
+      "candidate_row_groups": 28,
+      "candidate_rows": 454524,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 454524,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "channels.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "60a698ebd5233ebe89d58c335279e1365f624b5ea00bb9037b145b7d9067c281",
+        "size": 11799
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 2475,
+      "base_row_groups": 1,
+      "base_rows": 119,
+      "candidate": {
+        "sha256": "c4ce531e4d2fd27cc2a302fee303ac78cb672b6cb052183b1cabb296f0f8ca00",
+        "size": 12728
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 2640,
+      "candidate_row_groups": 1,
+      "candidate_rows": 119,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 119,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "committee_records.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "3e37be87eacbb3de9a38633219bfb5e928fdcf73cb8e47bbe7096ddd3f6bd324",
+        "size": 1628179
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 3646,
+      "base_row_groups": 1,
+      "base_rows": 21110,
+      "candidate": {
+        "sha256": "b678956490037d429e4649804c17b7f5f1cc43e8b88ee9d9cf6e48f5cde146f0",
+        "size": 1776758
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 5611,
+      "candidate_row_groups": 2,
+      "candidate_rows": 21110,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 21110,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "committees.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "fdf726083723b0b09972ea91413d032e44057c9a4522b8430b7837bb36021e60",
+        "size": 33059
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 2325,
+      "base_row_groups": 1,
+      "base_rows": 819,
+      "candidate": {
+        "sha256": "d682a44688a0a3564aee49a7a2e24bae725d9810a556496e2b0d6f9f9e809b9d",
+        "size": 33511
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 2464,
+      "candidate_row_groups": 1,
+      "candidate_rows": 819,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 819,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "corrections.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "b972e8cdbe3b664dd388bb607edfc08dcb258465fdc6c6439e7224998c2a64c8",
+        "size": 11000
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 1815,
+      "base_row_groups": 1,
+      "base_rows": 69,
+      "candidate": {
+        "sha256": "056516ecd865f3bdd95c2f283b54ae846c6c2c982fd17e7d8543ae2f67a36148",
+        "size": 12480
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 2198,
+      "candidate_row_groups": 1,
+      "candidate_rows": 69,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 69,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "historical_recording_matches.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "f2f67eef8da0d883c179a729caa575e58ded07ed51b3afd5f26e238a905205d2",
+        "size": 783032
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 3607,
+      "base_row_groups": 1,
+      "base_rows": 34641,
+      "candidate": {
+        "sha256": "c0d657abc169db59b7edd4ae21f058b235ad5a75f8378588a37d1d306a1a6f9e",
+        "size": 815694
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 8351,
+      "candidate_row_groups": 3,
+      "candidate_rows": 34641,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 34641,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "meeting_coverage.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "89ac8520e5eb8f8f01f359d742033c629ab7de6380d7b26821584be1a69d35a4",
+        "size": 128659
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 2088,
+      "base_row_groups": 2,
+      "base_rows": 94025,
+      "candidate": {
+        "sha256": "824a649a071ecb3b17ae84a12d347dba19362fa487d405da35888cf55f9e6ad2",
+        "size": 123695
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 5166,
+      "candidate_row_groups": 6,
+      "candidate_rows": 94025,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 94025,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "meetings.parquet": {
+      "additional_comparison": {
+        "equal_after_offset_resolution": true,
+        "method": "compare every meeting field and replace transcript row offsets with stable document keys",
+        "missing_transcript_targets": 0,
+        "moved_transcript_offsets": 12651,
+        "other_changed_rows": 0,
+        "transcript_target_differences": 0
+      },
+      "base": {
+        "sha256": "72d0b853cdc0f20679e175cddadd3fad6bc6fa60ce379fece8a0721dd538f9dd",
+        "size": 8773044
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 24836,
+      "base_row_groups": 1,
+      "base_rows": 18805,
+      "candidate": {
+        "sha256": "798318c83b4b2581b7e41984b0dbcb3ac4e23f3424768eaf4d0757be8017a7e9",
+        "size": 9690841
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 195597,
+      "candidate_row_groups": 12,
+      "candidate_rows": 18805,
+      "difference": {
+        "different_columns": [
+          "transcripts"
+        ],
+        "row_offset": 0
+      },
+      "exact_equal": false,
+      "matching_ordered_rows": 0,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "member_votes.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "bd374711abbb699a38d4f05453650184b341dc416c71ff75a93fab6479d45de9",
+        "size": 15647143
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 135252,
+      "base_row_groups": 81,
+      "base_rows": 10569345,
+      "candidate": {
+        "sha256": "048800f0601d7d4393a8765de06f21871da549674827e7a9acc22b63a4c99e9f",
+        "size": 12820339
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 179803,
+      "candidate_row_groups": 82,
+      "candidate_rows": 10569345,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 10569345,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "members.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "083b6ff01dd796ccd90bc6433adae157e0dc9919d909452be2d23fa212338c6e",
+        "size": 457378
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 3162,
+      "base_row_groups": 1,
+      "base_rows": 12770,
+      "candidate": {
+        "sha256": "2543c39759068c9309edf1459811514ba58d751dd60abbe6423639454b3d7e44",
+        "size": 387622
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 3347,
+      "candidate_row_groups": 1,
+      "candidate_rows": 12770,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 12770,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "nominations.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "a8406ce3700f2bedd2479ce7099abf862a40b29672134d264e00728c643ce971",
+        "size": 115324
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 4881,
+      "base_row_groups": 1,
+      "base_rows": 1366,
+      "candidate": {
+        "sha256": "47cc537209294738bb11bdb3624ed197293e5203b6bf6c63f732f6ae82971718",
+        "size": 105765
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 5253,
+      "candidate_row_groups": 1,
+      "candidate_rows": 1366,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 1366,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "organization_ids.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "568137a92b3a077e9e05a06a169dde5acb2e1ce3c9ef2de96e4071fdbe8c81d1",
+        "size": 1865943
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 1455,
+      "base_row_groups": 2,
+      "base_rows": 68532,
+      "candidate": {
+        "sha256": "e1197b404fe90da3f6690ebe133355a3ff3fcded2dbea42b88bbe76708c0963a",
+        "size": 2008906
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 3235,
+      "candidate_row_groups": 5,
+      "candidate_rows": 68532,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 68532,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "organization_redirects.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "8a421763229b9715d7a8cc1614e951cab1487455b3a4b21e47f336e29752fc62",
+        "size": 192253
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 924,
+      "base_row_groups": 1,
+      "base_rows": 11227,
+      "candidate": {
+        "sha256": "a75be5ba831a424eca47ccea638855dbed8ccb111c9e0139d67a862c7fc6e342",
+        "size": 219502
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 980,
+      "candidate_row_groups": 1,
+      "candidate_rows": 11227,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 11227,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "organizations.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "b887d304532758d8a8108a0bfa6c274c83b1eb9b69dddcf43add08dddd05a2b3",
+        "size": 2866922
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 2696,
+      "base_row_groups": 1,
+      "base_rows": 50366,
+      "candidate": {
+        "sha256": "f49ad8b1d5c73700aa43a4a7f1396caca44117ed238337a8c542d1fa116db46e",
+        "size": 3124475
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 7219,
+      "candidate_row_groups": 4,
+      "candidate_rows": 50366,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 50366,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "person_aliases.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "87c37cb6ebe1228dae7ad8dcbc95275f44d97906238876a64f7c20927cdad22f",
+        "size": 23033
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 1772,
+      "base_row_groups": 1,
+      "base_rows": 1044,
+      "candidate": {
+        "sha256": "49d0a40c885cdf23b4c0be0e2cb0430d746e636d6085374c2d7f911e88495d91",
+        "size": 23928
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 1878,
+      "candidate_row_groups": 1,
+      "candidate_rows": 1044,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 1044,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "recording_matches.parquet": {
+      "additional_comparison": {
+        "changed_rows": 0,
+        "equal_after_offset_resolution": true,
+        "method": "whole-row multiset comparison"
+      },
+      "base": {
+        "sha256": "61a0c2211bb2d41be5e92e1d43afaf6a03671c0f9e2f2ec57b70529d8b2d9d52",
+        "size": 3590782
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 4347,
+      "base_row_groups": 1,
+      "base_rows": 43870,
+      "candidate": {
+        "sha256": "da4f8d8a7402a1c49861cc14cb9723af66b8f1ddebeb478953134f215c17909d",
+        "size": 3705614
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 10718,
+      "candidate_row_groups": 3,
+      "candidate_rows": 43870,
+      "difference": {
+        "detail": "Nested data conversions not implemented for chunked array outputs",
+        "row_offset": 0
+      },
+      "exact_equal": false,
+      "matching_ordered_rows": 0,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "recordings.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "b80919e6c94e987deee5d837223a4d3fff82e18daeb0b99a0619d7ebd73b382b",
+        "size": 184849
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 2128,
+      "base_row_groups": 1,
+      "base_rows": 17696,
+      "candidate": {
+        "sha256": "016ba9f2b6b091791eb4a07abed7dfaa9e18e758cfc8364629372fa9c32316e8",
+        "size": 206761
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 3117,
+      "candidate_row_groups": 2,
+      "candidate_rows": 17696,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 17696,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "recoveries.parquet": {
+      "additional_comparison": {
+        "changed_rows": 0,
+        "equal_after_offset_resolution": true,
+        "method": "whole-row multiset comparison after replacing row offsets with stable document keys"
+      },
+      "base": {
+        "sha256": "52e403667586e202cf4c18e934a83a59db6dff8350762265544605fcc7cfd078",
+        "size": 621359
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 2386,
+      "base_row_groups": 1,
+      "base_rows": 12529,
+      "candidate": {
+        "sha256": "bbad55e30f37fedc8996c200d72cb5ae5ef9a314094f35ccba7e218ce2c26e42",
+        "size": 653170
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 2906,
+      "candidate_row_groups": 1,
+      "candidate_rows": 12529,
+      "difference": {
+        "different_columns": [
+          "list_row"
+        ],
+        "row_offset": 0
+      },
+      "exact_equal": false,
+      "matching_ordered_rows": 0,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "retired_links.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "b7c7dd10836ac5351b3916b34fa6473ea6918235c11119b801a7d98d07b8331c",
+        "size": 1024727
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 1422,
+      "base_row_groups": 1,
+      "base_rows": 44024,
+      "candidate": {
+        "sha256": "8a11ed5439d6cb5b28745065be9597511c5c13282d263bd5c57ccda0f1891b3d",
+        "size": 1061588
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 3010,
+      "candidate_row_groups": 3,
+      "candidate_rows": 44024,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 44024,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "roll_call_votes.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "a2c70756c7453355c9a8790d689fa9087a85ec337a77cfe52630b02d3ccfc43e",
+        "size": 1621106
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 14051,
+      "base_row_groups": 1,
+      "base_rows": 30738,
+      "candidate": {
+        "sha256": "f3e32deda7c26238dc149ffe18d906c578306fc79c512d3473a75983a26ec9b2",
+        "size": 1614239
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 31548,
+      "candidate_row_groups": 3,
+      "candidate_rows": 30738,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 30738,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "rosters.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "a948fe95e898fbde35234c59024e90d996cf62c490821be28cc65e7da401ad0f",
+        "size": 155172
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 2785,
+      "base_row_groups": 1,
+      "base_rows": 25165,
+      "candidate": {
+        "sha256": "776c0b74e492aa0488a5a90be709c7e9a6353bf23d9d41ae609217f65c682881",
+        "size": 158947
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 4497,
+      "candidate_row_groups": 2,
+      "candidate_rows": 25165,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 25165,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "url_variants.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "7fbde8fa5eb17e628b217972b42dd1192a8af76d8f4254153dba123799f56928",
+        "size": 380
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 368,
+      "base_row_groups": 0,
+      "base_rows": 0,
+      "candidate": {
+        "sha256": "3415cfd1b5d9a90d2efa081355ea23f5b125309e99b494a2d8f5c4415e34438a",
+        "size": 382
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 370,
+      "candidate_row_groups": 0,
+      "candidate_rows": 0,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 0,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "videos.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "4ba64bd55d340bde50ac9b3950e89dc8fe3c2c16d8434835045dd8d234cd8551",
+        "size": 8678708
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 5860,
+      "base_row_groups": 2,
+      "base_rows": 67567,
+      "candidate": {
+        "sha256": "84f5747de11b7db6db0cb16716b3e3131d8ce4fb84ea83986d6c8d55110c5819",
+        "size": 9744744
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 46002,
+      "candidate_row_groups": 17,
+      "candidate_rows": 67567,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 67567,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "witness_key_map.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "34b02ac31d7e64e94120ad31c8ab03f22c45dcb79ffa2614c6b36fbae55f7723",
+        "size": 2953910
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 3221,
+      "base_row_groups": 3,
+      "base_rows": 156147,
+      "candidate": {
+        "sha256": "a4dc332d736b646e026321ef4cd7514dfc61e66aa97d69a63ed7ae38f3f98647",
+        "size": 3505930
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 9636,
+      "candidate_row_groups": 10,
+      "candidate_rows": 156147,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 156147,
+      "same_schema": true,
+      "semantic_equal": true
+    },
+    "witness_organizations.parquet": {
+      "additional_comparison": null,
+      "base": {
+        "sha256": "dc90718f8a6f159745cb02cc42d5c23c3529c714ceb119bedc18db2bb0acf2c8",
+        "size": 8443470
+      },
+      "base_created_by": "docspec archive release v1",
+      "base_metadata_bytes": 4090,
+      "base_row_groups": 3,
+      "base_rows": 162194,
+      "candidate": {
+        "sha256": "e92dfa6025726d7bfa4d4b4b376680f668a5fb32f23f4cb023e352c47e4c9137",
+        "size": 9049615
+      },
+      "candidate_created_by": "parquet-cpp-arrow version 25.0.1",
+      "candidate_metadata_bytes": 12951,
+      "candidate_row_groups": 10,
+      "candidate_rows": 162194,
+      "difference": null,
+      "exact_equal": true,
+      "matching_ordered_rows": 162194,
+      "same_schema": true,
+      "semantic_equal": true
+    }
+  },
+  "outcomes": {
+    "equal_by_data_and_targets": 3,
+    "fully_equal": 24
+  }
+}

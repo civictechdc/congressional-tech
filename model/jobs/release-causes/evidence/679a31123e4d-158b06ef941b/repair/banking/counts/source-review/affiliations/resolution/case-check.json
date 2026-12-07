@@ -1,0 +1,110 @@
+{
+ "candidate": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+ "prior_candidate": "5ec68ee6a57d116ee1ee1e493d52cbef42478b2763e7e4d4544d0ef363b3a372",
+ "cases": [
+  {
+   "case": "treasury",
+   "public_name": "Office of Terrorism and Financial Intelligence",
+   "parent_id": "80f5c99654be2e7c",
+   "parent_label": "Treasury Department"
+  },
+  {
+   "case": "civitas",
+   "public_name": "Civitas Institute, University of Texas at Austin",
+   "parent_id": "e29fe3a2da94d831",
+   "parent_label": "University of Texas at Austin"
+  },
+  {
+   "case": "west-virginia",
+   "public_name": "West Virginia Attorney General’s Office, Solicitor General Division",
+   "parent_id": null,
+   "parent_label": null
+  },
+  {
+   "case": "atu",
+   "witnesses": [
+    {
+     "witness_key": "13cb689de9d6e223",
+     "name": "Jackie L. Jeter",
+     "record_sha": "23f88d7bbef1ab8008f47ef27e9e70fb5566f4c6575e936c66add6518745c4ab",
+     "locator": "mods:witness[5]",
+     "org_id": "6802c8e7af4e0b2f",
+     "affiliation": "Amalgamated Transit Union, Local 689"
+    },
+    {
+     "witness_key": "c3ae36412f5795ca",
+     "name": "Raymond Jackson",
+     "record_sha": "b5c7b1e32eb02d8eb5a53ccb2bdfa9ab4df41ce3333f8408e6736056944c14bf",
+     "locator": "congress_gov:witness[5]",
+     "org_id": "6802c8e7af4e0b2f",
+     "affiliation": "Amalgamated Transit Union, Local 689"
+    },
+    {
+     "witness_key": "54db2909d093ece0",
+     "name": "Raymond Jackson",
+     "record_sha": "91d54aa291a2b40ec377541e141bec6f9d562a2ac678d744621569934ed70a5d",
+     "locator": "mods:witness[4]",
+     "org_id": "6802c8e7af4e0b2f",
+     "affiliation": "Amalgamated Transit Union, Local 689"
+    },
+    {
+     "witness_key": "c94889a9b22480a4",
+     "name": "Ryan Timlin",
+     "record_sha": "a6b3daa8b016bfed2a9396f018039807dc1302a5e73864fc08245506bcef3eaf",
+     "locator": "senate_page:directory[collapse3627]",
+     "org_id": "07bfed44830f905f",
+     "affiliation": "Amalgamated Transit Union Local 1005"
+    },
+    {
+     "witness_key": "ff8a5871eacb33cc",
+     "name": "Ryan Timlin",
+     "record_sha": "c90e396d6eb6c5e5ea677fd68ad4b83e3b15654638b673512baa8e87bc422647",
+     "locator": "senate_page:directory[collapse3628]",
+     "org_id": "07bfed44830f905f",
+     "affiliation": "Amalgamated Transit Union Local 1005"
+    }
+   ],
+   "historical_key": "bce15fdc90b48c2d",
+   "redirect_to": "6802c8e7af4e0b2f"
+  },
+  {
+   "case": "foundation",
+   "witnesses": [
+    {
+     "witness_key": "65590d2477a96b14",
+     "name": "Rick L. Weddle",
+     "record_sha": "b617c15f7b4412f828642560066249a57df30105ca6ebd56574f26c429930545",
+     "locator": "mods:witness[4]",
+     "org_id": "2d19122bed99f018",
+     "affiliation": "Research Triangle Foundation of North Carolina"
+    },
+    {
+     "witness_key": "1bc8fd2c98aa8667",
+     "name": "Rick L. Weddle",
+     "record_sha": "08466e3ba10c1456b33ed519897a4bb42da59481d55337f6e6daf7c4ebbd1baa",
+     "locator": "senate_page:directory[collapse3795]",
+     "org_id": "2d19122bed99f018",
+     "affiliation": "Research Triangle Foundation of North Carolina"
+    },
+    {
+     "witness_key": "5a8e5d3234671e6a",
+     "name": "Rick L. Weddle",
+     "record_sha": "fbcf8d2f5188fc4441db0790eeab0c0877d0afef48766cbc482da152fef0473c",
+     "locator": "senate_page:directory[collapse3796]",
+     "org_id": "2d19122bed99f018",
+     "affiliation": "Research Triangle Foundation of North Carolina"
+    },
+    {
+     "witness_key": "b0479ab0b2c82cb1",
+     "name": "Rick L. Weddle",
+     "record_sha": "ab2a43560511a673792ae07598da41d041a58cef55f8e0b77b7186b608232a2e",
+     "locator": "senate_page:witness[4]",
+     "org_id": "2d19122bed99f018",
+     "affiliation": "Research Triangle Foundation of North Carolina"
+    }
+   ],
+   "historical_key": "3e0ddb5c27a22896",
+   "redirect_to": "ffe22d6b3ed8fb8e"
+  }
+ ]
+}

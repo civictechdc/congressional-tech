@@ -1,7 +1,8 @@
 """SereneDB Docs Search's read-only tools on the existing Congress Explorer server."""
 import json
+import re
 from typing import Annotated
-from urllib.parse import urlsplit
+from urllib.parse import urlencode, urlsplit
 
 import anyio
 from fastmcp import Context
@@ -92,3 +93,20 @@ def register_tools(server, origin, selected_release, timeout):
         result = await request(ctx, await selected_release(), 'GET', '/v1/section', params={'url': path})
         result['url'] = origin + section_path(result['url'])
         return result
+
+    async def prepared_page_link(ctx, release, link_key, page):
+        # The archive export keys its search records by the selected document's link_key.
+        health = await request(ctx, release, 'GET', '/v1/health')
+        revision = health.get('configVersion')
+        if not isinstance(revision, str) or not re.fullmatch(r'[0-9a-f]{64}', revision):
+            return None
+        record_id = f'archive-documents:{link_key}'
+        path = '/page?' + urlencode(dict(id=record_id, field='body', page=page, configVersion=revision))
+        section = await request(ctx, release, 'GET', '/v1/section', params={'url': path})
+        content = section.get('content')
+        if (section.get('id') == record_id and section.get('url') == path
+                and section.get('configVersion') == revision and isinstance(content, str) and content.strip()):
+            return origin + path
+        return None
+
+    return prepared_page_link

@@ -86,3 +86,32 @@ def test_a_title_correction_names_its_key_title_replaced_title_and_evidence():
                 [{k: v for k, v in good.items() if k != 'replaces'}]):
         with pytest.raises(ValueError, match='title override'):
             _validate_title_overrides(bad)
+
+
+def test_reviewed_document_titles_preserve_the_listing_and_identify_the_source():
+    from viewer_publication.archive_model import _validate_title_overrides
+
+    rows = json.loads((ROOT / 'model/registries/title-overrides.json').read_text())
+    _validate_title_overrides(rows)
+    by_key = {r['link_key']: r for r in rows}
+    # Different files can carry the same publisher label. These two covers are distinct editions.
+    for key, year in [('e5f095c6023ec191', '2015'), ('1166ee8b97d67fb8', '2016')]:
+        row = by_key[key]
+        assert row['title'] == f'Public Buildings Reform & Savings Act of {year}'
+        assert 'additional information' in row['replaces'].lower()
+        assert key in row['evidence'] and 'page 1' in row['evidence']
+    for key, original_id, correct_id in [
+        ('42cbfcef6963c839', '115-527', '114-527, Part 1'),
+        ('bb696454788eb0e3', '114-543', '114-548'),
+    ]:
+        assert original_id in by_key[key]['replaces']
+        assert correct_id in by_key[key]['title']
+    assert by_key['a4d1beefd8406088']['title'] == 'Markup of 8 bills'
+    assert by_key['a4828ade2bb9e39c']['title'] == 'Recorded vote - Garamendi amendment'
+    assert by_key['cb28354fad9fa06e']['title'] == 'Opening Remarks for Clay Higgins (R-LA)'
+    sorensen = by_key['c58502640d34117e']
+    assert sorensen['title'] == 'Written Testimony - Rep. Eric Sorensen'
+    assert 'Sorenson' in sorensen['evidence'] and 'S001225' in sorensen['evidence']
+    assert by_key['f03a2e4ae859fc3c']['title'] == 'Written Testimony - Rep. Anna Paulina Luna'
+    # The chairman's statement and this witness's original name label already identify their files.
+    assert '2054f5236d2a6801' not in by_key and 'e23e1d4d0e7a74aa' not in by_key

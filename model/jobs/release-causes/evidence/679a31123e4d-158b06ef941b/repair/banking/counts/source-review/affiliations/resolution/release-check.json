@@ -1,0 +1,2780 @@
+{
+ "stage": "final candidate",
+ "candidate": "158b06ef941b705e75fe97444e51ac0c3ec763f9b92589c5e73f64c6a4263f85",
+ "corrected_selection_count": 148,
+ "reference_errors": {
+  "missing_reviewed_witnesses": 0,
+  "organization_fields": 0,
+  "missing_organizations": 0,
+  "missing_witnesses": 0,
+  "stale_source_field_repair": 0
+ },
+ "source_coverage": {
+  "witnesses": 7511,
+  "sources": {
+   "senate_page": 7399,
+   "mods": 69,
+   "congress_gov": 36,
+   "house_xml": 7
+  },
+  "original_directory_cards": 7292,
+  "missing": []
+ },
+ "count_changes": [
+  {
+   "org_id": "018fafc9a2221d71",
+   "display_name": "R.W. Pressprich & Co.",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "01ce8d833d997b93",
+   "display_name": "Kentucky Department of Veterans Affairs",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "0210a1d2d6f845a1",
+   "display_name": "Third Way",
+   "live_count": 15,
+   "candidate_count": 16,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "0af21bbed6205fe7",
+   "display_name": "Information Technology Industry Council",
+   "live_count": 47,
+   "candidate_count": 48,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "0df1aef6d7e3f7c0",
+   "display_name": "Federal Aviation Administration",
+   "live_count": 191,
+   "candidate_count": 192,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "104420a62d8c3192",
+   "display_name": "Rhodium Group",
+   "live_count": 8,
+   "candidate_count": 9,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "11dd4f2fb91e50f8",
+   "display_name": "Cato Institute",
+   "live_count": 209,
+   "candidate_count": 210,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "14141f32af2160f7",
+   "display_name": "Housing Assistance Council",
+   "live_count": 13,
+   "candidate_count": 14,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "161b9e5c7195155e",
+   "display_name": "Financial Services Forum",
+   "live_count": 21,
+   "candidate_count": 22,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "1790912761c8af00",
+   "display_name": "Covington & Burling",
+   "live_count": 54,
+   "candidate_count": 55,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "17c313927915b272",
+   "display_name": "Center for American Progress",
+   "live_count": 215,
+   "candidate_count": 216,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "17d973876eee1908",
+   "display_name": "International Institute for Strategic Studies",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "18e063ab8e106d36",
+   "display_name": "Federal Bureau of Investigation",
+   "live_count": 427,
+   "candidate_count": 447,
+   "counted_additions": 20,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "1b3446c30d4728c2",
+   "display_name": "Commerce Department",
+   "live_count": 491,
+   "candidate_count": 490,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "1b9392e8848a19d1",
+   "display_name": "Center for Security and Emerging Technology",
+   "live_count": 9,
+   "candidate_count": 10,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "1c4ee0a228abf9a3",
+   "display_name": "Moment",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "1cbcbc5b1ed7b358",
+   "display_name": "University of Kansas School of Business",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "1f7dbe6cab9f403b",
+   "display_name": "Johns Hopkins Center for Health Security, Assistant Professor, Department of Environmental Health and Engineering, Johns Hopkins Bloomberg School of Public Health",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "20384a4af0529dcf",
+   "display_name": "Army National Military Cemeteries",
+   "live_count": 6,
+   "candidate_count": 7,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "20404d33c8bca11f",
+   "display_name": "Moody's Investors Service",
+   "live_count": 10,
+   "candidate_count": 11,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "223d50de4435f4fc",
+   "display_name": "Standard Mortgage Corporation",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "2362100774fcd62f",
+   "display_name": "Manhattan Institute for Policy Research",
+   "live_count": 151,
+   "candidate_count": 152,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "24794132eb981b80",
+   "display_name": "Deloitte & Touche LLP",
+   "live_count": 9,
+   "candidate_count": 10,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "266b01f81dd24d27",
+   "display_name": "U.S. International Development Finance Corporation",
+   "live_count": 33,
+   "candidate_count": 31,
+   "counted_additions": 0,
+   "counted_removals": 2,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "27df8091c22c2f9d",
+   "display_name": "Financial Integrity Network",
+   "live_count": 11,
+   "candidate_count": 12,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "2927844b6e015d6c",
+   "display_name": "S&P Global Ratings",
+   "live_count": 13,
+   "candidate_count": 16,
+   "counted_additions": 3,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "2963fd9c21a8a628",
+   "display_name": "The Heritage Foundation",
+   "live_count": 442,
+   "candidate_count": 447,
+   "counted_additions": 5,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "2a2a7337c0b9e15a",
+   "display_name": "Common Defense Education Fund",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "2b24dea69e138b52",
+   "display_name": "Center for a New American Security",
+   "live_count": 98,
+   "candidate_count": 100,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "2c07cf9e08d3df08",
+   "display_name": "District of Columbia",
+   "live_count": 56,
+   "candidate_count": 57,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "2d3f82ef06d4b407",
+   "display_name": "Navajo Nation",
+   "live_count": 95,
+   "candidate_count": 96,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "2f9c709c5d9ffd35",
+   "display_name": "University of California, Los Angeles",
+   "live_count": 30,
+   "candidate_count": 31,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "30bd00a664869fcc",
+   "display_name": "Willkie Farr & Gallagher",
+   "live_count": 8,
+   "candidate_count": 9,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "327b72e9ba50ec02",
+   "display_name": "Peterson Institute for International Economics",
+   "live_count": 74,
+   "candidate_count": 75,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "33822940ff1a5958",
+   "display_name": "Brookings Institution",
+   "live_count": 263,
+   "candidate_count": 266,
+   "counted_additions": 3,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "35172b85c9462c3e",
+   "display_name": "New America",
+   "live_count": 29,
+   "candidate_count": 30,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "352d340e9cc5a27b",
+   "display_name": "Coalition for a Safer Web",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "38710e84946da6aa",
+   "display_name": "The Home Depot",
+   "live_count": 6,
+   "candidate_count": 7,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "391ab3e90fed3967",
+   "display_name": "Association of State Floodplain Managers",
+   "live_count": 28,
+   "candidate_count": 31,
+   "counted_additions": 3,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "3a008580ad2d8ecf",
+   "display_name": "McQueary, Henry Bowles and Troy",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "3a13c4ea69a2428a",
+   "display_name": "FinAid.org",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "3a34ed358ea59b9f",
+   "display_name": "Hopi Tribe",
+   "live_count": 16,
+   "candidate_count": 17,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "3ea34a2bca2605f4",
+   "display_name": "the Engage China Coalition",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "40de16025e79c8b1",
+   "display_name": "Edwards Lifesciences",
+   "live_count": 6,
+   "candidate_count": 7,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "420690eaf6718427",
+   "display_name": "Camden Property Trust",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "4537a8a37a7b315f",
+   "display_name": "Johns Hopkins University",
+   "live_count": 52,
+   "candidate_count": 51,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "45a423993773979b",
+   "display_name": "former Chairman, U.S. Commodity Futures Trading Commission",
+   "live_count": 2,
+   "candidate_count": 1,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "46d66ffb2e5d5357",
+   "display_name": "The American Legion",
+   "live_count": 301,
+   "candidate_count": 302,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "48d13b845d661580",
+   "display_name": "Capital Group",
+   "live_count": 4,
+   "candidate_count": 3,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "496de9f145a32e6b",
+   "display_name": "Sallie Mae",
+   "live_count": 7,
+   "candidate_count": 8,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "4ba3bb4fc30a7fe3",
+   "display_name": "Center For Medicare Advocacy",
+   "live_count": 14,
+   "candidate_count": 15,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "4f4dd91e809a7742",
+   "display_name": "Alabama Coalition Against Domestic Violence",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "50a6b52af2d089a1",
+   "display_name": "National Credit Union Administration",
+   "live_count": 111,
+   "candidate_count": 112,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "5134f25d42aa5b63",
+   "display_name": "University of Virginia Department of Economics",
+   "live_count": 2,
+   "candidate_count": 1,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "5377afdc99f24000",
+   "display_name": "Federal Reserve System",
+   "live_count": 685,
+   "candidate_count": 688,
+   "counted_additions": 5,
+   "counted_removals": 2,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "54de5ef676c7d0c8",
+   "display_name": "The Pew Charitable Trusts",
+   "live_count": 31,
+   "candidate_count": 32,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "57836cd06032672d",
+   "display_name": "Housing and Urban Development Department",
+   "live_count": 489,
+   "candidate_count": 492,
+   "counted_additions": 3,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "583b5ae3c1a6278d",
+   "display_name": "Steel Dynamics",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "5843bdd1fdb2e1c3",
+   "display_name": "Andreessen Horowitz",
+   "live_count": 5,
+   "candidate_count": 6,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "586649cce734d17f",
+   "display_name": "Mortgage Bankers Association",
+   "live_count": 109,
+   "candidate_count": 110,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "5ade32ec40b3227e",
+   "display_name": "State Department",
+   "live_count": 1905,
+   "candidate_count": 1907,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "5c66d2bc1fca1d53",
+   "display_name": "United Methodist Senior Services of Mississippi, Inc.",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "624f9c301cbcda94",
+   "display_name": "Interior Department",
+   "live_count": 1256,
+   "candidate_count": 1258,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "62c597514321afdd",
+   "display_name": "Centers for Disease Control and Prevention",
+   "live_count": 233,
+   "candidate_count": 234,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "6315c20437c0def8",
+   "display_name": "the Council of Insurance Agents and Brokers",
+   "live_count": 12,
+   "candidate_count": 13,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "63b5c75e3dcd9a06",
+   "display_name": "Inc",
+   "live_count": 142,
+   "candidate_count": 138,
+   "counted_additions": 0,
+   "counted_removals": 4,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "63d7f1e1174708b4",
+   "display_name": "Travis Manion Foundation",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "6794f5411b4cc4eb",
+   "display_name": "City of New York",
+   "live_count": 42,
+   "candidate_count": 41,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "6802c8e7af4e0b2f",
+   "display_name": "Amalgamated Transit Union, Local 689",
+   "live_count": 1,
+   "candidate_count": 3,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "692022b9e327dda1",
+   "display_name": "Trinity Washington University",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "6958c41fac30f6ab",
+   "display_name": "Columbia Law School",
+   "live_count": 88,
+   "candidate_count": 89,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "6cf35304804b17ff",
+   "display_name": "Commodity Futures Trading Commission",
+   "live_count": 181,
+   "candidate_count": 183,
+   "counted_additions": 3,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "6edabdcf4260840e",
+   "display_name": "Puerto Rico",
+   "live_count": 13,
+   "candidate_count": 11,
+   "counted_additions": 0,
+   "counted_removals": 2,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "6f4b801692631150",
+   "display_name": "Akin Gump Strauss Hauer & Feld LLP",
+   "live_count": 18,
+   "candidate_count": 19,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "724c9b797128dccd",
+   "display_name": "City of Atlanta, GA",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "77233c631424c19e",
+   "display_name": "Veterans Affairs Department",
+   "live_count": 3104,
+   "candidate_count": 3107,
+   "counted_additions": 3,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "78a2447ae3272c6f",
+   "display_name": "American Enterprise Institute",
+   "live_count": 636,
+   "candidate_count": 638,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "7aa3fc470bac8f46",
+   "display_name": "Coast Guard",
+   "live_count": 375,
+   "candidate_count": 376,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "7bbee2ba0a1de41a",
+   "display_name": "Stanford University",
+   "live_count": 99,
+   "candidate_count": 98,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "7ce0426428a117c5",
+   "display_name": "Center for Security and Emerging Technology, Georgetown University",
+   "live_count": 8,
+   "candidate_count": 7,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "7cf0ad4e49a4ae19",
+   "display_name": "Greater New Orleans Fair Housing Action Center",
+   "live_count": 10,
+   "candidate_count": 11,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "7ea8a602c19f37f8",
+   "display_name": "Belfer Center for Science and International Affairs, Harvard Kennedy School",
+   "live_count": 8,
+   "candidate_count": 9,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "7f41ae054df8a2d4",
+   "display_name": "Fitch Group",
+   "live_count": 12,
+   "candidate_count": 13,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "807728a8234952b5",
+   "display_name": "Blockchain Association",
+   "live_count": 9,
+   "candidate_count": 10,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "8189a5e6ce6e5f0e",
+   "display_name": "Consumer Data Industry Association",
+   "live_count": 35,
+   "candidate_count": 36,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "87302ee8e9f0cd68",
+   "display_name": "Foundation for Defense of Democracies",
+   "live_count": 237,
+   "candidate_count": 239,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "873a8bbe7871c2d7",
+   "display_name": "National Association of Independent Colleges and Universities",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "88d224a038e08dc5",
+   "display_name": "Georgetown University",
+   "live_count": 105,
+   "candidate_count": 106,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "8cc2870d61469eac",
+   "display_name": "Urban Institute",
+   "live_count": 115,
+   "candidate_count": 116,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "8d8e44d1b4b2da5f",
+   "display_name": "CHRO Association",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "8ed653bb5aaf1aed",
+   "display_name": "Lafitte Resident Council",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "90bef5a8503b51f5",
+   "display_name": "Consumer Financial Protection Bureau",
+   "live_count": 162,
+   "candidate_count": 164,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "9823fe8a2943680a",
+   "display_name": "National League of Cities",
+   "live_count": 21,
+   "candidate_count": 22,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "99bfd41dd94b75b7",
+   "display_name": "National Venture Capital Association",
+   "live_count": 22,
+   "candidate_count": 21,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "9a76faac50d6bea4",
+   "display_name": "Nvidia",
+   "live_count": 5,
+   "candidate_count": 6,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "9c2da437d4bbb221",
+   "display_name": "Associated General Contractors of America",
+   "live_count": 26,
+   "candidate_count": 27,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "9d911632171d3fb7",
+   "display_name": "Thrift Supervision Office",
+   "live_count": 84,
+   "candidate_count": 85,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "9ebef38d6c927800",
+   "display_name": "Wells Fargo",
+   "live_count": 22,
+   "candidate_count": 23,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "a012e4371cf6475b",
+   "display_name": "the U.S. Covered Bond Council, Securities Industry and Financial Markets Association",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "a0e0cdd6de3a88a2",
+   "display_name": "LLC",
+   "live_count": 42,
+   "candidate_count": 38,
+   "counted_additions": 0,
+   "counted_removals": 4,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "a4d439fcd8b32103",
+   "display_name": "IONQ",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "a71568d5451a7cab",
+   "display_name": "University of North Carolina",
+   "live_count": 13,
+   "candidate_count": 12,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "aa79672ccc885d7e",
+   "display_name": "American Battle Monuments Commission",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "abcdcdf985c3b909",
+   "display_name": "Hogan and Hartson LLP",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "ad5af04f6febe41a",
+   "display_name": "American Securitization Forum",
+   "live_count": 15,
+   "candidate_count": 16,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b0f3f1a77766d565",
+   "display_name": "Saban Center for Middle East Policy, The Brookings Institution",
+   "live_count": 8,
+   "candidate_count": 7,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b103b26c2f6b694d",
+   "display_name": "Orrick, Herrington & Sutcliffe LLP",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b3a9d6f7f8b50e60",
+   "display_name": "Economic Studies, Brookings Institution",
+   "live_count": 18,
+   "candidate_count": 14,
+   "counted_additions": 0,
+   "counted_removals": 4,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b5442e3dc8f4c443",
+   "display_name": "Federal Deposit Insurance Corporation",
+   "live_count": 283,
+   "candidate_count": 286,
+   "counted_additions": 4,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b5fe9db70eaac281",
+   "display_name": "Twist Bioscience",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b692f7fd2506e530",
+   "display_name": "San Juan Southern Paiute Tribe",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b706394f200bf887",
+   "display_name": "Comptroller of the Currency",
+   "live_count": 214,
+   "candidate_count": 218,
+   "counted_additions": 4,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b7cda5dffe34c709",
+   "display_name": "National Alliance to End Homelessness",
+   "live_count": 36,
+   "candidate_count": 37,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "b9e74929c9e1cf44",
+   "display_name": "The George Washington University School of Business",
+   "live_count": 8,
+   "candidate_count": 7,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "bb8816bd2b41e0b8",
+   "display_name": "Ohio Emergency Management Agency",
+   "live_count": 3,
+   "candidate_count": 6,
+   "counted_additions": 3,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "be22c21f2f6f9f44",
+   "display_name": "National Multi-Housing Council",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "c375bccf20d36c29",
+   "display_name": "University of Akron",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "c47c2bc29e33b96d",
+   "display_name": "Orange County Sheriff's Department",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "c4872f4314676564",
+   "display_name": "State of Louisiana",
+   "live_count": 32,
+   "candidate_count": 33,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "c58454dded7c1fe1",
+   "display_name": "Providence Community Housing and Catholic Charities",
+   "live_count": 1,
+   "candidate_count": 2,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "c7505e8cc06e8c1b",
+   "display_name": "Willkie Farr & Gallagher, and Former Chairman, U.S. Commodity Futures Trading Commission",
+   "live_count": 3,
+   "candidate_count": 2,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "cac71096db65f7a8",
+   "display_name": "Haynes and Boone, LLP",
+   "live_count": 8,
+   "candidate_count": 9,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "d0d2e9578f6bff78",
+   "display_name": "Boston Dynamics",
+   "live_count": 4,
+   "candidate_count": 5,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "d11071c140a41c95",
+   "display_name": "National Center for Health Research",
+   "live_count": 6,
+   "candidate_count": 7,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "d13d503cca91d908",
+   "display_name": "Austin",
+   "live_count": 5,
+   "candidate_count": 6,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "d4538ac62cd6ca03",
+   "display_name": "Gables Residential",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "d5159c28c4ebf471",
+   "display_name": "Standard Bots",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "d6e032ddf71171a8",
+   "display_name": "California Public Employees' Retirement System",
+   "live_count": 11,
+   "candidate_count": 12,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "d7f9ff32356fd1f7",
+   "display_name": "The Carlyle Group",
+   "live_count": 12,
+   "candidate_count": 13,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "d81e2ea9fc48f29b",
+   "display_name": "Pomona College",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "da48219426a4182e",
+   "display_name": "Circle",
+   "live_count": 9,
+   "candidate_count": 10,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "db930ceb9d0bdb92",
+   "display_name": "Federal Emergency Management Agency",
+   "live_count": 339,
+   "candidate_count": 338,
+   "counted_additions": 0,
+   "counted_removals": 1,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "e0f46a4d06a5f98a",
+   "display_name": "Securities and Exchange Commission",
+   "live_count": 533,
+   "candidate_count": 539,
+   "counted_additions": 6,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "e4a1fabbd5f79882",
+   "display_name": "Institute for Security and Technology",
+   "live_count": 12,
+   "candidate_count": 14,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "e59805574afed63e",
+   "display_name": "Psaros Center, Georgetown University",
+   "live_count": 2,
+   "candidate_count": 3,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "e99a6f8b23990b86",
+   "display_name": "The Wharton School",
+   "live_count": 51,
+   "candidate_count": 52,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "f05be1bfef5f09c9",
+   "display_name": "Conference of Mayors",
+   "live_count": 17,
+   "candidate_count": 19,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "f079a36592dc8dbd",
+   "display_name": "Arctic Research Commission",
+   "live_count": 9,
+   "candidate_count": 10,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "f35d36d6b7d0f76f",
+   "display_name": "Moritz College of Law",
+   "live_count": 10,
+   "candidate_count": 11,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "f50be6967e8d2fe3",
+   "display_name": "MillerCoors",
+   "live_count": 1,
+   "candidate_count": 3,
+   "counted_additions": 2,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "f7b803a7e2ed0502",
+   "display_name": "Information Technology and Innovation Foundation",
+   "live_count": 73,
+   "candidate_count": 74,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "f8c48c7ef6e207c6",
+   "display_name": "Jumpstart, Inc.",
+   "live_count": 3,
+   "candidate_count": 4,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "fe17f9096b5dbd34",
+   "display_name": "Hudson Institute",
+   "live_count": 128,
+   "candidate_count": 129,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  },
+  {
+   "org_id": "ff79e6c4aedf4b2b",
+   "display_name": "AFL-CIO",
+   "live_count": 180,
+   "candidate_count": 181,
+   "counted_additions": 1,
+   "counted_removals": 0,
+   "unexplained_delta": 0
+  }
+ ],
+ "false_count_changes": [],
+ "bad_totals": 0,
+ "postponed_listings": [
+  {
+   "witness_key": "22bcc2f4bc108865",
+   "name": "Lisa Fairfax",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "occasion": "page:4d5e4ccdd69c1824",
+   "source_locator": "senate_page:witness[3]",
+   "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+   "field": null,
+   "org_id": null,
+   "display_name": null,
+   "appearance_count": null
+  },
+  {
+   "witness_key": "46425966013d4bda",
+   "name": "Matthew Jeppson",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "occasion": "page:4d5e4ccdd69c1824",
+   "source_locator": "senate_page:witness[4]",
+   "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+   "field": null,
+   "org_id": null,
+   "display_name": null,
+   "appearance_count": null
+  },
+  {
+   "witness_key": "86de3ea014b6bae8",
+   "name": "Henry M. Paulson",
+   "page_url": "https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac",
+   "occasion": "page:5893fb9759b6a7f2",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79",
+   "field": null,
+   "org_id": null,
+   "display_name": null,
+   "appearance_count": null
+  },
+  {
+   "witness_key": "ba55da8dfda0c80a",
+   "name": "Hester Peirce",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "occasion": "page:4d5e4ccdd69c1824",
+   "source_locator": "senate_page:witness[5]",
+   "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+   "field": null,
+   "org_id": null,
+   "display_name": null,
+   "appearance_count": null
+  },
+  {
+   "witness_key": "bc59382112d9f3fe",
+   "name": "Jay Lerner",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "occasion": "page:4d5e4ccdd69c1824",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+   "field": "organization",
+   "org_id": "b5442e3dc8f4c443",
+   "display_name": "Federal Deposit Insurance Corporation",
+   "appearance_count": 286
+  },
+  {
+   "witness_key": "c50b5e7ff613e77f",
+   "name": "James B. Lockhart III",
+   "page_url": "https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac",
+   "occasion": "page:5893fb9759b6a7f2",
+   "source_locator": "senate_page:witness[1]",
+   "sha": "ed9a19cdb7a00fd4fdaf916cc8e12cd3ac20a69c73e5faa5d51f63890fe60d79",
+   "field": "organization",
+   "org_id": "338b6151b86ce8e7",
+   "display_name": "Federal Housing Finance Agency",
+   "appearance_count": 88
+  },
+  {
+   "witness_key": "f93eb648a4db160a",
+   "name": "Amias Gerety",
+   "page_url": "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "occasion": "page:4d5e4ccdd69c1824",
+   "source_locator": "senate_page:witness[2]",
+   "sha": "56aebedd4c7f3c0bc68f4d9e8be5ef38f1c9315d044ee12b79996955fe66cfae",
+   "field": null,
+   "org_id": null,
+   "display_name": null,
+   "appearance_count": null
+  }
+ ],
+ "postponed_summary": {
+  "witnesses": 7,
+  "notice_urls": [
+   "https://www.banking.senate.gov/hearings/2016/04/07/executive-session-to-vote-on-nominations",
+   "https://www.banking.senate.gov/hearings/hearing-has-been-postponed-recent-regulatory-actions-regarding-fannie-mae-and-freddie-mac"
+  ],
+  "distinct_linked_orgs": 2
+ },
+ "public_keys": [
+  {
+   "org_id": "065e8539ba54544d",
+   "display_name": "and Former Commissioner, U.S.-China Economic and Security Review Commission",
+   "successor": "b12c34b31ef20bf1",
+   "event": "merged",
+   "successor_label": "U.S.-China Economic and Security Review Commission"
+  },
+  {
+   "org_id": "0dfca18b1bedd314",
+   "display_name": "and Member American Indian Community Development Corporation (AICDC), Board of Commissioners, Ho-Chunk Housing and Community Development Agency (HHCDA), Ho-Chunk Nation of Wisconsin",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "1084b2ee3fdd8893",
+   "display_name": "Limousine, and Paratransit Association",
+   "successor": "26df9c692ad8d8d1",
+   "event": "merged",
+   "successor_label": "Taxicab, Limousine & Paratransit Association"
+  },
+  {
+   "org_id": "12e8c3330eeb493d",
+   "display_name": "Andreessen Horowitz, and Chairman of the Board, National Venture Capital Association",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "1473529299417881",
+   "display_name": "Regional and Large Institution Perspective",
+   "successor": null,
+   "event": "retired",
+   "successor_label": null
+  },
+  {
+   "org_id": "157d27fe6b8966ea",
+   "display_name": "Covington & Burling LLP on behalf of the Consumer Data Industry Association",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "19cee8a2928b6943",
+   "display_name": "High Frequency Trading, and Other Market Structure Issues",
+   "successor": null,
+   "event": "retired",
+   "successor_label": null
+  },
+  {
+   "org_id": "1c944b746cf4cf0e",
+   "display_name": "Atlantic Council, Johns Hopkins University",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "204f709cfc51886f",
+   "display_name": "Brookings Institution, and Director, Metropolitan Policy Program",
+   "successor": "33822940ff1a5958",
+   "event": "merged",
+   "successor_label": "Brookings Institution"
+  },
+  {
+   "org_id": "23ea54130f499906",
+   "display_name": "Financial Regulations Heritage Foundation",
+   "successor": "2963fd9c21a8a628",
+   "event": "merged",
+   "successor_label": "The Heritage Foundation"
+  },
+  {
+   "org_id": "25eaa129786884f5",
+   "display_name": "Miller Center for Community Protection and Resiliency, Rutgers University",
+   "successor": "a0c1d2948ce28803",
+   "event": "merged",
+   "successor_label": "Rutgers University Miller Center for Community Protection and Resilience"
+  },
+  {
+   "org_id": "26aacaedb34c0673",
+   "display_name": "Circle on behalf of The Blockchain Association",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "29ba3c9d2ef65a8d",
+   "display_name": "Williams Brothers Construction",
+   "successor": "5311d658eff4fe90",
+   "event": "merged",
+   "successor_label": "Williams Brothers Construction"
+  },
+  {
+   "org_id": "2a5b34abc8c51a72",
+   "display_name": "Government Relations The Pew Charitable Trusts",
+   "successor": "54de5ef676c7d0c8",
+   "event": "merged",
+   "successor_label": "The Pew Charitable Trusts"
+  },
+  {
+   "org_id": "2f1ebea53f3c2582",
+   "display_name": "Related Management Company, LLC, representing the National Multi Housing Council and the National Leased Housing Association",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "312878ab5457d138",
+   "display_name": "Georgetown University and Former Chairman, U.S. Commodity Futures Trading Commission",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "36c856de1d2bff02",
+   "display_name": "Young and Company LLC, and Former FASB Board Member",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "3b6a1bf23fb9b8b7",
+   "display_name": "and Senior Vice President for North America AECOM Water Resources",
+   "successor": "9bf6004ede9fec32",
+   "event": "merged",
+   "successor_label": "AECOM Water Resources"
+  },
+  {
+   "org_id": "3b810610bcc2a639",
+   "display_name": "Transnational Threat Project Center for Strategic and International Studies",
+   "successor": "e647ea3ccf294591",
+   "event": "merged",
+   "successor_label": "Center for Strategic and International Studies"
+  },
+  {
+   "org_id": "3e0ddb5c27a22896",
+   "display_name": "and first Chairman of the International Economic Development Council",
+   "successor": "ffe22d6b3ed8fb8e",
+   "event": "merged",
+   "successor_label": "International Economic Development Council"
+  },
+  {
+   "org_id": "44a50f4481f4d95e",
+   "display_name": "Office of Mitigation Director/ State Hazard Mitigation Officer Mississippi Emergency Management Agency",
+   "successor": "3eb7e861b526a5a6",
+   "event": "merged",
+   "successor_label": "Mississippi Emergency Management Agency"
+  },
+  {
+   "org_id": "4789c0d36cb2e6f8",
+   "display_name": "Federal Bureau of Investigation",
+   "successor": "18e063ab8e106d36",
+   "event": "merged",
+   "successor_label": "Federal Bureau of Investigation"
+  },
+  {
+   "org_id": "49a6d40fe71d86a7",
+   "display_name": "on behalf of the Association of State Floodplain Managers, Inc.",
+   "successor": "391ab3e90fed3967",
+   "event": "merged",
+   "successor_label": "Association of State Floodplain Managers"
+  },
+  {
+   "org_id": "4abcaf04ebdd4d7b",
+   "display_name": "CAT NMS Plan Advisory Committee",
+   "successor": "8cbef0714e42144e",
+   "event": "merged",
+   "successor_label": "CAT NMS Plan Advisory Committee"
+  },
+  {
+   "org_id": "4b2a6a9210deeeb8",
+   "display_name": "American Indian Community Development Corporation (AICDC), Board of Commissioners, Ho-Chunk Housing and Community Development Agency (HHCDA), Ho-Chunk Nation of Wisconsin",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "4d39a16d6dcdf645",
+   "display_name": "and Assistant State of Emergency Management Director for Risk Management North Carolina Emergency Management",
+   "successor": "dec292308887a96f",
+   "event": "merged",
+   "successor_label": "North Carolina Emergency Management"
+  },
+  {
+   "org_id": "585de7873e5b7acf",
+   "display_name": "Camden Property Trust, on behalf of National Multi-Housing Council",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "59a27b678ad3051f",
+   "display_name": "Related Management Company, LLC, New York City, NY, testifying on behalf of the National Multi Housing Council and National Leased Housing Association",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "622f6a544f3d4c56",
+   "display_name": "Board af Directors, National AIDS Housing Coalition",
+   "successor": "174caeef681ed9d3",
+   "event": "merged",
+   "successor_label": "National AIDS Housing Coalition"
+  },
+  {
+   "org_id": "66a02526ee417073",
+   "display_name": "Partner, Sidley Austin Brown & Wood LLP",
+   "successor": "cdef8161b6ff32c5",
+   "event": "merged",
+   "successor_label": "Sidley Austin"
+  },
+  {
+   "org_id": "689fbe652d7dfa39",
+   "display_name": "McQueary, Henry Bowles and Troy, on behalf of the Council of Insurance Agents & Brokers",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "6e252e5ab33f2776",
+   "display_name": "Orrick, Herrington & Sutcliffe LLP, on behalf of the U.S. Covered Bond Council, Securities Industry and Financial Markets Association",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "710f22a7f5a89d85",
+   "display_name": "Center on Education Data and Policy Urban Institute",
+   "successor": "8cc2870d61469eac",
+   "event": "merged",
+   "successor_label": "Urban Institute"
+  },
+  {
+   "org_id": "79ea2c74571c0d1e",
+   "display_name": "Economics and Security Program Center for a New American Security (CNAS)",
+   "successor": "2b24dea69e138b52",
+   "event": "merged",
+   "successor_label": "Center for a New American Security"
+  },
+  {
+   "org_id": "7aa73a4dbc07100d",
+   "display_name": "Testifying on Behalf of the United States Conference of Mayors:",
+   "successor": "f05be1bfef5f09c9",
+   "event": "merged",
+   "successor_label": "Conference of Mayors"
+  },
+  {
+   "org_id": "7e7f47acf9696366",
+   "display_name": "and What Are Their Risks?",
+   "successor": null,
+   "event": "retired",
+   "successor_label": null
+  },
+  {
+   "org_id": "7fa03405279af9fd",
+   "display_name": "Loyola University",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "802b2b57bba9fcf7",
+   "display_name": "on behalf of the Council of Insurance Agents & Brokers",
+   "successor": "6315c20437c0def8",
+   "event": "merged",
+   "successor_label": "the Council of Insurance Agents and Brokers"
+  },
+  {
+   "org_id": "81713a16f935ed6a",
+   "display_name": "and Foreign Policy",
+   "successor": null,
+   "event": "retired",
+   "successor_label": null
+  },
+  {
+   "org_id": "87954eb072fd3f36",
+   "display_name": "on behalf of National Multi-Housing Council",
+   "successor": "be22c21f2f6f9f44",
+   "event": "merged",
+   "successor_label": "National Multi-Housing Council"
+  },
+  {
+   "org_id": "90e77471fcb23cf4",
+   "display_name": "Homeless Task Force, Department of Community and Culture, Division of Housing and Community Development, State of Utah",
+   "successor": "277d22363d369a2c",
+   "event": "merged",
+   "successor_label": "State of Utah Division of Housing and Community Development"
+  },
+  {
+   "org_id": "913f44a809b879bf",
+   "display_name": "Commodities and Metals, MillerCoors LLC",
+   "successor": "f50be6967e8d2fe3",
+   "event": "merged",
+   "successor_label": "MillerCoors"
+  },
+  {
+   "org_id": "92a144b8512d3db8",
+   "display_name": "Americas Cyber Leader, Ernst & Young LLP.",
+   "successor": "7961b79f50eae340",
+   "event": "merged",
+   "successor_label": "Ernst & Young LLP."
+  },
+  {
+   "org_id": "9327ac9d69e3901a",
+   "display_name": "on behalf of The Blockchain Association",
+   "successor": "807728a8234952b5",
+   "event": "merged",
+   "successor_label": "Blockchain Association"
+  },
+  {
+   "org_id": "96e98eaf82158cb8",
+   "display_name": "On behalf of The National Multifamily Housing Council and the National Apartment Association",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "9df45f7dca8b7d3d",
+   "display_name": "Policing Project, New York University School of Law",
+   "successor": "d52af4a4262985e8",
+   "event": "merged",
+   "successor_label": "Policing Project"
+  },
+  {
+   "org_id": "9f3854c4ff12a53f",
+   "display_name": "Fraud & Cybersecurity American Bankers Association",
+   "successor": "01a3c96ba248a9a1",
+   "event": "merged",
+   "successor_label": "American Bankers Association"
+  },
+  {
+   "org_id": "a08d063e3104d326",
+   "display_name": "The Sum of Us: What Racism Costs Everyone and How We Can Prosper Together",
+   "successor": null,
+   "event": "retired",
+   "successor_label": null
+  },
+  {
+   "org_id": "a2ac8fd460ad3138",
+   "display_name": "Co-Chair, Iran Task Force at JINSA Gemunder Center, and Former Under Secretary of Defense for Policy",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "a77c894d4cf7e8de",
+   "display_name": "Hyland Insurance of Louisville, KY",
+   "successor": "b940628e7fc1d585",
+   "event": "merged",
+   "successor_label": "Hyland, Block, Hyland Insurance of Louisville, KY"
+  },
+  {
+   "org_id": "aee207e62a69a917",
+   "display_name": "& Crutcher",
+   "successor": "5d7781db9c2edf12",
+   "event": "merged",
+   "successor_label": "Gibson, Dunn & Crutcher"
+  },
+  {
+   "org_id": "aff1bf7bc56df354",
+   "display_name": "on behalf of the Consumer Data Industry Association",
+   "successor": "8189a5e6ce6e5f0e",
+   "event": "merged",
+   "successor_label": "Consumer Data Industry Association"
+  },
+  {
+   "org_id": "b201e629943230ed",
+   "display_name": "Rutgers University, Miller Center for Community Protection and Resiliency, Former NYPD Chief of Strategic Initiatives:",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "b446cbb8f7a86fed",
+   "display_name": "Financial Crimes Section Federal Bureau of Investigation (FBI)",
+   "successor": "18e063ab8e106d36",
+   "event": "merged",
+   "successor_label": "Federal Bureau of Investigation"
+  },
+  {
+   "org_id": "bce15fdc90b48c2d",
+   "display_name": "Amalgamated Transit Union, Local",
+   "successor": "6802c8e7af4e0b2f",
+   "event": "merged",
+   "successor_label": "Amalgamated Transit Union, Local 689"
+  },
+  {
+   "org_id": "bea8bcacbbf91465",
+   "display_name": "and Fellow Smart Approaches to Marijuana, Yale University",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "bf4de2fbdb7722e8",
+   "display_name": "Managing Partner Garcia Hamilton & Associates, L.P.",
+   "successor": "33548f6c93d5d99d",
+   "event": "merged",
+   "successor_label": "Garcia Hamilton & Associates, L.P."
+  },
+  {
+   "org_id": "c1c5ee8d3cfeb72f",
+   "display_name": "former Treasury Department senior advisor, and former Director, Multilateral Affairs, National Security Council",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "c237f3a2acc8f687",
+   "display_name": "Anti-Money Laundering Corporate Risk International, Fairfax, Virginia",
+   "successor": "868dd5ef4a22885b",
+   "event": "merged",
+   "successor_label": "Corporate Risk International"
+  },
+  {
+   "org_id": "c280531a51647cf9",
+   "display_name": "on behalf of the U.S. Covered Bond Council, Securities Industry and Financial Markets Association",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "c947161c52aa0e1a",
+   "display_name": "Loomis, LLP.",
+   "successor": "25b096d3527ed18e",
+   "event": "merged",
+   "successor_label": "Petillon, Hiraide, Loomis, LLP."
+  },
+  {
+   "org_id": "cc23f542a44958c5",
+   "display_name": "Global Regulatory Affairs, Standard & Poor's",
+   "successor": "2927844b6e015d6c",
+   "event": "merged",
+   "successor_label": "S&P Global Ratings"
+  },
+  {
+   "org_id": "d31dd1bbd05e2959",
+   "display_name": "Rutgers University Miler Center for Community Protection and Resiliency",
+   "successor": "a0c1d2948ce28803",
+   "event": "merged",
+   "successor_label": "Rutgers University Miller Center for Community Protection and Resilience"
+  },
+  {
+   "org_id": "d68d242fdcf6ba89",
+   "display_name": "and Technology",
+   "successor": null,
+   "event": "retired",
+   "successor_label": null
+  },
+  {
+   "org_id": "d8b94a934f750359",
+   "display_name": "and Global Convergence Issues",
+   "successor": null,
+   "event": "retired",
+   "successor_label": null
+  },
+  {
+   "org_id": "e1fbeffe432c0a26",
+   "display_name": "former Assistant Secretary for Export Administration, U.S. Department of Commerce",
+   "successor": "1b3446c30d4728c2",
+   "event": "merged",
+   "successor_label": "Commerce Department"
+  },
+  {
+   "org_id": "e2b93fc9d705b6c2",
+   "display_name": "Psaros Center, Georgetown University and Former Chairman, U.S. Commodity Futures Trading Commission",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "e5c8e56232141d48",
+   "display_name": "Ohio Emergency Management Agency on behalf of the Association of State Floodplain Managers, Inc.",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "e6542db4a7115f17",
+   "display_name": "Terrorist Financing Operations Section Federal Bureau of Investigations",
+   "successor": "18e063ab8e106d36",
+   "event": "merged",
+   "successor_label": "Federal Bureau of Investigation"
+  },
+  {
+   "org_id": "e654ef8b81d65331",
+   "display_name": "Consumer and Livable Communities Committee AARP National Policy Committee",
+   "successor": "78d3f80d24240d77",
+   "event": "merged",
+   "successor_label": "AARP National Policy Committee"
+  },
+  {
+   "org_id": "f1268706f24a8e98",
+   "display_name": "Industrial Base Issues U.S. Government Accountability Office",
+   "successor": "d320ca2c6811d976",
+   "event": "merged",
+   "successor_label": "Government Accountability Office"
+  },
+  {
+   "org_id": "f69ac30df42795b3",
+   "display_name": "American Indian Community Development Corporation (AICDC), Minneapolis, Minnesota; Chairman, Board of Commissioners, Ho-Chunk Housing and Community Development Agency (HHCDA), Tomah, Wisconsin; and Member, Ho-Chunk Nation of Wisconsin",
+   "successor": null,
+   "event": "unresolved",
+   "successor_label": null
+  },
+  {
+   "org_id": "fd28665f36147082",
+   "display_name": "Audit & Enterprise Risk Services Deloitte & Touche LLP",
+   "successor": "24794132eb981b80",
+   "event": "merged",
+   "successor_label": "Deloitte & Touche LLP"
+  }
+ ],
+ "stale_redirects": [],
+ "alternate_orgs": [
+  {
+   "org_id": "07bfed44830f905f",
+   "display_name": "Amalgamated Transit Union Local 1005",
+   "alternate_key": "37f823fe26f334fc",
+   "alternate_name": "Amalgamated Transit Union Local 1300",
+   "sim": 0.9888888888888889
+  },
+  {
+   "org_id": "07bfed44830f905f",
+   "display_name": "Amalgamated Transit Union Local 1005",
+   "alternate_key": "6802c8e7af4e0b2f",
+   "alternate_name": "Amalgamated Transit Union, Local 689",
+   "sim": 0.9555555555555556
+  },
+  {
+   "org_id": "07bfed44830f905f",
+   "display_name": "Amalgamated Transit Union Local 1005",
+   "alternate_key": "be6a0d7c04c73642",
+   "alternate_name": "Amalgamated Transit Union (ATU) Local 1300",
+   "sim": 0.943968253968254
+  },
+  {
+   "org_id": "07bfed44830f905f",
+   "display_name": "Amalgamated Transit Union Local 1005",
+   "alternate_key": "cb7098748696eaeb",
+   "alternate_name": "Amalgamated Transit Union",
+   "sim": 0.938888888888889
+  },
+  {
+   "org_id": "174caeef681ed9d3",
+   "display_name": "National AIDS Housing Coalition",
+   "alternate_key": "fc59be9bd8ddc8c0",
+   "alternate_name": "National Leased Housing Association",
+   "sim": 0.938310291858679
+  },
+  {
+   "org_id": "174caeef681ed9d3",
+   "display_name": "National AIDS Housing Coalition",
+   "alternate_key": "f293040457977697",
+   "alternate_name": "National Rural Housing Coalition",
+   "sim": 0.9342165898617512
+  }
+ ],
+ "new_organizations": [
+  {
+   "org_id": "02e060d6735563ee",
+   "display_name": "The Massachusetts Medication Abortion Access Project",
+   "witnesses": [
+    {
+     "witness": "a6af5cde37ae2fd2",
+     "sha": "3f4ceadb5099e2113211d8d1a97094b0002626d73d72753027c6609fb3b97253",
+     "locator": "senate_page:witness[3]",
+     "source_excerpt": {
+      "name": "Paul, MD, MPH, Maureen",
+      "title": "Medical Director",
+      "agency": "The Massachusetts Medication Abortion Access Project",
+      "location": "",
+      "panel": "collapse2765",
+      "locator": "senate_page:witness[3]"
+     }
+    },
+    {
+     "witness": "a72ed9f8fd08402c",
+     "sha": "667168c21ed9c2f2d7eeaf8dbfb0ec3c9933da37e04b5b4a35d39abf03718922",
+     "locator": "senate_page:witness[3]",
+     "source_excerpt": {
+      "name": "Paul, MD, MPH, Maureen",
+      "title": "Medical Director",
+      "agency": "The Massachusetts Medication Abortion Access Project",
+      "location": "",
+      "panel": "collapse2766",
+      "locator": "senate_page:witness[3]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "07bfed44830f905f",
+   "display_name": "Amalgamated Transit Union Local 1005",
+   "witnesses": [
+    {
+     "witness": "c94889a9b22480a4",
+     "sha": "a6b3daa8b016bfed2a9396f018039807dc1302a5e73864fc08245506bcef3eaf",
+     "locator": "senate_page:directory[collapse3627]",
+     "source_excerpt": {
+      "name": "Timlin, Ryan",
+      "title": "President",
+      "agency": "Amalgamated Transit Union Local 1005",
+      "location": "",
+      "panel": "collapse3627",
+      "locator": "senate_page:directory[collapse3627]"
+     }
+    },
+    {
+     "witness": "ff8a5871eacb33cc",
+     "sha": "c90e396d6eb6c5e5ea677fd68ad4b83e3b15654638b673512baa8e87bc422647",
+     "locator": "senate_page:directory[collapse3628]",
+     "source_excerpt": {
+      "name": "Timlin, Ryan",
+      "title": "President",
+      "agency": "Amalgamated Transit Union Local 1005",
+      "location": "",
+      "panel": "collapse3628",
+      "locator": "senate_page:directory[collapse3628]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "174caeef681ed9d3",
+   "display_name": "National AIDS Housing Coalition",
+   "witnesses": [
+    {
+     "witness": "0e932f47cbe7256c",
+     "sha": "4e21ea0c08a8b2b207c357c5e68ea130b34152a9cc369e66455ab5437719a2c8",
+     "locator": "mods:witness[7]",
+     "source_excerpt": "Linda Glassman, Secretary, Board af Directors, National AIDS Housing Coalition"
+    },
+    {
+     "witness": "60b37cfdac42233f",
+     "sha": "24904b905dfb83696e4ce62e2ac39e9c4514778a19a5c2820ba0e3511f2e856d",
+     "locator": "senate_page:witness[4]",
+     "source_excerpt": "Ms. Linda Glassman Board Secretary National AIDS Housing Coalition Glassman - June 21, 2007"
+    },
+    {
+     "witness": "906db04092491543",
+     "sha": "60f5f5c029d3ebbc36ed8be1c82336ad8ef2ecce6a854fc3390cce238d7e236f",
+     "locator": "senate_page:directory[collapse1343]",
+     "source_excerpt": {
+      "name": "Glassman, Linda",
+      "title": "Board Secretary",
+      "agency": "National AIDS Housing Coalition",
+      "location": "",
+      "panel": "collapse1343",
+      "locator": "senate_page:directory[collapse1343]"
+     }
+    },
+    {
+     "witness": "cb74b0d1bc3e8b59",
+     "sha": "931feaa71183ee109f8a0d33bc84d90b9d5343537ce81adf5834c3b460e21568",
+     "locator": "senate_page:directory[collapse1343]",
+     "source_excerpt": {
+      "name": "Glassman, Linda",
+      "title": "Board Secretary",
+      "agency": "National AIDS Housing Coalition",
+      "location": "",
+      "panel": "collapse1343",
+      "locator": "senate_page:directory[collapse1343]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "1d3b572e8fffd940",
+   "display_name": "AllyVets",
+   "witnesses": [
+    {
+     "witness": "dba25ff05a7e610f",
+     "sha": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+     "locator": "congress_gov:witness[2]",
+     "source_excerpt": {
+      "name": "Mr. Don Overton Jr.",
+      "organization": "AllyVets",
+      "position": "President and CEO"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "277d22363d369a2c",
+   "display_name": "State of Utah Division of Housing and Community Development",
+   "witnesses": [
+    {
+     "witness": "1904f10b94cb299e",
+     "sha": "24904b905dfb83696e4ce62e2ac39e9c4514778a19a5c2820ba0e3511f2e856d",
+     "locator": "senate_page:witness[7]",
+     "source_excerpt": "Mr. Lloyd Pendleton Director, Homeless Task Force State of Utah Division of Housing and Community Development Pendleton - June 21, 2007"
+    },
+    {
+     "witness": "2dec3c2ea4f460f6",
+     "sha": "4e21ea0c08a8b2b207c357c5e68ea130b34152a9cc369e66455ab5437719a2c8",
+     "locator": "mods:witness[4]",
+     "source_excerpt": "Lloyd S. Pendleton, Director, Homeless Task Force, Department of Community and Culture, Division of Housing and Community Development, State of Utah"
+    },
+    {
+     "witness": "6e2f3dcc5eb7f12e",
+     "sha": "4ac4357661834e540e1ae2f3c3dd1ae25f8aa633f5d118b87deb5e3966c3b579",
+     "locator": "senate_page:directory[collapse2782]",
+     "source_excerpt": {
+      "name": "Pendleton, Lloyd",
+      "title": "Director, Homeless Task Force",
+      "agency": "State of Utah Division of Housing and Community Development",
+      "location": "",
+      "panel": "collapse2782",
+      "locator": "senate_page:directory[collapse2782]"
+     }
+    },
+    {
+     "witness": "7f15e958c14c28ae",
+     "sha": "7e36414fbbba659e75ee15da3d25dde4a7fa592cbdc4a9ebda12c9bc9a42354a",
+     "locator": "senate_page:directory[collapse2783]",
+     "source_excerpt": {
+      "name": "Pendleton, Lloyd",
+      "title": "Director, Homeless Task Force",
+      "agency": "State of Utah Division of Housing and Community Development",
+      "location": "",
+      "panel": "collapse2783",
+      "locator": "senate_page:directory[collapse2783]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "2d19122bed99f018",
+   "display_name": "Research Triangle Foundation of North Carolina",
+   "witnesses": [
+    {
+     "witness": "1bc8fd2c98aa8667",
+     "sha": "08466e3ba10c1456b33ed519897a4bb42da59481d55337f6e6daf7c4ebbd1baa",
+     "locator": "senate_page:directory[collapse3795]",
+     "source_excerpt": {
+      "name": "Weddle, Rick L.",
+      "title": "President and CEO",
+      "agency": "The Research Triangle Park",
+      "location": "",
+      "panel": "collapse3795",
+      "locator": "senate_page:directory[collapse3795]"
+     }
+    },
+    {
+     "witness": "5a8e5d3234671e6a",
+     "sha": "fbcf8d2f5188fc4441db0790eeab0c0877d0afef48766cbc482da152fef0473c",
+     "locator": "senate_page:directory[collapse3796]",
+     "source_excerpt": {
+      "name": "Weddle, Rick L.",
+      "title": "President and CEO",
+      "agency": "The Research Triangle Park",
+      "location": "",
+      "panel": "collapse3796",
+      "locator": "senate_page:directory[collapse3796]"
+     }
+    },
+    {
+     "witness": "65590d2477a96b14",
+     "sha": "b617c15f7b4412f828642560066249a57df30105ca6ebd56574f26c429930545",
+     "locator": "mods:witness[4]",
+     "source_excerpt": "Rick L. Weddle, President and CEO of The Research Triangle Park, and first Chairman of the International Economic Development Council"
+    },
+    {
+     "witness": "b0479ab0b2c82cb1",
+     "sha": "ab2a43560511a673792ae07598da41d041a58cef55f8e0b77b7186b608232a2e",
+     "locator": "senate_page:witness[4]",
+     "source_excerpt": "Mr. Rick L. Weddle President and CEO The Research Triangle Park 120909_Weddle Testimony"
+    }
+   ]
+  },
+  {
+   "org_id": "4b052115c1ac2768",
+   "display_name": "Black Rifle Coffee Company",
+   "witnesses": [
+    {
+     "witness": "021be8a1aedc6ad7",
+     "sha": "f1f8b0365237decc99b4db58ab43d4955f6c1c83ba8d587045b4962e2813bc37",
+     "locator": "senate_page:directory[collapse1472]",
+     "source_excerpt": {
+      "name": "Hafer, Evan",
+      "title": "Founder and CEO",
+      "agency": "Black Rifle Coffee Company",
+      "location": "",
+      "panel": "collapse1472",
+      "locator": "senate_page:directory[collapse1472]"
+     }
+    },
+    {
+     "witness": "d0c296c61bfc19c8",
+     "sha": "ce0da2b6d43ed4195c18796e669dda4833421e89ead55d0c1cd3b09abeae925e",
+     "locator": "senate_page:directory[collapse1472]",
+     "source_excerpt": {
+      "name": "Hafer, Evan",
+      "title": "Founder and CEO",
+      "agency": "Black Rifle Coffee Company",
+      "location": "",
+      "panel": "collapse1472",
+      "locator": "senate_page:directory[collapse1472]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "5311d658eff4fe90",
+   "display_name": "Williams Brothers Construction",
+   "witnesses": [
+    {
+     "witness": "34a86145e2cca496",
+     "sha": "09ca2d3aef4b66262bef9ebcbf9ab73cde759f9e32971a67f9471271347b0577",
+     "locator": "congress_gov:witness[2]",
+     "source_excerpt": {
+      "name": "Mr. Seth Schulgen",
+      "organization": "Williams Brothers Construction",
+      "position": "Vice President"
+     }
+    },
+    {
+     "witness": "644d07f18654f58e",
+     "sha": "9f499718f03d65bdc9d6c68ddc5a171a207c1b7c1ac5a4fb8af00501b3182c2a",
+     "locator": "mods:witness[3]",
+     "source_excerpt": "Lanham, Robert, vice president, Williams Brothers Construction Co"
+    },
+    {
+     "witness": "7120f91faef3ca8d",
+     "sha": "fe11a8bd1eb0f7d452c82560729b39c17fabadf36bb3283f01c441f2a9480e8f",
+     "locator": "mods:witness[4]",
+     "source_excerpt": "Seth Schulgen, Vice President, Williams Brothers Construction Company, on behalf of the Associated General Contractors of America,"
+    },
+    {
+     "witness": "7b8474ff6a2adf19",
+     "sha": "4ad5a7f7eea2cadcaa62eec6b09cab97a3964c5da482476425f9904901e961fd",
+     "locator": "house_xml:panel[1]/witness[4]",
+     "source_excerpt": {
+      "firstname": "Seth",
+      "middlename": null,
+      "lastname": "Schulgen",
+      "position": "Vice President",
+      "organization": "Williams Brothers Construction",
+      "behalf-of": "the Associated General Contractors of America"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "6640af8d1287123a",
+   "display_name": "Related Management Company",
+   "witnesses": [
+    {
+     "witness": "0e8763bf04bec0b7",
+     "sha": "19e58f9b92b831222b5a3f3a5d00744961180193b48adeef7bd0c6e8f2fecc38",
+     "locator": "senate_page:directory[collapse2828]",
+     "source_excerpt": {
+      "name": "Pinero, Hector",
+      "title": "Sr. Vice President",
+      "agency": "Related Management Company, representing the National Multi Housing Council and the National Leased Housing Association",
+      "location": "",
+      "panel": "collapse2828",
+      "locator": "senate_page:directory[collapse2828]"
+     }
+    },
+    {
+     "witness": "38f9ad41d98b17e8",
+     "sha": "11166784a3e75fe9e63e7e43ca964bce0b4aec2c1ef427d5e8b271f65436f37e",
+     "locator": "senate_page:witness[4]",
+     "source_excerpt": "Mr. Hector Pinero Sr. Vice President Related Management Company, representing the National Multi Housing Council and the National Leased Housing Association 031208_Pinero Testimony"
+    },
+    {
+     "witness": "3f61f77122056f02",
+     "sha": "54398332f1a741bb9c2bebbdbf8e353f00f478ac7b8c8378ad0ffb840c48943e",
+     "locator": "senate_page:directory[collapse2829]",
+     "source_excerpt": {
+      "name": "Pinero, Hector",
+      "title": "Sr. Vice President",
+      "agency": "Related Management Company, representing the National Multi Housing Council and the National Leased Housing Association",
+      "location": "",
+      "panel": "collapse2829",
+      "locator": "senate_page:directory[collapse2829]"
+     }
+    },
+    {
+     "witness": "8ec763922a5cd1dd",
+     "sha": "af2ff6028835a7d771f7bd935c83572e77ffe56d667e11c2f4effad48828cf56",
+     "locator": "mods:witness[3]",
+     "source_excerpt": "Brodsky, Jeffrey I., President, Related Management Company, LLC, New York City, NY, testifying on behalf of the National Multi Housing Council and National Leased Housing Association"
+    },
+    {
+     "witness": "d7070fb51d70619f",
+     "sha": "33a72238377aa2bca92a363f0b47f46ed13a82b3b3de7850d91a5d133cedfc8f",
+     "locator": "mods:witness[3]",
+     "source_excerpt": "Hector Pinero, Senior Vice President, Related Management Company, LLC, representing the National Multi Housing Council and the National Leased Housing Association"
+    }
+   ]
+  },
+  {
+   "org_id": "704fdee6b0d6a7ae",
+   "display_name": "Young and Company LLC",
+   "witnesses": [
+    {
+     "witness": "28e83f13b7f1fadc",
+     "sha": "4b663cb7e81bb36ae56906631273cb33349882f787c2a5ead4adc88e7aba0ab6",
+     "locator": "senate_page:witness[7]",
+     "source_excerpt": "Mr. Donald Young Managing Director Young and Company LLC, and former FASB Board Member 091808_Young Testimony"
+    },
+    {
+     "witness": "438603aa9148555f",
+     "sha": "71e509dd4c0988d44f975191310a571fb1cfe885b13f85cb588e2da169af386a",
+     "locator": "senate_page:directory[collapse3957]",
+     "source_excerpt": {
+      "name": "Young, Donald",
+      "title": "Managing Director",
+      "agency": "Young and Company LLC, and former FASB Board Member",
+      "location": "",
+      "panel": "collapse3957",
+      "locator": "senate_page:directory[collapse3957]"
+     }
+    },
+    {
+     "witness": "7185d08c523d0e90",
+     "sha": "03492dbdc3b98be11763b1b2d67512bf3acae82fb9370be45f969dfd0edc7506",
+     "locator": "mods:witness[4]",
+     "source_excerpt": "Donald Young, Managing Director, Young and Company LLC, and Former FASB Board Member"
+    },
+    {
+     "witness": "71b48838bda05cd4",
+     "sha": "5328eff4adc77ecdf0fe5bf774d6b04a3f85ee51a69bff5479c00ceaa28bc7dd",
+     "locator": "senate_page:directory[collapse3958]",
+     "source_excerpt": {
+      "name": "Young, Donald",
+      "title": "Managing Director",
+      "agency": "Young and Company LLC, and former FASB Board Member",
+      "location": "",
+      "panel": "collapse3958",
+      "locator": "senate_page:directory[collapse3958]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "7354c3a4b3a4ec00",
+   "display_name": "Office of Terrorism and Financial Intelligence",
+   "witnesses": [
+    {
+     "witness": "23fdf551d336f92a",
+     "sha": "aa975d8dd51546aaab20dd17129632f626acc15ffeafd1bbaf31fc5c7e9a6ce5",
+     "locator": "senate_page:directory[collapse3534]",
+     "source_excerpt": {
+      "name": "Szubin, Adam",
+      "title": "Acting Under Secretary of the Treasury for Terrorism and Financial Crimes",
+      "agency": "Office of Terrorism and Financial Intelligence",
+      "location": "",
+      "panel": "collapse3534",
+      "locator": "senate_page:directory[collapse3534]"
+     }
+    },
+    {
+     "witness": "5aeb6d6f2962cbcc",
+     "sha": "95ca5ab8cc952bd114093f84aec8eca7dd75f76f8a0fc0a713f35ef21c4f49b9",
+     "locator": "senate_page:directory[collapse3533]",
+     "source_excerpt": {
+      "name": "Szubin, Adam",
+      "title": "Acting Under Secretary of the Treasury for Terrorism and Financial Crimes",
+      "agency": "Office of Terrorism and Financial Intelligence",
+      "location": "",
+      "panel": "collapse3533",
+      "locator": "senate_page:directory[collapse3533]"
+     }
+    },
+    {
+     "witness": "d7a1468479cd4497",
+     "sha": "53025034527302e4477de320b68e42fe6f5df80ebcf521c325783dec62f888d4",
+     "locator": "senate_page:witness[1]",
+     "source_excerpt": "Mr. Adam Szubin Acting Under Secretary of the Treasury for Terrorism and Financial Crimes Office of Terrorism and Financial Intelligence 052516_Szubin Testimony.PDF"
+    }
+   ]
+  },
+  {
+   "org_id": "78f78073042346c3",
+   "display_name": "West Virginia Attorney General’s Office, Solicitor General Division",
+   "witnesses": [
+    {
+     "witness": "4e90e8ce2c35bfed",
+     "sha": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+     "locator": "congress_gov:witness[3]",
+     "source_excerpt": {
+      "name": "The Honorable Michael Williams",
+      "organization": "West Virginia Attorney General’s Office, Solicitor General Division",
+      "position": "Solicitor General"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "7dea06453c8f4128",
+   "display_name": "Suffolk County Sheriff's Office",
+   "witnesses": [
+    {
+     "witness": "58a779dadf7d2bce",
+     "sha": "56b321d869a5c81b45a8ab51d1f9f3f210c36e8161cf4a90cefe2715145e90a6",
+     "locator": "congress_gov:witness[2]",
+     "source_excerpt": {
+      "name": "Mr. Shawn Springsteen",
+      "organization": "Suffolk County Sheriff's Office",
+      "position": "Commanding Officer, Intelligence Unit"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "868dd5ef4a22885b",
+   "display_name": "Corporate Risk International",
+   "witnesses": [
+    {
+     "witness": "e53f44af167d6a61",
+     "sha": "801208207829246e4e90241341a7b4a8947cb65105075466313b614e8a200058",
+     "locator": "mods:witness[4]",
+     "source_excerpt": "Dennis M. Lormel, Senior Vice President, Anti-Money Laundering Corporate Risk International, Fairfax, Virginia"
+    },
+    {
+     "witness": "e5865376f106a7f2",
+     "sha": "28adee20a1ea394502a09865200b13fc90132190f7d7d205111628ec03ae8c72",
+     "locator": "senate_page:directory[collapse2225]",
+     "source_excerpt": {
+      "name": "Lormel, Dennis",
+      "title": "Senior Vice President of Money Laundering",
+      "agency": "Corporate Risk International",
+      "location": "",
+      "panel": "collapse2225",
+      "locator": "senate_page:directory[collapse2225]"
+     }
+    },
+    {
+     "witness": "e9348fa07bed6d16",
+     "sha": "4f5d49859ced3285a20c88d8e311cf3b58e8e57def2f3e72e79d92cdadd27e45",
+     "locator": "senate_page:directory[collapse2226]",
+     "source_excerpt": {
+      "name": "Lormel, Dennis",
+      "title": "Senior Vice President of Money Laundering",
+      "agency": "Corporate Risk International",
+      "location": "",
+      "panel": "collapse2226",
+      "locator": "senate_page:directory[collapse2226]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "8cbef0714e42144e",
+   "display_name": "CAT NMS Plan Advisory Committee",
+   "witnesses": [
+    {
+     "witness": "2e48b3a908251b9f",
+     "sha": "0d004c6544c6686e6bf7b5d5d260b7a8fa6062a19c227f5aed590666e19dadb2",
+     "locator": "senate_page:directory[collapse2395]",
+     "source_excerpt": {
+      "name": "McDonald , Judy",
+      "title": "Chair",
+      "agency": "SEC CAT Advisory Committee",
+      "location": "",
+      "panel": "collapse2395",
+      "locator": "senate_page:directory[collapse2395]"
+     }
+    },
+    {
+     "witness": "41f68251e8b33cd8",
+     "sha": "4c9c0a3c93a7fbf8fb35002e4fb43b3125941213b572caddc20d69c509ab6206",
+     "locator": "senate_page:directory[collapse2395]",
+     "source_excerpt": {
+      "name": "McDonald , Judy",
+      "title": "Chair",
+      "agency": "CAT NMS Plan Advisory Committee",
+      "location": "",
+      "panel": "collapse2395",
+      "locator": "senate_page:directory[collapse2395]"
+     }
+    },
+    {
+     "witness": "60031942687db978",
+     "sha": "0d004c6544c6686e6bf7b5d5d260b7a8fa6062a19c227f5aed590666e19dadb2",
+     "locator": "senate_page:directory[collapse2394]",
+     "source_excerpt": {
+      "name": "McDonald , Judy",
+      "title": "Chair",
+      "agency": "CAT NMS Plan Advisory Committee",
+      "location": "",
+      "panel": "collapse2394",
+      "locator": "senate_page:directory[collapse2394]"
+     }
+    },
+    {
+     "witness": "97d2ffe002223a41",
+     "sha": "f6259424ef3bcf156d3df7127098ab6d7146d3ca138964c4871ac4d4f040a71f",
+     "locator": "mods:witness[2]",
+     "source_excerpt": "Judy McDonald, Chair, CAT NMS Plan Advisory Committee"
+    },
+    {
+     "witness": "f5d1410c5354c3ef",
+     "sha": "06905410d4b0ea8312527bd5d9c7a03fda0884318ee1c0c2721ced8cd9d1b3aa",
+     "locator": "senate_page:witness[2]",
+     "source_excerpt": "Ms. Judy McDonald Chair CAT NMS Plan Advisory Committee Download Testimony"
+    },
+    {
+     "witness": "fc5c7a92280105c3",
+     "sha": "4c9c0a3c93a7fbf8fb35002e4fb43b3125941213b572caddc20d69c509ab6206",
+     "locator": "senate_page:directory[collapse2396]",
+     "source_excerpt": {
+      "name": "McDonald , Judy",
+      "title": "Chair",
+      "agency": "SEC CAT Advisory Committee",
+      "location": "",
+      "panel": "collapse2396",
+      "locator": "senate_page:directory[collapse2396]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "a0c1d2948ce28803",
+   "display_name": "Rutgers University Miller Center for Community Protection and Resilience",
+   "witnesses": [
+    {
+     "witness": "19bbda6e0966002f",
+     "sha": "375dec3390c52fab15d199b40fbecac9614c25fc851da183ac1142e102a9829a",
+     "locator": "house_xml:panel[1]/witness[3]",
+     "source_excerpt": {
+      "firstname": "John",
+      "middlename": null,
+      "lastname": "Donohue",
+      "position": "Fellow",
+      "organization": "Miller Center for Community Protection and Resiliency, Rutgers University",
+      "behalf-of": null
+     }
+    },
+    {
+     "witness": "63d37b151877eb6a",
+     "sha": "61635de9e4cec989e2a187589913e11e4709b848906217f4bc9ec89b5b799f09",
+     "locator": "mods:witness[2]",
+     "source_excerpt": "Mr. John K. Donohue, Fellow, Rutgers University, Miller Center for Community Protection and Resiliency, Former NYPD Chief of Strategic Initiatives:"
+    },
+    {
+     "witness": "962f4df01c90c41f",
+     "sha": "5cc0a6fb9a6136528a22d3658125ec66e2c2762594d95b54a60c0a9206da6803",
+     "locator": "congress_gov:witness[4]",
+     "source_excerpt": {
+      "name": "Mr. John Donohue",
+      "organization": "Rutgers University Miler Center for Community Protection and Resiliency",
+      "position": "Fellow"
+     }
+    },
+    {
+     "witness": "c77c8771dd9ee4ec",
+     "sha": "7e21d68bc00e1e72a3dbeef2af7f51c2011198449504561f2cfbf2f1a595334e",
+     "locator": "mods:witness[3]",
+     "source_excerpt": "John K. Donohue, Fellow, Rutgers University Miller Center for Community Protection and Resilience, and Former Chief of Strategic Initiatives, New York City Police Department"
+    }
+   ]
+  },
+  {
+   "org_id": "b551e60448e91177",
+   "display_name": "Generate: Biomedicines",
+   "witnesses": [
+    {
+     "witness": "5a7c2e4b66343050",
+     "sha": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+     "locator": "congress_gov:witness[4]",
+     "source_excerpt": {
+      "name": "Dr. Gevorg Grigoryan",
+      "organization": "Generate: Biomedicines",
+      "position": "Co-Founder and Chief Technology Officer"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "bf7aced4899b4562",
+   "display_name": "Development Finance International",
+   "witnesses": [
+    {
+     "witness": "4608342281d3f64f",
+     "sha": "4a7f639bd53edd3c02faf3475ab1249171b437bf16e99f0d5652cb297b625d9d",
+     "locator": "senate_page:witness[4]",
+     "source_excerpt": "Ms. Diane M. Wilkens President & CEO Development Finance International Willkens - August 2, 2007"
+    },
+    {
+     "witness": "c466641296c852c9",
+     "sha": "7e5eba64543684944433d4872d5384e069abfe1400937fab8553ac18cbb35a4e",
+     "locator": "mods:witness[4]",
+     "source_excerpt": "Diane Willkens, President and CEO, Development Finance International"
+    },
+    {
+     "witness": "de9d126e73f527e3",
+     "sha": "ef56f1995a2b87f3a8892bc44833bc0670f3c8cd45293b08e3e029cb98d4c46c",
+     "locator": "senate_page:directory[collapse3840]",
+     "source_excerpt": {
+      "name": "Wilkens, Diane M.",
+      "title": "President & CEO",
+      "agency": "Development Finance International",
+      "location": "",
+      "panel": "collapse3840",
+      "locator": "senate_page:directory[collapse3840]"
+     }
+    },
+    {
+     "witness": "e5101fbfd3c0224d",
+     "sha": "497c4061f13045f1f508b39c288f6f819fd84e974a9ac093ec646705e16ad31f",
+     "locator": "senate_page:directory[collapse3841]",
+     "source_excerpt": {
+      "name": "Wilkens, Diane M.",
+      "title": "President & CEO",
+      "agency": "Development Finance International",
+      "location": "",
+      "panel": "collapse3841",
+      "locator": "senate_page:directory[collapse3841]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "cdf56cd9fe9086b0",
+   "display_name": "Civitas Institute, University of Texas at Austin",
+   "witnesses": [
+    {
+     "witness": "4163c89766147175",
+     "sha": "e3b0e0671d01b2e20ae4c78eff24032054243568e56439b2c98bbd5446268c90",
+     "locator": "congress_gov:witness[1]",
+     "source_excerpt": {
+      "name": "Mr. Michael Toth",
+      "organization": "Civitas Institute, University of Texas at Austin",
+      "position": "Research Director"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "d52af4a4262985e8",
+   "display_name": "Policing Project",
+   "witnesses": [
+    {
+     "witness": "5559ea6295bd687c",
+     "sha": "01fb8cec0558e6f8f3b37da669f985c80fe9db1e26d996b6ff2af4a8661cd82f",
+     "locator": "congress_gov:witness[4]",
+     "source_excerpt": {
+      "name": "Mr. Max Isaacs",
+      "organization": "Policing Projects",
+      "position": "Director of Technology Law & Policy"
+     }
+    },
+    {
+     "witness": "7aafb318b0dd6734",
+     "sha": "a55457eaf907b86ba05fc4cf95d0237a0aecb2dfea0eda41c89921dae8803c0f",
+     "locator": "mods:witness[2]",
+     "source_excerpt": "Barry Friedman, Jacob D. Fuchsberg Professor of Law and Faculty Director, Policing Project, New York University School of Law"
+    }
+   ]
+  },
+  {
+   "org_id": "e8699a807d30a17a",
+   "display_name": "Afghanistan Research and Evaluation Unit",
+   "witnesses": [
+    {
+     "witness": "489c7aa3a0fabc38",
+     "sha": "31c981f4c88457d5632e3d528d7ed7db04e464348cba6ad8029e120c04616e18",
+     "locator": "senate_page:directory[collapse2642]",
+     "source_excerpt": {
+      "name": "Nemat, Orzala",
+      "title": "Director",
+      "agency": "Afghanistan Research and Evaluation Unit",
+      "location": "",
+      "panel": "collapse2642",
+      "locator": "senate_page:directory[collapse2642]"
+     }
+    },
+    {
+     "witness": "ad7a16eaf37acdbd",
+     "sha": "13a14b4e970039b30c6c3e12e9d5a7dcaab35639dc2d13ca0996cd3c13d01ac0",
+     "locator": "senate_page:directory[collapse2641]",
+     "source_excerpt": {
+      "name": "Nemat, Orzala",
+      "title": "Director",
+      "agency": "Afghanistan Research and Evaluation Unit",
+      "location": "",
+      "panel": "collapse2641",
+      "locator": "senate_page:directory[collapse2641]"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "ea8f412ef1e85a33",
+   "display_name": "Sheppard Mullin Richter & Hampton LLP",
+   "witnesses": [
+    {
+     "witness": "c74e395651379955",
+     "sha": "fe7b79189f5990387d65821d768a6489635444e59f8f8dd8468a0e5a72e2f681",
+     "locator": "congress_gov:witness[1]",
+     "source_excerpt": {
+      "name": "Mr. David Schwarz",
+      "organization": "Sheppard Mullin Richter & Hampton LLP",
+      "position": "Partner"
+     }
+    }
+   ]
+  },
+  {
+   "org_id": "ef1b03feb2697242",
+   "display_name": "Ginkgo Biosecurity",
+   "witnesses": [
+    {
+     "witness": "b898e5aa7e40f39d",
+     "sha": "057c8dcbff020251daa74aa6521f72a10ff84ceb4e24b5ce13513b014fcea88e",
+     "locator": "mods:witness[3]",
+     "source_excerpt": "Matthew F. McKnight, General Manager, Ginkgo Biosecurity"
+    }
+   ]
+  },
+  {
+   "org_id": "fa6ce8077fafe388",
+   "display_name": "Rhodium Scientific",
+   "witnesses": [
+    {
+     "witness": "1b2dbd753a0f8c4d",
+     "sha": "ce4d32cb4fd4acda52531b5e9a1bb4f99e7f4bd8a7bd1d861c32ce46c3784847",
+     "locator": "congress_gov:witness[1]",
+     "source_excerpt": {
+      "name": "Ms. Olivia Gámez Holzhaus",
+      "organization": "Rhodium Scientific",
+      "position": "Founder and CEO"
+     }
+    }
+   ]
+  }
+ ],
+ "new_or_changed_identifier_schemes": {
+  "organization_ids|added keys": {
+   "bag": 32,
+   "wikidata": 1,
+   "decision": 4
+  },
+  "organization_ids|removed keys": {
+   "bag": 73,
+   "wikidata": 1
+  },
+  "organization_ids|changed evidence": {}
+ },
+ "added_fields_by_source": {
+  "senate_page directory": 7214,
+  "senate_page hearing": 91,
+  "mods hearing": 37,
+  "congress_gov hearing": 27
+ },
+ "witness_field_lineage": {
+  "position": {
+   "reviewed affiliation": 59,
+   "labeled Banking directory": 254
+  },
+  "organization": {
+   "reviewed affiliation": 85,
+   "labeled Banking directory": 237
+  },
+  "on_behalf_of": {
+   "reviewed affiliation": 20
+  }
+ }
+}

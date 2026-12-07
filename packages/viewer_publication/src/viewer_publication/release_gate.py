@@ -2055,6 +2055,43 @@ def render_notes(causes, base_dir, candidate_dir, *, report=None):
     return '\n'.join(lines) + '\n'
 
 
+def review_candidate(publish_spec, base, work):
+    """Check producer provenance and the reviewed differences against the current archive."""
+    from congress_shared.storage import connect_r2
+    from docspec_client.client import NativeDatasets
+    from viewer_publication.archive_publish import read_pointer
+    from viewer_publication.archive_publish_job import check_candidate_inputs, load_spec, publication_configuration
+
+    spec = load_spec(publish_spec)
+    if spec.get('status') == 'blocked':
+        raise ValueError(spec['reason'])
+    config = spec['_model']['engine_config']
+    bucket = spec['bucket']
+    _, _, endpoint, _ = publication_configuration(config, bucket=bucket)
+    client = connect_r2(bucket=bucket, endpoint_url=endpoint, retries={'total_max_attempts': 1})
+    work.mkdir(parents=True, exist_ok=False)
+    live, etag = read_pointer(client, bucket=bucket)
+    base_id = json.loads((base / 'manifest.json').read_text())['release_id']
+    if live is None or live['release_id'] != base_id:
+        raise ValueError('Review base differs from the current live archive')
+    fetch_release(client_reader(client, bucket, base_id), base_id, base)
+    with NativeDatasets.from_config(config) as engine:
+        engine.verify_runtime()
+        proof = check_candidate_inputs(spec, client=client, engine=engine, work=work / 'producers')
+    (work / 'producer-proof.json').write_text(json.dumps(proof, indent=2) + '\n')
+    expected = spec['run'].get('expected_release_id')
+    if expected and expected != proof['candidate_release']:
+        raise ValueError('Reviewed candidate differs from expected publication release')
+    causes = load_causes(spec['release_causes']) if 'release_causes' in spec else None
+    report = require_release_gates(base, Path(spec['_model']['output']), causes, report_path=work / 'release-gate.json')
+    if report['candidate_release'] != proof['candidate_release'] or read_pointer(client, bucket=bucket) != (live, etag):
+        raise ValueError('Candidate or live archive changed during review')
+    result = dict(candidate_release=report['candidate_release'], base_release=base_id, base_etag=etag,
+                  producer_proof='producer-proof.json', release_gate='release-gate.json')
+    (work / 'reviewed.json').write_text(json.dumps(result, indent=2) + '\n')
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
@@ -2072,6 +2109,10 @@ def main(argv=None):
     check.add_argument('--evidence-base')
     check.add_argument('--evidence-candidate')
     check.add_argument('--output', type=Path, required=True)
+    ready = commands.add_parser('ready', help='verify producer provenance and the reviewed differences against the live archive')
+    ready.add_argument('--publish-spec', type=Path, required=True, help='resolved publication spec for the completed frozen model')
+    ready.add_argument('--base', type=Path, required=True, help='retained live archive directory')
+    ready.add_argument('--work', type=Path, required=True, help='fresh folder for review receipts')
     notes = commands.add_parser('notes', help='render docs/releases/<date>-<candidate12>.md')
     notes.add_argument('--causes', type=Path, required=True)
     notes.add_argument('--base', type=Path, required=True)
@@ -2080,6 +2121,9 @@ def main(argv=None):
     notes.add_argument('--output-dir', type=Path, default=ROOT / 'docs/releases')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'ready':
+            print(json.dumps(review_candidate(args.publish_spec, args.base, args.work)))
+            return 0
         if args.command == 'fetch':
             fetch_release(origin_reader(args.origin, args.release), args.release, args.out, args.names,
                           candidate_dir=args.candidate, include_search_index=args.include_search_index)

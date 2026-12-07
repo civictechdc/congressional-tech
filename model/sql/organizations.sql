@@ -62,8 +62,10 @@ WITH single_successors AS (
  SELECT DISTINCT group_key,witness_key
  FROM org_resolved_mentions
 ), witness_counts AS (
- SELECT group_key,cast(count(witness_key) AS BIGINT) AS appearance_count
- FROM distinct_witnesses
+ SELECT d.group_key,cast(count(*) FILTER (WHERE e.witness_key IS NULL) AS BIGINT) AS appearance_count
+ FROM distinct_witnesses d
+ LEFT JOIN (SELECT witness_key FROM appearance_records_resolved WHERE witness_type IN ('directory_evidence','postponed_listing')) e
+  ON e.witness_key=d.witness_key
  GROUP BY group_key
 ), distinct_bags AS (
  SELECT DISTINCT group_key,bag_key
@@ -95,14 +97,30 @@ WITH single_successors AS (
  FROM ban_park_you_org_taxonomy t
  RIGHT JOIN display_names d
   ON t.pattern IS NOT NULL AND regexp_like(d.display_name,t.pattern)
-), classified AS (
+), display_classification AS (
  SELECT group_key,display_name,taxonomy_category,taxonomy_parent,kind,parent_anchor
  FROM tax_ranked
  WHERE rn=1
+), supported_prior_categories AS (
+ -- A shorter display spelling can omit a legal suffix. Retain its previous category
+ -- only when a current spelling for the same public organization still supports it.
+ SELECT DISTINCT a.group_key,t.id,t.parent_id,t.org_kind
+ FROM display_classification d
+ JOIN org_group_anchors a ON a.group_key=d.group_key
+ JOIN prior_organizations p ON p.org_id=a.org_id AND p.anchor=a.anchor
+ JOIN ban_park_you_org_taxonomy t ON t.id=p.taxonomy_category
+ JOIN raw_text_counts r ON r.group_key=d.group_key
+ WHERE d.taxonomy_category IS NULL AND NOT a.has_conflict AND NOT p.has_conflict
+   AND t.pattern IS NOT NULL AND regexp_like(r.raw_text,t.pattern)
+), classified AS (
+ SELECT d.group_key,d.display_name,coalesce(d.taxonomy_category,p.id) AS taxonomy_category,
+  coalesce(d.taxonomy_parent,p.parent_id) AS taxonomy_parent,coalesce(d.kind,p.org_kind) AS kind,d.parent_anchor
+ FROM supported_prior_categories p RIGHT JOIN display_classification d ON p.group_key=d.group_key
 ), parent_org_lookup AS (
  SELECT anchor,min(org_id) AS org_id
  FROM org_group_anchors
  WHERE anchor LIKE 'fr_agency:%' OR anchor LIKE 'refspec_target:%'
+    OR (NOT has_conflict AND anchor IN (SELECT parent_anchor FROM organization_parent_decisions))
  GROUP BY anchor
 )
 SELECT
@@ -121,9 +139,11 @@ FROM parent_org_lookup pa
 RIGHT JOIN (
  SELECT
   a.org_id,a.anchor,a.has_conflict,
-  c.display_name,c.kind,c.taxonomy_parent,c.taxonomy_category,c.parent_anchor,
+  c.display_name,c.kind,c.taxonomy_parent,c.taxonomy_category,
+  coalesce(c.parent_anchor,CASE WHEN NOT a.has_conflict THEN pr.parent_anchor END) AS parent_anchor,
   wc.appearance_count,bl.bag_keys,sl.string_keys
  FROM org_group_anchors a
+ LEFT JOIN organization_parent_decisions pr ON a.anchor=pr.child_anchor
  JOIN classified c ON c.group_key=a.group_key
  JOIN witness_counts wc ON wc.group_key=a.group_key
  JOIN bag_lists bl ON bl.group_key=a.group_key

@@ -9,6 +9,8 @@ FROM saved_recoveries r
 JOIN recovery_original_keys rk ON r.id=rk.recovery_id
 JOIN document_witness_url_keys w ON rk.url_key=w.url_key
 UNION ALL
+SELECT component,witness_key,0 AS priority FROM banking_statement_document_matches
+UNION ALL
 -- A vetted Banking hearing page supplies its own roster as well as links
 -- to statements. Require the exact source bytes and address so a different
 -- capture of the same URL cannot inherit this occurrence. If the selected

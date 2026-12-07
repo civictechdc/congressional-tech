@@ -191,10 +191,21 @@ def test_record_acknowledgment_md5_matches_list_etag_without_normalizing_backups
     assert store.events==[('list','provenance/')]*3
 
 
-def test_completed_model_continues_after_canary_failure_without_rebuild(tmp_path):
-    from viewer_publication.archive_controller import run_publish
+def test_completed_model_continues_after_canary_failure_without_rebuild(tmp_path,monkeypatch):
+    from congress_api.retention.provenance import file_pin
+    from congress_shared.custody import verify_local_file
+    from corpus_recovery import qualification
+    from viewer_publication.archive_controller import PublicationInputsChanged,run_publish
     from viewer_publication.archive_model_job import load_spec
     spec,_,_=real_model_spec(tmp_path)
+    empty=tmp_path/'empty-body';empty.touch()
+    settled=qualification.qualify(verify_local_file(empty),tmp_path/'qualification-cache')
+    identity=qualification._identity()
+    other=dict(identity,implementation_sha256='1'*64)
+    alternate=qualification._finish({**{k:v for k,v in settled.items() if k!='qualification_sha256'},'validator':other})
+    evidence=tmp_path/'qualifications.jsonl'
+    evidence.write_text(json.dumps(settled)+'\n'+json.dumps(alternate)+'\n')
+    spec['body_qualifications']=dict(path=str(evidence),**file_pin(evidence))
     path=tmp_path/'model-spec.json';path.write_text(json.dumps(spec));store=Store()
     def passed(**context):return dict(status='passed',releaseId=context['release_id'],targets='owner-approved')
     def failed(**context):raise RuntimeError('injected canary failure')
@@ -208,6 +219,15 @@ def test_completed_model_continues_after_canary_failure_without_rebuild(tmp_path
         checkpoint=(tmp_path/'publish/completed-model.json').read_bytes()
         result_path=Path(spec['scratch'])/'result.json'
         before=(result_path.read_bytes(),result_path.stat().st_mtime_ns)
+        with monkeypatch.context() as changed:
+            changed.setattr(qualification,'_identity',lambda:other)
+            # Both versions have settled evidence. The retained output still pins
+            # the version that was actually used to select its inputs.
+            with pytest.raises(PublicationInputsChanged,match='Readability checker changed'):
+                run_publish(load_spec(path),work=tmp_path/'publish',canary=passed,resume=True,**kwargs)
+            changed.setattr(qualification,'_identity',lambda:dict(identity,implementation_sha256='2'*64))
+            with pytest.raises(PublicationInputsChanged,match='Readability replay required'):
+                run_publish(load_spec(path),work=tmp_path/'publish',canary=passed,resume=True,**kwargs)
     # A new native client simulates a fresh process while retaining only files and storage.
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as native:
         kwargs['engine']=Runtime(native,store)

@@ -1269,7 +1269,7 @@
           "name": "witness_type",
           "type": "dict",
           "nullable": true,
-          "meaning": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha)"
+          "meaning": "Witness classification: the source's (house_xml's own witness type), for GovInfo prints statement_for_record, member_statement or record_material when the entry is a statement, not a witness, and member_appearance when the archive matched a sitting Member of Congress acting officially (matched_bioguide_id, match_basis), or member_statement when that Member sits, by the pinned rosters, on the hearing's committee or its parent committee in the Congress of the hearing and the row says opening statement (a committee member's own opening statement). For member_appearance rows, and member_statement rows with a matched_bioguide_id, this is the archive's classification and replaces the source's value, which stays in the appearance record (appearance_records lake, witness_type) and the raw source body (record_sha). The archive assigns member_statement to named Senate Banking cards under the publisher’s Majority Statements or Minority Statements heading. directory_evidence marks a directory card. postponed_listing marks a named roster on a verified postponed notice. Both preserve the source and contribute zero appearances or hearings."
         },
         {
           "name": "testified",
@@ -1330,6 +1330,36 @@
           "type": "string",
           "nullable": true,
           "meaning": "Lowercase SHA-256 of the earliest subsequent Congress.gov read that stopped listing a no_longer_listed witness; null when listing_status is listed"
+        },
+        {
+          "name": "directory_hearings",
+          "type": "list<struct<url string,witness_key string,statement_witness_key string>>",
+          "nullable": true,
+          "meaning": "Hearing pages linked by this Banking directory card. The witness key identifies a uniquely matched roster entry. The statement witness key identifies a unique member statement by the same verified person on this page. Either key can be null."
+        },
+        {
+          "name": "retirement_status",
+          "type": "string",
+          "nullable": true,
+          "meaning": "Retired when this Banking directory card explicitly adds Retired to the name. This describes the person as listed on the card. A null value makes no claim about retirement."
+        },
+        {
+          "name": "display_name",
+          "type": "string",
+          "nullable": true,
+          "meaning": "Presentation name for a Banking directory card whose name includes a standalone retirement label. The name field preserves the normalized source name and the original card remains at record_sha and source_locator."
+        },
+        {
+          "name": "statement_document_urls",
+          "type": "list<string>",
+          "nullable": true,
+          "meaning": "Document URLs listed on this Senate member statement card. This records the publisher's links, which can remain present when there is no verified archive copy."
+        },
+        {
+          "name": "statement_document_reviews",
+          "type": "list<struct<url string,status string,reason string>>",
+          "nullable": true,
+          "meaning": "Review results for publisher-listed Banking files. A corroborated result supports a member statement association when the exact file is held. Other statuses preserve an identified discrepancy or an unresolved authorship, hearing date, or scanned text."
         }
       ],
       "gaps": [
@@ -1350,7 +1380,10 @@
       },
       "notes": {
         "occasion": "meeting:{event_id}, package:{package_id}, or page:{sha256_prefix}. Live witness keys carry forward across re-fetches and parser updates; genuinely new entries mint witness-appearance-v3 keys. Names alone never join or deduplicate appearances.",
-        "witness_type": "A sitting Member of Congress acting officially is a Member appearance, not a witness (ct-kw85): witness_type member_appearance, kept in the hearing's list with that label and left out of witness counts. An archive match needs the row's own state, chamber or committee role and an agreeing first name, a stated House seat whose holder's family name the row gives, a bare initial only one sitting Member in the stated chamber and state shares, or a name alone at a Member Day hearing that only one sitting Member's name fits (match_basis); several fitting Members, a former Member, a state legislator, a congressional employee and the hearing's own nominee stay witnesses, and a row that names a Member with nothing else stays a witness. A committee member's own opening statement at the hearing is a member_statement with its matched Member, not a Member appearance (owner decision 2026-11-10): the row says opening statement and the Member is seated, in the Congress of the hearing date, on the hearing's committee (the meeting's, else the print's: its own documents' committees and its own MODS committee code) or on its parent committee (a subcommittee code's first four letters and '00', since a full committee's chair and ranking member open its subcommittees' hearings but rosters seat them on the full committee only). Seated means the pinned rosters, or, for a Congress they do not hold (before the 113th), the print's own MODS committee member list."
+        "witness_type": "A sitting Member of Congress acting officially is a Member appearance, not a witness (ct-kw85): witness_type member_appearance, kept in the hearing's list with that label and left out of witness counts. An archive match needs the row's own state, chamber or committee role and an agreeing first name, a stated House seat whose holder's family name the row gives, a bare initial only one sitting Member in the stated chamber and state shares, or a name alone at a Member Day hearing that only one sitting Member's name fits (match_basis); several fitting Members, a former Member, a state legislator, a congressional employee and the hearing's own nominee stay witnesses, and a row that names a Member with nothing else stays a witness. A committee member's own opening statement at the hearing is a member_statement with its matched Member, not a Member appearance (owner decision 2026-11-10): the row says opening statement and the Member is seated, in the Congress of the hearing date, on the hearing's committee (the meeting's, else the print's: its own documents' committees and its own MODS committee code) or on its parent committee (a subcommittee code's first four letters and '00', since a full committee's chair and ranking member open its subcommittees' hearings but rosters seat them on the full committee only). Seated means the pinned rosters, or, for a Congress they do not hold (before the 113th), the print's own MODS committee member list.",
+        "directory_hearings[]": "The original body and card locator preserve the publisher dates and titles. A card without a hearing link remains available as directory_evidence.",
+        "statement_document_urls[]": "The publisher-listed document address remains visible even when the archive has no verified copy. Consult statement_document_reviews[] for evidence about the linked file.",
+        "statement_document_reviews[]": "Review results identify the exact hearing-page bytes, card, author label, wrapper action, and file bytes. They preserve what the original committee card lists."
       },
       "nullability": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required.",
       "description": "Explore witness observations from meetings, packages and pages. Each record is a source occurrence, so repeated appearances do not identify a deduplicated person."
@@ -1435,7 +1468,7 @@
           "name": "bioguide_id",
           "type": "string",
           "nullable": true,
-          "meaning": "Bioguide identifier in members.parquet when grouping_basis is bioguide; null otherwise"
+          "meaning": "Bioguide identifier for a person who has a verified member identity, including a profile joined through reviewed evidence."
         },
         {
           "name": "name",
@@ -1495,13 +1528,13 @@
           "name": "appearance_count",
           "type": "int32",
           "nullable": false,
-          "meaning": "Count of canonical (superseded_by IS NULL) appearances belonging to this person"
+          "meaning": "Number of canonical hearing appearances by this person. Banking directory cards, member statements and verified postponed listings contribute zero appearances."
         },
         {
           "name": "hearing_count",
           "type": "int32",
           "nullable": false,
-          "meaning": "Count of distinct hearing occasions across canonical appearances belonging to this person"
+          "meaning": "Number of distinct hearing occasions across this person’s canonical appearances. Banking directory cards, member statements and verified postponed listings contribute zero hearings."
         },
         {
           "name": "first_seen_date",
@@ -1519,7 +1552,7 @@
           "name": "witness_keys",
           "type": "list<string>",
           "nullable": false,
-          "meaning": "Sorted canonical witness_key values belonging to this person"
+          "meaning": "Sorted canonical witness_key values for this person, including directory evidence and source-confirmed member statements."
         }
       ],
       "gaps": [
@@ -3461,7 +3494,7 @@
           "name": "appearance_count",
           "type": "int64",
           "nullable": false,
-          "meaning": "Count of distinct witness_key appearances linked to this organization"
+          "meaning": "Count of distinct witness_key appearances linked to this organization. The count excludes Banking directory cards and verified postponed listings."
         },
         {
           "name": "bag_keys",
@@ -3615,14 +3648,14 @@
         {
           "name": "org_id",
           "type": "string",
-          "nullable": false,
-          "meaning": "Current live organizations.org_id that old_org_id resolves to in one hop"
+          "nullable": true,
+          "meaning": "Current live successor, or null for a confirmed non-organization or an unresolved identity."
         },
         {
           "name": "event",
           "type": "dict",
           "nullable": false,
-          "meaning": "Redirect cause: merged, split_from, or restored"
+          "meaning": "Disposition: merged, split_from, restored, retired (confirmed non-organization), or unresolved (no supported unique target)."
         },
         {
           "name": "release",
@@ -3645,7 +3678,7 @@
       "notes": {
         "old_org_id": "Every redirect target org_id is live in organizations.parquet, resolving historical IDs in a single hop."
       },
-      "nullability": "All columns are required.",
+      "nullability": "Only org_id can be null, for retired or unresolved keys.",
       "description": "Resolve retired organization identifiers to their current live organization in one hop."
     }
   ],
@@ -5374,6 +5407,48 @@
       "cardinality": "many-to-one",
       "nullable": true,
       "resolution": "unresolved_allowed",
+      "match": "equal",
+      "scope": "selected release"
+    },
+    {
+      "id": "banking_directory_hearing_witness",
+      "source": {
+        "table": "witnesses",
+        "fields": [
+          "directory_hearings[].witness_key"
+        ]
+      },
+      "target": {
+        "table": "witnesses",
+        "fields": [
+          "witness_key"
+        ]
+      },
+      "meaning": "A Banking directory card links to a unique canonical witness on the named hearing page. Unmatched references retain the publisher URL.",
+      "cardinality": "many-to-one",
+      "nullable": true,
+      "resolution": "required",
+      "match": "equal",
+      "scope": "selected release"
+    },
+    {
+      "id": "banking_directory_hearing_statement",
+      "source": {
+        "table": "witnesses",
+        "fields": [
+          "directory_hearings[].statement_witness_key"
+        ]
+      },
+      "target": {
+        "table": "witnesses",
+        "fields": [
+          "witness_key"
+        ]
+      },
+      "meaning": "A Banking directory card can lead to a unique member statement on the linked page when the card and statement have the same verified person.",
+      "cardinality": "many-to-one",
+      "nullable": true,
+      "resolution": "required",
       "match": "equal",
       "scope": "selected release"
     }

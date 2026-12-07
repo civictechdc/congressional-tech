@@ -1,0 +1,106 @@
+{
+ "people.parquet|added keys|no evidence given": {
+  "count": 166,
+  "source_supported": 166,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed appearance_count|value differs on matched key": {
+  "count": 110,
+  "source_supported": 110,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed credentials|value differs on matched key": {
+  "count": 2,
+  "source_supported": 2,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed first_seen_date|value differs on matched key": {
+  "count": 6,
+  "source_supported": 6,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed grouping_basis|value differs on matched key": {
+  "count": 89,
+  "source_supported": 89,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed hearing_count|value differs on matched key": {
+  "count": 110,
+  "source_supported": 110,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed last_seen_date|value differs on matched key": {
+  "count": 8,
+  "source_supported": 8,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed name_variants|value differs on matched key": {
+  "count": 41,
+  "source_supported": 41,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed name|value differs on matched key": {
+  "count": 12,
+  "source_supported": 12,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed organizations|value differs on matched key": {
+  "count": 9,
+  "source_supported": 9,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed organization|value differs on matched key": {
+  "count": 2,
+  "source_supported": 2,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed positions|value differs on matched key": {
+  "count": 40,
+  "source_supported": 40,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ },
+ "people.parquet|changed witness_keys|value differs on matched key": {
+  "count": 2662,
+  "source_supported": 2662,
+  "missing_source": 0,
+  "unresolved_keys": [],
+  "identity_split_count": 0,
+  "identity_split_keys": []
+ }
+}

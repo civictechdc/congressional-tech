@@ -1,0 +1,54 @@
+{
+ "preserved": [
+  {
+   "org_id": "3a008580ad2d8ecf",
+   "display_name": "McQueary, Henry Bowles and Troy",
+   "kept": "corporation",
+   "old_class": "corporation"
+  },
+  {
+   "org_id": "43cd7c07ab83aa9d",
+   "display_name": "State Street",
+   "kept": "corporation",
+   "old_class": "corporation"
+  },
+  {
+   "org_id": "604e4e0b76a35ce9",
+   "display_name": "Redwood Trust",
+   "kept": "corporation",
+   "old_class": "corporation"
+  },
+  {
+   "org_id": "866385bc27592d41",
+   "display_name": "DML Associates",
+   "kept": "corporation",
+   "old_class": "corporation"
+  },
+  {
+   "org_id": "c0fc1becb5828abd",
+   "display_name": "Clayton Homes",
+   "kept": "corporation",
+   "old_class": "corporation"
+  },
+  {
+   "org_id": "f5a11f5adc1b42ad",
+   "display_name": "Nevada Governor’s Office of Economic Development",
+   "kept": "state_and_local_government",
+   "old_class": "state_and_local_government"
+  }
+ ],
+ "candidate_changes": [
+  {
+   "org_id": "696e2deb387160e6",
+   "display_name": "Financial Service Centers of America, Inc.",
+   "selected": "corporation",
+   "old_class": null
+  },
+  {
+   "org_id": "74acf593a66e5fd8",
+   "display_name": "LitiNomics, Inc.",
+   "selected": "corporation",
+   "old_class": null
+  }
+ ]
+}
