@@ -180,11 +180,11 @@ SELECT
  w.last_listed_on,
  w.unlisted_since,
  w.unlisted_by_record_sha
-FROM aggregated_links al
-RIGHT JOIN (witness_affiliation_corrections c RIGHT JOIN with_witness_key w
- ON c.source=w.source AND c.name=w.name
- AND c.original_position IS NOT DISTINCT FROM w.position
- AND c.original_organization IS NOT DISTINCT FROM w.organization
- AND c.original_on_behalf_of IS NOT DISTINCT FROM w.on_behalf_of) ON w.witness_key=al.witness_key
-LEFT JOIN postponed_hearing_pages postponed ON w.source='senate_page'
- AND w.record_sha_hex=postponed.record_sha AND w.page_url=postponed.page_url
+FROM postponed_hearing_pages postponed
+RIGHT JOIN (aggregated_links al
+ RIGHT JOIN (witness_affiliation_corrections c RIGHT JOIN with_witness_key w
+  ON c.source=w.source AND c.name=w.name
+  AND c.original_position IS NOT DISTINCT FROM w.position
+  AND c.original_organization IS NOT DISTINCT FROM w.organization
+  AND c.original_on_behalf_of IS NOT DISTINCT FROM w.on_behalf_of) ON w.witness_key=al.witness_key)
+ ON w.source='senate_page' AND w.record_sha_hex=postponed.record_sha AND w.page_url=postponed.page_url

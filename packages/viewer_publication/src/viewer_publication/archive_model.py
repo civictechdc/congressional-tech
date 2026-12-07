@@ -1675,11 +1675,11 @@ WITNESSES_SQL=('SELECT r.witness_key,r.occasion,r.source,r.record_sha,r.source_l
     'r.retirement_status,r.display_name,'
     "CASE WHEN r.source='senate_page' AND r.witness_type='member_statement' THEN r.document_urls END AS statement_document_urls,"
     'bsr.statement_document_reviews '
-    'FROM witness_people wp RIGHT JOIN (witness_transcript_facts t RIGHT JOIN (witness_members m RIGHT JOIN '
+    'FROM banking_statement_document_reviews bsr RIGHT JOIN (directory_hearing_references dh RIGHT JOIN '
+    '(witness_people wp RIGHT JOIN (witness_transcript_facts t RIGHT JOIN (witness_members m RIGHT JOIN '
     '(witness_precedence p RIGHT JOIN appearance_records_resolved r ON p.witness_key=r.witness_key) '
-    'ON m.witness_key=r.witness_key) ON t.witness_key=r.witness_key) ON wp.witness_key=r.witness_key '
-    'LEFT JOIN directory_hearing_references dh ON dh.witness_key=r.witness_key '
-    'LEFT JOIN banking_statement_document_reviews bsr ON bsr.witness_key=r.witness_key')
+    'ON m.witness_key=r.witness_key) ON t.witness_key=r.witness_key) ON wp.witness_key=r.witness_key) '
+    'ON dh.witness_key=r.witness_key) ON bsr.witness_key=r.witness_key')
 
 
 def appearance_steps(*,root=ROOT,has_rank_credentials=True):
@@ -3373,11 +3373,10 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         {final_date} AS document_date,
         {final_source} AS document_date_source,
         CASE WHEN coalesce(array_length(n.facts),0)>0 OR uf.doc_key IS NULL THEN n.facts ELSE uf.facts END AS facts,{page}
-        FROM document_print_numbers pn RIGHT JOIN (titles t RIGHT JOIN (document_page_metadata pm RIGHT JOIN (document_removals x RIGHT JOIN (review_overrides r RIGHT JOIN
+        FROM banking_statement_document_components bsd RIGHT JOIN (document_print_numbers pn RIGHT JOIN (titles t RIGHT JOIN (document_page_metadata pm RIGHT JOIN (document_removals x RIGHT JOIN (review_overrides r RIGHT JOIN
             (document_identities d JOIN (html_uuid_slug_fills uf RIGHT JOIN (body_cover_kinds ck RIGHT JOIN (transcript_print_covers pc RIGHT JOIN (document_hearing_date_corrections h RIGHT JOIN base_normalized n ON n.doc_key=h.doc_key)
              ON n.doc_key=pc.doc_key) ON n.doc_key=ck.doc_key) ON n.doc_key=uf.doc_key) ON n.doc_key=d.document_id)
-            ON d.component=r.component) ON d.component=x.component) ON pm.doc_key=n.doc_key) ON t.doc_key=n.doc_key) ON pn.doc_key=n.doc_key
-        LEFT JOIN banking_statement_document_components bsd ON bsd.component=d.component""",materialize=True),
+            ON d.component=r.component) ON d.component=x.component) ON pm.doc_key=n.doc_key) ON t.doc_key=n.doc_key) ON pn.doc_key=n.doc_key) ON bsd.component=d.component""",materialize=True),
         dict(name='source_input',sql=(Path(root)/'model/sql/document-source-input.sql').read_text(),materialize=True),
         dict(name='recovery_input',sql=(Path(root)/'model/sql/document-recovery-input.sql').read_text(),materialize=True)]
     url_state_meeting_dates_sql="""SELECT requested_url,cast(meeting_date AS DATE) AS meeting_date FROM url_state_meeting_dates_input

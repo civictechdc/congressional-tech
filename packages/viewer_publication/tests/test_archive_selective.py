@@ -97,6 +97,8 @@ def test_filename_transition_reuses_values_and_records_the_producer(tmp_path, mo
     assert (rows[afwa]['date_token'], rows[afwa]['filename_date']) == ('6-23-20', None)
     producer = json.loads(Path(report['producer']['path']).read_text())
     producing_commit = producer['commit']
+    # Restore the real checked-in parser before verifying historical producer attribution.
+    monkeypatch.undo()
     model = dict(filename_readings=report['selector'], catalog_version=report['catalog_version'], parser_versions={})
     expected = ([] if versions_at(producing_commit)['filename_readings'] == FILENAME_ACT_CITATION_VERSION else [
         f'producer proof: filename_readings: the code at {producing_commit[:12]} computes another version than the pinned rows carry'

@@ -840,21 +840,24 @@ def test_banking_statement_document_links_require_both_exact_bodies_and_explicit
 
     registry=[];captures=[];appearances=[];sources=[];members=[]
     for idx,slug in enumerate(('verified','changed-wrapper','changed-file','ordinary-roster','ambiguous','reused-wrapper',
-                               'different-hearing','unverified-author'),1):
+                               'different-hearing','unverified-author','failed-wrapper','archive-member-wrapper'),1):
         wrapper,file=urls(slug)
         wrapper_sha=bytes([idx])*32
-        file_sha=bytes([idx+6])*32
+        file_sha=bytes([idx+16])*32
         registry.append(dict(wrapper_url=wrapper,wrapper_body_sha=wrapper_sha.hex(),file_url=file,
                              file_body_sha=file_sha.hex(),hearing_url=f'{domain}/hearings/{slug}',
-                             hearing_body_sha=bytes([idx+12]).hex()*32,source_locator='senate_page:witness[1]',
+                             hearing_body_sha=bytes([idx+32]).hex()*32,source_locator='senate_page:witness[1]',
                              author_label='Ada Rivera',review_status={
                                 'different-hearing':'contradicted_hearing',
                                 'unverified-author':'unverified_authorship',
                              }.get(slug,'corroborated'),review_reason='Fixture review evidence'))
-        captures.append(dict(url=wrapper,sha256=bytes(32) if slug=='changed-wrapper' else wrapper_sha,
-                             member_path=None))
+        captures.append(dict(mode='fetch',complete=True,
+                             outcome='failed' if slug=='failed-wrapper' else 'stored',
+                             http_status=500 if slug=='failed-wrapper' else 200,
+                             url=wrapper,sha256=bytes(32) if slug=='changed-wrapper' else wrapper_sha,
+                             member_path='inner.html' if slug=='archive-member-wrapper' else None))
         appearances.append(dict(witness_key=slug,source='senate_page',document_urls=[wrapper],
-                                page_url=f'{domain}/hearings/{slug}',record_sha_hex=bytes([idx+12]).hex()*32,
+                                page_url=f'{domain}/hearings/{slug}',record_sha_hex=bytes([idx+32]).hex()*32,
                                 source_locator='senate_page:witness[1]',name='Ada Rivera',
                                 witness_type=None if slug=='ordinary-roster' else 'member_statement'))
         sources.append(dict(source_url=file,body_sha='0'*64 if slug=='changed-file' else file_sha.hex(),
@@ -866,11 +869,15 @@ def test_banking_statement_document_links_require_both_exact_bodies_and_explicit
                             record_sha_hex='9'*64))
     appearances.append(dict(original,witness_key='different-author-same-wrapper',name='Another Member'))
     path_dict={}
-    for name,rows in [('banking_statement_documents',registry),('good_fetches',captures),
+    for name,rows in [('banking_statement_documents',registry),('captures',captures),
                       ('appearance_records_resolved',appearances),('source_files',sources),('document_members',members)]:
         table=pa.Table.from_pylist(rows)
-        if name=='good_fetches':
-            table=table.cast(pa.schema([('url',pa.string()),('sha256',pa.binary(32)),('member_path',pa.string())]))
+        if name=='captures':
+            table=table.cast(pa.schema([
+                ('mode',pa.string()),('complete',pa.bool_()),('outcome',pa.string()),
+                ('http_status',pa.int32()),('url',pa.string()),('sha256',pa.binary(32)),
+                ('member_path',pa.string()),
+            ]))
         path_dict[name]=tmp_path/f'{name}.parquet'
         pq.write_table(table,path_dict[name])
     files=['banking-statement-links','banking-statement-document-matches','banking-statement-document-reviews']

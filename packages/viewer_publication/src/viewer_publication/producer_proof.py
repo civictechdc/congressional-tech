@@ -205,6 +205,60 @@ def _producer_tree_entries(commit, root):
     return candidates
 
 
+_IN_PROCESS_VERSION_CALLS = (
+    ('captures', 'current_version'),
+    ('readings', 'current_version'),
+    ('filenames', 'current_version'),
+    ('meeting_records', 'current_versions'),
+    ('appearance_records', 'current_versions'),
+    ('video_records', 'current_versions'),
+    ('committee_records', 'current_versions'),
+    ('playlist_records', 'current_versions'),
+    ('transcript_headings', 'current_versions'),
+)
+_VERSION_HELPERS = ('producer_version', 'version_digest', 'reviewed_producer_version')
+
+
+def _is_authentic_module_function(mod, attr, root_resolved):
+    import inspect
+    mod_file = getattr(mod, '__file__', None)
+    if not mod_file:
+        return False
+    mod_path = Path(mod_file).resolve()
+    if not mod_path.is_relative_to(root_resolved):
+        return False
+    fn = getattr(mod, attr, None)
+    if not inspect.isfunction(fn):
+        return False
+    if fn.__module__ != mod.__name__ or fn.__name__ != attr:
+        return False
+    return Path(fn.__code__.co_filename).resolve() == mod_path
+
+
+def _in_process_versions_unpatched():
+    """Return True only when every in-process producer version function is unpatched checked-in code."""
+    import importlib
+    root_resolved = ROOT.resolve()
+    try:
+        versions_mod = importlib.import_module('congress_api.lake.versions')
+    except ImportError:
+        return False
+    for helper in _VERSION_HELPERS:
+        if hasattr(versions_mod, helper) and not _is_authentic_module_function(versions_mod, helper, root_resolved):
+            return False
+    for module_name, attr in _IN_PROCESS_VERSION_CALLS:
+        try:
+            mod = importlib.import_module('congress_api.lake.' + module_name)
+        except ImportError:
+            continue
+        if not _is_authentic_module_function(mod, attr, root_resolved):
+            return False
+        for helper in _VERSION_HELPERS:
+            if hasattr(mod, helper) and getattr(mod, helper) is not getattr(versions_mod, helper, None):
+                return False
+    return True
+
+
 def _compute_versions_in_process():
     """Compute current producer versions directly in-process (exact parity with VERSIONS_AT_COMMIT)."""
     import importlib
@@ -275,7 +329,9 @@ def versions_at(commit, *, root=ROOT, cache={}):
 
     # Fast path: when commit's producer trees equal HEAD's clean checked-out trees at ROOT,
     # compute directly in-process (0 git archive, 0 tar extract, 0 subprocess spawn).
-    if Path(root).resolve() == ROOT.resolve() and archive_paths and _local_poppler_matches(pinned):
+    # Skip if any in-process version function is monkeypatched so tests can never poison the cache.
+    if (Path(root).resolve() == ROOT.resolve() and archive_paths
+            and _local_poppler_matches(pinned) and _in_process_versions_unpatched()):
         head_rev = subprocess.run(['git', '-C', str(root), 'rev-parse', '--verify', 'HEAD'],
                                   capture_output=True, text=True)
         if head_rev.returncode == 0:

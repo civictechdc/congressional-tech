@@ -1664,8 +1664,11 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
         json_input(tmp_path, 'banking_statement_documents', [], **REGISTRIES['banking_statement_documents']),
     ]
     steps = [
-        dict(name='good_fetches',
-             sql="SELECT cast(NULL AS VARCHAR) AS url,arrow_cast(NULL,'FixedSizeBinary(32)') AS sha256,cast(NULL AS VARCHAR) AS member_path WHERE false",
+        dict(name='captures',
+             sql=("SELECT cast(NULL AS VARCHAR) AS mode,cast(NULL AS BOOLEAN) AS complete,"
+                  "cast(NULL AS VARCHAR) AS outcome,cast(NULL AS INT) AS http_status,"
+                  "cast(NULL AS VARCHAR) AS url,arrow_cast(NULL,'FixedSizeBinary(32)') AS sha256,"
+                  "cast(NULL AS VARCHAR) AS member_path WHERE false"),
              materialize=True),
         *witness_key_steps(root=ROOT),
     ]
