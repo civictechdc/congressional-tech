@@ -100,17 +100,17 @@ CANONICAL_CONCEPTS: dict[str, dict[str, Any]] = {
         'description': 'FEC nine-character candidate identifier, e.g. P80001571, H8NY14149.',
         'examples': ['P80001571', 'H8NY14149', 'H8CA05035'],
     },
-    'urn:ddk:entity:concept:org-id': {
-        'definitionName': 'org-id',
+    'urn:congressional-tech:concept:org-id': {
+        'definitionName': 'archive-org-id',
         'conceptKind': 'identifier',
-        'description': 'Cross-stack organization identifier. Archive organizations.org_id links to RefSpec via anchor/organization_ids.',
-        'examples': ['org:environmental-protection-agency', 'org:3m-company'],
+        'description': 'Congressional Tech local archive organization identifier (scoped to CT archive; cross-stack opaque org IDs live in urn:spicyentities:catalog under urn:ddk:entity:concept:org-id per REF-082).',
+        'examples': [],
     },
-    'urn:ddk:entity:concept:person-id': {
-        'definitionName': 'person-id',
+    'urn:congressional-tech:concept:person-key': {
+        'definitionName': 'archive-person-key',
         'conceptKind': 'identifier',
-        'description': 'Cross-stack person identifier. Archive people.person_key uses Bioguide ID for matched Members or 16-hex hash for non-Member witnesses.',
-        'examples': ['person:nancy-pelosi'],
+        'description': 'Congressional Tech local archive person grouping key (Bioguide ID for matched Members or 16-hex hash for non-Member witnesses; cross-stack opaque person IDs live in urn:spicyentities:catalog under urn:ddk:entity:concept:person-id per REF-082/REF-085).',
+        'examples': [],
     },
     'urn:refspec:agency-registry:anchor': {
         'definitionName': 'refspec-agency-anchor',
@@ -124,10 +124,10 @@ CANONICAL_CONCEPTS: dict[str, dict[str, Any]] = {
         'description': 'Stable 8-byte public archive document key (first 8 SHA-256 bytes of body or url:<original_url>).',
         'examples': [],
     },
-    'urn:congressional-tech:concept:witness-key': {
-        'definitionName': 'archive-witness-key',
+    'urn:ddk:legislative:concept:witness-key': {
+        'definitionName': 'ct-witness-appearance-key',
         'conceptKind': 'identifier',
-        'description': 'Stable 16-hex witness appearance identifier scoped to source, occasion, and occurrence.',
+        'description': 'Stable 16-hex witness appearance identifier scoped to source, occasion, and occurrence (REF-085; exactMatch urn:congressional-tech:concept:witness-key).',
         'examples': [],
     },
     'urn:congressional-tech:concept:video-key': {
@@ -162,7 +162,7 @@ _DOCUMENT_LIST_URN_BINDINGS: dict[str, tuple[str, dict[str, Any]]] = {
         {'relatedConcepts': ['urn:ddk:legislative:concept:bill-id', 'urn:congressional-tech:concept:nomination-id']},
     ),
     'bioguide_ids[]': ('urn:ddk:legislative:concept:bioguide-id', {}),
-    'witness_keys[]': ('urn:congressional-tech:concept:witness-key', {}),
+    'witness_keys[]': ('urn:ddk:legislative:concept:witness-key', {}),
 }
 
 TABLE_FIELD_URN_BINDINGS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
@@ -233,7 +233,7 @@ TABLE_FIELD_URN_BINDINGS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
         'videos[].video_key': ('urn:congressional-tech:concept:video-key', {}),
     },
     'witnesses': {
-        'witness_key': ('urn:congressional-tech:concept:witness-key', {}),
+        'witness_key': ('urn:ddk:legislative:concept:witness-key', {}),
         'event_id': (
             'urn:ddk:legislative:concept:event-id',
             {'representationNote': '64-bit integer event ID.'},
@@ -241,36 +241,36 @@ TABLE_FIELD_URN_BINDINGS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
         'package_id': ('urn:ddk:gpo:concept:package-id', {}),
         'bioguide_id': ('urn:ddk:legislative:concept:bioguide-id', {}),
         'matched_bioguide_id': ('urn:ddk:legislative:concept:bioguide-id', {}),
-        'superseded_by': ('urn:congressional-tech:concept:witness-key', {}),
+        'superseded_by': ('urn:ddk:legislative:concept:witness-key', {}),
         'person_key': (
-            'urn:ddk:entity:concept:person-id',
+            'urn:congressional-tech:concept:person-key',
             {'representationNote': 'Archive person_key (Bioguide ID for matched Members, 16-hex hash otherwise).'},
         ),
     },
     'witness_key_map': {
-        'old_key': ('urn:congressional-tech:concept:witness-key', {}),
-        'witness_key': ('urn:congressional-tech:concept:witness-key', {}),
-        'candidate_keys[]': ('urn:congressional-tech:concept:witness-key', {}),
+        'old_key': ('urn:ddk:legislative:concept:witness-key', {}),
+        'witness_key': ('urn:ddk:legislative:concept:witness-key', {}),
+        'candidate_keys[]': ('urn:ddk:legislative:concept:witness-key', {}),
     },
     'people': {
         'person_key': (
-            'urn:ddk:entity:concept:person-id',
+            'urn:congressional-tech:concept:person-key',
             {'representationNote': 'Archive person_key (Bioguide ID for matched Members, 16-hex hash otherwise).'},
         ),
         'bioguide_id': ('urn:ddk:legislative:concept:bioguide-id', {}),
-        'witness_keys[]': ('urn:congressional-tech:concept:witness-key', {}),
+        'witness_keys[]': ('urn:ddk:legislative:concept:witness-key', {}),
     },
     'person_aliases': {
         'old_person_key': (
-            'urn:ddk:entity:concept:person-id',
+            'urn:congressional-tech:concept:person-key',
             {'representationNote': 'Archive person_key (Bioguide ID or 16-hex hash).'},
         ),
         'person_key': (
-            'urn:ddk:entity:concept:person-id',
+            'urn:congressional-tech:concept:person-key',
             {'representationNote': 'Archive person_key (Bioguide ID or 16-hex hash).'},
         ),
         'candidate_keys[]': (
-            'urn:ddk:entity:concept:person-id',
+            'urn:congressional-tech:concept:person-key',
             {'representationNote': 'Archive person_key (Bioguide ID or 16-hex hash).'},
         ),
     },
@@ -336,35 +336,35 @@ TABLE_FIELD_URN_BINDINGS: dict[str, dict[str, tuple[str, dict[str, Any]]]] = {
     },
     'organizations': {
         'org_id': (
-            'urn:ddk:entity:concept:org-id',
+            'urn:congressional-tech:concept:org-id',
             {'representationNote': 'Archive org_id linked to RefSpec agencies via anchor and organization_ids.'},
         ),
         'parent_org_id': (
-            'urn:ddk:entity:concept:org-id',
+            'urn:congressional-tech:concept:org-id',
             {'representationNote': 'Archive org_id of resolved RefSpec parent agency.'},
         ),
         'anchor': ('urn:refspec:agency-registry:anchor', {}),
     },
     'organization_ids': {
         'org_id': (
-            'urn:ddk:entity:concept:org-id',
+            'urn:congressional-tech:concept:org-id',
             {'representationNote': 'Archive org_id linked to RefSpec agencies via anchor and organization_ids.'},
         ),
     },
     'witness_organizations': {
-        'witness_key': ('urn:congressional-tech:concept:witness-key', {}),
+        'witness_key': ('urn:ddk:legislative:concept:witness-key', {}),
         'org_id': (
-            'urn:ddk:entity:concept:org-id',
+            'urn:congressional-tech:concept:org-id',
             {'representationNote': 'Archive org_id linked to RefSpec agencies via anchor and organization_ids.'},
         ),
     },
     'organization_redirects': {
         'old_org_id': (
-            'urn:ddk:entity:concept:org-id',
+            'urn:congressional-tech:concept:org-id',
             {'representationNote': 'Retired archive org_id superseded by canonical org_id.'},
         ),
         'org_id': (
-            'urn:ddk:entity:concept:org-id',
+            'urn:congressional-tech:concept:org-id',
             {'representationNote': 'Archive org_id linked to RefSpec agencies via anchor and organization_ids.'},
         ),
     },
@@ -708,13 +708,17 @@ def _build_schema_object(
             'value': archive_rels,
         })
 
+    concise_business_names = {
+        'detail': 'Archive document detail',
+        'historical_recording_matches': 'Historical recording matches',
+    }
     obj: dict[str, Any] = {
         'id': table_name,
         'name': table_name,
         'logicalType': 'object',
         'physicalType': 'table',
         'physicalName': table['name'],
-        'businessName': table['purpose'],
+        'businessName': concise_business_names.get(table_name, table['purpose']),
         'dataGranularityDescription': table['row_meaning'],
         'description': table.get('description') or table['purpose'],
         'properties': properties,
@@ -892,6 +896,10 @@ def export_odcs_contracts(
         'schema': schema_objects,
     }
 
+    table_purposes = {
+        table['name'].removesuffix('.parquet'): table['purpose']
+        for table in schema['files']
+    }
     table_contracts: dict[str, dict[str, Any]] = {}
     all_bindings: list[dict[str, Any]] = []
     for obj in schema_objects:
@@ -922,7 +930,7 @@ def export_odcs_contracts(
             'status': 'active',
             'domain': 'congressional-archive',
             'description': {
-                'purpose': obj['businessName'],
+                'purpose': table_purposes.get(tname, obj['businessName']),
                 'usage': obj['description'],
             },
             'authoritativeDefinitions': [

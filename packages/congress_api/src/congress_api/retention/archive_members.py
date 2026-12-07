@@ -105,7 +105,7 @@ def inspect_office_zip(body: bytes, *, limits: ZipLimits = ZipLimits()):
 
 
 def iter_zip_members(body: bytes, *, archive_path: str,
-                     limits: ZipLimits = ZipLimits(), depth: int = 0):
+                     limits: ZipLimits = ZipLimits(), depth: int = 0, wanted_names=None):
     """Yield complete bytes or an explicit failure for each non-directory entry.
 
     Positions include directory entries, so duplicate source names stay distinct.
@@ -123,7 +123,7 @@ def iter_zip_members(body: bytes, *, archive_path: str,
     exhausted = False
     with open_zip_archive(body, limits=limits) as archive:
         for position, info in enumerate(archive.infolist()):
-            if info.is_dir():
+            if info.is_dir() or (wanted_names is not None and info.orig_filename not in wanted_names):
                 continue
             context = dict(archive_path=archive_path, entry_index=position,
                            original_name=info.orig_filename,

@@ -76,6 +76,23 @@ with `--source-dir`. Omit `--engine` when preparing a candidate for verification
 The prepared Parquet carries `cited_reference` for the exact filter and
 `citation_occurrences` for the quotation links.
 
+The command also indexes eligible titles, descriptions, link labels, actions,
+and other legislative prose from the selected archive. Use
+`--no-citation-archive-fields` to replay the document bodies alone.
+Each value gets a searchable record with its native table, owning record,
+and field path, including the position of each item in a list. The original
+text, digest, and quote offsets stay together. A bare bill number in a
+meeting label uses the selected meeting's Congress. In Full-text passages,
+enter a typed selector such as `cited_reference:bill_number:118-hr-1505`
+to open its exact quotation and source record.
+
+Repeat `--citation-caption-body-root` for retained archive or raw stores
+that hold the selected caption bytes. The reader verifies each retained
+track and resource against the selected archive and preserves cue offsets
+across resources. The passage reader shows a playback link when the source
+establishes the recording time. The preparation's `citation-field-coverage.json`
+reports records, selected fields, and unavailable or excluded inputs.
+
 `citation-evidence.sqlite` has one row per archive member in `members` and
 one row per citation observation in `occurrences`. A completed read can have zero
 occurrences. Missing text, a cut rendition and a failed read have their own
@@ -220,3 +237,68 @@ Run the production producer check and the archive comparison together. Use the r
 ```
 
 The command checks the live pointer at both ends. A successful run writes `reviewed.json` with the candidate ID, live base ID, and the producer and comparison receipts. Retain the candidate browser checks with these receipts. A model-only comparison can explain data changes while a producer check still refuses publication.
+
+## Write local member-mention evidence
+
+The opt-in writer reads a selected local archive and the matching body export.
+It uses the pinned `spicy-docs-members` reader with retained native
+congress-legislators current and historical JSON. Supply the latest date the
+retained roster observation establishes.
+
+```bash
+python -m viewer_publication.member_mentions \
+  --archive-dir /path/to/archive \
+  --body-text /path/to/body_text.parquet \
+  --body-text-pin /path/to/body-text-pin.json \
+  --legislators-historical /path/to/legislators-historical.json \
+  --legislators-current /path/to/legislators-current.json \
+  --roster-as-of 2026-10-05 \
+  --output /path/to/new-local-generation
+```
+
+The writer checks the archive release, selected body export, and input file
+digests. It creates a separate local Parquet file and a manifest with the source
+pins and per-field coverage. Output requires a new directory. A failed read
+leaves no completed generation.
+
+The manifest also identifies the packaged nickname vocabulary and counts each
+effective-date basis by field. Document fields use the accepted document date
+or selected publisher publication date. Meeting metadata and standalone
+committee records use the exact event's date. Video metadata uses the UTC day
+of its native publication timestamp. Bill titles use the introduction date, or
+the date of an explicitly stated introduction action when that date is missing.
+
+The scanned fields include visible document bodies, titles, descriptions,
+selected publisher description values, and source link labels. The writer
+also scans meeting titles, document reference names and descriptions, embedded
+video names, standalone video titles and descriptions, committee record
+descriptions, bill titles, and nomination descriptions. A top-level meeting
+description is scanned when the selected schema includes it. Captions, roster
+rows, and witness/person relationship tables are outside this workflow.
+
+Each occurrence identifies its exact source field and record, including the
+nested position and source identifier where available. The output records the
+field's text digest, zero-based Unicode code point span, exact quote, source
+date and its basis, rule, and Bioguide ID when resolved. The end offset is
+exclusive. A detected unresolved mention retains a null Bioguide ID. Use the
+manifest to distinguish missing fields from values read with zero mentions.
+The writer emits no changes to the archive, search index, legal citations,
+or person and roster records.
+
+The selected legislative inputs include action text, estimates, questions,
+amendment purpose and action text, and measure titles recorded with votes.
+Nested occurrences preserve their exact source pointer. Bill actions use
+their own action day. Estimates use their own publication day. Conflicting
+native roll-call dates leave the day unset. An amendment's latest action
+does not date its purpose, and a bill's date does not date a related title.
+
+Pass `--retained-manifest` to read an explicitly chosen local source set through
+the same writer. A version 1 manifest contains an `inputs` array. Each input
+names a `kind`, local `path`, and SHA-256 of the original response bytes.
+Congress.gov meeting JSON and GovInfo hearing HTML also give the retained
+`source_url`. A selected YouTube WebVTT track gives the local collector
+`proof` path and digest. The four recognized kinds are
+`congress_meeting_json`, `govinfo_hearing_html`, `govinfo_mods`, and
+`youtube_webvtt`. The writer verifies the source shape and records holds
+alongside successful reads. It retains source-version identity separately from
+the selected archive records.

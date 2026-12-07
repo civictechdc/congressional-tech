@@ -9,6 +9,7 @@ import subprocess
 import sys
 from collections import Counter
 from contextlib import closing
+from functools import partial
 from hashlib import file_digest, sha256
 from importlib.resources import files
 from pathlib import Path
@@ -20,7 +21,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from congress_shared.custody import write_atomic_bytes
-from viewer_publication import cited_authorities, hearing_editions, passage_keywords
+from viewer_publication import act_evidence, archive_field_citations, bill_evidence, caption_citations, cited_authorities, hearing_editions, passage_keywords
 from viewer_publication.archive_format import release_identity
 
 ORIGIN = "https://congressional-data.spicygov.ai"
@@ -437,20 +438,29 @@ def download(origin, key, target, digest, size):
 def source_files(origin, work, pin, local):
     release, text = pin["release_id"], pin["text"]
     prefix = f"viewer-publications/releases/{release}"
-    manifest = fetch_json(origin, prefix + "/manifest.json")
+    local_manifest = local / "manifest.json" if local else None
+    manifest = (json.loads(local_manifest.read_text()) if local_manifest and local_manifest.is_file()
+                else fetch_json(origin, prefix + "/manifest.json"))
     if manifest["release_id"] != release or release_identity(manifest["schema_version"], manifest["files"]) != release:
         raise ValueError("Archive manifest identity differs from the release")
     entries = {f["name"]: f for f in manifest["files"]}
     if text["detail"] != {k: entries["detail.parquet"][k] for k in ("sha256", "size")}:
         raise ValueError("Text export and archive detail pins disagree")
     names = ["detail.parquet", "sources.parquet"]
-    optional_names = ("committees.parquet", "meetings.parquet", "links.parquet")
+    optional_names = tuple(dict.fromkeys(("committees.parquet", "meetings.parquet", "links.parquet",
+                                        "recordings.parquet", "caption_resources.parquet", *(
+        table + ".parquet" for table in archive_field_citations.FIELDS if table not in {"detail", "sources"}
+    ))))
     for optional in optional_names:
         if optional in entries:
             names.append(optional)
     inputs = {name: (f"{prefix}/{name}", entries[name]["sha256"], entries[name]["size"]) for name in names}
     inputs["body_text.parquet"] = (text["key"], text["sha256"], text["bytes"])
+    verified = {}
+
     def locate(name):
+        if name in verified:
+            return verified[name]
         if name in optional_names and name not in inputs:
             return None
         key, digest, size = inputs[name]
@@ -466,7 +476,8 @@ def source_files(origin, work, pin, local):
                 raise ValueError(f"Incomplete retained download: {name}")
         else:
             download(origin, key, target, digest, size)
-        return str(target)
+        verified[name] = str(target)
+        return verified[name]
     return locate
 
 
@@ -580,6 +591,8 @@ def prepare(origin, work, pin, local, *, include_hearing_editions=False, citatio
     result = json.loads(ready.read_text()) if ready.is_file() else {}
     if "committee_vocabulary" not in result:
         locate = source_files(origin, work, pin, local)
+        if citations is not None and "bill_number" in citations.kinds and citations.bill_titles is None:
+            citations.bill_titles = bill_evidence.load_titles(locate("bills.parquet"))
         if "records" not in result:
             result["records"] = prepare_documents(
                 work, locate, include_hearing_editions=include_hearing_editions, citations=citations,
@@ -595,6 +608,86 @@ def prepare(origin, work, pin, local, *, include_hearing_editions=False, citatio
     ):
         raise ValueError("Retained citation receipt differs from the prepared archive")
     return result
+
+
+def caption_sources(locate, caption_roots, counts, *, bill_titles=None):
+    """Read native caption fields and bind their selected meeting evidence."""
+    recordings = locate("recordings.parquet")
+    resources = locate("caption_resources.parquet")
+    if recordings is None:
+        raise ValueError("Timed citations require selected recordings")
+    read_body = caption_citations.local_body_reader(caption_roots)
+    meetings = archive_field_citations.meeting_contexts(locate("meetings.parquet"), include_title=True)
+    studio = caption_citations.studio_meetings(meetings)
+    agendas = {}
+    track_id = None
+    track_titles = {}
+    for caption in caption_citations.iter_fields(recordings, resources, read_body, outcomes=counts):
+        href = archive_field_citations._url(caption.source_record_href)
+        context = caption.citation_context
+        if context["caption_track_id"] != track_id:
+            track_id = context["caption_track_id"]
+            track_titles.clear()
+        events = tuple(context["caption_event_ids"])
+        congress = archive_field_citations.recording_congress(events, meetings)
+        day = archive_field_citations.recording_context(events, meetings, "document_date")
+        matching = events
+        if not events and (identity := caption_citations.studio_identity(context["video_key"], href)):
+            day = identity[1]
+            matching = tuple(sorted(studio.get(identity, ())))
+        if matching not in agendas:
+            agendas[matching] = caption_citations.agenda_selectors(matching, meetings)
+        agenda = agendas[matching]
+        basis = congress or archive_field_citations.recording_congress(matching, meetings)
+        yield archive_field_citations.FieldSource(
+            "recordings", caption.record_id, caption.field_path, caption.text, caption.title,
+            href=href, source_url=href, congress=congress, citation_context=caption.citation_context,
+            document_date=day,
+            bind=partial(caption.bind, agenda_bills=agenda),
+            corroborated_bill_ids=caption.compact_agenda_proofs(basis, agenda),
+            caption_agenda_bills=agenda, extra_occurrences=(
+                *caption.agenda_split_occurrences(agenda), *caption_citations.spoken_code_occurrences(caption.text),
+                *bill_evidence.spoken_measure_occurrences(caption.text, bill_titles, basis, agenda, track_titles),
+            ),
+        )
+
+
+def prepare_citation_fields(work, locate, citations, *, archive_fields, caption_roots):
+    """Write source rows beside the document shards without changing their passage keys."""
+    output = work / "prepared"
+    schema = pq.read_schema(next(output.glob("archive-*.parquet")))
+    receipts = work / "field-preparation"
+    receipts.mkdir(exist_ok=True)
+    result = {}
+
+    def prepare_field_group(name, make_sources):
+        target = output / f"fields-{name}.parquet"
+        receipt = receipts / f"{name}.json"
+        if target.is_file() and receipt.is_file():
+            previous = json.loads(receipt.read_text())
+            missing_custody = name == "captions" and any(
+                previous["counts"].get(problem) for problem in (
+                    "missing_track_bodies", "unreadable_track_bodies", "missing_resource_bodies", "unreadable_resource_bodies",
+                )
+            )
+            if not missing_custody and pq.read_metadata(target).num_rows == previous["records"]:
+                result[name] = previous
+                return
+        counts = Counter()
+        records = archive_field_citations.prepare_rows(target, schema, make_sources(counts), citations, counts)
+        result[name] = {"records": records, "counts": dict(sorted(counts.items()))}
+        save(receipt, result[name])
+
+    if archive_fields:
+        for table in archive_field_citations.FIELDS:
+            if locate(table + ".parquet") is None:
+                result[table] = {"records": 0, "unavailable_in_selected_schema": True}
+                continue
+            prepare_field_group(table, lambda counts: archive_field_citations.source_rows(locate, table, counts))
+    if caption_roots:
+        prepare_field_group("captions", partial(caption_sources, locate, caption_roots, bill_titles=getattr(citations, "bill_titles", None)))
+    save(work / "citation-field-coverage.json", result)
+    return sum(item["records"] for item in result.values())
 
 
 def filter_vocabulary(committees):
@@ -774,7 +867,9 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            include_cited_authorities=False, citation_xml_originals=(), previous_citation_config=None,
            citation_references=(), citation_read_workers=1, citation_register_originals=(),
            citation_pilot=False, citation_rigor=cited_authorities.DEFAULT_RIGOR,
-           citation_triage_report=None, citation_act_names=None):
+           citation_triage_report=None, citation_act_names=None,
+           citation_archive_fields=False, citation_caption_roots=(), citation_bill_titles=None, citation_enacted_index=None,
+           bill_purpose_index=None, citation_original_act_sections=None, citation_bill_sponsors=None):
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
     if (ensure_keywords or unified_passages) and passages_manifest is None:
@@ -787,13 +882,15 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
             f"--citation-rigor must be one of {cited_authorities.CLI_RIGOR_TIERS}, got {citation_rigor!r}"
         )
     if (citation_xml_originals or previous_citation_config or citation_references
-            or citation_register_originals or citation_pilot
+            or citation_register_originals or citation_pilot or citation_archive_fields or citation_caption_roots
             or citation_read_workers > 1
             or citation_rigor != cited_authorities.DEFAULT_RIGOR
-            or citation_triage_report is not None or citation_act_names is not None) and not include_cited_authorities:
+            or citation_triage_report is not None or citation_act_names is not None or citation_bill_titles is not None
+            or citation_enacted_index is not None or bill_purpose_index is not None or citation_original_act_sections is not None or citation_bill_sponsors is not None) and not include_cited_authorities:
         raise ValueError("Citation evidence and compatibility inputs require --cited-authorities")
     if type(citation_read_workers) is not int or citation_read_workers < 1:
         raise ValueError("--citation-read-workers must be a positive integer")
+    caption_roots = tuple(Path(path).resolve(strict=True) for path in citation_caption_roots)
     bulk_citations = include_cited_authorities and not citation_pilot and not citation_references
     if include_cited_authorities:
         if bulk_citations:
@@ -807,6 +904,20 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         register_originals = cited_authorities.pinned_register(
             citation_register_originals, coverage_targets, bulk_mode=bulk_citations,
         )
+        sponsors = None
+        if citation_bill_sponsors is not None and "bill_number" in kinds:
+            from viewer_publication.bill_sponsors import BillSponsors
+            sponsors = BillSponsors(citation_bill_sponsors)
+        original_act_sections = (act_evidence.OriginalActSections(citation_original_act_sections)
+                                 if citation_original_act_sections is not None and "usc_section" in kinds else None)
+        bill_registry = None
+        if bill_purpose_index is not None and "bill_number" in kinds:
+            from spicy_docs_citations.bill_registry import BillRegistryIndex
+            bill_registry = BillRegistryIndex.from_manifest(bill_purpose_index, parquet_file=pq.ParquetFile)
+        enacted_names = None
+        if citation_enacted_index is not None:
+            from spicy_docs_citations.enacted_names import EnactedNameIndex
+            enacted_names = EnactedNameIndex.from_manifest(citation_enacted_index, parquet_file=pq.ParquetFile)
         act_names, act_names_digest = cited_authorities.load_act_names(citation_act_names)
         record_misses = citation_triage_report is not None
         citation_policy = cited_authorities.resolve_policy(rigor=citation_rigor, record_misses=record_misses)
@@ -851,6 +962,28 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                 evidence_inputs.append(sorted(register_originals.items()))
             if act_names_digest is not None:
                 evidence_inputs.append(act_names_digest)
+            if "usc_section" in kinds or ("act_relative" in kinds and act_names):
+                evidence_inputs.append(act_evidence.VERSION)
+            if enacted_names is not None:
+                evidence_inputs.append(enacted_names.digest)
+            if bill_registry is not None:
+                evidence_inputs.append(bill_registry.digest)
+            if sponsors is not None:
+                evidence_inputs.append(sponsors.digest)
+            if original_act_sections is not None:
+                evidence_inputs.append(original_act_sections.digest)
+            if citation_archive_fields or caption_roots:
+                evidence_inputs.append(archive_field_citations.VERSION)
+            if citation_archive_fields:
+                evidence_inputs.append(archive_field_citations.FIELDS)
+            if caption_roots:
+                evidence_inputs.append([caption_citations.VERSION, archive_field_citations.CAPTION_CONTEXT_VERSION,
+                                        *(str(path) for path in caption_roots)])
+            if kinds is not None and {"bill_number", "committee_report"}.intersection(kinds):
+                evidence_inputs.append(bill_evidence.VERSION)
+                if citation_bill_titles is not None:
+                    with Path(citation_bill_titles).open("rb") as stream:
+                        evidence_inputs.append(file_digest(stream, "sha256").hexdigest())
             evidence_identity = sha256(cited_authorities.dumps(evidence_inputs).encode()).hexdigest()
             work = root / recipe / version / evidence_identity
         elif include_hearing_editions:
@@ -860,7 +993,14 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         work.mkdir(parents=True, exist_ok=True)
         if not (work / "pin.json").is_file():
             save(work / "pin.json", pin)
+        field_records = 0
         if include_cited_authorities:
+            titles = bill_evidence.load_titles(citation_bill_titles) if citation_bill_titles is not None else None
+            if bill_registry is not None:
+                if titles is None:
+                    locate = source_files(origin, work, pin, local)
+                    titles = bill_evidence.load_titles(locate("bills.parquet"))
+                titles = titles.with_registry(bill_registry)
             cache = root / recipe / "reads.sqlite"
             with closing(cited_authorities.CitationGeneration(
                 work, cache, pin["text"], originals,
@@ -871,11 +1011,22 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                 record_misses=record_misses,
                 act_names=act_names,
                 act_names_digest=act_names_digest,
+                enacted_names=enacted_names,
+                original_act_sections=original_act_sections,
                 read_workers=citation_read_workers,
                 register_originals=register_originals,
                 reader_version=reader_version,
+                bill_titles=titles,
+                bill_sponsors=sponsors,
             )) as citations:
                 ready = prepare(origin, work, pin, local, include_hearing_editions=True, citations=citations)
+                if citation_archive_fields or caption_roots:
+                    locate = source_files(origin, work, pin, local)
+                    if citations.bill_titles is None and "bill_number" in citations.kinds:
+                        citations.bill_titles = bill_evidence.load_titles(locate("bills.parquet"))
+                    field_records = prepare_citation_fields(
+                        work, locate, citations, archive_fields=citation_archive_fields, caption_roots=caption_roots,
+                    )
                 if citation_triage_report is not None:
                     report = citations.triage_report(release_id=release, export_sha256=pin["text"]["sha256"])
                     save(Path(citation_triage_report), report)
@@ -891,6 +1042,8 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         if include_cited_authorities:
             definition["fields"].update(cited_authorities.FIELDS)
             definition["cited_reference_coverage"] = list(coverage_targets)
+            if citation_archive_fields or caption_roots:
+                definition["fields"]["source_digests"] = {"body": "text_sha256"}
         if work == legacy:
             # A completed v1 release keeps its index and immutable shards, including on restore.
             links = work / "source-links.parquet"
@@ -907,8 +1060,9 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                 temporary.replace(links)
             definition.update(fields=FIELDS, source_links=str(links))
         # Once preparation commits, only the search partitions are needed locally.
-        for name in ("body_text.parquet", "detail.parquet", "sources.parquet", "committees.parquet",
-                     "meetings.parquet", "links.parquet"):
+        for name in {"body_text.parquet", "detail.parquet", "sources.parquet", "committees.parquet",
+                     "meetings.parquet", "links.parquet", "recordings.parquet", "caption_resources.parquet",
+                     *(table + ".parquet" for table in archive_field_citations.FIELDS)}:
             (work / "downloads" / name).unlink(missing_ok=True)
         manifest = work / "dataset.json"
         if not manifest.exists() or json.loads(manifest.read_text()) != definition:
@@ -1013,7 +1167,7 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                         f"or --allow-drop-passages to publish full-text only."
                     )
             args = [engine, "publish", str(manifest), "--shards-from", str(work / "prepared"),
-                    "--expected-rows", str(ready["records"])]
+                    "--expected-rows", str(ready["records"] + field_records)]
             if check_query:
                 args.extend(["--check-query", check_query])
             if validated_passages is not None:
@@ -1046,10 +1200,24 @@ def main():
                         help="Prepare reviewed hearing groups and aliases for a compatible SpicyEngine")
     parser.add_argument("--cited-authorities", action="store_true",
                         help="Prepare full BULK_CITATION_KINDS evidence and reviewed hearing editions")
+    parser.add_argument("--citation-archive-fields", action=argparse.BooleanOptionalAction, default=None,
+                        help="Index eligible archive metadata and labels (default with --cited-authorities)")
+    parser.add_argument("--citation-caption-body-root", type=Path, action="append", default=[],
+                        help="Index selected timed tracks from a retained archive or raw body store")
     parser.add_argument("--citation-pilot", action="store_true",
                         help="Narrow citation coverage to the Executive Order 13747 pilot instead of full kinds")
     parser.add_argument("--citation-reference", action="append", default=[],
                         help="Narrow citation coverage to the EO pilot plus these exact shared-reader selectors")
+    parser.add_argument("--citation-bill-sponsors", type=Path,
+                        help="Use pinned legislator and BILLSTATUS sources for dated speaker video labels")
+    parser.add_argument("--citation-enacted-index", type=Path,
+                        help="Use a digest-pinned enacted-law name manifest for dated archive sources")
+    parser.add_argument("--citation-original-act-sections", type=Path,
+                        help="Verify formally titled historical Act sections with pinned OLRC name, date and Code tables")
+    parser.add_argument("--bill-purpose-index", type=Path,
+                        help="Pin official bill titles and Congressional Research Service summaries for paired registry bills")
+    parser.add_argument("--citation-bill-titles", type=Path,
+                        help="Use a retained bills Parquet edition for title-corroborated references; defaults to the selected archive's bills")
     parser.add_argument("--citation-rigor", choices=cited_authorities.CLI_RIGOR_TIERS,
                         default=cited_authorities.DEFAULT_RIGOR,
                         help=f"Citation extraction rigor tier (default: {cited_authorities.DEFAULT_RIGOR})")
@@ -1102,8 +1270,10 @@ def main():
         if args.engine or args.source_dir:
             parser.error("--write-input-pin records the selected inputs without preparing or publishing a dataset")
         if (args.citation_reference or args.citation_register_original or args.citation_pilot
+                or args.citation_archive_fields or args.citation_caption_body_root
                 or args.citation_rigor != cited_authorities.DEFAULT_RIGOR
-                or args.citation_triage_report is not None or args.citation_act_names is not None):
+                or args.citation_triage_report is not None or args.citation_act_names is not None or args.citation_bill_titles is not None
+                or args.citation_enacted_index is not None or args.bill_purpose_index is not None or args.citation_original_act_sections is not None or args.citation_bill_sponsors is not None):
             parser.error("Citation selectors and publisher records require --root")
         if args.citation_read_workers != 1:
             parser.error("--citation-read-workers requires --root")
@@ -1126,6 +1296,14 @@ def main():
                  citation_rigor=args.citation_rigor,
                  citation_triage_report=args.citation_triage_report,
                  citation_act_names=args.citation_act_names,
+                 citation_enacted_index=args.citation_enacted_index,
+                 citation_bill_titles=args.citation_bill_titles,
+                 bill_purpose_index=args.bill_purpose_index,
+                 citation_original_act_sections=args.citation_original_act_sections,
+                 citation_bill_sponsors=args.citation_bill_sponsors,
+                 citation_archive_fields=(args.cited_authorities if args.citation_archive_fields is None
+                                          else args.citation_archive_fields),
+                 citation_caption_roots=args.citation_caption_body_root,
                  citation_read_workers=args.citation_read_workers,
                  citation_register_originals=args.citation_register_original,
                  citation_xml_originals=args.citation_xml_original,

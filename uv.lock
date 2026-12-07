@@ -44,6 +44,7 @@ constraints = [
     { name = "soupsieve", specifier = ">=4.0.0" },
     { name = "urllib3", specifier = ">=2.8.0" },
 ]
+overrides = [{ name = "spicy-docs", extras = ["word"], path = "vendor/spicy_docs-0.85.0+word.20261205.2-py3-none-any.whl" }]
 
 [[package]]
 name = "aiobotocore"
@@ -638,8 +639,8 @@ archive = [
     { name = "pyobjc-framework-quartz", marker = "sys_platform == 'darwin'" },
     { name = "pyobjc-framework-vision", marker = "sys_platform == 'darwin'" },
     { name = "pytz" },
-    { name = "rulespec-artifacts", marker = "python_full_version < '3.13'" },
-    { name = "spicy-docs", extra = ["word"], marker = "python_full_version < '3.13'" },
+    { name = "rulespec-artifacts", version = "1.1.3", source = { path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" }, marker = "python_full_version < '3.13'" },
+    { name = "spicy-docs", extra = ["word"] },
     { name = "surt" },
     { name = "trafilatura" },
     { name = "warcio" },
@@ -673,7 +674,7 @@ requires-dist = [
     { name = "requests" },
     { name = "rulespec-artifacts", marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" },
     { name = "spicy-docs", extras = ["word"], marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/spicy_docs-0.85.0+word.20261205.2-py3-none-any.whl" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.31-py3-none-any.whl" },
     { name = "surt", marker = "extra == 'archive'", specifier = ">=0.3.1,<0.4" },
     { name = "trafilatura", marker = "extra == 'archive'", specifier = "==2.0.0" },
     { name = "warcio", marker = "extra == 'archive'", specifier = "==1.7.5" },
@@ -704,7 +705,7 @@ requires-dist = [
     { name = "pyarrow", specifier = ">=15" },
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "pyyaml", specifier = ">=6,<7" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.31-py3-none-any.whl" },
     { name = "viewer-publication", editable = "packages/viewer_publication" },
 ]
 
@@ -3280,7 +3281,28 @@ wheels = [
 [[package]]
 name = "rulespec-artifacts"
 version = "1.1.3"
+source = { registry = "vendor" }
+resolution-markers = [
+    "python_full_version >= '3.14' and sys_platform == 'win32'",
+    "python_full_version >= '3.14' and sys_platform == 'emscripten'",
+    "python_full_version >= '3.14' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version == '3.13.*' and sys_platform == 'win32'",
+    "python_full_version == '3.13.*' and sys_platform == 'emscripten'",
+    "python_full_version == '3.13.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
+wheels = [
+    { path = "rulespec_artifacts-1.1.3-py3-none-any.whl" },
+]
+
+[[package]]
+name = "rulespec-artifacts"
+version = "1.1.3"
 source = { path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" }
+resolution-markers = [
+    "python_full_version < '3.13' and sys_platform == 'win32'",
+    "python_full_version < '3.13' and sys_platform == 'emscripten'",
+    "python_full_version < '3.13' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+]
 wheels = [
     { filename = "rulespec_artifacts-1.1.3-py3-none-any.whl", hash = "sha256:c551f489c54ef912fdc33fb056d37e5f079bbeb1a8cb4e6f6e52844aecb333ca" },
 ]
@@ -3340,7 +3362,8 @@ source = { path = "vendor/spicy_docs-0.85.0+word.20261205.2-py3-none-any.whl" }
 dependencies = [
     { name = "inflate64" },
     { name = "jsonschema" },
-    { name = "rulespec-artifacts" },
+    { name = "rulespec-artifacts", version = "1.1.3", source = { registry = "vendor" }, marker = "python_full_version >= '3.13'" },
+    { name = "rulespec-artifacts", version = "1.1.3", source = { path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" }, marker = "python_full_version < '3.13'" },
     { name = "spicy-docs-citations" },
 ]
 wheels = [
@@ -3394,11 +3417,25 @@ provides-extras = ["acquisition", "bill-diff", "courtlistener-local", "html", "p
 
 [[package]]
 name = "spicy-docs-citations"
-version = "1.2.3"
-source = { path = "vendor/spicy_docs_citations-1.2.3-py3-none-any.whl" }
+version = "1.2.3+ss.kew8.20261207.31"
+source = { path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.31-py3-none-any.whl" }
 wheels = [
-    { filename = "spicy_docs_citations-1.2.3-py3-none-any.whl", hash = "sha256:c43bff00d97ca80940691be91ecbb8d8bdb1db16f07c65f4a45d9e0b14e36ed9" },
+    { filename = "spicy_docs_citations-1.2.3+ss.kew8.20261207.31-py3-none-any.whl", hash = "sha256:5023451f509f7a132373cdb7db776f1b5d9e2078b969bc011f7246a307ce7c2a" },
 ]
+
+[[package]]
+name = "spicy-docs-members"
+version = "0.1.0.dev9"
+source = { path = "vendor/spicy_docs_members-0.1.0.dev9-py3-none-any.whl" }
+dependencies = [
+    { name = "spicy-docs", extra = ["word"] },
+]
+wheels = [
+    { filename = "spicy_docs_members-0.1.0.dev9-py3-none-any.whl", hash = "sha256:33d79c09e7cd9f9726464310f7ae9203f31697bc1917c21ccc33481e2ed0d567" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "spicy-docs", specifier = "==0.85.0+readers.20261203.5" }]
 
 [[package]]
 name = "sqlalchemy"
@@ -3631,13 +3668,15 @@ dependencies = [
     { name = "congress-api", extra = ["archive"] },
     { name = "congress-shared" },
     { name = "spicy-docs-citations" },
+    { name = "spicy-docs-members", marker = "python_full_version < '3.13'" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "congress-api", extras = ["archive"], editable = "packages/congress_api" },
     { name = "congress-shared", editable = "packages/congress_shared" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.31-py3-none-any.whl" },
+    { name = "spicy-docs-members", marker = "python_full_version < '3.13'", path = "vendor/spicy_docs_members-0.1.0.dev9-py3-none-any.whl" },
 ]
 
 [[package]]

@@ -300,150 +300,11 @@
         }
       ]
     },
-    "urn:congressional-tech:concept:video-key": {
-      "definitionName": "archive-video-key",
+    "urn:congressional-tech:concept:org-id": {
+      "definitionName": "archive-org-id",
       "conceptKind": "identifier",
-      "description": "Provider-prefixed hearing recording key (e.g. youtube:<id>, senate:<id>, house:<id>).",
+      "description": "Congressional Tech local archive organization identifier (scoped to CT archive; cross-stack opaque org IDs live in urn:spicyentities:catalog under urn:ddk:entity:concept:org-id per REF-082).",
       "examples": [],
-      "bindings": [
-        {
-          "table": "meetings",
-          "path": "transcripts[].video_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        },
-        {
-          "table": "meetings",
-          "path": "videos[].video_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        },
-        {
-          "table": "recordings",
-          "path": "video_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": true,
-          "primaryKey": true
-        },
-        {
-          "table": "caption_resources",
-          "path": "video_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": true,
-          "primaryKey": true
-        },
-        {
-          "table": "videos",
-          "path": "video_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": true,
-          "primaryKey": true
-        },
-        {
-          "table": "recording_matches",
-          "path": "video_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        }
-      ]
-    },
-    "urn:congressional-tech:concept:witness-key": {
-      "definitionName": "archive-witness-key",
-      "conceptKind": "identifier",
-      "description": "Stable 16-hex witness appearance identifier scoped to source, occasion, and occurrence.",
-      "examples": [],
-      "bindings": [
-        {
-          "table": "list",
-          "path": "witness_keys[]",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        },
-        {
-          "table": "detail",
-          "path": "witness_keys[]",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        },
-        {
-          "table": "witnesses",
-          "path": "witness_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": true,
-          "primaryKey": true
-        },
-        {
-          "table": "witnesses",
-          "path": "superseded_by",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        },
-        {
-          "table": "witness_key_map",
-          "path": "old_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": true,
-          "primaryKey": true
-        },
-        {
-          "table": "witness_key_map",
-          "path": "witness_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        },
-        {
-          "table": "witness_key_map",
-          "path": "candidate_keys[]",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        },
-        {
-          "table": "people",
-          "path": "witness_keys[]",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": false,
-          "primaryKey": false
-        },
-        {
-          "table": "witness_organizations",
-          "path": "witness_key",
-          "logicalType": "string",
-          "physicalType": "Utf8",
-          "required": true,
-          "primaryKey": true
-        }
-      ]
-    },
-    "urn:ddk:entity:concept:org-id": {
-      "definitionName": "org-id",
-      "conceptKind": "identifier",
-      "description": "Cross-stack organization identifier. Archive organizations.org_id links to RefSpec via anchor/organization_ids.",
-      "examples": [
-        "org:environmental-protection-agency",
-        "org:3m-company"
-      ],
       "bindings": [
         {
           "table": "organizations",
@@ -501,13 +362,11 @@
         }
       ]
     },
-    "urn:ddk:entity:concept:person-id": {
-      "definitionName": "person-id",
+    "urn:congressional-tech:concept:person-key": {
+      "definitionName": "archive-person-key",
       "conceptKind": "identifier",
-      "description": "Cross-stack person identifier. Archive people.person_key uses Bioguide ID for matched Members or 16-hex hash for non-Member witnesses.",
-      "examples": [
-        "person:nancy-pelosi"
-      ],
+      "description": "Congressional Tech local archive person grouping key (Bioguide ID for matched Members or 16-hex hash for non-Member witnesses; cross-stack opaque person IDs live in urn:spicyentities:catalog under urn:ddk:entity:concept:person-id per REF-082/REF-085).",
+      "examples": [],
       "bindings": [
         {
           "table": "witnesses",
@@ -553,6 +412,62 @@
           "required": false,
           "primaryKey": false,
           "representationNote": "Archive person_key (Bioguide ID or 16-hex hash)."
+        }
+      ]
+    },
+    "urn:congressional-tech:concept:video-key": {
+      "definitionName": "archive-video-key",
+      "conceptKind": "identifier",
+      "description": "Provider-prefixed hearing recording key (e.g. youtube:<id>, senate:<id>, house:<id>).",
+      "examples": [],
+      "bindings": [
+        {
+          "table": "meetings",
+          "path": "transcripts[].video_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
+        },
+        {
+          "table": "meetings",
+          "path": "videos[].video_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
+        },
+        {
+          "table": "recordings",
+          "path": "video_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "primaryKey": true
+        },
+        {
+          "table": "caption_resources",
+          "path": "video_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "primaryKey": true
+        },
+        {
+          "table": "videos",
+          "path": "video_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "primaryKey": true
+        },
+        {
+          "table": "recording_matches",
+          "path": "video_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
         }
       ]
     },
@@ -1053,6 +968,86 @@
         {
           "table": "member_votes",
           "path": "vote_id",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "primaryKey": true
+        }
+      ]
+    },
+    "urn:ddk:legislative:concept:witness-key": {
+      "definitionName": "ct-witness-appearance-key",
+      "conceptKind": "identifier",
+      "description": "Stable 16-hex witness appearance identifier scoped to source, occasion, and occurrence (REF-085; exactMatch urn:congressional-tech:concept:witness-key).",
+      "examples": [],
+      "bindings": [
+        {
+          "table": "list",
+          "path": "witness_keys[]",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
+        },
+        {
+          "table": "detail",
+          "path": "witness_keys[]",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
+        },
+        {
+          "table": "witnesses",
+          "path": "witness_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "primaryKey": true
+        },
+        {
+          "table": "witnesses",
+          "path": "superseded_by",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
+        },
+        {
+          "table": "witness_key_map",
+          "path": "old_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "primaryKey": true
+        },
+        {
+          "table": "witness_key_map",
+          "path": "witness_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
+        },
+        {
+          "table": "witness_key_map",
+          "path": "candidate_keys[]",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
+        },
+        {
+          "table": "people",
+          "path": "witness_keys[]",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "primaryKey": false
+        },
+        {
+          "table": "witness_organizations",
+          "path": "witness_key",
           "logicalType": "string",
           "physicalType": "Utf8",
           "required": true,

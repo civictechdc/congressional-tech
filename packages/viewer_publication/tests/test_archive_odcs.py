@@ -71,11 +71,11 @@ def test_canonical_refspec_and_spicycongress_urn_bindings():
         'urn:ddk:gpo:concept:package-id',
         'urn:ddk:legislative:concept:roll-call-id',
         'urn:ddk:fec:concept:candidate-id',
-        'urn:ddk:entity:concept:org-id',
-        'urn:ddk:entity:concept:person-id',
+        'urn:congressional-tech:concept:org-id',
+        'urn:congressional-tech:concept:person-key',
         'urn:refspec:agency-registry:anchor',
         'urn:congressional-tech:concept:link-key',
-        'urn:congressional-tech:concept:witness-key',
+        'urn:ddk:legislative:concept:witness-key',
         'urn:congressional-tech:concept:video-key',
         'urn:congressional-tech:concept:nomination-id',
         'urn:congressional-tech:concept:measure-key',
@@ -95,11 +95,11 @@ def test_canonical_refspec_and_spicycongress_urn_bindings():
     assert ('meetings', 'event_id') in _bound('urn:ddk:legislative:concept:event-id')
     assert ('list', 'meeting_keys[]') in _bound('urn:ddk:legislative:concept:event-id')
     assert ('detail', 'package_id') in _bound('urn:ddk:gpo:concept:package-id')
-    assert ('people', 'person_key') in _bound('urn:ddk:entity:concept:person-id')
-    assert ('witnesses', 'person_key') in _bound('urn:ddk:entity:concept:person-id')
-    assert ('organizations', 'org_id') in _bound('urn:ddk:entity:concept:org-id')
-    assert ('organization_ids', 'org_id') in _bound('urn:ddk:entity:concept:org-id')
-    assert ('organization_redirects', 'old_org_id') in _bound('urn:ddk:entity:concept:org-id')
+    assert ('people', 'person_key') in _bound('urn:congressional-tech:concept:person-key')
+    assert ('witnesses', 'person_key') in _bound('urn:congressional-tech:concept:person-key')
+    assert ('organizations', 'org_id') in _bound('urn:congressional-tech:concept:org-id')
+    assert ('organization_ids', 'org_id') in _bound('urn:congressional-tech:concept:org-id')
+    assert ('organization_redirects', 'old_org_id') in _bound('urn:congressional-tech:concept:org-id')
     assert ('organizations', 'anchor') in _bound('urn:refspec:agency-registry:anchor')
 
     refspec_manifest = json.loads((ROOT / 'model/jobs/refspec/refspec.json').read_text(encoding='utf-8'))
@@ -592,3 +592,16 @@ def test_verify_live_release_parity_security_and_range_hardening(monkeypatch, tm
     links_bytes = bad_buf.getvalue()
     manifest_payload = {'files': [{'name': 'links.parquet', 'size': len(links_bytes)}]}
     assert archive_odcs.main(['--verify-live', valid_id]) == 1
+
+
+def test_detail_and_historical_matches_use_concise_business_name_and_preserve_purpose():
+    exported = archive_odcs.export_odcs_contracts()
+    detail_contract = exported['table_contracts']['detail']
+    detail_obj = detail_contract['schema'][0]
+    assert detail_obj['businessName'] == 'Archive document detail'
+    assert detail_contract['description']['purpose'].startswith('The keyed document table:')
+    assert detail_obj['description']
+
+    hist_contract = exported['table_contracts']['historical_recording_matches']
+    assert hist_contract['schema'][0]['businessName'] == 'Historical recording matches'
+    assert 'historical recording matcher' in hist_contract['description']['purpose']

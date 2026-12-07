@@ -8,6 +8,8 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
+import {buildSpicyGovLinks} from './entity-resolvers.ts';
+import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 
 export function MemberDetail({
   member,
@@ -67,6 +69,18 @@ export function MemberDetail({
         {member.official_url&&congressGovUrl&&<span aria-hidden="true"> · </span>}
         {congressGovUrl&&<PublicLink url={congressGovUrl}>Congress.gov profile</PublicLink>}
       </p>}
+      {bio&&(() => {
+        const crossLinks = buildSpicyGovLinks([{scheme: 'bioguide', value: bio}]);
+        return crossLinks.length > 0 ? <div className="archive-entity-meta" data-spicyentities-cross-links="true">
+          <strong>Also in SpicyGov:</strong>{' '}
+          <span className="archive-pill-list">
+            {crossLinks.map((link) => (
+              <span key={link.href} className="archive-measure-pill"><PublicLink url={link.href}>{link.label}</PublicLink></span>
+            ))}
+          </span>
+        </div> : null;
+      })()}
+      {bio&&<SpicyEntitiesCard identifiers={[{scheme: 'bioguide', value: bio}]} />}
     </header>
 
     {!compact&&terms.length>0&&<div className="archive-entity-section">

@@ -8,7 +8,6 @@ import {SPICYENGINE_SEARCH_ORIGIN} from './search-config.ts';
 import {PublicLink} from './ArchiveRows.tsx';
 import {integer} from '../view/request-state.tsx';
 import {CitationPreviewLayer, InlineCitationText} from './InlineCitationText.tsx';
-import type {InlineCitationRef} from './inline-citations.ts';
 
 export type SearchMode = 'metadata' | 'passages' | 'top_orgs';
 
@@ -108,7 +107,8 @@ function PassageHitCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [sectionState, setSectionState] = useState<{content?: string; citations?: InlineCitationRef[]; reason?: string} | null>(null);
+  const [sectionState, setSectionState] = useState<Awaited<ReturnType<typeof readSpicySection>> | null>(null);
+  const [sectionUrl, setSectionUrl] = useState(hit.url);
 
   async function togglePassage() {
     if (expanded) {
@@ -118,15 +118,16 @@ function PassageHitCard({
     setExpanded(true);
     if (sectionState !== null) return;
     setLoading(true);
-    const res = await readSpicySection(hit.url);
+    const res = await readSpicySection(sectionUrl);
     setLoading(false);
-    setSectionState(res.state === 'ready' ? {content: res.content, citations: res.citations} : {reason: res.reason});
+    setSectionState(res);
   }
 
   return <li>
     <div className="archive-row-main">
       <span className="archive-row-context">
-        {[hit.crumb, hit.kind === 'text' ? 'Indexed passage' : hit.kind].filter(Boolean).join(' · ')}
+        {[hit.crumb, hit.citationSource ? hit.citationSource.field : hit.kind === 'text' ? 'Indexed passage' : hit.kind]
+          .filter(Boolean).join(' · ')}
       </span>
       {hit.linkKey ? (
         <button type="button" className="archive-document" onClick={() => onOpenKey(hit.linkKey!)}>
@@ -140,20 +141,40 @@ function PassageHitCard({
         {hit.linkKey && <button type="button" className="archive-measure-pill" onClick={() => onOpenKey(hit.linkKey!)}>
           Open document in Explorer →
         </button>}
+        {hit.occurrences && hit.occurrences.length > 1 && <label>
+          Citation occurrence{' '}
+          <select value={sectionUrl} disabled={loading} onChange={event => {
+            setSectionUrl(event.currentTarget.value);
+            setSectionState(null);
+            setExpanded(false);
+          }}>
+            {hit.occurrences.map(item => <option key={item.url} value={item.url}>
+              {item.page === null ? `Character ${integer(item.start + 1)}` : `Page ${integer(item.page)} · character ${integer(item.start + 1)}`} · {item.quote}
+            </option>)}
+          </select>
+        </label>}
         <button type="button" className="archive-measure-pill" aria-expanded={expanded} onClick={togglePassage}>
           {expanded ? 'Hide full passage' : 'Read passage'}
         </button>
-        {hit.publisherUrl && <span className="archive-measure-pill"><PublicLink url={hit.publisherUrl}>Publisher page</PublicLink></span>}
+        {hit.publisherUrl && !hit.citationSource && <span className="archive-measure-pill"><PublicLink url={hit.publisherUrl}>Publisher page</PublicLink></span>}
         {hit.sourceUrl && <span className="archive-measure-pill"><PublicLink url={hit.sourceUrl}>Source file</PublicLink></span>}
       </div>
       {expanded && <div className="archive-passage-expanded">
         {loading ? <p className="archive-source-meta">Loading passage…</p>
           : sectionState?.content ? (
-            sectionState.citations && sectionState.citations.length > 0
-              ? <InlineCitationText body={sectionState.content} refs={sectionState.citations}/>
+            sectionState.quoteMark || sectionState.citations?.length
+              ? <InlineCitationText body={sectionState.content} refs={sectionState.citations}
+                  mark={sectionState.quoteMark?.range ?? null} markText={sectionState.quoteMark?.text ?? null}
+                  markSegments={sectionState.quoteMark?.segments} markOffsetUnit="codepoints" allowMarkQuoteFallback={false}/>
               : <p style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{sectionState.content}</p>
           )
             : <p className="archive-source-meta">{sectionState?.reason || 'Passage text is unavailable from the search service.'}</p>}
+        {sectionState?.citationSource && <div className="archive-source-meta">
+          <span data-citation-source-field>{sectionState.citationSource.table}.{sectionState.citationSource.field}</span>
+          {sectionState.citationSource.cueStart && <span> · Caption cue {sectionState.citationSource.cueStart}</span>}
+          {sectionState.citationSource.href && <> · <PublicLink url={sectionState.citationSource.href}>Open source record</PublicLink></>}
+          {sectionState.citationSource.playbackHref && <> · <PublicLink url={sectionState.citationSource.playbackHref}>Play at citation</PublicLink></>}
+        </div>}
       </div>}
     </div>
     <span className="archive-row-format">{hit.crumb || 'Passage'}</span>
@@ -219,7 +240,7 @@ export function PassageResults({
       </div>
     ) : (
       <ul className="archive-rows archive-passage-rows">
-        {data.results.map((hit, idx) => <PassageHitCard key={`${hit.id}:${idx}`} hit={hit} onOpenKey={onOpenKey} />)}
+        {data.results.map((hit, idx) => <PassageHitCard key={`${hit.id}:${idx}:${hit.url}`} hit={hit} onOpenKey={onOpenKey} />)}
       </ul>
     )}
     <CitationPreviewLayer/>

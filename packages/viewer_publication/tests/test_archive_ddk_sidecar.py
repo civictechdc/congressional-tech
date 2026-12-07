@@ -390,9 +390,11 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
     ]
     descriptor = sidecar.build_sidecar_descriptor(manifest)
     presets = descriptor['read_presets']
-    assert len({preset['id'] for preset in presets}) == len(presets) == 6
+    assert len({preset['id'] for preset in presets}) == len(presets) == 10
     fields = {
-        t['table_name']: {f['name']: f['logicalType'] for f in t['contract']['schema'][0]['properties']}
+        sidecar._normalize_port_alias(t['table_name']): {
+            f['name']: f['logicalType'] for f in t['contract']['schema'][0]['properties']
+        }
         for t in descriptor['tables']
     }
     for preset in presets:
@@ -409,13 +411,19 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
             'allowPageOffsetColumns': ['page_offsets'],
         },
     }
+    lookup_keys = descriptor['extensions']['urn:ddk:lookup-keys']
+    assert len(lookup_keys) >= 15
+    assert any(k['dataset'] == 'members' and k['fields'] == ['bioguide_id'] for k in lookup_keys)
+    assert any(k['dataset'] == 'witnesses' and k['fields'] == ['witness_key'] for k in lookup_keys)
+    assert any(k['dataset'] == 'organization-ids' and k['fields'] == ['scheme', 'value'] for k in lookup_keys)
     nom_table = next(t for t in descriptor['tables'] if t['table_name'] == 'nominations')
     assert 'spicygov' in nom_table['contract']['description']['usage'].lower()
     assert '108-119' in nom_table['contract']['description']['limitations']
     subset = sidecar.build_sidecar_descriptor(manifest, tables=['meetings', 'bills'])
-    assert subset['extensions'] == {}
+    assert 'urn:ddk:search:source-map' not in subset['extensions']
+    assert {k['dataset'] for k in subset['extensions']['urn:ddk:lookup-keys']} == {'meetings', 'bills'}
     assert subset['derivations'] == [{'upstream': 'meetings', 'downstream': 'bills'}]
-    assert [p['dataset'] for p in subset['read_presets']] == ['meetings']
+    assert [p['dataset'] for p in subset['read_presets']] == ['meetings', 'bills']
 
     if _HAS_DDK_BRIDGE:
         bundle = sidecar.build_sidecar_bundle(descriptor, output_dir=tmp_path / 'catalog', verify_schema_parity=False)
@@ -1472,6 +1480,19 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
         'datasets': fixture_datasets_with_layers,
         'relationships': fixture_rels,
         'concepts': fixture_concepts,
+        'extensions': {
+            'urn:ddk:catalog:assembly': {
+                'projectExtensions': [{
+                    'namespace': '',
+                    'project': {'id': sidecar.DEFAULT_PROJECT_ID},
+                    'extensions': {
+                        'urn:ddk:lookup-keys': sidecar._build_lookup_keys([
+                            {'table_name': t, 'contract': contracts_bundle[t]} for t in five_tables
+                        ]),
+                    },
+                }],
+            },
+        },
     }
     store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json'] = {
         'body': json.dumps(live_catalog_doc).encode('utf-8'),
@@ -1966,3 +1987,101 @@ def test_build_ddk_relationships_and_concept_enrichment() -> None:
         and ('external' in r['target'] or r['target']['dataset'] in {'bills', 'committees'})
         for r in subset_rels
     )
+
+
+def test_ddk_sidecar_spicyentities_peer_federation_and_lookup_keys(tmp_path: Path) -> None:
+    """CT DDK sidecar binds SpicyEntities peer with when.all one_to_one/many_to_one edges and traverses live rows."""
+    manifest = json.loads((FIXTURE_RELEASE_DIR / 'manifest.json').read_text())
+    manifest['files'] = [
+        {**manifest['files'][0], 'name': f'{name}.parquet'}
+        for name in ('members', 'people', 'rosters', 'member_votes', 'bills', 'witnesses')
+    ]
+    fake_lock = 'a' * 64
+    descriptor = sidecar.build_sidecar_descriptor(
+        manifest,
+        spicyentities_lock_sha256=fake_lock,
+    )
+    assert descriptor['imports'] == {
+        'spicyentities': {
+            'id': 'urn:spicyentities:catalog',
+            'audience': 'public',
+            'lockSha256': fake_lock,
+        }
+    }
+    peer_rels = [
+        r for r in descriptor['relationships']
+        if r.get('target', {}).get('catalog') == 'spicyentities'
+    ]
+    by_id = {r['id'].rsplit(':', 1)[-1]: r for r in peer_rels}
+    assert set(by_id) == {
+        'members-spicyentities-people',
+        'people-spicyentities-people',
+        'rosters-spicyentities-people',
+        'member-votes-spicyentities-people',
+        'bills-sponsor-spicyentities-people',
+        'witnesses-spicyentities-ref085-decisions',
+    }
+    assert by_id['members-spicyentities-people']['cardinality'] == 'one_to_one'
+    assert by_id['members-spicyentities-people']['target']['when'] == {
+        'all': [
+            {'field': 'entity_kind', 'equals': 'person'},
+            {'field': 'source_system', 'equals': 'bioguide'},
+        ]
+    }
+    assert by_id['people-spicyentities-people']['cardinality'] == 'many_to_one'
+    assert by_id['witnesses-spicyentities-ref085-decisions']['target']['dataset'] == 'answers/witness-appearance-decisions'
+
+    # Live DDK bundle + cross-catalog follow test when both DDK bridge and local spicyentities-cat are available
+    local_se = Path.home() / 'Work' / 'artifacts' / 'spicyentities-cat-20261204' / 'spicyentities-cat'
+    if _HAS_DDK_BRIDGE and (local_se / 'catalog.lock.json').is_file():
+        import pyarrow as pa
+        import pyarrow.parquet as pq
+        from ddk.catalog_access import follow_catalog_relationship
+
+        members_pq = tmp_path / 'members.parquet'
+        pq.write_table(pa.table({
+            'bioguide_id': pa.array(['S000148'], type=pa.string()),
+            'name': pa.array(['Charles E. Schumer'], type=pa.string()),
+        }), members_pq)
+        m_bytes = members_pq.read_bytes()
+        live_manifest = {
+            'release_id': '1' * 64,
+            'schema_version': '2',
+            'files': [{
+                'name': 'members.parquet',
+                'sha256': sha256(m_bytes).hexdigest(),
+                'size': len(m_bytes),
+                'rows': 1,
+            }],
+        }
+        live_desc = sidecar.build_sidecar_descriptor(
+            live_manifest,
+            local_parquet_paths={'members': members_pq},
+            audience='local',
+            spicyentities_catalog_dir=local_se,
+            verify_local_schemas=False,
+        )
+        bundle = sidecar.build_sidecar_bundle(
+            live_desc,
+            output_dir=tmp_path / 'ct-fed-catalog',
+            verify_schema_parity=False,
+            synthesize_iceberg=False,
+        )
+        cat_doc = json.loads((bundle.catalog_dir / 'catalog.ddk.json').read_text())
+        assert any(
+            r.get('id') == 'urn:congressional-tech:relationship:members-spicyentities-people'
+            and r.get('cardinality') == 'one_to_one'
+            for r in cat_doc.get('relationships', ())
+        )
+        ct_lock_sha = sha256((bundle.catalog_dir / 'catalog.lock.json').read_bytes()).hexdigest()
+        follow = follow_catalog_relationship(
+            bundle.catalog_dir,
+            expected_lock_sha256=ct_lock_sha,
+            relationship_id='urn:congressional-tech:relationship:members-spicyentities-people',
+            source_row={'bioguide_id': 'S000148'},
+            audience='local',
+            permitted_roots=(local_se.resolve().parent,),
+            peer_catalogs={'spicyentities': local_se},
+        )
+        assert follow['rows'] and follow['rows'][0]['source_identifier'] == 'S000148'
+        assert follow['rows'][0]['person_id'] == 'person:2d5a62b3d50d73fa'

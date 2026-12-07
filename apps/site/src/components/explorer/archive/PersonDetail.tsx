@@ -5,6 +5,8 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {DirectoryEvidence, PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
+import {buildSpicyGovLinks} from './entity-resolvers.ts';
+import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {formatRankedName} from '../reader/archive-entities.ts';
 
 const repository=release.repository.url;
@@ -139,7 +141,17 @@ export function PersonDetail({
               View Member Profile ({person.bioguide_id})
             </button>
           :<span>{person.bioguide_id}</span>}
+        {(() => {
+          const crossLinks = buildSpicyGovLinks([{scheme: 'bioguide', value: String(person.bioguide_id)}]);
+          return crossLinks.length > 0 ? <>{' '}<span className="archive-measure-pill"><PublicLink url={crossLinks[0].href}>{crossLinks[0].label}</PublicLink></span></> : null;
+        })()}
       </p>}
+      <SpicyEntitiesCard
+        identifiers={person.bioguide_id ? [{scheme: 'bioguide', value: String(person.bioguide_id)}] : []}
+        witnessKeys={appearances
+          .map((a: any) => String(a?.witness_key ?? '').trim())
+          .filter(Boolean)}
+      />
       <p className="archive-source-meta">{groupingExplanation(person)}</p>
     </header>
 

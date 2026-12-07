@@ -1,6 +1,7 @@
 """Check the pinned citation preparation path, engine_evidence integration, rigor tiers, and exact coordinates."""
 
 from hashlib import sha256
+from pathlib import Path
 import json
 import sqlite3
 import sys
@@ -508,11 +509,11 @@ def test_printed_page_coverage_keeps_compound_and_lookalike_words_separate(tmp_p
         assert [(e["cited_reference"], e["matched_text"]) for e in entries] == [
             (statute, "37 Stat. 736"),
             (register, "81 Fed. Reg. 78701"),
+            (statute, "37 Stat. 736, 737"),
+            (register, "81 FR 78701–78703"),
         ]
         assert all(text[e["span_start"]:e["span_end"]] == e["matched_text"] and e["page"] is None for e in entries)
-        range_misses = {(m.kind, m.matched_text, m.reason) for m in misses}
-        assert ("statutes_at_large", "37 Stat. 736, 737", "abbreviated_range_disabled") in range_misses
-        assert ("federal_register_cite", "81 FR 78701–78703", "abbreviated_range_disabled") in range_misses
+        assert not any(m.kind in {"statutes_at_large", "federal_register_cite"} for m in misses)
     finally:
         generation.close()
 
@@ -623,6 +624,42 @@ def test_report_issuer_role_uses_the_selected_pdf_after_text_cache(tmp_path, own
         generation.close()
 
 
+def test_mirrored_gao_cover_binds_its_own_report_but_keeps_cited_reports(tmp_path):
+    own = "gao_product_id:GAO-13-796T"
+    other = "gao_product_id:GAO-06-623"
+    imprint = "United States Government Accountability Office"
+    text = (
+        "INFORMATION TECHNOLOGY\nGAO-13-796T\n\n"
+        f"{imprint}\n\nHighlights of GAO-13-796T, a testimony\n"
+        "Page 1\nGAO-13-796T\nFor related work, see GAO-06-623."
+    )
+    control = text.replace(imprint, "Committee materials")
+    url = "https://oversight.house.gov/wp-content/uploads/2013/07/Powner-Final.pdf"
+    rows = []
+    for key, body in (("report", text), ("control", control)):
+        digest = sha256(body.encode()).hexdigest()
+        rows.append(
+            {"member_key": key, "source_id": "archive-documents", "edition_id": key, "body": body, "format": "pdf",
+             "source_url": url, "pdf_url": url, "saved_body_sha256": digest, "text_sha256": digest,
+             "identifiers": [key], "member_path": None, "page_offsets": [0], "record_aliases": None,
+             "citation_versions": None}
+        )
+    batch = pa.RecordBatch.from_pylist(rows)
+    generation = citations.CitationGeneration(
+        tmp_path, tmp_path / "reads.sqlite", {"coverage": {"truncated": 0}}, {},
+        selectors=citations.coverage([own, other]),
+    )
+    try:
+        report, quoting_document = generation.add_batch(batch, "00", generation.schema(batch.schema)).to_pylist()
+        assert report["cited_reference"] == [other]
+        assert quoting_document["cited_reference"] == sorted((own, other))
+        assert generation.db.execute(
+            "SELECT count(*) FROM occurrences WHERE citation_role='own_document' AND observed_reference=?", (own,)
+        ).fetchone() == (3,)
+    finally:
+        generation.close()
+
+
 def _make_citation_source(tmp_path, docs_spec):
     source = tmp_path / "source"
     source.mkdir()
@@ -673,6 +710,62 @@ def _make_citation_source(tmp_path, docs_spec):
     return source, pin
 
 
+def test_hearing_title_keeps_bill_reference_out_of_missing_body_evidence(tmp_path, monkeypatch):
+    # Retained 2026-11-30 archive, CHRG-117shrg44775, PDF member f5f19cda2ecb4c1d.
+    title = "LEGISLATIVE HEARING ON S. 283, NATIONAL CLIMATE BANK ACT"
+    source, pin = _make_citation_source(tmp_path, [
+        dict(link_key=bytes.fromhex("f5f19cda2ecb4c1d"),
+             saved_body=bytes.fromhex("f5f19cda2ecb4c1df8a05067a9826f26e552c7ae7cf2b6c3964016f571c9892c"),
+             text=None, format="pdf", title=title, package_id="CHRG-117shrg44775",
+             url="https://www.govinfo.gov/content/pkg/CHRG-117shrg44775/pdf/CHRG-117shrg44775.pdf"),
+    ])
+    # An empty body input still needs the same schema the selected archive exports.
+    pq.write_table(pa.table({"saved_body": pa.array([], type=pa.binary(32)), "text": pa.array([], type=pa.string()),
+                             "text_sha256": pa.array([], type=pa.binary(32)),
+                             "page_offsets": pa.array([], type=pa.list_(pa.int32()))}),
+                   source / "body_text.parquet")
+    monkeypatch.setattr(release, "resolve", lambda *args, **kwargs: pin)
+    monkeypatch.setattr(release, "source_files", lambda *args: lambda name: (
+        str(source / name) if (source / name).exists() else None))
+
+    work = release.update(tmp_path / "search", include_cited_authorities=True)
+    row, = pq.read_table(work / "prepared").to_pylist()
+    assert row["title"] == title
+    assert row["body"] is None
+    assert row["cited_reference"] == []
+    assert json.loads(row["citation_occurrences"]) == []
+    with sqlite3.connect(work / "citation-evidence.sqlite") as db:
+        assert db.execute("SELECT status FROM members").fetchone() == ("missing",)
+
+
+@pytest.mark.parametrize("rigor", ["strict", "balanced", "permissive"])
+def test_veterans_hearing_description_and_body_keep_native_occurrences(tmp_path, monkeypatch, rigor):
+    # House Veterans' Affairs, 2011-10-31, archive detail row 306007. Both native fields
+    # were retained in full. The two source-row pointers are rebased for the one-record fixture.
+    source = Path(__file__).parent / "fixtures" / "veterans_hearing_2011"
+    pin = dict(release_id="a" * 64, text=dict(sha256="b" * 64, coverage={"truncated": 0}, truncated_body_sha256=[]))
+    monkeypatch.setattr(release, "resolve", lambda *args, **kwargs: pin)
+    monkeypatch.setattr(release, "source_files", lambda *args: lambda name: (
+        str(source / name) if (source / name).exists() else None))
+    native, = pq.read_table(source / "body_text.parquet").to_pylist()
+    metadata, = pq.read_table(source / "detail.parquet").to_pylist()
+    assert "H.R. 1383" in metadata["description"] and "H.R. 1383" in native["text"]
+    digest = "f8ae9b887ed4fdcbdd121da6845bc9e98accbe0dd7a499864c12417e0f1c55ab"
+    assert sha256(native["text"].encode()).hexdigest() == digest
+
+    work = release.update(tmp_path / "search", include_cited_authorities=True, citation_rigor=rigor)
+    row, = pq.read_table(work / "prepared").to_pylist()
+    evidence = json.loads(row["citation_occurrences"])
+    assert all(o["source_field"] == "body" and o["text_sha256"] == digest
+               and o["matched_text"] == native["text"][o["span_start"]:o["span_end"]] for o in evidence)
+    quote = "Public Law 111-377"
+    expected_starts = [53662, 55308, 65215, 69270, 117212, 117328, 117789, 120606, 120844]
+    assert [(o["matched_text"], o["span_start"], o["span_end"]) for o in evidence
+            if o["cited_reference"] == "public_law:111-public-377" and o["matched_text"] == quote] == [
+        (quote, start, start + len(quote)) for start in expected_starts
+    ]
+
+
 def test_default_release_publishes_full_bulk_kinds_with_wildcard_coverage_and_uslm_extra_occurrences(
     tmp_path, monkeypatch,
 ):
@@ -714,7 +807,7 @@ def test_default_release_publishes_full_bulk_kinds_with_wildcard_coverage_and_us
     config = json.loads((work / "dataset.json").read_text())
     expected_coverage = [f"{kind}:*" for kind in BULK_CITATION_KINDS]
     assert config["cited_reference_coverage"] == expected_coverage
-    assert len(expected_coverage) == 22
+    assert {"cfr_part:*", "cfr_section:*", "bill_number:*"}.issubset(expected_coverage)
 
     rows = {bytes.fromhex(r["member_key"]): r for r in pq.read_table(work / "prepared").to_pylist()}
     xml_row = rows[b"xmlbill!"]
@@ -739,8 +832,7 @@ def test_default_release_publishes_full_bulk_kinds_with_wildcard_coverage_and_us
     assert "act_relative:clean air act" in pdf_row["cited_reference"]
     assert "cfr_section:40-60.1" in pdf_row["cited_reference"]
     assert "cfr_section:40-60.1(a)" in pdf_row["cited_reference"]
-    # Balanced rigor refuses range 12 U.S.C. 5511-5513.
-    assert "usc_section:12-5511" not in pdf_row["cited_reference"]
+    assert {"usc_section:12-5511", "usc_section:12-5513"} <= set(pdf_row["cited_reference"])
 
 
 def test_rigor_tiers_act_names_and_opt_in_triage_report(tmp_path, monkeypatch):
@@ -755,7 +847,7 @@ def test_rigor_tiers_act_names_and_opt_in_triage_report(tmp_path, monkeypatch):
     doc_sha = b"3" * 32
     text = (
         "Section 111 of the Clean Air Act governs emissions. "
-        "See FR Doc. 2023-24283 and 12 U.S.C. 5511-5513 and H.R. 849."
+        "See FR Doc. 2023-24283 and 12 U.S.C. 5511-13 and H.R. 849."
     )
     source, pin = _make_citation_source(tmp_path, [
         dict(link_key=b"rigordoc", saved_body=doc_sha, text=text, format="pdf", page_offsets=[0]),
@@ -765,10 +857,10 @@ def test_rigor_tiers_act_names_and_opt_in_triage_report(tmp_path, monkeypatch):
         str(source / name) if (source / name).exists() else None))
     root = tmp_path / "search"
 
-    # 1. Strict without act_names: vocab_only rejects act_relative, url_only rejects FR Doc., range disabled.
+    # 1. Strict without act_names keeps the opening section of the range.
     strict_no_vocab = release.update(root, include_cited_authorities=True, citation_rigor="strict")
     strict_row = pq.read_table(strict_no_vocab / "prepared").to_pylist()[0]
-    assert strict_row["cited_reference"] == []
+    assert strict_row["cited_reference"] == ["usc_section:12-5511"]
 
     # 2. Strict WITH RefSpec act_names: recognizes Clean Air Act via vocabulary while still rejecting FR Doc.
     strict_vocab = release.update(
@@ -792,7 +884,8 @@ def test_rigor_tiers_act_names_and_opt_in_triage_report(tmp_path, monkeypatch):
     assert bal_plain_row["cited_reference"] == bal_triage_row["cited_reference"]
     assert bal_plain_row["citation_occurrences"] == bal_triage_row["citation_occurrences"]
     assert "federal_register_document:2023-24283" in bal_plain_row["cited_reference"]
-    assert "usc_section:12-5511" not in bal_plain_row["cited_reference"]
+    assert "usc_section:12-5511" in bal_plain_row["cited_reference"]
+    assert "usc_section:12-5513" not in bal_plain_row["cited_reference"]
 
     report = json.loads(triage_path.read_text())
     assert report["schema_version"] == 1
@@ -804,7 +897,7 @@ def test_rigor_tiers_act_names_and_opt_in_triage_report(tmp_path, monkeypatch):
     assert report["by_reason"]["ambiguous_coordinates"] >= 1
     assert any(
         g["kind"] == "usc_section" and g["reason"] == "abbreviated_range_disabled"
-        and g["knob"] == "expand_ranges" and g["samples"]
+        and g["knob"] == "expand_abbreviated_usc" and g["samples"]
         for g in report["groups"]
     )
     # Re-running with triage report on the same work dir is idempotent and reproduces the report.
@@ -814,7 +907,7 @@ def test_rigor_tiers_act_names_and_opt_in_triage_report(tmp_path, monkeypatch):
     ) == bal_triage
     assert json.loads(triage_path.read_text()) == report
 
-    # 4. Permissive expands 12 U.S.C. 5511-5513 into usc_section:12-5511 + usc_section:12-5513.
+    # 4. Permissive recovers the abbreviated endpoint.
     perm = release.update(root, include_cited_authorities=True, citation_rigor="permissive")
     perm_row = pq.read_table(perm / "prepared").to_pylist()[0]
     assert "usc_section:12-5511" in perm_row["cited_reference"]
@@ -1065,3 +1158,22 @@ def test_w504_ig_docket_us_reports_bounds_and_parenthetical_act_names(tmp_path, 
     assert "us_reports_cite:33-2283" not in strict_refs
     assert expected_act in strict_refs
     assert f"{expected_act}:1299q" in strict_refs
+
+
+def test_public_law_page_headers_preserve_substantive_statutes_references():
+    import re
+    text = ("An enacted requirement, 120 Stat. 3334, applies.\n"
+            "[[Page 120 STAT. 3334]]\n"
+            "120 STAT. 3334\nPUBLIC LAW 109–449—DEC. 22, 2006\n"
+            "120 STAT. 3334\nPUBLIC LAW 109–448—DEC. 21, 2006\n"
+            "See [[Page 120 STAT. 3334]] in the enclosed text.\n")
+    def entries():
+        return [dict(cited_reference="statutes_at_large:120-3334", matched_text=m[0],
+                     span_start=m.start(), span_end=m.end())
+                for m in re.finditer(r"120 Stat\. 3334", text, re.I)]
+    occurrences = entries()
+    citations.bind_public_law_role("PLAW-109publ449", occurrences, text=text)
+    assert [item.get("citation_role") for item in occurrences] == [None, "own_document", "own_document", None, None]
+    controls = entries()
+    citations.bind_public_law_role("CHRG-109hhrg123", controls, text=text)
+    assert all(item["cited_reference"] == "statutes_at_large:120-3334" for item in controls)

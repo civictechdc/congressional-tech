@@ -1,9 +1,27 @@
 import {SPICYENGINE_SEARCH_ORIGIN} from './search-config.ts';
 import {
   normalizeInlineCitations,
+  sourceSegments, resolveSourceSegments,
+  type TextRange,
   sliceCitationsForWindow,
   type InlineCitationRef,
 } from './inline-citations.ts';
+
+export interface CitationSource {
+  table: string;
+  record: string;
+  field: string;
+  href: string | null;
+  cueStart: string | null;
+  playbackHref: string | null;
+}
+
+export interface PassageOccurrence {
+  url: string;
+  quote: string;
+  start: number;
+  page: number | null;
+}
 
 export interface PassageHit {
   id: string;
@@ -17,6 +35,8 @@ export interface PassageHit {
   passage: {start_char?: number; end_char?: number} | null;
   publisherUrl: string | null;
   sourceUrl: string | null;
+  citationSource?: CitationSource;
+  occurrences?: PassageOccurrence[];
 }
 
 export interface PassageSearchResponse {
@@ -54,6 +74,29 @@ export function resolveOriginUrl(origin: string, pathOrUrl: any): string | null 
   }
 }
 
+function readCitationSource(value: any, origin: string): CitationSource | undefined {
+  const table = value?.source_table;
+  const field = value?.source_field_path;
+  const record = value?.source_record_id;
+  if (typeof table !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(table)
+      || typeof field !== 'string' || !/^[a-z][a-z0-9_]*(?:\[\d+\])?(?:\.[a-z][a-z0-9_]*(?:\[\d+\])?)*$/.test(field)
+      || typeof record !== 'string' || !record.trim() || record.length > 200) return;
+  const href = resolveOriginUrl(origin, value.source_record_href);
+  const firstCue = value?.cue_spans?.[0]?.cue_start;
+  const cueStart = field === 'tracks.cues.text' && typeof firstCue === 'string'
+    && /^(?:\d{2,}:)?[0-5]\d:[0-5]\d\.\d{3}$/.test(firstCue) ? firstCue : null;
+  const proposed = cueStart ? resolveOriginUrl(origin, value.playback_url) : null;
+  let playbackHref: string | null = null;
+  if (proposed && typeof value.video_key === 'string' && value.video_key.startsWith('youtube:')
+      && Number.isFinite(value.playback_start_seconds) && value.playback_start_seconds >= 0) {
+    const url = new URL(proposed);
+    if (url.origin === 'https://www.youtube.com' && url.pathname === '/watch'
+        && url.searchParams.get('v') === value.video_key.slice('youtube:'.length)
+        && url.searchParams.get('t') === `${Math.floor(value.playback_start_seconds)}s`) playbackHref = proposed;
+  }
+  return {table, field, record, href, cueStart, playbackHref};
+}
+
 export async function searchSpicyPassages(
   query: string,
   options: {
@@ -61,17 +104,20 @@ export async function searchSpicyPassages(
     mode?: 'hybrid' | 'fulltext';
     limit?: number;
     expectedReleaseId?: string | null;
+    citedReference?: string;
     fetcher?: typeof fetch;
     signal?: AbortSignal;
   } = {},
 ): Promise<PassageSearchResponse> {
   const trimmed = String(query ?? '').trim();
   const origin = (options.origin || SPICYENGINE_SEARCH_ORIGIN).replace(/\/+$/, '');
-  const mode = options.mode ?? 'hybrid';
   const limit = Math.min(10, Math.max(1, Number(options.limit) || 10));
   const fetcher = options.fetcher ?? fetch;
+  const typedReference = /^cited_reference:\s*([a-z][a-z_0-9]*:.+)$/i.exec(trimmed)?.[1];
+  const citedReference = options.citedReference ?? typedReference;
+  const mode = citedReference ? 'fulltext' : options.mode ?? 'hybrid';
 
-  if (!trimmed) {
+  if (!trimmed && !citedReference) {
     return {
       state: 'ready',
       origin,
@@ -91,7 +137,9 @@ export async function searchSpicyPassages(
     response = await fetcher(`${origin}/v1/search`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({q: trimmed, mode, limit}),
+      body: JSON.stringify(citedReference
+        ? {query: typedReference ? '' : trimmed, hybrid: false, limit, filters: {cited_reference: [citedReference]}}
+        : {q: trimmed, mode, limit}),
       signal: options.signal,
     });
   } catch (error) {
@@ -149,25 +197,49 @@ export async function searchSpicyPassages(
   const releaseId = typeof payload?.release_id === 'string' ? payload.release_id : null;
   const expected = options.expectedReleaseId || null;
   const releaseMismatch = Boolean(expected && releaseId && releaseId !== expected);
+  const searchRoot = resolveOriginUrl(origin, '/');
   const rawResults: any[] = Array.isArray(payload?.results) ? payload.results : [];
-  const results: PassageHit[] = rawResults.map((hit: any) => ({
-    id: String(hit?.id ?? ''),
-    linkKey: extractLinkKeyFromHitId(hit?.id),
-    title: String(hit?.title ?? '').trim() || 'Archived congressional document',
-    url: resolveOriginUrl(origin, hit?.url) ?? `${origin}/`,
-    path: typeof hit?.path === 'string' ? hit.path : null,
-    crumb: typeof hit?.crumb === 'string' ? hit.crumb : null,
-    kind: typeof hit?.kind === 'string' ? hit.kind : null,
-    snippet: String(hit?.snippet ?? ''),
-    passage: hit?.passage && typeof hit.passage === 'object' ? hit.passage : null,
-    publisherUrl: resolveOriginUrl(origin, hit?.publisher_url),
-    sourceUrl: resolveOriginUrl(origin, hit?.source_url),
-  }));
+  const results: PassageHit[] = rawResults.map((hit: any) => {
+    const rawOccurrences = Array.isArray(hit?.citation_occurrences) ? hit.citation_occurrences : [];
+    const unique = new Map<string, PassageOccurrence>();
+    let citationSource: CitationSource | undefined;
+    for (const item of rawOccurrences) {
+      const url = resolveOriginUrl(origin, item?.url);
+      if (!url || !searchRoot || !url.startsWith(searchRoot) || unique.has(url)
+          || typeof item.matched_text !== 'string' || !item.matched_text
+          || !Number.isSafeInteger(item.span_start) || item.span_start < 0) continue;
+      if (item.source_segments !== undefined) {
+        const segments = sourceSegments(item.source_segments, item.span_start, item.span_end);
+        if (!segments || new URL(url).searchParams.get('markSegments') !== segments.map(({start, end}) => `${start}-${end}`).join(',')) continue;
+      }
+      if (unique.size === 0) citationSource = readCitationSource(item, origin);
+      unique.set(url, {url, quote: item.matched_text, start: item.span_start,
+        page: Number.isSafeInteger(item.page) && item.page > 0 ? item.page : null});
+    }
+    const occurrences = Array.from(unique.values());
+    const citationUrl = occurrences[0]?.url;
+    const snippet = typeof hit?.snippet === 'string' ? hit.snippet : hit?.snippet?.text;
+    return {
+      id: String(hit?.id ?? ''),
+      linkKey: extractLinkKeyFromHitId(hit?.id),
+      title: String(hit?.title ?? '').trim() || 'Archived congressional document',
+      url: citationUrl ?? resolveOriginUrl(origin, hit?.passage_url ?? hit?.url) ?? `${origin}/`,
+      path: typeof hit?.path === 'string' ? hit.path : null,
+      crumb: typeof hit?.crumb === 'string' ? hit.crumb : null,
+      kind: typeof hit?.kind === 'string' ? hit.kind : null,
+      snippet: typeof snippet === 'string' ? snippet : '',
+      passage: hit?.passage && typeof hit.passage === 'object' ? hit.passage : null,
+      publisherUrl: resolveOriginUrl(origin, hit?.publisher_url ?? hit?.listed_on),
+      sourceUrl: resolveOriginUrl(origin, hit?.source_url),
+      ...(citationSource ? {citationSource} : {}),
+      ...(occurrences.length ? {occurrences} : {}),
+    };
+  });
 
   return {
     state: 'ready',
     origin,
-    query: trimmed,
+    query: trimmed || citedReference || '',
     mode: payload?.mode === 'fulltext' ? 'fulltext' : mode,
     releaseId,
     releaseMismatch,
@@ -191,6 +263,8 @@ export async function readSpicySection(
   title?: string;
   crumb?: string | null;
   citations?: InlineCitationRef[];
+  quoteMark?: {range: string; text: string; segments?: TextRange[]};
+  citationSource?: CitationSource;
   reason?: string;
 }> {
   const origin = (options.origin || SPICYENGINE_SEARCH_ORIGIN).replace(/\/+$/, '');
@@ -268,12 +342,36 @@ export async function readSpicySection(
         });
       }
     }
+    const mark = payload?.quote_mark;
+    const requestedQuote = urlParams?.get('match') ?? '';
+    const requestedEdition = urlParams?.get('edition') ?? undefined;
+    const start = mark?.span_start;
+    const end = mark?.span_end;
+    const requestedSegments = urlParams?.get('markSegments') ?? null;
+    const segments = sourceSegments(mark?.source_segments, startChar + start, startChar + end);
+    const pieces = segments && !isPhysicalPageRead
+      && requestedSegments === segments.map(({start, end}) => `${start}-${end}`).join(',')
+      ? resolveSourceSegments(content, segments, startChar, requestedQuote) : null;
+    const quoteMatches = mark?.source_segments !== undefined || requestedSegments !== null
+      ? Boolean(pieces)
+      : Array.from(content).slice(start, end).join('') === requestedQuote && end - start === Array.from(requestedQuote).length;
+    const validMark = mark && !identityConflict && hasValidStartChar && urlField
+      && (isPhysicalPageRead || /^\/?passage\?/i.test(path))
+      && mark.source_field === urlField
+      && mark.text_sha256 === (urlSha ?? undefined) && mark.edition_id === requestedEdition
+      && (!isPhysicalPageRead || (validUrlPage !== null && mark.page === validUrlPage))
+      && Number.isSafeInteger(start) && Number.isSafeInteger(end) && start >= 0 && end > start
+      && requestedQuote && mark.matched_text === requestedQuote
+      && quoteMatches;
+    const citationSource = validMark ? readCitationSource(mark, origin) : undefined;
     return {
       state: 'ready',
       content,
       title: typeof payload?.title === 'string' ? payload.title : undefined,
       crumb: typeof payload?.crumb === 'string' ? payload.crumb : null,
       citations,
+      ...(validMark ? {quoteMark: {range: `${start}-${end}`, text: requestedQuote, ...(pieces ? {segments: pieces} : {})}} : {}),
+      ...(citationSource ? {citationSource} : {}),
     };
   } catch (error) {
     if (options.signal?.aborted) throw error;

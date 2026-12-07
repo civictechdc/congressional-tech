@@ -14,6 +14,7 @@ import {
   type CitationPreviewData,
   type InlineCitationRef,
   type OffsetUnit,
+  type TextRange,
 } from './inline-citations.ts';
 
 const SHOW_DELAY_MS = 250;
@@ -28,6 +29,8 @@ export interface InlineCitationTextProps {
   markText?: string | null;
   /** Explicit coordinate unit (`'codepoints' | 'utf16' | 'auto'`); defaults to `?mu=` param or `'auto'`. */
   markOffsetUnit?: OffsetUnit;
+  /** Native quote pieces verified against this rendered text, mapped to UTF-16. */
+  markSegments?: readonly TextRange[];
   /** Whether `?mt=` may relocate a drifted `?mark=` span when direct coordinates do not match (default `true`). */
   allowMarkQuoteFallback?: boolean;
   resolveHref?: (ref: InlineCitationRef) => string | null | undefined;
@@ -64,6 +67,7 @@ export function InlineCitationText({
   mark,
   markText,
   markOffsetUnit,
+  markSegments,
   allowMarkQuoteFallback = true,
   resolveHref,
   onCitationClick,
@@ -79,7 +83,7 @@ export function InlineCitationText({
   const rawMarkText = markText !== undefined ? markText : (windowParams?.markText ?? null);
   const effectiveMarkUnit: OffsetUnit = markOffsetUnit ?? windowParams?.markUnit ?? 'auto';
   const parsedMark = parseMarkParam(rawMark);
-  const resolvedMark = resolveMarkRange(parsedMark, rawMarkText, body, effectiveMarkUnit, {
+  const resolvedMark = markSegments?.[0] ?? resolveMarkRange(parsedMark, rawMarkText, body, effectiveMarkUnit, {
     allowQuoteFallback: allowMarkQuoteFallback,
   });
   const markUnavailable = Boolean(parsedMark && !resolvedMark);
@@ -110,7 +114,7 @@ export function InlineCitationText({
   if (!body) return null;
 
   const spliced = spliceInlineCitations(body, refs, {reanchor});
-  const segments = applyMarkRange(spliced, resolvedMark);
+  const segments = applyMarkRange(spliced, markSegments ?? resolvedMark);
   const firstMarkIndex = segments.findIndex(seg => seg.marked);
   const firstMarkOffset = firstMarkIndex >= 0 ? segments[firstMarkIndex].offset : null;
 

@@ -35,7 +35,7 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "historical_recording_matches.parquet",
-      "businessName": "Retained package-level scores, methods and observations from the historical recording matcher",
+      "businessName": "Historical recording matches",
       "dataGranularityDescription": "One original CSV record from one exact historical matcher snapshot",
       "description": "Inspect retained package-level scores, methods and observations from the historical recording matcher snapshot.",
       "properties": [

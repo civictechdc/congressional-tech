@@ -15,13 +15,15 @@ from urllib.parse import urlsplit
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from viewer_publication import act_evidence, bill_evidence
+
 KIND = "executive_order"
 PILOT_NUMBER = "13747"
 REFERENCE = f"{KIND}:{PILOT_NUMBER}"
 PILOT_COVERAGE = (REFERENCE,)
 DEFAULT_RIGOR = "balanced"
 CLI_RIGOR_TIERS = ("strict", "balanced", "permissive")
-SOURCE_ROLE_VERSION = "govinfo-mods-and-publisher-issuer-v5"
+SOURCE_ROLE_VERSION = "govinfo-mods-and-publisher-issuer-v7"
 REPORT_KINDS = frozenset({"gao_product_id", "crs_report_id"})
 COMMITTEE_REPORT = "committee_report"
 REGISTER_KIND = "federal_register_document"
@@ -417,18 +419,34 @@ def xml_extra_occurrences(roles, *, allowed_kinds=None, allowed_selectors=None):
     return extras
 
 
-def bind_public_law_role(package_id, entries):
-    """Keep a publisher's own law headings as evidence without indexing them as citations."""
+def bind_public_law_role(package_id, entries, *, text=None):
+    """Retain the selected law's own identifiers in its ledger, including printed page headers."""
     if not package_id:
         return
     from spicy_docs_citations import law_key_from_package_id
 
     target = law_key_from_package_id(package_id)
-    if target is not None:
-        reference = f"public_law:{target}"
-        for entry in entries:
-            if entry["cited_reference"] == reference:
-                entry.update(cited_reference=None, citation_role="own_document", observed_reference=reference)
+    if target is None:
+        return
+    bind_own_reference(f"public_law:{target}", entries)
+    if not text:
+        return
+    congress, _, number = target.split("-")
+    own_heading = re.compile(rf"PUBLIC LAW[ \t]+{congress}[-–—]{number}(?:[ \t]*[-–—]|$)", re.I)
+    for entry in entries:
+        reference = entry.get("cited_reference") or ""
+        if not reference.startswith("statutes_at_large:"):
+            continue
+        start, end = entry["span_start"], entry["span_end"]
+        line_start = text.rfind("\n", 0, start) + 1
+        line_end = text.find("\n", end)
+        if line_end < 0:
+            line_end = len(text)
+        before, after = text[line_start:start].strip(), text[end:line_end].strip()
+        page_marker = before.casefold() == "[[page" and after == "]]"
+        running_header = not before and not after and own_heading.match(text, line_end + 1)
+        if page_marker or running_header:
+            bind_own_reference(reference, (entry,))
 
 
 def bind_committee_report_role(package_id, entries):
@@ -439,13 +457,38 @@ def bind_committee_report_role(package_id, entries):
         bind_own_reference(f"{COMMITTEE_REPORT}:{own}", entries)
 
 
-def bind_report_issuer_role(pdf_url, entries):
+def _gao_cover_reference(text, entries):
+    """Identify a mirrored GAO cover from its imprint and matching highlights."""
+    cover = text[:2000]
+    agency = "United States Government Accountability Office"
+    matches = set()
+    for entry in entries:
+        reference = entry.get("cited_reference") or ""
+        if not reference.startswith("gao_product_id:") or entry.get("source_field") != "body":
+            continue
+        start, end = entry["span_start"], entry["span_end"]
+        if end > len(cover):
+            continue
+        line = cover.rfind("\n", 0, start) + 1
+        if cover[line:start].strip() != "Highlights of":
+            continue
+        if not cover.startswith((", a testimony", ", a report"), end):
+            continue
+        preceding = {part.strip() for part in cover[:line].splitlines()}
+        if agency in preceding and entry["matched_text"] in preceding:
+            matches.add(reference)
+    return next(iter(matches)) if len(matches) == 1 else None
+
+
+def bind_report_issuer_role(pdf_url, entries, *, text=None):
     """Keep the selected publisher PDF's own work number out of its outgoing citations."""
     from spicy_docs_citations import report_identity_from_source_url
 
     identity = report_identity_from_source_url(pdf_url)
     if identity is not None and identity.rendition == "pdf":
         bind_own_reference(f"{identity.kind}:{identity.target_key}", entries)
+    elif text and (reference := _gao_cover_reference(text, entries)):
+        bind_own_reference(reference, entries)
 
 
 def bind_own_reference(reference, entries):
@@ -751,6 +794,10 @@ class CitationGeneration:
         register_originals=None,
         extractor=None,
         reader_version=None,
+        bill_titles=None,
+        bill_sponsors=None,
+        enacted_names=None,
+        original_act_sections=None,
     ):
         from spicy_docs_citations.engine_evidence import (
             BULK_CITATION_KINDS,
@@ -786,7 +833,12 @@ class CitationGeneration:
         )
         self.extractor = extract_document_citation_evidence if extractor is None else extractor
         self.reader_version = reader_version or f"{package_version('spicy-docs-citations')}@{self.policy_digest}"
+        self.enacted_names = enacted_names
+        self.original_act_sections = original_act_sections
+        self.bill_sponsors = bill_sponsors
+        self.bill_titles = bill_titles
         self.public_laws = "public_law" in self.kinds
+        self.law_headings = self.public_laws or "statutes_at_large" in self.kinds
         self.catalog_reports = bool(REPORT_KINDS & set(self.kinds))
         self.committee_reports = COMMITTEE_REPORT in self.kinds
         self.register_originals = register_originals or {}
@@ -808,6 +860,9 @@ class CitationGeneration:
         cache.parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(work / "citation-evidence.sqlite")
         self.db.execute("ATTACH DATABASE ? AS cache", (str(cache),))
+        view_columns = {row[1] for row in self.db.execute("PRAGMA table_info(occurrences)")}
+        if view_columns and "source_segments" not in view_columns:
+            self.db.execute("DROP VIEW occurrences")
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS cache.reads (
                 reader_version TEXT, text_sha256 TEXT, occurrences TEXT NOT NULL,
@@ -869,7 +924,8 @@ class CitationGeneration:
                        json_extract(value,'$.printed_publication_date') AS printed_publication_date,
                        json_extract(value,'$.target_publication_date') AS target_publication_date,
                        json_extract(value,'$.target_publisher_record_sha256') AS target_publisher_record_sha256,
-                       json_extract(value,'$.target_publisher_pdf') AS target_publisher_pdf
+                       json_extract(value,'$.target_publisher_pdf') AS target_publisher_pdf,
+                       json_extract(value,'$.source_segments') AS source_segments
                 FROM members, json_each(members.occurrences);
             CREATE VIEW IF NOT EXISTS native_xml_roles AS
                 SELECT source_id, member_key, edition_id, package_id, member_path, source_url,
@@ -983,13 +1039,18 @@ class CitationGeneration:
             return "failed", "Selected text digest did not match"
         return "ok", None
 
-    def _find_with_triage(self, text, saved, digest, pages, *, pdf, verified_digest=None, extra_occurrences=()):
+    def _find_with_triage(self, text, saved, digest, pages, *, pdf, verified_digest=None,
+                          extra_occurrences=(), source_congress=None):
         check_status, check_error = self._verify_digest(text, digest, verified_digest)
         if check_status != "ok":
             return check_status, check_error, [], (), False, 0, 0
         partial = saved in self.truncated
         page_map = _valid_page_offsets(pages, pdf=pdf)
         extras = tuple(extra_occurrences)
+        contextual = {} if source_congress is None else {
+            "document_congress": source_congress, "allow_document_fallback": True,
+        }
+        read_key = self.read_key if source_congress is None else f"{self.read_key}/source-congress:{source_congress}"
 
         try:
             if extras:
@@ -1002,6 +1063,7 @@ class CitationGeneration:
                     policy=self.policy,
                     act_names=self.act_names,
                     act_names_digest=self.act_names_digest,
+                    **contextual,
                 )
                 raw_entries = [dict(occ) for occ in evidence.occurrences]
                 misses = evidence.misses
@@ -1011,7 +1073,7 @@ class CitationGeneration:
             else:
                 found = self.db.execute(
                     "SELECT occurrences FROM cache.reads WHERE reader_version=? AND text_sha256=?",
-                    (self.read_key, digest),
+                    (read_key, digest),
                 ).fetchone()
                 if found is None:
                     evidence = self.extractor(
@@ -1021,10 +1083,11 @@ class CitationGeneration:
                         policy=self.policy,
                         act_names=self.act_names,
                         act_names_digest=self.act_names_digest,
+                        **contextual,
                     )
                     self.db.execute(
                         "INSERT INTO cache.reads VALUES (?, ?, ?)",
-                        (self.read_key, digest, _serialize_cache_payload(evidence, want_misses=self.want_misses)),
+                        (read_key, digest, _serialize_cache_payload(evidence, want_misses=self.want_misses)),
                     )
                     cached_entries = [dict(occ) for occ in evidence.occurrences]
                     misses = evidence.misses
@@ -1063,9 +1126,16 @@ class CitationGeneration:
             entries = raw_entries
         return ("partial" if partial else "completed"), None, entries, misses, truncated, dropped_occ, dropped_ref
 
-    def find(self, text, saved, digest, pages, *, pdf, verified_digest=None, extra_occurrences=()):
+    def enacted_occurrences(self, text, day):
+        if self.enacted_names is None or not {"public_law", "statutes_at_large", "usc_section", "act_relative"}.intersection(self.kinds):
+            return ()
+        return tuple(hit for hit in self.enacted_names.occurrences(text, source_field="body", as_of=str(day) if day else None)
+                     if hit["cited_reference"].partition(":")[0] in self.kinds)
+
+    def find(self, text, saved, digest, pages, *, pdf, verified_digest=None, extra_occurrences=(), source_congress=None):
         status, error, entries, *_ = self._find_with_triage(
             text, saved, digest, pages, pdf=pdf, verified_digest=verified_digest, extra_occurrences=extra_occurrences,
+            source_congress=source_congress,
         )
         return status, error, entries
 
@@ -1118,8 +1188,37 @@ class CitationGeneration:
                     else:
                         xml_status = "completed"
 
+            def row_value(column):
+                return batch.column(column)[row_idx].as_py() if column in batch.schema.names else None
+            day = row_value("document_date") if row_value("document_date_status") == "accepted" else None
+            name_extras = self.enacted_occurrences(text, day) if digest_status == "ok" else ()
+            heading_extras = ()
+            if digest_status == "ok" and "act_relative" in self.kinds:
+                heading_extras = act_evidence.section_heading_occurrences(text, self.act_names)
+                if (package_id or "").startswith(("BILLS-", "CRPT-")):
+                    heading_extras += act_evidence.amendment_application_occurrences(text, self.act_names)
+            if digest_status == "ok" and "usc_section" in self.kinds:
+                if (package_id or "").startswith("CRPT-"):
+                    heading_extras += act_evidence.repeated_code_occurrences(text)
+                elif (package_id or "").startswith("BILLS-"):
+                    heading_extras += act_evidence.bill_amendment_occurrences(text)
+                    if self.original_act_sections is not None:
+                        heading_extras += self.original_act_sections.occurrences(text)
+            bill_extras = ()
+            report_extras = ()
+            if self.bill_titles is not None and "bill_number" in self.kinds and digest_status == "ok":
+                bill_extras = bill_evidence.body_occurrences(
+                    self.bill_titles, text, url=url, title=row_value("archive_title"),
+                    package=package_id, congress=row_value("congress"),
+                    day=day,
+                )
+            if self.committee_reports and digest_status == "ok" and "congress" in batch.schema.names:
+                report_extras = bill_evidence.body_report_occurrences(
+                    text, package_id, batch.column("congress")[row_idx].as_py(), url,
+                )
             status, error, entries, misses, truncated, dropped_occ, dropped_ref = self._find_with_triage(
-                text, saved, digest, pages, pdf=fmt == "pdf", verified_digest=verified, extra_occurrences=xml_extras,
+                text, saved, digest, pages, pdf=fmt == "pdf", verified_digest=verified,
+                extra_occurrences=(*xml_extras, *bill_extras, *report_extras, *heading_extras, *name_extras),
             )
             if xml_error is not None:
                 status, error = "failed", xml_error
@@ -1140,10 +1239,10 @@ class CitationGeneration:
             metadata = is_govinfo_mods(fmt, url)
             if metadata:
                 bind_publisher_metadata(entries)
-            elif self.public_laws:
-                bind_public_law_role(package_id, entries)
+            elif self.law_headings:
+                bind_public_law_role(package_id, entries, text=text)
             if self.catalog_reports and fmt == "pdf" and pdf_url and entries:
-                bind_report_issuer_role(pdf_url, entries)
+                bind_report_issuer_role(pdf_url, entries, text=text)
             if self.committee_reports and not metadata and package_id and entries:
                 bind_committee_report_role(package_id, entries)
             if self.register_originals:
@@ -1344,11 +1443,13 @@ class CitationGeneration:
         }
         if not self.bulk_mode and self.selectors == PILOT_COVERAGE:
             summary["cited_reference"] = REFERENCE
+        if self.enacted_names is not None:
+            summary["enacted_names_digest"] = self.enacted_names.digest
         if self.act_names_digest is not None:
             summary["act_names_digest"] = self.act_names_digest
         if not self.bulk_mode:
             summary["unresolved_occurrences"] = unpublished - own - metadata - outside
-        if self.public_laws or self.catalog_reports or self.committee_reports or self.register_originals:
+        if self.law_headings or self.catalog_reports or self.committee_reports or self.register_originals:
             summary["own_document_occurrences"] = own
         if metadata:
             summary["publisher_metadata_occurrences"] = metadata
