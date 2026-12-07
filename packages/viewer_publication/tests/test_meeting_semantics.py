@@ -1574,7 +1574,7 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                  name='. X', document_urls=[]),
         ], witness_key='Utf8', occasion='Utf8', source='Utf8', record_sha_hex='Utf8',
            source_locator='Utf8', ordinal='Int64', event_id='Int64', package_id='Utf8', name='Utf8', name_key='Utf8', page_url='Utf8',
-           document_urls=list_of('Utf8')),
+           witness_type='Utf8', document_urls=list_of('Utf8')),
         json_input(tmp_path, 'senate_page_meeting_links', [
             dict(record_sha_hex='44' * 32, event_id=327161, banking_hearing_url=banking),
         ], record_sha_hex='Utf8', event_id='Int64', banking_hearing_url='Utf8'),
@@ -1660,9 +1660,15 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                   ('accents_omitted', 'HegT'), ('accents_folded', 'HoegT'), ('initial', 'VernuccioF'),
                   ('collision', 'HegT'), ('x', 'X'), ('modern_collision', 'HoegT'), ('historic_collision', 'HegT'),
               ]),
-        ], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8'),
+        ], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8', is_real_file='Boolean'),
+        json_input(tmp_path, 'banking_statement_documents', [], **REGISTRIES['banking_statement_documents']),
     ]
-    steps = witness_key_steps(root=ROOT)
+    steps = [
+        dict(name='good_fetches',
+             sql="SELECT cast(NULL AS VARCHAR) AS url,arrow_cast(NULL,'FixedSizeBinary(32)') AS sha256,cast(NULL AS VARCHAR) AS member_path WHERE false",
+             materialize=True),
+        *witness_key_steps(root=ROOT),
+    ]
     res = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[], queries=[
         dict(name='dwk', sql='SELECT component, witness_keys, witness_name FROM document_witness_keys ORDER BY component')
     ])['dwk']
