@@ -6,6 +6,7 @@ import {
 } from './archive-metadata.ts';
 import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
+import {buildSpicyGovLinks, externalEntityIdUrl} from './entity-resolvers.ts';
 
 const parentLabels = new Map<string, string>(
   (taxonomy.parent_categories ?? []).map((p: any) => [String(p.id), String(p.label)]),
@@ -30,15 +31,7 @@ function formatTaxonomy(org: any): string | null {
 }
 
 function externalIdUrl(scheme: string, value: string): string | null {
-  const s = scheme.trim().toLowerCase();
-  const v = value.trim();
-  if (s === 'wikidata' && /^Q\d+$/i.test(v)) {
-    return `https://www.wikidata.org/wiki/${encodeURIComponent(v.toUpperCase())}`;
-  }
-  if (s === 'ror' && v) {
-    return v.startsWith('http') ? v : `https://ror.org/${encodeURIComponent(v)}`;
-  }
-  return null;
+  return externalEntityIdUrl(scheme, value);
 }
 
 export function OrganizationDetail({
@@ -140,6 +133,22 @@ export function OrganizationDetail({
           })}
         </span>
       </div>}
+      {(() => {
+        const crossLinks = buildSpicyGovLinks(
+          externalIds.map((id: any) => ({
+            scheme: String(id.scheme ?? id.id_scheme ?? '').trim(),
+            value: String(id.value ?? id.id_value ?? '').trim(),
+          })),
+        );
+        return crossLinks.length > 0 ? <div className="archive-entity-meta" data-spicyentities-cross-links="true">
+          <strong>Also in SpicyGov:</strong>{' '}
+          <span className="archive-pill-list">
+            {crossLinks.map((link) => (
+              <span key={link.href} className="archive-measure-pill"><PublicLink url={link.href}>{link.label}</PublicLink></span>
+            ))}
+          </span>
+        </div> : null;
+      })()}
       <p className="archive-source-meta">
         Organization ID: <code>{organization.org_id}</code> · {Number(organization.appearance_count ?? appearances.length)} linked witness {Number(organization.appearance_count ?? appearances.length) === 1 ? 'appearance' : 'appearances'}
       </p>

@@ -919,7 +919,7 @@
               {
                 "vendor": "ddk",
                 "property": "concept",
-                "value": "urn:congressional-tech:concept:witness-key"
+                "value": "urn:ddk:legislative:concept:witness-key"
               },
               {
                 "vendor": "ddk",
@@ -930,7 +930,7 @@
             "authoritativeDefinitions": [
               {
                 "type": "definition",
-                "url": "urn:congressional-tech:concept:witness-key"
+                "url": "urn:ddk:legislative:concept:witness-key"
               }
             ],
             "description": "Same values as list.witness_keys; see that field."

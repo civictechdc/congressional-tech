@@ -71,11 +71,11 @@ def test_canonical_refspec_and_spicycongress_urn_bindings():
         'urn:ddk:gpo:concept:package-id',
         'urn:ddk:legislative:concept:roll-call-id',
         'urn:ddk:fec:concept:candidate-id',
-        'urn:ddk:entity:concept:org-id',
-        'urn:ddk:entity:concept:person-id',
+        'urn:congressional-tech:concept:org-id',
+        'urn:congressional-tech:concept:person-key',
         'urn:refspec:agency-registry:anchor',
         'urn:congressional-tech:concept:link-key',
-        'urn:congressional-tech:concept:witness-key',
+        'urn:ddk:legislative:concept:witness-key',
         'urn:congressional-tech:concept:video-key',
         'urn:congressional-tech:concept:nomination-id',
         'urn:congressional-tech:concept:measure-key',
@@ -95,11 +95,11 @@ def test_canonical_refspec_and_spicycongress_urn_bindings():
     assert ('meetings', 'event_id') in _bound('urn:ddk:legislative:concept:event-id')
     assert ('list', 'meeting_keys[]') in _bound('urn:ddk:legislative:concept:event-id')
     assert ('detail', 'package_id') in _bound('urn:ddk:gpo:concept:package-id')
-    assert ('people', 'person_key') in _bound('urn:ddk:entity:concept:person-id')
-    assert ('witnesses', 'person_key') in _bound('urn:ddk:entity:concept:person-id')
-    assert ('organizations', 'org_id') in _bound('urn:ddk:entity:concept:org-id')
-    assert ('organization_ids', 'org_id') in _bound('urn:ddk:entity:concept:org-id')
-    assert ('organization_redirects', 'old_org_id') in _bound('urn:ddk:entity:concept:org-id')
+    assert ('people', 'person_key') in _bound('urn:congressional-tech:concept:person-key')
+    assert ('witnesses', 'person_key') in _bound('urn:congressional-tech:concept:person-key')
+    assert ('organizations', 'org_id') in _bound('urn:congressional-tech:concept:org-id')
+    assert ('organization_ids', 'org_id') in _bound('urn:congressional-tech:concept:org-id')
+    assert ('organization_redirects', 'old_org_id') in _bound('urn:congressional-tech:concept:org-id')
     assert ('organizations', 'anchor') in _bound('urn:refspec:agency-registry:anchor')
 
     refspec_manifest = json.loads((ROOT / 'model/jobs/refspec/refspec.json').read_text(encoding='utf-8'))

@@ -47,7 +47,7 @@
             {
               "vendor": "ddk",
               "property": "concept",
-              "value": "urn:congressional-tech:concept:witness-key"
+              "value": "urn:ddk:legislative:concept:witness-key"
             },
             {
               "vendor": "ddk",
@@ -63,7 +63,7 @@
           "authoritativeDefinitions": [
             {
               "type": "definition",
-              "url": "urn:congressional-tech:concept:witness-key"
+              "url": "urn:ddk:legislative:concept:witness-key"
             }
           ],
           "required": true,
@@ -79,7 +79,7 @@
             {
               "vendor": "ddk",
               "property": "concept",
-              "value": "urn:congressional-tech:concept:witness-key"
+              "value": "urn:ddk:legislative:concept:witness-key"
             },
             {
               "vendor": "ddk",
@@ -95,7 +95,7 @@
           "authoritativeDefinitions": [
             {
               "type": "definition",
-              "url": "urn:congressional-tech:concept:witness-key"
+              "url": "urn:ddk:legislative:concept:witness-key"
             }
           ],
           "required": false,
@@ -139,7 +139,7 @@
               {
                 "vendor": "ddk",
                 "property": "concept",
-                "value": "urn:congressional-tech:concept:witness-key"
+                "value": "urn:ddk:legislative:concept:witness-key"
               },
               {
                 "vendor": "ddk",
@@ -150,7 +150,7 @@
             "authoritativeDefinitions": [
               {
                 "type": "definition",
-                "url": "urn:congressional-tech:concept:witness-key"
+                "url": "urn:ddk:legislative:concept:witness-key"
               }
             ],
             "description": "Possible current witness key for an ambiguous earlier key."

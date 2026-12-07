@@ -47,7 +47,7 @@
             {
               "vendor": "ddk",
               "property": "concept",
-              "value": "urn:ddk:entity:concept:person-id"
+              "value": "urn:congressional-tech:concept:person-key"
             },
             {
               "vendor": "ddk",
@@ -63,7 +63,7 @@
           "authoritativeDefinitions": [
             {
               "type": "definition",
-              "url": "urn:ddk:entity:concept:person-id"
+              "url": "urn:congressional-tech:concept:person-key"
             }
           ],
           "required": true,
@@ -232,7 +232,7 @@
               {
                 "vendor": "ddk",
                 "property": "concept",
-                "value": "urn:congressional-tech:concept:witness-key"
+                "value": "urn:ddk:legislative:concept:witness-key"
               },
               {
                 "vendor": "ddk",
@@ -243,7 +243,7 @@
             "authoritativeDefinitions": [
               {
                 "type": "definition",
-                "url": "urn:congressional-tech:concept:witness-key"
+                "url": "urn:ddk:legislative:concept:witness-key"
               }
             ],
             "description": "Canonical witness_key references into witnesses.parquet; superseded witness rows also carry person_key on witnesses.parquet."

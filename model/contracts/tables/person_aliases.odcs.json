@@ -47,7 +47,7 @@
             {
               "vendor": "ddk",
               "property": "concept",
-              "value": "urn:ddk:entity:concept:person-id"
+              "value": "urn:congressional-tech:concept:person-key"
             },
             {
               "vendor": "ddk",
@@ -68,7 +68,7 @@
           "authoritativeDefinitions": [
             {
               "type": "definition",
-              "url": "urn:ddk:entity:concept:person-id"
+              "url": "urn:congressional-tech:concept:person-key"
             }
           ],
           "required": true,
@@ -84,7 +84,7 @@
             {
               "vendor": "ddk",
               "property": "concept",
-              "value": "urn:ddk:entity:concept:person-id"
+              "value": "urn:congressional-tech:concept:person-key"
             },
             {
               "vendor": "ddk",
@@ -100,7 +100,7 @@
           "authoritativeDefinitions": [
             {
               "type": "definition",
-              "url": "urn:ddk:entity:concept:person-id"
+              "url": "urn:congressional-tech:concept:person-key"
             }
           ],
           "required": false,
@@ -158,7 +158,7 @@
               {
                 "vendor": "ddk",
                 "property": "concept",
-                "value": "urn:ddk:entity:concept:person-id"
+                "value": "urn:congressional-tech:concept:person-key"
               },
               {
                 "vendor": "ddk",
@@ -174,7 +174,7 @@
             "authoritativeDefinitions": [
               {
                 "type": "definition",
-                "url": "urn:ddk:entity:concept:person-id"
+                "url": "urn:congressional-tech:concept:person-key"
               }
             ],
             "description": "Current people.person_key values when status is ambiguous; empty otherwise."
