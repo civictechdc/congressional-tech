@@ -256,8 +256,7 @@ producer's environment.
 | `search_documents` | Title/filename search and exact Congress, kind, format, committee, meeting, bill/nomination, member or witness filters. |
 | `get_document` | A document's summary, paged source links, paged recoveries, or verified extracted body text and snippet search (`section: "text"`). |
 | `get_documents` | Up to ten document requests in input order with independent errors and paging; shares the single-document verification path and an aggregate response/work budget. |
-| `search_text` | Search document, testimony and caption passages in the selected release when it includes a retained text index. Check `get_dataset_status` for availability. In a release without an index, use `get_document` to search within a selected document or `get_transcript` to read a hearing’s transcript or captions. |
-| `search_docs`, `read_section`, `docs_health` | With a configured SpicyEngine origin, search archive documents by keyword or quoted phrase, open the cited page, and check indexed coverage. Hits include the publisher’s listing page when available. |
+| `search_docs`, `read_section`, `docs_health` | Sole full-text search tools for archived congressional documents when a SpicyEngine origin (`CONGRESS_MCP_SEARCH_ORIGIN`) is configured. Search by keyword or quoted phrase, open exact cited pages with `read_section`, and check indexed coverage with `docs_health`. Hits include the publisher’s listing page when available. For a hearing's timestamped captions, use `get_transcript`; for document metadata lookup, use `search_documents`. |
 | `search_entities` | Search the eight phase 2 entity tables with text and exact scalar filters. |
 | `get_entity` | One entity by its published key, with full detail, scalar summary or selected fields; also pages its directly associated documents. |
 | `query_sql` | One read-only DuckDB `SELECT`, including `WITH` and FROM-first SQL, with optional `?` parameters. All published tables are available. |
@@ -282,9 +281,13 @@ Pass those fields to `get_document`, adding `section: "sources"` or
 filters and page size. A running server stays on its selected release; run
 `prepare` and restart it to adopt a newer one.
 
+To enable `search_docs`, `read_section`, and `docs_health` in a local installation, set
+`CONGRESS_MCP_SEARCH_ORIGIN=https://spicyengine.45.55.61.191.sslip.io` when running `serve`
+(for example in your MCP client's `env` block).
+
 For release qualification, pass `check --probe-plan plan.json --require-research`.
-The plan names a retained `event_id`, a release-bound `document_reference`, and a
-`search_text` phrase. The check requires real caption, page and search citation
+The plan names a retained `event_id`, a release-bound `document_reference`, and an
+`archive_query` phrase (when archive search is enabled). The check requires real caption, page and search citation
 round trips. Use the same plan with `cloudflare/smoke.py`, `check_distribution.py`
 and `check_desktop.py` to compare the shipped paths against one release.
 

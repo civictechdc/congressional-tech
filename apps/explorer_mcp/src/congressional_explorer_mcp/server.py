@@ -13,7 +13,7 @@ from pydantic import StrictInt, StrictStr
 
 from . import __version__
 from .archive_search import backend_origin, register_tools
-from .models import (DocumentSearch, DocumentQuery, DocumentBatch, TextSearch, EntitySearch, EntityQuery,
+from .models import (DocumentSearch, DocumentQuery, DocumentBatch, EntitySearch, EntityQuery,
                      SqlQuery, ExplorerError, MAX_BYTES, BillActions, RollCalls, MemberBallots,
                      ActivityQuery, ResearchQuery)
 from .prompt_contract import build_server_instructions, register_prompts
@@ -213,19 +213,6 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         if origin:
             status['archive_document_search'] = dict(search='search_docs', read='read_section', coverage='docs_health')
         return status
-
-    @mcp.tool(annotations=annotations)
-    async def search_text(query: TextSearch) -> dict:
-        """Search the release's prepared full document bodies, testimony and retained caption cues.
-
-        Phrase matching is literal token order; match=all/any combines words. Metadata search remains search_documents.
-        Filter exact committee_key, document_type, witness_key (source association), source_kind or dates.
-        Speaker matches literal publisher caption voice labels only. Unknown speakers are never inferred from witness names.
-        Dates use published accepted qualification by default; include_suspect preserves explicitly requested literal suspect dates.
-        Results include bounded exact snippets, body/page/offset or caption cue locations, citations and indexed coverage.
-        The server queries the immutable prebuilt index and does not fetch or extract corpus bodies during search.
-        """
-        return await call('search_text', query.model_dump())
 
     @mcp.tool(annotations=annotations)
     async def get_dataset_info(table: str | None = None, relationship: str | None = None, recipe: str | None = None) -> dict:

@@ -104,9 +104,8 @@ def test_full_body_caption_filters_and_actual_stdio(tmp_path):
         async def run():
             transport = StdioTransport(sys.executable, ['-m', 'congressional_explorer_mcp.cli', 'serve', '--data-dir', str(tmp_path / 'indexed')], keep_alive=False)
             async with Client(transport) as client:
-                query = dict(text=phrase, committee_key='hsif00')
-                result = (await client.call_tool('search_text', {'query': query})).data
-                assert result['rows'][0]['text'] == row['text']
+                listed = {tool.name for tool in await client.list_tools()}
+                assert 'search_text' not in listed
                 metadata_search = (await client.call_tool('search_documents', {'query': {'text': phrase}})).data
                 assert metadata_search['rows'] == []
                 for claim in [dict(witness_key='unrelated-occurrence',witness_attribution='source_association'),

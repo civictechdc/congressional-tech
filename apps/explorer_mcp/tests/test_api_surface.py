@@ -46,8 +46,9 @@ def test_surface_manifest_is_internally_consistent():
     assert validate_surface_manifest() == ()
     assert MANIFEST_LOCAL_TOOLS == TOOL_NAMES
     assert MANIFEST_ARCHIVE_SEARCH_TOOLS == ARCHIVE_SEARCH_TOOLS
-    assert len(MANIFEST_LOCAL_TOOLS) == 18
-    assert len(MANIFEST_ALL_TOOLS) == 21
+    assert 'search_text' not in MANIFEST_ALL_TOOLS
+    assert len(MANIFEST_LOCAL_TOOLS) == 17
+    assert len(MANIFEST_ALL_TOOLS) == 20
 
 
 def test_registered_local_and_hosted_tools_and_real_stateless_http_routes_match_manifest(selection):

@@ -28,7 +28,11 @@ def exact_scalar(value, column_type, field):
         if not isinstance(value, str):
             raise ExplorerError(f'{field} requires text; preserve the published identifier or value exactly')
         name = field.split('.')[-1]
-        if name in {'system_code', 'parent_system_code', 'committee_key', 'bill_id', 'nomination_id', 'measure_key', 'witness_key', 'link_key', 'org_id', 'old_org_id', 'parent_org_id'}:
+        if name in {'nomination_id', 'measure_key'}:
+            lowered = value.strip().lower()
+            compact_pn = re.fullmatch(r'([1-9][0-9]*)-pn([1-9][0-9]*(?:-[1-9][0-9]*)?)', lowered)
+            return f'{compact_pn.group(1)}-pn-{compact_pn.group(2)}' if compact_pn else lowered
+        if name in {'system_code', 'parent_system_code', 'committee_key', 'bill_id', 'witness_key', 'link_key', 'org_id', 'old_org_id', 'parent_org_id'}:
             return value.strip().lower()
         if name in {'bioguide_id', 'sponsor_bioguide_id', 'sponsor_bioguide'}:
             return value.strip().upper()

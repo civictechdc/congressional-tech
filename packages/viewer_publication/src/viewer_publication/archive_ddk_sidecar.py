@@ -58,6 +58,25 @@ _DOCUMENT_SEARCH = {
     'archive-documents': {
         'dataset': 'detail', 'keyFields': ['link_key'], 'keyEncoding': 'hex',
         'allowSnippetFields': ['body'],
+        'allowPageOffsetColumns': ['page_offsets'],
+    },
+}
+
+_TABLE_SCOPE_GUIDANCE: dict[str, dict[str, str]] = {
+    'nominations': {
+        'usage': (
+            'Referenced nominations and embedded legislative facts from published archive documents and '
+            'committee meetings (primarily Congresses 118-119). Each record includes the nomination part '
+            'when one is supplied. Absence here does not mean a nomination does not exist; for the full '
+            'Congress.gov series (Congresses 108-119, including historical names, split PN parts like '
+            '114-pn-230-1/-2, and successive source revisions), query SpicyGov nominations '
+            '(catalog: spicygov, dataset: nominations).'
+        ),
+        'limitations': (
+            'Referenced-only subset covering nominations cited by published Congressional Tech archive '
+            'documents or committee meetings (observed Congresses 118-119). Route unreferenced or '
+            'historical nomination questions to SpicyGov nominations (Congresses 108-119).'
+        ),
     },
 }
 
@@ -1665,6 +1684,15 @@ def build_sidecar_descriptor(
 
         classification = classify_table_layer(tname)
         _enrich_contract_concept_descriptions(contract_for_sidecar)
+        scope_guidance = _TABLE_SCOPE_GUIDANCE.get(tname)
+        if scope_guidance:
+            desc_obj = contract_for_sidecar.setdefault('description', {})
+            if isinstance(desc_obj, dict):
+                desc_obj['usage'] = scope_guidance['usage']
+                desc_obj['limitations'] = scope_guidance['limitations']
+            for entry in contract_for_sidecar.get('schema') or ():
+                if isinstance(entry, dict):
+                    entry['description'] = scope_guidance['usage']
         parity_by_table[tname] = table_parity
         table_descriptors.append({
             'table_name': tname,
@@ -2112,7 +2140,10 @@ def inspect_live_sidecar_pointer(
                             root_extensions = entry['extensions']
                         break
             if (
-                all(root_extensions.get(k, []) == v for k, v in (expected_project_extensions or {}).items())
+                all(
+                    root_extensions.get(k, [] if isinstance(v, list) else {}) == v
+                    for k, v in (expected_project_extensions or {}).items()
+                )
                 and live_archive_id == archive_release_id
                 and live_bt_sha == body_text_sha256
                 and classifications_match
@@ -2294,7 +2325,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 expected_relationship_ids=expected_relationship_ids,
                 expected_concept_iris=expected_concept_iris,
                 expected_project_extensions={
-                    _LINEAGE: descriptor['derivations'], _PRESETS: descriptor['read_presets'],
+                    _LINEAGE: descriptor['derivations'],
+                    _PRESETS: descriptor['read_presets'],
+                    **descriptor['extensions'],
                 },
             )
             result['live_sidecar_before'] = live_state

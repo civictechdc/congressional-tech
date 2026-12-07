@@ -117,7 +117,8 @@ class Reader(HearingReader, LegislativeReader):
                 self.get_hearing_bundle(dict(event_id=sample[0][0], limit=1))
             warmed.append('meetings')
         if self.selection['manifest'].get('text_index'):
-            self.search_text(dict(text='CongressExplorerReadinessProbe', limit=1))
+            from .text_index import TextIndex
+            TextIndex(self.selection)
             warmed.append('text_index')
         self._warmed = True
         self._warmed_tables = warmed
@@ -254,19 +255,42 @@ class Reader(HearingReader, LegislativeReader):
                 return live[0][0], key
         return key, None
 
-    def search_text(self, value):
-        from .models import TextSearch
-        from .text_index import TextIndex
-        query = TextSearch.model_validate(value)
-        redirected = None
-        if query.witness_key is not None:
-            resolved_wk, redirected = self._resolve_witness_key(query.witness_key)
-            if redirected:
-                query = query.model_copy(update={'witness_key': resolved_wk})
-        result = TextIndex(self.selection).search(query)
-        if redirected:
-            result['redirected_witness_key'] = {'from': redirected, 'to': query.witness_key}
-        return result
+    def _nominations_scope(self):
+        bounds = None
+        for item in self.selection['manifest'].get('files', ()):
+            if item.get('name') == 'nominations.parquet':
+                cov = item.get('coverage') or {}
+                bounds = dict(
+                    congress_start=cov.get('congress_start'),
+                    congress_end=cov.get('congress_end'),
+                    date_start=cov.get('date_start'),
+                    date_end=cov.get('date_end'),
+                    rows=item.get('rows'),
+                )
+                break
+        return dict(
+            owner='congressional-tech',
+            inclusion_rule='referenced_only',
+            summary=(
+                'Congressional Tech nominations include only nominations referenced by published archive '
+                'documents or committee meetings (primarily Congresses 118-119). An absent record here '
+                'does not mean a nomination does not exist.'
+            ),
+            observed_bounds=bounds,
+            broader_owner=dict(
+                catalog='spicygov',
+                dataset='nominations',
+                period='Congresses 108-119',
+                key_fields=['congress', 'citation', 'update_date', 'source_revision_sha256'],
+                lookup_fields=['nomination_id', 'citation', 'congress', 'number'],
+                viewer_url='https://ddk.spicygov.ai/?catalog=spicygov&dataset=nominations',
+                note=(
+                    'Covers the full Congress.gov nomination series across Congresses 108-119, preserving '
+                    'distinct partitioned PN parts (such as 114-pn-230-1 / PN230-1 and 114-pn-230-2 / PN230-2) '
+                    'and successive source revisions by update_date and source_revision_sha256.'
+                ),
+            ),
+        )
 
     def resolve_index_citation(self, value):
         if not self.selection['manifest'].get('text_index'):
@@ -379,7 +403,7 @@ class Reader(HearingReader, LegislativeReader):
             if table not in declared:
                 self.require(table)
             meaning = declared.get(table, {})
-            return dict(release_id=self.release_id, table=table, available=table in self.schemas,
+            detail = dict(release_id=self.release_id, table=table, available=table in self.schemas,
                 description=meaning.get('description') or meaning.get('purpose'),
                 columns=self.schemas.get(table, {}),
                 meanings=meaning.get('columns', []), purpose=meaning.get('purpose'), row_meaning=meaning.get('row_meaning'),
@@ -391,6 +415,9 @@ class Reader(HearingReader, LegislativeReader):
                 entity_response=dict(default_mode='detail', modes=['detail', 'summary'],
                     summary_fields=self.entity_summary_fields(table), fields=list(self.schemas.get(table, {})),
                     omitted_details='Use mode=detail, fields=[...], or query_sql to slice large nested lists.'))
+            if table == 'nominations':
+                detail['coverage_scope'] = self._nominations_scope()
+            return detail
         tables = {name: dict(rows=sum(p['rows'] for p in parts),
                              description=declared.get(name, {}).get('description') or declared.get(name, {}).get('purpose'),
                              columns=list(self.schemas[name]))
@@ -717,19 +744,33 @@ class Reader(HearingReader, LegislativeReader):
                 fields.append('bioguide_id')
             if query.table == 'organizations' and 'org_id' in columns:
                 fields.append('org_id')
+            if query.table == 'nominations' and 'nomination_id' in columns:
+                fields.append('nomination_id')
             list_fields = [name for name in LIST_TEXT_FIELDS if name in columns and '[]' in columns[name]]
             clauses = [f'contains(lower(coalesce({quote(name)},\'\')),lower(?))' for name in fields]
+            clause_args = [query.text] * len(clauses)
+            if query.table == 'nominations' and 'nomination_id' in columns:
+                normalized_pn = exact_scalar(query.text, 'VARCHAR', 'nominations.nomination_id')
+                if normalized_pn != query.text.strip().lower():
+                    clauses.append("contains(lower(coalesce(\"nomination_id\",'')),lower(?))")
+                    clause_args.append(normalized_pn)
             if {'rank', 'name'} <= columns.keys():
                 base = 'concat_ws(\' \',"rank","name")'
                 clauses.append(f'contains(lower({base}),lower(?))')
+                clause_args.append(query.text)
                 if 'credentials' in columns:
                     clauses.append(f'contains(lower(concat_ws(\' \',{base},"credentials")),lower(?))')
+                    clause_args.append(query.text)
                     clauses.append(f'contains(lower(concat_ws(\', \',{base},"credentials")),lower(?))')
-            clauses += [f'EXISTS (SELECT 1 FROM unnest({quote(name)}) u(v) WHERE contains(lower(coalesce(u.v,\'\')),lower(?)))' for name in list_fields]
+                    clause_args.append(query.text)
+            for name in list_fields:
+                clauses.append(f'EXISTS (SELECT 1 FROM unnest({quote(name)}) u(v) WHERE contains(lower(coalesce(u.v,\'\')),lower(?)))')
+                clause_args.append(query.text)
             if query.table == 'organizations' and 'organization_ids' in self.schemas:
                 clauses.append('EXISTS (SELECT 1 FROM organization_ids oi WHERE oi.org_id=organizations.org_id AND contains(lower(coalesce(oi.value,\'\')),lower(?)))')
+                clause_args.append(query.text)
             conditions.append('(' + ' OR '.join(clauses) + ')' if clauses else 'false')
-            args += [query.text] * len(clauses)
+            args += clause_args
         scalars = ', '.join(k for k, t in columns.items() if '[]' not in t and not t.startswith(('STRUCT', 'MAP', 'BLOB')))
         for name, value in query.filters.items():
             if name not in columns:
@@ -740,6 +781,8 @@ class Reader(HearingReader, LegislativeReader):
             conditions.append(f'{quote(name)}=?'); args.append(value)
         order = ','.join(map(quote, key))
         result = self.page(query, f'SELECT {self.entity_columns(query.table)} FROM {quote(query.table)} WHERE ' + (' AND '.join(conditions) or 'true'), args, order=order)
+        if query.table == 'nominations':
+            result['coverage_scope'] = self._nominations_scope()
         return self.entity_rows(result, query.table, selected_fields=getattr(query, 'fields', None))
 
     def entity_key(self, table):
@@ -798,6 +841,15 @@ class Reader(HearingReader, LegislativeReader):
             query.id, redirected_from = self._resolve_org_id(query.id)
         stored = self.db.execute(f'SELECT {quote(key)} FROM {quote(query.table)} WHERE {quote(key)}=? LIMIT 1', [query.id]).fetchall()
         if not stored:
+            if query.table == 'nominations':
+                raise ExplorerError(
+                    'Entity is absent from this release. Congressional Tech nominations include only '
+                    'nominations referenced by published archive documents or committee meetings '
+                    '(primarily Congresses 118-119); for historical or unreferenced nominations '
+                    '(Congresses 108-119, including partitioned PN parts and source revisions), query '
+                    'SpicyGov nominations (catalog="spicygov", dataset="nominations", '
+                    'https://ddk.spicygov.ai/?catalog=spicygov&dataset=nominations).'
+                )
             raise ExplorerError('Entity is absent from this release')
         query.id = stored[0][0]
         if query.section == 'documents':

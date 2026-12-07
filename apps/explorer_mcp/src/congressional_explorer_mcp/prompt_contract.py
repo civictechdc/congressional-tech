@@ -174,11 +174,10 @@ def diff_prompt_contract(
 def _server_instructions_text(tool: ToolRef, *, include_archive_search: bool) -> str:
     if include_archive_search:
         text_tools = (
-            f"Use {tool('search_docs')} for archive document text and {tool('read_section')} to open the cited page. "
-            f"Use {tool('search_text')} for caption cues when {tool('get_dataset_status')} reports a text index. "
+            f"Use {tool('search_docs')} for archive document full-text search and {tool('read_section')} to open the cited page. "
         )
     else:
-        text_tools = f"Use {tool('search_text')} for indexed document bodies and caption cues. "
+        text_tools = ''
     return (
         f"Start with {tool('get_overview')} for capabilities and {tool('get_dataset_status')} for release dates and coverage. "
         f"Use {tool('get_dataset_info')} relationship or recipe selectors for published joins and SQL examples. "
@@ -186,8 +185,9 @@ def _server_instructions_text(tool: ToolRef, *, include_archive_search: bool) ->
         f"Use {tool('query_sql')} for arbitrary joins, nested lists and aggregations across all release tables. "
         'Document references and page cursors belong to one release. Saved file URLs are for you to fetch and read. '
         'Missing tables mean unavailable, not zero records. Witnesses identify appearances, not deduplicated people. '
+        'Local nominations include only archive-referenced nominations (primarily Congresses 118-119); route historical or unreferenced nominations (Congresses 108-119, including split PN parts) to SpicyGov nominations. '
         f"Use {tool('search_documents')} for metadata. {text_tools}"
-        f"Read verified archived document text with {tool('get_document')}(section='text'); {tool('get_dataset_status')} describes index coverage. "
+        f"Read verified archived document text with {tool('get_document')}(section='text'); {tool('get_dataset_status')} describes coverage. "
         f"Use {tool('get_hearing_bundle')} for a hearing dossier; {tool('get_transcript')} discovers release-bound official, committee and caption sources. "
         f"Pass a returned citation to {tool('resolve_citation')} to reopen its original passage."
     )
@@ -204,7 +204,6 @@ SERVER_INSTRUCTIONS_LOCAL_CONTRACT = PromptContract(
         'get_dataset_info',
         'query_sql',
         'search_documents',
-        'search_text',
         'get_document',
         'get_hearing_bundle',
         'get_transcript',
@@ -227,7 +226,6 @@ SERVER_INSTRUCTIONS_HOSTED_CONTRACT = PromptContract(
         'search_documents',
         'search_docs',
         'read_section',
-        'search_text',
         'get_document',
         'get_hearing_bundle',
         'get_transcript',

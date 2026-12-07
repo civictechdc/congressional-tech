@@ -137,12 +137,6 @@ LOCAL_TOOL_CAPABILITIES: Mapping[str, ToolCapability] = MappingProxyType({
         backing='passage_reader.resolve_passage',
         summary='Reopen an exact release-bound PDF/text passage, witness statement, or caption cue by citation.',
     ),
-    'search_text': ToolCapability(
-        name='search_text',
-        profile='local',
-        backing='worker.search_text',
-        summary='Search the prebuilt full-text and caption cue index when published in the selected release.',
-    ),
 })
 
 ARCHIVE_SEARCH_TOOL_CAPABILITIES: Mapping[str, ToolCapability] = MappingProxyType({
@@ -279,7 +273,6 @@ WRAPPED_WORKER_METHODS: Mapping[str, str] = MappingProxyType({
     'get_activity': 'get_activity',
     'run_research_query': 'run_research_query',
     'get_hearing_bundle': 'get_hearing_bundle',
-    'search_text': 'search_text',
 })
 
 # Internal worker IPC methods deliberately NOT exposed directly as MCP tools.

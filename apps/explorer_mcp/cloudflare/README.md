@@ -96,7 +96,7 @@ available research paths, confirms the selected release, checks useful SQL error
 rejects a write, and reads through two concurrent clients. Older fixtures retain
 explicit unavailable results. For final release qualification, add
 `--probe-plan plan.json --require-research`: the plan supplies retained `event_id`,
-`document_reference` and `search_text`; real cue, page and search citations must reopen.
+`document_reference` and `archive_query`; real cue, page and archive search citations must reopen.
 Use that same plan for the installed CLI and desktop package checks.
 The `Validate Congress MCP` workflow checks the gateway, generated types, image
 build, and the Python tests; it does not automatically deploy.

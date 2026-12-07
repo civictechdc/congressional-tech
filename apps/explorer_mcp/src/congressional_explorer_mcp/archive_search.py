@@ -71,7 +71,8 @@ def register_tools(server, origin, selected_release, timeout):
                           limit: Annotated[int, Field(strict=True, ge=1, le=10)] = 5) -> dict:
         """Search congressional archive documents by keywords or quoted phrase. Open a hit's url with read_section.
 
-        Results include a snippet and the publisher listing when available. Use search_text for caption cues.
+        Results include a snippet and the publisher listing when available. Use search_documents for metadata lookup
+        and get_transcript for a hearing's official, committee, or retained caption sources.
         """
         release = await selected_release()
         mode = search_mode.get(release)

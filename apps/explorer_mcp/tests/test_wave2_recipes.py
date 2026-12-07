@@ -147,9 +147,10 @@ def test_accountability_documents_surfaces_removed_retired_recovered_and_edition
         assert any('retired_links records do not carry' in msg for msg in filtered_all['coverage']['limits'])
 
 
-def test_mcp_tool_surface_remains_exact_21_tools_and_warm_unchanged(selection):
-    assert len(TOOL_NAMES) == 18
-    assert len(TOOL_NAMES | ARCHIVE_SEARCH_TOOLS) == 21
+def test_mcp_tool_surface_remains_exact_20_tools_and_warm_unchanged(selection):
+    assert 'search_text' not in TOOL_NAMES
+    assert len(TOOL_NAMES) == 17
+    assert len(TOOL_NAMES | ARCHIVE_SEARCH_TOOLS) == 20
 
     async def run():
         async with Client(create_server(selection)) as client:

@@ -76,7 +76,7 @@ def main(argv=None):
             command.add_argument('--publication', default=PUBLICATION, help='Current archive pointer or release manifest, URL or local path')
             command.add_argument('--archive-origin', help='Body archive origin; inferred for remote publications')
         if name == 'check':
-            command.add_argument('--probe-plan', type=Path, help='JSON with retained event_id, document_reference and search_text')
+            command.add_argument('--probe-plan', type=Path, help='JSON with retained event_id, document_reference and archive_query')
             command.add_argument('--require-research', action='store_true', help='Require real caption, page and indexed citation round trips')
         if name == 'index_text':
             from .index_cli import arguments

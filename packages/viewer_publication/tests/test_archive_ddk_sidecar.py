@@ -404,9 +404,14 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
     assert 'meeting-coverage' in tuple(graph.static_order())
     assert descriptor['extensions']['urn:ddk:search:source-map'] == {
         'archive-documents': {
-            'dataset': 'detail', 'keyFields': ['link_key'], 'keyEncoding': 'hex', 'allowSnippetFields': ['body'],
+            'dataset': 'detail', 'keyFields': ['link_key'], 'keyEncoding': 'hex',
+            'allowSnippetFields': ['body'],
+            'allowPageOffsetColumns': ['page_offsets'],
         },
     }
+    nom_table = next(t for t in descriptor['tables'] if t['table_name'] == 'nominations')
+    assert 'spicygov' in nom_table['contract']['description']['usage'].lower()
+    assert '108-119' in nom_table['contract']['description']['limitations']
     subset = sidecar.build_sidecar_descriptor(manifest, tables=['meetings', 'bills'])
     assert subset['extensions'] == {}
     assert subset['derivations'] == [{'upstream': 'meetings', 'downstream': 'bills'}]
@@ -1317,6 +1322,11 @@ def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path
         expected_project_extensions={'urn:ddk:read-presets': [{'id': 'house-hearings'}]},
     )
     assert missing_presets['already_current'] is False
+    missing_search_map = sidecar.inspect_live_sidecar_pointer(
+        storage, archive_release_id=release_id, body_text_sha256=bt_sha,
+        expected_project_extensions={'urn:ddk:search:source-map': sidecar._DOCUMENT_SEARCH},
+    )
+    assert missing_search_map['already_current'] is False
 
     # Missing or stale table layer tags triggers update even on matching archive release + bodyText sha256
     stale_layer_classifications = {

@@ -214,7 +214,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@7ac376b7177cf9ea39ba0afbd2c8ba9d3f21e95c'
+          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@c0e12854e69c90793c2f6749114a3ca2bcfd036d'
         run: |
           uv pip install --python .venv/bin/python --no-deps "$DDK_PACKAGE_SPEC"
           .venv/bin/python -I scripts/publication/publish-ddk-sidecar.py \
@@ -441,7 +441,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@7ac376b7177cf9ea39ba0afbd2c8ba9d3f21e95c'
+          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@c0e12854e69c90793c2f6749114a3ca2bcfd036d'
         run: |
           uv pip install --python .venv/bin/python --no-deps "$DDK_PACKAGE_SPEC"
           .venv/bin/python -I scripts/publication/publish-ddk-sidecar.py \
@@ -500,7 +500,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@7ac376b7177cf9ea39ba0afbd2c8ba9d3f21e95c'
+          DDK_PACKAGE_SPEC: 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@c0e12854e69c90793c2f6749114a3ca2bcfd036d'
         run: |
           uv pip install --python .venv/bin/python --no-deps "$DDK_PACKAGE_SPEC"
           .venv/bin/python -I scripts/publication/publish-ddk-sidecar.py \

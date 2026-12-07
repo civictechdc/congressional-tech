@@ -19,10 +19,17 @@ requested with `get_document(section='text')`.
 Report the selected release and available tables. Ask what the user wants to
 research, or continue their existing congressional question. Discover published
 keys and relationships through `get_dataset_info` before joining unfamiliar
-tables. Use `query_sql` for read-only joins and aggregates, and call
+tables. Use `search_docs` and `read_section` for full-text search across
+archived documents (hosted by default; locally enabled by setting
+`CONGRESS_MCP_SEARCH_ORIGIN=https://spicyengine.45.55.61.191.sslip.io`),
+`search_documents` for metadata lookup, `get_transcript` for hearing transcripts
+and retained captions, `query_sql` for read-only joins and aggregates, and
 `get_document` with `section: "text"` (and optional `page`, `offset`, `max_chars`,
 or `query`) when the question needs verified text or snippet search inside an
-archived document.
+archived document. Local `nominations` include only archive-referenced
+nominations (primarily Congresses 118–119); route historical or unreferenced
+nominations (Congresses 108–119, including split PN parts and source revisions)
+to SpicyGov's `nominations` dataset (`spicygov:nominations`).
 State the collection's published limits; missing records do not prove absence.
 
 If its tools are unavailable, use the [setup guide](https://civictechdc.github.io/congressional-tech/mcp/)

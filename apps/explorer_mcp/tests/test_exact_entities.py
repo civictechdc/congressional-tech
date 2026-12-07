@@ -132,6 +132,19 @@ def test_legislative_identifier_case_normalization_and_mixed_case_preservation(r
     assert reader.get_entity(dict(table='members', id='a000001'))['rows'][0]['bioguide_id'] == 'A000001'
     assert reader.get_entity(dict(table='bills', id='119-HR-1'))['rows'][0]['bill_id'] == '119-hr-1'
     assert reader.get_entity(dict(table='nominations', id='119-PN-730-2'))['rows'][0]['nomination_id'] == '119-pn-730-2'
+    assert reader.get_entity(dict(table='nominations', id='119-PN730-2'))['rows'][0]['nomination_id'] == '119-pn-730-2'
+    nom_search = reader.search_entities(dict(table='nominations', text='119-PN730-2'))
+    assert nom_search['rows'][0]['nomination_id'] == '119-pn-730-2'
+    assert nom_search['coverage_scope']['inclusion_rule'] == 'referenced_only'
+    assert nom_search['coverage_scope']['broader_owner']['catalog'] == 'spicygov'
+    assert nom_search['coverage_scope']['broader_owner']['dataset'] == 'nominations'
+    nonlocal_nom = reader.search_entities(dict(table='nominations', text='114-PN230-1'))
+    assert nonlocal_nom['rows'] == []
+    assert nonlocal_nom['coverage_scope']['broader_owner']['period'] == 'Congresses 108-119'
+    with pytest.raises(ExplorerError, match='spicygov'):
+        reader.get_entity(dict(table='nominations', id='114-PN230-1'))
+    nom_info = reader.dataset_info(dict(table='nominations'))
+    assert nom_info['coverage_scope']['broader_owner']['catalog'] == 'spicygov'
     assert reader.search_entities(dict(table='rosters', filters={'system_code': 'HSIF00', 'bioguide_id': 'a000001'}))['rows'][0]['bioguide_id'] == 'A000001'
     assert reader.search_entities(dict(table='bills', filters={'sponsor_bioguide_id': 'a000001'}))['rows'][0]['sponsor_bioguide_id'] == 'A000001'
     # Case-sensitive identifiers (video_key, handle, record_key) preserve exact case.

@@ -9,7 +9,7 @@ from .citations import TEXT_READER_VERSION
 async def check_client(client, release_id=None, *, plan=None, require_research=False, require_archive_search=False):
     """Check available research paths; retain explicit gaps on older fixtures.
 
-    A release qualification can supply event_id, document_reference and search_text
+    A release qualification can supply event_id, document_reference and archive_query
     from its retained evidence, and require actual text/citation round trips.
     """
     plan = plan or {}
@@ -48,6 +48,7 @@ async def check_client(client, release_id=None, *, plan=None, require_research=F
     overview = await call('get_overview')
     status = await call('get_dataset_status')
     assert overview['release_id'] == status['release_id'] == release_id
+    archive_search_read = False
     if ARCHIVE_SEARCH_TOOLS <= expected:
         health = await call('docs_health')
         assert health['release_id'] == release_id and health['serenedb']['connected'] and health['index']['sections'] > 0
@@ -58,6 +59,7 @@ async def check_client(client, release_id=None, *, plan=None, require_research=F
         assert (section['release_id'] == release_id and section['id'] == hit['id']
                 and section['url'] == hit['url'] and section['content']
                 and section['configVersion'] == search['configVersion'])
+        archive_search_read = True
         record('archive-search-and-section', url=hit['url'], publisher_url=hit.get('publisher_url'))
     tables = info['tables']
     record('discovery', tables=len(tables), publication_status=status['publication_status'])
@@ -143,19 +145,6 @@ async def check_client(client, release_id=None, *, plan=None, require_research=F
     if not body_read:
         record('document-page-round-trip', 'unavailable', reason='Supply a retained readable document_reference in the probe plan')
 
-    search_read = False
-    if 'search_text' in TOOL_NAMES:
-        try:
-            search = await call('search_text', {'query': {'text': plan.get('search_text', 'Congress'), 'limit': 1}})
-            if search.get('rows'):
-                await round_trip(search['rows'][0]['citation'], 'search-citation-round-trip')
-                search_read = True
-            record('body-search', 'passed' if search_read else 'unavailable', coverage=search.get('coverage'), rows=len(search.get('rows', [])))
-        except Exception as error:
-            if 'Corpus text index is unavailable in this release; metadata search and get_document remain available' not in str(error):
-                raise
-            called.add('search_text')
-            record('body-search', 'unavailable', reason='Corpus text index is unavailable in this release')
     if 'resolve_citation' not in called:
         # Exercise a release-bound refusal without fetching unavailable originals.
         result = await call('resolve_citation', {'citation': dict(version=1, source=dict(reference, release_id='0' * 64),
@@ -170,12 +159,13 @@ async def check_client(client, release_id=None, *, plan=None, require_research=F
         assert result.is_error and error_text in result.content[0].text
     assert await sql('SELECT ? AS n', [7]) == [{'n': 7}]
     record('sql-diagnostics-and-read-only')
+    search_ok = archive_search_read if ARCHIVE_SEARCH_TOOLS <= expected else True
     if require_research:
-        assert cue_read and body_read and search_read and single_keys, 'Research qualification requires entity, caption, document and search citation round trips'
+        assert cue_read and body_read and search_ok and single_keys, 'Research qualification requires entity, caption, document and archive search round trips'
         assert called == expected, f'Tools without a successful normal call: {sorted(expected-called)}'
         assert all(item['state'] != 'unavailable' for item in checks if item['operation'] in
                    {'get_bill_actions', 'get_roll_calls', 'get_member_ballots', 'activity', 'named-query'})
     return dict(status='ok', version=__version__, release_id=release_id, tools=sorted(expected),
         tables=len(tables), sample_rows=len(document['rows']), checks=checks, seconds=timings,
         tool_coverage=dict(called=sorted(called), unavailable=sorted(expected-called)),
-        research_qualified=cue_read and body_read and search_read)
+        research_qualified=cue_read and body_read and search_ok)
