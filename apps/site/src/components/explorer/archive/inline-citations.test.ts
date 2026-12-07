@@ -431,3 +431,31 @@ test('F6/F11/F12 regressions: duplicate overlaps drop instead of relocating, win
   const bigSpliced = spliceInlineCitations(bigBody, bigRefs, {reanchor: true});
   assert.equal(bigSpliced.filter(s => s.kind === 'citation').length, count);
 });
+
+test('a segmented citation verifies both pieces of each occurrence and preserves the native gap', () => {
+  const body = '😀 [29 U.S.C. § 1002](https://court.example)(2)(A), repeated [29 U.S.C. § 1002](elsewhere)(2)(A).';
+  const label = '29 U.S.C. § 1002', suffix = '(2)(A)';
+  const refs = Array.from(body.matchAll(/29 U\.S\.C\. § 1002/g)).map(match => {
+    const a = Array.from(body.slice(0, match.index)).length;
+    const b = Array.from(body.slice(0, body.indexOf(suffix, match.index))).length;
+    return {span_start: a, span_end: b + suffix.length, matched_text: label + suffix,
+      source_field: 'body', text_sha256: 'abc',
+      source_segments: [{start: a, end: a + label.length}, {start: b, end: b + suffix.length}]};
+  });
+  const normalized = normalizeInlineCitations(refs, {expectedField: 'body', expectedSha256: 'abc', requireCitationText: true});
+  const local = sliceCitationsForWindow(normalized, 1, body.slice(2), {requireCitationText: true});
+  assert.equal(local.length, 2);
+  for (const reanchor of [false, true]) {
+    const display = spliceInlineCitations(body.slice(2), local, {reanchor});
+    assert.deepEqual(display.filter(s => s.kind === 'citation').map(s => s.text), [label, suffix, label, suffix]);
+    assert.equal(display.map(s => s.text).join(''), body.slice(2));
+  }
+  const first = refs[0];
+  for (const invalid of [[], [{start: first.span_start, end: first.span_end}],
+    first.source_segments.slice().reverse(), [{start: first.span_start, end: 10}, {start: 10, end: first.span_end}]]) {
+    assert.deepEqual(normalizeInlineCitations([{...first, source_segments: invalid}]), []);
+  }
+  const corrupt = {...normalized[0], citation_text: 'altered'};
+  assert.deepEqual(sliceCitationsForWindow([corrupt], 0, body), []);
+  assert.equal(spliceInlineCitations(body, [corrupt], {reanchor: true}).some(s => s.kind === 'citation'), false);
+});

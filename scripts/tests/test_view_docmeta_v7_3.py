@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import datetime as dt
 import gzip
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
+import io
 import json
 from pathlib import Path
 import threading
@@ -140,9 +142,10 @@ def _write_fixture_corpus(tmp_path: Path) -> tuple[Path, list[Path], Path, dict[
     issuer_start = raw_bidi_text.index("Acme Foundation")
     date_start = raw_bidi_text.index("March 18, 2025")
 
-    sb1 = "aa" * 32
-    sb2 = "bb" * 32
-    sb3 = "cc" * 32
+    pdf = b"%PDF-1.7\n%Synthetic PDF bytes\n%%EOF"
+    warc_gzip = gzip.compress(_make_warc_html(b"<html><body>Hello WARC</body></html>"), mtime=0)
+    docx = b"PK\x03\x04FAKE_DOCX"
+    sb1, sb2, sb3 = (sha256(body).hexdigest() for body in (pdf, warc_gzip, docx))
 
     rows = [
         {
@@ -349,9 +352,9 @@ def _write_fixture_corpus(tmp_path: Path) -> tuple[Path, list[Path], Path, dict[
     (sealed_dir / "MANIFEST.json").write_text(json.dumps({"gold_count": 3, "quarantined_count": 1, "deadlock_count": 1}), encoding="utf-8")
 
     blobs = {
-        f"/bodies/sha256/{sb1[:2]}/{sb1}.gz": gzip.compress(b"%PDF-1.7\n%Synthetic PDF bytes\n%%EOF"),
-        f"/bodies/sha256/{sb2[:2]}/{sb2}.gz": gzip.compress(_make_warc_html(b"<html><body>Hello WARC</body></html>")),
-        f"/bodies/sha256/{sb3[:2]}/{sb3}.gz": gzip.compress(b"PK\x03\x04FAKE_DOCX"),
+        f"/bodies/sha256/{sb1[:2]}/{sb1}.gz": gzip.compress(pdf, mtime=0),
+        f"/bodies/sha256/{sb2[:2]}/{sb2}.gz": warc_gzip,
+        f"/bodies/sha256/{sb3[:2]}/{sb3}.gz": gzip.compress(docx, mtime=0),
     }
     return parquet_path, [c1, c2], rel_dir, blobs
 
@@ -523,6 +526,76 @@ def test_http_server_and_raw_proxy_endpoints(tmp_path: Path) -> None:
         r2_server.shutdown()
         r2_server.server_close()
         store.close()
+
+
+@pytest.fixture
+def pdf_cache_entry(tmp_path: Path):
+    parquet, candidates, release, blobs = _write_fixture_corpus(tmp_path)
+    cache = tmp_path / "raw-cache"
+    store = viewer.DocMetaCorpusStore(parquet, candidate_paths=candidates, release_dir=release, blob_cache_dir=cache)
+    uri, stored_pdf = next(iter(blobs.items()))
+    path = cache / Path(uri).parent.name / Path(uri).name
+    path.parent.mkdir(parents=True)
+    try:
+        yield store, path, uri, stored_pdf
+    finally:
+        store.close()
+
+
+def test_verified_alternate_cache_avoids_network(pdf_cache_entry, monkeypatch):
+    store, path, _, stored_pdf = pdf_cache_entry
+    path.write_bytes(b"wrong cached bytes")
+    path.with_suffix(".pdf").write_bytes(gzip.decompress(stored_pdf))
+    store._detail_meta.pop("k1")  # Select the ordinary inferred-suffix fallback sequence.
+
+    def deny_network(*args, **kwargs):
+        pytest.fail("a valid alternate cache entry should be used first")
+
+    monkeypatch.setattr(viewer.urllib.request, "urlopen", deny_network)
+    assert store.fetch_raw_file("k1")[0] == gzip.decompress(stored_pdf)
+    assert path.read_bytes() == b"wrong cached bytes"
+
+
+def test_download_replaces_invalid_cache_and_retains_its_bytes(pdf_cache_entry, monkeypatch):
+    store, path, uri, stored_pdf = pdf_cache_entry
+    invalid = b"wrong cached PDF body"
+    path.write_bytes(invalid)
+    requests = []
+
+    def fetch(req, *, timeout):
+        requests.append(req.full_url)
+        return io.BytesIO(stored_pdf)
+
+    monkeypatch.setattr(viewer.urllib.request, "urlopen", fetch)
+    for _ in range(2):
+        assert store.fetch_raw_file("k1")[0] == gzip.decompress(stored_pdf)
+    assert requests == [store.raw_base + uri]
+    assert path.read_bytes() == stored_pdf
+    preserved = path.with_name(f"{path.name}.invalid-{sha256(invalid).hexdigest()}")
+    assert preserved.read_bytes() == invalid
+
+
+@pytest.mark.parametrize("fetched", [b"wrong response", b"\x1f\x8btruncated gzip"])
+def test_invalid_download_is_never_saved_or_returned(pdf_cache_entry, monkeypatch, fetched):
+    store, path, _, _ = pdf_cache_entry
+    monkeypatch.setattr(viewer.urllib.request, "urlopen", lambda req, **kwargs: io.BytesIO(fetched))
+
+    with pytest.raises(RuntimeError, match="SHA-256 verification"):
+        store.fetch_raw_file("k1")
+    assert not path.exists()
+
+
+def test_not_found_fallback_retains_invalid_cache_and_fails_closed(pdf_cache_entry, monkeypatch):
+    store, path, _, _ = pdf_cache_entry
+    path.write_bytes(b"known digest mismatch")
+
+    def missing(req, **kwargs):
+        raise HTTPError(req.full_url, 404, "missing", None, None)
+
+    monkeypatch.setattr(viewer.urllib.request, "urlopen", missing)
+    with pytest.raises(RuntimeError, match="SHA-256 verification"):
+        store.fetch_raw_file("k1")
+    assert path.read_bytes() == b"known digest mismatch"
 
 
 def _write_prediction_row(

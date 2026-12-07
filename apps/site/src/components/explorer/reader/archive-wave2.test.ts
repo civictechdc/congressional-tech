@@ -453,3 +453,23 @@ test('Wave 2 Atom feed builder and feed.xml.ts GET handler produce valid Atom XM
   assert(!body.includes('&amp;q='));
   assert(body.includes('&amp; 2 retired links.'));
 });
+
+test('section reader binds a segmented selected quote to its native offsets, digest and request URL', async () => {
+  const content = '😀 [29 U.S.C. § 1002](url)(2)(A)';
+  const origin = 400, prefix = '29 U.S.C. § 1002', tail = '(2)(A)';
+  const start = 3, mid = Array.from(content.slice(0, content.indexOf(tail))).length;
+  const ranges = [{start: origin + start, end: origin + start + prefix.length}, {start: origin + mid, end: origin + mid + tail.length}];
+  const digest = 'd'.repeat(64), quote = prefix + tail;
+  const params = new URLSearchParams({field: 'body', edition: 'native', sha256: digest, match: quote,
+    markSegments: ranges.map(p => `${p.start}-${p.end}`).join(',')});
+  const mark = {source_field:'body',text_sha256:digest,edition_id:'native',span_start:start,span_end:mid+tail.length,matched_text:quote,source_segments:ranges};
+  const read = async (qs:URLSearchParams, m: typeof mark) => readSpicySection('/passage?'+qs, {
+    fetcher: async () => new Response(JSON.stringify({content,start_char:origin,source_field:'body',text_sha256:digest,quote_mark:m})),
+  });
+  const correct = await read(params, mark);
+  assert.deepEqual(correct.quoteMark?.segments?.map(p => content.slice(p.start,p.end)), [prefix,tail]);
+  const corrupt = new URLSearchParams(params);corrupt.set('markSegments','400-405,450-454');
+  assert.equal((await read(corrupt,mark)).quoteMark,undefined);
+  assert.equal((await read(params,{...mark,text_sha256:'x'})).quoteMark,undefined);
+  assert.equal((await read(params,{...mark,source_segments:ranges.slice().reverse()})).quoteMark,undefined);
+});

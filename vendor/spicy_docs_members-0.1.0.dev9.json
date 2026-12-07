@@ -1,0 +1,20 @@
+{
+  "filename": "spicy_docs_members-0.1.0.dev9-py3-none-any.whl",
+  "version": "0.1.0.dev9",
+  "sha256": "33d79c09e7cd9f9726464310f7ae9203f31697bc1917c21ccc33481e2ed0d567",
+  "source_project": "spicy-docs/members",
+  "source_base_commit": "223f0999f043ba7ed6ccc0e6548cba545f4ca8df",
+  "source_files": {
+    "members/pyproject.toml": "3213f5aa2c27b3d77ee56886294aa75fabbc580d0c6e70ac3e4fb3ecdb7f8c8e",
+    "members/src/spicy_docs_members/__init__.py": "ca2223cf32a6e013e1478d6bfa5dd6a4269689304159f9e7d838e800588f94b5",
+    "members/src/spicy_docs_members/person_nicknames.csv": "0f392ca2fdc71079e78c0a689b00c63c3bd239e855b8e98804c96adc9d43e139"
+  },
+  "scope": "Local candidate built from the indicated source files.",
+  "generated_nicknames": {
+    "source_project": "congressional-tech",
+    "source_file": "model/sql/person-nicknames.sql",
+    "source_sha256": "96e5d66b64b611fa1a5fdf759934857999fec2a352e18146aa2252468309cdb8",
+    "generator": "members/scripts/sync_nicknames.py",
+    "generator_sha256": "155d62b95cf3851bc8e49201b2ea8bd9f85de2bcacd7b16d2791ee3f5f4cc147"
+  }
+}

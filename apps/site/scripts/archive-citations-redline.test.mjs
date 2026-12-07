@@ -34,6 +34,7 @@ const {
 } = await compile('ArchiveDetail.tsx');
 const {readArchiveNavigation} = await compile('ArchiveExplorer.tsx');
 const {readSpicySection} = await compile('spicy-search.ts');
+const {PassageResults} = await compile('PassageSearchResults.tsx');
 
 test('InlineCitationText renders clickable citations, ?mark=start-end highlights, and neutralizes XSS payloads', () => {
   const body = 'See <script>alert(1)</script> and 26 U.S.C. 32(a) plus <img src=x onerror=alert(2)>.';
@@ -871,6 +872,57 @@ test('BillRedlinePreview renders bounded XSS-safe diffs inside SubjectDetail and
   assert(uninspectedBlocksHtml.includes('(1+)'));
   assert(uninspectedBlocksHtml.includes('Showing first 1 amendment blocks (additional blocks omitted for bounded preview).'));
   assert(!uninspectedBlocksHtml.includes('of 74 amendment blocks'));
+});
+
+test('Read passage marks the verified page quote at its window position', async () => {
+  const quote = '42 U.S.C. 7411';
+  const prefix = `${quote} 😀 See `;
+  const content = `${prefix}${quote} for details.`;
+  const start = Array.from(prefix).length;
+  const mark = {span_start: start, span_end: start + quote.length, matched_text: quote, source_field: 'body', page: 4};
+  const url = '/page?' + new URLSearchParams({id: 'archive-documents:key', field: 'body', page: '4',
+    configVersion: 'a'.repeat(64), at: '42000', match: quote});
+  const payload = {content, start_char: 36_000, quote_mark: mark};
+  const serve = data => async () => Response.json(data);
+  const response = await readSpicySection(url, {fetcher: serve(payload)});
+  assert.deepEqual(response.quoteMark, {range: `${start}-${start + quote.length}`, text: quote});
+  for (const changed of [{source_field: 'title'}, {page: 5}, {span_end: 50_000}, {matched_text: 'Other'}]) {
+    const read = await readSpicySection(url, {fetcher: serve({...payload, quote_mark: {...mark, ...changed}})});
+    assert.equal(read.quoteMark, undefined);
+  }
+  const pinned = url + '&edition=edition-id&sha256=' + 'b'.repeat(64);
+  const wrongDigest = await readSpicySection(pinned, {fetcher: serve({
+    ...payload, quote_mark: {...mark, edition_id: 'edition-id', text_sha256: 'c'.repeat(64)},
+  })});
+  assert.equal(wrongDigest.quoteMark, undefined);
+
+  const dom = new JSDOM('<div id="root"></div>');
+  const globals = {
+    window: dom.window, document: dom.window.document, HTMLElement: dom.window.HTMLElement,
+    Element: dom.window.Element, Node: dom.window.Node, IS_REACT_ACT_ENVIRONMENT: true,
+    fetch: serve(payload),
+  };
+  const saved = Object.fromEntries(Object.keys(globals).map(key => [key, globalThis[key]]));
+  Object.assign(globalThis, globals);
+  dom.window.requestAnimationFrame = fn => dom.window.setTimeout(() => fn(0), 0);
+  dom.window.cancelAnimationFrame = id => dom.window.clearTimeout(id);
+  dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+  const root = createRoot(dom.window.document.getElementById('root'));
+  try {
+    const data = {state: 'ready', query: quote, total: 1, results: [{id: 'archive-documents:key',
+      title: 'Retained source', url, kind: 'text'}]};
+    await act(async () => root.render(React.createElement(PassageResults, {data})));
+    const read = dom.window.document.querySelector('button[aria-expanded="false"]');
+    assert.equal(read?.textContent, 'Read passage');
+    await act(async () => read.click());
+    const rendered = dom.window.document.querySelector('mark[data-citation-mark]');
+    assert.equal(rendered?.textContent, quote);
+    assert.equal(rendered?.previousElementSibling?.textContent, prefix);
+  } finally {
+    await act(async () => root.unmount());
+    Object.assign(globalThis, saved);
+    dom.window.close();
+  }
 });
 
 test('F3/F5/F6 producer check: readSpicySection handles live SpicyEngine /v1/section, resolves producer-relative links, and respects physical-page vs document scope', async () => {

@@ -20,19 +20,20 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import math
-import os
 from pathlib import Path
 import re
 import sys
-import tempfile
 import threading
 from typing import Any
 import urllib.error
 from urllib.parse import parse_qs, unquote, urlparse
 import urllib.request
 import webbrowser
+import zlib
 
 import duckdb
+
+from congress_shared.custody import write_atomic_bytes
 
 ROOT = Path(__file__).resolve().parents[1]
 _PKG_SRC = ROOT / "packages" / "congress_docmeta" / "src"
@@ -348,6 +349,19 @@ def unwrap_warc_or_arc(data: bytes) -> tuple[bytes, str | None]:
                 return body, http_ct or fallback_ct
 
     return data, None
+
+
+def verified_archive_payload(blob: bytes, expected_sha: str) -> bytes | None:
+    """Check the archived body before preparing it for source preview."""
+    try:
+        payload = gzip.decompress(blob) if blob.startswith(b"\x1f\x8b") else blob
+    except (OSError, EOFError, zlib.error):
+        return None
+    if hashlib.sha256(blob).hexdigest() == expected_sha:
+        return payload
+    if payload is not blob and hashlib.sha256(payload).hexdigest() == expected_sha:
+        return payload
+    return None
 
 
 def sniff_media_type(payload: bytes, fallback: str | None) -> str:
@@ -793,49 +807,59 @@ class DocMetaCorpusStore:
         else:
             candidate_suffixes = [info["saved_suffix"] if re.fullmatch(r"\.[A-Za-z0-9]{1,8}", info["saved_suffix"]) else ".gz"]
 
-        blob_bytes: bytes | None = None
-        saw_not_found = False
-        last_err: Exception | None = None
-
+        candidates = []
         for suffix in candidate_suffixes:
             cache_path = (self.blob_cache_dir / sha[:2] / f"{sha}{suffix}").resolve()
             if not cache_path.is_relative_to(self.blob_cache_dir):
                 raise ValueError(f"Refusing cache path outside blob directory: {cache_path}")
-            if cache_path.exists():
-                blob_bytes = cache_path.read_bytes()
-                break
-
-            url = f"{self.raw_base}/bodies/sha256/{sha[:2]}/{sha}{suffix}"
-            req = urllib.request.Request(url, headers={"User-Agent": "congressional-tech-viewer/1.0"})
-            try:
-                with urllib.request.urlopen(req, timeout=25) as resp:
-                    fetched = resp.read()
-                cache_path.parent.mkdir(parents=True, exist_ok=True)
-                with tempfile.NamedTemporaryFile(dir=cache_path.parent, delete=False) as tf:
-                    tf.write(fetched)
-                    tmp_path = tf.name
-                os.replace(tmp_path, cache_path)
-                blob_bytes = fetched
-                break
-            except urllib.error.HTTPError as exc:
-                last_err = exc
-                if exc.code == HTTPStatus.NOT_FOUND:
-                    saw_not_found = True
-                    continue
-                raise RuntimeError(f"Upstream HTTP {exc.code} fetching {url}") from exc
-            except OSError as exc:
-                last_err = exc
-                raise RuntimeError(f"Upstream fetch failed for {url}: {exc}") from exc
-
-        if blob_bytes is None:
-            if saw_not_found:
-                raise FileNotFoundError(f"Archive object not found for {doc_key} ({sha})")
-            raise RuntimeError(f"Unable to fetch raw file for {doc_key}: {last_err}")
-
-        if blob_bytes[:2] == b"\x1f\x8b":
-            payload = gzip.decompress(blob_bytes)
+            candidates.append((suffix, cache_path))
+            if cache_path.is_file():
+                payload = verified_archive_payload(cache_path.read_bytes(), sha)
+                if payload is not None:
+                    break
         else:
-            payload = blob_bytes
+            payload = None
+
+        if payload is None:
+            invalid_body = any(cache_path.is_file() for _, cache_path in candidates)
+            saw_not_found = False
+            last_err: Exception | None = None
+            for suffix, cache_path in candidates:
+                url = f"{self.raw_base}/bodies/sha256/{sha[:2]}/{sha}{suffix}"
+                req = urllib.request.Request(url, headers={"User-Agent": "congressional-tech-viewer/1.0"})
+                try:
+                    with urllib.request.urlopen(req, timeout=25) as resp:
+                        fetched = resp.read()
+                except urllib.error.HTTPError as exc:
+                    last_err = exc
+                    if exc.code == HTTPStatus.NOT_FOUND:
+                        saw_not_found = True
+                        continue
+                    raise RuntimeError(f"Upstream HTTP {exc.code} fetching {url}") from exc
+                except OSError as exc:
+                    raise RuntimeError(f"Upstream fetch failed for {url}: {exc}") from exc
+
+                payload = verified_archive_payload(fetched, sha)
+                if payload is None:
+                    invalid_body = True
+                    continue
+
+                # Preserve mismatched cache bytes before replacing the cache entry.
+                if cache_path.is_file():
+                    previous = cache_path.read_bytes()
+                    if verified_archive_payload(previous, sha) is None:
+                        previous_sha = hashlib.sha256(previous).hexdigest()
+                        invalid_path = cache_path.with_name(f"{cache_path.name}.invalid-{previous_sha}")
+                        write_atomic_bytes(invalid_path, previous)
+                write_atomic_bytes(cache_path, fetched)
+                break
+
+            if payload is None:
+                if invalid_body:
+                    raise RuntimeError(f"Raw body failed SHA-256 verification for {doc_key} ({sha})")
+                if saw_not_found:
+                    raise FileNotFoundError(f"Archive object not found for {doc_key} ({sha})")
+                raise RuntimeError(f"Unable to fetch raw file for {doc_key}: {last_err}")
 
         unwrapped_ct: str | None = None
         if info["media_type"] in {"application/warc+gzip", "application/arc+gzip", "application/warc", "application/arc"} or payload.startswith(b"WARC/"):

@@ -7,6 +7,7 @@ import {validUrl} from '../browse/provenance.ts';
 export type OffsetUnit = 'auto' | 'codepoints' | 'utf16' | 'utf8bytes';
 
 export interface InlineCitationRef {
+  source_segments?: TextRange[];
   start_offset: number;
   end_offset: number;
   citation_text?: string | null;
@@ -25,6 +26,7 @@ export interface InlineCitationRef {
 }
 
 export interface RawCitationOccurrence {
+  source_segments?: unknown;
   start_offset?: number;
   end_offset?: number;
   span_start?: number;
@@ -57,6 +59,33 @@ export interface RawCitationOccurrence {
 export interface TextRange {
   start: number;
   end: number;
+}
+
+/** Validate absolute native character ranges before translating them into a rendered window. */
+export function sourceSegments(value: unknown, start: number, end: number): TextRange[] | null {
+  if (!Array.isArray(value) || value.length < 2) return null;
+  let previous = -1;
+  for (const segment of value) {
+    if (!segment || !Number.isSafeInteger(segment.start) || !Number.isSafeInteger(segment.end)
+        || segment.start < 0 || segment.start <= previous || segment.end <= segment.start) return null;
+    previous = segment.end;
+  }
+  return value[0].start === start && previous === end ? value : null;
+}
+
+/** Return UTF-16 ranges only if the original native slices form the complete printed quote. */
+export function resolveSourceSegments(
+  text: string, segments: readonly TextRange[], origin: number, quote: string,
+  map = buildCodePointToUtf16Map(text),
+): TextRange[] | null {
+  if (!quote || !Number.isSafeInteger(origin) || origin < 0) return null;
+  const ranges: TextRange[] = [];
+  for (const segment of segments) {
+    const mapped = resolveSpanToUtf16(text, segment.start - origin, segment.end - origin, map, null, 'codepoints');
+    if (!mapped) return null;
+    ranges.push(mapped);
+  }
+  return ranges.map(({start, end}) => text.slice(start, end)).join('') === quote ? ranges : null;
 }
 
 export interface BaseSplicedSegment {
@@ -155,6 +184,16 @@ export function sliceCitationsForWindow(
       ? ref.citation_text
       : null;
     if (options.requireCitationText && !expectedText) continue;
+    if (ref.source_segments !== undefined) {
+      const segments = sourceSegments(ref.source_segments, ref.start_offset, ref.end_offset);
+      if (segments && unit === 'codepoints' && windowText !== null && expectedText
+          && resolveSourceSegments(windowText, segments, windowStart, expectedText, cpMap)) {
+        out.push({...ref, start_offset: ref.start_offset - windowStart, end_offset: ref.end_offset - windowStart,
+          source_segments: segments.map(({start, end}) => ({start: start - windowStart, end: end - windowStart})),
+          offset_unit: 'codepoints'});
+      }
+      continue;
+    }
     if (ref.offset_unit === 'utf8bytes') {
       // UTF-8 byte offsets are anchored at byte 0 of the page text; fail closed if windowStart > 0 or windowText is absent.
       if (windowStart !== 0 || windowText === null) continue;
@@ -295,7 +334,15 @@ export function normalizeInlineCitationRef(
   let end: number | undefined;
   let inferredUnit: OffsetUnit | undefined = raw.offset_unit;
 
-  if (options.coordinateScope === 'page') {
+  let segments: TextRange[] | null = null;
+  if (raw.source_segments !== undefined) {
+    if (options.coordinateScope === 'page' || !citationText || raw.span_start === undefined || raw.span_end === undefined) return null;
+    segments = sourceSegments(raw.source_segments, raw.span_start, raw.span_end);
+    if (!segments) return null;
+    start = raw.span_start;
+    end = raw.span_end;
+    inferredUnit = 'codepoints';
+  } else if (options.coordinateScope === 'page') {
     // On physical-page reads, require matching page number (when known) and explicit
     // page-local coordinates (code-point page_span_* or UTF-8 page_byte_*);
     // never mis-translate document-wide span_start/span_end.
@@ -332,6 +379,7 @@ export function normalizeInlineCitationRef(
   return {
     start_offset: start,
     end_offset: end,
+    ...(segments ? {source_segments: segments} : {}),
     citation_text: citationText,
     target_path: raw.target_path ?? raw.cited_reference ?? null,
     href: resolvedHref,
@@ -795,15 +843,14 @@ export function spliceInlineCitations(
 ): BaseSplicedSegment[] {
   if (!body) return [];
   const offsetUnit = options.offsetUnit ?? 'auto';
-  const prepared = options.reanchor
-    ? reanchorInlineCitations(body, refs, {offsetUnit})
-    : refs;
-  if (prepared.length === 0) {
+  const contiguous = refs.filter(ref => ref.source_segments === undefined);
+  const prepared = options.reanchor ? reanchorInlineCitations(body, contiguous, {offsetUnit}) : contiguous;
+  if (refs.length === 0) {
     return [{offset: 0, end: body.length, text: body, kind: 'plain'}];
   }
 
-  const cpMap = options.reanchor ? null : buildCodePointToUtf16Map(body);
-  const candidates: Array<{ref: InlineCitationRef; start: number; end: number; index: number}> = [];
+  const cpMap = buildCodePointToUtf16Map(body);
+  const candidates: Array<{ref: InlineCitationRef; start: number; end: number; index: number; pieces?: TextRange[]}> = [];
   for (let index = 0; index < prepared.length; index += 1) {
     const ref = prepared[index];
     if (ref.direction === 'incoming') continue;
@@ -821,6 +868,13 @@ export function spliceInlineCitations(
     }
   }
 
+  for (const [index, ref] of refs.entries()) {
+    if (ref.source_segments === undefined || ref.direction === 'incoming') continue;
+    const segments = sourceSegments(ref.source_segments, ref.start_offset, ref.end_offset);
+    const pieces = segments && resolveSourceSegments(body, segments, 0, ref.citation_text ?? '', cpMap);
+    if (pieces) candidates.push({ref, start: pieces[0].start, end: pieces[pieces.length - 1].end, index, pieces});
+  }
+
   candidates.sort((a, b) => {
     if (a.start !== b.start) return a.start - b.start;
     const aLen = a.end - a.start;
@@ -832,25 +886,13 @@ export function spliceInlineCitations(
   const out: BaseSplicedSegment[] = [];
   let cursor = 0;
 
-  for (const {ref, start, end} of candidates) {
+  for (const {ref, start, end, pieces} of candidates) {
     if (start < cursor) continue;
-
-    if (start > cursor) {
-      out.push({
-        offset: cursor,
-        end: start,
-        text: body.slice(cursor, start),
-        kind: 'plain',
-      });
+    for (const part of pieces ?? [{start, end}]) {
+      if (part.start > cursor) out.push({offset: cursor, end: part.start, text: body.slice(cursor, part.start), kind: 'plain'});
+      out.push({offset: part.start, end: part.end, text: body.slice(part.start, part.end), kind: 'citation', ref});
+      cursor = part.end;
     }
-    out.push({
-      offset: start,
-      end,
-      text: body.slice(start, end),
-      kind: 'citation',
-      ref,
-    });
-    cursor = end;
   }
 
   if (cursor < body.length) {
@@ -870,45 +912,25 @@ export function spliceInlineCitations(
  */
 export function applyMarkRange(
   segments: readonly BaseSplicedSegment[],
-  range: TextRange | null,
+  range: TextRange | readonly TextRange[] | null,
 ): SplicedSegment[] {
-  if (!range) {
-    return segments.map(seg => ({...seg, marked: false}));
-  }
+  const ranges: readonly TextRange[] = range === null ? [] : 'start' in range ? [range] : range;
   const out: SplicedSegment[] = [];
+  let index = 0;
   for (const seg of segments) {
-    const segEnd = seg.offset + seg.text.length;
-    if (range.end <= seg.offset || range.start >= segEnd) {
-      out.push({...seg, marked: false});
-      continue;
+    let cursor = seg.offset;
+    while (index < ranges.length && ranges[index].end <= cursor) index++;
+    const append = (start: number, end: number, marked: boolean) => {
+      if (end > start) out.push({...seg, offset: start, end, text: seg.text.slice(start - seg.offset, end - seg.offset), marked});
+    };
+    for (let i = index; i < ranges.length && ranges[i].start < seg.end; i++) {
+      const start = Math.max(cursor, ranges[i].start);
+      const end = Math.min(seg.end, ranges[i].end);
+      append(cursor, start, false);
+      append(start, end, true);
+      cursor = end;
     }
-    const ovStart = Math.max(range.start, seg.offset);
-    const ovEnd = Math.min(range.end, segEnd);
-    const local = (pos: number) => pos - seg.offset;
-    if (seg.offset < ovStart) {
-      out.push({
-        ...seg,
-        end: ovStart,
-        text: seg.text.slice(0, local(ovStart)),
-        marked: false,
-      });
-    }
-    out.push({
-      ...seg,
-      offset: ovStart,
-      end: ovEnd,
-      text: seg.text.slice(local(ovStart), local(ovEnd)),
-      marked: true,
-    });
-    if (ovEnd < segEnd) {
-      out.push({
-        ...seg,
-        offset: ovEnd,
-        end: segEnd,
-        text: seg.text.slice(local(ovEnd)),
-        marked: false,
-      });
-    }
+    append(cursor, seg.end, false);
   }
   return out;
 }

@@ -8,6 +8,7 @@ dependencies = [
     "congress-api[archive]",
     "congress-shared",
     "spicy-docs-citations==1.2.3",
+    "spicy-docs-members==0.1.0.dev9; python_version < '3.13'",
 ]
 
 [build-system]
