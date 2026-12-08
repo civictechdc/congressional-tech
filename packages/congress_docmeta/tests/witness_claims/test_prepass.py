@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -1262,6 +1263,423 @@ def test_parser_version_bump_recomputes_from_local_cache_and_handles_null_saved_
     assert r2["acroform_prepass_all"]["incremental"]["reused_from_prior"] == 0
     assert r2["acroform_prepass_all"]["incremental"]["newly_computed"] == 2
     assert r2["pdf_fetch_cache_stats"]["reused_from_pdf_cache"] == 1
+
+
+def test_p1_1_acroform_block_removal_external_change_and_standalone_acroform_invalidate_stale_dedupe(
+    tmp_path: Path,
+):
+    """P1-1: Verify zero stale internal_dedupe_signals cache poisoning across AcroForm block changes/removals."""
+    pdf_c118 = _build_pdf(
+        text_fields={
+            "Witness Name": "Elena C118",
+            "Federal Grants": "NSF Award $200,000 FY2024",
+            "Foreign Payments": "None",
+            "Fiduciary": "None",
+            "Notes": "elena@c118-lab.org Boulder, CO",
+        }
+    )
+    pdf_c119 = _build_pdf(
+        text_fields={
+            "Witness Name": "Marcus C119",
+            "Federal Grants": "DOE Award $300,000 FY2025",
+            "Foreign Payments": "None",
+            "Fiduciary": "None",
+            "Notes": "marcus@c119-lab.org Seattle, WA",
+        }
+    )
+    sha_118 = hashlib.sha256(pdf_c118).hexdigest()
+    sha_119 = hashlib.sha256(pdf_c119).hexdigest()
+
+    rel, bt = _write_synthetic_corpus(
+        tmp_path / "p1_1_corpus",
+        [
+            {
+                "body_sha": sha_118,
+                "kind": "ttf",
+                "congress": 118,
+                "witness_keys": ["1111000011110000"],
+                "body_text": "Truth in Testimony Disclosure Form\n",
+            },
+            {
+                "body_sha": sha_119,
+                "kind": "ttf",
+                "congress": 119,
+                "witness_keys": ["2222000022220000"],
+                "body_text": "Truth in Testimony Disclosure Form\n",
+            },
+        ],
+    )
+    out_dir = tmp_path / "p1_1_out"
+    cache_dir = tmp_path / "p1_1_cache"
+    fake_url, _ = _make_mock_urlopen({sha_118: pdf_c118, sha_119: pdf_c119})
+
+    # Run 1 (all, min_congress=118): both C118 and C119 TTFs get AcroForm-lifted work domains in dedupe.
+    with patch("urllib.request.urlopen", side_effect=fake_url):
+        r1 = prepass.run_prepass(
+            release_dir=rel,
+            body_text_glob=bt,
+            out_dir=out_dir,
+            pdf_cache_dir=cache_dir,
+            min_congress=118,
+            parse_workers=1,
+        )
+    assert r1["internal_dedupe_signals"]["acroform_blocks_joined_docs"] == 2
+    d1 = {r["body_sha"]: r for r in pq.read_table(out_dir / prepass.INTERNAL_DEDUPE_SIGNALS_FILENAME).to_pylist()}
+    assert d1[sha_118]["work_email_domains"] == ["c118-lab.org"]
+    assert d1[sha_119]["work_email_domains"] == ["c119-lab.org"]
+
+    # Case A: In-place `all` raising min_congress=119 REMOVES sha_118's AcroForm block!
+    # Pre-Step-1 verified snapshot allows selective invalidation of sha_118 while reusing sha_119!
+    with patch("urllib.request.urlopen", side_effect=fake_url):
+        r2 = prepass.run_prepass(
+            release_dir=rel,
+            body_text_glob=bt,
+            out_dir=out_dir,
+            pdf_cache_dir=cache_dir,
+            min_congress=119,
+            parse_workers=1,
+        )
+    assert r2["internal_dedupe_signals"]["incremental"]["reuse_reason"] == "reused_matching_hmac_key"
+    assert r2["internal_dedupe_signals"]["incremental"]["reused_from_prior_rows"] == 1
+    assert r2["internal_dedupe_signals"]["incremental"]["newly_computed_rows"] == 1
+    d2 = {r["body_sha"]: r for r in pq.read_table(out_dir / prepass.INTERNAL_DEDUPE_SIGNALS_FILENAME).to_pylist()}
+    assert d2[sha_118]["work_email_domains"] == []  # Stale AcroForm signal evicted!
+    assert d2[sha_119]["work_email_domains"] == ["c119-lab.org"]
+
+    # Case B: Standalone `acroform` (min_congress=118) overwrites rendered blocks in-place without running Step 2,
+    # followed by in-place `all` (min_congress=118): snapshot SHA != prior dedupe's recorded blocks SHA ->
+    # MUST fail closed (`acroform_blocks_changed_recompute`) and recompute all rows cleanly!
+    with patch("urllib.request.urlopen", side_effect=fake_url):
+        prepass.run_acroform_prepass(
+            release_dir=rel,
+            body_text_glob=bt,
+            out_dir=out_dir,
+            pdf_cache_dir=cache_dir,
+            min_congress=118,
+            parse_workers=1,
+        )
+        r3 = prepass.run_prepass(
+            release_dir=rel,
+            body_text_glob=bt,
+            out_dir=out_dir,
+            pdf_cache_dir=cache_dir,
+            min_congress=118,
+            parse_workers=1,
+        )
+    assert r3["internal_dedupe_signals"]["incremental"]["reuse_reason"] == "acroform_blocks_changed_recompute"
+    assert r3["internal_dedupe_signals"]["incremental"]["reused_from_prior_rows"] == 0
+    assert r3["internal_dedupe_signals"]["incremental"]["newly_computed_rows"] == 2
+    d3 = {r["body_sha"]: r for r in pq.read_table(out_dir / prepass.INTERNAL_DEDUPE_SIGNALS_FILENAME).to_pylist()}
+    assert d3[sha_118]["work_email_domains"] == ["c118-lab.org"]
+    assert d3[sha_119]["work_email_domains"] == ["c119-lab.org"]
+
+    # Case C: External removal of acroform_rendered_blocks_internal.parquet before standalone `dedupe` in-place
+    # MUST fail closed (`acroform_blocks_changed_recompute`) and drop all stale AcroForm signals!
+    (out_dir / prepass.ACROFORM_RENDERED_BLOCKS_FILENAME).unlink()
+    r4 = prepass.run_internal_dedupe_prepass(
+        release_dir=rel,
+        body_text_glob=bt,
+        out_dir=out_dir,
+    )
+    assert r4["internal_dedupe_signals"]["incremental"]["reuse_reason"] == "acroform_blocks_changed_recompute"
+    assert r4["internal_dedupe_signals"]["incremental"]["reused_from_prior_rows"] == 0
+    assert r4["internal_dedupe_signals"]["incremental"]["newly_computed_rows"] == 2
+    d4 = {r["body_sha"]: r for r in pq.read_table(out_dir / prepass.INTERNAL_DEDUPE_SIGNALS_FILENAME).to_pylist()}
+    assert d4[sha_118]["work_email_domains"] == []
+    assert d4[sha_119]["work_email_domains"] == []
+
+
+def test_p1_2_corrupt_pdf_parse_error_stays_fail_closed_and_sanitized(tmp_path: Path):
+    """P1-2: Corrupt PDF returning `report.parse_error` must NEVER fail open to `is_explicit_na=True`."""
+    corrupt_pdf_bytes = b"NOT-A-VALID-PDF-HEADER-CORRUPT-PAYLOAD-1234567890"
+    sha_corrupt = hashlib.sha256(corrupt_pdf_bytes).hexdigest()
+
+    # Deliberately craft flattened body_text that WOULD trigger body_text_explicit_na if parse_error were ignored!
+    explicit_na_body_text = (
+        "Truth in Testimony Disclosure Form\n"
+        "Rule XI, clause 2(g)(5)\n"
+        "Are you a fiduciary—including a director or advisor—of any organization(s) or entities.\n"
+        "No\n"
+        "Please list any federal grants or contracts received in the past 36 months. "
+        "Include the source and amount of each grant or contract.\n"
+        "None\n"
+        "Please list any contracts, grants, or payments originating with a foreign government. "
+        "Include the source and amount of each payment.\n"
+        "None\n"
+        "False Statements Act\n"
+    )
+    rel, bt = _write_synthetic_corpus(
+        tmp_path / "p1_2_corrupt",
+        [
+            {
+                "body_sha": sha_corrupt,
+                "kind": "ttf",
+                "congress": 119,
+                "witness_keys": ["abababababababab"],
+                "body_text": explicit_na_body_text,
+            }
+        ],
+    )
+    out_dir = tmp_path / "p1_2_out"
+    cache_dir = tmp_path / "p1_2_cache"
+    fake_url, _ = _make_mock_urlopen({sha_corrupt: corrupt_pdf_bytes})
+
+    with patch("urllib.request.urlopen", side_effect=fake_url):
+        res = prepass.run_acroform_prepass(
+            release_dir=rel,
+            body_text_glob=bt,
+            out_dir=out_dir,
+            pdf_cache_dir=cache_dir,
+            parse_workers=1,
+        )
+
+    assert res["acroform_prepass_all"]["parse_errors"] == 1
+    assert res["acroform_prepass_all"]["explicit_na_count"] == 0
+    rows = pq.read_table(out_dir / prepass.ACROFORM_PREPASS_FILENAME).to_pylist()
+    assert len(rows) == 1
+    r = rows[0]
+    assert r["fetch_status"] == "ok"
+    assert r["parse_error"] is not None
+    assert len(r["parse_error"]) <= 180
+    assert r["is_explicit_na"] is False
+    assert r["acroform_checked"] is False
+    assert r["na_reason"] == "acroform_parse_error"
+
+    # Also verify _sanitize_error_message scrubs URL credentials, PII, and truncates cleanly.
+    dirty = RuntimeError(
+        "Failed reading https://alice:s3cr3t@internal.example.org/file?u=bob@gmail.com "
+        "contact (202) 555-0199 " + ("x" * 300)
+    )
+    cleaned = prepass._sanitize_error_message(dirty)
+    assert "alice:s3cr3t" not in cleaned
+    assert "[REDACTED_CREDENTIALS]@" in cleaned
+    assert "bob@gmail.com" not in cleaned
+    assert "555-0199" not in cleaned
+    assert len(cleaned) <= 180
+
+
+def test_p2_witness_key_churn_and_reused_acroform_metadata_refresh(tmp_path: Path):
+    """P2-8(c): Adding/dropping witness_keys on an existing body_sha + refreshing congress/eligible on reused rows."""
+    pdf1 = _build_pdf(
+        text_fields={
+            "Witness Name": "Dr. Reuse Meta",
+            "Federal Grants": "NIH Grant $150,000 FY2024",
+            "Foreign Payments": "None",
+            "Fiduciary": "None",
+        }
+    )
+    pdf2 = _build_pdf(
+        text_fields={
+            "Witness Name": "Prof. Multi Witness",
+            "Federal Grants": "None",
+            "Foreign Payments": "N/A",
+            "Fiduciary": "No",
+        }
+    )
+    sha1 = hashlib.sha256(pdf1).hexdigest()
+    sha2 = hashlib.sha256(pdf2).hexdigest()
+
+    # Run 1: doc1 is MoC (eligible=False, congress=118); doc2 has witness_keys [wk_keep, wk_drop].
+    rel1, bt1 = _write_synthetic_corpus(
+        tmp_path / "churn_v1",
+        [
+            {
+                "body_sha": sha1,
+                "kind": "ttf",
+                "congress": 118,
+                "member": True,
+                "witness_keys": ["aaaa000000000001"],
+                "body_text": "Truth in Testimony Form\nmeta@org.edu Washington, DC",
+            },
+            {
+                "body_sha": sha2,
+                "kind": "ttf",
+                "congress": 118,
+                "witness_keys": ["bbbb000000000001", "bbbb000000000002"],
+                "body_text": "Truth in Testimony Form\nmulti@univ.edu Boston, MA",
+            },
+        ],
+    )
+    out_dir = tmp_path / "churn_out"
+    cache_dir = tmp_path / "churn_cache"
+    fake1, calls1 = _make_mock_urlopen({sha1: pdf1, sha2: pdf2})
+
+    with patch("urllib.request.urlopen", side_effect=fake1):
+        r1 = prepass.run_prepass(
+            release_dir=rel1, body_text_glob=bt1, out_dir=out_dir, pdf_cache_dir=cache_dir, parse_workers=1
+        )
+    assert len(calls1) == 2
+    assert r1["acroform_prepass_all"]["total_distinct_body_sha"] == 2
+    assert r1["acroform_prepass_eligible"]["total_distinct_body_sha"] == 1
+    assert r1["internal_dedupe_signals"]["rows_body_witness_pairs"] == 2  # sha2 x 2 wks (sha1 was MoC)
+
+    # Run 2: doc1 changes to congress=119 & non-MoC (eligible=True); doc2 drops wk_drop and adds wk_new!
+    rel2, bt2 = _write_synthetic_corpus(
+        tmp_path / "churn_v2",
+        [
+            {
+                "body_sha": sha1,
+                "kind": "ttf",
+                "congress": 119,
+                "member": False,
+                "witness_keys": ["aaaa000000000001"],
+                "body_text": "Truth in Testimony Form\nmeta@org.edu Washington, DC",
+            },
+            {
+                "body_sha": sha2,
+                "kind": "ttf",
+                "congress": 118,
+                "witness_keys": ["bbbb000000000001", "bbbb000000000003"],
+                "body_text": "Truth in Testimony Form\nmulti@univ.edu Boston, MA",
+            },
+        ],
+    )
+    fake2, calls2 = _make_mock_urlopen({})  # Zero HTTP fetches allowed!
+    with patch("urllib.request.urlopen", side_effect=fake2):
+        r2 = prepass.run_prepass(
+            release_dir=rel2, body_text_glob=bt2, out_dir=out_dir, pdf_cache_dir=cache_dir, parse_workers=1
+        )
+    assert len(calls2) == 0  # Both AcroForm rows reused without fetching!
+    assert r2["acroform_prepass_all"]["incremental"]["reused_from_prior"] == 2
+    assert r2["acroform_prepass_eligible"]["total_distinct_body_sha"] == 2
+
+    acro2 = {r["body_sha"]: r for r in pq.read_table(out_dir / prepass.ACROFORM_PREPASS_FILENAME).to_pylist()}
+    assert acro2[sha1]["congress"] == 119
+    assert acro2[sha1]["eligible"] is True
+
+    # Dedupe reused (sha2, bbbb...0001), dropped (sha2, bbbb...0002), and computed (sha1, aaaa...0001) + (sha2, bbbb...0003).
+    assert r2["internal_dedupe_signals"]["incremental"]["reused_from_prior_rows"] == 1
+    assert r2["internal_dedupe_signals"]["incremental"]["newly_computed_rows"] == 2
+    pairs2 = {
+        (r["body_sha"], r["witness_key"])
+        for r in pq.read_table(out_dir / prepass.INTERNAL_DEDUPE_SIGNALS_FILENAME).to_pylist()
+    }
+    assert pairs2 == {
+        (sha1, "aaaa000000000001"),
+        (sha2, "bbbb000000000001"),
+        (sha2, "bbbb000000000003"),
+    }
+
+
+def test_p1_3_and_p2_path_traversal_symlink_blocks_tilde_out_retry_and_corrupt_receipt(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+):
+    """P1-3, P2-5, P2-6, P2-7: Reject `..` & symlinked --acroform-blocks, tilde --out, gzip no-retry, corrupt receipt."""
+    # P2-5(a): Reject `..` parent traversal in ensure_safe_enclave_dir.
+    with pytest.raises(ValueError, match="parent-traversal"):
+        prepass.ensure_safe_enclave_dir(tmp_path / "subdir" / ".." / "escape", label="--out")
+
+    # Prepare minimal corpus for P2-5(b), P2-6, P2-7, and P1-3.
+    pdf = _build_pdf(text_fields={"Witness Name": "Tilde Tester", "Federal Grants": "None", "Foreign Payments": "None"})
+    sha = hashlib.sha256(pdf).hexdigest()
+    rel, bt = _write_synthetic_corpus(
+        tmp_path / "p2_corpus",
+        [
+            {
+                "body_sha": sha,
+                "kind": "ttf",
+                "congress": 119,
+                "witness_keys": ["cdcdcdcdcdcdcdcd"],
+                "body_text": "Truth in Testimony Disclosure Form\ntester@lab.org Denver, CO",
+            }
+        ],
+    )
+
+    # P2-5(b): Symlinked --acroform-blocks MUST fail closed with ValueError.
+    real_blk = tmp_path / "real_blocks.parquet"
+    pq.write_table(pa.Table.from_pylist([], schema=prepass.ACROFORM_RENDERED_BLOCKS_SCHEMA), real_blk)
+    sym_blk = tmp_path / "sym_blocks.parquet"
+    sym_blk.symlink_to(real_blk)
+    with pytest.raises(ValueError, match="symlinked acroform rendered blocks"):
+        prepass.run_internal_dedupe_prepass(
+            release_dir=rel,
+            body_text_glob=bt,
+            out_dir=tmp_path / "sym_blk_out",
+            acroform_blocks_path=sym_blk,
+        )
+
+    # P2-6: Corrupt gzip MUST NOT retry (1 attempt total), while IncompleteRead DOES retry!
+    cache_retry = prepass.ensure_safe_enclave_dir(tmp_path / "retry_cache", label="--pdf-cache")
+    bad_gz_calls = 0
+
+    def fake_bad_gzip(req, timeout=30.0):
+        nonlocal bad_gz_calls
+        bad_gz_calls += 1
+        return _FakeHttpResponse(b"not-valid-gzip-stream")
+
+    with patch("urllib.request.urlopen", side_effect=fake_bad_gzip):
+        p_out, src, sz, err = prepass.fetch_or_reuse_pdf(
+            sha, pdf_cache_dir=cache_retry, max_retries=3, retry_backoff_s=0.0
+        )
+    assert p_out is None and src == "error" and sz is None and err is not None
+    assert bad_gz_calls == 1  # Zero retries on BadGzipFile!
+
+    inc_calls = 0
+
+    def fake_incomplete_then_ok(req, timeout=30.0):
+        nonlocal inc_calls
+        inc_calls += 1
+        if inc_calls == 1:
+            raise http.client.IncompleteRead(b"partial")
+        return _FakeHttpResponse(gzip.compress(pdf))
+
+    with patch("urllib.request.urlopen", side_effect=fake_incomplete_then_ok):
+        p_out2, src2, sz2, err2 = prepass.fetch_or_reuse_pdf(
+            sha, pdf_cache_dir=cache_retry, max_retries=2, retry_backoff_s=0.0
+        )
+    assert p_out2 is not None and src2 == "downloaded" and sz2 == len(pdf) and err2 is None
+    assert inc_calls == 2  # Retried IncompleteRead once and succeeded!
+
+    # P2-7: Corrupt JSON in prior prepass_receipt.json MUST fail closed (recompute all dedupe rows).
+    corrupt_rc_out = tmp_path / "corrupt_rc_out"
+    prepass.run_internal_dedupe_prepass(release_dir=rel, body_text_glob=bt, out_dir=corrupt_rc_out)
+    (corrupt_rc_out / prepass.PREPASS_RECEIPT_FILENAME).write_text("{corrupt-json", encoding="utf-8")
+    r_corrupt = prepass.run_internal_dedupe_prepass(release_dir=rel, body_text_glob=bt, out_dir=corrupt_rc_out)
+    assert r_corrupt["internal_dedupe_signals"]["incremental"]["reused_from_prior_rows"] == 0
+    assert r_corrupt["internal_dedupe_signals"]["incremental"]["newly_computed_rows"] == 1
+
+    # P1-3: CLI `acroform` and `dedupe` with tilde `--out ~/...` expand `~` cleanly for receipt writes!
+    fake_home = tmp_path / "fake_home"
+    fake_home.mkdir()
+    monkeypatch.setenv("HOME", str(fake_home))
+    fake_url, _ = _make_mock_urlopen({sha: pdf})
+    with patch("urllib.request.urlopen", side_effect=fake_url):
+        rc_a = prepass.main(
+            [
+                "acroform",
+                "--release-dir",
+                str(rel),
+                "--body-text-glob",
+                str(bt),
+                "--out",
+                "~/tilde_out",
+                "--pdf-cache",
+                "~/tilde_cache",
+                "--parse-workers",
+                "1",
+            ]
+        )
+    assert rc_a == 0
+    _ = capsys.readouterr()
+    assert (fake_home / "tilde_out" / prepass.PREPASS_RECEIPT_FILENAME).is_file()
+
+    rc_d = prepass.main(
+        [
+            "dedupe",
+            "--release-dir",
+            str(rel),
+            "--body-text-glob",
+            str(bt),
+            "--out",
+            "~/tilde_out",
+        ]
+    )
+    assert rc_d == 0
+    _ = capsys.readouterr()
+    assert (fake_home / "tilde_out" / prepass.INTERNAL_DEDUPE_SIGNALS_FILENAME).is_file()
+    assert (fake_home / "tilde_out" / prepass.PREPASS_RECEIPT_FILENAME).is_file()
 
 
 def test_no_hardcoded_developer_home_paths_in_prepass_sources():

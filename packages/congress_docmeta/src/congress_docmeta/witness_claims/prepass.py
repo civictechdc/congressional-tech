@@ -53,8 +53,10 @@ import glob
 import gzip
 import hashlib
 import hmac
+import http.client
 import json
 import logging
+import multiprocessing
 import os
 from pathlib import Path
 import re
@@ -67,6 +69,7 @@ import time
 from typing import Any, Mapping, Sequence
 import urllib.error
 import urllib.request
+import zlib
 
 import duckdb
 import pyarrow as pa
@@ -94,6 +97,7 @@ DEFAULT_RETRY_BACKOFF_S = 0.5
 
 _RETRYABLE_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+_URL_CREDENTIALS_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.\-]*://)([^/@\s]+)@")
 
 # Metadata keys persisted in Arrow schema metadata of internal_dedupe_signals.parquet.
 _META_AUDIENCE = b"ct_audience"
@@ -184,7 +188,12 @@ def ensure_safe_enclave_dir(path: Path, *, label: str = "output directory") -> P
     lexical/unresolved ancestors so neither a direct git path nor a symlink into or out
     of a git repository can bypass the boundary.
     """
-    raw = Path(path).expanduser()
+    raw_in = Path(path)
+    if ".." in raw_in.parts:
+        raise ValueError(f"Refusing parent-traversal '..' in {label}: {path}")
+    raw = raw_in.expanduser()
+    if ".." in raw.parts:
+        raise ValueError(f"Refusing parent-traversal '..' in {label}: {path}")
     if raw.is_symlink():
         raise ValueError(f"Refusing symlinked {label}: {raw}")
 
@@ -285,12 +294,12 @@ def _write_parquet_atomic(table: pa.Table, path: Path, *, mode: int = 0o600) -> 
     except BaseException:
         tmp_path.unlink(missing_ok=True)
         raise
-    raw_bytes = path.read_bytes()
-    actual_mode = oct(stat.S_IMODE(path.stat().st_mode))
+    st = path.stat()
+    actual_mode = oct(stat.S_IMODE(st.st_mode))
     return {
         "path": str(path),
-        "bytes": len(raw_bytes),
-        "sha256": hashlib.sha256(raw_bytes).hexdigest(),
+        "bytes": st.st_size,
+        "sha256": _file_sha256(path),
         "mode": actual_mode,
         "rows": table.num_rows,
     }
@@ -533,17 +542,25 @@ def _iter_body_texts_batched(
 # --- Step 1: PDF Fetching, Ground-Truth Counting & Multiprocess AcroForm Extraction ---
 
 
-def _sanitize_error_message(exc: BaseException) -> str:
+def _sanitize_error_message(exc: BaseException | str) -> str:
     """Short, PII-free error summary suitable for Parquet/receipt telemetry."""
-    name = type(exc).__name__
     if isinstance(exc, urllib.error.HTTPError):
         return f"HTTPError:{exc.code}"
-    msg = re.sub(r"\s+", " ", str(exc)).strip()
+    if isinstance(exc, BaseException):
+        name = type(exc).__name__
+        raw_msg = str(exc)
+    else:
+        name = ""
+        raw_msg = str(exc)
+    msg = re.sub(r"\s+", " ", raw_msg).strip()
+    # Scrub URL user:pass@ credentials and any accidental emails/phones/addresses BEFORE truncation.
+    msg = _URL_CREDENTIALS_RE.sub(r"\1[REDACTED_CREDENTIALS]@", msg)
+    msg = pii.scrub_text(msg).scrubbed_text
     if len(msg) > 160:
         msg = msg[:157] + "..."
-    # Scrub any accidental URL credentials/emails/phones before recording.
-    msg = pii.scrub_text(msg).scrubbed_text
-    return f"{name}: {msg}" if msg else name
+    if name:
+        return f"{name}: {msg}" if msg else name
+    return msg or "Error"
 
 
 def _check_verified_cached_pdf(path: Path, expected_sha: str, *, allow_unlink_corrupt: bool) -> int | None:
@@ -596,35 +613,46 @@ def fetch_or_reuse_pdf(
     url = url_template.format(prefix=sha[:2], sha=sha)
     attempts = max(1, int(max_retries) + 1)
     last_error: str | None = None
+    gz_bytes: bytes | None = None
 
     for attempt in range(attempts):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": user_agent})
             with urllib.request.urlopen(req, timeout=timeout_s) as resp:
                 gz_bytes = resp.read()
-            raw = gzip.decompress(gz_bytes)
-            actual = hashlib.sha256(raw).hexdigest()
-            if actual != sha:
-                return None, "error", None, f"SHA256Mismatch: expected {sha[:12]}, got {actual[:12]}"
-            _write_bytes_atomic(raw, primary_target, mode=0o600)
-            return primary_target, "downloaded", len(raw), None
+            break
         except urllib.error.HTTPError as exc:
             last_error = _sanitize_error_message(exc)
             if exc.code not in _RETRYABLE_HTTP_CODES or attempt + 1 >= attempts:
                 return None, "error", None, last_error
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (http.client.IncompleteRead, urllib.error.URLError, TimeoutError, OSError) as exc:
             last_error = _sanitize_error_message(exc)
             if attempt + 1 >= attempts:
                 return None, "error", None, last_error
-        except (gzip.BadGzipFile, EOFError, ValueError) as exc:
-            return None, "error", None, _sanitize_error_message(exc)
         except Exception as exc:
             return None, "error", None, _sanitize_error_message(exc)
 
         if retry_backoff_s > 0:
             time.sleep(retry_backoff_s * (2**attempt))
 
-    return None, "error", None, last_error or "UnknownFetchError"
+    if gz_bytes is None:
+        return None, "error", None, last_error or "UnknownFetchError"
+
+    # Gunzip, verify SHA-256, and persist atomically OUTSIDE the network retry loop.
+    try:
+        raw = gzip.decompress(gz_bytes)
+    except (gzip.BadGzipFile, zlib.error, EOFError, OSError, ValueError) as exc:
+        return None, "error", None, _sanitize_error_message(exc)
+
+    actual = hashlib.sha256(raw).hexdigest()
+    if actual != sha:
+        return None, "error", None, f"SHA256Mismatch: expected {sha[:12]}, got {actual[:12]}"
+
+    try:
+        _write_bytes_atomic(raw, primary_target, mode=0o600)
+    except Exception as exc:
+        return None, "error", None, _sanitize_error_message(exc)
+    return primary_target, "downloaded", len(raw), None
 
 
 def _count_gt_non_empty_fields(pdf_path: Path) -> int:
@@ -657,7 +685,7 @@ def _count_gt_non_empty_fields(pdf_path: Path) -> int:
     return count
 
 
-def _parse_error_result(body_sha: str, exc: BaseException) -> dict[str, Any]:
+def _parse_error_result(body_sha: str, exc: BaseException | str) -> dict[str, Any]:
     return {
         "body_sha": body_sha,
         "parse_error": _sanitize_error_message(exc),
@@ -703,6 +731,8 @@ def _parse_one_pdf_worker(
     pdf_path = Path(pdf_path_str)
     try:
         report = acroform.extract_acroform(pdf_path, body_text=body_text)
+        if report.parse_error is not None:
+            return _parse_error_result(body_sha, report.parse_error)
         eff_pages = body_text_pages if body_text_pages is not None and body_text_pages > 0 else report.page_count
         na_dec = acroform.is_explicit_na_disclosure(body_text or "", report, page_count=eff_pages)
         rendered_block = acroform.render_acroform_block(report) if report.has_acroform else ""
@@ -767,35 +797,39 @@ def _load_prior_acroform_state(
     *,
     parser_version: str,
     pdf_text_version: str,
-) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], set[str]]:
-    """Load reusable verified rows and rendered blocks from a prior AcroForm pre-pass directory."""
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], dict[str, str], set[str]]:
+    """Load reusable verified rows, version-matched blocks, all prior block hashes, and prior error SHAs."""
     if prior_dir is None:
-        return {}, {}, set()
+        return {}, {}, {}, set()
     prepass_path = prior_dir / ACROFORM_PREPASS_FILENAME
-    if not prepass_path.is_file() or prepass_path.is_symlink():
-        return {}, {}, set()
-
     blocks_path = prior_dir / ACROFORM_RENDERED_BLOCKS_FILENAME
-    prior_blocks: dict[str, dict[str, Any]] = {}
-    if blocks_path.is_file() and not blocks_path.is_symlink():
+
+    # Load all prior block SHAs regardless of parser_version so diffing catches removals & version bumps.
+    prior_blocks_all_shas: dict[str, str] = {}
+    prior_blocks_matching: dict[str, dict[str, Any]] = {}
+    if blocks_path.is_symlink():
+        raise ValueError(f"Refusing symlinked acroform rendered blocks file: {blocks_path}")
+    if blocks_path.is_file():
         blk_tbl = pq.read_table(blocks_path)
         for row in blk_tbl.to_pylist():
             if row.get("audience") != pii.CACHE_AUDIENCE:
-                continue
-            if row.get("parser_version") != parser_version:
                 continue
             sha = row.get("body_sha")
             blk = row.get("rendered_acroform_block")
             if isinstance(sha, str) and isinstance(blk, str) and blk:
                 actual_sha = hashlib.sha256(blk.encode("utf-8")).hexdigest()
-                if actual_sha == row.get("rendered_acroform_sha256"):
-                    prior_blocks[sha] = row
+                prior_blocks_all_shas[sha] = actual_sha
+                if row.get("parser_version") == parser_version and actual_sha == row.get("rendered_acroform_sha256"):
+                    prior_blocks_matching[sha] = row
+
+    if not prepass_path.is_file() or prepass_path.is_symlink():
+        return {}, prior_blocks_matching, prior_blocks_all_shas, set()
 
     reusable_rows: dict[str, dict[str, Any]] = {}
     prior_error_shas: set[str] = set()
     tbl = pq.read_table(prepass_path)
     if tbl.schema.remove_metadata() != ACROFORM_PREPASS_SCHEMA:
-        return {}, {}, set()
+        return {}, prior_blocks_matching, prior_blocks_all_shas, set()
     for row in tbl.to_pylist():
         sha = row.get("body_sha")
         if not isinstance(sha, str):
@@ -809,11 +843,11 @@ def _load_prior_acroform_state(
             continue
         # Fail closed if row claims a rendered block that is missing or corrupted in prior blocks table.
         if row.get("has_rendered_acroform_block"):
-            blk_row = prior_blocks.get(sha)
+            blk_row = prior_blocks_matching.get(sha)
             if blk_row is None or blk_row.get("rendered_acroform_sha256") != row.get("rendered_acroform_sha256"):
                 continue
         reusable_rows[sha] = row
-    return reusable_rows, prior_blocks, prior_error_shas
+    return reusable_rows, prior_blocks_matching, prior_blocks_all_shas, prior_error_shas
 
 
 def _summarize_acroform_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
@@ -1001,8 +1035,8 @@ def run_acroform_prepass(
         body_meta = _scan_body_text_metadata(body_files, ttf_shas, pdf_text_version=pdf_text_version)
 
     targets = _aggregate_ttf_targets(pop, body_meta, min_congress=min_congress, max_congress=max_congress)
-    effective_prior_dir = Path(prior_dir) if prior_dir is not None else out_dir
-    prior_rows, prior_blocks, prior_error_shas = _load_prior_acroform_state(
+    effective_prior_dir = Path(prior_dir).expanduser() if prior_dir is not None else out_dir
+    prior_rows, prior_blocks, prior_blocks_all_shas, prior_error_shas = _load_prior_acroform_state(
         effective_prior_dir,
         parser_version=parser_version,
         pdf_text_version=pdf_text_version,
@@ -1015,7 +1049,11 @@ def run_acroform_prepass(
     for sha in sorted(targets):
         meta = targets[sha]
         prior = prior_rows.get(sha)
-        if prior is not None and bool(prior.get("has_body_text")) == bool(meta["has_body_text"]):
+        if (
+            prior is not None
+            and bool(prior.get("has_body_text")) == bool(meta["has_body_text"])
+            and prior.get("body_text_pages") == meta["body_text_pages"]
+        ):
             carried = dict(prior)
             # Refresh current release metadata columns cleanly without re-fetching PDFs.
             carried["congress"] = meta["congress"]
@@ -1100,7 +1138,8 @@ def run_acroform_prepass(
                 res = _parse_one_pdf_worker(task)
                 parsed_by_sha[res["body_sha"]] = res
         else:
-            with ProcessPoolExecutor(max_workers=eff_parse_workers) as pool:
+            mp_ctx = multiprocessing.get_context("spawn")
+            with ProcessPoolExecutor(max_workers=eff_parse_workers, mp_context=mp_ctx) as pool:
                 fut_map = {pool.submit(_parse_one_pdf_worker, task): task[0] for task in parse_tasks}
                 for fut in as_completed(fut_map):
                     sha = fut_map[fut]
@@ -1114,7 +1153,6 @@ def run_acroform_prepass(
     # Assemble deterministic sorted output tables.
     final_rows: list[dict[str, Any]] = []
     final_blocks: list[dict[str, Any]] = []
-    changed_acroform_body_shas: set[str] = set()
 
     for sha in sorted(targets):
         if sha in reused_rows:
@@ -1176,9 +1214,6 @@ def run_acroform_prepass(
 
         parsed = parsed_by_sha[sha]
         rendered_block = parsed["rendered_acroform_block"]
-        prior_blk = prior_blocks.get(sha)
-        if parsed["rendered_acroform_sha256"] != (prior_blk.get("rendered_acroform_sha256") if prior_blk else None):
-            changed_acroform_body_shas.add(sha)
 
         row_dict = {
             "body_sha": sha,
@@ -1237,6 +1272,13 @@ def run_acroform_prepass(
                     "rendered_acroform_sha256": parsed["rendered_acroform_sha256"],
                 }
             )
+
+    final_blocks_shas = {row["body_sha"]: row["rendered_acroform_sha256"] for row in final_blocks}
+    changed_acroform_body_shas = {
+        sha
+        for sha in set(prior_blocks_all_shas) | set(final_blocks_shas)
+        if prior_blocks_all_shas.get(sha) != final_blocks_shas.get(sha)
+    }
 
     prepass_table = pa.Table.from_pylist(final_rows, schema=ACROFORM_PREPASS_SCHEMA)
     blocks_table = pa.Table.from_pylist(final_blocks, schema=ACROFORM_RENDERED_BLOCKS_SCHEMA)
@@ -1333,8 +1375,15 @@ def _collect_eligible_dedupe_targets(
 
 
 def _load_acroform_blocks(path: Path | None) -> tuple[dict[str, tuple[str, str]], str | None]:
-    """Load `{body_sha: (rendered_block, rendered_sha256)}` and file SHA-256 from rendered blocks Parquet."""
-    if path is None or not path.is_file() or path.is_symlink():
+    """Load `{body_sha: (rendered_block, rendered_sha256)}` and file SHA-256 from rendered blocks Parquet.
+
+    Fails closed (`ValueError`) if `path` is a symlink.
+    """
+    if path is None:
+        return {}, None
+    if path.is_symlink():
+        raise ValueError(f"Refusing symlinked acroform rendered blocks file: {path}")
+    if not path.is_file():
         return {}, None
     file_sha = _file_sha256(path)
     tbl = pq.read_table(path)
@@ -1347,9 +1396,9 @@ def _load_acroform_blocks(path: Path | None) -> tuple[dict[str, tuple[str, str]]
             )
         sha = row.get("body_sha")
         blk = row.get("rendered_acroform_block")
-        blk_sha = row.get("rendered_acroform_sha256")
         if isinstance(sha, str) and isinstance(blk, str) and blk:
-            blocks[sha] = (blk, str(blk_sha or hashlib.sha256(blk.encode("utf-8")).hexdigest()))
+            actual_blk_sha = hashlib.sha256(blk.encode("utf-8")).hexdigest()
+            blocks[sha] = (blk, actual_blk_sha)
     return blocks, file_sha
 
 
@@ -1501,6 +1550,7 @@ def run_internal_dedupe_prepass(
     dedupe_parser_version: str = DEDUPE_PARSER_VERSION,
     batch_size: int = DEFAULT_BATCH_SIZE,
     invalidate_body_shas: set[str] | None = None,
+    prior_acroform_blocks_snapshot: tuple[Mapping[str, tuple[str, str]], str] | None = None,
     population_rows: Sequence[Mapping[str, Any]] | None = None,
     body_meta: Mapping[str, Mapping[str, int]] | None = None,
 ) -> dict[str, Any]:
@@ -1542,16 +1592,18 @@ def run_internal_dedupe_prepass(
     }
 
     resolved_blocks_path = (
-        Path(acroform_blocks_path)
+        Path(acroform_blocks_path).expanduser()
         if acroform_blocks_path is not None
         else (out_dir / ACROFORM_RENDERED_BLOCKS_FILENAME)
     )
+    if resolved_blocks_path.is_symlink():
+        raise ValueError(f"Refusing symlinked acroform rendered blocks file: {resolved_blocks_path}")
     acroform_blocks, blocks_file_sha = _load_acroform_blocks(
         resolved_blocks_path if resolved_blocks_path.is_file() else None
     )
 
-    # Incremental reuse with strict fail-closed HMAC key fingerprint check (never mix two HMAC keys!).
-    effective_prior_dir = Path(prior_dir) if prior_dir is not None else out_dir
+    # Incremental reuse with strict fail-closed HMAC key fingerprint & AcroForm blocks verification.
+    effective_prior_dir = Path(prior_dir).expanduser() if prior_dir is not None else out_dir
     prior_dedupe_path = effective_prior_dir / INTERNAL_DEDUPE_SIGNALS_FILENAME
     reused_by_pair: dict[tuple[str, str], dict[str, Any]] = {}
     reuse_reason = "no_prior"
@@ -1559,61 +1611,92 @@ def run_internal_dedupe_prepass(
     if prior_dedupe_path.is_file() and not prior_dedupe_path.is_symlink():
         pf = pq.ParquetFile(prior_dedupe_path)
         meta = pf.schema_arrow.metadata or {}
-        prior_fp = meta.get(_META_HMAC_KEY_FP, b"").decode("ascii", errors="ignore")
-        prior_ptv = meta.get(_META_PDF_TEXT_VERSION, b"").decode("ascii", errors="ignore")
-        prior_dpv = meta.get(_META_DEDUPE_PARSER_VERSION, b"").decode("ascii", errors="ignore")
-        prior_blocks_file_sha = meta.get(_META_ACROFORM_BLOCKS_SHA, b"").decode("ascii", errors="ignore")
+        prior_fp_bytes = meta.get(_META_HMAC_KEY_FP)
+        prior_ptv_bytes = meta.get(_META_PDF_TEXT_VERSION)
+        prior_dpv_bytes = meta.get(_META_DEDUPE_PARSER_VERSION)
+        prior_blocks_sha_bytes = meta.get(_META_ACROFORM_BLOCKS_SHA)
 
-        # Cross-check receipt if present next to prior Parquet (fail closed on conflicting fingerprint).
+        current_fp_bytes = current_key_fp.encode("ascii")
+        current_ptv_bytes = pdf_text_version.encode("ascii")
+        current_dpv_bytes = dedupe_parser_version.encode("ascii")
+        current_blocks_sha_bytes = (blocks_file_sha or "").encode("ascii")
+
+        # Cross-check receipt if present next to prior Parquet (fail closed on conflict, symlink, or corrupt JSON).
         receipt_fp_conflict = False
         prior_receipt_path = effective_prior_dir / PREPASS_RECEIPT_FILENAME
-        if prior_receipt_path.is_file() and not prior_receipt_path.is_symlink():
+        if prior_receipt_path.is_symlink():
+            receipt_fp_conflict = True
+        elif prior_receipt_path.is_file():
             try:
                 rc = json.loads(prior_receipt_path.read_text(encoding="utf-8"))
-                rc_fp = (rc.get("internal_dedupe_signals") or {}).get("hmac_key_fingerprint")
-                if rc_fp and rc_fp != current_key_fp:
+                if not isinstance(rc, dict):
                     receipt_fp_conflict = True
+                else:
+                    rc_fp = (rc.get("internal_dedupe_signals") or {}).get("hmac_key_fingerprint")
+                    if rc_fp is not None and (
+                        not isinstance(rc_fp, str)
+                        or not hmac.compare_digest(rc_fp.encode("utf-8"), current_fp_bytes)
+                    ):
+                        receipt_fp_conflict = True
             except Exception:
-                pass
+                receipt_fp_conflict = True
 
-        if not prior_fp:
+        if not prior_fp_bytes:
             reuse_reason = "prior_missing_hmac_fingerprint_recompute"
-        elif prior_fp != current_key_fp or receipt_fp_conflict:
+        elif not hmac.compare_digest(prior_fp_bytes, current_fp_bytes) or receipt_fp_conflict:
             reuse_reason = "hmac_key_rotated_recompute"
-        elif prior_ptv != pdf_text_version:
+        elif prior_ptv_bytes != current_ptv_bytes:
             reuse_reason = "pdf_text_version_changed_recompute"
-        elif prior_dpv != dedupe_parser_version:
+        elif prior_dpv_bytes != current_dpv_bytes:
             reuse_reason = "dedupe_parser_version_changed_recompute"
+        elif prior_blocks_sha_bytes is None:
+            reuse_reason = "acroform_blocks_changed_recompute"
         else:
-            reuse_reason = "reused_matching_hmac_key"
             invalid_shas: set[str] = set(invalidate_body_shas or ())
+            can_reuse_prior = True
 
-            # Detect per-doc AcroForm block changes when comparing a distinct prior directory.
-            if effective_prior_dir.resolve() != out_dir.resolve():
-                prior_blk_path = effective_prior_dir / ACROFORM_RENDERED_BLOCKS_FILENAME
-                prior_blk_map, _ = _load_acroform_blocks(prior_blk_path if prior_blk_path.is_file() else None)
-                for sha in set(acroform_blocks) | set(prior_blk_map):
-                    cur_h = acroform_blocks[sha][1] if sha in acroform_blocks else None
-                    old_h = prior_blk_map[sha][1] if sha in prior_blk_map else None
-                    if cur_h != old_h:
-                        invalid_shas.add(sha)
-            elif invalidate_body_shas is None and (blocks_file_sha or "") != prior_blocks_file_sha:
-                # Standalone in-place rerun where AcroForm blocks file changed externally: fail closed on those docs.
-                invalid_shas.update(acroform_blocks.keys())
+            if prior_blocks_sha_bytes != current_blocks_sha_bytes:
+                # Selective per-doc invalidation is permitted ONLY when we hold the exact prior
+                # rendered-blocks map whose file SHA matches `prior_blocks_sha_bytes`.
+                verified_prior_blocks_map: Mapping[str, tuple[str, str]] | None = None
+                if prior_acroform_blocks_snapshot is not None:
+                    snap_map, snap_sha = prior_acroform_blocks_snapshot
+                    if hmac.compare_digest(snap_sha.encode("ascii"), prior_blocks_sha_bytes):
+                        verified_prior_blocks_map = snap_map
+                if verified_prior_blocks_map is None and effective_prior_dir.resolve() != out_dir.resolve():
+                    prior_blk_path = effective_prior_dir / ACROFORM_RENDERED_BLOCKS_FILENAME
+                    prior_blk_map, prior_blk_sha = _load_acroform_blocks(
+                        prior_blk_path if (prior_blk_path.is_file() or prior_blk_path.is_symlink()) else None
+                    )
+                    if hmac.compare_digest((prior_blk_sha or "").encode("ascii"), prior_blocks_sha_bytes):
+                        verified_prior_blocks_map = prior_blk_map
 
-            prior_tbl = pf.read()
-            if prior_tbl.schema.remove_metadata() == INTERNAL_DEDUPE_SIGNALS_SCHEMA:
-                for row in prior_tbl.to_pylist():
-                    pair = (row["body_sha"], row["witness_key"])
-                    if pair not in target_pairs:
-                        continue
-                    if row["body_sha"] in invalid_shas:
-                        continue
-                    if row.get("audience") != pii.CACHE_AUDIENCE:
-                        continue
-                    if row.get("kind") != kind_by_body.get(row["body_sha"]):
-                        continue
-                    reused_by_pair[pair] = row
+                if verified_prior_blocks_map is None:
+                    # Fail closed: prior blocks snapshot does not match prior dedupe provenance -> recompute all!
+                    reuse_reason = "acroform_blocks_changed_recompute"
+                    can_reuse_prior = False
+                else:
+                    for sha in set(acroform_blocks) | set(verified_prior_blocks_map):
+                        cur_h = acroform_blocks[sha][1] if sha in acroform_blocks else None
+                        old_h = verified_prior_blocks_map[sha][1] if sha in verified_prior_blocks_map else None
+                        if cur_h != old_h:
+                            invalid_shas.add(sha)
+
+            if can_reuse_prior:
+                reuse_reason = "reused_matching_hmac_key"
+                prior_tbl = pf.read()
+                if prior_tbl.schema.remove_metadata() == INTERNAL_DEDUPE_SIGNALS_SCHEMA:
+                    for row in prior_tbl.to_pylist():
+                        pair = (row["body_sha"], row["witness_key"])
+                        if pair not in target_pairs:
+                            continue
+                        if row["body_sha"] in invalid_shas:
+                            continue
+                        if row.get("audience") != pii.CACHE_AUDIENCE:
+                            continue
+                        if row.get("kind") != kind_by_body.get(row["body_sha"]):
+                            continue
+                        reused_by_pair[pair] = row
 
     bodies_to_compute = {sha for (sha, wk) in target_pairs if (sha, wk) not in reused_by_pair}
 
@@ -1794,6 +1877,15 @@ def run_prepass(
     body_meta = _scan_body_text_metadata(body_files, all_pop_shas, pdf_text_version=pdf_text_version)
     meta_elapsed = time.monotonic() - t_meta0
 
+    # Capture exact pre-Step-1 rendered blocks snapshot BEFORE Step 1 overwrites `out_dir` in-place.
+    effective_prior_dir = Path(prior_dir).expanduser() if prior_dir is not None else out_dir
+    prior_blocks_snapshot_path = effective_prior_dir / ACROFORM_RENDERED_BLOCKS_FILENAME
+    prior_blocks_map, prior_blocks_snapshot_sha = _load_acroform_blocks(
+        prior_blocks_snapshot_path
+        if (prior_blocks_snapshot_path.is_file() or prior_blocks_snapshot_path.is_symlink())
+        else None
+    )
+
     step1 = run_acroform_prepass(
         release_dir=Path(release_dir),
         body_text_glob=body_files,
@@ -1828,7 +1920,7 @@ def run_prepass(
         pdf_text_version=pdf_text_version,
         dedupe_parser_version=dedupe_parser_version,
         batch_size=batch_size,
-        invalidate_body_shas=set(step1["changed_acroform_body_shas"]),
+        prior_acroform_blocks_snapshot=(prior_blocks_map, prior_blocks_snapshot_sha or ""),
         population_rows=pop_rows,
         body_meta=body_meta,
     )
@@ -2125,14 +2217,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             require_manifest=args.require_manifest,
         )
     elif args.command == "acroform":
-        ensure_safe_enclave_dir(args.out, label="--out directory")
+        out_dir = ensure_safe_enclave_dir(args.out, label="--out directory")
         release_id, release_tables = inspect_and_verify_release(
             args.release_dir, require_manifest=args.require_manifest
         )
         res = run_acroform_prepass(
             release_dir=args.release_dir,
             body_text_glob=args.body_text_glob,
-            out_dir=args.out,
+            out_dir=out_dir,
             pdf_cache_dir=args.pdf_cache,
             extra_pdf_cache_dirs=args.extra_pdf_cache,
             prior_dir=args.prior_dir,
@@ -2160,16 +2252,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             "max_congress": args.max_congress,
             **{k: v for k, v in res.items() if k != "changed_acroform_body_shas"},
         }
-        _write_json_atomic(receipt, Path(args.out) / PREPASS_RECEIPT_FILENAME, mode=0o600)
+        _write_json_atomic(receipt, out_dir / PREPASS_RECEIPT_FILENAME, mode=0o600)
     else:
-        ensure_safe_enclave_dir(args.out, label="--out directory")
+        out_dir = ensure_safe_enclave_dir(args.out, label="--out directory")
         release_id, release_tables = inspect_and_verify_release(
             args.release_dir, require_manifest=args.require_manifest
         )
         res = run_internal_dedupe_prepass(
             release_dir=args.release_dir,
             body_text_glob=args.body_text_glob,
-            out_dir=args.out,
+            out_dir=out_dir,
             acroform_blocks_path=args.acroform_blocks,
             prior_dir=args.prior_dir,
             hmac_key_dir=args.hmac_key_dir,
@@ -2191,7 +2283,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "dedupe_max_congress": args.dedupe_max_congress,
             **res,
         }
-        _write_json_atomic(receipt, Path(args.out) / PREPASS_RECEIPT_FILENAME, mode=0o600)
+        _write_json_atomic(receipt, out_dir / PREPASS_RECEIPT_FILENAME, mode=0o600)
 
     print(json.dumps(receipt, indent=2, sort_keys=True))
     return 0
