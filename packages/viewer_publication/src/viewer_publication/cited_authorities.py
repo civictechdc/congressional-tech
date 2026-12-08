@@ -85,6 +85,39 @@ def coverage(additional):
     return (REFERENCE, *selectors)
 
 
+def _build_document_context(*, document_date=None, chambers=None, committee_keys=None):
+    """Build a fail-closed DocumentContext when row provenance has date, single chamber, or committee keys."""
+    from spicy_docs_citations import DocumentContext
+
+    single_chamber = None
+    if isinstance(chambers, str):
+        folded = chambers.strip().lower()
+        if folded in {"house", "senate"}:
+            single_chamber = folded
+    elif chambers:
+        valid = {str(c).strip().lower() for c in chambers if str(c).strip().lower() in {"house", "senate"}}
+        if len(valid) == 1:
+            single_chamber = next(iter(valid))
+    committees = tuple(str(k).strip().upper() for k in (committee_keys or ()) if str(k).strip())
+    if document_date is None and single_chamber is None and not committees:
+        return None
+    try:
+        return DocumentContext(document_date=document_date, chamber=single_chamber, committee_keys=committees)
+    except (TypeError, ValueError):
+        return None
+
+
+def _context_cache_suffix(document_context) -> str:
+    if document_context is None:
+        return ""
+    parts = []
+    if document_context.document_date is not None:
+        parts.append(f"d={document_context.document_date.isoformat()}")
+    if document_context.effective_chamber is not None:
+        parts.append(f"ch={document_context.effective_chamber}")
+    return ("/ctx:" + ",".join(parts)) if parts else ""
+
+
 def resolve_policy(*, rigor=DEFAULT_RIGOR, record_misses=False, policy=None):
     """Build or validate an ExtractionPolicy from spicy_docs_citations.engine_evidence."""
     from spicy_docs_citations.engine_evidence import ExtractionPolicy
@@ -1040,7 +1073,7 @@ class CitationGeneration:
         return "ok", None
 
     def _find_with_triage(self, text, saved, digest, pages, *, pdf, verified_digest=None,
-                          extra_occurrences=(), source_congress=None):
+                          extra_occurrences=(), source_congress=None, document_context=None):
         check_status, check_error = self._verify_digest(text, digest, verified_digest)
         if check_status != "ok":
             return check_status, check_error, [], (), False, 0, 0
@@ -1050,7 +1083,10 @@ class CitationGeneration:
         contextual = {} if source_congress is None else {
             "document_congress": source_congress, "allow_document_fallback": True,
         }
-        read_key = self.read_key if source_congress is None else f"{self.read_key}/source-congress:{source_congress}"
+        if document_context is not None:
+            contextual["document_context"] = document_context
+        base_read_key = self.read_key if source_congress is None else f"{self.read_key}/source-congress:{source_congress}"
+        read_key = base_read_key + _context_cache_suffix(document_context)
 
         try:
             if extras:
@@ -1132,10 +1168,11 @@ class CitationGeneration:
         return tuple(hit for hit in self.enacted_names.occurrences(text, source_field="body", as_of=str(day) if day else None)
                      if hit["cited_reference"].partition(":")[0] in self.kinds)
 
-    def find(self, text, saved, digest, pages, *, pdf, verified_digest=None, extra_occurrences=(), source_congress=None):
+    def find(self, text, saved, digest, pages, *, pdf, verified_digest=None, extra_occurrences=(),
+             source_congress=None, document_context=None):
         status, error, entries, *_ = self._find_with_triage(
             text, saved, digest, pages, pdf=pdf, verified_digest=verified_digest, extra_occurrences=extra_occurrences,
-            source_congress=source_congress,
+            source_congress=source_congress, document_context=document_context,
         )
         return status, error, entries
 
@@ -1216,9 +1253,15 @@ class CitationGeneration:
                 report_extras = bill_evidence.body_report_occurrences(
                     text, package_id, batch.column("congress")[row_idx].as_py(), url,
                 )
+            doc_ctx = _build_document_context(
+                document_date=day,
+                chambers=row_value("chambers"),
+                committee_keys=row_value("committee_keys"),
+            )
             status, error, entries, misses, truncated, dropped_occ, dropped_ref = self._find_with_triage(
                 text, saved, digest, pages, pdf=fmt == "pdf", verified_digest=verified,
                 extra_occurrences=(*xml_extras, *bill_extras, *report_extras, *heading_extras, *name_extras),
+                document_context=doc_ctx,
             )
             if xml_error is not None:
                 status, error = "failed", xml_error
