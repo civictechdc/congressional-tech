@@ -3438,6 +3438,14 @@ wheels = [
 requires-dist = [{ name = "spicy-docs", specifier = "==0.85.0+readers.20261203.5" }]
 
 [[package]]
+name = "spicy-docs-persons"
+version = "0.1.0"
+source = { url = "https://raw.githubusercontent.com/Formspec-Labs/RefSpec/914527dccd1c673d9ed96ba1b007ca4ace89196e/vendor/spicy_docs_persons-0.1.0-py3-none-any.whl" }
+wheels = [
+    { url = "https://raw.githubusercontent.com/Formspec-Labs/RefSpec/914527dccd1c673d9ed96ba1b007ca4ace89196e/vendor/spicy_docs_persons-0.1.0-py3-none-any.whl", hash = "sha256:c5c6735d504dc026cdcb160c8e6ac87749f542d60c603316f272ef83cec983b8" },
+]
+
+[[package]]
 name = "sqlalchemy"
 version = "2.1.5"
 source = { registry = "https://pypi.org/simple" }
@@ -3669,6 +3677,7 @@ dependencies = [
     { name = "congress-shared" },
     { name = "spicy-docs-citations" },
     { name = "spicy-docs-members", marker = "python_full_version < '3.13'" },
+    { name = "spicy-docs-persons" },
 ]
 
 [package.metadata]
@@ -3677,6 +3686,7 @@ requires-dist = [
     { name = "congress-shared", editable = "packages/congress_shared" },
     { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.43-py3-none-any.whl" },
     { name = "spicy-docs-members", marker = "python_full_version < '3.13'", path = "vendor/spicy_docs_members-0.1.0.dev9-py3-none-any.whl" },
+    { name = "spicy-docs-persons", url = "https://raw.githubusercontent.com/Formspec-Labs/RefSpec/914527dccd1c673d9ed96ba1b007ca4ace89196e/vendor/spicy_docs_persons-0.1.0-py3-none-any.whl" },
 ]
 
 [[package]]

@@ -82,4 +82,5 @@ inflation-gsheets = { workspace = true }
 spicy-docs = { path = "vendor/spicy_docs-0.85.0+word.20261205.2-py3-none-any.whl" }
 spicy-docs-citations = { path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.43-py3-none-any.whl" }
 spicy-docs-members = { path = "vendor/spicy_docs_members-0.1.0.dev9-py3-none-any.whl" }
+spicy-docs-persons = { url = "https://raw.githubusercontent.com/Formspec-Labs/RefSpec/914527dccd1c673d9ed96ba1b007ca4ace89196e/vendor/spicy_docs_persons-0.1.0-py3-none-any.whl" }
 rulespec-artifacts = { path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" }
