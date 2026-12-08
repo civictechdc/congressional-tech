@@ -127,12 +127,17 @@ FORBIDDEN_INTERNAL_COLUMNS: frozenset[str] = frozenset(
         "has_street_address",
         "has_dob",
         "has_ssn",
+        "dedupe_signals",
         # Raw PII / contact columns
         "email",
+        "email_address",
         "phone",
+        "phone_number",
         "ssn",
+        "social_security_number",
         "dob",
         "date_of_birth",
+        "birth_date",
         "street_address",
         "home_address",
         "mailing_address",
@@ -142,6 +147,22 @@ FORBIDDEN_INTERNAL_COLUMNS: frozenset[str] = frozenset(
         "person_key",
         "person_keys",
     }
+)
+
+# Substring patterns checked against normalized snake_case column names (P2-1).
+_FORBIDDEN_COLUMN_SUBSTRINGS: tuple[str, ...] = (
+    "hmac",
+    "person_key",
+    "dedupe_signal",
+    "email_address",
+    "phone_number",
+    "birth_date",
+    "date_of_birth",
+    "social_security",
+    "street_address",
+    "home_address",
+    "mailing_address",
+    "contributor_street",
 )
 
 _CAREER_COLUMN_SPECS: tuple[dict[str, Any], ...] = (
@@ -892,8 +913,8 @@ def _is_strict_number(value: Any) -> bool:
 def _assert_no_forbidden_columns(keys: Iterable[str], *, context: str) -> None:
     bad: list[str] = []
     for k in keys:
-        low = str(k).casefold()
-        if low in FORBIDDEN_INTERNAL_COLUMNS or "hmac" in low:
+        norm = re.sub(r"[^a-z0-9]+", "_", str(k).casefold()).strip("_")
+        if norm in FORBIDDEN_INTERNAL_COLUMNS or any(sub in norm for sub in _FORBIDDEN_COLUMN_SUBSTRINGS):
             bad.append(str(k))
     if bad:
         raise ValueError(f"Forbidden internal/PII/REF-085 column(s) in {context}: {sorted(set(bad))}")
@@ -996,11 +1017,13 @@ def _extract_common_validated_fields(
     elif "verified" in row and row.get("verified") is not True:
         raise ValueError(f"Row {idx}: refusing unverified claim (verified={row.get('verified')!r})")
 
-    # Gate 2: document_type != "other" (and valid if provided)
+    # Gate 2: strictly require valid public document_type ("biography" or "disclosure_form"); never fail open on None.
     doc_type = row.get("document_type")
-    if doc_type is not None:
-        if not isinstance(doc_type, str) or doc_type not in ALLOWED_PUBLIC_DOCUMENT_TYPES:
-            raise ValueError(f"Row {idx}: refusing disallowed document_type={doc_type!r}")
+    if not isinstance(doc_type, str) or doc_type not in ALLOWED_PUBLIC_DOCUMENT_TYPES:
+        raise ValueError(
+            f"Row {idx}: refusing missing or disallowed document_type={doc_type!r} "
+            f"(required one of {sorted(ALLOWED_PUBLIC_DOCUMENT_TYPES)})"
+        )
 
     # Gate 3: attachment_status == "accepted_at_appearance"
     att_status = row.get("attachment_status")
@@ -1065,11 +1088,21 @@ def _extract_common_validated_fields(
     }
 
 
-def _project_career_row(row: Mapping[str, Any], common: Mapping[str, Any], *, idx: int) -> dict[str, Any]:
+def _scrub_opt(value: str | None) -> str | None:
+    return pii.scrub_text(value).scrubbed_text if isinstance(value, str) and value else value
+
+
+def _project_career_row(
+    row: Mapping[str, Any],
+    common: Mapping[str, Any],
+    *,
+    idx: int,
+    scrub_before_id: bool = False,
+) -> dict[str, Any]:
     claim_type = row.get("claim_type") or row.get("type")
     if claim_type not in CAREER_CLAIM_TYPES:
         raise ValueError(f"Row {idx}: invalid career claim_type={claim_type!r}")
-    if claim_type in TTF_ONLY and common["document_type"] is not None and common["document_type"] != "disclosure_form":
+    if claim_type in TTF_ONLY and common["document_type"] != "disclosure_form":
         raise ValueError(
             f"Row {idx}: TTF-only claim_type={claim_type!r} refused for document_type={common['document_type']!r}"
         )
@@ -1128,6 +1161,16 @@ def _project_career_row(row: Mapping[str, Any], common: Mapping[str, Any], *, id
     )
     as_of_date = _validate_iso_date(raw_as_of, field_name="as_of_date")
 
+    evidence_quote = common["evidence_quote"]
+    if scrub_before_id:
+        organization = _scrub_opt(organization)
+        normalized_org = _scrub_opt(normalized_org)
+        parent_body = _scrub_opt(parent_body)
+        normalized_parent = _scrub_opt(normalized_parent)
+        role = _scrub_opt(role)
+        field_of_study = _scrub_opt(field_of_study)
+        evidence_quote = pii.scrub_text(evidence_quote).scrubbed_text
+
     existing_id = _clean_optional_str(row.get("claim_id"), field_name="claim_id")
     if existing_id is not None:
         if not CAREER_CLAIM_ID_RE.fullmatch(existing_id):
@@ -1142,7 +1185,7 @@ def _project_career_row(row: Mapping[str, Any], common: Mapping[str, Any], *, id
                 str(field_of_study or ""),
                 str(start_year or ""),
                 str(end_year or ""),
-                common["evidence_quote"],
+                evidence_quote,
             ]
         )
         claim_id = _compute_claim_id(
@@ -1172,7 +1215,7 @@ def _project_career_row(row: Mapping[str, Any], common: Mapping[str, Any], *, id
         "end_year": end_year,
         "date_scope": date_scope,
         "as_of_date": as_of_date,
-        "evidence_quote": common["evidence_quote"],
+        "evidence_quote": evidence_quote,
         "byte_start": common["byte_start"],
         "byte_end": common["byte_end"],
         "on_ocr_page": common["on_ocr_page"],
@@ -1183,11 +1226,17 @@ def _project_career_row(row: Mapping[str, Any], common: Mapping[str, Any], *, id
     }
 
 
-def _project_grant_row(row: Mapping[str, Any], common: Mapping[str, Any], *, idx: int) -> dict[str, Any]:
+def _project_grant_row(
+    row: Mapping[str, Any],
+    common: Mapping[str, Any],
+    *,
+    idx: int,
+    scrub_before_id: bool = False,
+) -> dict[str, Any]:
     disclosure_type = row.get("disclosure_type") or row.get("type")
     if disclosure_type not in GRANT_DISCLOSURE_TYPES:
         raise ValueError(f"Row {idx}: invalid disclosure_type={disclosure_type!r}")
-    if common["document_type"] is not None and common["document_type"] != "disclosure_form":
+    if common["document_type"] != "disclosure_form":
         raise ValueError(
             f"Row {idx}: Rule XI disclosure_type={disclosure_type!r} refused for document_type={common['document_type']!r}"
         )
@@ -1224,13 +1273,28 @@ def _project_grant_row(row: Mapping[str, Any], common: Mapping[str, Any], *, idx
             amount_usd = float(raw_amt)
             if not math.isfinite(amount_usd) or amount_usd < 0.0:
                 raise ValueError(f"Row {idx}: amount_usd must be finite and >= 0.0, got {raw_amt!r}")
+            if amount_usd == 0.0:
+                amount_usd = 0.0
     else:
         amount_usd = parse_amount_usd(amount_raw) if amount_raw is not None else None
-        if amount_usd is not None and (not math.isfinite(amount_usd) or amount_usd < 0.0):
-            raise ValueError(f"Row {idx}: parsed amount_usd must be finite and >= 0.0, got {amount_usd!r}")
+        if amount_usd is not None:
+            if not math.isfinite(amount_usd) or amount_usd < 0.0:
+                raise ValueError(f"Row {idx}: parsed amount_usd must be finite and >= 0.0, got {amount_usd!r}")
+            if amount_usd == 0.0:
+                amount_usd = 0.0
 
     fiscal_years = _clean_optional_str(row.get("fiscal_years"), field_name="fiscal_years")
     signature_date_iso = _validate_iso_date(row.get("signature_date_iso"), field_name="signature_date_iso")
+
+    evidence_quote = common["evidence_quote"]
+    if scrub_before_id:
+        funding_source = _scrub_opt(funding_source)
+        norm_funding_source = _scrub_opt(norm_funding_source)
+        recipient_entity = _scrub_opt(recipient_entity)
+        foreign_entity = _scrub_opt(foreign_entity)
+        amount_raw = _scrub_opt(amount_raw)
+        fiscal_years = _scrub_opt(fiscal_years)
+        evidence_quote = pii.scrub_text(evidence_quote).scrubbed_text
 
     existing_id = _clean_optional_str(row.get("claim_id"), field_name="claim_id")
     if existing_id is not None:
@@ -1245,7 +1309,7 @@ def _project_grant_row(row: Mapping[str, Any], common: Mapping[str, Any], *, idx
                 str(foreign_entity or ""),
                 str(amount_raw or ""),
                 str(fiscal_years or ""),
-                common["evidence_quote"],
+                evidence_quote,
             ]
         )
         claim_id = _compute_claim_id(
@@ -1273,7 +1337,7 @@ def _project_grant_row(row: Mapping[str, Any], common: Mapping[str, Any], *, idx
         "amount_usd": amount_usd,
         "fiscal_years": fiscal_years,
         "signature_date_iso": signature_date_iso,
-        "evidence_quote": common["evidence_quote"],
+        "evidence_quote": evidence_quote,
         "byte_start": common["byte_start"],
         "byte_end": common["byte_end"],
         "on_ocr_page": common["on_ocr_page"],
@@ -1353,7 +1417,12 @@ def validate_grant_disclosure_row(row: Mapping[str, Any], *, idx: int = 0) -> No
             f"witness_grant_disclosures[{idx}]: invalid grant_or_contract_type={row['grant_or_contract_type']!r}"
         )
     if row["amount_usd"] is not None:
-        if not _is_strict_number(row["amount_usd"]) or not math.isfinite(float(row["amount_usd"])) or float(row["amount_usd"]) < 0.0:
+        if (
+            not _is_strict_number(row["amount_usd"])
+            or not math.isfinite(float(row["amount_usd"]))
+            or float(row["amount_usd"]) < 0.0
+            or (float(row["amount_usd"]) == 0.0 and math.copysign(1.0, float(row["amount_usd"])) < 0.0)
+        ):
             raise ValueError(f"witness_grant_disclosures[{idx}]: invalid amount_usd={row['amount_usd']!r}")
     _validate_iso_date(row["signature_date_iso"], field_name="signature_date_iso")
     if not isinstance(row["evidence_quote"], str) or not row["evidence_quote"].strip():
@@ -1458,10 +1527,10 @@ def build_public_tables(
         common = _extract_common_validated_fields(row, idx=idx, require_verified_flag=True)
         raw_type = row.get("claim_type") or row.get("disclosure_type") or row.get("type")
         if raw_type in CAREER_CLAIM_TYPES:
-            projected = _project_career_row(row, common, idx=idx)
+            projected = _project_career_row(row, common, idx=idx, scrub_before_id=auto_scrub_pii)
             career_rows.append(projected)
         elif raw_type in GRANT_DISCLOSURE_TYPES:
-            projected = _project_grant_row(row, common, idx=idx)
+            projected = _project_grant_row(row, common, idx=idx, scrub_before_id=auto_scrub_pii)
             grant_rows.append(projected)
         else:
             raise ValueError(f"Row {idx}: unknown or unsupported claim type {raw_type!r}")
@@ -1542,6 +1611,11 @@ def build_public_tables(
     return career_table, grant_table, summary
 
 
+def _is_internal_dedupe_name(name: str) -> bool:
+    low = name.casefold()
+    return "internal_dedupe" in low or "hmac" in low or "dedupe_signals" in low
+
+
 def verify_internal_dedupe_separation(
     output_dir: Path,
     *,
@@ -1550,30 +1624,57 @@ def verify_internal_dedupe_separation(
     """Verify internal_dedupe_signals.parquet is strictly separated from public exports."""
     resolved_out = output_dir.resolve()
     if resolved_out.exists():
-        for entry in resolved_out.iterdir():
-            if "internal_dedupe" in entry.name.casefold() or "hmac" in entry.name.casefold():
-                raise ValueError(
-                    f"Refusing internal dedupe/HMAC artifact inside public export directory: {entry}"
-                )
+        for dirpath, dirnames, filenames in os.walk(resolved_out, followlinks=False):
+            dp = Path(dirpath)
+            for name in (*dirnames, *filenames):
+                full_path = dp / name
+                rel_str = str(full_path.relative_to(resolved_out))
+                link_target = os.readlink(full_path) if full_path.is_symlink() else ""
+                resolved_target = ""
+                if full_path.is_symlink():
+                    try:
+                        resolved_target = str(full_path.resolve())
+                    except OSError:
+                        resolved_target = ""
+                if (
+                    _is_internal_dedupe_name(name)
+                    or _is_internal_dedupe_name(rel_str)
+                    or (link_target and _is_internal_dedupe_name(link_target))
+                    or (resolved_target and _is_internal_dedupe_name(resolved_target))
+                ):
+                    raise ValueError(
+                        f"Refusing internal dedupe/HMAC artifact inside public export directory: {full_path}"
+                    )
 
     result: dict[str, Any] = {
         "public_dir_clean": True,
         "internal_dedupe_checked": False,
     }
     if internal_dedupe_path is not None:
+        raw_abs = internal_dedupe_path.expanduser().absolute()
         resolved_internal = internal_dedupe_path.resolve()
-        if resolved_internal.parent == resolved_out:
+        if (
+            resolved_internal == resolved_out
+            or resolved_internal.is_relative_to(resolved_out)
+            or raw_abs == resolved_out
+            or raw_abs.is_relative_to(resolved_out)
+        ):
             raise ValueError(
                 f"internal_dedupe_signals.parquet must not live inside public export directory: {resolved_internal}"
             )
         if not resolved_internal.is_file():
             raise FileNotFoundError(f"internal_dedupe_signals.parquet not found: {resolved_internal}")
         tbl = pq.read_table(resolved_internal)
-        audiences = set(tbl.column("audience").to_pylist()) if "audience" in tbl.column_names else set()
-        if audiences and audiences != {INTERNAL_AUDIENCE}:
+        if "audience" not in tbl.column_names:
             raise ValueError(
-                f"internal_dedupe_signals.parquet must carry strictly audience={INTERNAL_AUDIENCE!r}, got {sorted(audiences)!r}"
+                f"internal_dedupe_signals.parquet missing required 'audience' column: {resolved_internal}"
             )
+        if tbl.num_rows > 0:
+            audiences = set(tbl.column("audience").to_pylist())
+            if audiences != {INTERNAL_AUDIENCE}:
+                raise ValueError(
+                    f"internal_dedupe_signals.parquet must carry strictly audience={INTERNAL_AUDIENCE!r}, got {sorted(audiences, key=str)!r}"
+                )
         hmac_cols = sorted(c for c in tbl.column_names if "hmac" in c.casefold())
         public_cols = set(CAREER_COLUMN_NAMES) | set(GRANT_COLUMN_NAMES)
         leaked_cols = sorted(set(hmac_cols) & public_cols)
@@ -1679,12 +1780,14 @@ def join_and_filter_attached_claims(
         _assert_no_forbidden_columns(c.keys(), context=f"pipeline claims[{idx}]")
 
     doc_type_by_body: dict[str, str | None] = {}
+    grounded_indices_by_body: dict[str, set[int]] = {}
+    unnamed_grounded_by_body: Counter[str] = Counter()
     for s in subjects_rows:
         if family is not None and s.get("family") is not None and s.get("family") != family:
             continue
         body = s.get("body_sha")
         dt = s.get("document_type")
-        if body is None:
+        if not isinstance(body, str):
             continue
         if body in doc_type_by_body and doc_type_by_body[body] != dt:
             # Conservative fail-closed: if any subject row marks the doc "other", treat as "other".
@@ -1692,13 +1795,23 @@ def join_and_filter_attached_claims(
                 doc_type_by_body[body] = "other"
         else:
             doc_type_by_body[body] = dt
+        if s.get("grounded") is True:
+            si = s.get("subject_index")
+            if _is_strict_int(si) and si >= 0:
+                grounded_indices_by_body.setdefault(body, set()).add(si)
+            elif si is None:
+                unnamed_grounded_by_body[body] += 1
+
+    def _grounded_count(body_sha: str) -> int:
+        return len(grounded_indices_by_body.get(body_sha, set())) + unnamed_grounded_by_body.get(body_sha, 0)
 
     accepted_dispositions_by_body: dict[str, list[dict[str, Any]]] = {}
     excluded_dispositions: Counter[str] = Counter()
     for idx, d in enumerate(dispositions_rows):
-        bad_hmac = sorted(k for k in d.keys() if "hmac" in str(k).casefold())
-        if bad_hmac:
-            raise ValueError(f"Forbidden HMAC column(s) in dispositions[{idx}]: {bad_hmac}")
+        _assert_no_forbidden_columns(
+            [k for k in d.keys() if str(k).casefold() != "person_key"],
+            context=f"dispositions[{idx}]",
+        )
         if d.get("control_id") is not None:
             excluded_dispositions["planted_control"] += 1
             continue
@@ -1711,20 +1824,46 @@ def join_and_filter_attached_claims(
         if not isinstance(body, str) or not isinstance(wk, str):
             excluded_dispositions["missing_keys"] += 1
             continue
+        g_count = _grounded_count(body)
+        if g_count == 0:
+            excluded_dispositions["no_grounded_subject"] += 1
+            continue
+        raw_si = d.get("subject_index")
+        if raw_si is not None:
+            if not _is_strict_int(raw_si) or raw_si < 0:
+                excluded_dispositions["invalid_subject_index"] += 1
+                continue
+            known_indices = grounded_indices_by_body.get(body)
+            if known_indices and raw_si not in known_indices:
+                excluded_dispositions["ungrounded_subject_index"] += 1
+                continue
+        elif g_count > 1:
+            # Fail closed: multi-subject document cannot attach when disposition omits subject_index.
+            excluded_dispositions["multi_subject_missing_subject_index"] += 1
+            continue
         # Explicitly drop person_key here (REF-085).
         accepted_dispositions_by_body.setdefault(body, []).append(
             {
                 "witness_key": wk,
+                "subject_index": raw_si,
                 "attachment_status": ACCEPTED_ATTACHMENT_STATUS,
                 "as_of_date": d.get("as_of") or d.get("as_of_date") or d.get("document_date"),
             }
         )
 
-    # Deduplicate (body_sha, witness_key) deterministically in case multiple link_keys hit the same appearance.
+    # Deduplicate (body_sha, witness_key, subject_index) deterministically, preferring non-null as_of_date (P2-2).
     for body, entries in accepted_dispositions_by_body.items():
-        dedup: dict[str, dict[str, Any]] = {}
-        for e in sorted(entries, key=lambda x: (x["witness_key"], str(x.get("as_of_date") or ""))):
-            dedup.setdefault(e["witness_key"], e)
+        dedup: dict[tuple[str, int | None], dict[str, Any]] = {}
+        for e in sorted(
+            entries,
+            key=lambda x: (
+                x["witness_key"],
+                -1 if x["subject_index"] is None else x["subject_index"],
+                0 if x.get("as_of_date") else 1,
+                str(x.get("as_of_date") or ""),
+            ),
+        ):
+            dedup.setdefault((e["witness_key"], e["subject_index"]), e)
         accepted_dispositions_by_body[body] = list(dedup.values())
 
     attached: list[dict[str, Any]] = []
@@ -1742,11 +1881,37 @@ def join_and_filter_attached_claims(
         if doc_type == "other" or doc_type not in ALLOWED_PUBLIC_DOCUMENT_TYPES:
             excluded_claims[f"document_type:{doc_type}"] += 1
             continue
+        if not isinstance(body, str) or _grounded_count(body) == 0:
+            excluded_claims["no_grounded_subject"] += 1
+            continue
         disps = accepted_dispositions_by_body.get(body, [])
         if not disps:
             excluded_claims["not_accepted_at_appearance"] += 1
             continue
+
+        claim_si = c.get("subject_index")
+        if claim_si is not None and (not _is_strict_int(claim_si) or claim_si < 0):
+            excluded_claims["invalid_subject_index"] += 1
+            continue
+        g_count = _grounded_count(body)
+        known_indices = grounded_indices_by_body.get(body)
+
+        matched_any = False
         for disp in disps:
+            disp_si = disp["subject_index"]
+            if disp_si is not None:
+                if claim_si is not None:
+                    if claim_si != disp_si:
+                        continue
+                elif g_count > 1:
+                    continue
+            else:
+                if g_count > 1:
+                    continue
+                if claim_si is not None and known_indices and claim_si not in known_indices:
+                    continue
+
+            matched_any = True
             row = {k: v for k, v in c.items() if k != "audience"}
             row["audience"] = PUBLIC_AUDIENCE
             row["document_type"] = doc_type
@@ -1755,6 +1920,9 @@ def join_and_filter_attached_claims(
             if disp.get("as_of_date"):
                 row["as_of_date"] = disp["as_of_date"]
             attached.append(row)
+
+        if not matched_any:
+            excluded_claims["subject_index_mismatch"] += 1
 
     stats = {
         "input_claims_rows": len(claims_rows),
@@ -1874,7 +2042,8 @@ def run_attach_dispositions(
                 {
                     "body_sha": sorted(bodies),
                     "text": [texts[b]["text"] for b in sorted(bodies)],
-                }
+                },
+                schema=pa.schema([("body_sha", pa.string()), ("text", pa.string())]),
             ),
         }
         inputs = []

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import random
 import shutil
 from pathlib import Path
@@ -142,7 +143,7 @@ def test_companion_contract_drift_and_forbidden_field_mutations_are_rejected(tmp
         {"name": "person_key", "logicalType": "string", "physicalType": "Utf8", "required": False, "description": "bad"}
     )
     career_path.write_text(json.dumps(mutated, indent=2), encoding="utf-8")
-    assert any("forbidden internal/REF-085 column" in e for e in archive_odcs.check_drift(contracts_dir))
+    assert any("forbidden internal/PII/REF-085 column" in e for e in archive_odcs.check_drift(contracts_dir))
     assert any("drift detected" in e for e in export_odcs.check_witness_profile_contract_drift(wp_dir))
 
     # Restore and inject an internal HMAC column -> caught!
@@ -152,7 +153,7 @@ def test_companion_contract_drift_and_forbidden_field_mutations_are_rejected(tmp
         {"name": "email_hmac", "logicalType": "string", "physicalType": "Utf8", "required": False, "description": "bad"}
     )
     career_path.write_text(json.dumps(mutated, indent=2), encoding="utf-8")
-    assert any("forbidden internal/REF-085 column" in e for e in archive_odcs.check_drift(contracts_dir))
+    assert any("forbidden internal/PII/REF-085 column" in e for e in archive_odcs.check_drift(contracts_dir))
 
     # Restore and plant a stale rogue ODCS file -> caught!
     export_odcs.write_witness_profile_contracts(wp_dir)
@@ -661,3 +662,324 @@ def test_internal_dedupe_separation_and_pipeline_join_filter(tmp_path):
     assert receipt["career_claims_rows"] == 1
     assert receipt["grant_disclosures_rows"] == 0
     assert receipt["pii_audit"]["passed"] is True
+
+
+# --- 7. Round-1 Blind Review Regression Tests (P0-1, P1-1..P1-3, P2-1..P2-6) ---
+
+
+def test_p0_1_internal_dedupe_separation_recursive_hidden_symlink_and_audience(tmp_path):
+    enclave_dir = tmp_path / "enclave"
+    public_dir = tmp_path / "public"
+    enclave_dir.mkdir()
+    public_dir.mkdir()
+
+    hmac_key = b"k" * 32
+    sig = pii.extract_internal_dedupe_signals(
+        "Contact jane@agency.gov",
+        body_sha=VALID_SHA_A,
+        hmac_key=hmac_key,
+        witness_key=VALID_WK_A,
+        kind="bio",
+    )
+    valid_internal = enclave_dir / "internal_dedupe_signals.parquet"
+    pq.write_table(pii.internal_dedupe_signals_table([sig]), valid_internal)
+
+    # Hidden key file in nested subdirectory inside public_dir must fail closed.
+    nested = public_dir / "a" / "b"
+    nested.mkdir(parents=True)
+    hidden_key = nested / ".internal_hmac_key"
+    hidden_key.write_bytes(hmac_key)
+    with pytest.raises(ValueError, match="Refusing internal dedupe/HMAC artifact"):
+        export_odcs.verify_internal_dedupe_separation(public_dir)
+    hidden_key.unlink()
+
+    # Nested internal_dedupe file inside public_dir must fail closed.
+    nested_dedupe = nested / "internal_dedupe_signals.parquet"
+    shutil.copyfile(valid_internal, nested_dedupe)
+    with pytest.raises(ValueError, match="Refusing internal dedupe/HMAC artifact"):
+        export_odcs.verify_internal_dedupe_separation(public_dir)
+    nested_dedupe.unlink()
+
+    # Symlink with benign filename pointing to internal_dedupe_signals.parquet must fail closed.
+    benign_link = nested / "signals.parquet"
+    benign_link.symlink_to(valid_internal)
+    with pytest.raises(ValueError, match="Refusing internal dedupe/HMAC artifact"):
+        export_odcs.verify_internal_dedupe_separation(public_dir)
+    benign_link.unlink()
+
+    # Passing internal_dedupe_path inside a nested subdir of public_dir (is_relative_to) must fail closed.
+    nested_benign = nested / "benign.parquet"
+    shutil.copyfile(valid_internal, nested_benign)
+    with pytest.raises(ValueError, match="must not live inside public export directory"):
+        export_odcs.verify_internal_dedupe_separation(public_dir, internal_dedupe_path=nested_benign)
+    nested_benign.unlink()
+
+    # Missing `audience` column on internal_dedupe_signals.parquet must fail closed.
+    no_aud_path = enclave_dir / "no_audience.parquet"
+    pq.write_table(pa.table({"body_sha": [VALID_SHA_A], "email_hmacs": [["abc"]]}), no_aud_path)
+    with pytest.raises(ValueError, match="missing required 'audience' column"):
+        export_odcs.verify_internal_dedupe_separation(public_dir, internal_dedupe_path=no_aud_path)
+
+    # Wrong `audience` value (public or None) on internal_dedupe_signals.parquet must fail closed.
+    bad_aud_path = enclave_dir / "bad_audience.parquet"
+    pq.write_table(
+        pa.table({"audience": ["public"], "body_sha": [VALID_SHA_A], "email_hmacs": [["abc"]]}),
+        bad_aud_path,
+    )
+    with pytest.raises(ValueError, match="must carry strictly audience='internal_evidence_only'"):
+        export_odcs.verify_internal_dedupe_separation(public_dir, internal_dedupe_path=bad_aud_path)
+
+
+def test_p1_1_multi_subject_no_cartesian_leakage_and_p2_2_as_of_dedup_priority():
+    raw_claims = [
+        {**_career_row(claim_index=0, body_sha=VALID_SHA_A, start_byte=10, end_byte=50), "subject_index": 0, "family": "gemini"},
+        {**_career_row(claim_index=1, body_sha=VALID_SHA_A, start_byte=60, end_byte=100), "subject_index": 1, "family": "gemini"},
+        {**_career_row(claim_index=2, body_sha=VALID_SHA_A, start_byte=110, end_byte=150), "subject_index": None, "family": "gemini"},
+    ]
+    for rc in raw_claims:
+        rc.pop("witness_key", None)
+        rc.pop("attachment_status", None)
+        rc.pop("document_type", None)
+
+    two_subjects = [
+        {"body_sha": VALID_SHA_A, "family": "gemini", "subject_index": 0, "document_type": "biography", "grounded": True},
+        {"body_sha": VALID_SHA_A, "family": "gemini", "subject_index": 1, "document_type": "biography", "grounded": True},
+    ]
+
+    # Case 1: Both subjects have explicit subject_index on accepted dispositions -> strict 1:1 subject routing, zero Cartesian cross-talk!
+    # Also include duplicate disposition for (VALID_WK_A, subject_index=0) with None vs populated as_of (P2-2).
+    disps = [
+        {"link_id": "l1", "control_id": None, "body_sha": VALID_SHA_A, "witness_key": VALID_WK_A, "subject_index": 0, "as_of": None, "disposition": "accepted_at_appearance"},
+        {"link_id": "l2", "control_id": None, "body_sha": VALID_SHA_A, "witness_key": VALID_WK_A, "subject_index": 0, "as_of": "2025-03-10", "disposition": "accepted_at_appearance"},
+        {"link_id": "l3", "control_id": None, "body_sha": VALID_SHA_A, "witness_key": VALID_WK_B, "subject_index": 1, "as_of": "2025-03-11", "disposition": "accepted_at_appearance"},
+    ]
+    attached, stats = export_odcs.join_and_filter_attached_claims(raw_claims, two_subjects, disps, family="gemini")
+    assert [(r["claim_index"], r["witness_key"], r["as_of_date"]) for r in attached] == [
+        (0, VALID_WK_A, "2025-03-10"),
+        (1, VALID_WK_B, "2025-03-11"),
+    ]
+    assert stats["excluded_claims"]["subject_index_mismatch"] == 1
+
+    # Case 2: 2-subject doc whose disposition lacks subject_index -> excluded fail-closed!
+    missing_si_disps = [
+        {"link_id": "l4", "control_id": None, "body_sha": VALID_SHA_A, "witness_key": VALID_WK_A, "as_of": "2025-03-10", "disposition": "accepted_at_appearance"},
+    ]
+    attached2, stats2 = export_odcs.join_and_filter_attached_claims(raw_claims, two_subjects, missing_si_disps, family="gemini")
+    assert attached2 == []
+    assert stats2["excluded_dispositions"]["multi_subject_missing_subject_index"] == 1
+
+    # Case 3: 0 grounded subjects -> excluded fail-closed even with accepted disposition!
+    ungrounded = [
+        {"body_sha": VALID_SHA_A, "family": "gemini", "subject_index": -1, "document_type": "biography", "grounded": False},
+    ]
+    attached3, stats3 = export_odcs.join_and_filter_attached_claims(raw_claims, ungrounded, disps, family="gemini")
+    assert attached3 == []
+    assert stats3["excluded_dispositions"]["no_grounded_subject"] == 3
+
+
+def test_p1_2_missing_or_none_document_type_fails_closed():
+    row_none_career = _career_row(document_type=None)
+    row_missing_career = _career_row()
+    row_missing_career.pop("document_type")
+
+    row_none_grant = _grant_row(document_type=None)
+    row_missing_grant = _grant_row()
+    row_missing_grant.pop("document_type")
+
+    row_missing_fid = _career_row(type="fiduciary")
+    row_missing_fid.pop("document_type")
+
+    for bad_row in (row_none_career, row_missing_career, row_none_grant, row_missing_grant, row_missing_fid):
+        with pytest.raises(ValueError, match="missing or disallowed document_type"):
+            export_odcs.build_public_tables([bad_row])
+
+
+def test_p1_3_archive_odcs_companion_validation_nested_bindings_invariants_and_p2_6_missing_dir(tmp_path, monkeypatch):
+    contracts_dir = tmp_path / "contracts"
+    archive_odcs.write_contracts(contracts_dir)
+    wp_dir = contracts_dir / "witness-profiles"
+    export_odcs.write_witness_profile_contracts(wp_dir)
+    assert archive_odcs.check_drift(contracts_dir) == []
+
+    def _sync_bundle_and_table(mutate_fn):
+        export_odcs.write_witness_profile_contracts(wp_dir)
+        bpath = wp_dir / "witness-profiles.odcs.json"
+        tpath = wp_dir / "witness_career_claims.odcs.json"
+        bdoc = json.loads(bpath.read_text(encoding="utf-8"))
+        tdoc = json.loads(tpath.read_text(encoding="utf-8"))
+        mutate_fn(bdoc, tdoc)
+        bpath.write_text(json.dumps(bdoc, indent=2), encoding="utf-8")
+        tpath.write_text(json.dumps(tdoc, indent=2), encoding="utf-8")
+
+    # (a) Nested forbidden PII field inside an object property must be caught recursively.
+    def _add_nested_pii(bdoc, tdoc):
+        nested_prop = {
+            "name": "contact_meta",
+            "logicalType": "object",
+            "required": False,
+            "properties": [
+                {"name": "email", "logicalType": "string", "physicalType": "Utf8", "required": False},
+                {
+                    "name": "addresses",
+                    "logicalType": "array",
+                    "required": False,
+                    "items": {
+                        "logicalType": "object",
+                        "properties": [
+                            {"name": "street_address", "logicalType": "string", "physicalType": "Utf8", "required": False},
+                        ],
+                    },
+                },
+            ],
+        }
+        bdoc["schema"][0]["properties"].append(nested_prop)
+        tdoc["schema"][0]["properties"].append(nested_prop)
+
+    _sync_bundle_and_table(_add_nested_pii)
+    errs = archive_odcs.check_drift(contracts_dir)
+    assert any("contact_meta.email" in e for e in errs), errs
+    assert any("contact_meta.addresses[].street_address" in e for e in errs), errs
+
+    # (b) Tampered contract-level audience / forbidsPersonKeyCrossSystemJoin / claim_id PK must be caught.
+    def _mutate_invariants(bdoc, tdoc):
+        for cp in tdoc["customProperties"]:
+            if cp["property"] == "audience":
+                cp["value"] = "internal_evidence_only"
+            if cp["property"] == "forbidsPersonKeyCrossSystemJoin":
+                cp["value"] = False
+        bdoc["schema"][0]["properties"][0]["primaryKey"] = False
+        tdoc["schema"][0]["properties"][0]["primaryKey"] = False
+
+    _sync_bundle_and_table(_mutate_invariants)
+    errs = archive_odcs.check_drift(contracts_dir)
+    assert any("audience='public'" in e for e in errs), errs
+    assert any("forbidsPersonKeyCrossSystemJoin=true" in e for e in errs), errs
+    assert any("claim_id must be the sole required primaryKey" in e for e in errs), errs
+
+    # (c) Tampered refspec-urn-bindings.json (empty concepts or URN pointed at person_key) must be caught.
+    export_odcs.write_witness_profile_contracts(wp_dir)
+    bindings_path = wp_dir / "refspec-urn-bindings.json"
+    bad_bindings = json.loads(bindings_path.read_text(encoding="utf-8"))
+    bad_bindings["concepts"] = {}
+    bindings_path.write_text(json.dumps(bad_bindings, indent=2), encoding="utf-8")
+    assert any("concepts drift" in e for e in archive_odcs.check_drift(contracts_dir))
+
+    bad_bindings = json.loads((wp_dir / "refspec-urn-bindings.json").read_text(encoding="utf-8"))
+    bad_bindings["concepts"] = {
+        "urn:congressional-tech:concept:person-key": {"bindings": [{"table": "witness_career_claims", "path": "person_key"}]}
+    }
+    bindings_path.write_text(json.dumps(bad_bindings, indent=2), encoding="utf-8")
+    assert any("concepts drift" in e for e in archive_odcs.check_drift(contracts_dir))
+
+    # (d) P2-6: Missing witness-profiles/ dir fails closed when output_dir == CONTRACTS_DIR.
+    shutil.rmtree(wp_dir)
+    monkeypatch.setattr(archive_odcs, "CONTRACTS_DIR", contracts_dir)
+    assert any("Missing companion witness-profiles contracts directory" in e for e in archive_odcs.check_drift(contracts_dir))
+
+
+@pytest.mark.parametrize(
+    "variant_col",
+    [
+        "email_address",
+        "witness_email_address",
+        "phone_number",
+        "home_phone_number",
+        "birth_date",
+        "social_security_number",
+        "dedupe_signals",
+        "internal_dedupe_signal_id",
+        "witness_person_key",
+        "contact_hmac_sha256",
+    ],
+)
+def test_p2_1_forbidden_column_variants_rejected(variant_col):
+    with pytest.raises(ValueError, match="Forbidden internal/PII/REF-085 column"):
+        export_odcs.build_public_tables([_career_row(**{variant_col: "val"})])
+
+
+def test_p2_3_run_attach_dispositions_empty_texts_pinned_schema(tmp_path, monkeypatch):
+    base = tmp_path / "run_base"
+    (base / "inputs").mkdir(parents=True)
+    (base / "runs" / "v3").mkdir(parents=True)
+    (base / "inputs" / "selection.json").write_text("[]", encoding="utf-8")
+    pq.write_table(
+        pa.table({"body_sha": [], "text": []}, schema=pa.schema([("body_sha", pa.string()), ("text", pa.string())])),
+        base / "inputs" / "texts.parquet",
+    )
+    pq.write_table(
+        pa.Table.from_pylist(
+            [],
+            schema=pa.schema([
+                ("body_sha", pa.string()), ("family", pa.string()), ("claim_index", pa.int64()),
+                ("type", pa.string()), ("organization", pa.string()), ("normalized_organization", pa.string()),
+                ("normalized_parent_body", pa.string()), ("parent_body", pa.string()),
+                ("verified", pa.bool_()), ("reasons", pa.list_(pa.string())),
+            ]),
+        ),
+        base / "runs" / "v3" / "claims.parquet",
+    )
+    pq.write_table(
+        pa.Table.from_pylist(
+            [],
+            schema=pa.schema([
+                ("body_sha", pa.string()), ("family", pa.string()), ("subject_index", pa.int64()),
+                ("verbatim", pa.string()), ("grounded", pa.bool_()), ("document_type", pa.string()),
+            ]),
+        ),
+        base / "runs" / "v3" / "subjects.parquet",
+    )
+    rel_dir = tmp_path / "release"
+    rel_dir.mkdir()
+    rt_path = tmp_path / "runtime.json"
+    rt_path.write_text(json.dumps({"version": 1, "workspace": str(tmp_path / "orig_ws")}), encoding="utf-8")
+
+    observed_texts_schema: list[pa.Schema] = []
+
+    class _FakeEngine:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def run_job(self, job_path, log=None):
+            job = json.loads(Path(job_path).read_text(encoding="utf-8"))
+            texts_inp = next(i for i in job["inputs"] if i["name"] == "texts")
+            observed_texts_schema.append(pq.read_schema(texts_inp["path"]))
+            return {"queries": [{"name": "dispositions", "data": []}]}
+
+    import docspec_client.client as ds_client
+
+    monkeypatch.setattr(ds_client.NativeDatasets, "from_config", classmethod(lambda cls, cfg: _FakeEngine()))
+    out = export_odcs.run_attach_dispositions(
+        base, prompt="v3", release_dir=rel_dir, runtime_config=rt_path, family="gemini", splits=["live48"]
+    )
+    assert out == []
+    assert len(observed_texts_schema) == 1
+    assert observed_texts_schema[0] == pa.schema([("body_sha", pa.string()), ("text", pa.string())])
+
+
+def test_p2_4_auto_scrub_pii_hashes_scrubbed_quote_into_fallback_claim_id():
+    raw_row = _career_row(
+        claim_index=None,
+        evidence_quote="Director at Energy Lab; contact alice.smith@gmail.com.",
+        verbatim="Director at Energy Lab; contact alice.smith@gmail.com.",
+    )
+    prescrubbed_row = _career_row(
+        claim_index=None,
+        evidence_quote="Director at Energy Lab; contact [REDACTED_EMAIL].",
+        verbatim="Director at Energy Lab; contact [REDACTED_EMAIL].",
+    )
+    tbl_raw, _, _ = export_odcs.build_public_tables([raw_row], auto_scrub_pii=True)
+    tbl_clean, _, _ = export_odcs.build_public_tables([prescrubbed_row], auto_scrub_pii=False)
+    assert tbl_raw.to_pylist()[0]["claim_id"] == tbl_clean.to_pylist()[0]["claim_id"]
+
+
+def test_p2_5_negative_zero_amount_usd_normalized_and_rejected_by_row_validator():
+    _, grant_tbl, _ = export_odcs.build_public_tables([_grant_row(amount_usd=-0.0)])
+    val = grant_tbl.to_pylist()[0]["amount_usd"]
+    assert val == 0.0 and math.copysign(1.0, val) > 0.0
+
+    bad_emitted = dict(grant_tbl.to_pylist()[0], amount_usd=-0.0)
+    with pytest.raises(ValueError, match="invalid amount_usd"):
+        export_odcs.validate_grant_disclosure_row(bad_emitted)

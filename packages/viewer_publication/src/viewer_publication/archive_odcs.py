@@ -1298,15 +1298,87 @@ def check_drift(output_dir: Path = CONTRACTS_DIR, *, root: Path = ROOT) -> list[
     witness_profiles_dir = output_dir / 'witness-profiles'
     if witness_profiles_dir.is_dir():
         errors.extend(_validate_companion_witness_profile_contracts(witness_profiles_dir))
+    elif output_dir.resolve() == CONTRACTS_DIR.resolve():
+        errors.append(f'Missing companion witness-profiles contracts directory: {witness_profiles_dir}')
     return errors
 
 
 _WITNESS_PROFILE_FORBIDDEN_FIELDS = frozenset({
     'person_key', 'person_keys',
     'email_hmac', 'email_hmacs', 'phone_hmac', 'phone_hmacs', 'address_hmac', 'address_hmacs',
-    'work_email_domains', 'work_city_states',
+    'work_email_domain', 'work_email_domains', 'work_city_state', 'work_city_states',
+    'orcids', 'bar_admissions', 'career_years',
     'has_consumer_email', 'has_phone', 'has_street_address', 'has_dob', 'has_ssn',
+    'dedupe_signals',
+    'email', 'email_address', 'phone', 'phone_number',
+    'ssn', 'social_security_number', 'dob', 'date_of_birth', 'birth_date',
+    'street_address', 'home_address', 'mailing_address',
+    'contributor_street1', 'contributor_street2',
 })
+
+_WITNESS_PROFILE_FORBIDDEN_SUBSTRINGS = (
+    'hmac',
+    'person_key',
+    'dedupe_signal',
+    'email_address',
+    'phone_number',
+    'birth_date',
+    'date_of_birth',
+    'social_security',
+    'street_address',
+    'home_address',
+    'mailing_address',
+    'contributor_street',
+)
+
+
+def _is_forbidden_witness_profile_field(name: str) -> bool:
+    norm = re.sub(r'[^a-z0-9]+', '_', name.casefold()).strip('_')
+    return norm in _WITNESS_PROFILE_FORBIDDEN_FIELDS or any(sub in norm for sub in _WITNESS_PROFILE_FORBIDDEN_SUBSTRINGS)
+
+
+def _walk_witness_profile_forbidden_fields(
+    props: list[dict[str, Any]],
+    *,
+    label: str,
+    prefix: str,
+    errors: list[str],
+) -> None:
+    def _walk_array_items(items: dict[str, Any], item_path: str) -> None:
+        if items.get('logicalType') == 'object' and isinstance(items.get('properties'), list):
+            _walk_witness_profile_forbidden_fields(items['properties'], label=label, prefix=item_path, errors=errors)
+        elif items.get('logicalType') == 'array' and isinstance(items.get('items'), dict):
+            _walk_array_items(items['items'], f'{item_path}[]')
+
+    for prop in props:
+        if not isinstance(prop, dict):
+            continue
+        pname = prop.get('name')
+        if not isinstance(pname, str) or not pname:
+            continue
+        path = f'{prefix}.{pname}' if prefix else pname
+        if _is_forbidden_witness_profile_field(pname):
+            errors.append(f'{label}: forbidden internal/PII/REF-085 column declared at {path!r}')
+        if prop.get('logicalType') == 'object' and isinstance(prop.get('properties'), list):
+            _walk_witness_profile_forbidden_fields(prop['properties'], label=label, prefix=path, errors=errors)
+        elif prop.get('logicalType') == 'array' and isinstance(prop.get('items'), dict):
+            _walk_array_items(prop['items'], f'{path}[]')
+
+
+def _check_witness_profile_contract_invariants(doc: Mapping[str, Any], *, label: str, errors: list[str]) -> None:
+    cp_map = {
+        (cp.get('vendor'), cp.get('property')): cp.get('value')
+        for cp in doc.get('customProperties', ())
+        if isinstance(cp, Mapping)
+    }
+    if cp_map.get(('congressional-tech', 'audience')) != 'public':
+        errors.append(f"{label}: customProperties must declare audience='public'")
+    if cp_map.get(('congressional-tech', 'refspecJoinKey')) != 'ct_witness_appearance':
+        errors.append(f"{label}: customProperties must declare refspecJoinKey='ct_witness_appearance'")
+    if cp_map.get(('congressional-tech', 'forbidsPersonKeyCrossSystemJoin')) is not True:
+        errors.append(f'{label}: customProperties must declare forbidsPersonKeyCrossSystemJoin=true')
+    if cp_map.get(('congressional-tech', 'internalDedupeSignalsExcluded')) is not True:
+        errors.append(f'{label}: customProperties must declare internalDedupeSignalsExcluded=true')
 
 
 def _validate_companion_witness_profile_contracts(witness_dir: Path) -> list[str]:
@@ -1329,8 +1401,22 @@ def _validate_companion_witness_profile_contracts(witness_dir: Path) -> list[str
         f'witness_profiles.bundle: {e}'
         for e in validate_odcs_contract(bundle, expected_tables=expected_tables)
     )
-    bundle_by_name = {obj['name']: obj for obj in bundle.get('schema', []) if isinstance(obj, dict) and obj.get('name')}
+    _check_witness_profile_contract_invariants(bundle, label='witness_profiles.bundle', errors=errors)
 
+    bundle_by_name: dict[str, dict[str, Any]] = {}
+    for obj in bundle.get('schema', []):
+        if isinstance(obj, dict) and isinstance(obj.get('name'), str):
+            tname = obj['name']
+            bundle_by_name[tname] = obj
+            _check_witness_profile_contract_invariants(obj, label=f'witness_profiles.bundle[{tname}]', errors=errors)
+            _walk_witness_profile_forbidden_fields(
+                obj.get('properties', []),
+                label=f'witness_profiles.bundle[{tname}]',
+                prefix=tname,
+                errors=errors,
+            )
+
+    validated_table_objs: list[dict[str, Any]] = []
     for tname in sorted(expected_tables):
         tpath = witness_dir / f'{tname}.odcs.json'
         if not tpath.is_file():
@@ -1341,16 +1427,25 @@ def _validate_companion_witness_profile_contracts(witness_dir: Path) -> list[str
             f'witness_profiles[{tname}]: {e}'
             for e in validate_odcs_contract(tdoc, expected_tables={tname})
         )
+        _check_witness_profile_contract_invariants(tdoc, label=f'witness_profiles[{tname}]', errors=errors)
         obj = tdoc['schema'][0] if tdoc.get('schema') else None
         if obj is None:
             continue
+        validated_table_objs.append(obj)
+        _check_witness_profile_contract_invariants(obj, label=f'witness_profiles[{tname}].schema', errors=errors)
         if tname in bundle_by_name and bundle_by_name[tname] != obj:
             errors.append(f'witness_profiles[{tname}]: table contract schema diverges from bundle contract')
+        _walk_witness_profile_forbidden_fields(
+            obj.get('properties', []),
+            label=f'witness_profiles[{tname}]',
+            prefix=tname,
+            errors=errors,
+        )
         props = {p['name']: p for p in obj.get('properties', []) if isinstance(p, dict) and p.get('name')}
-        for pname in sorted(props):
-            low = pname.casefold()
-            if low in _WITNESS_PROFILE_FORBIDDEN_FIELDS or 'hmac' in low:
-                errors.append(f'witness_profiles[{tname}]: forbidden internal/REF-085 column declared: {pname!r}')
+        pk_props = [p['name'] for p in obj.get('properties', []) if isinstance(p, dict) and p.get('primaryKey')]
+        cid = props.get('claim_id')
+        if cid is None or not cid.get('required') or not cid.get('primaryKey') or cid.get('primaryKeyPosition') != 1 or pk_props != ['claim_id']:
+            errors.append(f'witness_profiles[{tname}]: claim_id must be the sole required primaryKey (position 1)')
         wk = props.get('witness_key')
         if wk is None or not wk.get('required'):
             errors.append(f'witness_profiles[{tname}]: witness_key must be declared and required=True')
@@ -1370,6 +1465,42 @@ def _validate_companion_witness_profile_contracts(witness_dir: Path) -> list[str
             errors.append(f'witness_profiles URN bindings missing public/ct_witness_appearance metadata: {bindings_path}')
         if bindings.get('forbidsPersonKeyCrossSystemJoin') is not True:
             errors.append(f'witness_profiles URN bindings must declare forbidsPersonKeyCrossSystemJoin=true: {bindings_path}')
+        if bindings.get('internalDedupeSignalsExcluded') is not True:
+            errors.append(f'witness_profiles URN bindings must declare internalDedupeSignalsExcluded=true: {bindings_path}')
+        # Recompute canonical URN bindings directly from validated companion table contracts.
+        expected_concepts: dict[str, dict[str, Any]] = {}
+        for obj in validated_table_objs:
+            tname = obj['name']
+            for b in _collect_urn_bindings(obj, table_name=tname):
+                urn = b['concept']
+                if urn not in CANONICAL_CONCEPTS:
+                    errors.append(f'witness_profiles[{tname}]: unknown concept URN {urn!r} on {b["path"]!r}')
+                    continue
+                if urn == 'urn:congressional-tech:concept:person-key':
+                    errors.append(f'witness_profiles[{tname}]: forbidden person-key concept URN on {b["path"]!r}')
+                    continue
+                entry = expected_concepts.setdefault(
+                    urn,
+                    {
+                        **CANONICAL_CONCEPTS[urn],
+                        'bindings': [],
+                    },
+                )
+                entry['bindings'].append({
+                    'table': b['table'],
+                    'path': b['path'],
+                    'logicalType': b['logicalType'],
+                    'physicalType': b['physicalType'],
+                    'required': b['required'],
+                    'primaryKey': b['primaryKey'],
+                    **({k: b[k] for k in ('relatedConcepts', 'representationNote') if k in b}),
+                })
+        expected_concepts = dict(sorted(expected_concepts.items()))
+        actual_concepts = bindings.get('concepts')
+        if actual_concepts != expected_concepts:
+            errors.append(f'witness_profiles URN bindings concepts drift from companion table contracts: {bindings_path}')
+        elif 'urn:ddk:legislative:concept:witness-key' not in actual_concepts:
+            errors.append(f'witness_profiles URN bindings missing urn:ddk:legislative:concept:witness-key: {bindings_path}')
     return errors
 
 
