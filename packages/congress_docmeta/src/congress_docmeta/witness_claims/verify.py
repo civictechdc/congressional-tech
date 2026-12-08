@@ -715,9 +715,14 @@ def _verify_claim(
             v = c.get(f)
             if v is None or (isinstance(v, str) and not v.strip()):
                 continue
-            if f.endswith("year") and not YEAR_RE.fullmatch(norm(str(v))):
-                out["reasons"].append(f"{f}_not_a_year")
-                continue
+            if f.endswith("year"):
+                ny = norm(str(v))
+                if not YEAR_RE.fullmatch(ny):
+                    out["reasons"].append(f"{f}_not_a_year")
+                    continue
+                if not (1900 <= int(ny) <= 2035):
+                    out["reasons"].append(f"{f}_out_of_range")
+                    continue
             fv = fold(str(v))
             if fv in evidence:
                 continue
@@ -727,6 +732,19 @@ def _verify_claim(
             if loc.ocr_repaired and fuzzy_contains(fv, evidence):
                 continue
             out["reasons"].append(f"{f}_not_in_evidence")
+
+        sy_norm = norm(str(c.get("start_year") or ""))
+        ey_norm = norm(str(c.get("end_year") or ""))
+        yr_norm = norm(str(c.get("year") or ""))
+        eff_sy = int(sy_norm) if YEAR_RE.fullmatch(sy_norm) else None
+        eff_ey = int(ey_norm) if YEAR_RE.fullmatch(ey_norm) else None
+        eff_yr = int(yr_norm) if YEAR_RE.fullmatch(yr_norm) else None
+        if ctype == "education" and eff_ey is None and eff_yr is not None:
+            eff_ey = eff_yr
+        elif ctype == "bar_admission" and eff_sy is None and eff_yr is not None:
+            eff_sy = eff_yr
+        if eff_sy is not None and eff_ey is not None and eff_ey < eff_sy:
+            out["reasons"].append("end_year_before_start_year")
 
         if ctype == "federal_grant_contract":
             has_value = any(c.get(f) for f in ("organization", "value", "amount_raw"))

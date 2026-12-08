@@ -120,11 +120,17 @@ def prepare_document(
     *,
     kind: str,
     acroform: AcroFormReport | None = None,
+    rendered_acroform_block: str | None = None,
 ) -> PreparedDocument:
     """Apply bounded `>=10pp` packet slicing + AcroForm augmentation WITHOUT pre-scrubbing input text."""
     raw_sha = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
     pkt = slice_packet(raw_text, page_offsets, ocr_pages, kind=kind)
-    aug_text, aug_offsets, augmented = augment_text_with_acroform(pkt.text, pkt.page_offsets, acroform)
+    aug_text, aug_offsets, augmented = augment_text_with_acroform(
+        pkt.text,
+        pkt.page_offsets,
+        acroform,
+        rendered_block=rendered_acroform_block,
+    )
     aug_sha = hashlib.sha256(aug_text.encode("utf-8")).hexdigest()
     return PreparedDocument(
         text=aug_text,

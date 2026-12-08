@@ -824,14 +824,23 @@ def render_acroform_block(report: AcroFormReport) -> str:
 def augment_text_with_acroform(
     body_text: str,
     page_offsets: Sequence[int],
-    report: AcroFormReport | None,
+    report: AcroFormReport | None = None,
+    *,
+    rendered_block: str | None = None,
 ) -> tuple[str, list[int], bool]:
-    """Append recovered AcroForm block on a synthetic non-OCR page so digital widgets never inherit `on_ocr_page=True`."""
+    """Append recovered AcroForm block on a synthetic non-OCR page so digital widgets never inherit `on_ocr_page=True`.
+
+    Accepts either a live `AcroFormReport` (rendered via `render_acroform_block`) or a
+    pre-rendered `rendered_block` string from `acroform_rendered_blocks_internal.parquet`.
+    """
     offsets = list(page_offsets) if page_offsets else ([0] if body_text else [])
-    if report is None or not report.has_acroform:
+    if rendered_block is not None:
+        block = rendered_block
+    elif report is not None and report.has_acroform:
+        block = render_acroform_block(report)
+    else:
         return body_text, offsets, False
-    block = render_acroform_block(report)
-    if not block:
+    if not block or not block.strip():
         return body_text, offsets, False
     # Add a synthetic non-OCR page start right at the boundary of the `[ACROFORM FIELDS]` block
     block_start_byte = len(body_text.encode("utf-8"))
