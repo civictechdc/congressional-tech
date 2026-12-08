@@ -541,19 +541,290 @@ def test_senate_vtt_canary_pop_on_witness_external_chair_nil_and_same_surname_am
 
 
 def test_recase_allcaps_strictly_preserves_length_and_offsets():
-    raw = "THANK YOU SENATOR GRASSLEY FOR HOLDING THIS HEARING FOR MISS BONDI."
-    from spicy_docs_persons import PersonRosterEntry
+    from spicy_docs_persons import PersonMentionIndex, PersonRosterEntry
 
+    raw = (
+        "THANK YOU SENATOR GRASSLEY THE BILL IS READY FOR SEN. LUJÁN, "
+        "SEN. O'CONNOR, AND MISS BONDI. >> MR. CHAIRMAN THE AYES ARE 9, "
+        "AND THE CHAIRMAN OF THE ENERGY AND NATURAL RESOURCES COMMITTEE SPOKE."
+    )
     entries = [
-        PersonRosterEntry(entity_id="G000386", full_name="Charles Grassley", roles=("sen",)),
+        PersonRosterEntry(entity_id="G000386", full_name="Charles Grassley", roles=("sen",), is_chair=True),
+        PersonRosterEntry(entity_id="L000570", full_name="Ben Luján", roles=("sen",)),
+        PersonRosterEntry(entity_id="O000001", full_name="Sandra O'Connor", roles=("sen",)),
         PersonRosterEntry(entity_id="witness:bondi", full_name="Pamela Jo Bondi", roles=("witness",)),
     ]
     recased = recase_allcaps_preserving_offsets(raw, entries)
     assert len(recased) == len(raw)
     assert recased.lower() == raw.lower()
-    assert "Senator Grassley" in recased
-    assert "Miss Bondi" in recased
-    assert " for holding " in recased
+    # Roster name tokens (incl. Unicode LUJÁN and apostrophe O'CONNOR) are title-cased;
+    # stopwords ("the", "for", "and") remain lowercase so adjacent-proper-word guards never misfire!
+    assert "senator Grassley the bill" in recased
+    assert "sen. Luján" in recased
+    assert "sen. O'Connor" in recased
+    assert "miss Bondi" in recased
+
+    from viewer_publication.closed_roster_canaries import extract_prose_mentions
+
+    idx = PersonMentionIndex(entries, end_inclusive=True)
+    prose = extract_prose_mentions(idx, raw, scan_text=recased, as_of="2025-01-15")
+    occs = json.loads(prose.person_occurrences)
+    matched_pairs = {(o["matched_text"], o["person_id"]) for o in occs}
+    assert ("SENATOR GRASSLEY", "G000386") in matched_pairs
+    assert ("SEN. LUJÁN", "L000570") in matched_pairs
+    assert ("SEN. O'CONNOR", "O000001") in matched_pairs
+    assert ("MISS BONDI", "witness:bondi") in matched_pairs
+    assert ("MR. CHAIRMAN", "G000386") in matched_pairs
+    # External multi-word committee chair ("THE CHAIRMAN OF THE ENERGY AND NATURAL RESOURCES COMMITTEE") abstains NIL!
+    abstained = {(a["matched_text"], a["status"], a["reason"]) for a in prose.abstained_mentions}
+    assert ("THE CHAIRMAN", "NIL", "external_chair_qualifier") in abstained
+    for o in occs:
+        assert raw[o["span_start"] : o["span_end"]] == o["matched_text"]
+        assert o["source_digest"] == sha256_text(raw)
+
+
+def test_gpo_p0_1_cover_subcommittee_wrapped_chairwoman_and_maiden_presiding():
+    catalog = MemberCatalog(
+        [
+            *_sample_house_catalog().by_bioguide.values(),
+            MemberRecord(
+                "B001276",
+                "Ann Marie Buerkle",
+                (MemberTerm("house", "NY", date(2011, 1, 5), date(2013, 1, 3), "Republican", 25),),
+            ),
+            MemberRecord(
+                "M001144",
+                "Jeff Miller",
+                (
+                    MemberTerm("house", "FL", date(2009, 1, 6), date(2011, 1, 3), "Republican", 1),
+                    MemberTerm("house", "FL", date(2011, 1, 5), date(2013, 1, 3), "Republican", 1),
+                ),
+            ),
+            MemberRecord(
+                "M001149",
+                "Michael Michaud",
+                (MemberTerm("house", "ME", date(2011, 1, 5), date(2013, 1, 3), "Democrat", 2),),
+            ),
+        ]
+    )
+    # Reproduces e20cf095b879e787: cover-page SUBCOMMITTEE ON, wrapped ",\nChairwoman", no presiding name,
+    # plus line-wrapped vocative "Thank you very much,\nMadam Chair." (P1-5).
+    wrapped_chair_text = (
+        "OPTIMIZING CARE FOR VETERANS\nHEARING\nBEFORE THE\nSUBCOMMITTEE ON HEALTH\nOF THE\n"
+        "COMMITTEE ON VETERANS' AFFAIRS\nU.S. HOUSE OF REPRESENTATIVES\nONE HUNDRED TWELFTH CONGRESS\n"
+        "JULY 31, 2012\nSERIAL No. 112-72\nU.S. GOVERNMENT PRINTING OFFICE\n"
+        "COMMITTEE ON VETERANS' AFFAIRS\nJEFF MILLER, Florida, Chairman\nANN MARIE BUERKLE, New York\n"
+        "MICHAEL H. MICHAUD, Maine\n"
+        "SUBCOMMITTEE ON HEALTH\nANN MARIE BUERKLE, New York,\nChairwoman\n"
+        "MICHAEL H. MICHAUD, Maine,\nRanking\n"
+        "C O N T E N T S\n"
+        "The subcommittee met, pursuant to notice, at 10:05 a.m.\n"
+        "The CHAIRWOMAN. The hearing will come to order.\n"
+        "Mr. MICHAUD. Thank you very much,\nMadam Chair.\nI yield back, Mr.\nChairman.\n"
+        "Ms. BUERKLE. You are welcome.\nMr. Michaud.\n"
+        "Mr. MICHAUD. My last question is for\nMs. Buerkle. What about access?\n"
+    )
+    res = analyze_gpo_transcript(wrapped_chair_text, link_key="e20cf095b879e787", committee_keys=["hsvr00"], catalog=catalog)
+    assert res.metadata.is_joint_hearing is False
+    # Subcommittee Chairwoman Buerkle (B001276) ONLY — NOT contaminated by Full Committee Chair Jeff Miller!
+    assert res.chair_ids == ("B001276",)
+    turn_quotes = [t.matched_text for t in res.speaker_turns]
+    assert "The CHAIRWOMAN." in turn_quotes
+    assert "Mr. MICHAUD." in turn_quotes
+    assert "Ms. BUERKLE." in turn_quotes
+    # Line-wrapped vocatives, standalone mixed-case recognition lines, and mid-sentence wrapped mentions
+    # MUST NOT become false speaker turns — they remain prose mentions!
+    assert "Madam Chair." not in turn_quotes
+    assert "Chairman." not in turn_quotes
+    assert "Mr. Michaud." not in turn_quotes
+    assert "Ms. Buerkle." not in turn_quotes
+    prose_texts = {o["matched_text"] for o in json.loads(res.prose.person_occurrences)}
+    assert "Madam Chair" in prose_texts
+    assert "Mr. Michaud" in prose_texts
+    assert "Ms. Buerkle" in prose_texts
+    chair_turn = next(t for t in res.speaker_turns if t.matched_text == "The CHAIRWOMAN.")
+    assert chair_turn.speaker_person_id == "B001276"
+
+    # Reproduces b1058678d5e4ca1d: maiden-name "Stephanie Herseth" in both roster and presiding sentence!
+    maiden_text = (
+        "EDUCATION BENEFITS\nHEARING\nBEFORE THE\nSUBCOMMITTEE ON ECONOMIC OPPORTUNITY\nOF THE\n"
+        "COMMITTEE ON VETERANS' AFFAIRS\nU.S. HOUSE OF REPRESENTATIVES\nONE HUNDRED TENTH CONGRESS\n"
+        "MARCH 22, 2007\nSERIAL No. 110-10\nU.S. GOVERNMENT PRINTING OFFICE\n"
+        "COMMITTEE ON VETERANS' AFFAIRS\nBOB FILNER, California, Chairman\nSTEPHANIE HERSETH, South Dakota\n"
+        "SUBCOMMITTEE ON ECONOMIC OPPORTUNITY\nSTEPHANIE HERSETH, South Dakota, Chairwoman\n"
+        "C O N T E N T S\n"
+        "The Subcommittee met, pursuant to notice, at 2:05 p.m., Hon. Stephanie Herseth [Chairwoman of the Subcommittee] presiding.\n"
+        "The CHAIRWOMAN. Welcome everyone.\n"
+        "Ms. HERSETH. Thank you.\n"
+    )
+    res_maiden = analyze_gpo_transcript(maiden_text, link_key="b1058678d5e4ca1d", committee_keys=["hsvr00"], catalog=catalog)
+    assert res_maiden.chair_ids == ("H001037",)
+    by_q = {t.matched_text: t for t in res_maiden.speaker_turns}
+    assert by_q["The CHAIRWOMAN."].speaker_person_id == "H001037"
+    assert by_q["Ms. HERSETH."].speaker_person_id == "H001037"
+
+
+def test_gpo_p0_2_long_cover_page_no_false_joint_and_invalid_date_guard():
+    padding = "EXAMINING LONG HEARING TITLE DETAILS FOR VETERANS AFFAIRS " * 20
+    text = (
+        f"{padding}\nHEARING\nBEFORE THE\nSUBCOMMITTEE ON DISABILITY ASSISTANCE AND MEMORIAL AFFAIRS\n"
+        "OF THE\nCOMMITTEE ON VETERANS' AFFAIRS\nU.S. HOUSE OF REPRESENTATIVES\nONE HUNDRED ELEVENTH CONGRESS\n"
+        "APRIL 31, 2009\nMAY 1, 2009\nSERIAL No. 111-19\nU.S. GOVERNMENT PRINTING OFFICE\n"
+        "COMMITTEE ON VETERANS' AFFAIRS\nBOB FILNER, California, Chairman\n"
+        "SUBCOMMITTEE ON DISABILITY ASSISTANCE AND MEMORIAL AFFAIRS\nJOHN J. HALL, New York, Chairman\n"
+    )
+    meta = extract_gpo_hearing_metadata(text, committee_keys=["hsvr00"])
+    # Cover-page boundary prevents arbitrary [:1400] truncation from fabricating a 2nd subcommittee name!
+    assert meta.is_joint_hearing is False
+    assert meta.subcommittee_names == ("SUBCOMMITTEE ON DISABILITY ASSISTANCE AND MEMORIAL AFFAIRS",)
+    # Invalid calendar date "APRIL 31, 2009" skipped gracefully without raising ValueError -> parses MAY 1, 2009!
+    assert meta.hearing_date == date(2009, 5, 1)
+
+
+def test_gpo_p0_3_and_p1_3_p1_4_multi_author_prepared_stmt_joint_witness_and_hon_guard():
+    catalog = _sample_house_catalog()
+    text = (
+        "HEALING THE WOUNDS\nHEARING\nBEFORE THE\nSUBCOMMITTEE ON HEALTH\nOF THE\n"
+        "COMMITTEE ON VETERANS' AFFAIRS\nU.S. HOUSE OF REPRESENTATIVES\nONE HUNDRED ELEVENTH CONGRESS\n"
+        "MAY 20, 2010\nSERIAL No. 111-78\nU.S. GOVERNMENT PRINTING OFFICE\n"
+        "COMMITTEE ON VETERANS' AFFAIRS\nBOB FILNER, California, Chairman\nJOHN J. HALL, New York\n"
+        "SUBCOMMITTEE ON HEALTH\nJOHN J. HALL, New York, Chairman\n"
+        "C O N T E N T S\nWITNESSES\n"
+        "U.S. Department of Veterans Affairs, Women's Mental Health and Military Sexual Trauma, "
+        "Susan McCutcheon, R.N., Ed.D., and Robert Mayes, Deputy Chief\n"
+        "Prepared statement of Mr. Mayes and Dr. McCutcheon\n"
+        "The Subcommittee met, pursuant to notice, at 10:00 a.m., Hon. John J. Hall [Chairman] presiding.\n"
+        "STATEMENTS OF SERGEANT EDWARD AND SARAH WADE; MASTER CHIEF PETTY OFFICER (P) ALEX CARTER\n"
+        "STATEMENT OF HON. DAVID ROE, CHIEF JUDGE, U.S. COURT OF VETERANS CLAIMS\n"
+        "STATEMENT OF HON. BRAD MILLER\n"
+        "STATEMENT OF HON. BRAD MILLER\n"
+        "Mr. HALL. Welcome.\n"
+        "Mr. MAYES. Thank you.\n"
+        "Dr. MCCUTCHEON. Thank you.\n"
+        "Mr. CARTER. Ready to testify.\n"
+        "Ms. WADE. Thank you.\n"
+        "Judge ROE. Thank you.\n"
+        "Mr. BRAD MILLER. Thank you.\n"
+    )
+    res = analyze_gpo_transcript(text, link_key="p03_repro", committee_keys=["hsvr00"], catalog=catalog)
+    from viewer_publication.closed_roster_canaries import build_gpo_closed_roster
+
+    entries, _, _ = build_gpo_closed_roster(text, res.metadata, catalog, doc_id="p03_repro")
+    names = [e.full_name for e in entries]
+    # P0-3: Non-person topic phrase MUST NEVER be injected into the closed roster; both authors extracted!
+    assert not any("mental health" in n.lower() or "sexual trauma" in n.lower() for n in names)
+    assert any("Mayes" in n for n in names)
+    assert any("McCutcheon" in n for n in names)
+    # P1-4: Joint witness split ("EDWARD AND SARAH WADE") + compound military rank + "(P)" stripped!
+    assert any("EDWARD WADE" in n.upper() for n in names)
+    assert any("SARAH WADE" in n.upper() for n in names)
+    assert any(n.upper() == "ALEX CARTER" for n in names)
+    # P1-3: Visiting Member Hon. Brad Miller added ONCE without minting a duplicate witness entry,
+    # while "HON. DAVID ROE, CHIEF JUDGE" is guarded from falsely linking to Rep. David Roe (R000582)!
+    brad_entries = [e for e in entries if "brad" in e.full_name.lower() and "miller" in e.full_name.lower()]
+    assert [e.entity_id for e in brad_entries] == ["M001154"]
+    assert all(e.entity_id != "R000582" for e in entries)
+    assert any(e.entity_id.startswith("witness:") and e.full_name.upper() == "DAVID ROE" for e in entries)
+
+    by_q = {t.matched_text: t for t in res.speaker_turns}
+    assert by_q["Mr. MAYES."].status == "MATCHED"
+    assert by_q["Dr. MCCUTCHEON."].status == "MATCHED"
+    assert by_q["Mr. CARTER."].status == "MATCHED"
+    assert by_q["Judge ROE."].status == "MATCHED"
+    assert by_q["Judge ROE."].speaker_person_id.startswith("witness:")
+    # Both Edward Wade and Sarah Wade are witnesses -> bare "Ms. WADE." cleanly abstains AMBIGUOUS!
+    assert by_q["Ms. WADE."].status == "AMBIGUOUS"
+    assert by_q["Mr. BRAD MILLER."].speaker_person_id == "M001154"
+
+
+def test_cea608_p1_1_punctuation_guard_and_local_zero_word_loss_detection():
+    # Reproduces P1-1: "MR. SCOTT. >> NO." followed by "NOW" MUST NOT overwrite "NO." into "NOW"!
+    cues = [
+        VttCue(1, "00:01:00.000", "00:01:02.000", "MR. GRASSLEY. >> NO."),
+        VttCue(2, "00:05:00.000", "00:05:01.000", "MR. SCOTT. >> NO."),
+        VttCue(2, "00:05:01.200", "00:05:02.000", "NOW"),
+        VttCue(2, "00:05:02.100", "00:05:03.000", "WE CANNOT ACCEPT THAT."),
+    ]
+    dedup = deduplicate_cea608_rollup_cues(cues)
+    assert "MR. SCOTT. >> NO. NOW WE CANNOT ACCEPT THAT." in dedup.text
+    zloss, missing = verify_zero_word_loss(cues, dedup)
+    assert zloss is True
+    assert missing == []
+
+    # Verify k == 1 overlap does NOT collapse across terminal sentence punctuation (.?!).
+    cues_punct = [
+        VttCue(1, "00:00:01.000", "00:00:02.000", "HE SAID YES."),
+        VttCue(1, "00:00:02.100", "00:00:03.000", "YES WE AGREE."),
+    ]
+    dedup_punct = deduplicate_cea608_rollup_cues(cues_punct)
+    assert dedup_punct.text == "HE SAID YES. YES WE AGREE."
+
+    # Verify local-window verify_zero_word_loss catches a dropped "NO" at 00:05:00 even though "NO" existed at 00:01:00!
+    from dataclasses import replace
+
+    corrupted_tokens = tuple(t for t in dedup.tokens if not (t.start == "00:05:00.000" and "NO" in t.text))
+    corrupted = replace(dedup, tokens=corrupted_tokens)
+    zloss_bad, missing_bad = verify_zero_word_loss(cues, corrupted)
+    assert zloss_bad is False
+    assert "NO" in missing_bad
+
+
+def test_senate_vtt_p1_2_dated_roster_editions_and_dominant_chair_corroboration():
+    catalog = _sample_senate_catalog()
+    # Multiple dated editions: 2025-01-10 (Lindsey Graham chair) and 2026-07-15 (Ron Johnson chair).
+    rosters = {
+        (119, "ssbu00"): [
+            CommitteeRosterRow(119, "ssbu00", "G000359", title="Chairman", party="R", edition_date=date(2025, 1, 10)),
+            CommitteeRosterRow(119, "ssbu00", "J000293", title=None, party="R", edition_date=date(2025, 1, 10)),
+            CommitteeRosterRow(119, "ssbu00", "G000608", title=None, party="R", edition_date=date(2026, 7, 15)),
+            CommitteeRosterRow(119, "ssbu00", "J000293", title="Chairman", party="R", edition_date=date(2026, 7, 15)),
+        ]
+    }
+    seg_early = (
+        "WEBVTT\n\n"
+        "00:00:10.000 --> 00:00:15.000\n"
+        "Thank you Mr. Chairman and Senator Johnson.\n"
+    )
+    res_early = analyze_senate_vtt_video(
+        video_key="senate:budget021225",
+        segments=[(1, seg_early)],
+        committee_key="ssbu00",
+        hearing_date=date(2025, 2, 12),
+        source_url="https://www-senate-gov-msl3archive.akamaized.net/budget/budget021225_1/text/1.vtt",
+        catalog=catalog,
+        rosters=rosters,
+    )
+    # Selects ONLY the 2025-01-10 edition (not mixed with 2026-07-15!) -> Graham is chair!
+    assert res_early.chair_ids == ("G000359",)
+    assert res_early.roster_member_count == 2
+
+    # All-future edition (2026-07-15 on a 2025-02-12 hearing) + 1 stray ASR "Chairman Johnson" vs 4 "Chair Graham" ->
+    # dominant >=2x corroboration switches chair cleanly to G000359!
+    future_only = {
+        (119, "ssbu00"): [
+            CommitteeRosterRow(119, "ssbu00", "G000608", title=None, party="R", edition_date=date(2026, 7, 15)),
+            CommitteeRosterRow(119, "ssbu00", "J000293", title="Chairman", party="R", edition_date=date(2026, 7, 15)),
+        ]
+    }
+    seg_dominant = (
+        "WEBVTT\n\n"
+        "00:00:10.000 --> 00:00:20.000\n"
+        "Chair Graham welcomes everyone. Chair Graham calls order. Chair Graham rules. "
+        "Chair Graham yields. Once someone misspoke Chairman Johnson. Thank you Mr. Chairman.\n"
+    )
+    res_dom = analyze_senate_vtt_video(
+        video_key="senate:budget021225",
+        segments=[(1, seg_dominant)],
+        committee_key="ssbu00",
+        hearing_date=date(2025, 2, 12),
+        source_url="https://www-senate-gov-msl3archive.akamaized.net/budget/budget021225_1/text/1.vtt",
+        catalog=catalog,
+        rosters=future_only,
+    )
+    assert res_dom.seat_predecessor_substitutions == (("G000608", "G000359"),)
+    assert res_dom.chair_ids == ("G000359",)
+    occs = json.loads(res_dom.prose.person_occurrences)
+    assert ("Mr. Chairman", "G000359") in {(o["matched_text"], o["person_id"]) for o in occs}
 
 
 def test_margin_delta_abstention_enforced_in_closed_roster_scan():

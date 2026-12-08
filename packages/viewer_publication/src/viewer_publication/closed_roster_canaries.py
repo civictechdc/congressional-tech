@@ -31,6 +31,7 @@ Implements Wave 4B-CT of the Stack-Wide Civic Person Resolution plan on top of
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter, defaultdict, deque
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
@@ -60,7 +61,6 @@ from spicy_docs_persons import (
     nicknames_for,
     normalize_person_name,
 )
-from spicy_docs_persons.roster import _SPEAKER_LINE_RE, _STATES
 
 
 CANARY_SCHEMA_VERSION = "closed-roster-canaries-v1"
@@ -75,6 +75,65 @@ FROZEN_SENATE_VTT_CANARY_VIDEOS: tuple[str, ...] = (
     "senate:judiciary011525",
     "senate:appropsA071025",
 )
+
+_US_STATES: dict[str, str] = {
+    "alabama": "AL",
+    "alaska": "AK",
+    "arizona": "AZ",
+    "arkansas": "AR",
+    "california": "CA",
+    "colorado": "CO",
+    "connecticut": "CT",
+    "delaware": "DE",
+    "district of columbia": "DC",
+    "florida": "FL",
+    "georgia": "GA",
+    "hawaii": "HI",
+    "idaho": "ID",
+    "illinois": "IL",
+    "indiana": "IN",
+    "iowa": "IA",
+    "kansas": "KS",
+    "kentucky": "KY",
+    "louisiana": "LA",
+    "maine": "ME",
+    "maryland": "MD",
+    "massachusetts": "MA",
+    "michigan": "MI",
+    "minnesota": "MN",
+    "mississippi": "MS",
+    "missouri": "MO",
+    "montana": "MT",
+    "nebraska": "NE",
+    "nevada": "NV",
+    "new hampshire": "NH",
+    "new jersey": "NJ",
+    "new mexico": "NM",
+    "new york": "NY",
+    "north carolina": "NC",
+    "north dakota": "ND",
+    "ohio": "OH",
+    "oklahoma": "OK",
+    "oregon": "OR",
+    "pennsylvania": "PA",
+    "puerto rico": "PR",
+    "rhode island": "RI",
+    "south carolina": "SC",
+    "south dakota": "SD",
+    "tennessee": "TN",
+    "texas": "TX",
+    "utah": "UT",
+    "vermont": "VT",
+    "virginia": "VA",
+    "washington": "WA",
+    "west virginia": "WV",
+    "wisconsin": "WI",
+    "wyoming": "WY",
+    "american samoa": "AS",
+    "guam": "GU",
+    "northern mariana islands": "MP",
+    "virgin islands": "VI",
+}
 
 _MONTHS: dict[str, int] = {
     "JANUARY": 1,
@@ -137,12 +196,23 @@ _GPO_HEADER_CUE_RE = re.compile(
 )
 
 _STATES_TITLE_PATTERN = "|".join(
-    re.escape(name).replace(r"\ ", r"\s+") for name in sorted(_STATES, key=len, reverse=True)
+    re.escape(name).replace(r"\ ", r"\s+") for name in sorted(_US_STATES, key=len, reverse=True)
+)
+_GPO_SPEAKER_LINE_RE = re.compile(
+    r"^[ \t]*(?P<label>"
+    r"(?:(?i:the)[ \t]+|(?i:mr)\.?[ \t]+|(?i:madam)[ \t]+)?(?i:chairman|chairwoman|chairperson|chair|"
+    r"presiding[ \t]+officer|witness|secretary|clerk)"
+    r"|(?:(?i:mr|mrs|ms|miss|dr|hon|sen|senator|rep|representative|congressman|congresswoman|delegate|"
+    r"chairman|chairwoman|chairperson|chair|ranking[ \t]+member|chief[ \t]+judge|judge|"
+    r"secretary|governor|ambassador|director|commissioner|general|admiral|colonel)\.?)[ \t]+"
+    r"(?:[A-Z]\.|[A-Z][A-Za-zÀ-ÿ'’\-]+)(?:[ \t]+(?:(?i:de|del|van|von|la|le|da|di|du|of|from)[ \t]+)?(?:[A-Z]\.|[A-Z][A-Za-zÀ-ÿ'’\-]+)){0,4}"
+    r")[.:](?=[ \t]|$)",
+    re.MULTILINE,
 )
 _ROSTER_LINE_RE = re.compile(
     rf"^(?P<name>[A-Z][A-Za-zÀ-ÿ'’.\- ]+(?:,\s*(?:JR\.?|SR\.?|II|III|IV))?),\s*"
     rf"(?P<state>{_STATES_TITLE_PATTERN})"
-    rf"(?:,\s*(?P<role>Chairman|Chairwoman|Chairperson|Chair|Ranking(?:\s+Member)?|Vice\s+Chair(?:man|woman)?))?\s*$",
+    rf"(?:,[ \t]*\n?[ \t]*(?P<role>Chairman|Chairwoman|Chairperson|Chair|Ranking(?:\s+Member)?|Vice\s+Chair(?:man|woman)?))?[ \t]*$",
     re.MULTILINE | re.IGNORECASE,
 )
 _VISITING_MEMBER_RE = re.compile(
@@ -152,7 +222,7 @@ _VISITING_MEMBER_RE = re.compile(
     re.MULTILINE | re.IGNORECASE,
 )
 _PRESIDING_RE = re.compile(
-    r"The\s+(?:Subcommittee|Subcommittees|Committee)\s+met[^\n]*?\bHon\.\s+"
+    r"The\s+(?:Subcommittee|Subcommittees|Committee)\s+met(?:[^\n]|\n(?!\n)){0,350}?\bHon\.\s+"
     r"(?P<name>[A-Z][A-Za-zÀ-ÿ'’.\- ]+?)\s*(?:\[|\(|,\s*(?:Chair|Presiding))",
     re.IGNORECASE,
 )
@@ -162,23 +232,25 @@ _STATEMENT_HEADING_START_RE = re.compile(r"^(?:OPENING\s+)?STATEMENTS?\s+OF\s+",
 _ALLCAPS_CONT_LINE_RE = re.compile(r"^[A-Z0-9][A-Z0-9 ,.;:()'’/\-&]+$")
 
 # Witness list entry paired with "Prepared statement of <Title> <Surname>" in CONTENTS -> WITNESSES.
-_PREPARED_STMT_RE = re.compile(
-    r"^Prepared[ \t]+statement[ \t]+of[ \t]+"
-    r"(?P<title>(?:Mr\.|Mrs\.|Ms\.|Miss|Dr\.|Secretary|General|Major[ \t]+General|Lieutenant[ \t]+General|"
+# Prefix is case-insensitive, while surname tokens are strictly capitalized (never matching lowercase "and"/"or").
+_PREPARED_STMT_LINE_RE = re.compile(r"^(?i:Prepared[ \t]+statement[ \t]+of)[ \t]+(?P<rest>.+)$", re.MULTILINE)
+_PREPARED_AUTHOR_RE = re.compile(
+    r"^(?P<title>(?i:Mr\.|Mrs\.|Ms\.|Miss|Dr\.|Secretary|General|Major[ \t]+General|Lieutenant[ \t]+General|"
     r"Brigadier[ \t]+General|MG|LTG|BG|Rear[ \t]+Admiral|Vice[ \t]+Admiral|Admiral|RADM|VADM|ADM|"
     r"Colonel|COL|Captain|CAPT|Commander|CMDR|Major|MAJ|Corporal|Sergeant|Chaplain|Judge|Chief[ \t]+Judge|"
     r"Hon\.|Congressman|Congresswoman|Representative|Senator|Director|Commissioner))"
-    r"[ \t]+(?P<surname>[A-Z][A-Za-zÀ-ÿ'’\-]+(?:[ \t]+(?:de|del|van|von|la|le|da|di|du|st\.?)?[ \t]*[A-Z][A-Za-zÀ-ÿ'’\-]+)?)",
-    re.MULTILINE | re.IGNORECASE,
+    r"[ \t]+(?P<surname>(?:(?:de|del|della|der|van|von|la|le|da|di|du|st\.?)[ \t]+)?"
+    r"[A-Z][A-Za-zÀ-ÿ'’\-]+(?:[ \t]+(?!and\b|or\b|of\b|the\b|for\b|with\b)[A-Z][A-Za-zÀ-ÿ'’\-]+)?)\b"
 )
+_SURNAME_STOPWORDS: frozenset[str] = frozenset({"and", "or", "of", "the", "for", "with"})
 
 _WITNESS_ROLE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(?:SECRETARY|UNDER\s+SECRETARY|DEPUTY\s+SECRETARY|ASSISTANT\s+SECRETARY)\b", re.I), "sec"),
     (
         re.compile(
             r"\b(?:GENERAL|ADMIRAL|COLONEL|MAJOR|CAPTAIN|COMMANDER|LIEUTENANT|BRIGADIER|"
-            r"SERGEANT|CORPORAL|ADJUTANT\s+GENERAL|NATIONAL\s+GUARD|USA|USAF|USN|USMC|USCG|"
-            r"MG|LTG|BG|RADM|VADM|ADM|COL)\b",
+            r"SERGEANT|CORPORAL|PETTY\s+OFFICER|WARRANT\s+OFFICER|ADJUTANT\s+GENERAL|NATIONAL\s+GUARD|"
+            r"USA|USAF|USN|USMC|USCG|MG|LTG|BG|RADM|VADM|ADM|COL)\b",
             re.I,
         ),
         "military",
@@ -191,110 +263,84 @@ _WITNESS_ROLE_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bATTORNEY\s+GENERAL\b", re.I), "ag"),
     (re.compile(r"\bINSPECTOR\s+GENERAL\b", re.I), "ig"),
 )
+_NON_CONGRESS_HON_ROLES: frozenset[str] = frozenset(
+    {"sec", "judge", "ag", "ig", "gov", "amb", "director", "commissioner", "military"}
+)
 
 _TITLE_PREFIX_STRIP_RE = re.compile(
     r"^(?:(?:THE\s+)?HONORABLE|HON\.?|CHAIRMAN|CHAIRWOMAN|CHAIRPERSON|CHAIR|"
     r"CONGRESSMAN|CONGRESSWOMAN|REPRESENTATIVE|REP\.?|SENATOR|SEN\.?|"
     r"SECRETARY|DEPUTY\s+SECRETARY|UNDER\s+SECRETARY|ASSISTANT\s+SECRETARY|"
-    r"CHIEF\s+JUDGE|JUDGE|GENERAL|LIEUTENANT\s+GENERAL|MAJOR\s+GENERAL|BRIGADIER\s+GENERAL|"
-    r"MG|LTG|BG|ADMIRAL|VICE\s+ADMIRAL|REAR\s+ADMIRAL|RADM|VADM|ADM|"
-    r"COLONEL|LIEUTENANT\s+COLONEL|COL|MAJOR|CAPTAIN|COMMANDER|CORPORAL|SERGEANT|CHAPLAIN|"
+    r"CHIEF\s+JUDGE|JUDGE|"
+    r"MASTER\s+CHIEF\s+PETTY\s+OFFICER|SENIOR\s+CHIEF\s+PETTY\s+OFFICER|CHIEF\s+PETTY\s+OFFICER|PETTY\s+OFFICER|"
+    r"COMMAND\s+SERGEANT\s+MAJOR|SERGEANT\s+MAJOR|FIRST\s+SERGEANT|MASTER\s+SERGEANT|"
+    r"TECHNICAL\s+SERGEANT|STAFF\s+SERGEANT|GUNNERY\s+SERGEANT|SERGEANT\s+FIRST\s+CLASS|"
+    r"CHIEF\s+WARRANT\s+OFFICER|WARRANT\s+OFFICER|"
+    r"LIEUTENANT\s+GENERAL|MAJOR\s+GENERAL|BRIGADIER\s+GENERAL|GENERAL|MG|LTG|BG|"
+    r"VICE\s+ADMIRAL|REAR\s+ADMIRAL|ADMIRAL|RADM|VADM|ADM|"
+    r"LIEUTENANT\s+COLONEL|COLONEL|COL|LIEUTENANT\s+COMMANDER|COMMANDER|MAJOR|CAPTAIN|LIEUTENANT|ENSIGN|"
+    r"CORPORAL|SERGEANT|SPECIALIST|PRIVATE|CHAPLAIN|"
+    r"\(P\)|\(SELECT\)|\(RET\.?\)|"
     r"DR\.?|MR\.?|MRS\.?|MS\.?|MISS)\s+",
     re.IGNORECASE,
 )
 _CREDENTIAL_OR_SUFFIX_RE = re.compile(
     r"^(?:JR\.?|SR\.?|II|III|IV|M\.?D\.?|PH\.?D\.?|ED\.?D\.?|ESQ\.?|D\.?O\.?|J\.?D\.?|"
     r"R\.?N\.?|L\.?C\.?S\.?W\.?|M\.?P\.?H\.?|M\.?S\.?W\.?|M\.?B\.?A\.?|P\.?E\.?|C\.?P\.?A\.?|"
-    r"USA|USAF|USN|USMC|USCG|USAR|ARNG|\(RET\.?\)|RET\.?)$",
+    r"USA|USAF|USN|USMC|USCG|USAR|ARNG|\(P\)|\(SELECT\)|\(RET\.?\)|RET\.?)$",
     re.IGNORECASE,
 )
 _SUFFIX_ONLY_RE = re.compile(r"^(?:JR\.?|SR\.?|II|III|IV)$", re.IGNORECASE)
+_JOINT_GIVEN_NAMES_RE = re.compile(
+    r"^(?P<first1>[A-Z][A-Za-zÀ-ÿ'’.\-]+(?:\s+[A-Z]\.?)?)\s+AND\s+"
+    r"(?P<first2>[A-Z][A-Za-zÀ-ÿ'’.\-]+(?:\s+[A-Z]\.?)?)\s+"
+    r"(?P<last>[A-Z][A-Za-zÀ-ÿ'’\-]+(?:,\s*(?:JR\.?|SR\.?|II|III|IV))?)$",
+    re.IGNORECASE,
+)
+_DANGLING_TITLE_LINE_END_RE = re.compile(
+    r"(?:^|\s)(?:Mr\.|Mrs\.|Ms\.|Miss|Dr\.|Madam|Dear|The)$",
+    re.IGNORECASE,
+)
+_BARE_ROLE_LABEL_RE = re.compile(
+    r"^(?:(?:The|Mr\.?|Madam)[ \t]+)?(?:Chairman|Chairwoman|Chairperson|Chair|"
+    r"Presiding[ \t]+Officer|Secretary|Witness|Clerk)[.:]?$",
+    re.IGNORECASE,
+)
+_ALLCAPS_SURNAME_PREFIX_RE = re.compile(
+    r"^(?:Mr|Mrs|Ms|Miss|Dr|Hon|Sen|Senator|Rep|Representative|Congressman|Congresswoman|"
+    r"Chairman|Chairwoman|Chairperson|Chair|Ranking[ \t]+Member|Chief[ \t]+Judge|Judge|"
+    r"Secretary|Governor|Ambassador|Director|Commissioner|General|Admiral|Colonel|Major|Captain|Commander)\.?[ \t]+",
+    re.IGNORECASE,
+)
 
 _VTT_MARKUP_RE = re.compile(
     r"</?(?:c|v|lang|b|i|u|ruby|rt)(?:[.\s][^<>]*)?>"
     r"|<(?:[0-9]{2,}:)?[0-5][0-9]:[0-5][0-9]\.[0-9]{3}>"
 )
-_WORD_TOK_RE = re.compile(r"[A-Za-z]+(?:['’][A-Za-z]+)?")
+# Match full Unicode letters + internal apostrophes so LUJÁN / O'CONNOR / D'AMATO preserve 1:1 offsets.
+_WORD_TOK_RE = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
+_POSSESSIVE_TAIL_RE = re.compile(r"(['’])s$", re.IGNORECASE)
 
-# Bare-chair institutional qualifiers (case-insensitive) that refer to an external/generic
-# or subcommittee chair rather than the full committee presiding chair.
+# Bare-chair institutional qualifiers (case-insensitive, allowing multi-word committee/agency names
+# such as "the chairman of the Energy and Natural Resources Committee" or "the chair of the subcommittee").
 _LOWERCASE_EXTERNAL_CHAIR_RE = re.compile(
-    r"^[ \t]+(?:of|for)[ \t]+(?:the[ \t]+)?(?:(?:sub)?committee|board|commission|panel|federal|bank|agency|department|united\s+states)\b",
+    r"^[ \t]+(?:of|for)[ \t]+(?:the[ \t]+)?(?:[A-Za-zÀ-ÿ0-9'’&\-]+[ \t]+){0,8}"
+    r"(?:(?:sub)?committee|board|commission|panel|council|agency|department|administration|"
+    r"authority|service|bureau|office|bank|reserve|corporation|association|federation|institute|"
+    r"foundation|united[ \t]+states)\b",
     re.IGNORECASE,
 )
 
 # Explicit in-transcript chair anchor detector for corroborating undated snapshot chairs.
+# Captures 1-word and optional 2-word candidate surnames separately so verbs/stopwords ("welcomes", "for")
+# never swallow a valid 1-word surname ("Grassley", "Graham").
 _EXPLICIT_CHAIR_MENTION_RE = re.compile(
-    r"\b(?P<title>CHAIR(?:MAN|WOMAN|PERSON)?)[ \t]+(?P<surname>[A-Z][A-Za-z'’\-]+(?:\s+[A-Z][A-Za-z'’\-]+)?)\b",
-    re.IGNORECASE,
+    r"\b(?i:CHAIR(?:MAN|WOMAN|PERSON)?)[ \t]+(?P<w1>[^\W\d_]+(?:['’\-][^\W\d_]+)*)"
+    r"(?:[ \t]+(?P<w2>[^\W\d_]+(?:['’\-][^\W\d_]+)*))?",
 )
-
-_RECASE_TITLE_WORDS: frozenset[str] = frozenset(
-    {
-        "sen",
-        "senator",
-        "senators",
-        "sens",
-        "rep",
-        "representative",
-        "representatives",
-        "reps",
-        "congressman",
-        "congresswoman",
-        "chairman",
-        "chairwoman",
-        "chairperson",
-        "chair",
-        "ranking",
-        "member",
-        "mr",
-        "mrs",
-        "ms",
-        "miss",
-        "mx",
-        "dr",
-        "hon",
-        "honorable",
-        "prof",
-        "professor",
-        "rev",
-        "reverend",
-        "madam",
-        "the",
-        "attorney",
-        "general",
-        "inspector",
-        "solicitor",
-        "surgeon",
-        "secretary",
-        "director",
-        "commissioner",
-        "governor",
-        "gov",
-        "ambassador",
-        "amb",
-        "judge",
-        "justice",
-        "chief",
-        "presiding",
-        "officer",
-        "gen",
-        "adm",
-        "admiral",
-        "col",
-        "colonel",
-        "maj",
-        "major",
-        "capt",
-        "captain",
-        "cmdr",
-        "commander",
-        "sgt",
-        "sergeant",
-        "state",
-        "former",
-        "retired",
-    }
+_COVER_PAGE_END_RE = re.compile(
+    r"\n(?:SERIAL\s+No\.?|Printed\s+for\s+the\s+use|U\.S\.\s+GOVERNMENT\s+(?:PRINTING|PUBLISHING)\s+OFFICE)",
+    re.IGNORECASE,
 )
 
 _HOST_TO_COMMITTEE_KEY: dict[str, str] = {
@@ -699,7 +745,36 @@ def _normalize_state_code(state: str | None) -> str | None:
         return None
     if len(cleaned) == 2:
         return cleaned.upper()
-    return _STATES.get(cleaned)
+    return _US_STATES.get(cleaned)
+
+
+def _select_roster_edition(
+    rows: Sequence[CommitteeRosterRow],
+    hearing_date: date | None,
+) -> tuple[list[CommitteeRosterRow], bool]:
+    """Select the exact dated roster edition active on ``hearing_date``, or fall back to snapshot mode.
+
+    * If any row has ``edition_date <= hearing_date``, keep ONLY the latest such edition
+      and mark ``has_dated_roster = True``.
+    * If all dated rows have ``edition_date > hearing_date``, keep ONLY the earliest future
+      edition and mark ``has_dated_roster = False`` so seat-predecessor resolution and chair
+      corroboration run.
+    * If all rows have ``edition_date is None``, return all rows with ``has_dated_roster = False``.
+    """
+    if not rows:
+        return [], False
+    dated = [r for r in rows if r.edition_date is not None]
+    if not dated:
+        return list(rows), False
+    if hearing_date is None:
+        latest = max(r.edition_date for r in dated if r.edition_date is not None)
+        return [r for r in dated if r.edition_date == latest], False
+    on_or_before = [r for r in dated if r.edition_date is not None and r.edition_date <= hearing_date]
+    if on_or_before:
+        latest = max(r.edition_date for r in on_or_before if r.edition_date is not None)
+        return [r for r in on_or_before if r.edition_date == latest], True
+    earliest_future = min(r.edition_date for r in dated if r.edition_date is not None)
+    return [r for r in dated if r.edition_date == earliest_future], False
 
 
 def _normalize_committee_name(name: str) -> str:
@@ -761,7 +836,7 @@ def is_gpo_multispeaker_transcript(text: str | None) -> bool:
     """Return True when inline HTML text is a multi-speaker GPO hearing transcript."""
     if not text or not text.strip():
         return False
-    matches = list(_SPEAKER_LINE_RE.finditer(text))
+    matches = list(_GPO_SPEAKER_LINE_RE.finditer(text))
     if len(matches) < 2:
         return False
     labels = {m.group("label").strip().upper() for m in matches}
@@ -784,14 +859,17 @@ def extract_gpo_hearing_metadata(
     head = text[:3500]
     head_norm = head.replace("’", "'")
 
-    # 1. Hearing date
+    # 1. Hearing date (guard invalid calendar typos such as "APRIL 31, 2009")
     hearing_date = _coerce_optional_date(document_date)
     date_basis: str | None = "detail.document_date" if hearing_date else None
     if hearing_date is None:
-        dm = _HEADER_DATE_RE.search(head_norm)
-        if dm is not None:
-            hearing_date = date(int(dm.group("year")), _MONTHS[dm.group("month").upper()], int(dm.group("day")))
+        for dm in _HEADER_DATE_RE.finditer(head_norm):
+            try:
+                hearing_date = date(int(dm.group("year")), _MONTHS[dm.group("month").upper()], int(dm.group("day")))
+            except ValueError:
+                continue
             date_basis = "gpo_header_date"
+            break
     if hearing_date is None and page_metadata:
         for item in page_metadata:
             candidate = _coerce_optional_date(item.get("date"))
@@ -865,19 +943,28 @@ def extract_gpo_hearing_metadata(
                     committee_basis = "detail.title"
                     break
 
-    # 5. Subcommittee & joint-hearing detection
-    before_block = head_norm[:1400]
-    sub_names = tuple(
-        dict.fromkeys(
-            " ".join(m.group(0).split()).upper()
-            for m in re.finditer(r"SUBCOMMITTEE\s+ON\s+[A-Z0-9 '&\-]+", before_block)
-        )
-    )
+    # 5. Subcommittee & joint-hearing detection: bound strictly to the cover page (never arbitrary slices).
+    cover_end = _COVER_PAGE_END_RE.search(head_norm)
+    before_block = head_norm[: cover_end.start()] if cover_end is not None else head_norm
+    # Also stop before a printed committee roster block if no SERIAL/GPO imprint preceded it.
+    roster_line_m = _ROSTER_LINE_RE.search(before_block)
+    if roster_line_m is not None:
+        before_block = before_block[: roster_line_m.start()]
+    # Join wrapped lines inside cover-page "SUBCOMMITTEE ON ..." titles before matching.
+    sub_names_list: list[str] = []
+    for sm in re.finditer(
+        r"SUBCOMMITTEE\s+ON\s+(?:[A-Z0-9 '&\-]+(?:\n(?!(?:OF\s+THE|AND\s+THE|COMMITTEE\s+ON|SUBCOMMITTEE\s+ON|U\.S\.|ONE\s+HUNDRED|FIRST|SECOND|HEARING)\b)[A-Z0-9 '&\-]+)*)",
+        before_block,
+    ):
+        cleaned_sub = re.sub(r"\s+AND$", "", " ".join(sm.group(0).split()).upper())
+        if cleaned_sub and cleaned_sub not in sub_names_list:
+            sub_names_list.append(cleaned_sub)
+    sub_names = tuple(sub_names_list)
     is_subcommittee = bool(sub_names) or bool(re.search(r"BEFORE\s+THE\s+SUBCOMMITTEES?\s+ON", before_block, re.I))
     is_joint = (
         len(sub_names) >= 2
         or bool(re.search(r"\bJOINT\s+(?:SUBCOMMITTEE\s+)?HEARING\b", before_block, re.I))
-        or bool(re.search(r"\bThe\s+Subcommittees\s+met\b", text[:20000], re.I))
+        or bool(re.search(r"\bThe\s+Subcommittees\s+met\b", text[:25000], re.I))
     )
 
     # 6. Explicit presiding officer from opening procedural sentence
@@ -918,15 +1005,16 @@ def _strip_witness_titles(raw_name: str) -> str:
     return cleaned
 
 
-def _parse_witness_name_from_segment(segment: str) -> tuple[str, tuple[str, ...]] | None:
+def _parse_witness_names_from_segment(segment: str) -> list[tuple[str, tuple[str, ...]]]:
+    """Parse one or more witness ``(full_name, roles)`` pairs from a ``STATEMENT(S) OF`` segment."""
     seg = " ".join(segment.split()).strip(" .,;:")
     if not seg:
-        return None
+        return []
     # Strip leading article typo ("A HON. GUS M. BILIRAKIS") and split "X ON BEHALF OF Y" to speaker X.
     seg = re.sub(r"^(?:A|THE)\s+(?=(?:HON\.?|HONORABLE)\b)", "", seg, flags=re.IGNORECASE)
     seg = re.split(r"\s+ON\s+BEHALF\s+OF\s+", seg, maxsplit=1, flags=re.IGNORECASE)[0].strip(" .,;:")
     if not seg:
-        return None
+        return []
     roles = _extract_witness_roles(seg)
     chunks = [c.strip() for c in seg.split(",")]
     name_parts = [chunks[0]]
@@ -937,11 +1025,23 @@ def _parse_witness_name_from_segment(segment: str) -> tuple[str, tuple[str, ...]
             continue
         break
     cleaned = _strip_witness_titles(", ".join(name_parts))
-    if not cleaned or len(cleaned.split()) < 2:
-        return None
-    if is_non_person_or_error_name(cleaned):
-        return None
-    return cleaned, roles
+    if not cleaned:
+        return []
+
+    # Split joint witnesses sharing a trailing surname ("EDWARD AND SARAH WADE" -> "EDWARD WADE", "SARAH WADE").
+    joint_m = _JOINT_GIVEN_NAMES_RE.fullmatch(cleaned)
+    if joint_m is not None:
+        out: list[tuple[str, tuple[str, ...]]] = []
+        last = joint_m.group("last").strip()
+        for first in (joint_m.group("first1").strip(), joint_m.group("first2").strip()):
+            cand = f"{first} {last}"
+            if len(cand.split()) >= 2 and not is_non_person_or_error_name(cand):
+                out.append((cand, roles))
+        return out
+
+    if len(cleaned.split()) < 2 or is_non_person_or_error_name(cleaned):
+        return []
+    return [(cleaned, roles)]
 
 
 def _extract_statement_headings(body: str) -> list[str]:
@@ -957,7 +1057,12 @@ def _extract_statement_headings(body: str) -> list[str]:
             j = i + 1
             while j < len(lines):
                 nxt = lines[j].strip()
-                if not nxt or _SPEAKER_LINE_RE.match(nxt) or not _ALLCAPS_CONT_LINE_RE.fullmatch(nxt):
+                if (
+                    not nxt
+                    or _GPO_SPEAKER_LINE_RE.match(nxt)
+                    or _STATEMENT_HEADING_START_RE.match(nxt)
+                    or not _ALLCAPS_CONT_LINE_RE.fullmatch(nxt)
+                ):
                     break
                 rest.append(nxt)
                 j += 1
@@ -973,18 +1078,29 @@ def _extract_witnesses_from_contents(witnesses_section: str) -> list[tuple[str, 
     results: list[tuple[str, tuple[str, ...], str]] = []
     lines = [ln.strip() for ln in witnesses_section.splitlines()]
     for idx, line in enumerate(lines):
-        pm = _PREPARED_STMT_RE.match(line)
-        if pm is None or idx == 0:
+        lm = _PREPARED_STMT_LINE_RE.match(line)
+        if lm is None or idx == 0:
             continue
-        surname_tokens = fold_text(pm.group("surname")).split()
-        if not surname_tokens:
+        # Split multi-author lines ("Prepared statement of Mr. Mayes and Dr. McCutcheon") into separate authors.
+        author_clauses = re.split(r"[ \t]+(?:and|&)[ \t]+|,[ \t]*(?:and[ \t]+)?", lm.group("rest").strip())
+        parsed_authors: list[tuple[str, str]] = []
+        for clause in author_clauses:
+            am = _PREPARED_AUTHOR_RE.match(clause.strip())
+            if am is None:
+                continue
+            sur_folded = fold_text(am.group("surname"))
+            sur_toks = [t for t in sur_folded.split() if t and t not in _SURNAME_STOPWORDS]
+            if not sur_toks:
+                continue
+            parsed_authors.append((am.group("title"), " ".join(sur_toks)))
+        if not parsed_authors:
             continue
-        surname_tail = surname_tokens[-1]
-        # Gather up to 3 preceding lines belonging to this witness entry (stopping at prior Prepared statement / heading)
+
+        # Gather up to 4 preceding lines belonging to this witness entry (stopping at prior Prepared statement / heading)
         prev_chunks: list[str] = []
-        for back in range(1, min(idx, 3) + 1):
+        for back in range(1, min(idx, 4) + 1):
             prev = lines[idx - back]
-            if not prev or _PREPARED_STMT_RE.match(prev) or prev.endswith(":") or prev.isupper():
+            if not prev or _PREPARED_STMT_LINE_RE.match(prev) or prev.endswith(":") or prev.isupper():
                 break
             prev_chunks.insert(0, prev)
         if not prev_chunks:
@@ -993,28 +1109,36 @@ def _extract_witnesses_from_contents(witnesses_section: str) -> list[tuple[str, 
         # Skip visiting Members of Congress (handled separately via _VISITING_MEMBER_RE)
         if re.search(r"\ba\s+(?:Representative\s+in\s+Congress|U\.S\.\s+Senator|Delegate)\b", joined, re.I):
             continue
-        roles = _extract_witness_roles(f"{pm.group('title')} {joined}")
-        # Find the comma-delimited chunk containing the witness's surname (works for both
-        # "Kay L. Daly, Director..." and "MicroTech, LLC, Vienna, VA, Anthony R. Jimenez, President...").
+
         comma_parts = [c.strip() for c in joined.split(",")]
-        for c_idx, chunk in enumerate(comma_parts):
-            toks = [t.strip(".").lower() for t in re.findall(r"[A-Za-zÀ-ÿ'’\-]+", chunk)]
-            if surname_tail in toks:
+        for author_title, target_surname in parsed_authors:
+            target_tokens = target_surname.split()
+            surname_tail = target_tokens[-1]
+            if len(surname_tail) < 2 or surname_tail in _SURNAME_STOPWORDS:
+                continue
+            roles = _extract_witness_roles(f"{author_title} {joined}")
+            for c_idx, chunk in enumerate(comma_parts):
+                toks = [fold_text(t.strip(".")) for t in re.findall(r"[^\W\d_]+(?:['’\-][^\W\d_]+)*", chunk)]
+                if surname_tail not in toks:
+                    continue
+                cand: str | None = None
                 # Handle inverted "Bohan, David, Gladstone, OR"
                 if c_idx == 0 and len(toks) == 1 and c_idx + 1 < len(comma_parts):
                     given_cand = comma_parts[c_idx + 1].strip()
                     if 1 <= len(given_cand.split()) <= 3 and not _CREDENTIAL_OR_SUFFIX_RE.fullmatch(given_cand):
                         cand = f"{given_cand} {chunk}"
-                        cleaned = _strip_witness_titles(cand)
-                        if cleaned and len(cleaned.split()) >= 2 and not is_non_person_or_error_name(cleaned):
-                            results.append((cleaned, roles, joined))
-                            break
-                # Handle suffix in next comma chunk ("Henry E. Brown, Jr.")
-                cand = chunk
-                if c_idx + 1 < len(comma_parts) and _SUFFIX_ONLY_RE.fullmatch(comma_parts[c_idx + 1]):
-                    cand = f"{cand}, {comma_parts[c_idx + 1]}"
+                if cand is None:
+                    cand = chunk
+                    if c_idx + 1 < len(comma_parts) and _SUFFIX_ONLY_RE.fullmatch(comma_parts[c_idx + 1]):
+                        cand = f"{cand}, {comma_parts[c_idx + 1]}"
                 cleaned = _strip_witness_titles(cand)
-                if cleaned and len(cleaned.split()) >= 2 and not is_non_person_or_error_name(cleaned):
+                if not cleaned or len(cleaned.split()) < 2 or is_non_person_or_error_name(cleaned):
+                    continue
+                # Verify extracted candidate's normalized surname matches the target surname from Prepared statement.
+                norm_cand = normalize_person_name(cleaned)
+                if not norm_cand.last:
+                    continue
+                if norm_cand.last == target_surname or norm_cand.last.split()[-1] == surname_tail:
                     results.append((cleaned, roles, joined))
                     break
     return results
@@ -1046,12 +1170,15 @@ def build_gpo_closed_roster(
     chair_candidates: set[str] = set()
 
     # 1. Committee roster: use rosters.parquet if available for (congress, committee_key),
-    #    else parse the GPO printed committee + subcommittee header roster.
-    parquet_rows = (
+    #    else parse the GPO printed committee + subcommittee header roster (anchored AFTER
+    #    the GPO imprint / last COMMITTEE ON heading before CONTENTS so cover-page
+    #    "HEARING BEFORE THE SUBCOMMITTEE ON ..." never contaminates the section split!).
+    raw_parquet_rows = (
         rosters.get((metadata.congress, metadata.committee_key), ())
         if (rosters and metadata.congress is not None and metadata.committee_key)
         else ()
     )
+    parquet_rows, _has_dated_roster = _select_roster_edition(raw_parquet_rows, day)
     if parquet_rows:
         for row in parquet_rows:
             bio = row.bioguide_id
@@ -1077,9 +1204,25 @@ def build_gpo_closed_roster(
                 chair_candidates.add(bio)
     else:
         contents_m = re.search(r"\nC\s*O\s*N\s*T\s*E\s*N\s*T\s*S\b", text)
-        head = text[: contents_m.start()] if contents_m else text[:6000]
-        sub_m = re.search(r"\nSUBCOMMITTEE\s+ON\s+", head)
-        sections = [(head[: sub_m.start()], False), (head[sub_m.start() :], True)] if sub_m else [(head, False)]
+        pre_contents = text[: contents_m.start()] if contents_m else text[:6000]
+        # Anchor strictly at the printed committee roster heading (after GPO imprint, last COMMITTEE ON).
+        roster_start = 0
+        imprint_matches = list(
+            re.finditer(r"U\.S\.\s+GOVERNMENT\s+(?:PRINTING|PUBLISHING)\s+OFFICE", pre_contents, re.IGNORECASE)
+        )
+        search_from = imprint_matches[-1].end() if imprint_matches else 0
+        comm_matches = list(re.finditer(r"(?:^|\n)COMMITTEE\s+ON\s+", pre_contents[search_from:], re.IGNORECASE))
+        if comm_matches:
+            roster_start = search_from + comm_matches[-1].start()
+        elif search_from:
+            roster_start = search_from
+        roster_block = pre_contents[roster_start:]
+        sub_m = re.search(r"\nSUBCOMMITTEE\s+ON\s+", roster_block, re.IGNORECASE)
+        sections = (
+            [(roster_block[: sub_m.start()], False), (roster_block[sub_m.start() :], True)]
+            if sub_m is not None
+            else [(roster_block, False)]
+        )
         for section, is_sub_sec in sections:
             for m in _ROSTER_LINE_RE.finditer(section):
                 raw_name = " ".join(m.group("name").split())
@@ -1102,7 +1245,7 @@ def build_gpo_closed_roster(
                     ):
                         chair_candidates.add(bio)
 
-    # 2. Visiting Members of Congress listed in WITNESSES or "Also Present:" lines.
+    # 2. Visiting Members of Congress listed in WITNESSES.
     met_m = re.search(r"\nThe\s+(?:Subcommittee|Subcommittees|Committee)\s+met\b", text, re.IGNORECASE)
     w_m = re.search(r"\nWITNESSES\n", text)
     witnesses_section = ""
@@ -1129,16 +1272,42 @@ def build_gpo_closed_roster(
                     "roles": {v_role},
                 }
 
-    # 3. Presiding chair resolution: explicit procedural "Hon. X [...] presiding." overrides
-    #    header role ambiguity (especially on joint subcommittee hearings).
+    def _build_member_index() -> PersonMentionIndex:
+        return PersonMentionIndex(
+            [
+                PersonRosterEntry(
+                    entity_id=bio,
+                    full_name=info["name"],
+                    aliases=tuple(sorted(info["aliases"])),
+                    roles=tuple(sorted(info["roles"])),
+                    state=info["state"],
+                    active_start=day,
+                    active_end=day,
+                )
+                for bio, info in sorted(roster_members.items())
+            ],
+            end_inclusive=True,
+        )
+
+    member_only_index = _build_member_index()
+
+    # 3. Presiding chair resolution: resolve against member_only_index FIRST (so printed maiden-name
+    #    aliases such as "Stephanie Herseth" -> H001037 resolve deterministically!), then catalog.index.
     presiding_bio: str | None = None
     if metadata.presiding_name:
-        pres_res = catalog.index.resolve_mention(
+        pres_res = member_only_index.resolve_mention(
             metadata.presiding_name,
             as_of=day,
             role=default_role,
             allow_bare_surname=False,
         )
+        if pres_res.status != LinkStatus.MATCHED or not pres_res.entity_id:
+            pres_res = catalog.index.resolve_mention(
+                metadata.presiding_name,
+                as_of=day,
+                role=default_role,
+                allow_bare_surname=False,
+            )
         if pres_res.status == LinkStatus.MATCHED and pres_res.entity_id and pres_res.entity_id in roster_members:
             presiding_bio = pres_res.entity_id
 
@@ -1149,30 +1318,20 @@ def build_gpo_closed_roster(
     else:
         final_chairs = ()
 
-    member_entries = [
-        PersonRosterEntry(
-            entity_id=bio,
-            full_name=info["name"],
-            aliases=tuple(sorted(info["aliases"])),
-            roles=tuple(sorted(info["roles"])),
-            state=info["state"],
-            active_start=day,
-            active_end=day,
-            is_chair=(bio in final_chairs),
-        )
-        for bio, info in sorted(roster_members.items())
-    ]
-    member_only_index = PersonMentionIndex(member_entries, end_inclusive=True)
-
     # 4. Hearing witnesses from both body STATEMENT(S) OF headings and CONTENTS WITNESSES.
     witness_by_key: dict[str, dict[str, Any]] = {}
 
     def _register_witness(wname: str, wroles: tuple[str, ...], raw_context: str) -> None:
+        nonlocal member_only_index
         # Skip if already matched to a committee/visiting Member in this hearing.
         if member_only_index.resolve_mention(wname, as_of=day, allow_bare_surname=False).status == LinkStatus.MATCHED:
             return
-        # Check if an explicit Member title ("Hon. Nick Lampson") grounds to a visiting Member.
-        if re.search(r"\b(?:HON\.?|CONGRESSMAN|CONGRESSWOMAN|REPRESENTATIVE|SENATOR)\b", raw_context, re.I):
+        # Check if an explicit Congressional title (or "Hon." WITHOUT executive/judicial/military cues)
+        # grounds to a visiting Member of Congress.
+        has_congress_title = bool(re.search(r"\b(?:CONGRESSMAN|CONGRESSWOMAN|REPRESENTATIVE|SENATOR)\b", raw_context, re.I))
+        has_hon = bool(re.search(r"\bHON(?:ORABLE)?\.?\b", raw_context, re.I))
+        has_non_congress_role = bool(set(wroles) & _NON_CONGRESS_HON_ROLES)
+        if has_congress_title or (has_hon and not has_non_congress_role):
             m_check = catalog.index.resolve_mention(wname, as_of=day, allow_bare_surname=False)
             if m_check.status == LinkStatus.MATCHED and m_check.entity_id:
                 bio = m_check.entity_id
@@ -1186,6 +1345,8 @@ def build_gpo_closed_roster(
                         "aliases": {wname} if fold_text(wname) != fold_text(rec.name) else set(),
                         "roles": {role},
                     }
+                    # Keep member_only_index synchronized so subsequent occurrences never mint duplicate witnesses!
+                    member_only_index = _build_member_index()
                 return
         norm = normalize_person_name(wname)
         if not norm.name_key or not norm.last:
@@ -1198,6 +1359,8 @@ def build_gpo_closed_roster(
             if ex_norm.last == norm.last and (
                 ex_norm.effective_given == norm.effective_given
                 or ex_norm.first == norm.first
+                or (norm.effective_given and norm.effective_given in ex_norm.middle.split())
+                or (ex_norm.effective_given and ex_norm.effective_given in norm.middle.split())
                 or (
                     ex_norm.effective_given
                     and norm.effective_given
@@ -1228,9 +1391,8 @@ def build_gpo_closed_roster(
             continue
         segments = re.split(r"[;,]\s*ACCOMPANIED\s+BY\s+|;\s*(?:AND\s+)?", heading, flags=re.I)
         for seg in segments:
-            parsed_w = _parse_witness_name_from_segment(seg)
-            if parsed_w is not None:
-                _register_witness(parsed_w[0], parsed_w[1], seg)
+            for wname, wroles in _parse_witness_names_from_segment(seg):
+                _register_witness(wname, wroles, seg)
 
     if witnesses_section:
         for wname, wroles, raw_line in _extract_witnesses_from_contents(witnesses_section):
@@ -1269,23 +1431,61 @@ def build_gpo_closed_roster(
 # ---------------------------------------------------------------------------
 
 
+def _fold_vocab_token(token: str) -> str:
+    return fold_text(token).replace("'", "").replace("’", "").replace("`", "").replace("\u02bc", "")
+
+
 def _build_recase_vocab(entries: Sequence[PersonRosterEntry]) -> frozenset[str]:
-    vocab: set[str] = set(_RECASE_TITLE_WORDS)
-    for st in _STATES:
-        vocab.update(st.split())
+    """Collect ONLY roster person-name tokens (zero English stopwords/states/titles).
+
+    ``PersonMentionIndex.scan`` matches titles, bare chair references, and trailing state
+    qualifiers case-insensitively, and requires uppercase ONLY on the person-name tokens
+    themselves. Keeping non-name words (``the``, ``new``, ``state``, ``general``, etc.)
+    lowercase prevents ALL-CAPS surrounding words from tripping the adjacent-proper-word guard.
+    """
+    vocab: set[str] = set()
+
+    def _add(tok: str) -> None:
+        folded = _fold_vocab_token(tok)
+        if not folded or folded in {"a", "i"}:
+            return
+        vocab.add(folded)
+
     for entry in entries:
         for raw in (entry.full_name, *entry.aliases):
             nm = normalize_person_name(raw)
             for tok in (*nm.given_tokens, *nm.family_tokens):
                 if tok:
-                    vocab.add(tok)
-                    vocab.update(nicknames_for(tok))
-                    vocab.update(formal_names_for(tok))
+                    _add(tok)
+                    for alt in nicknames_for(tok):
+                        _add(alt)
+                    for alt in formal_names_for(tok):
+                        _add(alt)
             if nm.suffix:
-                vocab.add(nm.suffix)
+                _add(nm.suffix)
         if entry.nickname:
-            vocab.add(fold_text(entry.nickname))
+            _add(entry.nickname)
     return frozenset(vocab)
+
+
+def _title_case_token_preserving_length(word: str) -> str:
+    """Title-case a matched name token (handling O'Connor / D'Amato / Luján / Grassley's) with 1:1 length."""
+    poss = _POSSESSIVE_TAIL_RE.search(word)
+    if poss is not None:
+        stem = word[: poss.start()]
+        tail = poss.group(1) + "s"
+    else:
+        stem = word
+        tail = ""
+    parts = re.split(r"(['’])", stem)
+    cased_parts: list[str] = []
+    for part in parts:
+        if part in {"'", "’"} or not part:
+            cased_parts.append(part)
+        else:
+            cased_parts.append(part[0].upper() + part[1:].lower())
+    out = "".join(cased_parts) + tail
+    return out if len(out) == len(word) else word
 
 
 def recase_allcaps_preserving_offsets(text: str, entries: Sequence[PersonRosterEntry]) -> str:
@@ -1294,16 +1494,20 @@ def recase_allcaps_preserving_offsets(text: str, entries: Sequence[PersonRosterE
     ``PersonMentionIndex.scan`` relies on capitalization to distinguish proper-name boundaries
     from surrounding prose words. In ALL-CAPS CEA-608 captions, every word starts uppercase,
     causing the following-proper-word guard to drop valid mentions such as
-    ``THANK YOU SENATOR GRASSLEY FOR HOLDING THIS HEARING``. Lowercasing non-vocabulary words
-    while preserving token character length restores full recall with exact offset parity.
+    ``THANK YOU SENATOR GRASSLEY THE BILL IS READY``. Title-casing ONLY roster-name tokens
+    (including Unicode letters such as ``LUJÁN`` and apostrophe surnames such as ``O'CONNOR``)
+    while lowercasing surrounding ALL-CAPS prose restores full recall with exact 1:1 offset parity.
     """
     proper_vocab = _build_recase_vocab(entries)
 
     def _repl(match: re.Match[str]) -> str:
         word = match.group(0)
-        base = word.split("'")[0].split("’")[0].lower()
-        out = (word[0].upper() + word[1:].lower()) if base in proper_vocab else word.lower()
-        return out if len(out) == len(word) else word
+        stem = _POSSESSIVE_TAIL_RE.sub("", word)
+        key = _fold_vocab_token(stem)
+        if key in proper_vocab:
+            return _title_case_token_preserving_length(word)
+        lowered = word.lower()
+        return lowered if len(lowered) == len(word) else word
 
     recased = _WORD_TOK_RE.sub(_repl, text)
     if len(recased) != len(text):
@@ -1445,6 +1649,43 @@ def extract_prose_mentions(
     )
 
 
+def _is_wrapped_prose_turn(text: str, start: int, end: int, quote: str) -> bool:
+    """Return True when a line-start ``scan_speakers`` hit is wrapped prose or a recognition line."""
+    label = quote.strip()
+    next_nl = text.find("\n", end)
+    rest_of_line = text[end : (len(text) if next_nl == -1 else next_nl)].strip()
+    prev_nl = text.rfind("\n", 0, start)
+    prev_line = text[text.rfind("\n", 0, prev_nl) + 1 : prev_nl].rstrip() if prev_nl != -1 else ""
+
+    if _BARE_ROLE_LABEL_RE.fullmatch(label):
+        if prev_line and (
+            prev_line[-1] == ","
+            or _DANGLING_TITLE_LINE_END_RE.search(prev_line)
+            or (prev_line[-1] not in '.?!:;")]}' and any(ch.islower() for ch in prev_line))
+        ):
+            return True
+        if re.fullmatch(r"(?:Chairman|Chairwoman|Chairperson|Chair|Secretary)[.:]?", label, re.IGNORECASE):
+            return True
+        return False
+
+    name_part = _ALLCAPS_SURNAME_PREFIX_RE.sub("", label).rstrip(".:").strip()
+    tokens = [t for t in name_part.split() if t.lower() not in {"of", "from", "de", "del", "la", "le", "van", "von"}]
+    is_mixed_case_name = bool(tokens) and any(
+        any(ch.islower() for ch in re.sub(r"^(?:Mc|Mac)", "", tok)) for tok in tokens
+    )
+    if not is_mixed_case_name:
+        return False
+    if not rest_of_line:
+        return True
+    if prev_line and (
+        prev_line[-1] == ","
+        or _DANGLING_TITLE_LINE_END_RE.search(prev_line)
+        or (prev_line[-1] not in '.?!:;")]}' and any(ch.islower() for ch in prev_line))
+    ):
+        return True
+    return False
+
+
 def analyze_gpo_transcript(
     text: str,
     *,
@@ -1482,9 +1723,15 @@ def analyze_gpo_transcript(
     raw_turns = index.scan_speakers(text, as_of=metadata.hearing_date, margin_delta=margin_delta)
     speaker_turns: list[SpeakerTurnRecord] = []
     speaker_spans: list[tuple[int, int]] = []
-    for turn_idx, m in enumerate(raw_turns):
+    for m in raw_turns:
         if text[m.start : m.end] != m.quote:
-            raise ValueError(f"Speaker span mismatch in {link_key} at turn {turn_idx}")
+            raise ValueError(f"Speaker span mismatch in {link_key} at offset {m.start}")
+        # Filter line-wrapped prose vocatives ("Thank you very much,\nMadam Chair.\n",
+        # "My last question is for\nColonel Morris.") and standalone mixed-case recognition
+        # lines ("Mr. Donnelly.\n") so they remain prose mentions rather than false turns.
+        if _is_wrapped_prose_turn(text, m.start, m.end, m.quote):
+            continue
+        turn_idx = len(speaker_turns)
         speaker_spans.append((m.start, m.end))
         speaker_turns.append(
             SpeakerTurnRecord(
@@ -1658,6 +1905,14 @@ def deduplicate_pop_on_cues(cues: Sequence[VttCue]) -> VttDedupResult:
     )
 
 
+def _vtt_seconds(stamp: str) -> float:
+    parts = stamp.split(":")
+    total = 0.0
+    for idx, part in enumerate(reversed(parts)):
+        total += float(part) * (60.0**idx)
+    return total
+
+
 def deduplicate_cea608_rollup_cues(cues: Sequence[VttCue], *, tail_window: int = 64) -> VttDedupResult:
     """Format B (``media-srs`` ALL-CAPS 3-line CEA-608 roll-up): collapse via longest suffix-prefix overlap."""
     ordered = [cue for _, cue in sorted(enumerate(cues), key=lambda item: (item[1].ordinal, item[0]))]
@@ -1675,17 +1930,24 @@ def deduplicate_cea608_rollup_cues(cues: Sequence[VttCue], *, tail_window: int =
         raw_token_count += len(toks)
         norms = [_tok_norm(t) for t in toks]
         tail = emitted_norm[-tail_window:] if emitted_norm else []
+        prev_tok = emitted[-1][0] if emitted else ""
+        prev_has_sentence_end = bool(prev_tok) and prev_tok[-1] in ".?!"
+        prev_has_punct = bool(prev_tok) and prev_tok[-1] in ".?!,:;"
+        time_gap = (_vtt_seconds(cue.start) - _vtt_seconds(emitted[-1][2])) if emitted else 0.0
 
         # 1. Longest suffix-prefix token overlap: max k where emitted_tail[-k:] == cue_tokens[:k].
         best_k = 0
         for k in range(min(len(tail), len(norms)), 0, -1):
             if tail[-k:] == norms[:k]:
+                if k == 1 and (prev_has_sentence_end or time_gap > 2.0):
+                    break
                 best_k = k
                 break
 
         # 2. Partial-word typing completion at cue end (e.g. "EFFORT T" -> "EFFORT TO", "ONE" -> "ONE,").
+        #    Guard against overwriting a token that already ended with punctuation or after a long pause.
         replaced_last = False
-        if best_k == 0 and len(tail) >= 2 and len(norms) >= 2:
+        if best_k == 0 and len(tail) >= 2 and len(norms) >= 2 and not prev_has_punct and time_gap <= 2.0:
             for k in range(min(len(tail) - 1, len(norms) - 1), 0, -1):
                 if tail[-(k + 1) : -1] == norms[:k]:
                     prev_t, cand_t = emitted[-1][0], toks[k]
@@ -1711,8 +1973,15 @@ def deduplicate_cea608_rollup_cues(cues: Sequence[VttCue], *, tail_window: int =
                 dropped_cue_count += 1
                 continue
 
-        # 4. Single-token partial-word completion.
-        if best_k == 0 and not replaced_last and len(norms) == 1 and len(tail) >= 1:
+        # 4. Single-token partial-word completion (strictly guarded: no terminal/clause punctuation & small gap).
+        if (
+            best_k == 0
+            and not replaced_last
+            and len(norms) == 1
+            and len(tail) >= 1
+            and not prev_has_punct
+            and time_gap <= 2.0
+        ):
             if norms[0].startswith(tail[-1]) and len(norms[0]) > len(tail[-1]):
                 emitted[-1] = [toks[0], emitted[-1][1], cue.end]
                 emitted_norm[-1] = norms[0]
@@ -1765,31 +2034,60 @@ def deduplicate_vtt_segments(
     raise ValueError(f"Unsupported VTT format_hint: {format_hint!r}")
 
 
-def verify_zero_word_loss(cues: Sequence[VttCue], dedup: VttDedupResult) -> tuple[bool, list[str]]:
-    """Verify every complete word in ``cues`` appears in ``dedup`` (excluding mid-word typing prefixes).
+def verify_zero_word_loss(
+    cues: Sequence[VttCue],
+    dedup: VttDedupResult,
+    *,
+    back_seconds: float = 60.0,
+    forward_seconds: float = 10.0,
+) -> tuple[bool, list[str]]:
+    """Verify every complete word in ``cues`` is preserved locally in time inside ``dedup``.
 
-    A token at the final position of cue ``i`` that is a strict prefix of a token in cue ``i+1``
-    (e.g. ``EFFORT T`` followed by ``EFFORT TO``) is a partial typing frame, not a dropped word.
+    Checks that each non-partial alphabetic cue token occurs in ``dedup.tokens`` within
+    ``[cue.start - back_seconds, cue.end + forward_seconds]`` (rather than a hearing-wide
+    global set), so a word dropped or overwritten late in a multi-hour hearing cannot be
+    masked by an earlier occurrence of the same word. A trailing partial typing prefix
+    extended within the next 1..3 cues (e.g. ``EFFORT T`` -> ``EFFORT TO``) is recognized
+    as a partial frame rather than a dropped word.
     """
     ordered = [cue for _, cue in sorted(enumerate(cues), key=lambda item: (item[1].ordinal, item[0]))]
-    dedup_words = {_tok_norm(t.text) for t in dedup.tokens}
+    times_by_word: dict[str, list[float]] = defaultdict(list)
+    for tok in dedup.tokens:
+        times_by_word[_tok_norm(tok.text)].append(_vtt_seconds(tok.start))
+    for ts_list in times_by_word.values():
+        ts_list.sort()
+
     missing: list[str] = []
     seen_missing: set[str] = set()
 
     for idx, cue in enumerate(ordered):
-        norms = [_tok_norm(t) for t in cue.text.split()]
+        raw_toks = cue.text.split()
+        norms = [_tok_norm(t) for t in raw_toks]
+        cue_start_s = _vtt_seconds(cue.start)
+        cue_end_s = _vtt_seconds(cue.end)
+        lo_s = cue_start_s - back_seconds
+        hi_s = cue_end_s + forward_seconds
+
         lookahead_norms: list[str] = []
         for step in range(1, 4):
             if idx + step < len(ordered):
                 lookahead_norms.extend(_tok_norm(t) for t in ordered[idx + step].text.split())
+
         for t_idx, norm in enumerate(norms):
             if not any(ch.isalpha() for ch in norm):
                 continue
-            if norm in dedup_words:
-                continue
+            ts_list = times_by_word.get(norm)
+            if ts_list:
+                pos = bisect_left(ts_list, lo_s)
+                if pos < len(ts_list) and ts_list[pos] <= hi_s:
+                    continue
             # Partial typing frame at the end of a roll-up cue extended within the next few cues
-            # (HLS segment boundaries may repeat the partial frame once before completing the word).
-            if t_idx == len(norms) - 1 and any(n.startswith(norm) and len(n) > len(norm) for n in lookahead_norms):
+            # (never exempt a token already terminated with punctuation like "NO.").
+            if (
+                t_idx == len(norms) - 1
+                and raw_toks[t_idx][-1] not in ".?!,:;"
+                and any(n.startswith(norm) and len(n) > len(norm) for n in lookahead_norms)
+            ):
                 continue
             if norm not in seen_missing:
                 seen_missing.add(norm)
@@ -1807,13 +2105,11 @@ def _corroborate_chair_ids(
 ) -> tuple[str, ...]:
     """Validate snapshot chair identity against explicit in-transcript chair anchors.
 
-    When ``rosters.parquet`` carries an undated Congress-wide snapshot (``edition_date IS NULL``),
-    a mid-Congress chair succession can make the snapshot chair stale for an earlier hearing
-    (e.g. Feb 2025 Budget Committee chaired by Lindsey Graham before a July 2026 succession).
-    We trust a snapshot chair if dated OR corroborated by the transcript (or if the transcript
-    names no contradicting chair). If the transcript explicitly anchors a single *different*
-    active roster member via ``CHAIR <SURNAME>``, we switch to that corroborated chair; if
-    contradictory chairs appear without clear resolution, we abstain (``()``).
+    When ``rosters.parquet`` carries an undated Congress-wide snapshot (``edition_date IS NULL``)
+    or only future editions (``edition_date > hearing_date``), a mid-Congress chair succession
+    can make the snapshot chair stale for an earlier hearing. Requires a dominant share (>=2
+    mentions and >=2x runner-up / snapshot count) before overriding a snapshot chair or adopting
+    an unpinned chair.
     """
     if has_dated_roster:
         return tuple(sorted(snapshot_chair_ids)) if len(snapshot_chair_ids) == 1 else ()
@@ -1827,24 +2123,43 @@ def _corroborate_chair_ids(
         prefix = transcript_text[max(0, m.start() - 12) : m.start()].lower()
         if prefix.rstrip().endswith("vice"):
             continue
-        raw = f"Sen. {m.group('surname')}"
-        res = probe_idx.resolve_mention(raw, as_of=as_of, allow_bare_surname=True)
-        if res.status == LinkStatus.MATCHED and res.entity_id:
+        w1 = m.group("w1")
+        w2 = m.group("w2")
+        res = None
+        if w2 and fold_text(w2) not in _SURNAME_STOPWORDS:
+            cand2 = probe_idx.resolve_mention(f"Sen. {w1} {w2}", as_of=as_of, allow_bare_surname=True)
+            if cand2.status == LinkStatus.MATCHED and cand2.entity_id:
+                res = cand2
+        if res is None:
+            cand1 = probe_idx.resolve_mention(f"Sen. {w1}", as_of=as_of, allow_bare_surname=True)
+            if cand1.status == LinkStatus.MATCHED and cand1.entity_id:
+                res = cand1
+        if res is not None and res.entity_id:
             explicit_chair_counts[res.entity_id] += 1
 
+    ranked = explicit_chair_counts.most_common()
     if snapshot_chair_ids and len(snapshot_chair_ids) == 1:
         snap_id = next(iter(snapshot_chair_ids))
-        if not explicit_chair_counts or explicit_chair_counts.get(snap_id, 0) > 0:
+        snap_cnt = explicit_chair_counts.get(snap_id, 0)
+        if not ranked:
             return (snap_id,)
-        # Snapshot chair has 0 explicit chair mentions in the transcript while another active
-        # roster member is explicitly addressed as Chair/Chairman!
-        top_chairs = [eid for eid, cnt in explicit_chair_counts.most_common() if cnt >= 2]
-        if len(top_chairs) == 1:
-            return (top_chairs[0],)
+        top_id, top_cnt = ranked[0]
+        second_cnt = ranked[1][1] if len(ranked) >= 2 else 0
+        if top_id == snap_id:
+            return (snap_id,)
+        # Override snapshot chair ONLY when another active roster member holds a clear >=2x dominant majority.
+        if top_cnt >= 2 and top_cnt >= 2 * max(1, snap_cnt) and (second_cnt == 0 or top_cnt >= 2 * second_cnt):
+            return (top_id,)
+        if snap_cnt > 0:
+            return (snap_id,)
         return ()
 
-    top_chairs = [eid for eid, cnt in explicit_chair_counts.most_common() if cnt >= 2]
-    return (top_chairs[0],) if len(top_chairs) == 1 else ()
+    if ranked:
+        top_id, top_cnt = ranked[0]
+        second_cnt = ranked[1][1] if len(ranked) >= 2 else 0
+        if top_cnt >= 2 and (second_cnt == 0 or top_cnt >= 2 * second_cnt):
+            return (top_id,)
+    return ()
 
 
 def build_senate_video_closed_roster(
@@ -1858,8 +2173,8 @@ def build_senate_video_closed_roster(
     transcript_text: str | None = None,
 ) -> tuple[list[PersonRosterEntry], tuple[str, ...], tuple[tuple[str, str], ...], dict[str, list[str]]]:
     """Build dated closed roster ``R(committee, date)`` for a Senate committee video."""
-    rows = rosters.get((congress, committee_key), ())
-    has_dated_roster = any(r.edition_date is not None for r in rows)
+    raw_rows = rosters.get((congress, committee_key), ())
+    rows, has_dated_roster = _select_roster_edition(raw_rows, hearing_date)
 
     member_info: dict[str, dict[str, Any]] = {}
     snapshot_chairs: set[str] = set()
