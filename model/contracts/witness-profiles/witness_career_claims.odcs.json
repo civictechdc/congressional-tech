@@ -1,0 +1,456 @@
+{
+  "apiVersion": "v3.2.0",
+  "kind": "DataContract",
+  "id": "urn:congressional-tech:witness-profiles:table:witness_career_claims",
+  "version": "1.0.0",
+  "name": "Congressional Tech Witness Profiles Table: witness_career_claims",
+  "status": "active",
+  "domain": "congressional-archive",
+  "description": {
+    "purpose": "Public witness career claims",
+    "usage": "PII-scrubbed witness employment, education, fiduciary, represented-entity, military-rank, bar-admission, and ORCID claims grounded in archived witness biographies and disclosure forms. Keyed on claim_id and joined cross-system strictly via 16-hex witness_key (ct_witness_appearance, REF-085)."
+  },
+  "authoritativeDefinitions": [
+    {
+      "type": "definition",
+      "url": "urn:congressional-tech:witness-profiles:release"
+    },
+    {
+      "type": "definition",
+      "url": "urn:congressional-tech:archive:release"
+    }
+  ],
+  "customProperties": [
+    {
+      "vendor": "congressional-tech",
+      "property": "schemaVersion",
+      "value": "witness-profiles-odcs@1"
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "sourceClaimsSchemaVersion",
+      "value": "witness-claims-schema@2"
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "audience",
+      "value": "public"
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "refspecJoinKey",
+      "value": "ct_witness_appearance"
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "forbidsPersonKeyCrossSystemJoin",
+      "value": true
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "piiZeroLeakGate",
+      "value": true
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "internalDedupeSignalsExcluded",
+      "value": true
+    }
+  ],
+  "schema": [
+    {
+      "id": "witness_career_claims",
+      "name": "witness_career_claims",
+      "logicalType": "object",
+      "physicalType": "table",
+      "physicalName": "witness_career_claims.parquet",
+      "businessName": "Public witness career claims",
+      "dataGranularityDescription": "One verified, appearance-attached, PII-scrubbed career or credential claim per (witness_key, body_sha, claim).",
+      "description": "PII-scrubbed witness employment, education, fiduciary, represented-entity, military-rank, bar-admission, and ORCID claims grounded in archived witness biographies and disclosure forms. Keyed on claim_id and joined cross-system strictly via 16-hex witness_key (ct_witness_appearance, REF-085).",
+      "properties": [
+        {
+          "name": "claim_id",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "description": "Deterministic public primary key (wcc_<24-hex>) derived from witness_key, body_sha, claim_index, claim_type, and byte span.",
+          "primaryKey": true,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "witness_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "ddk",
+              "property": "concept",
+              "value": "urn:ddk:legislative:concept:witness-key"
+            },
+            {
+              "vendor": "ddk",
+              "property": "conceptKind",
+              "value": "identifier"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "refspecJoinKey",
+              "value": "ct_witness_appearance"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "representationNote",
+              "value": "Stable 16-hex CT witness appearance key (REF-085); joins congressional-tech witnesses.witness_key and spicyentities ct_witness_appearance. NEVER join cross-system on person_key."
+            }
+          ],
+          "authoritativeDefinitions": [
+            {
+              "type": "definition",
+              "url": "urn:ddk:legislative:concept:witness-key"
+            }
+          ],
+          "required": true,
+          "description": "Stable 16-hex CT witness appearance key (REF-085); joins witnesses.witness_key and spicyentities ct_witness_appearance. NEVER join cross-system on person_key."
+        },
+        {
+          "name": "body_sha",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "description": "Lowercase 64-hex SHA-256 digest of the archived witness document PDF body."
+        },
+        {
+          "name": "claim_type",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "employment",
+                "education",
+                "fiduciary",
+                "represented_entity",
+                "military_rank",
+                "bar_admission",
+                "orcid"
+              ]
+            }
+          ],
+          "required": true,
+          "description": "Structured witness career/credential claim category."
+        },
+        {
+          "name": "organization",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Verbatim PII-scrubbed employer, institution, bar, service branch, or fiduciary/represented entity as stated in the source text."
+        },
+        {
+          "name": "normalized_organization",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "De-hyphenated, NFKC- and whitespace-normalized organization string for downstream matching."
+        },
+        {
+          "name": "parent_body",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Verbatim parent institution when organization names a sub-body (e.g., board, section, or committee)."
+        },
+        {
+          "name": "normalized_parent_body",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "De-hyphenated, NFKC- and whitespace-normalized parent institution string."
+        },
+        {
+          "name": "role",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Normalized position title, academic degree title, military rank, or ORCID identifier (for claim_type='orcid')."
+        },
+        {
+          "name": "degree_level",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "associate",
+                "bachelor",
+                "master",
+                "doctorate",
+                "law",
+                "medical",
+                "other"
+              ]
+            }
+          ],
+          "required": false,
+          "description": "Controlled degree tier for education claims (null for non-education claims)."
+        },
+        {
+          "name": "field_of_study",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Normalized academic field, major, or discipline for education claims."
+        },
+        {
+          "name": "start_year",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "format": "i32"
+          },
+          "physicalType": "Int32",
+          "required": false,
+          "description": "Four-digit start year (or bar admission year) explicitly stated in the grounded evidence span."
+        },
+        {
+          "name": "end_year",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "format": "i32"
+          },
+          "physicalType": "Int32",
+          "required": false,
+          "description": "Four-digit end year (or education graduation year) explicitly stated in the grounded evidence span."
+        },
+        {
+          "name": "date_scope",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "role_exact",
+                "entry_span"
+              ]
+            }
+          ],
+          "required": false,
+          "description": "Whether start_year/end_year govern this single role ('role_exact') or a shared multi-role entry span ('entry_span')."
+        },
+        {
+          "name": "as_of_date",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "ISO-8601 (YYYY-MM-DD) appearance or document as-of date anchoring temporal claims."
+        },
+        {
+          "name": "evidence_quote",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "description": "PII-scrubbed verbatim source excerpt grounded at [byte_start, byte_end) in the source document text."
+        },
+        {
+          "name": "byte_start",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "format": "i64"
+          },
+          "physicalType": "Int64",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "minimum",
+              "value": 0
+            }
+          ],
+          "required": true,
+          "description": "Inclusive UTF-8 start byte offset of evidence_quote in the verified document text (>= 0)."
+        },
+        {
+          "name": "byte_end",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "format": "i64"
+          },
+          "physicalType": "Int64",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "constraint",
+              "value": "byte_end > byte_start"
+            }
+          ],
+          "required": true,
+          "description": "Exclusive UTF-8 end byte offset of evidence_quote in the verified document text (> byte_start)."
+        },
+        {
+          "name": "on_ocr_page",
+          "logicalType": "boolean",
+          "physicalType": "Boolean",
+          "required": true,
+          "description": "True when the grounded evidence span overlaps an OCR-derived page."
+        },
+        {
+          "name": "ocr_repaired",
+          "logicalType": "boolean",
+          "physicalType": "Boolean",
+          "required": true,
+          "description": "True when grounding required OCR-page fuzzy token matching."
+        },
+        {
+          "name": "attachment_status",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "accepted_at_appearance"
+              ]
+            }
+          ],
+          "required": true,
+          "description": "Appearance attachment disposition from attach.sql; strictly 'accepted_at_appearance' for public rows."
+        },
+        {
+          "name": "schema_version",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "description": "Version identifier of the public witness profiles ODCS contract (e.g., 'witness-profiles-odcs@1')."
+        },
+        {
+          "name": "audience",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "public"
+              ]
+            }
+          ],
+          "required": true,
+          "description": "Publication audience boundary; strictly 'public' (internal dedupe signals stay 'internal_evidence_only')."
+        }
+      ],
+      "customProperties": [
+        {
+          "vendor": "congressional-tech",
+          "property": "producer",
+          "value": "witness_claims"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "audience",
+          "value": "public"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "schemaVersion",
+          "value": "witness-profiles-odcs@1"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "sourceClaimsSchemaVersion",
+          "value": "witness-claims-schema@2"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "refspecJoinKey",
+          "value": "ct_witness_appearance"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "forbidsPersonKeyCrossSystemJoin",
+          "value": true
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "piiZeroLeakGate",
+          "value": true
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "internalDedupeSignalsExcluded",
+          "value": true
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "identity",
+          "value": {
+            "fields": [
+              "claim_id"
+            ],
+            "kind": "primary_key",
+            "scope": "public witness profiles release",
+            "validation": "export_odcs fail-closed contract & 0% PII leak gate"
+          }
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "nullabilityBasis",
+          "value": "Pinned Arrow schema enforces exact nullable=False on every required property at Parquet write time."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "externalRelationships",
+          "value": [
+            {
+              "id": "witness_career_claims_witness_appearance",
+              "source": {
+                "table": "witness_career_claims",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "target": {
+                "external": "urn:congressional-tech:archive:table:witnesses#witness_key",
+                "table": "witnesses",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "meaning": "Congressional Tech witness appearance row corroborated by attach.sql (accepted_at_appearance).",
+              "cardinality": "many-to-one",
+              "nullable": false,
+              "resolution": "required",
+              "match": "equal",
+              "scope": "pinned archive release"
+            },
+            {
+              "id": "witness_career_claims_spicyentities_appearance",
+              "source": {
+                "table": "witness_career_claims",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "target": {
+                "external": "urn:spicyentities:catalog#ct_witness_appearance",
+                "source_system": "ct_witness_appearance",
+                "field": "source_identifier"
+              },
+              "meaning": "Cross-stack REF-085 join to SpicyEntities via ct_witness_appearance (16-hex witness_key). NEVER join cross-system on person_key.",
+              "cardinality": "many-to-one",
+              "nullable": false,
+              "resolution": "unresolved_allowed",
+              "match": "equal",
+              "scope": "cross-catalog"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

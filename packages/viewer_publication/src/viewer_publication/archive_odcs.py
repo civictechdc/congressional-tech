@@ -1294,6 +1294,82 @@ def check_drift(output_dir: Path = CONTRACTS_DIR, *, root: Path = ROOT) -> list[
         for existing in sorted(tables_dir.glob('*.odcs.json')):
             if existing.name not in expected_names:
                 errors.append(f'Unexpected stale table contract: {existing}')
+
+    witness_profiles_dir = output_dir / 'witness-profiles'
+    if witness_profiles_dir.is_dir():
+        errors.extend(_validate_companion_witness_profile_contracts(witness_profiles_dir))
+    return errors
+
+
+_WITNESS_PROFILE_FORBIDDEN_FIELDS = frozenset({
+    'person_key', 'person_keys',
+    'email_hmac', 'email_hmacs', 'phone_hmac', 'phone_hmacs', 'address_hmac', 'address_hmacs',
+    'work_email_domains', 'work_city_states',
+    'has_consumer_email', 'has_phone', 'has_street_address', 'has_dob', 'has_ssn',
+})
+
+
+def _validate_companion_witness_profile_contracts(witness_dir: Path) -> list[str]:
+    """Validate companion public witness-profiles ODCS v3.2.0 contracts without circular package imports."""
+    errors: list[str] = []
+    expected_tables = {'witness_career_claims', 'witness_grant_disclosures'}
+    expected_odcs = {'witness-profiles.odcs.json', *(f'{t}.odcs.json' for t in expected_tables)}
+
+    for existing in sorted(witness_dir.glob('*.odcs.json')):
+        if existing.name not in expected_odcs:
+            errors.append(f'Unexpected stale witness-profiles contract: {existing}')
+
+    bundle_path = witness_dir / 'witness-profiles.odcs.json'
+    if not bundle_path.is_file():
+        errors.append(f'Missing companion witness-profiles bundle contract: {bundle_path}')
+        return errors
+
+    bundle = json.loads(bundle_path.read_text(encoding='utf-8'))
+    errors.extend(
+        f'witness_profiles.bundle: {e}'
+        for e in validate_odcs_contract(bundle, expected_tables=expected_tables)
+    )
+    bundle_by_name = {obj['name']: obj for obj in bundle.get('schema', []) if isinstance(obj, dict) and obj.get('name')}
+
+    for tname in sorted(expected_tables):
+        tpath = witness_dir / f'{tname}.odcs.json'
+        if not tpath.is_file():
+            errors.append(f'Missing companion witness-profiles table contract: {tpath}')
+            continue
+        tdoc = json.loads(tpath.read_text(encoding='utf-8'))
+        errors.extend(
+            f'witness_profiles[{tname}]: {e}'
+            for e in validate_odcs_contract(tdoc, expected_tables={tname})
+        )
+        obj = tdoc['schema'][0] if tdoc.get('schema') else None
+        if obj is None:
+            continue
+        if tname in bundle_by_name and bundle_by_name[tname] != obj:
+            errors.append(f'witness_profiles[{tname}]: table contract schema diverges from bundle contract')
+        props = {p['name']: p for p in obj.get('properties', []) if isinstance(p, dict) and p.get('name')}
+        for pname in sorted(props):
+            low = pname.casefold()
+            if low in _WITNESS_PROFILE_FORBIDDEN_FIELDS or 'hmac' in low:
+                errors.append(f'witness_profiles[{tname}]: forbidden internal/REF-085 column declared: {pname!r}')
+        wk = props.get('witness_key')
+        if wk is None or not wk.get('required'):
+            errors.append(f'witness_profiles[{tname}]: witness_key must be declared and required=True')
+        else:
+            cp_map = {(cp.get('vendor'), cp.get('property')): cp.get('value') for cp in wk.get('customProperties', ())}
+            if cp_map.get(('ddk', 'concept')) != 'urn:ddk:legislative:concept:witness-key':
+                errors.append(f'witness_profiles[{tname}]: witness_key missing canonical witness-key concept URN')
+            if cp_map.get(('congressional-tech', 'refspecJoinKey')) != 'ct_witness_appearance':
+                errors.append(f'witness_profiles[{tname}]: witness_key missing refspecJoinKey=ct_witness_appearance')
+
+    bindings_path = witness_dir / 'refspec-urn-bindings.json'
+    if not bindings_path.is_file():
+        errors.append(f'Missing companion witness-profiles URN bindings: {bindings_path}')
+    else:
+        bindings = json.loads(bindings_path.read_text(encoding='utf-8'))
+        if bindings.get('audience') != 'public' or bindings.get('refspecJoinKey') != 'ct_witness_appearance':
+            errors.append(f'witness_profiles URN bindings missing public/ct_witness_appearance metadata: {bindings_path}')
+        if bindings.get('forbidsPersonKeyCrossSystemJoin') is not True:
+            errors.append(f'witness_profiles URN bindings must declare forbidsPersonKeyCrossSystemJoin=true: {bindings_path}')
     return errors
 
 

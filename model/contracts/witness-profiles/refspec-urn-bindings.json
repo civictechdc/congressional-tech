@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "apiVersion": "v3.2.0",
+  "schemaVersion": "witness-profiles-odcs@1",
+  "sourceClaimsSchemaVersion": "witness-claims-schema@2",
+  "audience": "public",
+  "refspecJoinKey": "ct_witness_appearance",
+  "forbidsPersonKeyCrossSystemJoin": true,
+  "internalDedupeSignalsExcluded": true,
+  "concepts": {
+    "urn:ddk:legislative:concept:witness-key": {
+      "definitionName": "ct-witness-appearance-key",
+      "conceptKind": "identifier",
+      "description": "Stable 16-hex witness appearance identifier scoped to source, occasion, and occurrence (REF-085; exactMatch urn:congressional-tech:concept:witness-key).",
+      "examples": [],
+      "bindings": [
+        {
+          "table": "witness_career_claims",
+          "path": "witness_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "primaryKey": false,
+          "representationNote": "Stable 16-hex CT witness appearance key (REF-085); joins congressional-tech witnesses.witness_key and spicyentities ct_witness_appearance. NEVER join cross-system on person_key."
+        },
+        {
+          "table": "witness_grant_disclosures",
+          "path": "witness_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "primaryKey": false,
+          "representationNote": "Stable 16-hex CT witness appearance key (REF-085); joins congressional-tech witnesses.witness_key and spicyentities ct_witness_appearance. NEVER join cross-system on person_key."
+        }
+      ]
+    }
+  }
+}

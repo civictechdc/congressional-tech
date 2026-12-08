@@ -1,0 +1,431 @@
+{
+  "apiVersion": "v3.2.0",
+  "kind": "DataContract",
+  "id": "urn:congressional-tech:witness-profiles:table:witness_grant_disclosures",
+  "version": "1.0.0",
+  "name": "Congressional Tech Witness Profiles Table: witness_grant_disclosures",
+  "status": "active",
+  "domain": "congressional-archive",
+  "description": {
+    "purpose": "Public witness Rule XI grant disclosures",
+    "usage": "PII-scrubbed House Rule XI clause 2(g)(5) federal grant/contract and foreign-government payment disclosures grounded in archived Truth-in-Testimony forms (including recovered AcroForm widgets). Keyed on claim_id and joined cross-system strictly via 16-hex witness_key (ct_witness_appearance, REF-085)."
+  },
+  "authoritativeDefinitions": [
+    {
+      "type": "definition",
+      "url": "urn:congressional-tech:witness-profiles:release"
+    },
+    {
+      "type": "definition",
+      "url": "urn:congressional-tech:archive:release"
+    }
+  ],
+  "customProperties": [
+    {
+      "vendor": "congressional-tech",
+      "property": "schemaVersion",
+      "value": "witness-profiles-odcs@1"
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "sourceClaimsSchemaVersion",
+      "value": "witness-claims-schema@2"
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "audience",
+      "value": "public"
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "refspecJoinKey",
+      "value": "ct_witness_appearance"
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "forbidsPersonKeyCrossSystemJoin",
+      "value": true
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "piiZeroLeakGate",
+      "value": true
+    },
+    {
+      "vendor": "congressional-tech",
+      "property": "internalDedupeSignalsExcluded",
+      "value": true
+    }
+  ],
+  "schema": [
+    {
+      "id": "witness_grant_disclosures",
+      "name": "witness_grant_disclosures",
+      "logicalType": "object",
+      "physicalType": "table",
+      "physicalName": "witness_grant_disclosures.parquet",
+      "businessName": "Public witness Rule XI grant disclosures",
+      "dataGranularityDescription": "One verified, appearance-attached, PII-scrubbed House Rule XI grant, contract, or foreign-government payment disclosure per (witness_key, body_sha, claim).",
+      "description": "PII-scrubbed House Rule XI clause 2(g)(5) federal grant/contract and foreign-government payment disclosures grounded in archived Truth-in-Testimony forms (including recovered AcroForm widgets). Keyed on claim_id and joined cross-system strictly via 16-hex witness_key (ct_witness_appearance, REF-085).",
+      "properties": [
+        {
+          "name": "claim_id",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "description": "Deterministic public primary key (wgd_<24-hex>) derived from witness_key, body_sha, claim_index, disclosure_type, and byte span.",
+          "primaryKey": true,
+          "primaryKeyPosition": 1
+        },
+        {
+          "name": "witness_key",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "ddk",
+              "property": "concept",
+              "value": "urn:ddk:legislative:concept:witness-key"
+            },
+            {
+              "vendor": "ddk",
+              "property": "conceptKind",
+              "value": "identifier"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "refspecJoinKey",
+              "value": "ct_witness_appearance"
+            },
+            {
+              "vendor": "congressional-tech",
+              "property": "representationNote",
+              "value": "Stable 16-hex CT witness appearance key (REF-085); joins congressional-tech witnesses.witness_key and spicyentities ct_witness_appearance. NEVER join cross-system on person_key."
+            }
+          ],
+          "authoritativeDefinitions": [
+            {
+              "type": "definition",
+              "url": "urn:ddk:legislative:concept:witness-key"
+            }
+          ],
+          "required": true,
+          "description": "Stable 16-hex CT witness appearance key (REF-085); joins witnesses.witness_key and spicyentities ct_witness_appearance. NEVER join cross-system on person_key."
+        },
+        {
+          "name": "body_sha",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "description": "Lowercase 64-hex SHA-256 digest of the archived Truth-in-Testimony disclosure PDF body."
+        },
+        {
+          "name": "disclosure_type",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "federal_grant_contract",
+                "foreign_gov_payment"
+              ]
+            }
+          ],
+          "required": true,
+          "description": "House Rule XI clause 2(g)(5) disclosure category ('federal_grant_contract' or 'foreign_gov_payment')."
+        },
+        {
+          "name": "funding_source",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Verbatim PII-scrubbed federal agency, grantmaker, or foreign government funding source."
+        },
+        {
+          "name": "normalized_funding_source",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "De-hyphenated, NFKC- and whitespace-normalized funding source string for downstream aggregation."
+        },
+        {
+          "name": "recipient_entity",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Verbatim PII-scrubbed witness or organization receiving the disclosed grant, contract, or payment."
+        },
+        {
+          "name": "foreign_entity",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Verbatim foreign government, ministry, or sovereign entity for foreign_gov_payment disclosures."
+        },
+        {
+          "name": "grant_or_contract_type",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "grant",
+                "subgrant",
+                "contract",
+                "subcontract",
+                "cooperative_agreement",
+                "payment",
+                "other"
+              ]
+            }
+          ],
+          "required": false,
+          "description": "Controlled funding instrument kind (grant, subgrant, contract, subcontract, cooperative_agreement, payment, other)."
+        },
+        {
+          "name": "amount_raw",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Verbatim disclosed monetary figure as written on the Truth-in-Testimony form."
+        },
+        {
+          "name": "amount_usd",
+          "logicalType": "number",
+          "logicalTypeOptions": {
+            "format": "f64"
+          },
+          "physicalType": "Float64",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "minimum",
+              "value": 0.0
+            }
+          ],
+          "required": false,
+          "description": "Parsed non-negative USD amount (>= 0.0, finite; null when unstated or non-USD currency)."
+        },
+        {
+          "name": "fiscal_years",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Verbatim fiscal year(s) or reporting window stated for the disclosure."
+        },
+        {
+          "name": "signature_date_iso",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "ISO-8601 (YYYY-MM-DD) signature date grounded on the Truth-in-Testimony disclosure form."
+        },
+        {
+          "name": "evidence_quote",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "description": "PII-scrubbed verbatim source excerpt grounded at [byte_start, byte_end) in the disclosure form text."
+        },
+        {
+          "name": "byte_start",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "format": "i64"
+          },
+          "physicalType": "Int64",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "minimum",
+              "value": 0
+            }
+          ],
+          "required": true,
+          "description": "Inclusive UTF-8 start byte offset of evidence_quote in the verified document text (>= 0)."
+        },
+        {
+          "name": "byte_end",
+          "logicalType": "integer",
+          "logicalTypeOptions": {
+            "format": "i64"
+          },
+          "physicalType": "Int64",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "constraint",
+              "value": "byte_end > byte_start"
+            }
+          ],
+          "required": true,
+          "description": "Exclusive UTF-8 end byte offset of evidence_quote in the verified document text (> byte_start)."
+        },
+        {
+          "name": "on_ocr_page",
+          "logicalType": "boolean",
+          "physicalType": "Boolean",
+          "required": true,
+          "description": "True when the grounded evidence span overlaps an OCR-derived page (never true for native AcroForm widgets)."
+        },
+        {
+          "name": "ocr_repaired",
+          "logicalType": "boolean",
+          "physicalType": "Boolean",
+          "required": true,
+          "description": "True when grounding required OCR-page fuzzy token matching."
+        },
+        {
+          "name": "attachment_status",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "accepted_at_appearance"
+              ]
+            }
+          ],
+          "required": true,
+          "description": "Appearance attachment disposition from attach.sql; strictly 'accepted_at_appearance' for public rows."
+        },
+        {
+          "name": "schema_version",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": true,
+          "description": "Version identifier of the public witness profiles ODCS contract (e.g., 'witness-profiles-odcs@1')."
+        },
+        {
+          "name": "audience",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "public"
+              ]
+            }
+          ],
+          "required": true,
+          "description": "Publication audience boundary; strictly 'public' (internal dedupe signals stay 'internal_evidence_only')."
+        }
+      ],
+      "customProperties": [
+        {
+          "vendor": "congressional-tech",
+          "property": "producer",
+          "value": "witness_claims"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "audience",
+          "value": "public"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "schemaVersion",
+          "value": "witness-profiles-odcs@1"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "sourceClaimsSchemaVersion",
+          "value": "witness-claims-schema@2"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "refspecJoinKey",
+          "value": "ct_witness_appearance"
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "forbidsPersonKeyCrossSystemJoin",
+          "value": true
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "piiZeroLeakGate",
+          "value": true
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "internalDedupeSignalsExcluded",
+          "value": true
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "identity",
+          "value": {
+            "fields": [
+              "claim_id"
+            ],
+            "kind": "primary_key",
+            "scope": "public witness profiles release",
+            "validation": "export_odcs fail-closed contract & 0% PII leak gate"
+          }
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "nullabilityBasis",
+          "value": "Pinned Arrow schema enforces exact nullable=False on every required property at Parquet write time."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "externalRelationships",
+          "value": [
+            {
+              "id": "witness_grant_disclosures_witness_appearance",
+              "source": {
+                "table": "witness_grant_disclosures",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "target": {
+                "external": "urn:congressional-tech:archive:table:witnesses#witness_key",
+                "table": "witnesses",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "meaning": "Congressional Tech witness appearance row corroborated by attach.sql (accepted_at_appearance).",
+              "cardinality": "many-to-one",
+              "nullable": false,
+              "resolution": "required",
+              "match": "equal",
+              "scope": "pinned archive release"
+            },
+            {
+              "id": "witness_grant_disclosures_spicyentities_appearance",
+              "source": {
+                "table": "witness_grant_disclosures",
+                "fields": [
+                  "witness_key"
+                ]
+              },
+              "target": {
+                "external": "urn:spicyentities:catalog#ct_witness_appearance",
+                "source_system": "ct_witness_appearance",
+                "field": "source_identifier"
+              },
+              "meaning": "Cross-stack REF-085 join to SpicyEntities via ct_witness_appearance (16-hex witness_key). NEVER join cross-system on person_key.",
+              "cardinality": "many-to-one",
+              "nullable": false,
+              "resolution": "unresolved_allowed",
+              "match": "equal",
+              "scope": "cross-catalog"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
