@@ -13,7 +13,7 @@ WITH states(name,code,territory) AS (VALUES ('alabama','AL',false),('alaska','AK
   regexp_like(r.full_text,'\bfrom\s+(the\s+)?((state|commonwealth|territory)\s+of\s+)?'||s.name||'\b|\b(state|commonwealth|territory)\s+of\s+'||s.name
    ||'\b|\b'||s.name||'(''s|’s)?,?\s+(\w+\s+){0,2}(congressional\s+)?district\b|\b(at[- ]large|\w+) (congressional )?district of '||s.name
    ||'\b|\bdistrict[,;]?\s+'||s.name||'\b|(^|\|)\s*(of (the (state|commonwealth|territory) of )?)?'||s.name||'[\s.,;:]*($|\|)')
-   OR regexp_like(r.raw_text,'\b[DRI]\s*[-–]\s*'||s.code||'\b|\('||s.code||'-(\d+|AL|At[- ]Large)\)') AS stated,
+   OR regexp_like(r.raw_text,'\b[DRI]\s*[-–]\s*'||s.code||'\b|(\(|\b(?:from|for|in)\s+)'||s.code||'-(\d+|AL|At[- ]Large)\b') AS stated,
   regexp_like(r.full_text,'\b'||s.name||' (state )?(house of representatives|house of delegates|senate|legislature|general assembly|assembly)\b')
    OR regexp_like(r.raw_text,'\b'||s.code||' (State )?(House|Senate|Legislature|General Assembly|Assembly)\b') AS legislature,
   CASE WHEN s.territory AND regexp_like(r.full_text,'\b(delegate|resident commissioner)\b[^|]*?\b(from|of|for)\s+(the\s+)?((territory|commonwealth) of\s+)?'
@@ -32,7 +32,7 @@ WITH states(name,code,territory) AS (VALUES ('alabama','AL',false),('alaska','AK
  FROM states s RIGHT JOIN segments g ON strpos(g.segment,s.name)>0
  WHERE regexp_like(g.segment,'\S') GROUP BY g.witness_key,g.segment
 ), about_congress AS (
- SELECT witness_key,bool_and(placed OR regexp_like(segment,'congress|senat|house|representative|delegate|commissioner|member|committee|caucus|chair|ranking|district|statement|leader|whip|speaker|majority|minority|conference|subcommittee|delegation|panel|introduc|sponsor|testimony|honorable|\bhon\b')) AS about_congress
+ SELECT witness_key,bool_and(placed OR regexp_like(segment,'congress|senat|house|representative|delegate|commissioner|member|committee|caucus|chair|ranking|district|statement|leader|whip|speaker|majority|minority|conference|subcommittee|delegation|panel|introduc|sponsor|testimony|honorable|\bhon\b|\([dri]\s*[-–]\s*[a-z]{2}\)|\([a-z]{2}[- ](\d+|al|at[- ]large)\)')) AS about_congress
  FROM placed_segments GROUP BY witness_key
 ), commissions AS (
  SELECT r.witness_key FROM congressional_commissions c JOIN witness_member_rows r ON regexp_like(r.field_text,c.pattern)
@@ -42,7 +42,8 @@ WITH states(name,code,territory) AS (VALUES ('alabama','AL',false),('alaska','AK
   array_agg(code||'-'||cast(district AS VARCHAR)) FILTER (WHERE district IS NOT NULL) AS seats
  FROM named GROUP BY witness_key
 )
-SELECT r.witness_key,r.person,r.chamber,r.says_role OR c.witness_key IS NOT NULL AS says_role,r.says_nominee,r.member_day_name_only,
+SELECT r.witness_key,r.person,r.chamber,r.former_chamber,r.eligible,r.eligible_former,r.eligible_undated,
+ r.says_role OR c.witness_key IS NOT NULL AS says_role,r.says_nominee,r.member_day_name_only,
  r.seat_words,r.dates,
  coalesce(m.states,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS states,
  coalesce(m.legislature,false) AS names_legislature,coalesce(a.about_congress,true) AS about_congress,

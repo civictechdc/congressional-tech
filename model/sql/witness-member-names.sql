@@ -9,7 +9,7 @@
 -- Its own step: both arms of the candidate comparison read each side.
 WITH given AS (
  SELECT 'witness' AS side,id,family,unnest(givens) AS given,false AS abbreviated
- FROM witness_member_facts WHERE eligible AND family IS NOT NULL
+ FROM witness_member_facts WHERE (eligible OR eligible_former OR eligible_undated) AND family IS NOT NULL
  UNION ALL
  SELECT DISTINCT 'member' AS side,f.id,f.family,g.given,g.is_abbreviated AS abbreviated
  FROM (SELECT id,toks AS family_toks,unnest(toks) AS family FROM witness_member_facts WHERE side='member' AND part='family') f

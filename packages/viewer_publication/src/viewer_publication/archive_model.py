@@ -1773,9 +1773,11 @@ ORG_REDIRECTS_FIELDS=dict(old_org_id='Utf8',org_id='Utf8',event='Utf8',release='
 ORG_WITNESS_ORGS_FIELDS=dict(witness_key='Utf8',field='Utf8',org_id='Utf8',
     bag_key='Utf8',string_key='Utf8',raw_text='Utf8')
 ORG_PRIOR_REGISTRY_MATCH_FIELDS=dict(string_key='Utf8',org_id='Utf8',method='Utf8',evidence='Utf8')
+ORG_SPICYENTITIES_ID_FIELDS=dict(entity_kind='Utf8',org_id='Utf8',source_system='Utf8',source_identifier='Utf8',valid_through='Date32')
 
 
-def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,release_label='current',refspec=None,root=ROOT):
+def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,release_label='current',refspec=None,
+                      spicyentities_identifiers=None,root=ROOT):
     """Prepare native engine inputs for organization entity resolution (ct-6him, ct-w34j, ct-39u8)."""
     from congress_api.retention.provenance import field
     import pyarrow.parquet as pq
@@ -1852,6 +1854,12 @@ def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,rel
             inputs.append(dict(name=name,kind='parquet',path=str(Path(source).resolve())))
         else:
             inputs.append(json_input(work,name,[],**fields))
+    if isinstance(spicyentities_identifiers,dict):
+        inputs.append(dict(spicyentities_identifiers,name='spicyentities_entity_identifiers'))
+    elif spicyentities_identifiers is not None and Path(spicyentities_identifiers).is_file():
+        inputs.append(dict(name='spicyentities_entity_identifiers',kind='parquet',path=str(Path(spicyentities_identifiers).resolve())))
+    else:
+        inputs.append(json_input(work,'spicyentities_entity_identifiers',[],**ORG_SPICYENTITIES_ID_FIELDS))
     return inputs
 
 
@@ -2745,6 +2753,7 @@ UNION ALL
 SELECT * FROM fuzzy_items
 UNION ALL
 SELECT * FROM wikidata_items""",materialize=True),
+        dict(name='witness_organization_crosswalk',sql=(sql_dir/'witness-organization-crosswalk.sql').read_text(),materialize=True),
     ]
 
 
@@ -2788,6 +2797,8 @@ def org_entity_outputs(output_dir,*,include_public=True,include_evidence=True):
          'SELECT * FROM org_reconcile_requests'),
         ('org_wikidata_links',['bag_key','qid'],['link_status'],
          'SELECT * FROM org_wikidata_links'),
+        ('witness_organization_crosswalk',['witness_key','field'],['field','anchor_system','crosswalk_status'],
+         'SELECT * FROM witness_organization_crosswalk'),
     ]
     specs=(public_specs if include_public else [])+(evidence_specs if include_evidence else [])
     outputs=[
@@ -2839,6 +2850,21 @@ SELECT
  (SELECT cast(count(*) AS BIGINT) FROM org_wikidata_links WHERE link_status='review') AS wikidata_review_rows,
  (SELECT cast(count(*) AS BIGINT) FROM org_wikidata_links WHERE link_status='blocked_different') AS wikidata_blocked_different_rows,
  (SELECT cast(count(*) AS BIGINT) FROM distinct_wd_orgs) AS wikidata_published_orgs"""),
+        dict(name='org_crosswalk_stats',sql="""SELECT
+ cast(count(*) AS BIGINT) AS total_rows,
+ cast(count(DISTINCT witness_key) AS BIGINT) AS total_witnesses,
+ cast(count(DISTINCT org_id) AS BIGINT) AS total_ct_orgs,
+ cast(count(*) FILTER (WHERE anchor_system IS NOT NULL) AS BIGINT) AS anchored_rows,
+ cast(count(DISTINCT org_id) FILTER (WHERE anchor_system IS NOT NULL) AS BIGINT) AS anchored_ct_orgs,
+ cast(count(*) FILTER (WHERE anchor_system='federal_register_agency') AS BIGINT) AS fr_agency_rows,
+ cast(count(DISTINCT org_id) FILTER (WHERE anchor_system='federal_register_agency') AS BIGINT) AS fr_agency_orgs,
+ cast(count(*) FILTER (WHERE anchor_system='wikidata_org') AS BIGINT) AS wikidata_org_rows,
+ cast(count(DISTINCT org_id) FILTER (WHERE anchor_system='wikidata_org') AS BIGINT) AS wikidata_org_orgs,
+ cast(count(*) FILTER (WHERE spicyentities_org_id IS NOT NULL) AS BIGINT) AS matched_spicyentities_rows,
+ cast(count(DISTINCT org_id) FILTER (WHERE spicyentities_org_id IS NOT NULL) AS BIGINT) AS matched_spicyentities_ct_orgs,
+ cast(count(DISTINCT spicyentities_org_id) AS BIGINT) AS matched_spicyentities_orgs,
+ cast(count(*) FILTER (WHERE crosswalk_status='ambiguous_spicyentities') AS BIGINT) AS ambiguous_spicyentities_rows
+FROM witness_organization_crosswalk"""),
     ]
     diag=[
         dict(name='org_invariants',sql="""SELECT
@@ -2871,7 +2897,10 @@ SELECT
   JOIN org_resolved_mentions m ON m.bag_key=l.bag_key
   JOIN org_group_anchors ga ON ga.group_key=m.group_key
   JOIN organization_ids oi ON oi.org_id=ga.org_id AND oi.scheme='wikidata' AND oi.value=l.qid
-  WHERE l.link_status='blocked_different') AS different_wikidata_published"""),
+  WHERE l.link_status='blocked_different') AS different_wikidata_published,
+ (SELECT count(*) FROM witness_organizations) - (SELECT count(*) FROM witness_organization_crosswalk) AS crosswalk_row_mismatch,
+ (SELECT count(*) FROM witness_organization_crosswalk c JOIN organizations o ON o.org_id=c.org_id
+  WHERE o.has_conflict AND (c.anchor_system IS NOT NULL OR c.spicyentities_org_id IS NOT NULL)) AS conflicted_crosswalk_anchors"""),
     ]
     return meta,diag
 
@@ -2910,6 +2939,7 @@ def _empty_wikidata_inputs(scratch):
 def build_org_entities(*,appearance_records_resolved,engine,output,scratch,
                        witness_key_map=None,org_decision_files=(),
                        prior_org_release=None,release_label='current',refspec=None,
+                       spicyentities_identifiers=None,
                        captures=None,selected_readings=None,
                        include_wikidata_links=False,root=ROOT):
     """Run standalone organization entity resolution over `appearance_records_resolved`."""
@@ -2932,7 +2962,8 @@ def build_org_entities(*,appearance_records_resolved,engine,output,scratch,
     inputs.append(_table_input('captures',captures if captures is not None else empty_cap))
     inputs.append(_table_input('selected_readings',selected_readings if selected_readings is not None else empty_read))
     inputs += org_entity_inputs(scratch,org_decision_files=org_decision_files,
-        prior_org_release=prior_org_release,release_label=release_label,refspec=refspec,root=root)
+        prior_org_release=prior_org_release,release_label=release_label,refspec=refspec,
+        spicyentities_identifiers=spicyentities_identifiers,root=root)
     steps=org_entity_steps(root=root,include_wikidata_links=bool(include_wikidata_links))
     outputs=org_entity_outputs(output)
     meta,diag=org_entity_queries()
@@ -2946,6 +2977,7 @@ def build_org_entities(*,appearance_records_resolved,engine,output,scratch,
         outputs={item['name']:Path(item['path']) for item in outputs},
         stats=reports['org_fuzzy_candidate_stats'][0],
         wikidata_stats=reports['org_wikidata_stats'][0],
+        crosswalk_stats=reports['org_crosswalk_stats'][0],
         invariants=invariants,
     )
 
@@ -3012,7 +3044,8 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
                          historical_recording_matcher=None,pdf_cover_evidence=None,body_qualifications=None,prior_links=None,base_retired=None,base_release_id=None,
                          carried_html_metadata=0,include_org_entities=False,publish_org_entities=False,
                          include_wikidata_links=False,org_decision_files=(),
-                         prior_org_release=None,org_release_label='current',refspec=None,root=ROOT,registry=None):
+                         prior_org_release=None,org_release_label='current',refspec=None,
+                         spicyentities_identifiers=None,root=ROOT,registry=None):
     """Freeze current input selectors and the shared prefix in fresh private scratch.
 
     `registry` names a compatible-versions file other than the checked-in one (tests only).
@@ -3098,7 +3131,8 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
             if siblings:
                 prior_org_release=siblings
         inputs += org_entity_inputs(scratch,org_decision_files=org_decision_files,
-            prior_org_release=prior_org_release,release_label=org_release_label,refspec=refspec,root=root)
+            prior_org_release=prior_org_release,release_label=org_release_label,refspec=refspec,
+            spicyentities_identifiers=spicyentities_identifiers,root=root)
     prelude[0:0]=compatible_versions.selected_readings_steps(entries,parsers=pins)
     inputs += provenance
     recovery_policy=None
@@ -3239,7 +3273,8 @@ def build_release(*,captures,readings,filename_readings,parser_versions,catalog_
                   historical_recording_matcher=None,pdf_cover_evidence=None,body_qualifications=None,prior_links=None,base_retired=None,base_release_id=None,
                   carried_html_metadata=0,include_org_entities=False,publish_org_entities=False,
                   include_wikidata_links=False,org_decision_files=(),
-                  prior_org_release=None,org_release_label='current',refspec=None,root=ROOT,registry=None,
+                  prior_org_release=None,org_release_label='current',refspec=None,
+                  spicyentities_identifiers=None,root=ROOT,registry=None,
                   emit_debug_evidence=False):
     """Prepare inputs once and run the document model's maintained full job."""
     prepared=prepare_model_inputs(captures=captures,readings=readings,filename_readings=filename_readings,
@@ -3255,7 +3290,8 @@ def build_release(*,captures,readings,filename_readings,parser_versions,catalog_
         carried_html_metadata=carried_html_metadata,include_org_entities=include_org_entities,
         publish_org_entities=publish_org_entities,include_wikidata_links=include_wikidata_links,
         org_decision_files=org_decision_files,
-        prior_org_release=prior_org_release,org_release_label=org_release_label,refspec=refspec,root=root,registry=registry)
+        prior_org_release=prior_org_release,org_release_label=org_release_label,refspec=refspec,
+        spicyentities_identifiers=spicyentities_identifiers,root=root,registry=registry)
     return build_prepared_release(prepared,engine=engine,output=output,root=root,emit_debug_evidence=emit_debug_evidence)
 
 

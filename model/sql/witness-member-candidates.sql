@@ -30,11 +30,46 @@ WITH compared AS (
  SELECT witness_key,bioguide_id,bool_or(strict) AS strict,bool_or(agrees) AS agrees,
   bool_or(agrees AND length(given)>1) AS full_name,bool_or(initial AND NOT agrees) AS initial
  FROM compared GROUP BY witness_key,bioguide_id
+), witness_days AS (
+ SELECT id AS witness_key,eligible,eligible_former,eligible_undated,chamber AS row_chamber,former_chamber,
+  mid_init,suf_norm,unnest(CASE WHEN coalesce(cardinality(dates),0)>0 THEN dates ELSE make_array(cast(NULL AS VARCHAR)) END) AS day
+ FROM witness_member_facts
+ WHERE (eligible OR eligible_former OR eligible_undated) AND family IS NOT NULL
+), member_guards AS (
+ SELECT id AS bioguide_id,mid_init,suf_norm
+ FROM witness_member_facts WHERE side='member' AND part='family'
+), term_pairs AS (
+ SELECT p.witness_key,p.bioguide_id,p.strict,p.agrees,p.full_name,p.initial,t.chamber,t.state,
+  d.eligible,d.eligible_former,d.eligible_undated,d.row_chamber,d.former_chamber,
+  d.mid_init AS w_mid,d.suf_norm AS w_suf,mg.mid_init AS m_mid,mg.suf_norm AS m_suf,
+  d.day,t.start_date,t.end_date,
+  (d.day IS NOT NULL AND t.start_date IS NOT NULL AND t.end_date IS NOT NULL
+   AND cast(t.start_date AS VARCHAR)<=d.day AND d.day<=cast(t.end_date AS VARCHAR)) AS covers_day
+ FROM member_guards mg
+  JOIN member_terms t ON t.bioguide_id=mg.bioguide_id
+  JOIN pairs p ON t.bioguide_id=p.bioguide_id
+  JOIN witness_days d ON d.witness_key=p.witness_key
+), flagged AS (
+ SELECT *,bool_or(covers_day) OVER (PARTITION BY witness_key,bioguide_id) AS sitting_on_day
+ FROM term_pairs
 )
-SELECT p.witness_key,p.bioguide_id,p.strict,p.agrees,p.full_name,p.initial,t.chamber,t.state
-FROM member_terms t JOIN pairs p ON t.bioguide_id=p.bioguide_id
- JOIN (SELECT id AS witness_key,unnest(dates) AS day FROM witness_member_facts WHERE eligible AND family IS NOT NULL) d
- ON d.witness_key=p.witness_key
-WHERE t.start_date IS NOT NULL AND t.end_date IS NOT NULL
- AND cast(t.start_date AS VARCHAR)<=d.day AND d.day<=cast(t.end_date AS VARCHAR)
-GROUP BY p.witness_key,p.bioguide_id,p.strict,p.agrees,p.full_name,p.initial,t.chamber,t.state
+SELECT witness_key,bioguide_id,strict,agrees,full_name,initial,chamber,state,
+ CASE WHEN eligible AND covers_day THEN 'sitting' WHEN eligible_former THEN 'former' ELSE 'undated' END AS match_mode
+FROM flagged
+WHERE (eligible AND covers_day)
+ OR (
+  eligible_former AND NOT sitting_on_day AND agrees AND full_name
+  AND (former_chamber='either' OR chamber=former_chamber)
+  AND (w_mid IS NULL OR m_mid IS NULL OR w_mid=m_mid)
+  AND (w_suf IS NULL OR m_suf IS NULL OR w_suf=m_suf)
+  AND end_date IS NOT NULL AND (day IS NULL OR cast(end_date AS VARCHAR)<day)
+ )
+ OR (
+  eligible_undated AND agrees AND full_name
+  AND (row_chamber='either' OR chamber=row_chamber)
+  AND (w_mid IS NULL OR m_mid IS NULL OR w_mid=m_mid)
+  AND (w_suf IS NULL OR m_suf IS NULL OR w_suf=m_suf)
+  AND start_date IS NOT NULL AND end_date IS NOT NULL
+ )
+GROUP BY witness_key,bioguide_id,strict,agrees,full_name,initial,chamber,state,
+ CASE WHEN eligible AND covers_day THEN 'sitting' WHEN eligible_former THEN 'former' ELSE 'undated' END

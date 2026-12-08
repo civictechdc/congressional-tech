@@ -935,3 +935,93 @@ def test_connected_banking_decisions_respect_signed_authors_and_superseded_decis
     assert active['05bd8b9aafdaa2bd'] == 'H001073'  # TX-23 in both of Hurd's listed hearings
     assert 'ct-304-directory-3fced33dc8240f5b' in revoked
     assert active['3fced33dc8240f5b'] == 'ddedd0ed37a514ad'
+
+
+def test_person_promotion_links_former_and_undated_members_and_filters_document_titles(tmp_path):
+    """ss-szz0 Stream 2C: former/undated matched Members promote to canonical bioguide_id,
+    non-person document/report titles are excluded (while real surname 'Douglas Letter' stays),
+    and superseded record/statement rows never inherit a person_key."""
+    from congress_api.retention.provenance import json_input, run_job
+
+    facts = [
+        # Former Member witness (stays outside witness eff_witness_type=None, promotes via bioguide_id)
+        dict(witness_key='former-gramm', member_bioguide_id='G000365', eff_witness_type=None,
+             name='Phil Gramm', name_key='phil gramm', org_key='us policy metrics', occasion='meeting:1', source_priority=1),
+        # Undated sitting Member witness (promotes via bioguide_id)
+        dict(witness_key='undated-isakson', member_bioguide_id='I000055', eff_witness_type='member_appearance',
+             name='Johnny Isakson', name_key='johnny isakson', org_key='r ga', occasion='page:1', source_priority=1),
+        # Real human whose surname is 'Letter' must stay promoted!
+        dict(witness_key='real-douglas-letter', member_bioguide_id=None, eff_witness_type=None,
+             name='Douglas Letter', name_key='douglas letter', org_key='house general counsel', occasion='meeting:2', source_priority=1),
+        # Superseded ordinary witness row inherits winner's person_key, never creates its own canonical person.
+        dict(witness_key='superseded-ordinary', member_bioguide_id=None, eff_witness_type=None,
+             superseded_by='real-douglas-letter', name='Douglas Letter', name_key='douglas letter',
+             org_key='house general counsel', occasion='meeting:2', source_priority=2),
+        # Superseded record_material / statement_for_record rows must NOT inherit person_key.
+        dict(witness_key='superseded-record', member_bioguide_id=None, eff_witness_type='record_material',
+             superseded_by='real-douglas-letter', name='Douglas Letter', name_key='douglas letter',
+             org_key='house general counsel', occasion='meeting:2', source_priority=3),
+        dict(witness_key='superseded-sfr', member_bioguide_id=None, eff_witness_type='statement_for_record',
+             superseded_by='real-douglas-letter', name='Douglas Letter', name_key='douglas letter',
+             org_key='house general counsel', occasion='meeting:2', source_priority=3),
+        # Non-person document / report / article / prepared-statement titles must NEVER promote into people.parquet.
+        dict(witness_key='doc-white-paper', member_bioguide_id=None, eff_witness_type=None,
+             name='White Paper on Domestic Preparedness Report', name_key='white paper on domestic preparedness report',
+             org_key='', occasion='package:1', source_priority=1),
+        dict(witness_key='doc-powerplant', member_bioguide_id=None, eff_witness_type=None,
+             name='E.C. Gaston PowerPlant Report', name_key='ec gaston powerplant report',
+             org_key='', occasion='package:2', source_priority=1),
+        dict(witness_key='doc-gao-report', member_bioguide_id=None, eff_witness_type=None,
+             name='Report from the U.S. Government Accountability Office dated December 2013',
+             name_key='report from the us government accountability office dated december 2013',
+             org_key='', occasion='package:3', source_priority=1),
+        dict(witness_key='doc-prepared', member_bioguide_id=None, eff_witness_type=None,
+             name='Miller: Prepared statement of Richard T. Foltin',
+             name_key='miller prepared statement of richard t foltin',
+             org_key='american jewish committee', occasion='package:4', source_priority=1),
+        dict(witness_key='doc-summary', member_bioguide_id=None, eff_witness_type=None,
+             name='SUMMARY OF SUBJECT MATTER TO: Members', name_key='summary of subject matter to members',
+             org_key='', occasion='package:5', source_priority=1),
+        dict(witness_key='doc-link', member_bioguide_id=None, eff_witness_type=None,
+             name='Internet address to NMA report', name_key='internet address to nma report',
+             org_key='', occasion='package:6', source_priority=1),
+        dict(witness_key='doc-record-type', member_bioguide_id=None, eff_witness_type='record_material',
+             name='Jane Doe', name_key='jane doe', org_key='', occasion='package:7', source_priority=1),
+    ]
+    inputs = [
+        json_input(tmp_path, 'person_decisions', [], decision_id='Utf8', action='Utf8', kind='Utf8',
+                   witness_key='Utf8', target_key='Utf8'),
+        json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('G000365', 'I000055')], bioguide_id='Utf8'),
+        json_input(tmp_path, 'banking_source_statements', [], author_bioguide_id='Utf8', record_sha='Utf8',
+                   page_url='Utf8', source_locator='Utf8'),
+        json_input(tmp_path, 'witness_person_facts', facts, witness_key='Utf8', name='Utf8', occasion='Utf8',
+                   display_name='Utf8', rank='Utf8', credentials='Utf8', organization='Utf8', position='Utf8', hearing_date='Date32',
+                   source_priority='Int64', superseded_by='Utf8', eff_witness_type='Utf8', member_bioguide_id='Utf8',
+                   record_sha_hex='Utf8', source_locator='Utf8', page_url='Utf8', source='Utf8',
+                   name_key='Utf8', org_key='Utf8', middle_norm='Utf8', suffix_norm='Utf8'),
+    ]
+    root = Path(__file__).parents[3] / 'model/sql'
+    steps = [dict(name=name, sql=(root / file).read_text(), materialize=True)
+             for name, file in [('witness_people', 'witness-people.sql'), ('people', 'entity-people.sql')]]
+    result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs,
+                     steps=steps, outputs=[], queries=[
+                         dict(name='wp', sql='SELECT witness_key, person_key, grouping_basis FROM witness_people'),
+                         dict(name='people', sql='SELECT person_key, name, bioguide_id, grouping_basis, appearance_count FROM people'),
+                     ])
+    wp = {r['witness_key']: r for r in result['wp']}
+    people = {p['person_key']: p for p in result['people']}
+
+    # Exactly 3 canonical people promoted: Phil Gramm, Johnny Isakson, Douglas Letter.
+    assert len(people) == 3
+    assert people['G000365']['bioguide_id'] == 'G000365' and people['G000365']['grouping_basis'] == 'bioguide'
+    assert people['I000055']['bioguide_id'] == 'I000055' and people['I000055']['grouping_basis'] == 'bioguide'
+    douglas_pk = wp['real-douglas-letter']['person_key']
+    assert people[douglas_pk]['name'] == 'Douglas Letter'
+    assert people[douglas_pk]['appearance_count'] == 1  # superseded row does not double-count
+    assert wp['superseded-ordinary']['person_key'] == douglas_pk
+
+    # Superseded record_material / statement_for_record and all non-person document titles are absent from witness_people.
+    for excluded in ('superseded-record', 'superseded-sfr', 'doc-white-paper', 'doc-powerplant',
+                     'doc-gao-report', 'doc-prepared', 'doc-summary', 'doc-link', 'doc-record-type'):
+        assert excluded not in wp
+

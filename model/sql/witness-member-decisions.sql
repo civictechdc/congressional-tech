@@ -21,20 +21,34 @@ WITH ranked AS (
   count(*) FILTER (WHERE tier=5) AS initial_pool,count(*) FILTER (WHERE tier=5 AND initial) AS initial_members,
   min(bioguide_id) FILTER (WHERE tier=5 AND initial) AS initial_member,
   count(*) FILTER (WHERE tier=6) AS day_members,min(bioguide_id) FILTER (WHERE tier=6) AS day_member,
-  count(*) FILTER (WHERE tier=6 AND strict) AS day_strict_members,min(bioguide_id) FILTER (WHERE tier=6 AND strict) AS day_strict_member
+  count(*) FILTER (WHERE tier=6 AND strict) AS day_strict_members,min(bioguide_id) FILTER (WHERE tier=6 AND strict) AS day_strict_member,
+  min(tier) FILTER (WHERE tier IN (7,8)) AS former_tier,
+  count(*) FILTER (WHERE tier IN (7,8)) AS former_members,min(bioguide_id) FILTER (WHERE tier IN (7,8)) AS former_member,
+  count(*) FILTER (WHERE tier IN (7,8) AND strict) AS former_strict_members,min(bioguide_id) FILTER (WHERE tier IN (7,8) AND strict) AS former_strict_member,
+  min(tier) FILTER (WHERE tier IN (9,10)) AS undated_tier,
+  count(*) FILTER (WHERE tier IN (9,10)) AS undated_members,min(bioguide_id) FILTER (WHERE tier IN (9,10)) AS undated_member,
+  count(*) FILTER (WHERE tier IN (9,10) AND strict) AS undated_strict_members,min(bioguide_id) FILTER (WHERE tier IN (9,10) AND strict) AS undated_strict_member
  FROM ranked GROUP BY witness_key
 ), decided AS (
  SELECT witness_key,
   CASE WHEN name_members=1 THEN name_member WHEN strict_members=1 THEN strict_member WHEN seat_members=1 THEN seat_member
    WHEN name_members=0 AND initial_pool=1 AND initial_members=1 THEN initial_member
-   WHEN day_members=1 THEN day_member WHEN day_strict_members=1 THEN day_strict_member END AS bioguide_id,
+   WHEN day_members=1 THEN day_member WHEN day_strict_members=1 THEN day_strict_member
+   WHEN former_members=1 THEN former_member WHEN former_strict_members=1 THEN former_strict_member
+   WHEN undated_members=1 THEN undated_member WHEN undated_strict_members=1 THEN undated_strict_member END AS bioguide_id,
   CASE WHEN name_members=1 OR strict_members=1 THEN 'name_'||CASE name_tier WHEN 1 THEN 'state' WHEN 2 THEN 'chamber' ELSE 'role' END
    WHEN seat_members=1 THEN 'seat' WHEN name_members=0 AND initial_pool=1 AND initial_members=1 THEN 'initial'
-   WHEN day_members=1 OR day_strict_members=1 THEN 'member_day' END AS basis
- FROM picked WHERE name_members>0 OR seat_members>0 OR initial_members>0 OR day_members>0
+   WHEN day_members=1 OR day_strict_members=1 THEN 'member_day'
+   WHEN former_members=1 OR former_strict_members=1 THEN CASE former_tier WHEN 7 THEN 'former_state' ELSE 'former_chamber' END
+   WHEN undated_members=1 OR undated_strict_members=1 THEN CASE undated_tier WHEN 9 THEN 'undated_state' ELSE 'undated_chamber' END END AS basis,
+  former_members>0 AND name_members=0 AND seat_members=0 AND initial_members=0 AND day_members=0 AS is_former_match
+ FROM picked WHERE name_members>0 OR seat_members>0 OR initial_members>0 OR day_members>0 OR former_members>0 OR undated_members>0
 )
 SELECT d.witness_key,m.person,
- CASE WHEN d.bioguide_id IS NULL THEN 'ambiguous' WHEN m.says_nominee THEN 'nominee' ELSE 'member' END AS outcome,
+ CASE WHEN d.bioguide_id IS NULL THEN 'ambiguous'
+  WHEN m.says_nominee THEN 'nominee'
+  WHEN d.is_former_match THEN 'former_member'
+  ELSE 'member' END AS outcome,
  d.bioguide_id,d.basis
 FROM decided d JOIN witness_member_mentions m ON m.witness_key=d.witness_key
 UNION ALL

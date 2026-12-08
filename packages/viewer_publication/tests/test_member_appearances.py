@@ -94,6 +94,22 @@ MEMBERS = [
     ('W000817', 'Elizabeth', 'Warren', None, 'sen', 'MA', '2013-01-03', '2025-01-03'),
     ('G000579', 'Mike', 'Gallagher', None, 'rep', 'WI', '2017-01-03', '2025-01-03'),
     ('D000601', 'Elizabeth', 'Dole', None, 'sen', 'NC', '2003-01-07', '2009-01-03'),
+    # ss-szz0 Stream 2C: former Members, undated sitting Members, and negative-filter namesakes.
+    ('G000365', 'Phil', 'Gramm', None, 'sen', 'TX', '1985-01-03', '2002-11-29'),
+    ('B000169', 'Bob', 'Barr', None, 'rep', 'GA', '1995-01-04', '2003-01-03'),
+    ('D000432', 'Byron', 'Dorgan', None, 'sen', 'ND', '1992-12-15', '2011-01-03'),
+    ('M001162', 'Mel', 'Martinez', None, 'sen', 'FL', '2005-01-04', '2009-09-09'),
+    ('D000401', 'Robert', 'Dole', 'Bob', 'sen', 'KS', '1969-01-03', '1996-06-11'),
+    ('C000754', 'Jim', 'Cooper', None, 'rep', 'TN', '2003-01-07', '2023-01-03'),
+    ('M001203', 'Tom', 'Malinowski', None, 'rep', 'NJ', '2019-01-03', '2023-01-03'),
+    ('D000099', 'Thomas', 'Davis', 'Tom', 'rep', 'TX', '1977-01-04', '1985-01-03'),
+    ('I000055', 'John', 'Isakson', 'Johnny', 'sen', 'GA', '2005-01-04', '2019-12-31'),
+    ('G000586', 'Jesús', 'García', None, 'rep', 'IL', '2019-01-03', '2027-01-03'),
+    ('H001061', 'John', 'Hoeven', None, 'sen', 'ND', '2011-01-05', '2029-01-03'),
+    # Deliberate namesakes for diplomat/state-legislator negative filters: even with an exact legislator row,
+    # non-Congressional Representative/Senator titles must NEVER match!
+    ('Z900001', 'Kelley', 'Currie', None, 'rep', 'GA', '1995-01-04', '2003-01-03'),
+    ('Z900002', 'Bruce', 'Turner', None, 'rep', 'CO', '2015-01-06', '2027-01-03'),
 ]
 # Extra spicy_members columns from ss-mbia / ct-eofd: (name_middle, name_suffix, name_official_full)
 EXTRA_NAMES = {
@@ -102,6 +118,7 @@ EXTRA_NAMES = {
     'S000005': ('James', 'Jr.', 'F. James Sensenbrenner, Jr.'),
     'S000008': ('Gregory', None, 'W. Gregory Steube'),
     'D000004': ('M.', 'III', None),
+    'G000586': ('G.', None, 'Jesús G. García'),
 }
 # Pinned roster seats (Congress, committee, Member): Peterson sits on the full committee only, Scott on a subcommittee too.
 SEATS = [(114, 'hsag00', 'W000009'), (114, 'hsag00', 'P000005'), (114, 'hsag00', 'S000007'), (114, 'hsag22', 'S000007'),
@@ -152,6 +169,9 @@ MEETINGS = [
     (9046, '2011-07-01', 'Kids'), (9047, '2023-06-01', 'Dairy'), (9048, '2012-04-26', 'Conservation'),
     (9049, '1999-07-01', 'Nominations'), (9050, '2010-04-01', 'Agriculture'), (9051, '1999-08-01', 'Crime'),
     (9052, '2001-01-24', 'Nomination of Anthony Principi'), (9053, '1999-09-01', 'Courts'),
+    (9060, '2015-07-28', 'Financial Regulation'), (9061, '2024-04-17', 'Budget Reform'),
+    (9062, '2025-04-09', 'Housing Policy'), (9063, '2010-06-15', 'Human Rights'),
+    (9064, '2000-06-21', 'Veterans Memorials'),
 ]
 # witness_key: (source, event_id, package_id, name, position, organization, witness_type, bioguide_id, superseded_by)
 ROWS = {
@@ -273,6 +293,46 @@ ROWS = {
                          None, None, None),
     'former-senator-in-honorific': ('senate_page', 9028, None, 'Elizabeth Dole', 'Founder', 'Elizabeth Dole Foundation',
                                     None, None, None),
+    # ss-szz0 Stream 2C: audited former-Member matching (stays witness_type=None, links matched_bioguide_id).
+    'former-senator-state': ('mods', 9060, None, 'Phil Gramm', 'Former U.S. Senator from the State of Texas',
+                             'Senior Advisor, U.S. Policy Metrics', None, None, None),
+    'former-senator-superseded': ('congress_gov', 9060, None, 'Phil Gramm', 'Senior Advisor', 'U.S. Policy Metrics',
+                                  None, None, 'former-senator-state'),
+    'former-rep-chamber': ('mods', 9012, None, 'Bob Barr', 'Former Member of Congress', 'Atlanta, GA', None, None, None),
+    'former-senator-ret': ('mods', 9018, None, 'Byron L. Dorgan', 'United States Senator (Ret.)',
+                           'Aspen Institute', None, None, None),
+    'former-senator-year-span': ('congress_gov', 9062, None, 'Mel Martinez', 'U.S. Senator (R-FL), 2005-2009',
+                                 'Bipartisan Policy Center', None, None, None),
+    'former-leader-special-counsel': ('mods', 9064, None, 'Bob Dole',
+                                      'Former U.S. Senate Majority Leader from the State of Kansas',
+                                      'Special Counsel, Verner Liipfert', None, None, None),
+    'former-rep-for-district': ('house_xml', 9061, None, 'Jim Cooper', 'Former Congressman for TN-05', None, None, None, None),
+    'former-ambiguous-no-state': ('mods', 9060, None, 'Tom Davis', 'a former Representative in Congress', None, None, None, None),
+    'former-before-service-ended': ('mods', 9063, None, 'Tom Malinowski', 'Former U.S. Representative', None, None, None, None),
+    'former-wrong-chamber': ('mods', 9060, None, 'Bob Barr', 'Former U.S. Senator', None, None, None, None),
+    # ss-szz0 Stream 2C: guarded undated sitting Member matching (cardinality(dates) = 0).
+    'undated-senator-party-state': ('senate_page', None, None, 'Johnny Isakson', 'United States Senator', '(R-GA)',
+                                    None, None, None),
+    'undated-rep-nickname-accent': ('senate_page', None, None, 'Jesús “Chuy” García',
+                                    'United States Representative (IL-04)', None, None, None, None),
+    'undated-senator-chamber': ('senate_page', None, None, 'John Hoeven', 'United States Senator', None, None, None, None),
+    'undated-ambiguous-rogers': ('senate_page', None, None, 'Mike Rogers', 'United States Representative', None, None, None, None),
+    'undated-bare-senator-no-congress': ('senate_page', None, None, 'John Hoeven', 'Senator', None, None, None, None),
+    # ss-szz0 Stream 2C: mandatory negative filters for diplomats, USTR, state legislators, and foreign congresses.
+    'diplomat-un-rep-currie': ('mods', 9018, None, 'Kelley Currie',
+                               'Former U.S. Representative to the United Nations Economic and Social Council',
+                               'Department of State', None, None, None),
+    'diplomat-disarmament-turner': ('senate_page', 9023, None, 'Bruce I. Turner',
+                                    'U.S. Representative to the Conference on Disarmament',
+                                    'Department of State', None, None, None),
+    'diplomat-ustr-undated': ('senate_page', None, None, 'Bruce I. Turner', 'U.S. Trade Representative', None, None, None, None),
+    'diplomat-permanent-rep': ('senate_page', 9023, None, 'Bruce I. Turner',
+                               'Permanent Representative of the United States to NATO', None, None, None, None),
+    'diplomat-special-rep': ('mods', 9023, None, 'Bruce I. Turner', 'Special Representative for North Korea',
+                             'Department of State', None, None, None),
+    'state-rep-former': ('mods', 9060, None, 'Bob Barr', 'Former State Representative', None, None, None, None),
+    'state-senator-puerto-rico': ('mods', 9060, None, 'Phil Gramm', 'Former Senator', 'Senate of Puerto Rico', None, None, None),
+    'foreign-congresswoman': ('mods', 9060, None, 'Bob Barr', 'Former Mexican Congressman', None, None, None, None),
 }
 HONORIFICS = {
     'senator-in-honorific': 'Senator',
@@ -369,7 +429,9 @@ def result(tmp_path_factory):
         dict(name='meetings_resolved', sql='SELECT event_id,cast(meeting_date AS DATE) AS meeting_date,title,committees FROM meetings_input',
              materialize=True),
         dict(name='appearance_records_resolved', sql="""SELECT witness_key,
-            CASE WHEN event_id IS NOT NULL THEN 'meeting:'||cast(event_id AS VARCHAR) ELSE 'package:'||package_id END AS occasion,source,
+            CASE WHEN event_id IS NOT NULL THEN 'meeting:'||cast(event_id AS VARCHAR)
+                 WHEN package_id IS NOT NULL THEN 'package:'||package_id
+                 ELSE 'page:'||witness_key END AS occasion,source,
             arrow_cast(decode(repeat('ab',32),'hex'),'FixedSizeBinary(32)') AS record_sha,source||':witness[1]' AS source_locator,
             repeat('c',64) AS context_key,event_id,package_id,cast(NULL AS VARCHAR) AS page_url,name,
             cast(NULL AS VARCHAR) AS retirement_status,cast(NULL AS VARCHAR) AS display_name,
@@ -446,16 +508,39 @@ def decided(result):
     ('steube-us-house-typo', ('member', 'S000008', 'name_chamber')),
     ('senator-in-honorific', ('member', 'W000817', 'name_chamber')),
     ('rep-in-honorific', ('member', 'G000579', 'name_chamber')),
+    ('undated-senator-party-state', ('member', 'I000055', 'undated_state')),
+    ('undated-rep-nickname-accent', ('member', 'G000586', 'undated_state')),
+    ('undated-senator-chamber', ('member', 'H001061', 'undated_chamber')),
 ])
 def test_sitting_members_acting_officially_are_member_appearances(result, key, expected):
     assert decided(result)[key] == expected
+
+
+@pytest.mark.parametrize('key,expected', [
+    ('former-senator-state', ('former_member', 'G000365', 'former_state')),
+    ('former-senator-superseded', ('former_member', 'G000365', 'former_group')),
+    ('former-rep-chamber', ('former_member', 'B000169', 'former_chamber')),
+    ('former-senator-ret', ('former_member', 'D000432', 'former_chamber')),
+    ('former-senator-year-span', ('former_member', 'M001162', 'former_state')),
+    ('former-leader-special-counsel', ('former_member', 'D000401', 'former_state')),
+    ('former-rep-for-district', ('former_member', 'C000754', 'former_state')),
+])
+def test_former_members_link_bioguide_while_staying_outside_witnesses(result, key, expected):
+    assert decided(result)[key] == expected
+    row = next(r for r in result['witnesses'] if r['witness_key'] == key)
+    assert row['witness_type'] is None
+    assert (row['matched_bioguide_id'], row['match_basis']) == (expected[1], expected[2])
 
 
 @pytest.mark.parametrize('key', ['says-former-while-sitting', 'term-ended-without-the-word', 'non-member-namesake', 'no-term-dates',
                                  'prepared-statement', 'outside-witness', 'representative-of-an-organization',
                                  'initial-and-state-commission', 'state-legislature-by-name', 'name-and-nothing-else',
                                  'seat-in-a-state-legislature', 'former-members-day-name-alone', 'commission-not-listed',
-                                 'middle-initial-does-not-match', 'former-senator-in-honorific'])
+                                 'middle-initial-does-not-match', 'former-senator-in-honorific',
+                                 'former-before-service-ended', 'former-wrong-chamber', 'undated-bare-senator-no-congress',
+                                 'diplomat-un-rep-currie', 'diplomat-disarmament-turner', 'diplomat-ustr-undated',
+                                 'diplomat-permanent-rep', 'diplomat-special-rep', 'state-rep-former',
+                                 'state-senator-puerto-rico', 'foreign-congresswoman'])
 def test_these_stay_witnesses_or_statements(result, key):
     assert key not in decided(result)
 
@@ -481,6 +566,9 @@ def test_two_sitting_members_of_one_name_resolve_to_no_match(result):
     assert decided(result)['two-sitting-rogers'] == ('ambiguous', None, None)
     # J. Walker and James Walker sit for North Carolina: an initial singles out no one.
     assert decided(result)['initial-another-member-shares'] == ('ambiguous', None, None)
+    # Two former Representatives named Tom Davis without a state, and two undated Mike Rogers without a state, abstain.
+    assert decided(result)['former-ambiguous-no-state'] == ('ambiguous', None, None)
+    assert decided(result)['undated-ambiguous-rogers'] == ('ambiguous', None, None)
 
 
 def test_the_export_retypes_only_member_rows_and_never_writes_bioguide_id(result):

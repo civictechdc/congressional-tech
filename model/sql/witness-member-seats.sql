@@ -7,7 +7,7 @@
 SELECT DISTINCT s.witness_key,t.bioguide_id
 FROM (SELECT witness_key,seat,seat_words,unnest(dates) AS day
   FROM (SELECT witness_key,unnest(seats) AS seat,seat_words,dates FROM witness_member_mentions
-   WHERE NOT names_legislature AND cardinality(seats)>0)) s
+   WHERE eligible AND NOT names_legislature AND cardinality(seats)>0)) s
  JOIN member_terms t
  ON t.chamber='house' AND t.state=split_part(s.seat,'-',1) AND t.district=cast(split_part(s.seat,'-',2) AS SMALLINT)
  JOIN (SELECT id,toks FROM witness_member_facts WHERE side='member' AND part='family') f ON f.id=t.bioguide_id
