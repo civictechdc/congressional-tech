@@ -711,10 +711,10 @@ def test_gpo_p0_3_and_p1_3_p1_4_multi_author_prepared_stmt_joint_witness_and_hon
 
     entries, _, _ = build_gpo_closed_roster(text, res.metadata, catalog, doc_id="p03_repro")
     names = [e.full_name for e in entries]
-    # P0-3: Non-person topic phrase MUST NEVER be injected into the closed roster; both authors extracted!
+    # P0-3 + R2-P2: Non-person topic phrase MUST NEVER be injected; leading "and " stripped cleanly!
     assert not any("mental health" in n.lower() or "sexual trauma" in n.lower() for n in names)
-    assert any("Mayes" in n for n in names)
-    assert any("McCutcheon" in n for n in names)
+    assert "Robert Mayes" in names
+    assert "Susan McCutcheon" in names
     # P1-4: Joint witness split ("EDWARD AND SARAH WADE") + compound military rank + "(P)" stripped!
     assert any("EDWARD WADE" in n.upper() for n in names)
     assert any("SARAH WADE" in n.upper() for n in names)
@@ -871,4 +871,57 @@ def test_margin_delta_abstention_enforced_in_closed_roster_scan():
     assert res_strict.prose.abstained_mentions[0]["status"] == "AMBIGUOUS"
     assert res_strict.prose.abstained_mentions[0]["reason"] == "below_margin"
     assert set(res_strict.prose.abstained_mentions[0]["candidates"]) == {"S001184", "S001217"}
+
+
+def test_gpo_round2_interruption_dashes_canonical_presiding_and_contents_conjunction_strip():
+    catalog = _sample_house_catalog()
+    text = (
+        "VETERANS OVERSIGHT\nHEARING\nBEFORE THE\nCOMMITTEE ON VETERANS' AFFAIRS\n"
+        "U.S. HOUSE OF REPRESENTATIVES\nONE HUNDRED ELEVENTH CONGRESS\n"
+        "MAY 20, 2010\nSERIAL No. 111-79\nU.S. GOVERNMENT PRINTING OFFICE\n"
+        "COMMITTEE ON VETERANS' AFFAIRS\nBOB FILNER, California, Chairman\n"
+        "JOHN J. HALL, New York\n"
+        "C O N T E N T S\nWITNESSES\n"
+        "U.S. Department of Veterans Affairs, Alice Smith, Director, and Dr. Jane Doe, Deputy Chief, & Mr. Paul Adams, Analyst\n"
+        "Prepared statement of Ms. Smith, Dr. Doe, and Mr. Adams\n"
+        "The Committee met, pursuant to notice, at 10:00 a.m., Hon. Bob Filner [Chairman] presiding.\n"
+        "Mr. HALL. Well, I was trying to ask about the backlog--\n"
+        "The CHAIRMAN. We will come back to that point.\n"
+        "Ms. SMITH. If I could just finish saying \"no—\"\n"
+        "The CHAIRMAN. Please submit the details for the record.\n"
+        "Mr. HALL. And regarding the regional clinic –\n"
+        "Dr. Doe. We have already expanded staffing there.\n"
+        "Mr. HALL. My last question is for\nMr. Adams. How many claims remain open?\n"
+        "Mr. ADAMS. Thank you, Mr. Chairman.\n"
+        "Mr. HALL. I also want to thank\nthe Chairman. He has led on this.\n"
+        "Mr. HALL. Without punctuation on the previous line\n"
+        "The CHAIRMAN. The hearing is adjourned.\n"
+    )
+    res = analyze_gpo_transcript(text, link_key="r2_repro", committee_keys=["hsvr00"], catalog=catalog)
+    from viewer_publication.closed_roster_canaries import build_gpo_closed_roster
+
+    entries, _, _ = build_gpo_closed_roster(text, res.metadata, catalog, doc_id="r2_repro")
+    names = [e.full_name for e in entries]
+    # R2-P2: Leading "and " and "& " stripped cleanly before _strip_witness_titles!
+    assert "Alice Smith" in names
+    assert "Jane Doe" in names
+    assert "Paul Adams" in names
+    assert not any(n.lower().startswith(("and ", "& ")) for n in names)
+
+    # R2-P1: All 3 canonical ALL-CAPS "The CHAIRMAN." turns (after --, —", and unpunctuated line)
+    # and mixed-case "Dr. Doe." after en-dash interruption (–) are preserved as speaker turns!
+    turn_quotes = [t.matched_text for t in res.speaker_turns]
+    chair_turns = [t for t in res.speaker_turns if t.matched_text == "The CHAIRMAN."]
+    assert len(chair_turns) == 3
+    assert all(t.speaker_person_id == "F000116" for t in chair_turns)
+    assert "Dr. Doe." in turn_quotes
+
+    # Genuine mid-sentence wrapped prose ("for\nMr. Adams." and "thank\nthe Chairman.") stay filtered
+    # out of speaker_turns and remain in prose mentions!
+    assert "Mr. Adams." not in turn_quotes
+    assert "the Chairman." not in turn_quotes
+    prose_texts = {o["matched_text"] for o in json.loads(res.prose.person_occurrences)}
+    assert "Mr. Adams" in prose_texts
+    assert "the Chairman" in prose_texts
+
 

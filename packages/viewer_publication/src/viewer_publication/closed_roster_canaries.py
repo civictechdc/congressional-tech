@@ -301,6 +301,10 @@ _DANGLING_TITLE_LINE_END_RE = re.compile(
     r"(?:^|\s)(?:Mr\.|Mrs\.|Ms\.|Miss|Dr\.|Madam|Dear|The)$",
     re.IGNORECASE,
 )
+_TERMINAL_OR_INTERRUPT_END_RE = re.compile(r"(?:[.?!:;]|--|—|–)[ \t\"'”’\)\]\}]*$")
+_CANONICAL_ALLCAPS_PRESIDING_RE = re.compile(
+    r"^The[ \t]+(?:CHAIRMAN|CHAIRWOMAN|CHAIRPERSON|PRESIDING[ \t]+OFFICER)[.:]$"
+)
 _BARE_ROLE_LABEL_RE = re.compile(
     r"^(?:(?:The|Mr\.?|Madam)[ \t]+)?(?:Chairman|Chairwoman|Chairperson|Chair|"
     r"Presiding[ \t]+Officer|Secretary|Witness|Clerk)[.:]?$",
@@ -1131,6 +1135,7 @@ def _extract_witnesses_from_contents(witnesses_section: str) -> list[tuple[str, 
                     cand = chunk
                     if c_idx + 1 < len(comma_parts) and _SUFFIX_ONLY_RE.fullmatch(comma_parts[c_idx + 1]):
                         cand = f"{cand}, {comma_parts[c_idx + 1]}"
+                cand = re.sub(r"^(?:and|&)\s+", "", cand, flags=re.IGNORECASE)
                 cleaned = _strip_witness_titles(cand)
                 if not cleaned or len(cleaned.split()) < 2 or is_non_person_or_error_name(cleaned):
                     continue
@@ -1649,6 +1654,14 @@ def extract_prose_mentions(
     )
 
 
+def _prev_line_continues_prose(prev_line: str) -> bool:
+    if not prev_line:
+        return False
+    if prev_line[-1] == "," or _DANGLING_TITLE_LINE_END_RE.search(prev_line):
+        return True
+    return not _TERMINAL_OR_INTERRUPT_END_RE.search(prev_line) and any(ch.islower() for ch in prev_line)
+
+
 def _is_wrapped_prose_turn(text: str, start: int, end: int, quote: str) -> bool:
     """Return True when a line-start ``scan_speakers`` hit is wrapped prose or a recognition line."""
     label = quote.strip()
@@ -1657,12 +1670,12 @@ def _is_wrapped_prose_turn(text: str, start: int, end: int, quote: str) -> bool:
     prev_nl = text.rfind("\n", 0, start)
     prev_line = text[text.rfind("\n", 0, prev_nl) + 1 : prev_nl].rstrip() if prev_nl != -1 else ""
 
+    # Never reject canonical ALL-CAPS GPO presiding cues when utterance text follows on the line.
+    if rest_of_line and _CANONICAL_ALLCAPS_PRESIDING_RE.fullmatch(label):
+        return False
+
     if _BARE_ROLE_LABEL_RE.fullmatch(label):
-        if prev_line and (
-            prev_line[-1] == ","
-            or _DANGLING_TITLE_LINE_END_RE.search(prev_line)
-            or (prev_line[-1] not in '.?!:;")]}' and any(ch.islower() for ch in prev_line))
-        ):
+        if _prev_line_continues_prose(prev_line):
             return True
         if re.fullmatch(r"(?:Chairman|Chairwoman|Chairperson|Chair|Secretary)[.:]?", label, re.IGNORECASE):
             return True
@@ -1677,13 +1690,7 @@ def _is_wrapped_prose_turn(text: str, start: int, end: int, quote: str) -> bool:
         return False
     if not rest_of_line:
         return True
-    if prev_line and (
-        prev_line[-1] == ","
-        or _DANGLING_TITLE_LINE_END_RE.search(prev_line)
-        or (prev_line[-1] not in '.?!:;")]}' and any(ch.islower() for ch in prev_line))
-    ):
-        return True
-    return False
+    return _prev_line_continues_prose(prev_line)
 
 
 def analyze_gpo_transcript(
