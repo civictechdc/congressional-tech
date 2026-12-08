@@ -37,7 +37,7 @@ WITH active_decisions AS (
      || '|^(letter|memorandum|memo|report|article|newspaper\s+article|study|survey|analysis|chart|graph|table|map|resolution|petition|comments?|appendix|attachment|exhibit|addendum|briefing|summary|editorial|op-ed|paper|pamphlet|brochure|booklet|manual|handbook|guide|transcript|minutes|agenda|notice|proclamation|draft|final\s+report|final\s+alert\s+memorandum|supplement\s+to\s+testimony)\s+(from|to|by|of|on|for|dated|entitled|regarding|concerning|:|a\b|b\b|c\b|\d)'
      || '|^(appendix|memo|article|report|note|exhibit|attachment):'
      || '|^(access\s+to\s+report|response\s+to\s+report|rebuttal\s+to\s+testimony|testimony\s+of\s+the|statement\s+of\s+the|submitted\s+by|material\s+submitted|newspaper\s+article|gprepared\s+statement)\b'
-     || '|\b(report|memorandum|article|resolution|attachment|white\s+paper|fact\s+sheet|policy\s+brief|executive\s+summary|press\s+release|news\s+release)\s*$'
+     || '|\b(report|memorandum|article|resolution|attachment|exhibit|white\s+paper|fact\s+sheet|policy\s+brief|executive\s+summary|press\s+release|news\s+release)\s*$'
      || '|\b(annual|final|interim|staff|committee|technical|inspector\s+general|preparedness|oversight|gao|crs|cbo|aft)\s+report\b'
      || '|\b(association|institute|coalition|industry|council|initiative|initiatives|services|establishment|plan)\s+statement\s*$'
     )
@@ -147,7 +147,7 @@ WITH active_decisions AS (
  FROM witness_person_facts f
  JOIN canonical_kept ck ON ck.witness_key=f.superseded_by
  WHERE f.superseded_by IS NOT NULL
-  AND coalesce(f.eff_witness_type,'') NOT IN ('statement_for_record','record_material')
+  AND coalesce(f.eff_witness_type,'') NOT IN ('statement_for_record','member_statement','record_material')
 )
 SELECT * FROM canonical_kept
 UNION ALL

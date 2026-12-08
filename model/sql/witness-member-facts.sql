@@ -80,15 +80,15 @@ WITH witness_rows AS (
  FROM folded
 ), flags AS (
  SELECT *,
-  coalesce(regexp_like(full_text,'\b(former|retired|ex-)\b|\b(19|20)\d\d\s*[-–]\s*(19|20)\d\d\b'),false) AS says_former,
+  coalesce(regexp_like(full_text,'\b(former|retired)\b|\bex-\s*[a-z]|\b(19|20)\d\d\s*[-–]\s*(19|20)\d\d\b'),false) AS says_former,
   -- A legislature named by its state ('Utah House of Representatives') is read with the states in witness_member_mentions.
-  -- Foreign legislatures and territorial senates ('Senate of Puerto Rico', 'At-Large-Senator', 'Mexican Congresswoman')
-  -- are also excluded from U.S. Congress matching.
-  coalesce(regexp_like(full_text,'\bstate (senator|senate|representative|house|legislat\w*|assembl\w*)\b|\bassembly(man|woman|member)\b|\bstatehood (senator|representative)\b|\bshadow (senator|representative)\b|\b(senator|representative|senate|house),? (\w+ ){0,2}(legislature|general assembly)\b|\blegislative district\b|\bsenate of puerto rico\b|\bat-large-senator\b|\b(mexican|canadian|british|european|french|german|japanese|australian|indian|nigerian|colombian|brazilian|filipino|israeli|russian|chinese|korean)\s+(senator|congress(wo)?man|representative|parliament)\b'),false) AS says_state_legislature,
-  coalesce(regexp_like(field_text,'\b(clerk|chief administrative officer|sergeant at arms|doorkeeper|parliamentarian|legislative counsel|law revision counsel|inspector general|chaplain|historian|secretary of the senate|staff\w*|counsel|office of (the )?(senator|representative|congress\w*))\b'),false) AS says_officer,
+  -- Foreign legislatures and territorial senates ('Senate of Puerto Rico', 'Senator of Puerto Rico', 'At-Large-Senator',
+  -- 'Senate of Canada', 'Mexican Congresswoman') are also excluded from U.S. Congress matching.
+  coalesce(regexp_like(full_text,'\bstate (senator|senate|representative|house|legislat\w*|assembl\w*)\b|\bassembly(man|woman|member)\b|\bstatehood (senator|representative)\b|\bshadow (senator|representative)\b|\b(senator|representative|senate|house),? (\w+ ){0,2}(legislature|general assembly)\b|\blegislative district\b|\bsenate of puerto rico\b|\bsenator\s+(of|from|in)\s+(the\s+commonwealth\s+of\s+)?puerto\s+rico\b|\bat-large-senator\b|\bsenate\s+of\s+(canada|mexico|australia|france|italy|spain|ireland|poland|brazil|argentina|chile|colombia|philippines|nigeria|kenya|pakistan|malaysia|thailand|belgium|netherlands|czech|romania|japan|india)\b|\b(mexican|canadian|british|european|french|german|japanese|australian|indian|nigerian|colombian|brazilian|filipino|israeli|russian|chinese|korean|italian|spanish|irish|polish|argentine|chilean|belgian|dutch|romanian|kenyan|pakistani|thai)\s+(senate|senator|congress(wo)?man|representative|parliament)\b'),false) AS says_state_legislature,
+  coalesce(field_text IS NOT NULL AND regexp_like(field_text,'\b(clerk|chief administrative officer|sergeant at arms|doorkeeper|parliamentarian|legislative counsel|law revision counsel|inspector general|chaplain|historian|secretary of the senate|staff\w*|counsel|office of (the )?(senator|representative|congress\w*))\b'),false) AS says_officer,
   -- Narrower congressional-officer check for former Members: blocks Senate/House officers, staffers, and committee
   -- counsels without rejecting former Members who later hold private-practice 'Senior/Special/Of Counsel' titles.
-  coalesce(regexp_like(field_text,'\b(clerk|chief administrative officer|sergeant at arms|doorkeeper|parliamentarian|legislative counsel|law revision counsel|inspector general|chaplain|historian|secretary of the senate|democratic secretary|republican secretary|staff\w*|office of (the )?(senator|representative|congress\w*))\b|\b(chief|general|special|republican|democratic|committee|subcommittee|senate|house)\s+(republican\s+|democratic\s+)?counsel\s+(to|for|at|of)\s+(the\s+)?(u\.\s?s\.?\s+)?(senate|house|committee|subcommittee)\b|\b(chief|special|republican|democratic)\s+counsel\b[^|]*\b(u\.\s?s\.?\s+)?(senate|house)\s+committee\b'),false) AS says_congressional_officer,
+  coalesce(field_text IS NOT NULL AND regexp_like(field_text,'\b(clerk|chief administrative officer|sergeant at arms|doorkeeper|parliamentarian|legislative counsel|law revision counsel|inspector general|chaplain|historian|secretary of the senate|democratic secretary|republican secretary|staff\w*|office of (the )?(senator|representative|congress\w*))\b|\b(chief|general|special|republican|democratic|committee|subcommittee|senate|house)\s+(republican\s+|democratic\s+)?counsel\s+(to|for|at|of)\s+(the\s+)?(u\.\s?s\.?\s+)?(senate|house|committee|subcommittee)\b|\b(chief|special|republican|democratic)\s+counsel\b[^|]*\b(u\.\s?s\.?\s+)?(senate|house)\s+committee\b'),false) AS says_congressional_officer,
   coalesce(
    regexp_like(field_text,'(^|\|\s*)((nominee|nominated) (to be|for)\b|(of [a-z .]+, )?to be\b)|\bto be introduced by\b')
    OR (coalesce(regexp_like(title,'nominat','i'),false) AND cardinality(toks)>=2
@@ -99,18 +99,33 @@ WITH witness_rows AS (
    false
   ) AS says_nominee,
   -- Non-congressional Representative titles (UN, Conference on Disarmament, Trade Representative, Permanent/Special/
-  -- Personal/Alternate Representative, Representative of <org>) never match the U.S. House of Representatives.
+  -- Personal/Alternate Representative, Representative of/for/from/to/on/at <org>) never match the U.S. House.
   coalesce(
    regexp_like(full_text,'\b(permanent|special|personal|alternate|trade|legislative|union|field|regional|washington|sales|customer|board|council|area|tribal|cemetery|fishing|government\s+affairs|pension|country|circuit|service|office)\s+representative\b|\boffice\s+of\s+the\s+(u\.\s?s\.?|united\s+states|us)\s+trade\s+representative\b|\brepresentative\s+of\s+the\s+united\s+states(\s+of\s+america)?\s+(to|on|at|for|in)\b')
-   OR (regexp_like(full_text,'\brepresentative\s+(to|on)\s+') AND NOT regexp_like(full_text,'\brepresentative\s+(to|on)\s+(the\s+)?(u\.\s?s\.\s?|united\s+states\s+)?congress\b'))
-   OR (regexp_like(full_text,'\brepresentative\s+of\s+') AND NOT regexp_like(full_text,'\brepresentative\s+of\s+(the\s+)?((state|commonwealth|territory)\s+of\s+|(u\.\s?s\.\s?|united\s+states\s+)?congress\b)')),
+   OR (regexp_like(full_text,'\brepresentative\s+(to|on|at)\s+')
+    AND NOT regexp_like(full_text,'\brepresentative\s+(to|on|at)\s+(the\s+)?(u\.\s?s\.\s?|united\s+states\s+)?congress\b'))
+   OR (regexp_like(full_text,'\brepresentative\s+(of|for|from)\s+')
+    AND NOT regexp_like(full_text,'\brepresentative\s+(of|for|from)\s+((the\s+)?(state|commonwealth|territory)\s+of\s+|(the\s+)?(u\.\s?s\.\s?|united\s+states\s+)?congress\b|(the\s+)?(district\s+of\s+columbia|northern\s+mariana\s+islands|(u\.\s?s\.\s+)?virgin\s+islands)\b|(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new\s+hampshire|new\s+jersey|new\s+mexico|new\s+york|north\s+carolina|north\s+dakota|ohio|oklahoma|oregon|pennsylvania|rhode\s+island|south\s+carolina|south\s+dakota|tennessee|texas|utah|vermont|virginia|washington|west\s+virginia|wisconsin|wyoming|american\s+samoa|guam|puerto\s+rico)\b|[a-z]{2}-(\d+|al|at[- ]large)\b|(the\s+)?\d+(st|nd|rd|th|d)?\s+(congressional\s+)?district\b)')),
    false
   ) AS says_non_congressional_rep,
   coalesce(
    regexp_like(full_text,'\b(u\.\s?s\.?|united\s+states|unites\s+states|us)\s+(senator|senate|representative|house(\s+of\s+representatives)?|congress)\b|\bcongress(wo)?man\b|\brepresentatives?\s+in\s+congress\b|\bmembers?\s+of\s+(the\s+)?(u\.\s?s\.?\s+|united\s+states\s+)?congress\b|\bcongressional\s+district\b|\bdelegate\s+(in|to|from|of|for)\b|\bresident\s+commissioner\b|\([a-z]{2}[- ](\d+|al|at[- ]large)\)|\([dri]\s*[-–]\s*[a-z]{2}\)')
    OR regexp_like(titled_raw||' | '||fields,'\b[DRI]\s*[-–]\s*[A-Z]{2}\b'),
    false
-  ) AS says_federal_congress
+  ) AS says_federal_congress,
+  -- Strip former/retired/closed-span congressional titles so a current sitting office ('U.S. Senator, Former U.S.
+  -- Representative') is detected and never routed through eligible_former.
+  regexp_replace(
+   regexp_replace(
+    full_text,
+    '\b(?:(?:former|retired)\s+|ex-)\s*(?:u\.\s?s\.?\s+states|u\.\s?s\.?|united\s+states|us)?\s*(?:senator|representative(?:s?\s+(?:in|to)\s+(?:the\s+)?(?:u\.\s?s\.?\s+|united\s+states\s+|us\s+)?congress)?|congress(?:wo)?man|members?\s+of\s+(?:the\s+)?(?:u\.\s?s\.?\s+|united\s+states\s+|us\s+)?congress|delegate|resident\s+commissioner|speaker\s+of\s+the\s+(?:u\.\s?s\.?\s+)?house|(?:u\.\s?s\.?\s+|united\s+states\s+|us\s+)?(?:senate|house)\s+(?:majority|minority)\s+(?:leader|whip)|(?:u\.\s?s\.?\s+|united\s+states\s+|us\s+)?senate\s+member)(?:\s+and\s+(?:(?:former|retired)\s+|ex-)?(?:u\.\s?s\.?|united\s+states|us)?\s*(?:senator|representative(?:s?\s+in\s+congress)?|congress(?:wo)?man|members?\s+of\s+(?:the\s+)?congress))?\b',
+    ' ',
+    'g'
+   ),
+   '\b(?:u\.\s?s\.?|united\s+states|us)\s+(?:senator|representative|congress(?:wo)?man)\b[^|]*(?:\b(?:ret\.?|retired)\b|\b(?:19|20)\d\d\s*[-–]\s*(?:19|20)\d\d\b)|\b(?:u\.\s?s\.?|united\s+states|us)\s+senator\b[^|]*\|\s*retired\b|\bmembers?\s+of\s+(?:the\s+)?(?:u\.\s?s\.?\s+|united\s+states\s+|us\s+)?congress\b[^|]*(?:\b(?:ret\.?|retired)\b|\b(?:19|20)\d\d\s*[-–]\s*(?:19|20)\d\d\b)',
+   ' ',
+   'g'
+  ) AS non_former_text
  FROM tokened
 ), facts AS (
 SELECT side,part,id,person,is_superseded,publisher_id,publisher_member,event_id,package_id,toks,abbreviated,
@@ -131,6 +146,11 @@ SELECT side,part,id,person,is_superseded,publisher_id,publisher_member,event_id,
  END AS suf_norm,
  dates,full_text,field_text,titled_raw||' | '||fields AS raw_text,
  says_former,says_state_legislature,says_officer,says_congressional_officer,says_nominee,says_non_congressional_rep,says_federal_congress,
+ coalesce(
+  regexp_like(non_former_text,'\b(u\.\s?s\.?|united\s+states|us)\s+(senator|congress(wo)?man)\b|\bcongress(wo)?man\b|\brepresentatives?\s+in\s+congress\b|\bmembers?\s+of\s+(the\s+)?(u\.\s?s\.?\s+|united\s+states\s+|us\s+)?congress\b')
+  OR (NOT says_non_congressional_rep AND regexp_like(non_former_text,'\b(u\.\s?s\.?|united\s+states|us)\s+representative\b')),
+  false
+ ) AS says_current_congress_office,
  CASE WHEN regexp_like(full_text,'\bsenator\b|\bunited states senate\b|\bu\.\s?s\.\s?senate\b')
    OR regexp_like(field_lines_folded,'(?m)^\W*sen\.?\W*$')
    OR regexp_like(name_lines_folded,'(?m)^\W*(?:the\s+hon(?:orable|\.)?\s+)?sen\.?\W*$') THEN 'senate'
@@ -139,13 +159,13 @@ SELECT side,part,id,person,is_superseded,publisher_id,publisher_member,event_id,
   WHEN regexp_like(full_text,'\b(member of (the )?(united states |u\.\s?s\.\s?)?congress|members? of congress)\b') THEN 'either' END AS chamber,
  CASE WHEN NOT (says_state_legislature OR says_congressional_officer OR says_nominee) THEN
   CASE
-   WHEN regexp_like(full_text,'\b(former|retired|ex-)\s+(u\.\s?s\.?\s+states|u\.\s?s\.?|united\s+states|us)?\s*senator\b|\b(u\.\s?s\.?|united\s+states|us)\s+(senator|senate)\b[^|]*[\(,|]?\s*\b(ret\.?|retired)\b|\b(u\.\s?s\.?|united\s+states|us)\s+senator\b[^|]*\|\s*retired\b|\bformer\s+(u\.\s?s\.?\s+|united\s+states\s+|us\s+)?senate\s+(majority|minority)\s+(leader|whip)\b|\bformer\s+(u\.\s?s\.?\s+|united\s+states\s+|us\s+)?senate\s+member\b|\bformer\s+(chair(man|woman|person)?|ranking\s+member)\b[^|]*\b(u\.\s?s\.?\s+|united\s+states\s+)?senate\b[^|]*\bcommittee\b|\bformer\s+(chair(man|woman|person)?|ranking\s+member)\s*\|\s*committee\b[^|]*\b(u\.\s?s\.?\s+|united\s+states\s+)?senate\b')
+   WHEN regexp_like(full_text,'\b(?:(?:former|retired)\s+|ex-)\s*(u\.\s?s\.?\s+states|u\.\s?s\.?|united\s+states|us)?\s*senator\b|\b(u\.\s?s\.?|united\s+states|us)\s+(senator|senate)\b[^|]*[\(,|]?\s*\b(ret\.?|retired)\b|\b(u\.\s?s\.?|united\s+states|us)\s+senator\b[^|]*\|\s*retired\b|\b(?:former\s+|ex-)\s*(u\.\s?s\.?\s+|united\s+states\s+|us\s+)?senate\s+(majority|minority)\s+(leader|whip)\b|\b(?:former\s+|ex-)\s*(u\.\s?s\.?\s+|united\s+states\s+|us\s+)?senate\s+member\b|\bformer\s+(chair(man|woman|person)?|ranking\s+member)\b[^|]*\b(u\.\s?s\.?\s+|united\s+states\s+)?senate\b[^|]*\bcommittee\b|\bformer\s+(chair(man|woman|person)?|ranking\s+member)\s*\|\s*committee\b[^|]*\b(u\.\s?s\.?\s+|united\s+states\s+)?senate\b')
     OR (regexp_like(full_text,'\b(u\.\s?s\.?|united\s+states|us)\s+senator\b') AND regexp_like(full_text,'\b(19|20)\d\d\s*[-–]\s*(19|20)\d\d\b')) THEN 'senate'
    WHEN NOT says_non_congressional_rep AND (
-    regexp_like(full_text,'\b(former|retired|ex-)\s+(u\.\s?s\.?|united\s+states|us)?\s*(congress(wo)?man|representatives?\s+in\s+congress|member\s+of\s+the\s+(u\.\s?s\.?|united\s+states|us)\s+house\s+of\s+representatives)\b|\b(former|retired|ex-)\s+(u\.\s?s\.?|united\s+states|us)\s+representatives?\b|\b(former|retired|ex-)\s+representative\s*(from\b|in\b|for\b|\(|$|,|\|)|\b(u\.\s?s\.?|united\s+states|us)\s+(representative|congress(wo)?man|house\s+of\s+representatives)\b[^|]*[\(,|]?\s*\b(ret\.?|retired)\b|\b(former|retired|ex-)\s+(u\.\s?s\.?\s+)?(delegate\s+(from|to|in)\b|resident\s+commissioner\b)|\bformer\s+(speaker\s+of\s+the\s+(u\.\s?s\.?\s+)?house|house\s+(majority|minority)\s+(leader|whip))\b|\bformer\s+(chair(man|woman|person)?|ranking\s+member)\b[^|]*\b(u\.\s?s\.?\s+|united\s+states\s+)?house\b[^|]*\bcommittee\b')
+    regexp_like(full_text,'\b(?:(?:former|retired)\s+|ex-)\s*(u\.\s?s\.?|united\s+states|us)?\s*(congress(wo)?man|representatives?\s+(in|to)\s+(the\s+)?(u\.\s?s\.?\s+|united\s+states\s+)?congress|member\s+of\s+the\s+(u\.\s?s\.?|united\s+states|us)\s+house\s+of\s+representatives)\b|\b(?:(?:former|retired)\s+|ex-)\s*(u\.\s?s\.?|united\s+states|us)\s+representatives?\b|\b(?:(?:former|retired)\s+|ex-)\s*representative(?:\s+(?:from|for|in)|,)\s+((the\s+)?(state|commonwealth|territory)\s+of\s+|(the\s+)?(u\.\s?s\.?\s+|united\s+states\s+)?congress\b|(the\s+)?(district\s+of\s+columbia|northern\s+mariana\s+islands|(u\.\s?s\.\s+)?virgin\s+islands)\b|(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new\s+hampshire|new\s+jersey|new\s+mexico|new\s+york|north\s+carolina|north\s+dakota|ohio|oklahoma|oregon|pennsylvania|rhode\s+island|south\s+carolina|south\s+dakota|tennessee|texas|utah|vermont|virginia|washington|west\s+virginia|wisconsin|wyoming|american\s+samoa|guam|puerto\s+rico)\b|[a-z]{2}-(\d+|al|at[- ]large)\b|(the\s+)?\d+(st|nd|rd|th|d)?\s+(congressional\s+)?district\b)|\b(?:(?:former|retired)\s+|ex-)\s*representative\s*\(([dri]\s*[-–]\s*[a-z]{2}|[a-z]{2}[- ](\d+|al|at[- ]large)|[a-z]{2})\)|\b(u\.\s?s\.?|united\s+states|us)\s+(representative|congress(wo)?man|house\s+of\s+representatives)\b[^|]*[\(,|]?\s*\b(ret\.?|retired)\b|\b(?:(?:former|retired)\s+|ex-)\s*(u\.\s?s\.?\s+)?(delegate\s+(from|to|in)\b|resident\s+commissioner\b)|\b(?:former\s+|ex-)\s*(speaker\s+of\s+the\s+(u\.\s?s\.?\s+)?house|house\s+(majority|minority)\s+(leader|whip))\b|\bformer\s+(chair(man|woman|person)?|ranking\s+member)\b[^|]*\b(u\.\s?s\.?\s+|united\s+states\s+)?house\b[^|]*\bcommittee\b')
     OR (regexp_like(full_text,'\b(u\.\s?s\.?|united\s+states|us)\s+(representative|congress(wo)?man)\b|\brepresentatives?\s+in\s+congress\b') AND regexp_like(full_text,'\b(19|20)\d\d\s*[-–]\s*(19|20)\d\d\b'))
    ) THEN 'house'
-   WHEN regexp_like(full_text,'\b(former|retired|ex-)\s+(u\.\s?s\.?|united\s+states|us)?\s*members?\s+of\s+(the\s+)?(u\.\s?s\.?|united\s+states|us)?\s*congress\b|\bmembers?\s+of\s+(the\s+)?(u\.\s?s\.?|united\s+states|us)?\s*congress\s*[\(,|]?\s*(ret\.?|retired)\b')
+   WHEN regexp_like(full_text,'\b(?:(?:former|retired)\s+|ex-)\s*(u\.\s?s\.?|united\s+states|us)?\s*members?\s+of\s+(the\s+)?(u\.\s?s\.?|united\s+states|us)?\s*congress\b|\bmembers?\s+of\s+(the\s+)?(u\.\s?s\.?|united\s+states|us)?\s*congress\s*[\(,|]?\s*(ret\.?|retired)\b')
     OR (regexp_like(full_text,'\bmembers?\s+of\s+(the\s+)?(u\.\s?s\.?|united\s+states|us)?\s*congress\b') AND regexp_like(full_text,'\b(19|20)\d\d\s*[-–]\s*(19|20)\d\d\b')) THEN 'either'
   END
  END AS former_chamber,
@@ -158,7 +178,8 @@ FROM flags
 SELECT *,
  side='witness' AND NOT publisher_member AND coalesce(cardinality(dates),0)>0 AND former_chamber IS NULL
   AND NOT (says_former OR says_state_legislature OR says_officer) AS eligible,
- side='witness' AND NOT publisher_member AND NOT is_superseded AND former_chamber IS NOT NULL
+ side='witness' AND NOT publisher_member AND NOT is_superseded AND coalesce(cardinality(dates),0)>0
+  AND former_chamber IS NOT NULL AND NOT says_current_congress_office
   AND NOT (says_state_legislature OR says_congressional_officer OR says_nominee) AS eligible_former,
  side='witness' AND NOT publisher_member AND NOT is_superseded AND coalesce(cardinality(dates),0)=0
   AND chamber IS NOT NULL AND former_chamber IS NULL AND says_federal_congress

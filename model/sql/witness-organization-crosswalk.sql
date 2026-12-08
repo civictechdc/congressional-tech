@@ -7,31 +7,40 @@
 --   refspec_target:urn:ref:federal-hierarchy-org:*      -> federal_hierarchy_org
 -- Standalone builds (empty spicyentities_entity_identifiers) still expose deterministic anchor_system
 -- and anchor_identifier columns so downstream consumers can join directly to SpicyEntities seed-v31/v32+.
-WITH anchored_orgs AS (
+WITH raw_anchored_orgs AS (
  SELECT
   o.org_id,
   o.display_name,
   o.anchor,
-  o.has_conflict,
+  coalesce(o.has_conflict,false) AS has_conflict,
   CASE
-   WHEN o.has_conflict THEN cast(NULL AS VARCHAR)
-   WHEN o.anchor LIKE 'fr_agency:%' THEN 'federal_register_agency'
-   WHEN o.anchor LIKE 'wikidata:%' THEN 'wikidata_org'
-   WHEN o.anchor LIKE 'refspec_target:urn:ref:opm-ehri-agency-subelement:%' THEN 'opm_subelement'
-   WHEN o.anchor LIKE 'refspec_target:urn:ref:federal-hierarchy-org:%' THEN 'federal_hierarchy_org'
+   WHEN coalesce(o.has_conflict,false) THEN cast(NULL AS VARCHAR)
+   WHEN starts_with(o.anchor,'fr_agency:') THEN 'federal_register_agency'
+   WHEN starts_with(o.anchor,'wikidata:') THEN 'wikidata_org'
+   WHEN starts_with(o.anchor,'refspec_target:urn:ref:opm-ehri-agency-subelement:') THEN 'opm_subelement'
+   WHEN starts_with(o.anchor,'refspec_target:urn:ref:federal-hierarchy-org:') THEN 'federal_hierarchy_org'
    ELSE cast(NULL AS VARCHAR)
-  END AS anchor_system,
+  END AS raw_anchor_system,
   CASE
-   WHEN o.has_conflict THEN cast(NULL AS VARCHAR)
-   WHEN o.anchor LIKE 'fr_agency:%' THEN nullif(trim(substr(o.anchor,length('fr_agency:')+1)),'')
-   WHEN o.anchor LIKE 'wikidata:%' THEN nullif(trim(substr(o.anchor,length('wikidata:')+1)),'')
-   WHEN o.anchor LIKE 'refspec_target:urn:ref:opm-ehri-agency-subelement:%'
+   WHEN coalesce(o.has_conflict,false) THEN cast(NULL AS VARCHAR)
+   WHEN starts_with(o.anchor,'fr_agency:') THEN nullif(trim(substr(o.anchor,length('fr_agency:')+1)),'')
+   WHEN starts_with(o.anchor,'wikidata:') THEN nullif(trim(substr(o.anchor,length('wikidata:')+1)),'')
+   WHEN starts_with(o.anchor,'refspec_target:urn:ref:opm-ehri-agency-subelement:')
     THEN nullif(trim(substr(o.anchor,length('refspec_target:urn:ref:opm-ehri-agency-subelement:')+1)),'')
-   WHEN o.anchor LIKE 'refspec_target:urn:ref:federal-hierarchy-org:%'
+   WHEN starts_with(o.anchor,'refspec_target:urn:ref:federal-hierarchy-org:')
     THEN nullif(trim(substr(o.anchor,length('refspec_target:urn:ref:federal-hierarchy-org:')+1)),'')
    ELSE cast(NULL AS VARCHAR)
   END AS anchor_identifier
  FROM organizations o
+), anchored_orgs AS (
+ SELECT
+  org_id,
+  display_name,
+  anchor,
+  has_conflict,
+  CASE WHEN anchor_identifier IS NOT NULL THEN raw_anchor_system ELSE cast(NULL AS VARCHAR) END AS anchor_system,
+  anchor_identifier
+ FROM raw_anchored_orgs
 ), se_org_raw AS (
  SELECT
   source_system,

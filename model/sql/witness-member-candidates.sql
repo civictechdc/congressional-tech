@@ -62,7 +62,7 @@ WHERE (eligible AND covers_day)
   AND (former_chamber='either' OR chamber=former_chamber)
   AND (w_mid IS NULL OR m_mid IS NULL OR w_mid=m_mid)
   AND (w_suf IS NULL OR m_suf IS NULL OR w_suf=m_suf)
-  AND end_date IS NOT NULL AND (day IS NULL OR cast(end_date AS VARCHAR)<day)
+  AND day IS NOT NULL AND end_date IS NOT NULL AND cast(end_date AS VARCHAR)<day
  )
  OR (
   eligible_undated AND agrees AND full_name

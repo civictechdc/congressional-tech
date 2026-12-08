@@ -964,6 +964,9 @@ def test_person_promotion_links_former_and_undated_members_and_filters_document_
         dict(witness_key='superseded-sfr', member_bioguide_id=None, eff_witness_type='statement_for_record',
              superseded_by='real-douglas-letter', name='Douglas Letter', name_key='douglas letter',
              org_key='house general counsel', occasion='meeting:2', source_priority=3),
+        dict(witness_key='superseded-ms', member_bioguide_id=None, eff_witness_type='member_statement',
+             superseded_by='former-gramm', name='Phil Gramm', name_key='phil gramm',
+             org_key='us policy metrics', occasion='meeting:1', source_priority=3),
         # Non-person document / report / article / prepared-statement titles must NEVER promote into people.parquet.
         dict(witness_key='doc-white-paper', member_bioguide_id=None, eff_witness_type=None,
              name='White Paper on Domestic Preparedness Report', name_key='white paper on domestic preparedness report',
@@ -985,6 +988,9 @@ def test_person_promotion_links_former_and_undated_members_and_filters_document_
         dict(witness_key='doc-link', member_bioguide_id=None, eff_witness_type=None,
              name='Internet address to NMA report', name_key='internet address to nma report',
              org_key='', occasion='package:6', source_priority=1),
+        dict(witness_key='doc-exhibit', member_bioguide_id=None, eff_witness_type=None,
+             name='Nuclear Safety Exhibit', name_key='nuclear safety exhibit',
+             org_key='', occasion='package:8', source_priority=1),
         dict(witness_key='doc-record-type', member_bioguide_id=None, eff_witness_type='record_material',
              name='Jane Doe', name_key='jane doe', org_key='', occasion='package:7', source_priority=1),
     ]
@@ -1020,8 +1026,8 @@ def test_person_promotion_links_former_and_undated_members_and_filters_document_
     assert people[douglas_pk]['appearance_count'] == 1  # superseded row does not double-count
     assert wp['superseded-ordinary']['person_key'] == douglas_pk
 
-    # Superseded record_material / statement_for_record and all non-person document titles are absent from witness_people.
-    for excluded in ('superseded-record', 'superseded-sfr', 'doc-white-paper', 'doc-powerplant',
-                     'doc-gao-report', 'doc-prepared', 'doc-summary', 'doc-link', 'doc-record-type'):
+    # Superseded record_material / statement_for_record / member_statement and all non-person document titles are absent.
+    for excluded in ('superseded-record', 'superseded-sfr', 'superseded-ms', 'doc-white-paper', 'doc-powerplant',
+                     'doc-gao-report', 'doc-prepared', 'doc-summary', 'doc-link', 'doc-exhibit', 'doc-record-type'):
         assert excluded not in wp
 

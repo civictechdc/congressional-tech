@@ -1856,8 +1856,11 @@ def org_entity_inputs(scratch,*,org_decision_files=(),prior_org_release=None,rel
             inputs.append(json_input(work,name,[],**fields))
     if isinstance(spicyentities_identifiers,dict):
         inputs.append(dict(spicyentities_identifiers,name='spicyentities_entity_identifiers'))
-    elif spicyentities_identifiers is not None and Path(spicyentities_identifiers).is_file():
-        inputs.append(dict(name='spicyentities_entity_identifiers',kind='parquet',path=str(Path(spicyentities_identifiers).resolve())))
+    elif spicyentities_identifiers is not None:
+        se_path=Path(spicyentities_identifiers)
+        if not se_path.is_file():
+            raise FileNotFoundError(f'Missing spicyentities_identifiers file: {se_path}')
+        inputs.append(dict(name='spicyentities_entity_identifiers',kind='parquet',path=str(se_path.resolve())))
     else:
         inputs.append(json_input(work,'spicyentities_entity_identifiers',[],**ORG_SPICYENTITIES_ID_FIELDS))
     return inputs
@@ -2860,6 +2863,10 @@ SELECT
  cast(count(DISTINCT org_id) FILTER (WHERE anchor_system='federal_register_agency') AS BIGINT) AS fr_agency_orgs,
  cast(count(*) FILTER (WHERE anchor_system='wikidata_org') AS BIGINT) AS wikidata_org_rows,
  cast(count(DISTINCT org_id) FILTER (WHERE anchor_system='wikidata_org') AS BIGINT) AS wikidata_org_orgs,
+ cast(count(*) FILTER (WHERE anchor_system='opm_subelement') AS BIGINT) AS opm_subelement_rows,
+ cast(count(DISTINCT org_id) FILTER (WHERE anchor_system='opm_subelement') AS BIGINT) AS opm_subelement_orgs,
+ cast(count(*) FILTER (WHERE anchor_system='federal_hierarchy_org') AS BIGINT) AS federal_hierarchy_org_rows,
+ cast(count(DISTINCT org_id) FILTER (WHERE anchor_system='federal_hierarchy_org') AS BIGINT) AS federal_hierarchy_org_orgs,
  cast(count(*) FILTER (WHERE spicyentities_org_id IS NOT NULL) AS BIGINT) AS matched_spicyentities_rows,
  cast(count(DISTINCT org_id) FILTER (WHERE spicyentities_org_id IS NOT NULL) AS BIGINT) AS matched_spicyentities_ct_orgs,
  cast(count(DISTINCT spicyentities_org_id) AS BIGINT) AS matched_spicyentities_orgs,
@@ -2900,7 +2907,7 @@ FROM witness_organization_crosswalk"""),
   WHERE l.link_status='blocked_different') AS different_wikidata_published,
  (SELECT count(*) FROM witness_organizations) - (SELECT count(*) FROM witness_organization_crosswalk) AS crosswalk_row_mismatch,
  (SELECT count(*) FROM witness_organization_crosswalk c JOIN organizations o ON o.org_id=c.org_id
-  WHERE o.has_conflict AND (c.anchor_system IS NOT NULL OR c.spicyentities_org_id IS NOT NULL)) AS conflicted_crosswalk_anchors"""),
+  WHERE coalesce(o.has_conflict,false) AND (c.anchor_system IS NOT NULL OR c.spicyentities_org_id IS NOT NULL)) AS conflicted_crosswalk_anchors"""),
     ]
     return meta,diag
 
@@ -3063,8 +3070,8 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
     publish_org_entities=bool(publish_org_entities)
     include_org_entities=bool(include_org_entities or publish_org_entities)
     include_wikidata_links=bool(include_wikidata_links)
-    if (org_decision_files or prior_org_release is not None or include_wikidata_links) and not include_org_entities:
-        raise ValueError('org_decision_files, prior_org_release and include_wikidata_links require include_org_entities=True')
+    if (org_decision_files or prior_org_release is not None or include_wikidata_links or spicyentities_identifiers is not None) and not include_org_entities:
+        raise ValueError('org_decision_files, prior_org_release, include_wikidata_links and spicyentities_identifiers require include_org_entities=True')
     if include_org_entities and not include_entities:
         raise ValueError('Organization entity tables require include_entities=True')
     # All or none: an omitted table means unavailable, never empty (DM8).

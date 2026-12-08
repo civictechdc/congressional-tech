@@ -110,6 +110,10 @@ MEMBERS = [
     # non-Congressional Representative/Senator titles must NEVER match!
     ('Z900001', 'Kelley', 'Currie', None, 'rep', 'GA', '1995-01-04', '2003-01-03'),
     ('Z900002', 'Bruce', 'Turner', None, 'rep', 'CO', '2015-01-06', '2027-01-03'),
+    # Blind-review P0-1 reproducers: sitting Members holding prior/leadership titles.
+    ('P000197', 'Nancy', 'Pelosi', None, 'rep', 'CA', '1987-06-02', '2027-01-03'),
+    ('G000386', 'Charles', 'Grassley', 'Chuck', 'sen', 'IA', '1981-01-03', '2029-01-03'),
+    ('S000033', 'Bernard', 'Sanders', 'Bernie', 'rep', 'VT', '1991-01-03', '2007-01-03'),
 ]
 # Extra spicy_members columns from ss-mbia / ct-eofd: (name_middle, name_suffix, name_official_full)
 EXTRA_NAMES = {
@@ -307,9 +311,20 @@ ROWS = {
                                       'Former U.S. Senate Majority Leader from the State of Kansas',
                                       'Special Counsel, Verner Liipfert', None, None, None),
     'former-rep-for-district': ('house_xml', 9061, None, 'Jim Cooper', 'Former Congressman for TN-05', None, None, None, None),
+    'former-rep-comma-state-district': ('house_xml', 9060, None, 'Bob Barr', 'Former Representative, Georgia’s 7th District',
+                                        None, None, None, None),
+    'former-ex-senator': ('mods', 9060, None, 'Phil Gramm', 'Ex-Senator from Texas', None, None, None, None),
     'former-ambiguous-no-state': ('mods', 9060, None, 'Tom Davis', 'a former Representative in Congress', None, None, None, None),
     'former-before-service-ended': ('mods', 9063, None, 'Tom Malinowski', 'Former U.S. Representative', None, None, None, None),
     'former-wrong-chamber': ('mods', 9060, None, 'Bob Barr', 'Former U.S. Senator', None, None, None, None),
+    # Blind-review P0-1 reproducers: undated former titles & current sitting congressional office must NEVER become former_member.
+    'undated-former-speaker-pelosi': ('senate_page', None, None, 'Nancy Pelosi', 'Former Speaker of the House', None, None, None, None),
+    'undated-former-chair-grassley': ('senate_page', None, None, 'Chuck Grassley',
+                                      'Former Chairman of the Senate Judiciary Committee', None, None, None, None),
+    'sitting-senator-former-rep-sanders': ('mods', 9060, None, 'Bernie Sanders',
+                                           'U.S. Senator, Former U.S. Representative', None, None, None, None),
+    'undated-senator-former-rep-sanders': ('senate_page', None, None, 'Bernie Sanders',
+                                           'U.S. Senator, Former U.S. Representative', None, None, None, None),
     # ss-szz0 Stream 2C: guarded undated sitting Member matching (cardinality(dates) = 0).
     'undated-senator-party-state': ('senate_page', None, None, 'Johnny Isakson', 'United States Senator', '(R-GA)',
                                     None, None, None),
@@ -322,16 +337,30 @@ ROWS = {
     'diplomat-un-rep-currie': ('mods', 9018, None, 'Kelley Currie',
                                'Former U.S. Representative to the United Nations Economic and Social Council',
                                'Department of State', None, None, None),
+    'diplomat-at-un-currie': ('mods', 9018, None, 'Kelley Currie',
+                              'U.S. Representative at the United Nations', 'Department of State', None, None, None),
     'diplomat-disarmament-turner': ('senate_page', 9023, None, 'Bruce I. Turner',
                                     'U.S. Representative to the Conference on Disarmament',
                                     'Department of State', None, None, None),
+    'diplomat-trade-negotiations-turner': ('senate_page', 9023, None, 'Bruce I. Turner',
+                                           'U.S. Representative for Trade Negotiations', None, None, None, None),
     'diplomat-ustr-undated': ('senate_page', None, None, 'Bruce I. Turner', 'U.S. Trade Representative', None, None, None, None),
     'diplomat-permanent-rep': ('senate_page', 9023, None, 'Bruce I. Turner',
                                'Permanent Representative of the United States to NATO', None, None, None, None),
     'diplomat-special-rep': ('mods', 9023, None, 'Bruce I. Turner', 'Special Representative for North Korea',
                              'Department of State', None, None, None),
+    'former-rep-for-sierra-club': ('mods', 9060, None, 'Bob Barr', 'Former Representative for the Sierra Club',
+                                   None, None, None, None),
+    'former-rep-from-doe': ('mods', 9060, None, 'Bob Barr', 'Former Representative from the Department of Energy',
+                            None, None, None, None),
+    'former-rep-comma-sierra-club': ('mods', 9060, None, 'Bob Barr', 'Former Representative, Sierra Club',
+                                     None, None, None, None),
+    'rep-from-doe': ('mods', 9014, None, 'Bob Barr', 'Representative from the Department of Energy',
+                     None, None, None, None),
     'state-rep-former': ('mods', 9060, None, 'Bob Barr', 'Former State Representative', None, None, None, None),
     'state-senator-puerto-rico': ('mods', 9060, None, 'Phil Gramm', 'Former Senator', 'Senate of Puerto Rico', None, None, None),
+    'former-senator-of-pr': ('mods', 9060, None, 'Phil Gramm', 'Former Senator of Puerto Rico', None, None, None, None),
+    'former-senator-canada': ('mods', 9060, None, 'Phil Gramm', 'Former Senator', 'Senate of Canada', None, None, None),
     'foreign-congresswoman': ('mods', 9060, None, 'Bob Barr', 'Former Mexican Congressman', None, None, None, None),
 }
 HONORIFICS = {
@@ -524,6 +553,8 @@ def test_sitting_members_acting_officially_are_member_appearances(result, key, e
     ('former-senator-year-span', ('former_member', 'M001162', 'former_state')),
     ('former-leader-special-counsel', ('former_member', 'D000401', 'former_state')),
     ('former-rep-for-district', ('former_member', 'C000754', 'former_state')),
+    ('former-rep-comma-state-district', ('former_member', 'B000169', 'former_state')),
+    ('former-ex-senator', ('former_member', 'G000365', 'former_state')),
 ])
 def test_former_members_link_bioguide_while_staying_outside_witnesses(result, key, expected):
     assert decided(result)[key] == expected
@@ -538,9 +569,14 @@ def test_former_members_link_bioguide_while_staying_outside_witnesses(result, ke
                                  'seat-in-a-state-legislature', 'former-members-day-name-alone', 'commission-not-listed',
                                  'middle-initial-does-not-match', 'former-senator-in-honorific',
                                  'former-before-service-ended', 'former-wrong-chamber', 'undated-bare-senator-no-congress',
-                                 'diplomat-un-rep-currie', 'diplomat-disarmament-turner', 'diplomat-ustr-undated',
-                                 'diplomat-permanent-rep', 'diplomat-special-rep', 'state-rep-former',
-                                 'state-senator-puerto-rico', 'foreign-congresswoman'])
+                                 'undated-former-speaker-pelosi', 'undated-former-chair-grassley',
+                                 'sitting-senator-former-rep-sanders', 'undated-senator-former-rep-sanders',
+                                 'diplomat-un-rep-currie', 'diplomat-at-un-currie',
+                                 'diplomat-disarmament-turner', 'diplomat-trade-negotiations-turner',
+                                 'diplomat-ustr-undated', 'diplomat-permanent-rep', 'diplomat-special-rep',
+                                 'former-rep-for-sierra-club', 'former-rep-from-doe', 'former-rep-comma-sierra-club',
+                                 'rep-from-doe', 'state-rep-former', 'state-senator-puerto-rico',
+                                 'former-senator-of-pr', 'former-senator-canada', 'foreign-congresswoman'])
 def test_these_stay_witnesses_or_statements(result, key):
     assert key not in decided(result)
 

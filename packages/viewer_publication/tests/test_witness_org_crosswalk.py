@@ -11,7 +11,12 @@ import pytest
 
 from congress_api.retention.provenance import json_input, run_job
 from docspec_client.client import NativeDatasets
-from viewer_publication.archive_model import ORG_SPICYENTITIES_ID_FIELDS, ROOT
+from viewer_publication.archive_model import (
+    ORG_SPICYENTITIES_ID_FIELDS,
+    ROOT,
+    org_entity_inputs,
+    prepare_model_inputs,
+)
 from viewer_publication.org_crosswalk import (
     CROSSWALK_SQL_PATH,
     build_witness_org_crosswalk,
@@ -51,6 +56,10 @@ def _fixture_tables():
         dict(org_id='org-fh', display_name='FH Agency', anchor='refspec_target:urn:ref:federal-hierarchy-org:100001', has_conflict=False),
         dict(org_id='org-bag', display_name='Local Civic Group', anchor='bag:0123456789abcdef', has_conflict=False),
         dict(org_id='org-conflict', display_name='Conflicted Agency', anchor='fr_agency:174', has_conflict=True),
+        # Blind-review P1-1 / P1-2 / P2 regression rows:
+        dict(org_id='org-fr-blank', display_name='Blank FR Agency', anchor='fr_agency:   ', has_conflict=False),
+        dict(org_id='org-fr-wildcard', display_name='Wildcard Trap', anchor='frXagency:174', has_conflict=False),
+        dict(org_id='org-null-conflict', display_name='Null Conflict Agency', anchor='fr_agency:174', has_conflict=None),
     ]
     witness_organizations = [
         dict(witness_key=f'w-{i}', field='organization', org_id=o['org_id'], method='exact', score=1.0, evidence='test')
@@ -88,6 +97,9 @@ EXPECTED_BY_ORG = {
     'org-fh': ('federal_hierarchy_org', '100001', 'se-fh-100001', 'matched_spicyentities'),
     'org-bag': (None, None, None, 'unanchored'),
     'org-conflict': (None, None, None, 'unanchored'),
+    'org-fr-blank': (None, None, None, 'unanchored'),
+    'org-fr-wildcard': (None, None, None, 'unanchored'),
+    'org-null-conflict': ('federal_register_agency', '174', 'se-doe', 'matched_spicyentities'),
 }
 
 
@@ -125,8 +137,8 @@ def test_witness_organization_crosswalk_sql_matches_datafusion_and_duckdb(tmp_pa
         output_parquet=out_pq,
     )
     assert duck_summary['totals']['total_rows'] == len(witness_organizations)
-    assert duck_summary['totals']['anchored_rows'] == 8
-    assert duck_summary['totals']['matched_se_rows'] == 6
+    assert duck_summary['totals']['anchored_rows'] == 9
+    assert duck_summary['totals']['matched_se_rows'] == 7
     assert duck_summary['totals']['matched_se_orgs'] == 6
     assert duck_summary['totals']['ambiguous_rows'] == 1
 
@@ -145,7 +157,7 @@ def test_witness_organization_crosswalk_sql_matches_datafusion_and_duckdb(tmp_pa
         output_parquet=standalone_pq,
     )
     assert standalone['totals']['total_rows'] == len(witness_organizations)
-    assert standalone['totals']['anchored_rows'] == 8
+    assert standalone['totals']['anchored_rows'] == 9
     assert standalone['totals']['matched_se_rows'] == 0
     assert standalone['totals']['ambiguous_rows'] == 0
     standalone_rows = {r['org_id']: r for r in pq.read_table(standalone_pq).to_pylist()}
@@ -154,6 +166,11 @@ def test_witness_organization_crosswalk_sql_matches_datafusion_and_duckdb(tmp_pa
     assert standalone_rows['org-fr-active']['anchor_identifier'] == '174'
     assert standalone_rows['org-conflict']['crosswalk_status'] == 'unanchored'
     assert standalone_rows['org-bag']['crosswalk_status'] == 'unanchored'
+    assert standalone_rows['org-fr-blank']['crosswalk_status'] == 'unanchored'
+    assert standalone_rows['org-fr-blank']['anchor_system'] is None
+    assert standalone_rows['org-fr-wildcard']['crosswalk_status'] == 'unanchored'
+    assert standalone_rows['org-fr-wildcard']['anchor_system'] is None
+    assert standalone_rows['org-null-conflict']['crosswalk_status'] == 'anchor_only'
 
     # 3. Run the exact same SQL inside CT's DataFusion docspec engine
     df_work = tmp_path / 'df_work'
@@ -196,5 +213,28 @@ def test_witness_organization_crosswalk_sql_matches_datafusion_and_duckdb(tmp_pa
             queries=[dict(name='cw', sql='SELECT * FROM witness_organization_crosswalk ORDER BY witness_key')],
         )
     assert len(res_empty['cw']) == len(witness_organizations)
-    assert sum(1 for r in res_empty['cw'] if r['crosswalk_status'] == 'anchor_only') == 8
-    assert sum(1 for r in res_empty['cw'] if r['crosswalk_status'] == 'unanchored') == 2
+    assert sum(1 for r in res_empty['cw'] if r['crosswalk_status'] == 'anchor_only') == 9
+    assert sum(1 for r in res_empty['cw'] if r['crosswalk_status'] == 'unanchored') == 4
+
+
+def test_spicyentities_identifiers_validation_fails_closed(tmp_path):
+    """Blind-review P1-3: missing spicyentities_identifiers path raises FileNotFoundError,
+    and passing spicyentities_identifiers without include_org_entities=True raises ValueError."""
+    missing = tmp_path / 'does_not_exist.parquet'
+    with pytest.raises(FileNotFoundError, match='Missing spicyentities_identifiers file'):
+        org_entity_inputs(tmp_path / 'work', spicyentities_identifiers=missing)
+
+    with pytest.raises(ValueError, match='spicyentities_identifiers require include_org_entities=True'):
+        prepare_model_inputs(
+            captures=tmp_path / 'c.parquet',
+            readings=tmp_path / 'r.parquet',
+            filename_readings=tmp_path / 'f.parquet',
+            parser_versions={},
+            catalog_version='v1',
+            engine=None,
+            scratch=tmp_path / 'sc',
+            include_entities=True,
+            include_org_entities=False,
+            spicyentities_identifiers=missing,
+        )
+
