@@ -1,8 +1,8 @@
 """Prepass-aware, resumable batch extraction, verification, attachment, and public ODCS export CLI.
 
     .venv/bin/python -m congress_docmeta.witness_claims.batch_extract \
-        --prepass-dir /Users/mikewolfd/Work/artifacts/ct-witness-bio-full-prepass \
-        --out /Users/mikewolfd/Work/artifacts/ct-witness-bio-3b-a \
+        --prepass-dir /path/to/prepass \
+        --out /path/to/batch-out \
         --cohort substantive-acroform \
         --workers 6
 
@@ -715,13 +715,14 @@ def extract_cohort(
     _create_empty_0600_file_if_missing(completions_path)
 
     # Load existing completions JSONL if `--skip-llm` is requested (or for audit fallback).
+    expected_model_id = cfg.gemini_model if family == "gemini" else cfg.codex_model
     prior_completions: dict[str, dict[str, Any]] = {}
     if completions_path.is_file() and completions_path.stat().st_size > 0:
         for line in completions_path.read_text(encoding="utf-8").splitlines():
             if not line.strip():
                 continue
             row = json.loads(line)
-            if row.get("family") == family:
+            if row.get("family") == family and row.get("model_id") == expected_model_id:
                 sha_k = str(row["body_sha"])
                 existing = prior_completions.get(sha_k)
                 if existing is None or row.get("ok") or not existing.get("ok"):
@@ -939,9 +940,9 @@ def extract_cohort(
 
     for suffix in ("", "-wal", "-shm"):
         p = internal_dir / f"cache.sqlite{suffix}"
-        if p.exists():
-            os.chmod(p, 0o600)
-    os.chmod(completions_path, 0o600)
+        if p.exists() or p.is_symlink():
+            _ensure_file_mode_0600(p)
+    _ensure_file_mode_0600(completions_path)
 
     summary = _summarize_extraction(
         cohort_docs,

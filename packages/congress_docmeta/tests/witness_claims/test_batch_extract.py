@@ -952,3 +952,24 @@ def test_verify_rejects_inverted_and_out_of_range_years():
     assert "end_year_before_start_year" in res["claims"][0]["reasons"]
     assert res["claims"][1]["verified"] is False
     assert "start_year_out_of_range" in res["claims"][1]["reasons"]
+
+
+def test_no_hardcoded_developer_home_paths_and_trailing_empty_ocr_page():
+    src = Path(batch_extract.__file__).read_text(encoding="utf-8")
+    assert "/Users/" not in src
+    assert "/home/" not in src
+
+    # Trailing 0-byte OCR page must still advance to a synthetic non-OCR page for appended AcroForm text.
+    body = "OCR page one txt"
+    aug_t, aug_offsets, augmented = acroform.augment_text_with_acroform(
+        body,
+        [0, len(body.encode("utf-8"))],
+        rendered_block="\n\n[ACROFORM FIELDS]\nGrant: NSF $500,000\n",
+    )
+    assert augmented is True
+    assert len(aug_offsets) == 3
+    doc = verify.Doc(aug_t, aug_offsets, ocr_pages=[1, 2])
+    quote_pos = aug_t.encode("utf-8").index(b"Grant: NSF $500,000")
+    assert doc.page_of_byte(quote_pos) == 3
+    assert doc.page_of_byte(quote_pos) not in doc.ocr_pages
+

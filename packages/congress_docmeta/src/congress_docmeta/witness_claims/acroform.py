@@ -843,8 +843,9 @@ def augment_text_with_acroform(
     if not block or not block.strip():
         return body_text, offsets, False
     # Add a synthetic non-OCR page start right at the boundary of the `[ACROFORM FIELDS]` block
+    # (using >= so a trailing 0-byte OCR page still advances to a distinct synthetic non-OCR page).
     block_start_byte = len(body_text.encode("utf-8"))
-    if not offsets or block_start_byte > offsets[-1]:
+    if not offsets or block_start_byte >= offsets[-1]:
         offsets.append(block_start_byte)
     return body_text + block, offsets, True
 
