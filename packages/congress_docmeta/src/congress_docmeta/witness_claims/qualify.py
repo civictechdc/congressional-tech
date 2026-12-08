@@ -32,10 +32,12 @@ CTKT2O_ACCEPTED = ("byu", "va", "nfib", "pielke_jr", "shelanski_114", "zeldin_20
 READ_SEED = "ct-8pbz-read-100"
 BUNDLE_COLUMNS = (
     "claim_id", "body_sha", "link_key", "parser", "parser_version", "text_sha256", "kind", "trust_class",
-    "subject_quote", "subject_start_byte", "subject_end_byte", "type", "organization", "title", "field",
-    "start_year", "end_year", "year", "current", "value", "degree_level", "evidence_quote", "start_byte",
-    "end_byte", "on_ocr_page", "ocr_repaired", "extractor", "verifier", "witness_key", "linked_key", "occasion",
-    "record_sha", "source_locator", "as_of", "disposition", "reason", "codex_agrees")
+    "subject_quote", "subject_start_byte", "subject_end_byte", "type", "organization", "parent_body", "title", "field",
+    "start_year", "end_year", "year", "date_scope", "current", "value", "normalized_value", "recipient_entity",
+    "foreign_entity", "amount_raw", "amount_usd", "fiscal_years", "grant_or_contract_type", "signature_date_iso",
+    "degree_level", "evidence_quote", "start_byte", "end_byte", "on_ocr_page", "ocr_repaired", "extractor", "verifier",
+    "witness_key", "linked_key", "occasion", "record_sha", "source_locator", "as_of", "disposition", "reason",
+    "codex_agrees")
 
 
 def sha_file(p: Path) -> str:
@@ -67,18 +69,21 @@ def pre_read(qdir: Path, sampled: set[str]) -> dict | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--prompt", default="v2")
+    ap.add_argument("--prompt", default="v3")
+    ap.add_argument("--primary-family", default="gemini", choices=sorted(MODELS))
     args = ap.parse_args()
+    primary = args.primary_family
     base = slice_dir()
     selection, texts = load_inputs(base)
     meta = {s["body_sha"]: s for s in selection}
     claims = pq.read_table(base / "runs" / args.prompt / "claims.parquet").to_pylist()
     subjects = pq.read_table(base / "runs" / args.prompt / "subjects.parquet").to_pylist()
     by_claim = {(c["family"], c["body_sha"], c["claim_index"]): c for c in claims}
-    subj = {(s["family"], s["body_sha"]): s for s in subjects if s["grounded"]}
-    fam_disp = {f: load_family(base, args.prompt, f) for f in MODELS}
+    subj = {(s["family"], s["body_sha"], s["subject_index"]): s for s in subjects if s["grounded"]}
+    active_families = [f for f in MODELS if (base / "attach" / f"{args.prompt}-{f}" / "dispositions.json").exists()]
+    fam_disp = {f: load_family(base, args.prompt, f) for f in active_families}
 
-    # Cross-family agreement: a Claude claim is matched by a verified Codex claim of the same type on the
+    # Cross-family agreement: a primary-arm claim is matched by a verified Codex claim of the same type on the
     # same body whose evidence span overlaps it or whose organisation agrees.
     codex_v = defaultdict(list)
     for c in claims:
@@ -93,15 +98,15 @@ def main() -> None:
                 return True
         return False
 
-    disp, cdisp = fam_disp["claude"]
+    disp, cdisp = fam_disp[primary]
     disp_by_link = {d["link_id"]: d for d in disp}
     rows = []
     for cd in cdisp:
         d = disp_by_link[cd["link_id"]]
         if d["control_id"]:
             continue
-        c = by_claim[("claude", cd["body_sha"], cd["claim_index"])]
-        s = subj.get(("claude", c["body_sha"]))
+        c = by_claim[(primary, cd["body_sha"], cd["claim_index"])]
+        s = subj.get((primary, c["body_sha"], c["subject_index"]))
         rows.append({
             "claim_id": hashlib.sha256(f"{cd['link_id']}|{c['claim_index']}|{c['extractor']}".encode()).hexdigest()[:16],
             "body_sha": c["body_sha"], "link_key": c["link_key"], "parser": c["parser"],
@@ -109,11 +114,14 @@ def main() -> None:
             "trust_class": "ttf_signed" if c["kind"] == "ttf" else "self_bio",
             "subject_quote": s and s["verbatim"], "subject_start_byte": s and s["start_byte"],
             "subject_end_byte": s and s["end_byte"],
-            **{k: c[k] for k in ("type", "organization", "title", "field", "start_year", "end_year", "year",
-                                 "current", "value", "degree_level", "evidence_quote", "start_byte", "end_byte",
-                                 "on_ocr_page", "ocr_repaired", "extractor", "verifier")},
+            **{k: c.get(k) for k in ("type", "organization", "parent_body", "title", "field", "start_year", "end_year",
+                                     "year", "date_scope", "current", "value", "normalized_value", "recipient_entity",
+                                     "foreign_entity", "amount_raw", "amount_usd", "fiscal_years",
+                                     "grant_or_contract_type", "signature_date_iso", "degree_level", "evidence_quote",
+                                     "start_byte", "end_byte", "on_ocr_page", "ocr_repaired", "extractor", "verifier")},
             "witness_key": d["witness_key"], "linked_key": d["linked_key"], "occasion": d["occasion"],
-            "record_sha": d["record_sha"], "source_locator": d["source_locator"], "as_of": d["as_of"],
+            "record_sha": d["record_sha"], "source_locator": d["source_locator"],
+            "as_of": c.get("signature_date_iso") if c["kind"] == "ttf" and c.get("signature_date_iso") else d["as_of"],
             "disposition": cd["disposition"], "reason": cd["reason"], "codex_agrees": agrees(c),
             "_split": meta[c["body_sha"]]["split"], "_plant": meta[c["body_sha"]].get("plant"),
         })
@@ -214,11 +222,11 @@ def main() -> None:
                   "biographies": len(gold), "reference_roles_in_text": tot["roles"],
                   "gold_failed": tot["gold_failed"],
                   "cue_arm": round(tot["cue"] / n, 4),
-                  **{f"{k}": round(tot[k] / n, 4) for k in ("claude_verified", "claude_accepted",
+                  **{f"{k}": round(tot[k] / n, 4) for k in (f"{primary}_verified", f"{primary}_accepted",
                                                              "codex_verified", "codex_accepted")}}
-        recall["claude_minus_cue_points"] = round(100 * (recall["claude_verified"] - recall["cue_arm"]), 1)
+        recall[f"{primary}_minus_cue_points"] = round(100 * (recall[f"{primary}_verified"] - recall["cue_arm"]), 1)
 
-    # The 100-claim read sheet (AC4a): seeded sample of accepted Claude claims on trial documents.
+    # The 100-claim read sheet (AC4a): seeded sample of accepted primary-arm claims on trial documents.
     pool = sorted([r for r in accepted if r["_split"] == "trial"], key=lambda r: r["claim_id"])
     sample = random.Random(READ_SEED).sample(pool, min(100, len(pool)))
     qdir = base / "qualification"
@@ -256,7 +264,7 @@ def main() -> None:
                        for f in MODELS},
         "prompt": args.prompt, "prompt_sha256": prompt_sha(args.prompt), "verifier": VERIFIER_VERSION,
         "rule": {"attach_sql_sha256": hashlib.sha256((Path(__file__).parent / "attach.sql").read_bytes()).hexdigest()},
-        "bundle_family": "claude",
+        "bundle_family": primary,
         "files": [{"name": p.name, "sha256": sha_file(p), "bytes": p.stat().st_size,
                    "rows": pq.read_metadata(p).num_rows} for p in (bdir / "claims.parquet", bdir / "committee_asserted.parquet")],
     }
@@ -286,7 +294,7 @@ def main() -> None:
         "selection": "Seeded stratified draw (inputs/summary.json); plants per inputs.py",
         "inputs": inputs_summary, "per_family": per_family,
         "bundle_claim_dispositions": counts(rows),
-        "cross_family_agreement": {"claude_accepted_claims": len(accepted),
+        "cross_family_agreement": {f"{primary}_accepted_claims": len(accepted),
                                    "codex_agrees": sum(r["codex_agrees"] for r in accepted)},
         "controls": controls,
         "controls_summary": {f: {"planted": sum(c["family"] == f for c in controls),

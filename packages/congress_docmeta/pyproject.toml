@@ -11,6 +11,7 @@ dependencies = [
     "PyYAML>=6,<7",
     "duckdb>=1",
     "numpy>=1.26",
+    "pypdf>=6.21.4,<7",
     "spicy-docs-citations==1.2.3",
     "viewer-publication",
 ]

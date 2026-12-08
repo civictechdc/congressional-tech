@@ -23,6 +23,7 @@ import pyarrow.parquet as pq
 from congress_docmeta.v7.factory.cache import discover_main_checkout_root
 
 from . import PDF_TEXT_VERSION, RELEASE_ID, SLICE_DIRNAME
+from .packet import PacketWindow, slice_packet
 
 SEED = "ct-8pbz-slice1-20261204"
 TABLES = ("detail", "witnesses", "people", "meetings")
@@ -67,7 +68,7 @@ WITH docs AS (
  FROM read_parquet($detail)
  WHERE format = 'pdf' AND NOT coalesce(hidden, false) AND len(witness_keys) > 0
   AND (list_contains(document_kind, 'witness-biography')
-       OR (list_contains(document_kind, 'testimony-disclosure') AND filename LIKE '%-TTF-%'))
+       OR list_contains(document_kind, 'testimony-disclosure'))
 ), w AS (
  SELECT witness_key, person_key, name, bioguide_id, matched_bioguide_id FROM read_parquet($witnesses)
 ), dw AS (
@@ -100,7 +101,7 @@ def population(release_dir: Path) -> pa.Table:
     db.execute("SET threads=1")
     db.execute("SET memory_limit='1500MB'")
     params = {t: str(release_dir / f"{t}.parquet") for t in ("detail", "witnesses", "people")}
-    return db.execute(POPULATION_SQL, params).fetch_arrow_table()
+    return db.execute(POPULATION_SQL, params).to_arrow_table()
 
 
 def scan_bodies(body_glob: list[Path], wanted: set[bytes], *, keep_text: set[bytes]) -> dict[bytes, dict]:

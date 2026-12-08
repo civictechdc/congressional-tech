@@ -1,6 +1,6 @@
 """C5 driver: build the engine job that applies attach.sql, plant the wrong-identity controls, run it.
 
-    archive_watchdog.py ... -- .venv/bin/python -m congress_docmeta.witness_claims.attach --prompt v2 --family claude
+    archive_watchdog.py ... -- .venv/bin/python -m congress_docmeta.witness_claims.attach --prompt v3 --family gemini
 
 Python here only assembles inputs (the release links from detail.witness_keys, the verifier's rows and the
 planted control links) and stores the engine's answer; every decision is in attach.sql or the shared CT
@@ -250,8 +250,8 @@ def run(prompt: str, family: str, splits: set[str]) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--prompt", default="v1")
-    ap.add_argument("--family", default="claude")
+    ap.add_argument("--prompt", default="v3")
+    ap.add_argument("--family", default="gemini")
     ap.add_argument("--split", action="append", required=True)
     args = ap.parse_args()
     answers = run(args.prompt, args.family, set(args.split))
