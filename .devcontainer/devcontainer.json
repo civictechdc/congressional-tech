@@ -4,8 +4,9 @@
     "dockerfile": "Dockerfile"
   },
   "features": {
-    "ghcr.io/devcontainers/features/node:1": {
-      "version": "20",
+    "ghcr.io/devcontainers/features/node:2": {
+      "version": "22.23.5",
+      "npmVersion": "11.19.1",
       "nodeGypDependencies": true
     },
     "ghcr.io/devcontainers/features/python:1": {
@@ -37,7 +38,10 @@
       }
     }
   },
-  "forwardPorts": [3000, 8000],
+  "forwardPorts": [4321, 3000, 8000],
+  "remoteEnv": {
+    "PATH": "/home/vscode/.local/poppler/bin:${containerEnv:PATH}"
+  },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
   "remoteUser": "vscode",
   "mounts": [
