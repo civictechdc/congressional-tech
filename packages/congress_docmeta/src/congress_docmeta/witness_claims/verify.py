@@ -3,20 +3,23 @@
 Verifications enforced deterministically:
 1. Verbatim span grounding: every quote occurs in the document text after NFKC and whitespace collapse
    (case-sensitive). Only on OCR pages may it match an OCR-damaged window under V7's `_ocr_fuzzy_similar`
-   thresholds (`ocr_repaired=True`). Every non-null value lies inside its evidence_quote.
-2. Rule XI disclosure types: validates `federal_grant_contract`, `foreign_gov_payment`, and top-level
-   `signature_date` (`as_of`), rejecting negative placeholder values ("None", "N/A", "No") and parsing
-   deterministic `amount_usd` and `signature_date_iso`.
+   thresholds (`ocr_repaired=True`). Every non-null value lies inside its evidence_quote (supporting
+   abbreviated 2-digit end years such as `2007-10` / `1994-97`).
+2. Document-type & Rule XI gating: rejects all claims when `document_type == "other"`; requires
+   `kind == "ttf"` AND `document_type == "disclosure_form"` for `TTF_ONLY` claim types; validates
+   `federal_grant_contract`, `foreign_gov_payment`, and `signature_date` (`as_of`), rejecting negative
+   placeholders / `$0`-only disclosures and non-USD `$` currencies in `parse_amount_usd()`.
 3. WIT-R Slice-2 fixes:
    (a) Organization sub-body fragments: requires grounded `parent_body` or rejects standalone generic
-       fragments ("Trustees", "Intelligence", "Executive Board", "Finance Committee", "Board of Directors").
+       fragments ("Trustees", "Intelligence", "Executive Board", "Finance Committee", "Program Committee").
    (b) PDF line-break & end-of-line hyphenation: preserves verbatim `evidence_quote` while emitting
-       clean de-hyphenated, whitespace-normalized `normalized_value` (+ per-field normalized columns).
-   (c) Combined multi-role year ranges: emits `date_scope` ("entry_span" vs "role_exact") and
-       deterministically downgrades multi-role combined entries to "entry_span".
+       clean de-hyphenated `normalized_value` (explicit compound allowlist; routine words like
+       `Pre-\nsident`, `Co-\nmmittee`, `Special Edu-\ncation` de-hyphenate cleanly) + `parent_body`
+       propagation into `normalized_value`.
+   (c) Combined multi-role year ranges: emits `date_scope` ("entry_span" vs "role_exact") without
+       double-matching single compound titles such as "Chief Executive Officer".
 4. Layer 3 PII Gate: scans every emitted subject quote, evidence_quote, value, and normalized string
-   with `pii.scan_pii()` — any residual PII immediately rejects the claim (`pii_leak_detected`) and
-   fails the document-level 0% page-leak assertion gate.
+   with `pii.scan_pii()` — any residual PII immediately rejects the claim (`pii_leak_detected`).
 """
 
 from __future__ import annotations
@@ -116,26 +119,92 @@ _UNQUALIFIED_SUBBODY_RE = re.compile(
     re.IGNORECASE,
 )
 
-# --- WIT-R Fix (b): De-hyphenation & whitespace normalization for downstream joins ---
-# Soft hyphen / end-of-line word wrap ("Special Edu-\ncation" -> "Special Education")
-_SOFT_HYPHEN_WRAP_RE = re.compile(r"([A-Za-z]{2,})[-\u2010\u2011\u00ad][ \t]*\r?\n[ \t]*([a-z]{2,})")
-# True compound hyphen wrapped across a line ("U.S.-\nChina" -> "U.S.-China", "Vice-\nPresident" -> "Vice-President")
-_COMPOUND_HYPHEN_WRAP_RE = re.compile(r"([A-Za-z0-9.])[-\u2010\u2011][ \t]*\r?\n[ \t]*([A-Z])")
-# Known prefix compounds wrapped with lowercase continuation ("co-\nchair", "non-\nprofit", "sub-\ncommittee")
-_PREFIX_HYPHEN_WRAP_RE = re.compile(
-    r"\b(co|ex|non|pre|post|re|sub|vice|mid|anti|pro|self|inter|intra|multi|cross|pan|trans)"
-    r"[-\u2010\u2011][ \t]*\r?\n[ \t]*([a-z]{2,})\b",
-    re.IGNORECASE,
+# --- WIT-R Fix (b): De-hyphenation with explicit compound allowlist (P1-3 fix) ---
+# True hyphenated lowercase compounds that SHOULD keep their hyphen when wrapped across a line.
+# Routine words like "Pre-\nsident", "Pro-\ngram", "Re-\nsearch", "Ex-\necutive", "Inter-\nnational",
+# "Trans-\nportation", "Co-\nmmittee", "Sub-\ncommittee" are NOT in this allowlist and de-hyphenate cleanly.
+_EXPLICIT_COMPOUND_HYPHENS: frozenset[str] = frozenset(
+    {
+        "co-chair",
+        "co-chairs",
+        "co-chaired",
+        "co-chairing",
+        "co-chairman",
+        "co-chairwoman",
+        "co-chairperson",
+        "co-founder",
+        "co-founders",
+        "co-director",
+        "co-directors",
+        "co-author",
+        "co-authors",
+        "non-profit",
+        "non-profits",
+        "non-governmental",
+        "vice-president",
+        "vice-presidents",
+        "ex-officio",
+        "self-employed",
+        "mid-level",
+        "long-term",
+        "short-term",
+        "full-time",
+        "part-time",
+        "well-known",
+    }
 )
 
-# --- WIT-R Fix (c): Combined multi-role entry detection ---
+_SOFT_HYPHEN_WRAP_RE = re.compile(r"([A-Za-z]{2,})[-\u2010\u2011\u00ad][ \t]*\r?\n[ \t]*([a-z]{2,})")
+_COMPOUND_HYPHEN_WRAP_RE = re.compile(r"([A-Za-z0-9.])[-\u2010\u2011][ \t]*\r?\n[ \t]*([A-Z])")
+
+# --- WIT-R Fix (c): Combined multi-role entry detection (P1-7: compound titles matched atomically!) ---
 _ROLE_TITLE_NOUN_RE = re.compile(
-    r"\b(?:chair(?:man|woman|person)?|vice\s+chair(?:man|woman|person)?|co-?chair(?:man|woman|person)?|"
-    r"president|vice\s+president|director|deputy\s+director|associate\s+director|assistant\s+director|"
-    r"chief(?:\s+\w+)?|counsel|deputy(?:\s+\w+)?|manager|analyst|associate|senior\s+associate|partner|"
-    r"member|council\s+member|board\s+member|officer|secretary|treasurer|commissioner|fellow|professor|"
-    r"dean|commander|superintendent|trustee|advisor|adviser|specialist|attorney|engineer|scientist|"
-    r"coordinator|administrator|supervisor|representative|leader|head)\b",
+    r"\b(?:"
+    r"chief\s+(?:executive|operating|financial|technology|information|legal|administrative|medical|science|"
+    r"compliance|strategy|investment|revenue|marketing|human\s+resources)\s+officer|"
+    r"chief\s+of\s+staff|"
+    r"(?:executive|senior|assistant|associate|deputy)\s+vice\s+president|"
+    r"(?:deputy|associate|assistant|senior)\s+general\s+counsel|"
+    r"general\s+counsel|"
+    r"(?:managing|executive|deputy|associate|assistant|senior)\s+director|"
+    r"(?:vice|co-?)\s*chair(?:man|woman|person)?|"
+    r"chair(?:man|woman|person)?|"
+    r"vice\s+president|"
+    r"president|"
+    r"director|"
+    r"chief\s+counsel|"
+    r"counsel|"
+    r"chief|"
+    r"deputy|"
+    r"manager|"
+    r"analyst|"
+    r"senior\s+associate|"
+    r"associate|"
+    r"partner|"
+    r"(?:council|board)\s+member|"
+    r"member|"
+    r"officer|"
+    r"secretary|"
+    r"treasurer|"
+    r"commissioner|"
+    r"fellow|"
+    r"professor|"
+    r"dean|"
+    r"commander|"
+    r"superintendent|"
+    r"trustee|"
+    r"advis[eo]r|"
+    r"specialist|"
+    r"attorney|"
+    r"engineer|"
+    r"scientist|"
+    r"coordinator|"
+    r"administrator|"
+    r"supervisor|"
+    r"representative|"
+    r"leader|"
+    r"head"
+    r")\b",
     re.IGNORECASE,
 )
 _MULTI_ROLE_PROGRESSION_RE = re.compile(
@@ -144,10 +213,21 @@ _MULTI_ROLE_PROGRESSION_RE = re.compile(
     re.IGNORECASE,
 )
 
-# --- Rule XI negative placeholders & USD amount / signature date parsing ---
+# --- Rule XI negative placeholders & USD amount / signature date parsing (P1-7 fixes) ---
 _NEGATIVE_PLACEHOLDER_RE = re.compile(
     r"^(?:n/?a|n\.a\.?|none|no|no\.|nil|not\s+applicable|nothing(?:\s+to\s+report)?|"
     r"none(?:\s+to\s+report|\s+received)?|self|myself|[-–—_./xX]+|\$?\s*0+(?:\.0+)?)\.?$",
+    re.IGNORECASE,
+)
+
+# Non-USD currency prefixes or suffixes that MUST NOT be parsed as USD!
+_NON_USD_CURRENCY_RE = re.compile(
+    r"(?:\b(?:CAD|CA|AUD|AU|NZD|NZ|HKD|HK|SGD|SG|MXN|MX|TWD|NT|ARS|CLP|COP|BBD|BMD|FJD|JMD|TTD|"
+    r"EUR|GBP|JPY|CHF|CNY|RMB|INR|KRW|BRL|ZAR)\s*\$|"
+    r"(?<![A-Za-z])[CANHS]\s*\$|"
+    r"\$\s*\d[\d,]*(?:\.\d+)?\s*(?:thousand|million|billion|trillion|[kmb])?\s*"
+    r"(?:CAD|AUD|NZD|HKD|SGD|MXN|TWD)\b|"
+    r"[€£¥₹])",
     re.IGNORECASE,
 )
 
@@ -166,8 +246,15 @@ _USD_MULTIPLIERS = {
     "trillion": 1_000_000_000_000.0,
 }
 
+_ABBREV_MONTH_RE = re.compile(
+    r"\b(Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.",
+    re.IGNORECASE,
+)
+
 _DATE_FORMATS = (
     "%Y-%m-%d",
+    "%Y/%m/%d",
+    "%Y.%m.%d",
     "%m/%d/%Y",
     "%m-%d-%Y",
     "%m.%d.%Y",
@@ -213,25 +300,31 @@ def fold(text: str) -> str:
 
 
 def normalize_join_value(text: str | None) -> str | None:
-    """De-hyphenate PDF line breaks and normalize whitespace for downstream joins (WIT-R fix #2).
+    """De-hyphenate PDF line breaks and normalize whitespace for downstream joins (WIT-R fix #2 & P1-3).
 
     Examples:
         "Special Edu-\\ncation" -> "Special Education"
+        "Pre-\\nsident" -> "President"
+        "Co-\\nmmittee" -> "Committee"
+        "co-\\nchair" -> "co-chair"
         "U.S.\\nTreasury Department" -> "U.S. Treasury Department"
         "U.S.-\\nChina Commission" -> "U.S.-China Commission"
     """
     if text is None:
         return None
     s = unicodedata.normalize("NFKC", str(text))
-    # Preserve known hyphenated prefixes wrapped across lines ("co-\nchair" -> "co-chair")
-    s = _PREFIX_HYPHEN_WRAP_RE.sub(lambda m: f"{m.group(1)}-{m.group(2)}", s)
-    # Preserve capitalized compound wraps ("U.S.-\nChina" -> "U.S.-China")
+    # Preserve capitalized compound wraps ("U.S.-\nChina" -> "U.S.-China", "Vice-\nPresident" -> "Vice-President")
     s = _COMPOUND_HYPHEN_WRAP_RE.sub(lambda m: f"{m.group(1)}-{m.group(2)}", s)
-    # Join broken lowercase word wraps ("Special Edu-\ncation" -> "Special Education")
-    s = _SOFT_HYPHEN_WRAP_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}", s)
-    # Remove any stray soft hyphen chars
+
+    # For lowercase continuation wraps, keep hyphen ONLY if the combined word is in the explicit compound allowlist
+    def _join_soft(m: re.Match[str]) -> str:
+        left, right = m.group(1), m.group(2)
+        if f"{left}-{right}".casefold() in _EXPLICIT_COMPOUND_HYPHENS:
+            return f"{left}-{right}"
+        return f"{left}{right}"
+
+    s = _SOFT_HYPHEN_WRAP_RE.sub(_join_soft, s)
     s = s.replace("\u00ad", "")
-    # Collapse remaining newlines and whitespace runs
     s = re.sub(r"\s+", " ", s).strip()
     return s or None
 
@@ -269,52 +362,44 @@ def infer_date_scope(
         if window and window in line_norm:
             window = line_norm
 
-    # Progression cue phrases ("rising from X to Y", "various roles including ...")
     if _MULTI_ROLE_PROGRESSION_RE.search(window):
         return "entry_span"
 
-    # Count distinct year-range spans vs distinct role titles in the entry
     years_found = YEAR_RE.findall(window)
     has_single_span = len(years_found) <= 2
 
-    # Semicolon-separated multi-role CV line under one date header: "2007 - 2009 Chief...; Deputy..."
     if has_single_span and ";" in window:
         segments = [seg.strip() for seg in window.split(";") if seg.strip()]
         role_segments = [seg for seg in segments if _ROLE_TITLE_NOUN_RE.search(seg)]
         if len(role_segments) >= 2:
-            # Verify separate segments don't each carry their own distinct year spans
             segs_with_years = sum(1 for seg in role_segments if YEAR_RE.search(seg))
             if segs_with_years <= 1:
                 return "entry_span"
 
-    # Comma / "and" series of >= 2 distinct roles sharing one date span:
-    # e.g., "Council Member, Vice Chairwoman, and Chairwoman 2021 to present"
     if has_single_span:
-        # Remove organization tail after " at " / " of " / " for " only if needed; check title matches
         matches = _ROLE_TITLE_NOUN_RE.findall(window)
         distinct_roles = {re.sub(r"\s+", " ", m.strip().casefold()) for m in matches}
         if len(distinct_roles) >= 3 and ("," in window or " and " in window.casefold()):
             return "entry_span"
-        if len(distinct_roles) >= 2 and re.search(
+        if len(distinct_roles) >= 2 and "," in window and re.search(
             r",\s*(?:and\s+)?(?:vice\s+|deputy\s+|senior\s+|assistant\s+|chief\s+|associate\s+)?"
             r"(?:chair(?:man|woman|person)?|director|president|counsel|partner|member|manager|officer|chief)",
             window,
             re.IGNORECASE,
         ):
-            # Distinguish "Vice President and General Counsel" (two concurrent titles joined only by 'and')
-            # from comma-listed progression ("Council Member, Vice Chairwoman, and Chairwoman")
-            if "," in window:
-                return "entry_span"
+            return "entry_span"
 
     return "role_exact"
 
 
 def parse_amount_usd(raw: str | None) -> float | None:
-    """Parse a verbatim USD dollar figure (`$1,250,000`, `$4.5 million`, `$250K`) to float."""
+    """Parse a verbatim USD dollar figure (`$1,250,000`, `$4.5 million`, `$250K`) to float; reject non-USD currencies."""
     if not raw:
         return None
     cleaned = normalize_join_value(raw)
     if not cleaned:
+        return None
+    if _NON_USD_CURRENCY_RE.search(cleaned):
         return None
     m = _USD_AMOUNT_RE.search(cleaned)
     if not m:
@@ -329,13 +414,17 @@ def parse_amount_usd(raw: str | None) -> float | None:
 
 
 def parse_signature_date_iso(raw: str | None) -> str | None:
-    """Parse a verbatim TTF signature date into ISO `YYYY-MM-DD` when unambiguous."""
+    """Parse a verbatim TTF signature date into ISO `YYYY-MM-DD` (handles `Feb. 14, 2025`, `May 25 , 2023`, `YYYY/MM/DD`)."""
     cleaned = normalize_join_value(raw)
     if not cleaned:
         return None
-    # Strip ordinal suffixes ("June 2nd, 2025" -> "June 2, 2025") and trailing punctuation
+    # Normalize OCR space before comma ("May 25 , 2023" -> "May 25, 2023")
+    cleaned = re.sub(r"\s*,\s*", ", ", cleaned)
+    # Strip ordinal suffixes ("June 2nd, 2025" -> "June 2, 2025")
     cleaned = re.sub(r"(\d)(?:st|nd|rd|th)\b", r"\1", cleaned, flags=re.IGNORECASE).strip(" .")
-    cleaned = re.sub(r"\bSept\.?\b", "Sep", cleaned, flags=re.IGNORECASE)
+    # Normalize abbreviated months with periods ("Feb. 14, 2025" -> "Feb 14, 2025", "Sept." -> "Sep")
+    cleaned = _ABBREV_MONTH_RE.sub(lambda m: "Sep" if m.group(1).lower() == "sept" else m.group(1), cleaned)
+    cleaned = re.sub(r"\bSept\b", "Sep", cleaned, flags=re.IGNORECASE)
     for fmt in _DATE_FORMATS:
         try:
             dt = datetime.strptime(cleaned, fmt)
@@ -459,6 +548,22 @@ def fuzzy_contains(value: str, evidence: str) -> bool:
     return any(_ocr_fuzzy_similar(value, " ".join(et[i : i + n])) for i in range(0, max(0, len(et) - n + 1)))
 
 
+def _abbreviated_end_year_in_evidence(
+    start_year: str | None,
+    end_year: str,
+    evidence: str,
+) -> bool:
+    """Ground 4-digit `end_year` against abbreviated 2-digit CV spans like `2007-10` or `1994–97`."""
+    sy = norm(str(start_year or ""))
+    ey = norm(str(end_year))
+    if not (YEAR_RE.fullmatch(sy) and YEAR_RE.fullmatch(ey)):
+        return False
+    if int(ey) < int(sy) or sy[:2] != ey[:2]:
+        return False
+    pat = re.compile(rf"(?<!\d){re.escape(sy)}\s*[-–—]\s*{re.escape(ey[-2:])}(?!\d)")
+    return bool(pat.search(evidence))
+
+
 VALUE_FIELDS = (
     "organization",
     "parent_body",
@@ -489,7 +594,7 @@ PII_CHECK_CLAIM_FIELDS = (
 
 
 def _primary_normalized_value(c: Mapping[str, Any]) -> str | None:
-    """Compute primary clean join value (`normalized_value`) for a verified claim."""
+    """Compute primary clean join value (`normalized_value`), preserving `parent_body` for sub-body claims (P1-5)."""
     ctype = c.get("type")
     if ctype == "foreign_gov_payment":
         for f in ("foreign_entity", "organization", "value"):
@@ -498,7 +603,15 @@ def _primary_normalized_value(c: Mapping[str, Any]) -> str | None:
                 return nv
     if ctype == "orcid":
         return normalize_join_value(c.get("value"))
-    for f in ("organization", "value", "title", "field"):
+
+    norm_org = normalize_join_value(c.get("organization"))
+    norm_parent = normalize_join_value(c.get("parent_body"))
+    if norm_org:
+        if norm_parent and norm_parent.casefold() not in norm_org.casefold():
+            return f"{norm_parent} — {norm_org}"
+        return norm_org
+
+    for f in ("value", "title", "field"):
         nv = normalize_join_value(c.get(f))
         if nv:
             return nv
@@ -507,6 +620,7 @@ def _primary_normalized_value(c: Mapping[str, Any]) -> str | None:
 
 def verify_payload(payload: dict[str, Any], doc: Doc, *, kind: str) -> dict[str, Any]:
     """Return grounded subjects, optional TTF signature_date, and per-claim verdicts with PII gate."""
+    doc_type = payload.get("document_type")
     subjects = []
     pii_leaks_detected = 0
     for i, s in enumerate(payload.get("subjects") or []):
@@ -522,7 +636,7 @@ def verify_payload(payload: dict[str, Any], doc: Doc, *, kind: str) -> dict[str,
     sig_raw = payload.get("signature_date")
     sig_info: dict[str, Any] = {"quote": None, "iso": None, "loc": None, "grounded": False, "error": None}
     if isinstance(sig_raw, str) and sig_raw.strip():
-        if kind != "ttf":
+        if kind != "ttf" or doc_type == "other":
             sig_info = {"quote": sig_raw, "iso": None, "loc": None, "grounded": False, "error": "signature_date_on_bio"}
         elif pii.scan_pii(sig_raw):
             pii_leaks_detected += 1
@@ -540,13 +654,13 @@ def verify_payload(payload: dict[str, Any], doc: Doc, *, kind: str) -> dict[str,
 
     claims = []
     for j, c in enumerate(payload.get("claims") or []):
-        res = _verify_claim(j, c, doc, subjects, kind)
+        res = _verify_claim(j, c, doc, subjects, kind, document_type=doc_type)
         if "pii_leak_detected" in res["reasons"]:
             pii_leaks_detected += 1
         claims.append(res)
 
     return {
-        "document_type": payload.get("document_type"),
+        "document_type": doc_type,
         "signature_date": sig_info,
         "subjects": subjects,
         "claims": claims,
@@ -554,18 +668,34 @@ def verify_payload(payload: dict[str, Any], doc: Doc, *, kind: str) -> dict[str,
     }
 
 
-def _verify_claim(j: int, c: dict[str, Any], doc: Doc, subjects: list[dict], kind: str) -> dict[str, Any]:
+def _verify_claim(
+    j: int,
+    c: dict[str, Any],
+    doc: Doc,
+    subjects: list[dict],
+    kind: str,
+    *,
+    document_type: str | None = None,
+) -> dict[str, Any]:
     out: dict[str, Any] = {"index": j, "claim": c, "reasons": []}
     ctype = c.get("type")
+
+    # P1-2: Never emit verified claims from misfiled non-bio/non-disclosure documents (`document_type == "other"`).
+    if document_type == "other":
+        out["reasons"].append("document_type_other")
+
     if ctype not in CLAIM_TYPES:
         out["reasons"].append("unknown_type")
-    if ctype in TTF_ONLY and kind != "ttf":
-        out["reasons"].append("ttf_only_type_on_biography")
+    if ctype in TTF_ONLY:
+        if kind != "ttf":
+            out["reasons"].append("ttf_only_type_on_biography")
+        elif document_type is not None and document_type != "disclosure_form":
+            out["reasons"].append("ttf_only_type_non_disclosure_doc")
+
     si = c.get("subject_index")
     if not isinstance(si, int) or not (0 <= si < len(subjects)) or subjects[si]["loc"] is None:
         out["reasons"].append("subject_not_grounded")
 
-    # Validate enum fields when explicitly provided
     raw_date_scope = c.get("date_scope")
     if raw_date_scope is not None and raw_date_scope not in DATE_SCOPES:
         out["reasons"].append("invalid_date_scope")
@@ -588,10 +718,16 @@ def _verify_claim(j: int, c: dict[str, Any], doc: Doc, subjects: list[dict], kin
             if f.endswith("year") and not YEAR_RE.fullmatch(norm(str(v))):
                 out["reasons"].append(f"{f}_not_a_year")
                 continue
-            if fold(str(v)) not in evidence and not (loc.ocr_repaired and fuzzy_contains(fold(str(v)), evidence)):
-                out["reasons"].append(f"{f}_not_in_evidence")
+            fv = fold(str(v))
+            if fv in evidence:
+                continue
+            # P1-7: Support abbreviated 2-digit end years (`2007-10`, `1994-97`)
+            if f == "end_year" and _abbreviated_end_year_in_evidence(c.get("start_year"), str(v), evidence):
+                continue
+            if loc.ocr_repaired and fuzzy_contains(fv, evidence):
+                continue
+            out["reasons"].append(f"{f}_not_in_evidence")
 
-        # Require at least one substantive value appropriate to claim type
         if ctype == "federal_grant_contract":
             has_value = any(c.get(f) for f in ("organization", "value", "amount_raw"))
         elif ctype == "foreign_gov_payment":
@@ -601,17 +737,21 @@ def _verify_claim(j: int, c: dict[str, Any], doc: Doc, subjects: list[dict], kin
         if not has_value:
             out["reasons"].append("no_value")
 
-        # Reject explicit negative placeholder values on Rule XI disclosure claims
+        # P1-7: Reject explicit negative placeholder values AND `$0`-only Rule XI disclosures
         if ctype in TTF_ONLY:
             key_fields = (
-                ("foreign_entity", "organization", "value")
+                ("foreign_entity", "organization", "value", "amount_raw")
                 if ctype == "foreign_gov_payment"
-                else ("organization", "value", "recipient_entity")
+                else ("organization", "value", "recipient_entity", "amount_raw")
             )
             non_empty_vals = [normalize_join_value(c.get(f)) for f in key_fields if c.get(f)]
             non_empty_vals = [v for v in non_empty_vals if v]
             if non_empty_vals and all(_NEGATIVE_PLACEHOLDER_RE.fullmatch(v) for v in non_empty_vals):
                 out["reasons"].append("negative_placeholder_value")
+            elif ctype in ("federal_grant_contract", "foreign_gov_payment") and c.get("amount_raw"):
+                amt_check = parse_amount_usd(c.get("amount_raw"))
+                if amt_check is not None and amt_check <= 0.0:
+                    out["reasons"].append("negative_placeholder_value")
 
         # WIT-R Fix (a): Reject standalone generic sub-body fragments lacking a grounded `parent_body`
         if ctype in ("employment", "fiduciary", "represented_entity") and c.get("organization"):
@@ -625,18 +765,15 @@ def _verify_claim(j: int, c: dict[str, Any], doc: Doc, subjects: list[dict], kin
             if not (EMPLOYMENT_CUE_RE.search(sentence) or YEAR_RE.search(sentence)):
                 out["reasons"].append("past_role_without_cue_or_year")
 
-    # WIT-R Fix (b): Normalized join columns alongside verbatim evidence
     norm_org = normalize_join_value(c.get("organization"))
     norm_parent = normalize_join_value(c.get("parent_body"))
     norm_title = normalize_join_value(c.get("title"))
     norm_field = normalize_join_value(c.get("field"))
     norm_val = _primary_normalized_value(c)
 
-    # WIT-R Fix (c): Combined multi-role entry date_scope
     surrounding = doc.line_around(loc) if loc is not None else ""
     resolved_date_scope = infer_date_scope(c, verbatim_text or str(c.get("evidence_quote") or ""), surrounding)
 
-    # Rule XI amount_usd deterministic parsing
     amount_usd = parse_amount_usd(c.get("amount_raw")) if ctype in ("federal_grant_contract", "foreign_gov_payment") else None
 
     # Layer 3 Deterministic PII Gate on every emitted string of this claim

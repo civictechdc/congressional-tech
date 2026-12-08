@@ -25,7 +25,7 @@ from . import PDF_TEXT_VERSION, RELEASE_ID
 from .claims import extractor_id, prompt_sha
 from .cues import cue_roles
 from .gold import same_org, words
-from .run import MODELS, load_inputs, slice_dir
+from .run import MODELS, load_inputs, prepare_document, slice_dir
 from .verify import VERIFIER_VERSION, fold
 
 CTKT2O_ACCEPTED = ("byu", "va", "nfib", "pielke_jr", "shelanski_114", "zeldin_2025", "zeldin_2026")
@@ -127,12 +127,19 @@ def main() -> None:
         })
     accepted = [r for r in rows if r["disposition"] == "accepted_at_appearance"]
 
-    # Replay: every accepted span from text_sha256 + byte offsets (frozen texts re-hashed first).
+    # Replay: every accepted span from text_sha256 + byte offsets (replaying prepared/windowed texts identically).
     replay_fail = []
     for r in accepted:
         t = texts[r["body_sha"]]
-        data = t["text"].encode()
-        ok = hashlib.sha256(data).hexdigest() == r["text_sha256"] == t["text_sha256"]
+        if r["text_sha256"] == t["text_sha256"]:
+            replay_text = t["text"]
+            expected_sha = t["text_sha256"]
+        else:
+            prep = prepare_document(t["text"], list(t["page_offsets"]), list(t["ocr_pages"]), kind=r["kind"])
+            replay_text = prep.text
+            expected_sha = prep.text_sha256
+        data = replay_text.encode()
+        ok = hashlib.sha256(data).hexdigest() == r["text_sha256"] == expected_sha
         ok = ok and fold(data[r["start_byte"]:r["end_byte"]].decode()) == fold(r["evidence_quote"]) or (
             ok and r["ocr_repaired"])
         if r["subject_start_byte"] is not None:
@@ -208,7 +215,7 @@ def main() -> None:
                 o = words(r["organization"])
                 if o and any(o <= words(c["sentence"]) for c in cues):
                     tot["cue"] += 1
-                for fam in MODELS:
+                for fam in active_families:
                     ver = [c for c in claims if c["family"] == fam and c["body_sha"] == g["body_sha"] and c["verified"]
                            and c["type"] == "employment" and c["organization"]]
                     if any(same_org(c["organization"], r["organization"]) for c in ver):
@@ -218,12 +225,12 @@ def main() -> None:
                     if any(same_org(c["organization"], r["organization"]) for c in ver if c["claim_index"] in acc):
                         tot[f"{fam}_accepted"] += 1
         n = tot["roles"] or 1
-        recall = {"reference": "gold.py blind role list (Codex gpt-6.2-sol high; agy/Gemini needs login)",
+        recall_keys = [f"{fam}_{st}" for fam in active_families for st in ("verified", "accepted")]
+        recall = {"reference": "gold.py blind role list",
                   "biographies": len(gold), "reference_roles_in_text": tot["roles"],
                   "gold_failed": tot["gold_failed"],
                   "cue_arm": round(tot["cue"] / n, 4),
-                  **{f"{k}": round(tot[k] / n, 4) for k in (f"{primary}_verified", f"{primary}_accepted",
-                                                             "codex_verified", "codex_accepted")}}
+                  **{k: round(tot[k] / n, 4) for k in recall_keys}}
         recall[f"{primary}_minus_cue_points"] = round(100 * (recall[f"{primary}_verified"] - recall["cue_arm"]), 1)
 
     # The 100-claim read sheet (AC4a): seeded sample of accepted primary-arm claims on trial documents.
@@ -233,7 +240,12 @@ def main() -> None:
     qdir.mkdir(exist_ok=True)
     with (qdir / "read-sheet.jsonl").open("w") as fh:
         for r in sample:
-            data = texts[r["body_sha"]]["text"].encode()
+            t = texts[r["body_sha"]]
+            if r["text_sha256"] == t["text_sha256"]:
+                replay_text = t["text"]
+            else:
+                replay_text = prepare_document(t["text"], list(t["page_offsets"]), list(t["ocr_pages"]), kind=r["kind"]).text
+            data = replay_text.encode()
             fh.write(json.dumps({
                 "claim_id": r["claim_id"], "body_sha": r["body_sha"], "text_sha256": r["text_sha256"],
                 "witness_key": r["witness_key"], "on_ocr_page": r["on_ocr_page"], "type": r["type"],
@@ -261,7 +273,7 @@ def main() -> None:
         "text": {"parser": "pdf_text", "parser_version": PDF_TEXT_VERSION, **inputs_summary["texts"]},
         "selection_sha256": inputs_summary["selection_sha256"],
         "extractors": {f: {"id": extractor_id(args.prompt, f), "model": MODELS[f][0], "effort": MODELS[f][1]}
-                       for f in MODELS},
+                       for f in active_families},
         "prompt": args.prompt, "prompt_sha256": prompt_sha(args.prompt), "verifier": VERIFIER_VERSION,
         "rule": {"attach_sql_sha256": hashlib.sha256((Path(__file__).parent / "attach.sql").read_bytes()).hexdigest()},
         "bundle_family": primary,
@@ -298,7 +310,7 @@ def main() -> None:
                                    "codex_agrees": sum(r["codex_agrees"] for r in accepted)},
         "controls": controls,
         "controls_summary": {f: {"planted": sum(c["family"] == f for c in controls),
-                                 "accepted": sum(c["family"] == f and not c["passed"] for c in controls)} for f in MODELS},
+                                 "accepted": sum(c["family"] == f and not c["passed"] for c in controls)} for f in active_families},
         "ct_kt2o_regression": regression, "plants": plant_checks, "recall": recall,
         "replay": {"accepted_claims": len(accepted), "reconstructed": len(accepted) - len(replay_fail),
                    "failed": replay_fail},

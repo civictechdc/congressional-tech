@@ -1,8 +1,7 @@
 """Recall reference for AC4(d): a blind reading of every role a biography states, by a separate prompt.
 
-The plan wanted a third family; agy (Gemini) needs an interactive Google login on this Mac (2026-12-04), so
-the reference is Codex at high effort with a role-listing prompt: independent of the primary (Claude) arm
-and of the cue arm, not of the Codex extraction arm, whose recall against it is reported as such.
+The reference is Codex at high effort with a role-listing prompt, independent of the primary Gemini arm
+and of the cue arm (not of the Codex extraction arm, whose recall against it is reported as such).
 
     .venv/bin/python -m congress_docmeta.witness_claims.gold --split trial
 

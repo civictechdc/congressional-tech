@@ -52,6 +52,12 @@ def build(prompt: str, base: Path, *, enforce_zero_pii_leak: bool = True) -> tup
         if row.get("windowed") or row.get("prepared_text_sha256"):
             prep = prepare_document(t["text"], list(t["page_offsets"]), list(t["ocr_pages"]), kind=m["kind"])
             doc_text, doc_offsets, doc_ocr, doc_sha = prep.text, prep.page_offsets, prep.ocr_pages, prep.text_sha256
+            expected_sha = row.get("prepared_text_sha256")
+            if expected_sha and doc_sha != expected_sha:
+                raise ValueError(
+                    f"Prepared text SHA mismatch for {body[:12]} ({family}): "
+                    f"expected {expected_sha[:12]}, got {doc_sha[:12]}"
+                )
         else:
             doc_text, doc_offsets, doc_ocr, doc_sha = t["text"], list(t["page_offsets"]), list(t["ocr_pages"]), t["text_sha256"]
 

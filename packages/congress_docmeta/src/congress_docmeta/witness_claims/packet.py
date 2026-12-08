@@ -168,27 +168,36 @@ def slice_packet(
     picked_0, reason = _expand_best_window(scores, max_pages=max_pages)
     ocr_set = set(ocr_pages)
 
+    # P2 fix: allocate `max_chars` budget in descending page-score order so a verbose low-scoring
+    # early page can never truncate a higher-scoring bio/TTF page, then emit in ascending page order.
+    budget_left = max_chars
+    allocated: dict[int, str] = {}
+    truncated_chars = False
+    for orig_idx in sorted(picked_0, key=lambda i: (-scores[i], i)):
+        chunk = pages[orig_idx]
+        if budget_left <= 0:
+            truncated_chars = True
+            continue
+        if len(chunk) > budget_left:
+            allocated[orig_idx] = chunk[:budget_left]
+            budget_left = 0
+            truncated_chars = True
+        else:
+            allocated[orig_idx] = chunk
+            budget_left -= len(chunk)
+
     out_chunks: list[str] = []
     out_offsets: list[int] = []
     out_ocr: list[int] = []
     selected_1: list[int] = []
     byte_pos = 0
-    char_total = 0
-    truncated_chars = False
 
-    for new_page_1, orig_idx in enumerate(picked_0, start=1):
-        chunk = pages[orig_idx]
-        if char_total >= max_chars:
-            truncated_chars = True
-            break
-        remaining = max_chars - char_total
-        if len(chunk) > remaining:
-            chunk = chunk[:remaining]
-            truncated_chars = True
+    for orig_idx in sorted(allocated):
+        chunk = allocated[orig_idx]
+        new_page_1 = len(selected_1) + 1
         out_offsets.append(byte_pos)
         out_chunks.append(chunk)
         byte_pos += len(chunk.encode("utf-8"))
-        char_total += len(chunk)
         selected_1.append(orig_idx + 1)
         if (orig_idx + 1) in ocr_set:
             out_ocr.append(new_page_1)

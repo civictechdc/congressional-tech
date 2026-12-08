@@ -117,8 +117,15 @@ WITH raw AS (
  FROM (SELECT DISTINCT witness_key, organization FROM appearances)
  WHERE regexp_like(organization, '\([^)]*[a-z][^)]*\)')
  UNION ALL
- SELECT DISTINCT 'c:' || body_sha || ':' || CAST(claim_index AS VARCHAR), organization FROM claims
- WHERE verified AND type IN ('employment', 'represented_entity') AND organization IS NOT NULL
+ SELECT DISTINCT 'c:' || body_sha || ':' || CAST(claim_index AS VARCHAR),
+  coalesce(nullif(trim(normalized_organization), ''), organization)
+ FROM claims
+ WHERE verified AND type IN ('employment', 'represented_entity')
+  AND coalesce(nullif(trim(normalized_organization), ''), organization) IS NOT NULL
+ UNION ALL
+ SELECT DISTINCT 'cp:' || body_sha || ':' || CAST(claim_index AS VARCHAR), normalized_parent_body
+ FROM claims
+ WHERE verified AND type IN ('employment', 'represented_entity') AND nullif(trim(normalized_parent_body), '') IS NOT NULL
 )
 SELECT id, regexp_like(trim(coalesce(org, '')), '^[A-Z][A-Z&. ]{1,7}$') AS bare_acronym,
  array_distinct(array_except(string_to_array(trim(regexp_replace(lower(regexp_replace(coalesce(org, ''),
@@ -140,20 +147,28 @@ SELECT DISTINCT body_sha, tok FROM (
 WITH linked AS (
  SELECT DISTINCT n.body_sha, n.witness_key FROM name_agreement n
 ), claim_pairs AS (
- SELECT DISTINCT l.body_sha, l.witness_key, c.claim_index
+ SELECT DISTINCT l.body_sha, l.witness_key, c.claim_index, 'c:' || c.body_sha || ':' || CAST(c.claim_index AS VARCHAR) AS claim_org_id
  FROM linked l JOIN claims c ON c.body_sha = l.body_sha AND c.verified
-  AND c.type IN ('employment', 'represented_entity') AND c.organization IS NOT NULL
+  AND c.type IN ('employment', 'represented_entity')
+  AND coalesce(nullif(trim(c.normalized_organization), ''), c.organization) IS NOT NULL
+ UNION ALL
+ SELECT DISTINCT l.body_sha, l.witness_key, c.claim_index, 'cp:' || c.body_sha || ':' || CAST(c.claim_index AS VARCHAR) AS claim_org_id
+ FROM linked l JOIN claims c ON c.body_sha = l.body_sha AND c.verified
+  AND c.type IN ('employment', 'represented_entity')
+  AND nullif(trim(c.normalized_parent_body), '') IS NOT NULL
 ), scored AS (
  SELECT p.*, a.bare_acronym OR b.bare_acronym AS acronym,
   cardinality(array_intersect(a.t, b.t)) AS inter, cardinality(array_union(a.t, b.t)) AS uni,
   least(cardinality(a.t), cardinality(b.t)) AS smaller
  FROM claim_pairs p
  JOIN org_tokens a ON a.id = 'a:' || p.witness_key
- JOIN org_tokens b ON b.id = 'c:' || p.body_sha || ':' || CAST(p.claim_index AS VARCHAR)
+ JOIN org_tokens b ON b.id = p.claim_org_id
 ), by_claim AS (
- SELECT body_sha, witness_key, claim_index, NOT acronym AND smaller >= 1 AND (
-  (inter = uni) OR (inter = smaller AND inter >= 2) OR (inter >= 2 AND 10 * inter >= 6 * uni)) AS ok
+ SELECT body_sha, witness_key, claim_index,
+  bool_or(NOT acronym AND smaller >= 1 AND (
+   (inter = uni) OR (inter = smaller AND inter >= 2) OR (inter >= 2 AND 10 * inter >= 6 * uni))) AS ok
  FROM scored
+ GROUP BY body_sha, witness_key, claim_index
 ), aff_words AS (
  SELECT l.body_sha, l.witness_key, a.id AS form, a.bare_acronym, a.t, unnest(a.t) AS w
  FROM linked l JOIN org_tokens a ON a.id IN ('a:' || l.witness_key, 'p:' || l.witness_key) WHERE cardinality(a.t) > 0

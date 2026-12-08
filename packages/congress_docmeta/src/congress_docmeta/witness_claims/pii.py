@@ -5,9 +5,10 @@ Boundary contract (strictly separating internal entity resolution from public ou
    retains full disambiguation power (`work_email_domains`, keyed contact/address HMACs, work
    `City, ST`, ORCID, bar admissions, career years) in a strictly `internal_evidence_only` table.
 2. Layer 1: Strict schema allowlist (`schema.py` has zero contact/DOB/SSN/home-address/family fields).
-3. Layer 2: Deterministic layered regex + checksum scrubber WITH an explicit domain negative-list
-   allowlist so federal grant/award IDs, bill numbers, EINs, congressional districts, career year
-   ranges, legal citations, ORCID iDs, and dollar figures are never over-redacted.
+3. Layer 2: Deterministic layered regex + checksum scrubber WITH a kind-scoped, strict-containment
+   domain negative-list allowlist so federal grant/award IDs, bill numbers, EINs, congressional
+   districts, career year ranges, legal citations, ORCID iDs, and dollar figures are never
+   over-redacted — while partial overlaps can NEVER shield real PII.
 4. Layer 3: Enforce deterministic PII scrubbing + document-level (0% page-leak) assertion gate
    STRICTLY at the PUBLIC output boundary (`verify.py`, `scrub_public_record`, `audit_emitted_records`)
    across every emitted public quote, value, normalized value, and public metadata string.
@@ -22,9 +23,12 @@ import hmac
 import os
 import re
 import secrets
+import stat
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
+
+import pyarrow as pa
 
 CACHE_AUDIENCE = "internal_evidence_only"
 
@@ -36,12 +40,44 @@ REDACTION_TOKENS: dict[str, str] = {
     "address": "[REDACTED_ADDRESS]",
 }
 
-# US state and territory postal codes (for address-tied ZIP / City, ST ZIP detection).
+# Explicit Arrow schema for internal_dedupe_signals.parquet so empty lists never collapse to list<null>.
+INTERNAL_DEDUPE_SIGNALS_SCHEMA: pa.Schema = pa.schema(
+    [
+        ("audience", pa.string()),
+        ("body_sha", pa.string()),
+        ("witness_key", pa.string()),
+        ("kind", pa.string()),
+        ("work_email_domains", pa.list_(pa.string())),
+        ("email_hmacs", pa.list_(pa.string())),
+        ("phone_hmacs", pa.list_(pa.string())),
+        ("address_hmacs", pa.list_(pa.string())),
+        ("work_city_states", pa.list_(pa.string())),
+        ("orcids", pa.list_(pa.string())),
+        ("bar_admissions", pa.list_(pa.string())),
+        ("career_years", pa.list_(pa.int32())),
+        ("has_consumer_email", pa.bool_()),
+        ("has_phone", pa.bool_()),
+        ("has_street_address", pa.bool_()),
+        ("has_dob", pa.bool_()),
+        ("has_ssn", pa.bool_()),
+    ]
+)
+
+# US state/territory postal abbreviations AND full state names (for address-tied ZIP detection).
 _US_STATES = (
     "AL|AK|AZ|AR|CA|CO|CT|DE|FL|GA|HI|ID|IL|IN|IA|KS|KY|LA|ME|MD|MA|MI|MN|MS|MO|MT|NE|NV|NH|NJ|"
     "NM|NY|NC|ND|OH|OK|OR|PA|RI|SC|SD|TN|TX|UT|VT|VA|WA|WV|WI|WY|DC|PR|VI|GU|AS|MP"
 )
-_STATE_TOKEN = rf"(?:{_US_STATES}|D\.C\.)"
+_US_STATE_FULL_NAMES = (
+    "Alabama|Alaska|Arizona|Arkansas|California|Colorado|Connecticut|Delaware|District[ \\t]+of[ \\t]+Columbia|"
+    "Florida|Georgia|Hawaii|Idaho|Illinois|Indiana|Iowa|Kansas|Kentucky|Louisiana|Maine|Maryland|"
+    "Massachusetts|Michigan|Minnesota|Mississippi|Missouri|Montana|Nebraska|Nevada|New[ \\t]+Hampshire|"
+    "New[ \\t]+Jersey|New[ \\t]+Mexico|New[ \\t]+York|North[ \\t]+Carolina|North[ \\t]+Dakota|Ohio|"
+    "Oklahoma|Oregon|Pennsylvania|Puerto[ \\t]+Rico|Rhode[ \\t]+Island|South[ \\t]+Carolina|"
+    "South[ \\t]+Dakota|Tennessee|Texas|Utah|Vermont|Virginia|Washington|West[ \\t]+Virginia|"
+    "Wisconsin|Wyoming"
+)
+_STATE_TOKEN = rf"(?:{_US_STATES}|D\.C\.|{_US_STATE_FULL_NAMES})"
 
 _STREET_SUFFIXES = (
     r"Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Drive|Dr\.?|Lane|Ln\.?|Court|Ct\.?|"
@@ -49,63 +85,92 @@ _STREET_SUFFIXES = (
     r"Pike|Turnpike|Plaza|Square|Sq\.?|Alley|Loop|Run|Pass|Path|Crossing|Xing|Commons|Heights|Hts\.?"
 )
 
+_TRAILING_DIRECTIONAL = r"(?:NW|NE|SW|SE|N\.W\.|N\.E\.|S\.W\.|S\.E\.|North|South|East|West)"
+
 _UNIT_PART = (
-    r"(?:,?\s*(?:Apt\.?|Apartment|Suite|Ste\.?|Unit|Floor|Fl\.?|Rm\.?|Room|Bldg\.?|#)\s*"
-    r"[A-Za-z0-9][A-Za-z0-9\-]{0,8})"
+    r"(?:,?[ \t]*(?:"
+    r"(?:Apt\.?|Apartment|Suite|Ste\.?|Unit|Floor|Fl\.?|Rm\.?|Room|Bldg\.?|#)[ \t]*[A-Za-z0-9][A-Za-z0-9\-]{0,8}"
+    r"|\d{1,3}(?:st|nd|rd|th)[ \t]+(?:Floor|Fl\.?)"
+    r"))"
 )
 
 _CITY_STATE_ZIP_PART = (
-    rf"(?:(?:,\s*|\s*\n\s*)[A-Za-z][A-Za-z.\- ]{{1,32}},?\s+{_STATE_TOKEN}\s+\d{{5}}(?:-\d{{4}})?)"
+    rf"(?:(?:,[ \t]*|[ \t]*\r?\n[ \t]*)[A-Za-z][A-Za-z.\- ]{{1,32}},?[ \t]+{_STATE_TOKEN}[ \t]+\d{{5}}(?:-\d{{4}})?)"
 )
 
-# --- Domain Negative-List Allowlist (MathEd-PII protection) ---
-# Any span overlapping one of these domain-legitimate tokens is NEVER redacted.
-_ALLOWLIST_PATTERNS: tuple[re.Pattern[str], ...] = (
+# --- Kind-Scoped Domain Negative-List Allowlist (MathEd-PII protection, strict containment ONLY) ---
+# Maps each allowlist pattern to the frozenset of PII kinds it may legally exempt when the candidate
+# span is STRICTLY CONTAINED inside the allowlist match (`a <= start and end <= b`).
+# NEVER exempt `email`; ONLY legal/statute citations may exempt `address`!
+_NUMERIC_ONLY_KINDS = frozenset({"phone", "ssn"})
+_LEGAL_ADDR_KINDS = frozenset({"address", "phone", "ssn"})
+
+_SCOPED_ALLOWLIST_PATTERNS: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = (
     # ORCID iD: 0000-0002-1825-0097 (4-4-4-4)
-    re.compile(r"\b\d{4}-\d{4}-\d{4}-\d{3}[\dX]\b"),
-    # Federal grant / award / contract identifiers (NIH, DOE, NSF, DOD/FAR, HHS, NASA, etc.)
-    re.compile(
-        r"\b(?:R\d{2}|U\d{2}|P\d{2}|K\d{2}|T\d{2}|F\d{2}|DE|NSF|DMS|OAC|CHE|CNS|IIS|CCF|ECCS|CBET|"
-        r"CMMI|SES|BCS|FA\d{4}|W\d{3}[A-Z]{2}|N\d{5}|HR\d{4}|HDTRA\d?|HHSN\d+|75N\d+|693JJ\d+|"
-        r"80NSSC\w+|NNX\w+|NNH\w+|GS-\d{2}[A-Z]|47Q[A-Z0-9]+)"
-        r"(?:-[A-Z0-9]{2,12}){1,4}\b",
-        re.IGNORECASE,
+    (_NUMERIC_ONLY_KINDS, re.compile(r"\b\d{4}-\d{4}-\d{4}-\d{3}[\dX]\b")),
+    # Federal grant / award / contract identifiers (must carry explicit agency/award letter prefix)
+    (
+        _NUMERIC_ONLY_KINDS,
+        re.compile(
+            r"\b(?:R\d{2}|U\d{2}|P\d{2}|K\d{2}|T\d{2}|F\d{2}|DE|NSF|DMS|OAC|CHE|CNS|IIS|CCF|ECCS|CBET|"
+            r"CMMI|SES|BCS|FA\d{4}|W\d{3}[A-Z]{2}|N\d{5}|HR\d{4}|HDTRA\d?|HHSN\d+|75N\d+|693JJ\d+|"
+            r"80NSSC\w+|NNX\w+|NNH\w+|GS-\d{2}[A-Z]|47Q[A-Z0-9]+)"
+            r"(?:-[A-Z0-9]{2,12}){1,4}\b",
+            re.IGNORECASE,
+        ),
     ),
-    # Explicitly labeled Grant / Award / Contract / Cooperative Agreement / Docket numbers
-    re.compile(
-        r"\b(?:grant|award|contract|subgrant|subcontract|agreement|docket|project|cfda|aln|fain|"
-        r"uei|duns|cage|ein|tin|tax\s*id|irs)\s*(?:no\.?|number|id|#|:)?\s*[:#]?\s*"
-        r"[A-Z0-9][A-Z0-9\-/.]{3,28}\b",
-        re.IGNORECASE,
+    # Explicitly labeled alphanumeric grant/award/contract/tax IDs (require at least one letter in ID OR explicit EIN/TIN/CFDA/UEI/DUNS/CAGE)
+    (
+        _NUMERIC_ONLY_KINDS,
+        re.compile(
+            r"\b(?:(?:ein|tin|tax[ \t]*id|irs|cfda|aln|fain|uei|duns|cage)[ \t]*(?:no\.?|number|id|#|:)?[ \t]*[:#]?[ \t]*[A-Z0-9][A-Z0-9\-/.]{3,24}"
+            r"|(?:grant|award|contract|subgrant|subcontract|agreement|docket)[ \t]*(?:no\.?|number|id|#|:)?[ \t]*[:#]?[ \t]*(?=[A-Z0-9\-/.]*[A-Za-z])[A-Z0-9][A-Z0-9\-/.]{3,28})\b",
+            re.IGNORECASE,
+        ),
     ),
-    # EIN format (XX-XXXXXXX)
-    re.compile(r"\b\d{2}-\d{7}\b"),
-    # Congressional bills, resolutions, public laws, statutes, CFR/USC citations
-    re.compile(
-        r"\b(?:H\.?\s*R\.?|S\.?|H\.?\s*J\.?\s*Res\.?|S\.?\s*J\.?\s*Res\.?|"
-        r"H\.?\s*Con\.?\s*Res\.?|S\.?\s*Con\.?\s*Res\.?|H\.?\s*Res\.?|S\.?\s*Res\.?|"
-        r"P\.?\s*L\.?|Pub\.?\s*L\.?)\s*\d{1,5}(?:-\d{1,5})?\b",
-        re.IGNORECASE,
+    # EIN format (XX-XXXXXXX, strictly 2-7 digits, never 3-2-4 SSN)
+    (_NUMERIC_ONLY_KINDS, re.compile(r"\b\d{2}-\d{7}\b")),
+    # Congressional bills & public laws: CASE-SENSITIVE uppercase, NOT preceded by another initial (M.S., U.S.)
+    (
+        _NUMERIC_ONLY_KINDS,
+        re.compile(
+            r"(?<![A-Za-z.])(?:H\.?[ \t]*R\.?|S\.|H\.?[ \t]*J\.?[ \t]*Res\.?|S\.?[ \t]*J\.?[ \t]*Res\.?|"
+            r"H\.?[ \t]*Con\.?[ \t]*Res\.?|S\.?[ \t]*Con\.?[ \t]*Res\.?|H\.?[ \t]*Res\.?|S\.?[ \t]*Res\.?|"
+            r"P\.?[ \t]*L\.?|Pub\.?[ \t]*L\.?)[ \t]*\d{1,5}(?:-\d{1,5})?\b"
+        ),
     ),
-    re.compile(r"\b\d{1,3}\s+(?:U\.?S\.?C\.?|C\.?F\.?R\.?|Stat\.?)\s+§?\s*\d[\w.\-()]*\b", re.IGNORECASE),
-    # Legal case reporter citations (e.g., "112 S. Ct. 1234", "410 U.S. 113", "850 F.3d 100")
-    re.compile(r"\b\d{1,4}\s+(?:S\.?\s*Ct\.?|L\.?\s*Ed\.?(?:\s*2d)?|F\.?\s*(?:2d|3d|4th|Supp\.?(?:\s*[23]d)?))\b", re.IGNORECASE),
-    # Congressional districts: CA-12, NY-14, TX-07, DC-AL
-    re.compile(rf"\b(?:{_US_STATES})-(?:\d{{1,2}}|AL)\b"),
+    # Statutes & regulations (52 U.S.C. 30111, 42 C.F.R. 482.12)
+    (
+        _LEGAL_ADDR_KINDS,
+        re.compile(r"\b\d{1,3}[ \t]+(?:U\.?S\.?C\.?|C\.?F\.?R\.?|Stat\.?)[ \t]+§?[ \t]*\d[\w.\-()]*\b", re.IGNORECASE),
+    ),
+    # Legal case reporter citations ("112 S. Ct. 1234", "410 U.S. 113", "850 F.3d 100")
+    (
+        _LEGAL_ADDR_KINDS,
+        re.compile(
+            r"\b\d{1,4}[ \t]+(?:S\.?[ \t]*Ct\.?|L\.?[ \t]*Ed\.?(?:[ \t]*2d)?|F\.?[ \t]*(?:2d|3d|4th|Supp\.?(?:[ \t]*[23]d)?))(?:\s+\d{1,5})?\b",
+            re.IGNORECASE,
+        ),
+    ),
+    # Congressional districts: CA-12, NY-14, DC-AL
+    (_NUMERIC_ONLY_KINDS, re.compile(rf"(?<![A-Za-z])(?:{_US_STATES})-(?:\d{{1,2}}|AL)\b")),
     # Career year ranges: 2008-2014, 1999–2005, 2018-present
-    re.compile(r"\b(?:19|20)\d{2}\s*[-–—]\s*(?:(?:19|20)\d{2}|present|current)\b", re.IGNORECASE),
+    (_NUMERIC_ONLY_KINDS, re.compile(r"\b(?:19|20)\d{2}[ \t]*[-–—][ \t]*(?:(?:19|20)\d{2}|present|current)\b", re.IGNORECASE)),
     # Federal dollar figures
-    re.compile(
-        r"\$\s*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?(?:\s*(?:million|billion|thousand|M|B|K))?\b",
-        re.IGNORECASE,
+    (
+        _NUMERIC_ONLY_KINDS,
+        re.compile(
+            r"\$[ \t]*\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?(?:[ \t]*(?:million|billion|thousand|M|B|K))?\b",
+            re.IGNORECASE,
+        ),
     ),
 )
 
-# --- Layer 2 PII Detectors (ordered from most specific / structured to broader patterns) ---
+# --- Layer 2 PII Detectors ---
 _EMAIL_RE = re.compile(
     r"(?<![A-Za-z0-9._%+\-])"
     r"[A-Za-z0-9][A-Za-z0-9._%+\-]{0,63}"
-    r"\s*@\s*"
+    r"[ \t]*@[ \t]*"
     r"[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?"
     r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)*"
     r"\.[A-Za-z]{2,24}"
@@ -113,7 +178,7 @@ _EMAIL_RE = re.compile(
 )
 
 _SSN_CUE_RE = re.compile(
-    r"\b(?:SSN|S\.S\.N\.|Social\s+Security(?:\s+(?:No\.?|Number|#))?)\s*[:#\-]?\s*"
+    r"\b(?:SSN|S\.S\.N\.|Social[ \t]+Security(?:[ \t]+(?:No\.?|Number|#))?)[ \t]*[:#\-]?[ \t]*"
     r"(?!000|666|9\d\d)\d{3}[-\s]?(?!00)\d{2}[-\s]?(?!0000)\d{4}\b",
     re.IGNORECASE,
 )
@@ -124,91 +189,132 @@ _SSN_BARE_RE = re.compile(
     r"(?![A-Za-z0-9\-/])"
 )
 
-_DOB_RE = re.compile(
-    r"\b(?:DOB|D\.O\.B\.|Date\s+of\s+Birth|Birth\s*date|Born(?:\s+on)?)\s*[:\-]?\s*"
-    r"(?:"
+_MONTH_PAT = (
     r"(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|"
-    r"Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+"
-    r"\d{1,2},?\s+(?:19|20)\d{2}"
-    r"|\d{1,2}[/\-]\d{1,2}[/\-](?:19|20)?\d{2}"
-    r"|(?:19|20)\d{2}-\d{2}-\d{2}"
+    r"Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?"
+)
+
+_DOB_RE = re.compile(
+    r"\b(?:DOB|D\.O\.B\.|Date[ \t]+of[ \t]+Birth|Birth[ \t]*date|Born(?:[ \t]+on)?)[ \t]*[:\-]?[ \t]*"
+    r"(?:"
+    rf"{_MONTH_PAT}[ \t]+\d{{1,2}},?[ \t]+(?:19|20)\d{{2}}"
+    rf"|\d{{1,2}}[ \t]+{_MONTH_PAT},?[ \t]+(?:19|20)\d{{2}}"
+    r"|\d{1,2}[/\-.]\d{1,2}[/\-.](?:19|20)?\d{2}"
+    r"|(?:19|20)\d{2}[/\-.]\d{1,2}[/\-.]\d{1,2}"
     r")\b",
     re.IGNORECASE,
 )
 
-# Phones with explicit cue prefix or suffix (cell, home, mobile, phone, tel, fax, (c), (h), (m))
+# Phones with explicit cue prefix (cell, home, mobile, phone, tel, fax, (c), (h), (m))
 _PHONE_CUED_RE = re.compile(
     r"(?:"
-    r"\b(?:cell|mobile|home|phone|tel(?:ephone)?|fax|direct|office|work|ph\.?|c|m|h)\s*[:#.]\s*"
-    r"|\([cmh]\)\s*"
-    r"|\b(?:cell|mobile|home|phone|tel(?:ephone)?|fax)\s+"
+    r"\b(?:cell|mobile|home|phone|tel(?:ephone)?|fax|direct|office|work|ph\.?|c|m|h)[ \t]*[:#.][ \t]*"
+    r"|\([cmh]\)[ \t]*"
+    r"|\b(?:cell|mobile|home|phone|tel(?:ephone)?|fax)[ \t]+"
     r")"
-    r"(?:\+?1[-.\s]?)?"
-    r"(?:\([2-9]\d{2}\)|[2-9]\d{2})[-.\s]?[2-9]\d{2}[-.\s]?\d{4}"
-    r"(?:\s*(?:ext\.?|x)\s*\d{1,5})?"
+    r"(?:\+?1[-.\s/]?)?"
+    r"(?:\([2-9]\d{2}\)|[2-9]\d{2})[-.\s/]?[2-9]\d{2}[-.\s]?\d{4}"
+    r"(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,5})?"
     r"(?!\d)",
     re.IGNORECASE,
 )
 
-# Bare US/NANP 10-digit phone numbers (requires valid NANP area code & exchange, separators)
+# Bare US/NANP 10-digit phone numbers (handles "(202) 555-0194", "+1(202)555-0194", "202/555-0194", "202-555-0194")
 _PHONE_NANP_RE = re.compile(
     r"(?<![A-Za-z0-9\-/$])"
-    r"(?:\+?1[-.\s])?"
-    r"(?:\([2-9]\d{2}\)[-.\s]?|[2-9]\d{2}[-.\s])"
+    r"(?:\+?1[-.\s]?)?"
+    r"(?:\([2-9]\d{2}\)[-.\s]?|[2-9]\d{2}[-.\s/])"
     r"[2-9]\d{2}[-.\s]\d{4}"
-    r"(?:\s*\((?:c|m|h|cell|mobile|home|work|office|fax|direct)\))?"
-    r"(?:\s*(?:ext\.?|x)\s*\d{1,5})?"
+    r"(?:[ \t]*\((?:c|m|h|cell|mobile|home|work|office|fax|direct)\))?"
+    r"(?:[ \t]*(?:ext\.?|x)[ \t]*\d{1,5})?"
     r"(?![A-Za-z0-9\-])",
     re.IGNORECASE,
 )
 
-# International phone numbers (+CC followed by 8–14 digits with separators)
+# International phone numbers: separated (+44 20 7946 0958) OR compact E.164 (+442079460958)
 _PHONE_INTL_RE = re.compile(
     r"(?<![A-Za-z0-9\-/])"
-    r"\+(?:[2-9]\d{0,2}|1)[-.\s]"
-    r"(?:\(\d{1,4}\)[-.\s]?)?"
-    r"(?:\d[-.\s]?){7,13}\d"
+    r"\+(?:"
+    r"(?:[2-9]\d{0,2}|1)[-.\s](?:\(\d{1,4}\)[-.\s]?)?(?:\d[-.\s]?){7,13}\d"
+    r"|[2-9]\d{8,14}"
+    r")"
     r"(?![A-Za-z0-9\-])"
 )
 
-# PO Box addresses (with optional trailing City, ST ZIP)
+# PO Box addresses ("P.O. Box 4821", "Post Office Box 1234", "POB 4821", with optional City, ST ZIP)
 _PO_BOX_RE = re.compile(
-    rf"\bP\.?\s*O\.?\s*Box\s+\d{{1,6}}(?:\s*{_CITY_STATE_ZIP_PART})?\b",
+    rf"\b(?:P\.?[ \t]*O\.?[ \t]*Box|Post[ \t]+Office[ \t]+Box|P\.?O\.?B\.?)[ \t]+#?\d{{1,6}}(?:{_CITY_STATE_ZIP_PART})?\b",
     re.IGNORECASE,
 )
 
-# Street addresses (single-line street core, optional multi-line City, ST ZIP tail)
+# Street addresses (supports hyphenated house numbers "123-45", ordinals "5th"/"1st", trailing directionals, ordinal floors, optional City, ST ZIP)
 _STREET_ADDR_RE = re.compile(
     r"(?<![A-Za-z0-9\-/$])"
-    r"\d{1,6}[ \t]+"
+    r"\d{1,6}(?:-\d{1,4})?[ \t]+"
     r"(?:(?:[NSEW]\.?|North|South|East|West)[ \t]+)?"
     r"(?:(?:[A-Za-z0-9'.\-]+)[ \t]+){1,5}"
     rf"(?:{_STREET_SUFFIXES})\b"
-    rf"(?:,?[ \t]*(?:NW|NE|SW|SE|N\.W\.|N\.E\.|S\.W\.|S\.E\.))?"
+    rf"(?:,?[ \t]*{_TRAILING_DIRECTIONAL}\b)?"
     rf"(?:{_UNIT_PART})?"
+    rf"(?:,?[ \t]*{_TRAILING_DIRECTIONAL}\b)?"
     rf"(?:{_CITY_STATE_ZIP_PART})?",
     re.IGNORECASE,
 )
 
-# Standalone labeled residential/mailing address line (same line only; never eats org name on next line)
+# Labeled residential/mailing address line: allows newline ONLY when immediately followed by a house number or PO Box
 _LABELED_ADDR_RE = re.compile(
-    r"\b(?:Home[ \t]+Address|Residential[ \t]+Address|Mailing[ \t]+Address|Street[ \t]+Address|Address)[ \t]*:[ \t]*"
-    r"(?=\d|P\.?\s*O\.?\s*Box)[^\n]{6,120}",
+    r"\b(?:Home[ \t]+Address|Residential[ \t]+Address|Mailing[ \t]+Address|Street[ \t]+Address|Address)[ \t]*:"
+    r"(?:[ \t]*|[ \t]*\r?\n[ \t]*)"
+    r"(?=\d{1,6}(?:-\d{1,4})?[ \t]|P\.?[ \t]*O\.?[ \t]*Box|Post[ \t]+Office[ \t]+Box|P\.?O\.?B\.?\b)[^\n]{6,120}"
+    rf"(?:{_CITY_STATE_ZIP_PART})?",
     re.IGNORECASE,
 )
 
-# Address-tied State + ZIP5 or ZIP+4 (single-line city prefix; never matches bare "Bethesda, MD" or "MD-08")
+# Address-tied State (2-letter OR full state name) + ZIP5 or ZIP+4
 _STATE_ZIP_RE = re.compile(
     rf"\b(?:[A-Z][A-Za-z.\-]{{1,24}}(?:[ \t]+[A-Z][A-Za-z.\-]{{1,20}}){{0,2}},[ \t]*)?"
     rf"{_STATE_TOKEN}[ \t]+\d{{5}}(?:-\d{{4}})?\b"
 )
 
-# Street-address false-positive guard: institutional building/program phrases that aren't residential streets
 _NON_ADDRESS_STREET_RE = re.compile(
     r"\b(?:century|congress|amendment|chapter|section|title|article|rule|clause|year|years|month|"
     r"months|day|days|million|billion|thousand|percent|fiscal|session|hearing)\b",
     re.IGNORECASE,
 )
+
+_JUDICIAL_COURT_WORDS = frozenset(
+    {
+        "supreme",
+        "district",
+        "circuit",
+        "appellate",
+        "appeals",
+        "bankruptcy",
+        "tax",
+        "claims",
+        "family",
+        "superior",
+        "municipal",
+        "federal",
+        "international",
+        "probate",
+        "juvenile",
+        "magistrate",
+        "military",
+        "criminal",
+        "civil",
+        "chancery",
+        "surrogate",
+        "trial",
+        "tribal",
+        "county",
+        "state",
+        "u.s.",
+        "us",
+    }
+)
+
+_ORDINAL_STREET_TOKEN_RE = re.compile(r"^\d{1,3}(?:st|nd|rd|th)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -231,71 +337,80 @@ class ScrubResult:
     redacted: bool
 
 
-def _allowlisted_spans(text: str) -> list[tuple[int, int]]:
-    spans: list[tuple[int, int]] = []
-    for pat in _ALLOWLIST_PATTERNS:
+def _scoped_allowlisted_spans(text: str) -> list[tuple[frozenset[str], int, int]]:
+    spans: list[tuple[frozenset[str], int, int]] = []
+    for kinds, pat in _SCOPED_ALLOWLIST_PATTERNS:
         for m in pat.finditer(text):
-            spans.append((m.start(), m.end()))
+            spans.append((kinds, m.start(), m.end()))
     return spans
 
 
-def _overlaps_any(start: int, end: int, spans: Sequence[tuple[int, int]]) -> bool:
-    for a, b in spans:
-        if start < b and a < end:
+def _is_exempt_by_allowlist(
+    kind: str,
+    start: int,
+    end: int,
+    scoped_spans: Sequence[tuple[frozenset[str], int, int]],
+) -> bool:
+    """Return True ONLY when candidate is strictly contained inside an allowlist span scoped to `kind`."""
+    for kinds, a, b in scoped_spans:
+        if kind in kinds and a <= start and end <= b:
             return True
     return False
 
 
 def _valid_nanp_digits(raw: str) -> bool:
-    """Check NANP area code/exchange structure and reject obvious non-phones (e.g. 2020-2024)."""
+    """Check NANP area code/exchange structure."""
     digits = [c for c in raw if c.isdigit()]
     if len(digits) == 11 and digits[0] == "1":
         digits = digits[1:]
     if len(digits) < 10:
         return False
-    # Area code [2-9]XX, exchange [2-9]XX
     if digits[0] in "01" or digits[3] in "01":
         return False
     return True
 
 
 def _is_valid_street_candidate(text: str, start: int, end: int) -> bool:
-    """Reject narrative number+word+suffix false positives like '100 ways' or '12 years on the Court'."""
+    """Reject narrative number+word+suffix false positives while catching numbered streets & multi-word Courts."""
     snippet = text[start:end]
-    # Reject bare lowercase narrative phrases like "3 ways", "20 places", "5 runs", "2 circles"
     low = snippet.lower()
     if _NON_ADDRESS_STREET_RE.search(low):
         return False
-    # If the suffix is an ambiguous English noun (Way, Court, Place, Run, Pass, Loop, Circle, Drive, Park),
-    # require either Title-Case/UPPER-CASE on the street words OR a trailing unit/quadrant/ZIP.
     tokens = snippet.split()
     if len(tokens) < 3:
         return False
-    # Check street body tokens (after house number)
     body_tokens = tokens[1:]
     ambiguous_suffixes = {"way", "court", "place", "run", "pass", "path", "loop", "circle", "drive", "square", "commons"}
     last_clean = body_tokens[-1].rstrip(".,").lower()
     has_location_anchor = bool(
-        re.search(r"(?:Apt|Suite|Ste|Unit|#|NW|NE|SW|SE|\d{5})", snippet, re.IGNORECASE)
+        re.search(r"(?:Apt|Suite|Ste|Unit|Floor|Fl\.?|#|NW|NE|SW|SE|\d{5})", snippet, re.IGNORECASE)
     )
+    # Reject judicial court citations ("4th U.S. Circuit Court", "2nd District Court") even if Title-Cased
+    if last_clean == "court" and not has_location_anchor:
+        prior_low = {t.rstrip(".,").lower() for t in body_tokens[:-1]}
+        if prior_low & _JUDICIAL_COURT_WORDS:
+            return False
+
     if not has_location_anchor:
-        # At least the street name token AND the street suffix must start uppercase
-        # (prevents "15 years in the court" or "20 different ways")
         if last_clean in ambiguous_suffixes and not body_tokens[-1][0].isupper():
             return False
-        if not any(t[0].isupper() for t in body_tokens[:-1]):
+        # Require at least one capitalized OR ordinal street token ("5th", "1st", "Oak", "Silver")
+        if not any(t[0].isupper() or _ORDINAL_STREET_TOKEN_RE.match(t.rstrip(".,")) for t in body_tokens[:-1]):
             return False
-        # Reject common prose words directly before an ambiguous suffix ("10 different Ways", "2008 Economic Court")
         first_word = body_tokens[0].lower().rstrip(".,")
         if first_word in {
             "a", "an", "the", "of", "in", "on", "to", "for", "with", "from", "by", "at",
-            "more", "less", "other", "new", "different", "major", "federal", "supreme", "district",
-            "circuit", "appellate", "military", "bankruptcy", "tax", "claims", "international",
+            "more", "less", "other", "new", "different", "major",
         } and last_clean in {"court", "way", "place", "run", "pass", "path", "loop", "circle"}:
             return False
-        # Require at least one real street-type cue when suffix is "Court" (avoid "4th U.S. Circuit Court")
-        if last_clean == "court" and not re.search(r"(?:^|\s)\d{1,5}\s+[A-Z][a-z]+\s+Court\b", snippet):
-            return False
+        if last_clean == "court":
+            # Allow 1..4 Title-Case/ordinal street words before "Court" (e.g. "1428 Silver Oak Court")
+            if not re.match(
+                r"^\d{1,6}(?:-\d{1,4})?[ \t]+(?:(?:[NSEW]\.?|North|South|East|West)[ \t]+)?"
+                r"(?:(?:[A-Z][A-Za-z'.\-]*|\d{1,3}(?:st|nd|rd|th))[ \t]+){1,4}Court\b",
+                snippet,
+            ):
+                return False
     return True
 
 
@@ -303,12 +418,12 @@ def scan_pii(text: str | None) -> list[PiiFinding]:
     """Deterministically detect all non-allowlisted PII spans in `text` (non-overlapping, sorted)."""
     if not text:
         return []
-    allow = _allowlisted_spans(text)
+    allow = _scoped_allowlisted_spans(text)
     candidates: list[PiiFinding] = []
 
     def add(kind: str, m: re.Match[str], *, check_street: bool = False, check_nanp: bool = False) -> None:
         s, e = m.start(), m.end()
-        if _overlaps_any(s, e, allow):
+        if _is_exempt_by_allowlist(kind, s, e, allow):
             return
         if check_nanp and not _valid_nanp_digits(m.group(0)):
             return
@@ -368,7 +483,7 @@ def scrub_text(text: str) -> ScrubResult:
         pos = f.end
     parts.append(text[pos:])
     scrubbed = "".join(parts)
-    # Second-pass idempotency check: if any boundary pattern emerged after redaction, scrub once more.
+    # Second-pass idempotency check
     residual = scan_pii(scrubbed)
     if residual:
         parts2: list[str] = []
@@ -391,14 +506,49 @@ def scrub_text(text: str) -> ScrubResult:
     )
 
 
+def _adjust_offsets_for_replacements(
+    text: str,
+    offsets: list[int],
+    findings: Sequence[PiiFinding],
+) -> list[int]:
+    """Shift UTF-8 byte `offsets` accurately when cross-page spans in `text` are replaced."""
+    if not findings or not offsets:
+        return offsets
+    # Precompute byte index of each char position in `text`
+    char_to_byte = [0] * (len(text) + 1)
+    acc = 0
+    for idx, ch in enumerate(text):
+        char_to_byte[idx] = acc
+        acc += len(ch.encode("utf-8"))
+    char_to_byte[len(text)] = acc
+
+    adjusted = list(offsets)
+    for f in findings:
+        b_start = char_to_byte[f.start]
+        b_end = char_to_byte[f.end]
+        rep_len = len(REDACTION_TOKENS[f.kind].encode("utf-8"))
+        delta = rep_len - (b_end - b_start)
+        new_adj: list[int] = []
+        for off in adjusted:
+            if off <= b_start:
+                new_adj.append(off)
+            elif off >= b_end:
+                new_adj.append(off + delta)
+            else:
+                # Offset fell strictly inside a cross-page PII span -> anchor at start of replacement
+                new_adj.append(b_start)
+        adjusted = new_adj
+    return adjusted
+
+
 def scrub_document(
     text: str,
     page_offsets: Sequence[int],
 ) -> tuple[ScrubResult, list[int]]:
     """Scrub a multi-page document page-by-page while keeping UTF-8 `page_offsets` exact.
 
-    Also performs a cross-boundary check on the reassembled scrubbed document so multi-line PII
-    spanning a page break cannot slip through.
+    Also performs a cross-boundary check on the reassembled scrubbed document, shifting page
+    offsets accurately if any multi-line PII straddled a page break.
     """
     raw_bytes = text.encode("utf-8")
     if not page_offsets:
@@ -428,15 +578,15 @@ def scrub_document(
         char_cursor += len(page_str)
 
     joined = "".join(new_chunks)
-    # Cross-page boundary safety check: if any PII straddled a page break, scrub joined text cleanly.
+    # Cross-page boundary safety check with exact offset adjustment
     cross = scan_pii(joined)
     if cross:
+        new_offsets = _adjust_offsets_for_replacements(joined, new_offsets, cross)
         res2 = scrub_text(joined)
         joined = res2.scrubbed_text
         for k, v in res2.counts.items():
             counts[k] = counts.get(k, 0) + v
         all_findings.extend(res2.findings)
-        # Re-clamp offsets to stay within valid UTF-8 length
         max_b = len(joined.encode("utf-8"))
         new_offsets = [min(o, max_b) for o in new_offsets]
 
@@ -480,10 +630,7 @@ def audit_emitted_records(
     fields: Sequence[str] = EMITTED_PII_CHECK_FIELDS,
     doc_id_field: str = "body_sha",
 ) -> dict[str, Any]:
-    """Document-level (0% page-leak) PII audit across emitted records.
-
-    Returns exact counts of leaking documents, leaking records, and per-kind leaks.
-    """
+    """Document-level (0% page-leak) PII audit across emitted records."""
     leaks: list[dict[str, Any]] = []
     leaking_docs: set[str] = set()
     by_kind: dict[str, int] = {}
@@ -525,10 +672,7 @@ def assert_zero_page_pii_leak(
     text: str,
     page_offsets: Sequence[int] | None = None,
 ) -> dict[str, Any]:
-    """Verify 0% page-level PII leakage across a scrubbed document.
-
-    Returns a receipt dict `{pages_checked, pages_with_leak, leaks_by_kind, passed}`.
-    """
+    """Verify 0% page-level PII leakage across a scrubbed document."""
     raw_bytes = text.encode("utf-8")
     offsets = list(page_offsets) if page_offsets else ([0] if raw_bytes else [])
     pages_with_leak: list[int] = []
@@ -543,7 +687,6 @@ def assert_zero_page_pii_leak(
             for h in hits:
                 leaks_by_kind[h.kind] = leaks_by_kind.get(h.kind, 0) + 1
 
-    # Also check full joined string in case anything spans a page boundary
     if not pages_with_leak:
         whole_hits = scan_pii(text)
         if whole_hits:
@@ -615,20 +758,35 @@ def _hmac_hex(key: bytes, namespace: str, normalized_value: str) -> str:
 
 
 def load_or_create_internal_hmac_key(enclave_dir: Path) -> bytes:
-    """Load or create a local 32-byte internal enclave HMAC key strictly outside git repos."""
+    """Load or create a local 32-byte internal enclave HMAC key strictly outside git repos (`O_NOFOLLOW`, `0o600`)."""
     resolved = enclave_dir.resolve()
     for parent in (resolved, *resolved.parents):
         if (parent / ".git").exists():
             raise ValueError(f"Refusing to store internal HMAC key inside git repo: {enclave_dir}")
     enclave_dir.mkdir(parents=True, exist_ok=True)
     key_path = enclave_dir / ".internal_hmac_key"
-    if key_path.is_file():
-        data = key_path.read_bytes()
-        if len(data) >= 32:
-            return data[:32]
+    nofollow = getattr(os, "O_NOFOLLOW", 0)
+
+    if key_path.exists() or key_path.is_symlink():
+        if key_path.is_symlink():
+            raise ValueError(f"Refusing symlinked internal HMAC key: {key_path}")
+        fd = os.open(str(key_path), os.O_RDONLY | nofollow)
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode):
+                raise ValueError(f"Internal HMAC key is not a regular file: {key_path}")
+            if stat.S_IMODE(st.st_mode) & 0o077:
+                os.fchmod(fd, 0o600)
+            data = os.read(fd, 64)
+            if len(data) >= 32:
+                return data[:32]
+        finally:
+            os.close(fd)
+
     key = secrets.token_bytes(32)
-    fd = os.open(str(key_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    fd = os.open(str(key_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC | nofollow, 0o600)
     try:
+        os.fchmod(fd, 0o600)
         os.write(fd, key)
     finally:
         os.close(fd)
@@ -643,8 +801,7 @@ def _normalize_phone_digits(raw: str) -> str:
 
 
 def _normalize_address_for_hmac(raw: str) -> str:
-    s = re.sub(r"[^a-z0-9]+", " ", raw.casefold()).strip()
-    return s
+    return re.sub(r"[^a-z0-9]+", " ", raw.casefold()).strip()
 
 
 def extract_internal_dedupe_signals(
@@ -658,9 +815,6 @@ def extract_internal_dedupe_signals(
     """Extract internal-only disambiguation signals from unmodified witness text.
 
     STRICTLY `audience="internal_evidence_only"` — NEVER exported to public R2 or public tables.
-    Stores institutional/work email domains (excluding consumer domains), keyed HMAC-SHA256 digests
-    of normalized email/phone/address (zero plaintext personal phone/email/street/SSN/DOB), work
-    `City, ST`, ORCIDs, bar admission cues, and career/graduation year anchors.
     """
     if len(hmac_key) < 16:
         raise ValueError("Internal HMAC key must be at least 16 bytes")
@@ -701,12 +855,10 @@ def extract_internal_dedupe_signals(
         elif f.kind == "ssn":
             has_ssn = True
 
-    # Geographic City, ST disambiguators (no street number or ZIP code)
     city_states: set[str] = set()
     for m in _CITY_STATE_RE.finditer(raw_text):
         city = re.sub(r"\s+", " ", m.group(1)).strip()
         st = "DC" if m.group(2).upper() == "D.C." else m.group(2).upper()
-        # Exclude common false-positive prefixes like "Street, NW" or boilerplate words
         if city.casefold() in {"street", "avenue", "road", "drive", "suite", "box", "floor", "room"}:
             continue
         city_states.add(f"{city}, {st}")
@@ -734,6 +886,11 @@ def extract_internal_dedupe_signals(
         "has_dob": has_dob,
         "has_ssn": has_ssn,
     }
+
+
+def internal_dedupe_signals_table(rows: Sequence[Mapping[str, Any]]) -> pa.Table:
+    """Build a strictly schema-pinned Arrow table for `internal_dedupe_signals.parquet`."""
+    return pa.Table.from_pylist(list(rows), schema=INTERNAL_DEDUPE_SIGNALS_SCHEMA)
 
 
 def scrub_public_record(
@@ -765,4 +922,3 @@ def export_public_records(
             f"(leaking_docs={audit['leaking_docs']})"
         )
     return cleaned, audit
-

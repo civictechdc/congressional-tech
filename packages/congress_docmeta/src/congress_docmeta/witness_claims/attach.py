@@ -91,6 +91,7 @@ def build_controls(selection: list[dict]) -> tuple[list[dict], list[dict], list[
         subjects.append({"body_sha": body, "subject_index": 0, "verbatim": cases["bar"]["subject"]["verbatim"],
                          "grounded": True, "document_type": "biography"})
         claims.append({"body_sha": body, "claim_index": 0, "type": "employment", "organization": org,
+                       "normalized_organization": org, "normalized_parent_body": None,
                        "verified": True, "reasons": []})
     return links, subjects, claims
 
@@ -198,8 +199,16 @@ def run(prompt: str, family: str, splits: set[str]) -> dict:
     work.mkdir(parents=True, exist_ok=True)
     claims_all = pq.read_table(base / "runs" / prompt / "claims.parquet").to_pylist()
     subjects_all = pq.read_table(base / "runs" / prompt / "subjects.parquet").to_pylist()
-    claims = [{k: c[k] for k in ("body_sha", "claim_index", "type", "organization", "verified", "reasons")}
-              for c in claims_all if c["family"] == family and c["body_sha"] in bodies]
+    claims = [{
+        "body_sha": c["body_sha"],
+        "claim_index": c["claim_index"],
+        "type": c["type"],
+        "organization": c["organization"],
+        "normalized_organization": c.get("normalized_organization") or c["organization"],
+        "normalized_parent_body": c.get("normalized_parent_body") or c.get("parent_body"),
+        "verified": c["verified"],
+        "reasons": c["reasons"],
+    } for c in claims_all if c["family"] == family and c["body_sha"] in bodies]
     subjects = [{"body_sha": s["body_sha"], "subject_index": s["subject_index"], "verbatim": s.get("verbatim"),
                  "grounded": s["grounded"], "document_type": s["document_type"]}
                 for s in subjects_all if s["family"] == family and s["body_sha"] in bodies]
@@ -219,7 +228,9 @@ def run(prompt: str, family: str, splits: set[str]) -> dict:
             ("grounded", pa.bool_()), ("document_type", pa.string())])),
         "claims": pa.Table.from_pylist(claims, schema=pa.schema([
             ("body_sha", pa.string()), ("claim_index", pa.int64()), ("type", pa.string()),
-            ("organization", pa.string()), ("verified", pa.bool_()), ("reasons", pa.list_(pa.string()))])),
+            ("organization", pa.string()), ("normalized_organization", pa.string()),
+            ("normalized_parent_body", pa.string()), ("verified", pa.bool_()),
+            ("reasons", pa.list_(pa.string()))])),
         "texts": pa.table({"body_sha": sorted(bodies), "text": [texts[b]["text"] for b in sorted(bodies)]}),
     }
     inputs = []

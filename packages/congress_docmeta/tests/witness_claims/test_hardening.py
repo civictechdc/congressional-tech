@@ -379,7 +379,7 @@ def test_fetch_pdf_bytes_verifies_sha256_and_refuses_git_repo_cache(tmp_path: Pa
         return _FakeResp(gz_payload)
 
     with patch("urllib.request.urlopen", side_effect=fake_urlopen):
-        out = acroform.fetch_pdf_bytes(good_sha, cache_dir=tmp_path / "pdf_cache", allow_cache_inside_tmp=True)
+        out = acroform.fetch_pdf_bytes(good_sha, cache_dir=tmp_path / "pdf_cache")
     assert out.is_file() and out.read_bytes() == raw_pdf
     assert "User-agent" in seen_headers or "User-Agent" in seen_headers
 
@@ -387,9 +387,11 @@ def test_fetch_pdf_bytes_verifies_sha256_and_refuses_git_repo_cache(tmp_path: Pa
     bad_sha = "0" * 64
     with patch("urllib.request.urlopen", side_effect=fake_urlopen):
         with pytest.raises(ValueError, match="SHA-256 mismatch"):
-            acroform.fetch_pdf_bytes(bad_sha, cache_dir=tmp_path / "pdf_cache", allow_cache_inside_tmp=True)
+            acroform.fetch_pdf_bytes(bad_sha, cache_dir=tmp_path / "pdf_cache")
 
-    # Caching inside a git repo is refused
+    # Caching inside a git repo (including git worktrees under /private/tmp) is ALWAYS refused
+    import inspect
+    assert "allow_cache_inside_tmp" not in inspect.signature(acroform.fetch_pdf_bytes).parameters
     repo_root = Path(__file__).resolve().parents[4]
     with pytest.raises(ValueError, match="Refusing to cache downloaded PDFs inside a git repository"):
         acroform.fetch_pdf_bytes(good_sha, cache_dir=repo_root / "tmp_bad_cache")
@@ -510,6 +512,7 @@ def test_witr_fix1_subbody_fragments_require_parent_body():
     assert ["organization_subbody_fragment" in c["reasons"] for c in res["claims"][:4]] == [True, True, True, True]
     assert [c["verified"] for c in res["claims"][4:]] == [True, True]
     assert res["claims"][4]["normalized_parent_body"] == "National Association of State Secretaries"
+    assert res["claims"][4]["normalized_value"] == "National Association of State Secretaries — Executive Board"
     assert verify.is_standalone_subbody_fragment("Program Committee", None) is True
     assert verify.is_standalone_subbody_fragment("Program Committee", "American Society of Virology") is False
 
@@ -831,3 +834,402 @@ def test_witness_claims_zero_agpl_fitz_imports_and_zero_opus_models():
                 assert "claude" not in fam.lower()
                 assert "opus" not in model_id.lower()
                 assert "claude" not in model_id.lower()
+
+
+# --- Round-1 Blind Review Regression Tests (P0-1..P0-3, P1-1..P1-7, P2) ---
+
+
+def test_p0_1_allowlist_partial_overlap_cannot_shield_real_pii():
+    attack = (
+        "Grant: john.doe@gmail.com\n"
+        "Contact S. 202-555-0194\n"
+        "M.S. 202-555-0194\n"
+        "Project 123-45-6789\n"
+        "1428 S. Oak Street, Apt S 4\n"
+        "Legitimate: NIH Grant R01-HL123456, S. 567, H.R. 1234, EIN 12-3456789, 112 S. Ct. 1234, $2,450,000, 2008-2014."
+    )
+    res = pii.scrub_text(attack)
+    for leaked in (
+        "john.doe@gmail.com",
+        "202-555-0194",
+        "123-45-6789",
+        "1428 S. Oak Street",
+    ):
+        assert leaked not in res.scrubbed_text, f"P0-1 allowlist bypass leaked {leaked!r}: {res.scrubbed_text}"
+    for preserved in ("R01-HL123456", "S. 567", "H.R. 1234", "12-3456789", "112 S. Ct. 1234", "$2,450,000", "2008-2014"):
+        assert preserved in res.scrubbed_text
+    assert pii.assert_zero_page_pii_leak(res.scrubbed_text)["passed"] is True
+
+
+def test_p0_2_extended_address_pob_full_state_phone_and_dob_coverage():
+    adversarial = (
+        "400 5th Ave\n"
+        "100 1st Parkway\n"
+        "250 3rd Avenue South\n"
+        "400 5th Street, 8th Floor\n"
+        "1428 Silver Oak Court\n"
+        "123-45 Queens Boulevard\n"
+        "Portland, Oregon 97204-1234\n"
+        "Sacramento, California 95814\n"
+        "Post Office Box 1234\n"
+        "POB 4821\n"
+        "Home Address:\n1428 4th Street\n"
+        "Tel: 202/555-0194 | Mobile: +1(202)555-0194 | Intl: +442079460958\n"
+        "DOB: 14 March 1978 | DOB: 03.14.1978 | Date of Birth: 1978/03/14\n"
+        "Safe: 4th U.S. Circuit Court | Address:\nAlaska Department of Fish and Game\n"
+    )
+    res = pii.scrub_text(adversarial)
+    for secret in (
+        "400 5th Ave",
+        "100 1st Parkway",
+        "250 3rd Avenue South",
+        "8th Floor",
+        "1428 Silver Oak Court",
+        "123-45 Queens Boulevard",
+        "97204-1234",
+        "95814",
+        "Post Office Box 1234",
+        "POB 4821",
+        "1428 4th Street",
+        "202/555-0194",
+        "555-0194",
+        "+442079460958",
+        "14 March 1978",
+        "03.14.1978",
+        "1978/03/14",
+    ):
+        assert secret not in res.scrubbed_text, f"P0-2 leaked {secret!r}: {res.scrubbed_text}"
+    assert "4th U.S. Circuit Court" in res.scrubbed_text
+    assert "Alaska Department of Fish and Game" in res.scrubbed_text
+    assert pii.assert_zero_page_pii_leak(res.scrubbed_text)["passed"] is True
+
+
+def test_p0_3_fill_and_sign_empty_widgets_never_false_short_circuit():
+    # Mirrors real canary b6fcede719: Adobe Fill-&-Sign leaves template disclosure widgets empty!
+    pdf_bytes = _build_acroform_pdf(
+        text_fields={
+            "Hearing": "Title",
+            "Witness Name": "",
+            "Fiduciary": "",
+            "Federal Grants": "",
+            "Foreign Payments": "",
+        }
+    )
+    body_text = (
+        "Truth in Testimony Disclosure Form\n"
+        "Are you a fiduciary—including, but not limited to, a director, officer, advisor, or resident agent—of any "
+        "organization or entity that has an interest in the subject matter of the hearing? If so, please list the name of "
+        "the organization(s) or entities.\n"
+        "I am a senior advisor to Broadspan Capital, which is an investment bank.\n"
+        "*Rule XI, clause 2(g)(5)\n"
+    )
+    rep = acroform.extract_acroform(pdf_bytes, body_text=body_text)
+    assert rep.has_acroform is True and rep.filled_text_fields <= 1
+    na = acroform.is_explicit_na_disclosure(body_text, rep)
+    assert na.is_explicit_na is False
+    assert na.has_substantive_fiduciary is True
+
+    # Even with filled header widgets, blank (non-explicit) grant/foreign boxes must fail closed!
+    blank_disclosure_pdf = _build_acroform_pdf(
+        text_fields={
+            "Witness Name": "Jane Doe",
+            "Position/Title": "Director",
+            "Fiduciary": "",
+            "Federal Grants": "",
+            "Foreign Payments": "",
+        }
+    )
+    rep2 = acroform.extract_acroform(blank_disclosure_pdf)
+    na2 = acroform.is_explicit_na_disclosure("Truth in Testimony Disclosure Form", rep2)
+    assert na2.is_explicit_na is False
+
+    # Filled explicit-N/A AcroForm whose pdftotext emits header widget values after the fiduciary prompt
+    # STILL short-circuits cleanly, whereas extra unlisted content-stream text blocks short-circuiting!
+    explicit_na_pdf = _build_acroform_pdf(
+        text_fields={
+            "Committee": "Judiciary",
+            "Witness Name": "Nancy L Rose",
+            "Position/Title": "Professor of Economics",
+            "Fiduciary": "No",
+            "Federal Grants": "None",
+            "Foreign Payments": "None",
+        }
+    )
+    rep3 = acroform.extract_acroform(explicit_na_pdf)
+    reordered_bt = (
+        "Truth in Testimony Disclosure Form\n"
+        "Are you a fiduciary—including a director or advisor—of any organization(s) or entities.\n"
+        "Judiciary\nNancy L Rose\nProfessor of Economics\nNo\n"
+        "Please list any federal grants or contracts received in the past 36 months. Include the source and amount of each grant or contract.\nNone\n"
+        "Please list any contracts, grants, or payments originating with a foreign government. Include the source and amount of each payment.\nNone\n"
+        "False Statements Act\n"
+    )
+    assert acroform.is_explicit_na_disclosure(reordered_bt, rep3).is_explicit_na is True
+    hybrid_bt = reordered_bt.replace("No\n", "No\nSenior Advisor to Broadspan Capital\n", 1)
+    assert acroform.is_explicit_na_disclosure(hybrid_bt, rep3).is_explicit_na is False
+
+
+def test_p1_1_multirow_acroform_tables_and_repeatable_disclosures_preserved():
+    # Mirrors real canary 1f4eb64d8c (Lockheed Martin multi-row federal grants + foreign payments)
+    pdf_bytes = _build_acroform_pdf(
+        text_fields={
+            "Witness name": "Gregory M. Ulmer",
+            "PositionTitle": "Executive Vice President, Lockheed Martin Aeronautics",
+            "Federal agencyRow1": "U.S. Navy",
+            "Federal grant contractRow1": "N00019-19-G-0008",
+            "Dollar valueRow1": "3,716,538",
+            "Federal agencyRow2": "U.S. Air Force",
+            "Federal grant contractRow2": "FA8615-20-C-6001",
+            "Dollar valueRow2": "1,989,843",
+            "Foreign governmentRow1": "AUSTRALIAN GOV DEPT OF DEFENCE",
+            "Dollar valueRow1_2": "530,212,325",
+        }
+    )
+    rep = acroform.extract_acroform(pdf_bytes)
+    assert len(rep.table_rows) == 3
+    block = acroform.render_acroform_block(rep)
+    for expected in ("U.S. Navy", "3,716,538", "U.S. Air Force", "1,989,843", "AUSTRALIAN GOV DEPT OF DEFENCE", "530,212,325"):
+        assert expected in block
+    na = acroform.is_explicit_na_disclosure("", rep)
+    assert na.is_explicit_na is False
+    assert na.has_substantive_grant is True
+    assert na.has_substantive_foreign is True
+
+
+def test_p1_2_document_type_other_and_non_disclosure_ttf_only_rejected():
+    text = "Jane Doe is Director at Acme Institute. Federal Grants: NSF Award $500,000 FY2024."
+    payload_other = {
+        "document_type": "other",
+        "signature_date": None,
+        "subjects": [{"name_quote": "Jane Doe"}],
+        "claims": [
+            _make_claim(
+                evidence_quote="Jane Doe is Director at Acme Institute.",
+                organization="Acme Institute",
+                title="Director",
+                current=True,
+            )
+        ],
+    }
+    res_other = verify.verify_payload(payload_other, verify.Doc(text, [0], []), kind="bio")
+    assert res_other["claims"][0]["verified"] is False
+    assert "document_type_other" in res_other["claims"][0]["reasons"]
+
+    payload_bio_grant = {
+        "document_type": "biography",
+        "signature_date": None,
+        "subjects": [{"name_quote": "Jane Doe"}],
+        "claims": [
+            _make_claim(
+                type="federal_grant_contract",
+                evidence_quote="Federal Grants: NSF Award $500,000 FY2024.",
+                organization="NSF",
+                amount_raw="$500,000",
+                fiscal_years="FY2024",
+            )
+        ],
+    }
+    res_bio_grant = verify.verify_payload(payload_bio_grant, verify.Doc(text, [0], []), kind="ttf")
+    assert res_bio_grant["claims"][0]["verified"] is False
+    assert "ttf_only_type_non_disclosure_doc" in res_bio_grant["claims"][0]["reasons"]
+
+
+def test_p1_3_dehyphenation_fixes_routine_wrapped_words_and_keeps_explicit_compounds():
+    cases = {
+        "Pre-\nsident": "President",
+        "Pro-\ngram": "Program",
+        "Re-\nsearch": "Research",
+        "Ex-\necutive": "Executive",
+        "Inter-\nnational": "International",
+        "Trans-\nportation": "Transportation",
+        "Co-\nmmittee": "Committee",
+        "Sub-\ncommittee": "Subcommittee",
+        "Special Edu-\ncation": "Special Education",
+        "co-\nchair": "co-chair",
+        "non-\nprofit": "non-profit",
+        "vice-\npresident": "vice-president",
+        "U.S.-\nChina": "U.S.-China",
+    }
+    for raw, want in cases.items():
+        assert verify.normalize_join_value(raw) == want
+
+
+def test_p1_4_claims_sha_mismatch_raises_and_qualify_handles_gemini_only(tmp_path: Path):
+    sha = "b" * 64
+    (tmp_path / "inputs").mkdir()
+    (tmp_path / "runs").mkdir()
+    (tmp_path / "inputs" / "selection.json").write_text(
+        json.dumps([{"body_sha": sha, "link_key": "lk1", "kind": "bio", "split": "canary"}])
+    )
+    pq.write_table(
+        pa.table(
+            {
+                "body_sha": [sha],
+                "text": ["Jane Doe is Director at Acme Lab."],
+                "page_offsets": [[0]],
+                "ocr_pages": [[]],
+                "text_sha256": [hashlib.sha256(b"Jane Doe is Director at Acme Lab.").hexdigest()],
+            }
+        ),
+        tmp_path / "inputs" / "texts.parquet",
+    )
+    (tmp_path / "runs" / "completions-v3.jsonl").write_text(
+        json.dumps(
+            {
+                "body_sha": sha,
+                "family": "gemini",
+                "model_id": "gemini-4-neon-high",
+                "ok": True,
+                "error": None,
+                "prepared_text_sha256": "deadbeef" * 8,  # Wrong SHA!
+                "parsed": {"document_type": "biography", "signature_date": None, "subjects": [], "claims": []},
+            }
+        )
+        + "\n"
+    )
+    with pytest.raises(ValueError, match="Prepared text SHA mismatch"):
+        claims_mod.build("v3", tmp_path)
+
+    # Confirm attach.sql wires normalized_parent_body & normalized_organization (P1-5)
+    attach_sql_text = (Path(verify.__file__).resolve().parent / "attach.sql").read_text()
+    assert "normalized_parent_body" in attach_sql_text
+    assert "normalized_organization" in attach_sql_text
+
+
+def test_p1_6_radio_precedence_and_non_ocr_synthetic_acroform_page():
+    # Explicit state `/Choice2` or `/Non-governmental` MUST win even when widget_index_in_group == 0!
+    chk, val = acroform._resolve_button_semantic(
+        "entity_type", "Entity Type", "/Non-governmental", "/Non-governmental", (), 0, 2, None
+    )
+    assert chk is True and val == "Non-governmental"
+    chk2, val2 = acroform._resolve_button_semantic(
+        "representation", "Representation", "/Choice2", "/Choice2", (), 0, 2, None
+    )
+    assert chk2 is True and val2 == "Organization"
+
+    # Synthetic non-OCR page prevents digital AcroForm quotes from inheriting on_ocr_page=True
+    pdf_bytes = _build_acroform_pdf(
+        text_fields={"Witness Name": "Ada Lovelace", "Federal Grants": "DOE Award $250,000 FY2024"}
+    )
+    rep = acroform.extract_acroform(pdf_bytes)
+    p1 = "OCR Page 1 text\n"
+    p2 = "OCR Page 2 text\n"
+    aug_text, aug_offsets, augmented = acroform.augment_text_with_acroform(p1 + p2, [0, len(p1.encode())], rep)
+    assert augmented is True
+    assert len(aug_offsets) == 3  # Synthetic page 3 for [ACROFORM FIELDS]
+    doc = verify.Doc(aug_text, aug_offsets, ocr_pages=[1, 2])
+    loc, err = doc.locate("DOE Award $250,000 FY2024")
+    assert err is None and loc is not None
+    assert loc.on_ocr_page is False
+
+
+def test_p1_7_abbreviated_end_years_non_usd_currency_sig_dates_and_ceo_role_exact():
+    text = (
+        "Dr. Richard Painter\n"
+        "2007-10 Chair, Midwest Energy Lab\n"
+        "1994–97 Co-Director, Law and Entrepreneurship Center\n"
+        "2015-2020 Chief Executive Officer, Acme Bio Corp\n"
+    )
+    payload = {
+        "document_type": "biography",
+        "signature_date": None,
+        "subjects": [{"name_quote": "Dr. Richard Painter"}],
+        "claims": [
+            _make_claim(
+                evidence_quote="2007-10 Chair, Midwest Energy Lab",
+                organization="Midwest Energy Lab",
+                title="Chair",
+                start_year="2007",
+                end_year="2010",
+                current=False,
+            ),
+            _make_claim(
+                evidence_quote="1994–97 Co-Director, Law and Entrepreneurship Center",
+                organization="Law and Entrepreneurship Center",
+                title="Co-Director",
+                start_year="1994",
+                end_year="1997",
+                current=False,
+            ),
+            _make_claim(
+                evidence_quote="2015-2020 Chief Executive Officer, Acme Bio Corp",
+                organization="Acme Bio Corp",
+                title="Chief Executive Officer",
+                start_year="2015",
+                end_year="2020",
+                current=False,
+            ),
+        ],
+    }
+    res = verify.verify_payload(payload, verify.Doc(text, [0], []), kind="bio")
+    assert [c["verified"] for c in res["claims"]] == [True, True, True]
+    assert res["claims"][2]["date_scope"] == "role_exact"
+
+    # Non-USD currencies rejected in parse_amount_usd
+    assert verify.parse_amount_usd("CAD $500,000") is None
+    assert verify.parse_amount_usd("AUD $100,000") is None
+    assert verify.parse_amount_usd("NZD $75,000") is None
+    assert verify.parse_amount_usd("HK$50,000") is None
+    assert verify.parse_amount_usd("SGD $10,000") is None
+    assert verify.parse_amount_usd("$1,250,000") == 1_250_000.0
+
+    # $0-only Rule XI grant rejected
+    ttf_zero = "Truth in Testimony\nWitness Name: Jane Doe\nFederal Grants: NIH $0\n"
+    res_zero = verify.verify_payload(
+        {
+            "document_type": "disclosure_form",
+            "signature_date": None,
+            "subjects": [{"name_quote": "Jane Doe"}],
+            "claims": [
+                _make_claim(
+                    type="federal_grant_contract",
+                    evidence_quote="Federal Grants: NIH $0",
+                    organization="NIH",
+                    amount_raw="$0",
+                )
+            ],
+        },
+        verify.Doc(ttf_zero, [0], []),
+        kind="ttf",
+    )
+    assert res_zero["claims"][0]["verified"] is False
+    assert "negative_placeholder_value" in res_zero["claims"][0]["reasons"]
+
+    # Signature date parsing: abbreviated months, OCR comma spaces, YYYY/MM/DD
+    assert verify.parse_signature_date_iso("Feb. 14, 2025") == "2025-02-14"
+    assert verify.parse_signature_date_iso("May 25 , 2023") == "2023-05-25"
+    assert verify.parse_signature_date_iso("2025/06/02") == "2025-06-02"
+
+
+def test_p2_packet_descending_score_budget_schema_and_hmac_permissions(tmp_path: Path):
+    # P2-1: High-scoring later page MUST NOT be truncated by a verbose lower-scoring earlier page!
+    pages = ["Mr. Chairman testimony page.\n"] * 12
+    pages[1] = "Biography summary. " + ("x" * 1500) + "\n"  # lower-scoring early bio page (score ~1.2..5)
+    pages[10] = (
+        "Truth in Testimony Disclosure Form\nRule XI, clause 2(g)(5)\n"
+        "Federal grants or contracts: DOE Award DE-SC0012345 $950,000\n"
+    )
+    offs = []
+    pos = 0
+    for pg in pages:
+        offs.append(pos)
+        pos += len(pg.encode("utf-8"))
+    win = packet.slice_packet("".join(pages), offs, ocr_pages=[], kind="ttf", max_chars=400)
+    assert "DE-SC0012345 $950,000" in win.text
+    assert 11 in win.selected_original_pages
+
+    # P2-2: Explicit Arrow schema for internal_dedupe_signals (empty orcids stays list<string>, never list<null>)
+    key = pii.load_or_create_internal_hmac_key(tmp_path / "enclave")
+    assert (tmp_path / "enclave" / ".internal_hmac_key").stat().st_mode & 0o777 == 0o600
+    sig = pii.extract_internal_dedupe_signals("Jane Doe is Director in Austin, TX (2019).", body_sha="c" * 64, hmac_key=key)
+    tbl = pii.internal_dedupe_signals_table([sig])
+    assert tbl.schema.field("orcids").type == pa.list_(pa.string())
+    assert tbl.schema.field("career_years").type == pa.list_(pa.int32())
+
+    # P2-3: Cross-page PII scrub shifts page offsets accurately
+    p1 = "Contact: 1428 Maple Street\n"
+    p2 = "Bethesda, MD 20814\nCareer: Director at Acme Lab."
+    scrub_res, new_offs = pii.scrub_document(p1 + p2, [0, len(p1.encode("utf-8"))])
+    assert pii.assert_zero_page_pii_leak(scrub_res.scrubbed_text, new_offs)["passed"] is True
+    assert "Director at Acme Lab." in scrub_res.scrubbed_text
+    assert len(new_offs) == 2 and new_offs[0] == 0 and new_offs[1] <= len(scrub_res.scrubbed_text.encode("utf-8"))

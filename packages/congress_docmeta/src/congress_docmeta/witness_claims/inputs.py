@@ -23,7 +23,6 @@ import pyarrow.parquet as pq
 from congress_docmeta.v7.factory.cache import discover_main_checkout_root
 
 from . import PDF_TEXT_VERSION, RELEASE_ID, SLICE_DIRNAME
-from .packet import PacketWindow, slice_packet
 
 SEED = "ct-8pbz-slice1-20261204"
 TABLES = ("detail", "witnesses", "people", "meetings")
