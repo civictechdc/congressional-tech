@@ -6,6 +6,8 @@ import {
 import {DirectoryEvidence, PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
+import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
+import type {WitnessProfileData} from './witness-profiles-lookup.ts';
 import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 
 function unlistedText(item:any):string|null{
@@ -30,6 +32,8 @@ export function WitnessDetail({
   onInspect,
   onClose,
   closeLabel,
+  witnessProfile,
+  witnessProfilesUrl,
 }:{
   witness:any;
   committeesCatalog?:CommitteeCatalogInput;
@@ -45,6 +49,8 @@ export function WitnessDetail({
   onInspect?:()=>void;
   onClose?:()=>void;
   closeLabel?:string;
+  witnessProfile?:WitnessProfileData|null;
+  witnessProfilesUrl?:string;
 }){
   if(!witness)return null;
   const organizations:string[]=Array.isArray(witness.organizations)?witness.organizations:witness.organization?[witness.organization]:[];
@@ -57,6 +63,11 @@ export function WitnessDetail({
   const recordLabel=witnessRecordEntryLabel(witness.witness_type);
   const named=witnessMember(witness);
   const witnessUnlisted=unlistedText(witness);
+  const witnessKeys=[
+    ...(witness.witness_key ? [String(witness.witness_key)] : []),
+    ...appearances.map((a: any) => String(a?.witness_key ?? '').trim()).filter(Boolean),
+  ];
+  const hearingPageUrl=appearances.find((a:any)=>a?.page_url)?.page_url??witness.page_url??null;
 
   return <section className="archive-entity-card" aria-label={recordLabel||'Witness details'} data-archive-entity="witness">
     <header className="archive-entity-header">
@@ -98,10 +109,7 @@ export function WitnessDetail({
       </p>}
       <SpicyEntitiesCard
         identifiers={named ? [{scheme: 'bioguide', value: named.bioguide_id}] : []}
-        witnessKeys={[
-          ...(witness.witness_key ? [String(witness.witness_key)] : []),
-          ...appearances.map((a: any) => String(a?.witness_key ?? '').trim()).filter(Boolean),
-        ]}
+        witnessKeys={witnessKeys}
       />
     </header>
 
@@ -138,6 +146,17 @@ export function WitnessDetail({
         })}
       </ul>
     </div>}
+
+    <WitnessProfilesSections
+      witnessKeys={witnessKeys}
+      documents={documents}
+      hearingPageUrl={hearingPageUrl}
+      committeesCatalog={committeesCatalog}
+      compact={compact}
+      onSelect={onSelect}
+      pointerUrl={witnessProfilesUrl}
+      initialProfile={witnessProfile}
+    />
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
       <h3>{witness.witness_type==='member_statement'?'Archived member statements':'Submitted Documents'} ({documents.length})</h3>

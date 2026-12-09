@@ -250,3 +250,33 @@ class SpicyEntityQuery(Query):
     @classmethod
     def _limit(cls, value):
         return exact_scalar(value, 'INTEGER', 'limit')
+
+
+class WitnessDisclosuresQuery(Query):
+    witness_key: str | None = Field(default=None, min_length=1, max_length=256)
+    entity_id: str | None = Field(default=None, min_length=1, max_length=256)
+    query: str | None = Field(default=None, min_length=1, max_length=256)
+    funder: str | None = Field(default=None, min_length=1, max_length=256)
+    recipient: str | None = Field(default=None, min_length=1, max_length=256)
+    disclosure_type: Literal['federal_grant_contract', 'foreign_gov_payment'] | None = None
+    claim_type: Literal[
+        'employment',
+        'fiduciary',
+        'represented_entity',
+        'education',
+        'military_rank',
+        'bar_admission',
+    ] | None = None
+    include: Literal['all', 'grants', 'career'] = 'all'
+    limit: int = Field(default=25, ge=1, le=100)
+    offset: int = Field(default=0, ge=0, le=100_000)
+
+    @field_validator('witness_key', mode='before')
+    @classmethod
+    def _witness_key(cls, value):
+        return None if value is None else exact_scalar(value, 'VARCHAR', 'witness_key')
+
+    @field_validator('limit', 'offset', mode='before')
+    @classmethod
+    def _bounds(cls, value, info):
+        return exact_scalar(value, 'INTEGER', info.field_name)

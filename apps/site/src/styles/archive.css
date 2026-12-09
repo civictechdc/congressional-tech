@@ -1076,3 +1076,56 @@ button.archive-measure-pill.archive-pill-active:hover {
 .archive-redline-notes {
   margin-top: var(--ctdc-space-2xs);
 }
+
+.archive-disclosure-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.archive-disclosure-badge {
+  font-weight: var(--ctdc-weight-semibold);
+}
+
+.archive-disclosure-federal {
+  background: rgba(16, 67, 120, 0.1);
+  color: var(--ctdc-primary);
+  border-color: rgba(16, 67, 120, 0.25);
+}
+
+.archive-disclosure-foreign {
+  background: rgba(185, 28, 28, 0.1);
+  color: #991b1b;
+  border-color: rgba(185, 28, 28, 0.28);
+}
+
+.archive-claim-badge {
+  background: rgba(86, 92, 101, 0.1);
+  color: var(--ctdc-ink);
+  border-color: rgba(86, 92, 101, 0.22);
+  font-weight: var(--ctdc-weight-semibold);
+}
+
+.archive-disclosure-amount {
+  font-weight: var(--ctdc-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--ctdc-ink);
+  margin-left: auto;
+}
+
+.archive-evidence-quote {
+  margin: 0.35rem 0 0;
+  padding: 0.35rem 0.6rem;
+  border-left: 2px solid rgba(16, 67, 120, 0.3);
+  background: rgba(16, 67, 120, 0.03);
+  font-size: var(--ctdc-text-xs);
+  line-height: var(--ctdc-leading-relaxed);
+  color: var(--ctdc-ink-secondary);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.archive-disclosure-provenance {
+  margin-top: 0.35rem;
+}

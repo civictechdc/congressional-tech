@@ -2,6 +2,7 @@
 from contextlib import AsyncExitStack, asynccontextmanager
 from functools import partial
 import math
+from pathlib import Path
 import time
 
 import anyio
@@ -15,8 +16,9 @@ from . import __version__
 from .archive_search import backend_origin, register_tools
 from .models import (DocumentSearch, DocumentQuery, DocumentBatch, EntitySearch, EntityQuery,
                      SqlQuery, ExplorerError, MAX_BYTES, BillActions, RollCalls, MemberBallots,
-                     ActivityQuery, ResearchQuery, SpicyEntityQuery)
+                     ActivityQuery, ResearchQuery, SpicyEntityQuery, WitnessDisclosuresQuery)
 from .spicyentities_bridge import resolve_spicy_entity
+from .witness_profiles_bridge import query_witness_disclosures, summarize_witness_profiles
 from .prompt_contract import build_server_instructions, register_prompts
 from .worker import Worker
 from .release import PUBLICATION, encoded, load_selection, prepare
@@ -33,6 +35,7 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
     worker = Worker(selection, timeout=timeout)
     setup_lock = anyio.Lock()
     origin = backend_origin(search_origin) if search_origin else None
+    profiles_cache_dir = (Path(data_dir) / 'witness_profiles_cache') if data_dir is not None else None
 
     async def ensure_selection():
         if worker.selection is None:
@@ -104,6 +107,106 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
             raise ExplorerError('Response exceeds 128 KiB; request fewer cues or a smaller max_chars window')
         return result
 
+    def _merge_witness_profile_summaries(summaries, keys, *, include_items):
+        matched = [summaries[k] for k in keys if k in summaries]
+        if not matched:
+            return None
+        grants_count = 0
+        fed_count = 0
+        foreign_count = 0
+        total_usd = 0.0
+        top_funders = []
+        grant_items = []
+        grants_truncated = False
+        career_count = 0
+        claim_types = {}
+        top_orgs = []
+        career_items = []
+        career_truncated = False
+        release_id = None
+        seen_grant_ids = set()
+        seen_career_ids = set()
+        for entry in matched:
+            release_id = release_id or entry.get('release_id')
+            gd = entry.get('grant_disclosures')
+            if gd:
+                grants_count += gd['count']
+                fed_count += gd['federal_grant_contract_count']
+                foreign_count += gd['foreign_gov_payment_count']
+                total_usd += gd['total_disclosed_usd']
+                for f in gd.get('top_funders', ()):
+                    if f not in top_funders and len(top_funders) < 5:
+                        top_funders.append(f)
+                if gd.get('truncated'):
+                    grants_truncated = True
+                for item in gd.get('items', ()):
+                    cid = item.get('claim_id')
+                    if cid not in seen_grant_ids:
+                        seen_grant_ids.add(cid)
+                        grant_items.append(item)
+            cc = entry.get('career_claims')
+            if cc:
+                career_count += cc['count']
+                for k_ct, v_ct in cc.get('claim_types', {}).items():
+                    claim_types[k_ct] = claim_types.get(k_ct, 0) + v_ct
+                for org in cc.get('organizations', ()):
+                    if org not in top_orgs and len(top_orgs) < 5:
+                        top_orgs.append(org)
+                if cc.get('truncated'):
+                    career_truncated = True
+                for item in cc.get('items', ()):
+                    cid = item.get('claim_id')
+                    if cid not in seen_career_ids:
+                        seen_career_ids.add(cid)
+                        career_items.append(item)
+        out = {}
+        if grants_count:
+            gd_out = {
+                'release_id': release_id,
+                'count': grants_count,
+                'federal_grant_contract_count': fed_count,
+                'foreign_gov_payment_count': foreign_count,
+                'total_disclosed_usd': round(total_usd, 2),
+                'top_funders': top_funders,
+            }
+            if include_items:
+                grant_items.sort(key=lambda x: (-(x.get('amount_usd') or -1.0), x.get('claim_id') or ''))
+                gd_out['items'] = grant_items[:5]
+                gd_out['truncated'] = grants_truncated or grants_count > len(gd_out['items'])
+            out['grant_disclosures'] = gd_out
+        if career_count:
+            cc_out = {
+                'release_id': release_id,
+                'count': career_count,
+                'claim_types': claim_types,
+                'organizations': top_orgs,
+            }
+            if include_items:
+                cc_out['items'] = career_items[:5]
+                cc_out['truncated'] = career_truncated or career_count > len(cc_out['items'])
+            out['career_claims'] = cc_out
+        return out or None
+
+    def _attach_row_profiles(result, row, merged, *, max_bytes=MAX_BYTES - 1024):
+        if not merged:
+            return
+        added = []
+        for field in ('grant_disclosures', 'career_claims'):
+            if field in merged:
+                row[field] = merged[field]
+                added.append(field)
+        if len(encoded(result)) <= max_bytes:
+            return
+        # Drop sample items first so counts and totals still fit inside the byte cap.
+        for field in added:
+            if 'items' in row[field]:
+                row[field] = {k: v for k, v in row[field].items() if k != 'items'}
+                row[field]['truncated'] = True
+        if len(encoded(result)) <= max_bytes:
+            return
+        for field in added:
+            row.pop(field, None)
+
     async def caption_read(target,query):
         if worker.selection['manifest'].get('text_index'):
             retained=await call('indexed_caption_text',dict(source=target,query=query.model_dump()))
@@ -173,7 +276,22 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         if include is not None:
             value['include']=include
         query=HearingBundleQuery.model_validate(value)
-        return await call('get_hearing_bundle',query.model_dump())
+        result=await call('get_hearing_bundle',query.model_dump())
+        witness_section=result.get('sections',{}).get('witnesses')
+        witness_rows=witness_section.get('rows') if isinstance(witness_section,dict) else None
+        if witness_rows:
+            keys=[str(r.get('witness_key') or '').strip().lower() for r in witness_rows if r.get('witness_key')]
+            if keys:
+                summaries=await anyio.to_thread.run_sync(
+                    partial(summarize_witness_profiles, keys, include_items=False, cache_dir=profiles_cache_dir)
+                )
+                if summaries:
+                    for row in witness_rows:
+                        wk=str(row.get('witness_key') or '').strip().lower()
+                        if wk in summaries:
+                            merged=_merge_witness_profile_summaries(summaries, [wk], include_items=False)
+                            _attach_row_profiles(result, row, merged, max_bytes=MAX_BYTES - 2048)
+        return result
 
     @mcp.tool(annotations=annotations)
     async def resolve_citation(citation: dict) -> dict:
@@ -375,7 +493,23 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         For a saved HLS (m3u8) track, saved_url downloads the retained playlist file.
         Relative segment paths refer to the publisher's playlist context. Use the publisher recording link for playback.
         """
-        return await call('get_entity', query.model_dump())
+        result = await call('get_entity', query.model_dump())
+        if (query.section == 'record' and query.fields is None and query.mode == 'detail'
+                and query.table in ('witnesses', 'people') and result.get('rows')):
+            row = result['rows'][0]
+            if query.table == 'witnesses':
+                raw_keys = [row.get('witness_key')] if row.get('witness_key') else []
+            else:
+                raw_keys = list(row.get('witness_keys') or ())
+            keys = [str(k).strip().lower() for k in raw_keys if str(k or '').strip()]
+            if keys:
+                summaries = await anyio.to_thread.run_sync(
+                    partial(summarize_witness_profiles, keys, include_items=True, max_items=5, cache_dir=profiles_cache_dir)
+                )
+                if summaries:
+                    merged = _merge_witness_profile_summaries(summaries, keys, include_items=True)
+                    _attach_row_profiles(result, row, merged)
+        return result
 
     @mcp.tool(annotations=annotations)
     async def query_sql(query: SqlQuery) -> dict:
@@ -472,6 +606,105 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
                 limit=query.limit,
             )
         )
+        return bounded(result)
+
+    @mcp.tool(annotations=annotations)
+    async def get_witness_disclosures(query: WitnessDisclosuresQuery) -> dict:
+        """Read verified public House Rule XI federal grants, foreign government payments, and career disclosures.
+
+        Queries the published public witness-profiles dataset (audience='public', pii_audit.passed=true,
+        SHA-256 verified) joined strictly by 16-hex witness_key (ct_witness_appearance).
+        Filter by witness_key, entity_id (a Congressional Tech person_key, org_id, or SpicyEntities
+        person:/org: ID), free-text query, funder, recipient, disclosure_type ('federal_grant_contract'
+        or 'foreign_gov_payment'), or claim_type ('employment', 'fiduciary', 'represented_entity',
+        'education', 'military_rank', 'bar_admission'). Degrades gracefully when the live witness-profiles
+        endpoint is unreachable.
+        """
+        resolved_keys: list[str] = []
+        entity_resolution: dict | None = None
+
+        if query.witness_key:
+            resolved_keys.append(query.witness_key.strip().lower())
+            try:
+                ent = await call('get_entity', {'table': 'witnesses', 'id': query.witness_key, 'mode': 'summary'})
+                rows = ent.get('rows') or []
+                if rows and rows[0].get('witness_key'):
+                    canon = str(rows[0]['witness_key']).strip().lower()
+                    if canon and canon not in resolved_keys:
+                        resolved_keys.append(canon)
+            except ToolError:
+                pass
+
+        if query.entity_id:
+            eid = query.entity_id.strip()
+            found_for_entity: list[str] = []
+            source = None
+            if eid.startswith(('person:', 'org:')):
+                source = 'spicyentities'
+                resolved_se = await anyio.to_thread.run_sync(
+                    partial(resolve_spicy_entity, system='entity_id', identifier=eid, limit=5)
+                )
+                for entity in resolved_se.get('entities') or ():
+                    for ident in entity.get('identifiers') or ():
+                        if ident.get('source_system') == 'ct_witness_appearance' and ident.get('source_identifier'):
+                            found_for_entity.append(str(ident['source_identifier']).strip().lower())
+            else:
+                for table_name in ('people', 'organizations', 'witnesses'):
+                    try:
+                        ent = await call('get_entity', {'table': table_name, 'id': eid, 'mode': 'detail'})
+                    except ToolError:
+                        continue
+                    rows = ent.get('rows') or []
+                    if not rows:
+                        continue
+                    row = rows[0]
+                    source = f'archive:{table_name}'
+                    if table_name == 'people':
+                        found_for_entity.extend(
+                            str(k).strip().lower() for k in (row.get('witness_keys') or ()) if str(k or '').strip()
+                        )
+                    elif table_name == 'organizations':
+                        found_for_entity.extend(
+                            str(a.get('witness_key')).strip().lower()
+                            for a in (row.get('appearances') or ())
+                            if a.get('witness_key')
+                        )
+                    elif table_name == 'witnesses' and row.get('witness_key'):
+                        found_for_entity.append(str(row['witness_key']).strip().lower())
+                    break
+            found_for_entity = list(dict.fromkeys(found_for_entity))
+            entity_resolution = {'entity_id': eid, 'source': source, 'witness_keys': found_for_entity[:50]}
+            for wk in found_for_entity:
+                if wk not in resolved_keys:
+                    resolved_keys.append(wk)
+
+        empty_key_match = bool(query.entity_id and not resolved_keys)
+        result = await anyio.to_thread.run_sync(
+            partial(
+                query_witness_disclosures,
+                witness_keys=resolved_keys or None,
+                query=query.query,
+                funder=query.funder,
+                recipient=query.recipient,
+                disclosure_type=query.disclosure_type,
+                claim_type=query.claim_type,
+                include=query.include,
+                limit=query.limit,
+                offset=query.offset,
+                empty_key_match=empty_key_match,
+                cache_dir=profiles_cache_dir,
+            )
+        )
+        if entity_resolution is not None:
+            result['entity_resolution'] = entity_resolution
+        # Trim tail items gracefully if large evidence quotes approach MAX_BYTES.
+        while len(encoded(result)) > MAX_BYTES - 1024 and (result.get('career_claims') or result.get('grant_disclosures')):
+            if len(result.get('career_claims', ())) >= len(result.get('grant_disclosures', ())):
+                result['career_claims'].pop()
+                result['career_claims_has_more'] = True
+            else:
+                result['grant_disclosures'].pop()
+                result['grant_disclosures_has_more'] = True
         return bounded(result)
 
     return mcp
