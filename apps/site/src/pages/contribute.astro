@@ -6,7 +6,7 @@ import { withBase } from '../lib/paths';
 <Base
   title="Contribute"
   active="contribute"
-  description="How to get involved with the congressional-tech initiative: GitHub, Slack, and a one-command devcontainer setup."
+  description="Find a Congressional Tech project, join the conversation, and choose the setup for website, Python, or archive work."
 >
   <section class="page-hero anchor-dark">
     <div class="container">
@@ -27,7 +27,7 @@ import { withBase } from '../lib/paths';
           <p class="eyebrow step-number">01</p>
           <h2 class="card-title">Find a project</h2>
           <p>
-            Browse the <a href={withBase('/proposals/')}>19 proposals</a> and
+            Browse the <a href={withBase('/proposals/')}>proposals</a> and
             pick one that matches your skills — efforts range from a weekend
             bookmarklet to a full data pipeline, and every one answers a real
             request from people working in and around Congress. Or jump into
@@ -63,18 +63,37 @@ import { withBase } from '../lib/paths';
 
         <article class="card card--gold step-card">
           <p class="eyebrow step-number">03</p>
-          <h2 class="card-title">Clone and build</h2>
+          <h2 class="card-title">Choose your setup</h2>
           <p>
-            The repo ships a{' '}
-            <a href="https://containers.dev/">devcontainer</a> with Python,
-            Node, and Git LFS preconfigured — open it in VS Code and you are
-            ready in one step, no local setup.
+            Clone the repository, then follow the guide for the part you want
+            to change. Website work uses the declared{' '}
+            <a href="https://github.com/civictechdc/congressional-tech/blob/main/.node-version">Node</a> and{' '}
+            <a href="https://github.com/civictechdc/congressional-tech/blob/main/apps/site/package.json">npm</a> versions.
           </p>
           <pre
-            class="quickstart"><code>git lfs install
-git clone https://github.com/civictechdc/congressional-tech.git
-code congressional-tech
-# then: "Dev Containers: Reopen in Container"</code></pre>
+            class="quickstart"><code>git clone https://github.com/civictechdc/congressional-tech.git
+cd congressional-tech</code></pre>
+          <ul class="step-links">
+            <li>
+              <a class="slide-link" href="https://github.com/civictechdc/congressional-tech/blob/main/README.md#the-website">
+                Website setup →
+              </a>
+            </li>
+            <li>
+              <a class="slide-link" href="https://github.com/civictechdc/congressional-tech/blob/main/docs/development.md">
+                Python and native test setup →
+              </a>
+            </li>
+            <li>
+              <a class="slide-link" href="https://github.com/civictechdc/congressional-tech/blob/main/.devcontainer/README.md">
+                VS Code container setup →
+              </a>
+            </li>
+          </ul>
+          <p>
+            Native archive tests also require pinned PDF tools and a local
+            DocSpec runtime. Follow the test setup before running a native lane.
+          </p>
         </article>
       </div>
 
