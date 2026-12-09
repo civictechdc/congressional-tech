@@ -2215,7 +2215,7 @@ def test_mods_person_qualification_requires_package_position_and_original_line()
     ("Hon. Eleanor Holmes Norton, a Delegate in Congress from the District of Columbia",
      ("Eleanor Holmes Norton", "a Delegate in Congress from the District of Columbia", None)),
     ("Nomination of Patrick W. Dunne to be Under Secretary for Benefits of the Department of Veterans Affairs",
-     ("Nomination of Patrick W. Dunne to be Under Secretary for Benefits of the Department of Veterans Affairs", None, None)),
+     ("Patrick W. Dunne", "to be Under Secretary for Benefits of the Department of Veterans Affairs", None)),
     ("Letter from the nominee to the Office of General Counsel, U.S. Department of Veterans Affairs",
      ("Letter from the nominee to the Office of General Counsel", "U.S. Department of Veterans Affairs", None)),
     ("LaVerne Council, Chief Executive Officer, Emerald One, LLC", ("LaVerne Council", "Chief Executive Officer", "Emerald One, LLC")),
@@ -2393,7 +2393,7 @@ def test_mods_print_states_every_held_day_and_labels_statements():
         ("Richard E. Neal", "member_statement"),
         # red-f3: a Member who appears and a nominee are witnesses; only explicit markers make a statement.
         ("Al Green", None),
-        ("Russell T. Vought to be Director", None),
+        ("Russell T. Vought", None),
     ]
 
 

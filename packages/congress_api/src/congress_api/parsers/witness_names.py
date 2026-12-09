@@ -7,6 +7,7 @@ contents headings and offices are not names. No transcription dependency.
 
 from __future__ import annotations
 
+import html
 import re
 
 ## Military ranks, full ("Lieutenant General", "Rear Admiral Upper Half", "Master Chief Petty Officer")
@@ -295,6 +296,22 @@ _GPO_BROKEN_NICKNAME_COMMA = re.compile(
 )
 _GPO_PAIR_NICKNAME = re.compile(r"``([^`'\"\r\n]{1,30})''")
 _QUOTED_SPAN = re.compile(r'"[^"\r\n]{1,40}"')
+_HTML_ENTITY_RE = re.compile(r"&(?:[A-Za-z]{2,12}|#\d{2,5}|#x[0-9A-Fa-f]{2,5});")
+_NOMINATION_TO_BE_RE = re.compile(
+    r"^(?:Nomination\s+of\s+)?(.+?)\s+(to\s+be\s+(?:a\s+|an\s+|the\s+)?[A-Za-z].*)$",
+    re.I,
+)
+_ACCOMPANIED_SEMI_RE = re.compile(r"^([^;]+?)\s*;\s*accompanied\s+by\b.*$", re.I)
+_TRAILING_BARE_ROLE_RE = re.compile(
+    r"^(.+?)\s+(Secretary|Administrator|Commissioner|Director|Chairman|Chairwoman|Governor|Mayor|Ambassador)$"
+)
+
+
+def _decode_html_entities(text: str) -> str:
+    """Decode GPO/HTML named character entities (`H&oslash;eg` -> `Høeg`) without touching plain ampersands."""
+    if "&" not in text or not _HTML_ENTITY_RE.search(text):
+        return text
+    return html.unescape(text)
 
 
 def _normalize_gpo_nicknames(text: str) -> str:
@@ -816,6 +833,7 @@ def witness(text: str) -> dict:
     first comma, so a single word there (or a lower-case particle surname, "van Welie, Gordon") is a surname,
     alone or with its suffix ("Chodak III, Dr. Paul"). Military ranks and credentials are returned verbatim in
     `rank` and `credentials` (owner decision 2026-11-10, ct-17op)."""
+    text = _decode_html_entities(text)
     text = strip_contents_markers(text)
     text = _normalize_gpo_nicknames(text)
     text = re.sub(
@@ -841,6 +859,49 @@ def witness(text: str) -> dict:
 
     parts = _split_witness_commas(after_title)
     name, rest = (parts[0] if parts else ""), parts[1:]
+    # Strip "; Accompanied by ..." from the name segment ("Tyler Lybert; Accompanied by Ashleigh Nowakowski, ...").
+    if acc_m := _ACCOMPANIED_SEMI_RE.match(name):
+        cand_acc = acc_m.group(1).strip()
+        if is_name(cand_acc):
+            name = cand_acc
+    # Split GPO nomination lines ("Nomination of L. Tammy Duckworth to be Assistant Secretary, ..." /
+    # "Peter R. Orszag to be Director, Office of Management and Budget").
+    if nom_m := _NOMINATION_TO_BE_RE.match(name):
+        nom_head = nom_m.group(1).strip()
+        nom_head_clean = TITLE.sub("", nom_head + " ").strip()
+        if is_name(nom_head_clean) and not _is_organization_only(nom_head_clean):
+            if not title and (nom_title := TITLE.match(nom_head + " ")):
+                title = nom_title
+                n_rank, n_ret = _extract_rank_from_prefix(nom_title.group(0), nom_head_clean, min_name_words=2)
+                if n_rank and not rank:
+                    rank = n_rank
+                if n_ret:
+                    pre_creds.append(n_ret)
+            name = nom_head_clean
+            rest = [nom_m.group(2).strip(), *rest]
+    # Split a stray comma between middle initial and surname ("Mark A, Morgan, Acting Commissioner, ..."),
+    # never touching role words ("Chuck D, Founder, Rapstation.com").
+    name_words = name.split()
+    if (
+        len(name_words) == 2
+        and re.fullmatch(r"[A-Z][a-z'’-]{1,20}", name_words[0])
+        and re.fullmatch(r"[A-Z]\.?", name_words[1])
+        and len(rest) >= 2
+        and re.fullmatch(r"[A-Z][a-z'’-]{2,24}", rest[0])
+        and rest[0].lower() not in NOT_A_NAME
+        and not _PERSONAL_ROLE.fullmatch(rest[0])
+        and not _is_organization_only(rest[0])
+        and not CREDENTIAL.match(rest[0])
+        and not SUFFIX.match(rest[0])
+    ):
+        mi = name_words[1] if name_words[1].endswith(".") else f"{name_words[1]}."
+        name = f"{name_words[0]} {mi} {rest.pop(0)}"
+    # Peel a bare trailing title run directly onto a full name before an organization ("John F. Kelly Secretary, U.S. Department of Homeland Security").
+    if rest and _is_organization_only(rest[0]) and (tr_m := _TRAILING_BARE_ROLE_RE.match(name)):
+        tr_head = tr_m.group(1).strip()
+        if is_name(tr_head):
+            name = tr_head
+            rest = [tr_m.group(2).strip(), *rest]
     if len(name.split()) == 2 and SUFFIX.match(name.split()[1]):
         name, rest = name.split()[0], [name.split()[1]] + rest
     elif len(name.split()) == 2 and DEGREE.match(name.split()[1]) and rest:

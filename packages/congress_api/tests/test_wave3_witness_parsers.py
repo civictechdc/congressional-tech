@@ -870,5 +870,103 @@ def test_witness_page_hearing_toc_header_rejected_by_is_name():
     assert not is_name(parsed["name"])
 
 
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        # HTML named entities in witness names
+        (
+            "Tracy Beth H&oslash;eg, Epidemiologist, University of California-San Francisco",
+            {
+                "name": "Tracy Beth Høeg",
+                "position": "Epidemiologist",
+                "organization": "University of California-San Francisco",
+            },
+        ),
+        # GPO nomination "to be <Title>" lines (with & without "Nomination of ")
+        (
+            "Peter R. Orszag to be Director, Office of Management and Budget",
+            {
+                "name": "Peter R. Orszag",
+                "position": "to be Director",
+                "organization": "Office of Management and Budget",
+            },
+        ),
+        (
+            "Nomination of L. Tammy Duckworth to be Assistant Secretary for Public and Intergovernmental Affairs, U.S. Department of Veterans Affairs",
+            {
+                "name": "L. Tammy Duckworth",
+                "position": "to be Assistant Secretary for Public and Intergovernmental Affairs",
+                "organization": "U.S. Department of Veterans Affairs",
+            },
+        ),
+        (
+            'J. Michael "Mick" Mulvaney to be Director, Office of Management and Budget',
+            {
+                "name": 'J. Michael "Mick" Mulvaney',
+                "position": "to be Director",
+                "organization": "Office of Management and Budget",
+            },
+        ),
+        (
+            "John F. McCabe to be an Associate Judge, Superior Court of the District of Columbia",
+            {
+                "name": "John F. McCabe",
+                "position": "to be an Associate Judge",
+                "organization": "Superior Court of the District of Columbia",
+            },
+        ),
+        # Stray comma between middle initial and surname
+        (
+            "Mark A, Morgan, Acting Commissioner, U.S. Customs and Border Protection",
+            {
+                "name": "Mark A. Morgan",
+                "position": "Acting Commissioner",
+                "organization": "U.S. Customs and Border Protection",
+            },
+        ),
+        (
+            "Harold W., Geisel, Deputy Inspector General, U.S. Department of State",
+            {
+                "name": "Harold W. Geisel",
+                "position": "Deputy Inspector General",
+                "organization": "U.S. Department of State",
+            },
+        ),
+        # Negative control: role word after "Chuck D," must NOT be glued as a surname
+        (
+            "Chuck D, Founder, Rapstation.com",
+            {
+                "name": "Chuck D",
+                "position": "Founder",
+                "organization": "Rapstation.com",
+            },
+        ),
+        # Semicolon "; Accompanied by ..." stripped cleanly from name
+        (
+            "Tyler Lybert; Accompanied by Ashleigh Nowakowski, Your Choice- Live, Hartland, Wisconsin",
+            {
+                "name": "Tyler Lybert",
+                "position": "Your Choice- Live",
+                "organization": "Hartland, Wisconsin",
+            },
+        ),
+        # Bare trailing role run directly onto full name before an organization
+        (
+            "John F. Kelly Secretary, U.S. Department of Homeland Security",
+            {
+                "name": "John F. Kelly",
+                "position": "Secretary",
+                "organization": "U.S. Department of Homeland Security",
+            },
+        ),
+    ],
+)
+def test_witness_nominations_html_entities_stray_mi_comma_and_bare_role(line: str, expected: dict[str, str]):
+    parsed = witness(line)
+    for k, v in expected.items():
+        assert parsed[k] == v, f"mismatch on {k!r} for {line!r}: got {parsed[k]!r}, expected {v!r}"
+
+
+
 
 
