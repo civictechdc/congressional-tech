@@ -404,12 +404,39 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
     for edge in descriptor['derivations']:
         graph.add(edge['downstream'], edge['upstream'])
     assert 'meeting-coverage' in tuple(graph.static_order())
-    assert descriptor['extensions']['urn:ddk:search:source-map'] == {
-        'archive-documents': {
-            'dataset': 'detail', 'keyFields': ['link_key'], 'keyEncoding': 'hex',
-            'allowSnippetFields': ['body'],
-            'allowPageOffsetColumns': ['page_offsets'],
+    assert descriptor['extensions']['urn:ddk:search:source-map'] == sidecar._build_search_source_map(
+        {t['table_name'] for t in descriptor['tables']}
+    )
+    assert descriptor['extensions']['urn:ddk:search:source-map']['archive-documents'] == {
+        'dataset': 'detail',
+        'searchCollection': 'ct',
+        'keyFields': ['link_key'],
+        'keyEncoding': 'hex',
+        'sourceUrlField': 'saved_body',
+        'allowSnippetFields': ['body'],
+        'allowPageOffsetColumns': ['page_offsets'],
+        'snippetSourceFields': {
+            'title': ['title', 'filename', 'package_id'],
+            'body': ['selected_text', 'description'],
         },
+        'derivedFieldSources': {
+            'source_url': ['saved_body', 'saved_suffix'],
+            'cited_reference': ['selected_text', 'title'],
+            'identifiers': ['package_id', 'link_key'],
+            'archive_title': ['title'],
+            'saved_body_sha256': ['saved_body'],
+        },
+    }
+    assert set(descriptor['extensions']['urn:ddk:search:source-map']) == {
+        'archive-documents',
+        'meetings',
+        'videos',
+        'witnesses',
+        'bills',
+        'people',
+        'organizations',
+        'committee_records',
+        'nominations',
     }
     lookup_keys = descriptor['extensions']['urn:ddk:lookup-keys']
     assert len(lookup_keys) >= 15
@@ -420,7 +447,9 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
     assert 'spicygov' in nom_table['contract']['description']['usage'].lower()
     assert '108-119' in nom_table['contract']['description']['limitations']
     subset = sidecar.build_sidecar_descriptor(manifest, tables=['meetings', 'bills'])
-    assert 'urn:ddk:search:source-map' not in subset['extensions']
+    assert set(subset['extensions']['urn:ddk:search:source-map']) == {'meetings', 'bills'}
+    unindexed_subset = sidecar.build_sidecar_descriptor(manifest, tables=['url_state'])
+    assert 'urn:ddk:search:source-map' not in unindexed_subset['extensions']
     assert {k['dataset'] for k in subset['extensions']['urn:ddk:lookup-keys']} == {'meetings', 'bills'}
     assert subset['derivations'] == [{'upstream': 'meetings', 'downstream': 'bills'}]
     assert [p['dataset'] for p in subset['read_presets']] == ['meetings', 'bills']
@@ -2003,7 +2032,7 @@ def test_ddk_sidecar_spicyentities_peer_federation_and_lookup_keys(tmp_path: Pat
     )
     assert descriptor['imports'] == {
         'spicyentities': {
-            'id': 'urn:spicyentities:catalog',
+            'id': 'urn:spicyentities:catalog:public',
             'audience': 'public',
             'lockSha256': fake_lock,
         }
@@ -2022,6 +2051,7 @@ def test_ddk_sidecar_spicyentities_peer_federation_and_lookup_keys(tmp_path: Pat
         'witnesses-spicyentities-ref085-decisions',
     }
     assert by_id['members-spicyentities-people']['cardinality'] == 'one_to_one'
+    assert by_id['members-spicyentities-people']['target']['dataset'] == 'entity-identifiers'
     assert by_id['members-spicyentities-people']['target']['when'] == {
         'all': [
             {'field': 'entity_kind', 'equals': 'person'},
@@ -2029,7 +2059,27 @@ def test_ddk_sidecar_spicyentities_peer_federation_and_lookup_keys(tmp_path: Pat
         ]
     }
     assert by_id['people-spicyentities-people']['cardinality'] == 'many_to_one'
-    assert by_id['witnesses-spicyentities-ref085-decisions']['target']['dataset'] == 'answers/witness-appearance-decisions'
+    assert by_id['witnesses-spicyentities-ref085-decisions']['target']['dataset'] == 'witness-appearance-decisions'
+
+    local_descriptor = sidecar.build_sidecar_descriptor(
+        manifest,
+        audience='local',
+        spicyentities_lock_sha256=fake_lock,
+    )
+    assert local_descriptor['imports'] == {
+        'spicyentities': {
+            'id': 'urn:spicyentities:catalog',
+            'audience': 'local',
+            'lockSha256': fake_lock,
+        }
+    }
+    local_by_id = {
+        r['id'].rsplit(':', 1)[-1]: r
+        for r in local_descriptor['relationships']
+        if r.get('target', {}).get('catalog') == 'spicyentities'
+    }
+    assert local_by_id['members-spicyentities-people']['target']['dataset'] == 'linked/entity-identifiers'
+    assert local_by_id['witnesses-spicyentities-ref085-decisions']['target']['dataset'] == 'answers/witness-appearance-decisions'
 
     # Live DDK bundle + cross-catalog follow test when both DDK bridge and local spicyentities-cat are available
     local_se = Path.home() / 'Work' / 'artifacts' / 'spicyentities-cat-20261204' / 'spicyentities-cat'

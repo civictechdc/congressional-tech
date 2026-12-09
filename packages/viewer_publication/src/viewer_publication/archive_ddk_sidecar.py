@@ -55,14 +55,217 @@ _LINEAGE = 'urn:ddk:lineage:derivations'
 _PRESETS = 'urn:ddk:read-presets'
 _SEARCH_SOURCE_MAP = 'urn:ddk:search:source-map'
 _LOOKUP_KEYS_EXT = 'urn:ddk:lookup-keys'
-_SPICYENTITIES_CATALOG_ID = 'urn:spicyentities:catalog'
+_SPICYENTITIES_PUBLIC_CATALOG_ID = 'urn:spicyentities:catalog:public'
+_SPICYENTITIES_LOCAL_CATALOG_ID = 'urn:spicyentities:catalog'
+_SPICYENTITIES_CATALOG_ID = _SPICYENTITIES_PUBLIC_CATALOG_ID
 _DOCUMENT_SEARCH = {
     'archive-documents': {
-        'dataset': 'detail', 'keyFields': ['link_key'], 'keyEncoding': 'hex',
+        'dataset': 'detail',
+        'searchCollection': 'ct',
+        'keyFields': ['link_key'],
+        'keyEncoding': 'hex',
+        'sourceUrlField': 'saved_body',
         'allowSnippetFields': ['body'],
         'allowPageOffsetColumns': ['page_offsets'],
+        'snippetSourceFields': {
+            'title': ['title', 'filename', 'package_id'],
+            'body': ['selected_text', 'description'],
+        },
+        'derivedFieldSources': {
+            'source_url': ['saved_body', 'saved_suffix'],
+            'cited_reference': ['selected_text', 'title'],
+            'identifiers': ['package_id', 'link_key'],
+            'archive_title': ['title'],
+            'saved_body_sha256': ['saved_body'],
+        },
     },
 }
+_CT_METADATA_SEARCH = {
+    'meetings': {
+        'dataset': 'meetings',
+        'searchCollection': 'ct_metadata',
+        'keyFields': ['event_id'],
+        'keyEncoding': 'raw',
+        'snippetSourceFields': {
+            'title': ['title'],
+            'summary': ['meeting_type', 'chamber', 'congress', 'status', 'outcome'],
+            'body': ['title', 'subject_keys', 'outcome_reason'],
+        },
+        'derivedFieldSources': {
+            'document_date': ['meeting_date'],
+            'source_url': ['congress', 'chamber', 'event_id'],
+            'identifiers': ['event_id', 'subject_keys'],
+            'chambers': ['chamber'],
+            'committee_keys': ['event_id'],
+            'congresses': ['congress'],
+            'record_types': ['meeting_type'],
+        },
+    },
+    'videos': {
+        'dataset': 'videos',
+        'searchCollection': 'ct_metadata',
+        'keyFields': ['video_key'],
+        'keyEncoding': 'raw',
+        'snippetSourceFields': {
+            'title': ['title'],
+            'summary': ['system_code', 'handle', 'duration_seconds'],
+            'body': ['source_description'],
+        },
+        'derivedFieldSources': {
+            'document_date': ['video_published_at', 'published_at'],
+            'source_url': ['video_key'],
+            'identifiers': ['video_key', 'channel_id', 'handle', 'system_code', 'stated_event_ids'],
+            'chambers': ['system_code'],
+            'committee_keys': ['system_code'],
+            'congresses': ['video_published_at', 'published_at'],
+            'record_types': ['video_key'],
+        },
+    },
+    'witnesses': {
+        'dataset': 'witnesses',
+        'searchCollection': 'ct_metadata',
+        'keyFields': ['witness_key'],
+        'keyEncoding': 'raw',
+        'sourceUrlField': 'page_url',
+        'snippetSourceFields': {
+            'title': ['display_name', 'name', 'organization'],
+            'summary': ['position', 'organization', 'on_behalf_of', 'witness_type', 'listing_status'],
+            'body': ['name', 'rank', 'credentials', 'position', 'organization', 'on_behalf_of', 'location', 'panel'],
+        },
+        'derivedFieldSources': {
+            'document_date': ['last_listed_on', 'event_id'],
+            'source_url': ['page_url', 'statement_document_urls', 'event_id', 'package_id'],
+            'identifiers': ['witness_key', 'person_key', 'bioguide_id', 'matched_bioguide_id', 'event_id', 'package_id'],
+            'chambers': ['event_id'],
+            'committee_keys': ['event_id'],
+            'congresses': ['event_id'],
+            'record_types': ['witness_key'],
+        },
+    },
+    'bills': {
+        'dataset': 'bills',
+        'searchCollection': 'ct_metadata',
+        'keyFields': ['bill_id'],
+        'keyEncoding': 'raw',
+        'snippetSourceFields': {
+            'title': ['short_title', 'title', 'bill_id'],
+            'summary': ['bill_id', 'policy_area', 'stage', 'public_law_number', 'latest_action_text'],
+            'body': ['title', 'short_title', 'policy_area', 'subjects', 'latest_action_text'],
+        },
+        'derivedFieldSources': {
+            'document_date': ['introduced', 'latest_action_date'],
+            'source_url': ['bill_id'],
+            'identifiers': ['bill_id', 'sponsor_bioguide_id', 'public_law_number'],
+            'chambers': ['bill_id'],
+            'committee_keys': ['committees'],
+            'congresses': ['bill_id'],
+            'record_types': ['bill_id'],
+        },
+    },
+    'people': {
+        'dataset': 'people',
+        'searchCollection': 'ct_metadata',
+        'keyFields': ['person_key'],
+        'keyEncoding': 'raw',
+        'snippetSourceFields': {
+            'title': ['name', 'organization'],
+            'summary': ['organization', 'positions', 'appearance_count', 'hearing_count', 'bioguide_id'],
+            'body': ['name', 'name_variants', 'rank', 'ranks', 'credentials', 'positions', 'organizations'],
+        },
+        'derivedFieldSources': {
+            'document_date': ['last_seen_date', 'first_seen_date'],
+            'source_url': ['bioguide_id'],
+            'identifiers': ['person_key', 'bioguide_id', 'witness_keys'],
+            'chambers': ['person_key'],
+            'committee_keys': ['person_key'],
+            'congresses': ['person_key'],
+            'record_types': ['person_key'],
+        },
+    },
+    'organizations': {
+        'dataset': 'organizations',
+        'searchCollection': 'ct_metadata',
+        'keyFields': ['org_id'],
+        'keyEncoding': 'raw',
+        'snippetSourceFields': {
+            'title': ['display_name'],
+            'summary': ['kind', 'taxonomy_parent', 'taxonomy_category', 'appearance_count', 'anchor'],
+            'body': ['display_name', 'kind', 'taxonomy_parent', 'taxonomy_category', 'anchor'],
+        },
+        'derivedFieldSources': {
+            'document_date': ['org_id'],
+            'source_url': ['anchor'],
+            'identifiers': ['org_id', 'parent_org_id', 'anchor', 'bag_keys'],
+            'chambers': ['org_id'],
+            'committee_keys': ['org_id'],
+            'congresses': ['org_id'],
+            'record_types': ['org_id'],
+        },
+    },
+    'committee_records': {
+        'dataset': 'committee-records',
+        'searchCollection': 'ct_metadata',
+        'keyFields': ['record_key'],
+        'keyEncoding': 'raw',
+        'sourceUrlField': 'url',
+        'snippetSourceFields': {
+            'title': ['source_description', 'kind', 'bill', 'number'],
+            'summary': ['kind', 'bill', 'number', 'amendment_type', 'sponsor_bioguide', 'event_id'],
+            'body': ['source_description', 'kind', 'bill', 'number', 'amendment_type', 'enbloc'],
+        },
+        'derivedFieldSources': {
+            'document_date': ['event_id'],
+            'source_url': ['url', 'event_id'],
+            'identifiers': ['record_key', 'event_id', 'bill', 'sponsor_bioguide'],
+            'chambers': ['event_id'],
+            'committee_keys': ['event_id'],
+            'congresses': ['event_id'],
+            'record_types': ['kind'],
+        },
+    },
+    'nominations': {
+        'dataset': 'nominations',
+        'searchCollection': 'ct_metadata',
+        'keyFields': ['nomination_id'],
+        'keyEncoding': 'raw',
+        'snippetSourceFields': {
+            'title': ['nomination_id', 'description', 'organization'],
+            'summary': ['nomination_id', 'organization', 'latest_action_text'],
+            'body': ['description', 'organization', 'latest_action_text'],
+        },
+        'derivedFieldSources': {
+            'document_date': ['received', 'latest_action_date'],
+            'source_url': ['nomination_id'],
+            'identifiers': ['nomination_id', 'transcripts'],
+            'chambers': ['nomination_id'],
+            'committee_keys': ['committees'],
+            'congresses': ['nomination_id'],
+            'record_types': ['nomination_id'],
+        },
+    },
+}
+_CT_METADATA_SOURCE_TABLE = {
+    'meetings': 'meetings',
+    'videos': 'videos',
+    'witnesses': 'witnesses',
+    'bills': 'bills',
+    'people': 'people',
+    'organizations': 'organizations',
+    'committee_records': 'committee_records',
+    'nominations': 'nominations',
+}
+
+
+def _build_search_source_map(selected_tables: Sequence[str] | set[str]) -> dict[str, Any]:
+    """Build ``urn:ddk:search:source-map`` entries for present CT archive and metadata tables."""
+    selected = set(selected_tables)
+    source_map: dict[str, Any] = {}
+    if 'detail' in selected:
+        source_map.update(deepcopy(_DOCUMENT_SEARCH))
+    for source_id, table_name in _CT_METADATA_SOURCE_TABLE.items():
+        if table_name in selected:
+            source_map[source_id] = deepcopy(_CT_METADATA_SEARCH[source_id])
+    return source_map
 
 _LOOKUP_KEYS: tuple[dict[str, Any], ...] = (
     {'dataset': 'members', 'fields': ['bioguide_id'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one Member of Congress by official Bioguide ID.'},
@@ -1379,13 +1582,19 @@ def _build_spicyentities_peer_relationships(
     selected_tables: Sequence[str] | set[str],
     *,
     contracts_by_table: Mapping[str, Mapping[str, Any]],
+    audience: str = 'public',
+    use_flat_aliases: bool | None = None,
 ) -> list[dict[str, Any]]:
     """Build cross-catalog DDK relationships from CT tables into the SpicyEntities peer catalog.
 
     Uses DDK multi-predicate ``when.all`` discriminators so Bioguide joins carry true
-    ``one_to_one`` / ``many_to_one`` cardinality against ``linked/entity-identifiers``
-    and witness appearances link to REF-085 ``answers/witness-appearance-decisions``.
+    ``one_to_one`` / ``many_to_one`` cardinality against ``entity-identifiers`` (public) or
+    ``linked/entity-identifiers`` (local) and witness appearances link to REF-085
+    ``witness-appearance-decisions`` / ``answers/witness-appearance-decisions``.
     """
+    flat = (audience == 'public') if use_flat_aliases is None else use_flat_aliases
+    entity_identifiers_ds = 'entity-identifiers' if flat else 'linked/entity-identifiers'
+    witness_decisions_ds = 'witness-appearance-decisions' if flat else 'answers/witness-appearance-decisions'
     selected_set = set(selected_tables)
     cols_by_table = {
         tname: {p['name'] for p in _schema_object_from_contract(contracts_by_table[tname], tname).get('properties', ())}
@@ -1422,7 +1631,7 @@ def _build_spicyentities_peer_relationships(
             },
             'target': {
                 'catalog': 'spicyentities',
-                'dataset': 'linked/entity-identifiers',
+                'dataset': entity_identifiers_ds,
                 'paths': [[{'field': 'source_identifier'}]],
                 'when': deepcopy(bioguide_when),
             },
@@ -1442,7 +1651,7 @@ def _build_spicyentities_peer_relationships(
             },
             'target': {
                 'catalog': 'spicyentities',
-                'dataset': 'answers/witness-appearance-decisions',
+                'dataset': witness_decisions_ds,
                 'paths': [[{'field': 'witness_key'}]],
             },
             'match': 'equal',
@@ -1925,8 +2134,27 @@ def build_sidecar_descriptor(
         raise ValueError(f"audience must be 'public' or 'local', got {audience!r}")
     ddk_imports: dict[str, dict[str, Any]] = {}
     if se_lock is not None:
+        se_catalog_id = (
+            _SPICYENTITIES_PUBLIC_CATALOG_ID if audience == 'public' else _SPICYENTITIES_LOCAL_CATALOG_ID
+        )
+        se_flat_aliases: bool | None = None
+        if se_dir is not None and (se_dir / 'catalog.ddk.json').is_file():
+            try:
+                se_cat = json.loads((se_dir / 'catalog.ddk.json').read_text(encoding='utf-8'))
+                if isinstance(se_cat, Mapping):
+                    if isinstance(se_cat.get('id'), str) and se_cat['id'].strip():
+                        se_catalog_id = se_cat['id'].strip()
+                    ds_aliases = {
+                        d.get('alias') for d in (se_cat.get('datasets') or ()) if isinstance(d, Mapping)
+                    }
+                    if 'entity-identifiers' in ds_aliases:
+                        se_flat_aliases = True
+                    elif 'linked/entity-identifiers' in ds_aliases:
+                        se_flat_aliases = False
+            except (OSError, ValueError):
+                pass
         ddk_imports['spicyentities'] = {
-            'id': _SPICYENTITIES_CATALOG_ID,
+            'id': se_catalog_id,
             'audience': audience,
             'lockSha256': se_lock,
         }
@@ -1934,12 +2162,15 @@ def build_sidecar_descriptor(
             _build_spicyentities_peer_relationships(
                 list(sidecar_contracts_by_table),
                 contracts_by_table=sidecar_contracts_by_table,
+                audience=audience,
+                use_flat_aliases=se_flat_aliases,
             )
         )
 
     extensions: dict[str, Any] = {}
-    if 'detail' in grouped_members:
-        extensions[_SEARCH_SOURCE_MAP] = deepcopy(_DOCUMENT_SEARCH)
+    search_source_map = _build_search_source_map(grouped_members)
+    if search_source_map:
+        extensions[_SEARCH_SOURCE_MAP] = search_source_map
     lookup_keys = _build_lookup_keys(table_descriptors)
     if lookup_keys:
         extensions[_LOOKUP_KEYS_EXT] = lookup_keys
@@ -2271,6 +2502,7 @@ def inspect_live_sidecar_pointer(
     expected_relationship_ids: Sequence[str] | None = None,
     expected_concept_iris: Sequence[str] | None = None,
     expected_project_extensions: Mapping[str, Any] | None = None,
+    expected_imports: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Inspect live ``<sidecar_prefix>/current.json`` for CAS chaining and idempotent already-current detection."""
     clean_prefix = validate_sidecar_prefix(sidecar_prefix)
@@ -2365,6 +2597,10 @@ def inspect_live_sidecar_pointer(
                         if isinstance(entry.get('extensions'), dict):
                             root_extensions = entry['extensions']
                         break
+            imports_match = True
+            if expected_imports is not None:
+                live_imports = catalog.get('imports') if isinstance(catalog, Mapping) else None
+                imports_match = (live_imports or {}) == dict(expected_imports)
             if (
                 all(
                     root_extensions.get(k, [] if isinstance(v, list) else {}) == v
@@ -2375,6 +2611,7 @@ def inspect_live_sidecar_pointer(
                 and classifications_match
                 and relationships_match
                 and concepts_match
+                and imports_match
             ):
                 already_current = True
 
@@ -2559,6 +2796,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     _PRESETS: descriptor['read_presets'],
                     **descriptor['extensions'],
                 },
+                expected_imports=descriptor.get('imports') or {},
             )
             result['live_sidecar_before'] = live_state
             if live_state['already_current']:

@@ -21,7 +21,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from congress_shared.custody import write_atomic_bytes
-from viewer_publication import act_evidence, archive_field_citations, bill_evidence, caption_citations, cited_authorities, hearing_editions, passage_keywords
+from viewer_publication import act_evidence, archive_field_citations, bill_evidence, caption_citations, cited_authorities, hearing_editions, passage_keywords, text_repair
 from viewer_publication.archive_format import release_identity
 
 ORIGIN = "https://congressional-data.spicygov.ai"
@@ -169,15 +169,15 @@ SELECT d.file_row_number AS archive_list_row, d.link_key, d.saved_body, d.saved_
       AND coalesce(d.format, '') <> 'zip'
 """
 PARTITION = """SELECT 'archive-documents'::VARCHAR AS source_id, lower(hex(d.link_key)) AS member_key,
-       coalesce(nullif(d.archive_title, ''), nullif(d.meeting_ref_title, ''), nullif(d.usable_link_text, ''),
+       repair_mojibake(coalesce(nullif(d.archive_title, ''), nullif(d.meeting_ref_title, ''), nullif(d.usable_link_text, ''),
                 nullif(d.filename, ''), nullif(d.link_text, ''), nullif(d.package_id, ''),
-                lower(hex(d.link_key))) AS title,
+                lower(hex(d.link_key)))) AS title,
        b.text AS body,
        coalesce({edition_url}d.publisher_url, 'https://congressional-data.spicygov.ai/bodies/sha256/' ||
                 left(lower(hex(d.saved_body)), 2) || '/' || lower(hex(d.saved_body)) || d.saved_suffix) AS source_url,
        CASE WHEN nullif(d.package_id,'') IS NULL THEN []::VARCHAR[] ELSE [d.package_id] END AS identifiers,
        d.listed_on, {pdf_url} AS pdf_url, d.document_date, d.document_date_status, d.congress, d.chambers, d.committee_keys,
-       d.document_kind, d.document_family, d.format, d.filename, d.archive_title, d.member_path,
+       d.document_kind, d.document_family, d.format, d.filename, repair_mojibake(d.archive_title) AS archive_title, d.member_path,
        lower(hex(d.saved_body)) AS saved_body_sha256, lower(hex(b.text_sha256)) AS text_sha256, b.page_offsets,
        CASE WHEN b.saved_body IS NULL THEN 'No text in this export'
             WHEN b.text IS NULL THEN 'Null exported text'
@@ -482,6 +482,14 @@ def source_files(origin, work, pin, local):
 
 
 def load_documents(db, locate, *, include_meetings=True):
+    db.create_function(
+        "repair_mojibake",
+        text_repair.repair_utf8_mojibake,
+        ["VARCHAR"],
+        "VARCHAR",
+        null_handling="special",
+        side_effects=False,
+    )
     meetings = locate("meetings.parquet") if include_meetings else None
     if meetings is not None:
         db.execute(MEETING_REF_TITLES, [meetings])
