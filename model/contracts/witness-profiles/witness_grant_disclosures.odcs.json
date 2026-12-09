@@ -296,6 +296,36 @@
           "description": "Appearance attachment disposition from attach.sql; strictly 'accepted_at_appearance' for public rows."
         },
         {
+          "name": "spicyentities_org_id",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "required": false,
+          "description": "Nullable canonical active publishable SpicyEntities organization ID (org:<16-hex>) deterministically resolved from recipient_entity when exported with --spicyentities-cat; null when unmatched or unlinked."
+        },
+        {
+          "name": "spicyentities_org_match_tier",
+          "logicalType": "string",
+          "physicalType": "Utf8",
+          "customProperties": [
+            {
+              "vendor": "congressional-tech",
+              "property": "allowedValues",
+              "value": [
+                "federal_agency_exact",
+                "federal_agency_loc_stripped",
+                "gov_unique_exact",
+                "gov_unique_loc_stripped",
+                "authoritative_unique_exact",
+                "authoritative_unique_loc_stripped",
+                "publishable_unique_exact",
+                "publishable_unique_loc_stripped"
+              ]
+            }
+          ],
+          "required": false,
+          "description": "Deterministic SpicyEntities organization match tier; null if and only if spicyentities_org_id is null."
+        },
+        {
           "name": "schema_version",
           "logicalType": "string",
           "physicalType": "Utf8",
@@ -419,6 +449,28 @@
               "meaning": "Cross-stack REF-085 join to SpicyEntities via ct_witness_appearance (16-hex witness_key). NEVER join cross-system on person_key.",
               "cardinality": "many-to-one",
               "nullable": false,
+              "resolution": "unresolved_allowed",
+              "match": "equal",
+              "scope": "cross-catalog"
+            },
+            {
+              "id": "witness_grant_disclosures_spicyentities_org",
+              "source": {
+                "table": "witness_grant_disclosures",
+                "fields": [
+                  "spicyentities_org_id"
+                ]
+              },
+              "target": {
+                "external": "urn:spicyentities:catalog#organizations",
+                "table": "organizations",
+                "fields": [
+                  "org_id"
+                ]
+              },
+              "meaning": "Optional deterministic cross-link to an active publishable SpicyEntities organization (org:<16-hex>) when exported with --spicyentities-cat.",
+              "cardinality": "many-to-one",
+              "nullable": true,
               "resolution": "unresolved_allowed",
               "match": "equal",
               "scope": "cross-catalog"

@@ -1,39 +1,257 @@
-import {useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {PublicLink} from './ArchiveRows.tsx';
 import {
+  formatRelationshipDates,
   lookupSpicyEntities,
+  relationshipTypeLabel,
+  type ResolvedSpicyEntity,
+  type ResolvedStandingRelationship,
   type SpicyEntitiesLookupResponse,
 } from './spicyentities-lookup.ts';
+
+function RelationshipRow({
+  rel,
+  entityKind,
+  showTypeBadge,
+  onWitness,
+}: {
+  rel: ResolvedStandingRelationship;
+  entityKind: string;
+  showTypeBadge: boolean;
+  onWitness?: (key: string) => void;
+}) {
+  const displayName = rel.counterparty_name || rel.counterparty_entity_id;
+  const dateLabel = formatRelationshipDates(rel);
+  const canOpenWitness =
+    entityKind === 'organization' &&
+    rel.relationship_type === 'testified_representing' &&
+    rel.subject_system === 'ct_witness_appearance' &&
+    Boolean(rel.subject_identifier) &&
+    Boolean(onWitness);
+
+  return (
+    <li data-relationship-type={rel.relationship_type} data-relationship-direction={rel.direction}>
+      <div className="archive-relationship-row">
+        {showTypeBadge && (
+          <span className="archive-measure-pill archive-relationship-badge">
+            {relationshipTypeLabel(rel.relationship_type, rel.direction, entityKind)}
+          </span>
+        )}
+        {canOpenWitness && onWitness ? (
+          <button
+            type="button"
+            className="explorer-text-button"
+            onClick={() => onWitness(rel.subject_identifier)}
+          >
+            <strong>{displayName}</strong>
+          </button>
+        ) : (
+          <strong>{displayName}</strong>
+        )}{' '}
+        <code className="archive-entity-id-code">{rel.counterparty_entity_id}</code>
+        {dateLabel && <span className="archive-source-meta"> · {dateLabel}</span>}
+        {rel.episode_count > 1 && (
+          <span className="archive-source-meta">
+            {' '}
+            · {rel.episode_count} {rel.relationship_type === 'testified_representing' ? 'appearances' : 'episodes'}
+          </span>
+        )}
+      </div>
+      {(rel.role_detail || rel.asserted_by) && (
+        <p className="archive-source-meta archive-relationship-detail">
+          {[rel.role_detail, rel.asserted_by ? `Source: ${rel.asserted_by}` : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function EntityStandingRelationships({
+  entity,
+  onWitness,
+}: {
+  entity: ResolvedSpicyEntity;
+  onWitness?: (key: string) => void;
+}) {
+  const [showAllTestified, setShowAllTestified] = useState(false);
+  const [showAllOther, setShowAllOther] = useState(false);
+
+  const rels = entity.relationships ?? [];
+  if (rels.length === 0) return null;
+
+  const isOrg = entity.entity_kind === 'organization';
+  const testifiedRels = rels.filter((r) => r.relationship_type === 'testified_representing');
+  const otherRels = rels.filter((r) => r.relationship_type !== 'testified_representing');
+
+  const testifiedTotal = entity.relationshipsSummary?.byType?.testified_representing ?? testifiedRels.length;
+  const otherTotal = Math.max(
+    otherRels.length,
+    (entity.relationshipsSummary?.total ?? rels.length) - testifiedTotal,
+  );
+
+  const testifiedLimit = 8;
+  const otherLimit = 10;
+  const shownTestified = showAllTestified ? testifiedRels : testifiedRels.slice(0, testifiedLimit);
+  const shownOther = showAllOther ? otherRels : otherRels.slice(0, otherLimit);
+
+  return (
+    <div className="archive-spicyentities-relationships" data-spicyentities-relationships="true">
+      {testifiedRels.length > 0 && (
+        <div
+          className="archive-spicyentities-rel-group"
+          data-spicyentities-rel-group="testified_representing"
+        >
+          <p className="archive-spicyentities-rel-heading">
+            <strong>
+              {isOrg
+                ? `Witnesses who testified representing this organization (${testifiedTotal})`
+                : `Canonical organizations testified representing (${testifiedTotal})`}
+            </strong>
+          </p>
+          <ul className="archive-entity-list archive-relationship-list">
+            {shownTestified.map((rel) => (
+              <RelationshipRow
+                key={`${rel.direction}:${rel.relationship_key}`}
+                rel={rel}
+                entityKind={entity.entity_kind}
+                showTypeBadge={false}
+                onWitness={onWitness}
+              />
+            ))}
+          </ul>
+          {testifiedRels.length > testifiedLimit && (
+            <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
+              <button
+                type="button"
+                className="archive-measure-pill"
+                onClick={() => setShowAllTestified((v) => !v)}
+              >
+                {showAllTestified
+                  ? 'Show fewer'
+                  : `Show all ${testifiedRels.length} loaded${testifiedTotal > testifiedRels.length ? ` (of ${testifiedTotal})` : ''}`}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {otherRels.length > 0 && (
+        <div
+          className="archive-spicyentities-rel-group"
+          data-spicyentities-rel-group={isOrg ? 'institutional' : 'standing'}
+        >
+          <p className="archive-spicyentities-rel-heading">
+            <strong>
+              {isOrg
+                ? `Institutional & revolving-door relationships (${otherTotal})`
+                : `Government, revolving-door & campaign relationships (${otherTotal})`}
+            </strong>
+          </p>
+          <ul className="archive-entity-list archive-relationship-list">
+            {shownOther.map((rel) => (
+              <RelationshipRow
+                key={`${rel.direction}:${rel.relationship_key}`}
+                rel={rel}
+                entityKind={entity.entity_kind}
+                showTypeBadge={true}
+                onWitness={onWitness}
+              />
+            ))}
+          </ul>
+          {otherRels.length > otherLimit && (
+            <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
+              <button
+                type="button"
+                className="archive-measure-pill"
+                onClick={() => setShowAllOther((v) => !v)}
+              >
+                {showAllOther
+                  ? 'Show fewer relationships'
+                  : `Show all ${otherRels.length} loaded${otherTotal > otherRels.length ? ` (of ${otherTotal})` : ''}`}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function SpicyEntitiesCard({
   identifiers,
   witnessKeys,
+  entityKind,
   manifestUrl,
+  publicationUrl,
+  initialResult,
+  onWitness,
 }: {
   identifiers: readonly {readonly scheme: string; readonly value: string}[];
   witnessKeys?: readonly string[];
+  entityKind?: 'person' | 'organization';
   manifestUrl?: string;
+  publicationUrl?: string;
+  initialResult?: SpicyEntitiesLookupResponse | null;
+  onWitness?: (key: string) => void;
 }) {
+  const validIds = useMemo(
+    () => identifiers.filter((i) => i.scheme.trim() && i.value.trim()),
+    [identifiers],
+  );
+  const validWitnessKeys = useMemo(
+    () => (witnessKeys ?? []).map((k) => k.trim()).filter(Boolean),
+    [witnessKeys],
+  );
+  const lookupSignature = useMemo(
+    () =>
+      `${entityKind ?? ''}|${validIds.map((i) => `${i.scheme}:${i.value}`).join(',')}|${validWitnessKeys.join(',')}`,
+    [entityKind, validIds, validWitnessKeys],
+  );
+
   const [state, setState] = useState<
     | {status: 'idle'}
     | {status: 'loading'}
     | {status: 'done'; result: SpicyEntitiesLookupResponse}
     | {status: 'error'; message: string}
-  >({status: 'idle'});
+  >(() => (initialResult ? {status: 'done', result: initialResult} : {status: 'idle'}));
 
-  const validIds = identifiers.filter((i) => i.scheme.trim() && i.value.trim());
-  const validWitnessKeys = (witnessKeys ?? []).filter((k) => k.trim());
-  if (validIds.length === 0 && validWitnessKeys.length === 0) return null;
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    if (initialResult) {
+      setState({status: 'done', result: initialResult});
+    } else {
+      setState({status: 'idle'});
+    }
+    return () => {
+      abortRef.current?.abort();
+      abortRef.current = null;
+    };
+  }, [lookupSignature, initialResult]);
+
+  if (validIds.length === 0 && validWitnessKeys.length === 0 && !initialResult) return null;
 
   async function handleResolve() {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setState({status: 'loading'});
     try {
       const result = await lookupSpicyEntities(validIds, {
         witnessKeys: validWitnessKeys,
+        ...(entityKind ? {entityKind} : {}),
         ...(manifestUrl ? {manifestUrl} : {}),
+        ...(publicationUrl ? {publicationUrl} : {}),
+        signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       setState({status: 'done', result});
     } catch (err) {
+      if (controller.signal.aborted) return;
       setState({
         status: 'error',
         message: err instanceof Error ? err.message : 'Unable to reach SpicyEntities lookup pack.',
@@ -46,10 +264,12 @@ export function SpicyEntitiesCard({
       <strong>SpicyEntities registry:</strong>{' '}
       {state.status === 'idle' && (
         <button type="button" className="archive-measure-pill" onClick={handleResolve}>
-          Resolve canonical identity &amp; cross-system IDs
+          Resolve canonical identity, IDs &amp; standing relationships
         </button>
       )}
-      {state.status === 'loading' && <span>Resolving from published SpicyEntities pack…</span>}
+      {state.status === 'loading' && (
+        <span>Resolving identity &amp; standing relationships from published SpicyEntities pack…</span>
+      )}
       {state.status === 'error' && (
         <span>
           Lookup unavailable ({state.message}).{' '}
@@ -59,7 +279,9 @@ export function SpicyEntitiesCard({
         </span>
       )}
       {state.status === 'done' && !state.result.resolved && (
-        <span>No publishable match found in the current SpicyEntities release ({state.result.asOf ?? 'latest'}).</span>
+        <span>
+          No publishable match found in the current SpicyEntities release ({state.result.asOf ?? 'latest'}).
+        </span>
       )}
       {state.status === 'done' && state.result.resolved && (
         <div className="archive-spicyentities-results">
@@ -100,6 +322,7 @@ export function SpicyEntitiesCard({
                   ))}
                 </div>
               )}
+              <EntityStandingRelationships entity={ent} onWitness={onWitness} />
             </div>
           ))}
           {state.result.witnessDecisions.length > 0 && (

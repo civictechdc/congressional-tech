@@ -80,7 +80,7 @@ export function MemberDetail({
           </span>
         </div> : null;
       })()}
-      {bio&&<SpicyEntitiesCard identifiers={[{scheme: 'bioguide', value: bio}]} />}
+      {bio&&<SpicyEntitiesCard identifiers={[{scheme: 'bioguide', value: bio}]} entityKind="person" />}
     </header>
 
     {!compact&&terms.length>0&&<div className="archive-entity-section">

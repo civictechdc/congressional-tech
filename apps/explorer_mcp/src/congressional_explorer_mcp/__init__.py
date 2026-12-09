@@ -11,5 +11,5 @@ TOOL_NAMES = frozenset({
     'get_document', 'get_documents', 'search_entities', 'get_entity', 'query_sql',
     'get_bill_actions', 'get_roll_calls', 'get_member_ballots', 'get_activity', 'run_research_query',
     'get_transcript', 'get_hearing_bundle', 'resolve_citation', 'resolve_entity',
-    'get_witness_disclosures',
+    'get_entity_relationships', 'get_witness_disclosures',
 })

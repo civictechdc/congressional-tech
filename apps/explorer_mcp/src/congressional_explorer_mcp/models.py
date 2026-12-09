@@ -244,12 +244,40 @@ class SpicyEntityQuery(Query):
     system: str = Field(min_length=1, max_length=64)
     identifier: str = Field(min_length=1, max_length=256)
     entity_kind: Literal['person', 'organization'] | None = None
+    include_relationships: StrictBool = False
     limit: int = Field(default=5, ge=1, le=25)
 
     @field_validator('limit', mode='before')
     @classmethod
     def _limit(cls, value):
         return exact_scalar(value, 'INTEGER', 'limit')
+
+    @field_validator('include_relationships', mode='before')
+    @classmethod
+    def _include_relationships(cls, value):
+        return exact_scalar(value, 'BOOLEAN', 'include_relationships')
+
+
+class EntityRelationshipsQuery(Query):
+    entity_id: str | None = Field(default=None, min_length=1, max_length=256)
+    system: str | None = Field(default=None, min_length=1, max_length=64)
+    identifier: str | None = Field(default=None, min_length=1, max_length=256)
+    entity_kind: Literal['person', 'organization'] | None = None
+    relationship_type: str | None = Field(default=None, min_length=1, max_length=64)
+    direction: Literal['all', 'outgoing', 'incoming'] = 'all'
+    current_only: StrictBool = False
+    limit: int = Field(default=25, ge=1, le=100)
+    offset: int = Field(default=0, ge=0, le=100_000)
+
+    @field_validator('limit', 'offset', mode='before')
+    @classmethod
+    def _bounds(cls, value, info):
+        return exact_scalar(value, 'INTEGER', info.field_name)
+
+    @field_validator('current_only', mode='before')
+    @classmethod
+    def _current_only(cls, value):
+        return exact_scalar(value, 'BOOLEAN', 'current_only')
 
 
 class WitnessDisclosuresQuery(Query):

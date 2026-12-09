@@ -6,6 +6,7 @@ import {
 import {DirectoryEvidence, PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
+import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
 import type {WitnessProfileData} from './witness-profiles-lookup.ts';
 import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
@@ -34,6 +35,9 @@ export function WitnessDetail({
   closeLabel,
   witnessProfile,
   witnessProfilesUrl,
+  spicyEntities,
+  spicyEntitiesManifestUrl,
+  spicyEntitiesPublicationUrl,
 }:{
   witness:any;
   committeesCatalog?:CommitteeCatalogInput;
@@ -51,6 +55,9 @@ export function WitnessDetail({
   closeLabel?:string;
   witnessProfile?:WitnessProfileData|null;
   witnessProfilesUrl?:string;
+  spicyEntities?:SpicyEntitiesLookupResponse|null;
+  spicyEntitiesManifestUrl?:string;
+  spicyEntitiesPublicationUrl?:string;
 }){
   if(!witness)return null;
   const organizations:string[]=Array.isArray(witness.organizations)?witness.organizations:witness.organization?[witness.organization]:[];
@@ -110,6 +117,11 @@ export function WitnessDetail({
       <SpicyEntitiesCard
         identifiers={named ? [{scheme: 'bioguide', value: named.bioguide_id}] : []}
         witnessKeys={witnessKeys}
+        entityKind="person"
+        manifestUrl={spicyEntitiesManifestUrl}
+        publicationUrl={spicyEntitiesPublicationUrl}
+        initialResult={spicyEntities}
+        onWitness={onWitness}
       />
     </header>
 
@@ -156,6 +168,7 @@ export function WitnessDetail({
       onSelect={onSelect}
       pointerUrl={witnessProfilesUrl}
       initialProfile={witnessProfile}
+      spicyEntitiesManifestUrl={spicyEntitiesManifestUrl}
     />
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">

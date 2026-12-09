@@ -16,8 +16,9 @@ from . import __version__
 from .archive_search import backend_origin, register_tools
 from .models import (DocumentSearch, DocumentQuery, DocumentBatch, EntitySearch, EntityQuery,
                      SqlQuery, ExplorerError, MAX_BYTES, BillActions, RollCalls, MemberBallots,
-                     ActivityQuery, ResearchQuery, SpicyEntityQuery, WitnessDisclosuresQuery)
-from .spicyentities_bridge import resolve_spicy_entity
+                     ActivityQuery, ResearchQuery, SpicyEntityQuery, EntityRelationshipsQuery,
+                     WitnessDisclosuresQuery)
+from .spicyentities_bridge import get_spicy_entity_relationships, resolve_spicy_entity
 from .witness_profiles_bridge import query_witness_disclosures, summarize_witness_profiles
 from .prompt_contract import build_server_instructions, register_prompts
 from .worker import Worker
@@ -36,6 +37,7 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
     setup_lock = anyio.Lock()
     origin = backend_origin(search_origin) if search_origin else None
     profiles_cache_dir = (Path(data_dir) / 'witness_profiles_cache') if data_dir is not None else None
+    spicyentities_cache_dir = (Path(data_dir) / 'spicyentities_cache') if data_dir is not None else None
 
     async def ensure_selection():
         if worker.selection is None:
@@ -594,8 +596,8 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         (person:... or org:...), system='witness_key' for reviewed REF-085 witness-to-lobbyist verdicts,
         or any native scheme (bioguide, uei, cik, ein, fec_candidate, fec_committee, fr_agency,
         regulations_gov_agency, lda_lobbyist, lda_registrant, lda_client, wikidata, ror, lei, fjc).
-        Returns canonical identity, agency succession walks, cross-system IDs with RefSpec URLs,
-        and SpicyGov/CT links while strictly enforcing publishable visibility.
+        Set include_relationships=true to attach bounded publishable standing relationships alongside
+        canonical identity, agency succession walks, cross-system IDs, and SpicyGov/CT links.
         """
         result = await anyio.to_thread.run_sync(
             partial(
@@ -603,9 +605,108 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
                 system=query.system,
                 identifier=query.identifier,
                 entity_kind=query.entity_kind,
+                include_relationships=query.include_relationships,
                 limit=query.limit,
+                cache_dir=spicyentities_cache_dir,
             )
         )
+        return bounded(result)
+
+    @mcp.tool(annotations=annotations)
+    async def get_entity_relationships(query: EntityRelationshipsQuery) -> dict:
+        """Read publishable SpicyEntities standing relationships (`projected_relationships.parquet`).
+
+        Returns canonical witness-to-organization (`testified_representing`), revolving-door
+        (`former_official_of`, `appointed_to`), committee (`committee_member`), campaign, and
+        institutional (`ultimate_parent`, `connected_organization`, `officer_of`, `director_of`,
+        `ten_percent_owner_of`) relationships with resolved canonical counterparty names.
+        Pass either entity_id (a SpicyEntities `person:...`/`org:...` ID, or a CT witness_key,
+        person_key, or org_id) or system + identifier (e.g. system='witness_key', 'bioguide',
+        'sam', 'sec', 'fr_agency'). Strictly enforces publishable visibility and SHA-256 verification.
+        """
+        if not query.entity_id and not (query.system and query.identifier):
+            raise ToolError('Provide either entity_id or both system and identifier')
+
+        se_entity_id: str | None = None
+        eff_system = query.system
+        eff_identifier = query.identifier
+        eff_kind = query.entity_kind
+        archive_resolution: dict | None = None
+
+        if query.entity_id:
+            eid = query.entity_id.strip()
+            if eid.startswith(('person:', 'org:')):
+                se_entity_id = eid
+            else:
+                # Gracefully resolve CT archive witness_key, person_key, or org_id into a native scheme.
+                for table_name in ('witnesses', 'people', 'organizations'):
+                    try:
+                        ent = await call('get_entity', {'table': table_name, 'id': eid, 'mode': 'detail'})
+                    except ToolError:
+                        continue
+                    rows = ent.get('rows') or []
+                    if not rows:
+                        continue
+                    row = rows[0]
+                    if table_name == 'witnesses' and row.get('witness_key'):
+                        eff_system = eff_system or 'witness_key'
+                        eff_identifier = eff_identifier or str(row['witness_key']).strip().lower()
+                        eff_kind = eff_kind or 'person'
+                        archive_resolution = {'entity_id': eid, 'source': 'archive:witnesses', 'resolved_scheme': eff_system, 'resolved_identifier': eff_identifier}
+                    elif table_name == 'people':
+                        if row.get('bioguide_id'):
+                            eff_system = eff_system or 'bioguide'
+                            eff_identifier = eff_identifier or str(row['bioguide_id']).strip().upper()
+                        else:
+                            wkeys = [str(k).strip().lower() for k in (row.get('witness_keys') or ()) if str(k or '').strip()]
+                            if wkeys:
+                                eff_system = eff_system or 'witness_key'
+                                eff_identifier = eff_identifier or wkeys[0]
+                        eff_kind = eff_kind or 'person'
+                        archive_resolution = {'entity_id': eid, 'source': 'archive:people', 'resolved_scheme': eff_system, 'resolved_identifier': eff_identifier}
+                    elif table_name == 'organizations':
+                        for ext in row.get('organization_ids') or ():
+                            sc = str(ext.get('scheme') or '').strip()
+                            val = str(ext.get('value') or '').strip()
+                            if sc and val and sc.lower() != 'bag':
+                                eff_system = eff_system or sc
+                                eff_identifier = eff_identifier or val
+                                break
+                        eff_kind = eff_kind or 'organization'
+                        archive_resolution = {'entity_id': eid, 'source': 'archive:organizations', 'resolved_scheme': eff_system, 'resolved_identifier': eff_identifier}
+                    break
+                if se_entity_id is None and not (eff_system and eff_identifier):
+                    return {
+                        'status': 'ok',
+                        'available': True,
+                        'audience': 'publishable',
+                        'entity_ids': [],
+                        'archive_resolution': archive_resolution or {'entity_id': eid, 'source': None},
+                        'summary': {'total': 0, 'outgoing_count': 0, 'incoming_count': 0, 'by_relationship_type': {}},
+                        'relationships': [],
+                        'has_more': False,
+                    }
+
+        result = await anyio.to_thread.run_sync(
+            partial(
+                get_spicy_entity_relationships,
+                entity_id=se_entity_id,
+                system=eff_system,
+                identifier=eff_identifier,
+                entity_kind=eff_kind,
+                relationship_type=query.relationship_type,
+                direction=query.direction,
+                current_only=query.current_only,
+                limit=query.limit,
+                offset=query.offset,
+                cache_dir=spicyentities_cache_dir,
+            )
+        )
+        if archive_resolution is not None:
+            result['archive_resolution'] = archive_resolution
+        while len(encoded(result)) > MAX_BYTES - 1024 and result.get('relationships'):
+            result['relationships'].pop()
+            result['has_more'] = True
         return bounded(result)
 
     @mcp.tool(annotations=annotations)
@@ -613,7 +714,8 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         """Read verified public House Rule XI federal grants, foreign government payments, and career disclosures.
 
         Queries the published public witness-profiles dataset (audience='public', pii_audit.passed=true,
-        SHA-256 verified) joined strictly by 16-hex witness_key (ct_witness_appearance).
+        SHA-256 verified) joined strictly by 16-hex witness_key (ct_witness_appearance) and optional
+        deterministic spicyentities_org_id cross-links.
         Filter by witness_key, entity_id (a Congressional Tech person_key, org_id, or SpicyEntities
         person:/org: ID), free-text query, funder, recipient, disclosure_type ('federal_grant_contract'
         or 'foreign_gov_payment'), or claim_type ('employment', 'fiduciary', 'represented_entity',
@@ -621,6 +723,7 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         witness-profiles endpoint is unreachable.
         """
         resolved_keys: list[str] = []
+        resolved_se_org_id: str | None = None
         entity_resolution: dict | None = None
 
         if query.witness_key:
@@ -639,7 +742,11 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
             eid = query.entity_id.strip()
             found_for_entity: list[str] = []
             source = None
-            if eid.startswith(('person:', 'org:')):
+            if eid.startswith('org:'):
+                source = 'spicyentities'
+                resolved_se_org_id = eid
+                entity_resolution = {'entity_id': eid, 'source': source, 'spicyentities_org_id': eid}
+            elif eid.startswith('person:'):
                 source = 'spicyentities'
                 resolved_se = await anyio.to_thread.run_sync(
                     partial(resolve_spicy_entity, system='entity_id', identifier=eid, limit=5)
@@ -648,6 +755,8 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
                     for ident in entity.get('identifiers') or ():
                         if ident.get('source_system') == 'ct_witness_appearance' and ident.get('source_identifier'):
                             found_for_entity.append(str(ident['source_identifier']).strip().lower())
+                found_for_entity = list(dict.fromkeys(found_for_entity))
+                entity_resolution = {'entity_id': eid, 'source': source, 'witness_keys': found_for_entity[:50]}
             else:
                 for table_name in ('people', 'organizations', 'witnesses'):
                     try:
@@ -672,17 +781,18 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
                     elif table_name == 'witnesses' and row.get('witness_key'):
                         found_for_entity.append(str(row['witness_key']).strip().lower())
                     break
-            found_for_entity = list(dict.fromkeys(found_for_entity))
-            entity_resolution = {'entity_id': eid, 'source': source, 'witness_keys': found_for_entity[:50]}
+                found_for_entity = list(dict.fromkeys(found_for_entity))
+                entity_resolution = {'entity_id': eid, 'source': source, 'witness_keys': found_for_entity[:50]}
             for wk in found_for_entity:
                 if wk not in resolved_keys:
                     resolved_keys.append(wk)
 
-        empty_key_match = bool(query.entity_id and not resolved_keys)
+        empty_key_match = bool(query.entity_id and not resolved_keys and not resolved_se_org_id)
         result = await anyio.to_thread.run_sync(
             partial(
                 query_witness_disclosures,
                 witness_keys=resolved_keys or None,
+                spicyentities_org_id=resolved_se_org_id,
                 query=query.query,
                 funder=query.funder,
                 recipient=query.recipient,

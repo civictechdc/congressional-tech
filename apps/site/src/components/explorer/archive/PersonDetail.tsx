@@ -151,6 +151,8 @@ export function PersonDetail({
         witnessKeys={appearances
           .map((a: any) => String(a?.witness_key ?? '').trim())
           .filter(Boolean)}
+        entityKind="person"
+        onWitness={onWitness}
       />
       <p className="archive-source-meta">{groupingExplanation(person)}</p>
     </header>

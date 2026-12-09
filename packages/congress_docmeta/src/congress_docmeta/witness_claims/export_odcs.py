@@ -48,6 +48,11 @@ from viewer_publication import archive_odcs
 
 from . import pii
 from .schema import CLAIM_TYPES, DATE_SCOPES, GRANT_CONTRACT_TYPES, SCHEMA_VERSION, TTF_ONLY
+from .spicyentities_org_link import (
+    SPICYENTITIES_ORG_ID_RE,
+    SPICYENTITIES_ORG_MATCH_TIERS,
+    SpicyEntitiesOrgLinker,
+)
 from .verify import normalize_join_value, parse_amount_usd
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -300,6 +305,19 @@ _CAREER_COLUMN_SPECS: tuple[dict[str, Any], ...] = (
         "description": "Appearance attachment disposition from attach.sql; strictly 'accepted_at_appearance' for public rows.",
     },
     {
+        "name": "spicyentities_org_id",
+        "type": "string",
+        "required": False,
+        "description": "Nullable canonical active publishable SpicyEntities organization ID (org:<16-hex>) deterministically resolved from organization/normalized_organization when exported with --spicyentities-cat; null when unmatched or unlinked.",
+    },
+    {
+        "name": "spicyentities_org_match_tier",
+        "type": "string",
+        "required": False,
+        "allowedValues": list(SPICYENTITIES_ORG_MATCH_TIERS),
+        "description": "Deterministic SpicyEntities organization match tier; null if and only if spicyentities_org_id is null.",
+    },
+    {
         "name": "schema_version",
         "type": "string",
         "required": True,
@@ -436,6 +454,19 @@ _GRANT_COLUMN_SPECS: tuple[dict[str, Any], ...] = (
         "description": "Appearance attachment disposition from attach.sql; strictly 'accepted_at_appearance' for public rows.",
     },
     {
+        "name": "spicyentities_org_id",
+        "type": "string",
+        "required": False,
+        "description": "Nullable canonical active publishable SpicyEntities organization ID (org:<16-hex>) deterministically resolved from recipient_entity when exported with --spicyentities-cat; null when unmatched or unlinked.",
+    },
+    {
+        "name": "spicyentities_org_match_tier",
+        "type": "string",
+        "required": False,
+        "allowedValues": list(SPICYENTITIES_ORG_MATCH_TIERS),
+        "description": "Deterministic SpicyEntities organization match tier; null if and only if spicyentities_org_id is null.",
+    },
+    {
         "name": "schema_version",
         "type": "string",
         "required": True,
@@ -461,13 +492,38 @@ PUBLIC_CAREER_PII_FIELDS: tuple[str, ...] = tuple(
     c["name"]
     for c in _CAREER_COLUMN_SPECS
     if c["type"] == "string"
-    and c["name"] not in {"claim_id", "witness_key", "body_sha", "claim_type", "degree_level", "date_scope", "attachment_status", "schema_version", "audience"}
+    and c["name"]
+    not in {
+        "claim_id",
+        "witness_key",
+        "body_sha",
+        "claim_type",
+        "degree_level",
+        "date_scope",
+        "attachment_status",
+        "spicyentities_org_id",
+        "spicyentities_org_match_tier",
+        "schema_version",
+        "audience",
+    }
 )
 PUBLIC_GRANT_PII_FIELDS: tuple[str, ...] = tuple(
     c["name"]
     for c in _GRANT_COLUMN_SPECS
     if c["type"] == "string"
-    and c["name"] not in {"claim_id", "witness_key", "body_sha", "disclosure_type", "grant_or_contract_type", "attachment_status", "schema_version", "audience"}
+    and c["name"]
+    not in {
+        "claim_id",
+        "witness_key",
+        "body_sha",
+        "disclosure_type",
+        "grant_or_contract_type",
+        "attachment_status",
+        "spicyentities_org_id",
+        "spicyentities_org_match_tier",
+        "schema_version",
+        "audience",
+    }
 )
 
 # Pre-projection input fields checked for PII so unredacted leaks can never hide behind verbatim/alias fields.
@@ -608,6 +664,24 @@ def _build_table_schema_object(
             ),
             "cardinality": "many-to-one",
             "nullable": False,
+            "resolution": "unresolved_allowed",
+            "match": "equal",
+            "scope": "cross-catalog",
+        },
+        {
+            "id": f"{table_name}_spicyentities_org",
+            "source": {"table": table_name, "fields": ["spicyentities_org_id"]},
+            "target": {
+                "external": "urn:spicyentities:catalog#organizations",
+                "table": "organizations",
+                "fields": ["org_id"],
+            },
+            "meaning": (
+                "Optional deterministic cross-link to an active publishable SpicyEntities organization "
+                "(org:<16-hex>) when exported with --spicyentities-cat."
+            ),
+            "cardinality": "many-to-one",
+            "nullable": True,
             "resolution": "unresolved_allowed",
             "match": "equal",
             "scope": "cross-catalog",
@@ -1092,12 +1166,38 @@ def _scrub_opt(value: str | None) -> str | None:
     return pii.scrub_text(value).scrubbed_text if isinstance(value, str) and value else value
 
 
+def _validate_spicyentities_org_link(
+    org_id: Any,
+    match_tier: Any,
+    *,
+    context: str,
+) -> tuple[str | None, str | None]:
+    clean_id = _clean_optional_str(org_id, field_name="spicyentities_org_id")
+    clean_tier = _clean_optional_str(match_tier, field_name="spicyentities_org_match_tier")
+    if (clean_id is None) != (clean_tier is None):
+        raise ValueError(
+            f"{context}: spicyentities_org_id ({clean_id!r}) and spicyentities_org_match_tier ({clean_tier!r}) "
+            "must either both be null or both be populated"
+        )
+    if clean_id is not None:
+        if not SPICYENTITIES_ORG_ID_RE.fullmatch(clean_id):
+            raise ValueError(
+                f"{context}: invalid spicyentities_org_id={clean_id!r} (expected org:<16-hex>)"
+            )
+        if clean_tier not in SPICYENTITIES_ORG_MATCH_TIERS:
+            raise ValueError(
+                f"{context}: invalid spicyentities_org_match_tier={clean_tier!r}"
+            )
+    return clean_id, clean_tier
+
+
 def _project_career_row(
     row: Mapping[str, Any],
     common: Mapping[str, Any],
     *,
     idx: int,
     scrub_before_id: bool = False,
+    org_linker: SpicyEntitiesOrgLinker | None = None,
 ) -> dict[str, Any]:
     claim_type = row.get("claim_type") or row.get("type")
     if claim_type not in CAREER_CLAIM_TYPES:
@@ -1199,6 +1299,17 @@ def _project_career_row(
             disambiguator=disambig,
         )
 
+    if org_linker is not None:
+        match = org_linker.resolve_organization(organization, normalized_org)
+        se_org_id = match.org_id if match is not None else None
+        se_org_tier = match.match_tier if match is not None else None
+    else:
+        se_org_id, se_org_tier = _validate_spicyentities_org_link(
+            row.get("spicyentities_org_id"),
+            row.get("spicyentities_org_match_tier"),
+            context=f"Row {idx}",
+        )
+
     return {
         "claim_id": claim_id,
         "witness_key": common["witness_key"],
@@ -1221,6 +1332,8 @@ def _project_career_row(
         "on_ocr_page": common["on_ocr_page"],
         "ocr_repaired": common["ocr_repaired"],
         "attachment_status": ACCEPTED_ATTACHMENT_STATUS,
+        "spicyentities_org_id": se_org_id,
+        "spicyentities_org_match_tier": se_org_tier,
         "schema_version": WITNESS_PROFILES_SCHEMA_VERSION,
         "audience": PUBLIC_AUDIENCE,
     }
@@ -1232,6 +1345,7 @@ def _project_grant_row(
     *,
     idx: int,
     scrub_before_id: bool = False,
+    org_linker: SpicyEntitiesOrgLinker | None = None,
 ) -> dict[str, Any]:
     disclosure_type = row.get("disclosure_type") or row.get("type")
     if disclosure_type not in GRANT_DISCLOSURE_TYPES:
@@ -1323,6 +1437,17 @@ def _project_grant_row(
             disambiguator=disambig,
         )
 
+    if org_linker is not None:
+        match = org_linker.resolve_recipient(recipient_entity)
+        se_org_id = match.org_id if match is not None else None
+        se_org_tier = match.match_tier if match is not None else None
+    else:
+        se_org_id, se_org_tier = _validate_spicyentities_org_link(
+            row.get("spicyentities_org_id"),
+            row.get("spicyentities_org_match_tier"),
+            context=f"Row {idx}",
+        )
+
     return {
         "claim_id": claim_id,
         "witness_key": common["witness_key"],
@@ -1343,6 +1468,8 @@ def _project_grant_row(
         "on_ocr_page": common["on_ocr_page"],
         "ocr_repaired": common["ocr_repaired"],
         "attachment_status": ACCEPTED_ATTACHMENT_STATUS,
+        "spicyentities_org_id": se_org_id,
+        "spicyentities_org_match_tier": se_org_tier,
         "schema_version": WITNESS_PROFILES_SCHEMA_VERSION,
         "audience": PUBLIC_AUDIENCE,
     }
@@ -1390,6 +1517,11 @@ def validate_career_claim_row(row: Mapping[str, Any], *, idx: int = 0) -> None:
         raise ValueError(f"witness_career_claims[{idx}]: on_ocr_page/ocr_repaired must be bool")
     if row["attachment_status"] != ACCEPTED_ATTACHMENT_STATUS:
         raise ValueError(f"witness_career_claims[{idx}]: invalid attachment_status={row['attachment_status']!r}")
+    _validate_spicyentities_org_link(
+        row["spicyentities_org_id"],
+        row["spicyentities_org_match_tier"],
+        context=f"witness_career_claims[{idx}]",
+    )
     if row["schema_version"] != WITNESS_PROFILES_SCHEMA_VERSION:
         raise ValueError(f"witness_career_claims[{idx}]: invalid schema_version={row['schema_version']!r}")
     if row["audience"] != PUBLIC_AUDIENCE:
@@ -1437,6 +1569,11 @@ def validate_grant_disclosure_row(row: Mapping[str, Any], *, idx: int = 0) -> No
         raise ValueError(f"witness_grant_disclosures[{idx}]: on_ocr_page/ocr_repaired must be bool")
     if row["attachment_status"] != ACCEPTED_ATTACHMENT_STATUS:
         raise ValueError(f"witness_grant_disclosures[{idx}]: invalid attachment_status={row['attachment_status']!r}")
+    _validate_spicyentities_org_link(
+        row["spicyentities_org_id"],
+        row["spicyentities_org_match_tier"],
+        context=f"witness_grant_disclosures[{idx}]",
+    )
     if row["schema_version"] != WITNESS_PROFILES_SCHEMA_VERSION:
         raise ValueError(f"witness_grant_disclosures[{idx}]: invalid schema_version={row['schema_version']!r}")
     if row["audience"] != PUBLIC_AUDIENCE:
@@ -1512,13 +1649,27 @@ def build_public_tables(
     attached_claims: Sequence[Mapping[str, Any]],
     *,
     auto_scrub_pii: bool = False,
+    spicyentities_cat: Path | None = None,
+    org_linker: SpicyEntitiesOrgLinker | None = None,
+    require_spicyentities_organizations: bool = True,
 ) -> tuple[pa.Table, pa.Table, dict[str, Any]]:
     """Fail-closed transform of verified + attached claims into pinned public Arrow tables.
 
     Refuses any unverified claim, ``document_type == "other"`` row, non-``accepted_at_appearance``
     row, forbidden internal/HMAC/``person_key`` column, ODCS contract violation, duplicate primary
     key, or PII leak (0% leak gate via ``pii.audit_emitted_records``).
+
+    When ``spicyentities_cat`` (or ``org_linker``) is supplied, deterministically resolves
+    ``organization``/``normalized_organization`` on career claims and ``recipient_entity`` on
+    grant disclosures onto nullable ``spicyentities_org_id`` + ``spicyentities_org_match_tier``.
     """
+    resolved_linker = org_linker
+    if resolved_linker is None and spicyentities_cat is not None:
+        resolved_linker = SpicyEntitiesOrgLinker.from_catalog(
+            spicyentities_cat,
+            require_organizations=require_spicyentities_organizations,
+        )
+
     career_rows: list[dict[str, Any]] = []
     grant_rows: list[dict[str, Any]] = []
     raw_pii_check_rows: list[dict[str, Any]] = []
@@ -1527,10 +1678,22 @@ def build_public_tables(
         common = _extract_common_validated_fields(row, idx=idx, require_verified_flag=True)
         raw_type = row.get("claim_type") or row.get("disclosure_type") or row.get("type")
         if raw_type in CAREER_CLAIM_TYPES:
-            projected = _project_career_row(row, common, idx=idx, scrub_before_id=auto_scrub_pii)
+            projected = _project_career_row(
+                row,
+                common,
+                idx=idx,
+                scrub_before_id=auto_scrub_pii,
+                org_linker=resolved_linker,
+            )
             career_rows.append(projected)
         elif raw_type in GRANT_DISCLOSURE_TYPES:
-            projected = _project_grant_row(row, common, idx=idx, scrub_before_id=auto_scrub_pii)
+            projected = _project_grant_row(
+                row,
+                common,
+                idx=idx,
+                scrub_before_id=auto_scrub_pii,
+                org_linker=resolved_linker,
+            )
             grant_rows.append(projected)
         else:
             raise ValueError(f"Row {idx}: unknown or unsupported claim type {raw_type!r}")
@@ -1594,6 +1757,29 @@ def build_public_tables(
         "grant_disclosures_rows": grant_table.num_rows,
         "career_claims_by_type": dict(sorted(Counter(r["claim_type"] for r in career_rows).items())),
         "grant_disclosures_by_type": dict(sorted(Counter(r["disclosure_type"] for r in grant_rows).items())),
+        "spicyentities_org_links": {
+            "enabled": resolved_linker is not None,
+            "career_claims_linked": sum(1 for r in career_rows if r["spicyentities_org_id"] is not None),
+            "career_claims_by_tier": dict(
+                sorted(
+                    Counter(
+                        r["spicyentities_org_match_tier"]
+                        for r in career_rows
+                        if r["spicyentities_org_match_tier"] is not None
+                    ).items()
+                )
+            ),
+            "grant_disclosures_linked": sum(1 for r in grant_rows if r["spicyentities_org_id"] is not None),
+            "grant_disclosures_by_tier": dict(
+                sorted(
+                    Counter(
+                        r["spicyentities_org_match_tier"]
+                        for r in grant_rows
+                        if r["spicyentities_org_match_tier"] is not None
+                    ).items()
+                )
+            ),
+        },
         "pii_audit": {
             "career_claims": {
                 "total_records": career_audit["total_records"],
@@ -1734,11 +1920,18 @@ def export_public_witness_profiles(
     *,
     auto_scrub_pii: bool = False,
     internal_dedupe_path: Path | None = None,
+    spicyentities_cat: Path | None = None,
+    org_linker: SpicyEntitiesOrgLinker | None = None,
+    require_spicyentities_organizations: bool = True,
 ) -> dict[str, Any]:
     """Build, validate, and atomically write both public witness profile Parquet tables."""
     sep = verify_internal_dedupe_separation(output_dir, internal_dedupe_path=internal_dedupe_path)
     career_table, grant_table, summary = build_public_tables(
-        attached_claims, auto_scrub_pii=auto_scrub_pii
+        attached_claims,
+        auto_scrub_pii=auto_scrub_pii,
+        spicyentities_cat=spicyentities_cat,
+        org_linker=org_linker,
+        require_spicyentities_organizations=require_spicyentities_organizations,
     )
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -2090,6 +2283,12 @@ def main(argv: list[str] | None = None) -> int:
     export_p.add_argument("--runtime-config", type=Path, default=None, help="Local DocSpec runtime.json for attach.sql.")
     export_p.add_argument("--output-dir", type=Path, required=True, help="Public export output directory (outside git).")
     export_p.add_argument("--internal-dedupe", type=Path, default=None, help="Optional internal_dedupe_signals.parquet to audit separation.")
+    export_p.add_argument(
+        "--spicyentities-cat",
+        type=Path,
+        default=None,
+        help="Optional read-only spicyentities-cat dir to deterministically cross-link spicyentities_org_id.",
+    )
 
     args = parser.parse_args(argv)
     if args.command == "contracts":
@@ -2132,6 +2331,7 @@ def main(argv: list[str] | None = None) -> int:
         attached,
         args.output_dir,
         internal_dedupe_path=args.internal_dedupe,
+        spicyentities_cat=args.spicyentities_cat,
     )
     receipt["join_stats"] = join_stats
     print(json.dumps(receipt, indent=2, sort_keys=True))

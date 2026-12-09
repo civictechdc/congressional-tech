@@ -8,6 +8,7 @@ import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
 import {buildSpicyGovLinks, externalEntityIdUrl} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
+import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 
 const parentLabels = new Map<string, string>(
   (taxonomy.parent_categories ?? []).map((p: any) => [String(p.id), String(p.label)]),
@@ -50,6 +51,9 @@ export function OrganizationDetail({
   onInspect,
   onClose,
   closeLabel,
+  spicyEntities,
+  spicyEntitiesManifestUrl,
+  spicyEntitiesPublicationUrl,
 }: {
   organization: any;
   committeesCatalog?: CommitteeCatalogInput;
@@ -65,6 +69,9 @@ export function OrganizationDetail({
   onInspect?: () => void;
   onClose?: () => void;
   closeLabel?: string;
+  spicyEntities?: SpicyEntitiesLookupResponse | null;
+  spicyEntitiesManifestUrl?: string;
+  spicyEntitiesPublicationUrl?: string;
 }) {
   if (!organization) return null;
   if (organization.retired) {
@@ -155,6 +162,11 @@ export function OrganizationDetail({
           scheme: String(id.scheme ?? id.id_scheme ?? '').trim(),
           value: String(id.value ?? id.id_value ?? '').trim(),
         }))}
+        entityKind="organization"
+        manifestUrl={spicyEntitiesManifestUrl}
+        publicationUrl={spicyEntitiesPublicationUrl}
+        initialResult={spicyEntities}
+        onWitness={onWitness}
       />
       <p className="archive-source-meta">
         Organization ID: <code>{organization.org_id}</code> · {Number(organization.appearance_count ?? appearances.length)} linked witness {Number(organization.appearance_count ?? appearances.length) === 1 ? 'appearance' : 'appearances'}

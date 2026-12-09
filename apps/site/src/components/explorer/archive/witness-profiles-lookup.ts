@@ -74,6 +74,8 @@ export interface WitnessGrantDisclosure {
   readonly on_ocr_page: boolean;
   readonly ocr_repaired: boolean;
   readonly attachment_status: string;
+  readonly spicyentities_org_id?: string | null;
+  readonly spicyentities_org_match_tier?: string | null;
 }
 
 export interface WitnessCareerClaim {
@@ -106,6 +108,8 @@ export interface WitnessCareerClaim {
   readonly on_ocr_page: boolean;
   readonly ocr_repaired: boolean;
   readonly attachment_status: string;
+  readonly spicyentities_org_id?: string | null;
+  readonly spicyentities_org_match_tier?: string | null;
 }
 
 export interface WitnessProfileData {
@@ -419,6 +423,8 @@ function normalizeGrantRow(row: Record<string, unknown>): WitnessGrantDisclosure
     on_ocr_page: Boolean(row.on_ocr_page),
     ocr_repaired: Boolean(row.ocr_repaired),
     attachment_status: cleanString(row.attachment_status) ?? 'accepted_at_appearance',
+    spicyentities_org_id: cleanString(row.spicyentities_org_id),
+    spicyentities_org_match_tier: cleanString(row.spicyentities_org_match_tier),
   };
 }
 
@@ -450,6 +456,8 @@ function normalizeCareerRow(row: Record<string, unknown>): WitnessCareerClaim | 
     on_ocr_page: Boolean(row.on_ocr_page),
     ocr_repaired: Boolean(row.ocr_repaired),
     attachment_status: cleanString(row.attachment_status) ?? 'accepted_at_appearance',
+    spicyentities_org_id: cleanString(row.spicyentities_org_id),
+    spicyentities_org_match_tier: cleanString(row.spicyentities_org_match_tier),
   };
 }
 
@@ -721,6 +729,21 @@ export function claimTypeLabel(type: string): string {
       .map((part) => part[0].toUpperCase() + part.slice(1))
       .join(' ')
   );
+}
+
+export function orgMatchTierLabel(tier: string | null | undefined): string | null {
+  if (!tier) return null;
+  const labels: Readonly<Record<string, string>> = {
+    federal_agency_exact: 'Federal agency exact match',
+    federal_agency_loc_stripped: 'Federal agency match (location stripped)',
+    gov_unique_exact: 'Government registry exact match',
+    gov_unique_loc_stripped: 'Government registry match (location stripped)',
+    authoritative_unique_exact: 'Canonical registry exact match (SEC/IPEDS/FDIC/ROR)',
+    authoritative_unique_loc_stripped: 'Canonical registry match (location stripped)',
+    publishable_unique_exact: 'Unique publishable registry match',
+    publishable_unique_loc_stripped: 'Unique publishable match (location stripped)',
+  };
+  return labels[tier] ?? tier.replace(/_/g, ' ');
 }
 
 const USD_WHOLE = new Intl.NumberFormat('en-US', {

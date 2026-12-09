@@ -1129,3 +1129,64 @@ button.archive-measure-pill.archive-pill-active:hover {
 .archive-disclosure-provenance {
   margin-top: 0.35rem;
 }
+
+.archive-spicyentities-relationships {
+  margin-top: 0.55rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--ctdc-hairline-on-light);
+}
+
+.archive-spicyentities-rel-group + .archive-spicyentities-rel-group {
+  margin-top: 0.5rem;
+}
+
+.archive-spicyentities-rel-heading {
+  margin: 0 0 0.25rem;
+  font-size: var(--ctdc-text-xs);
+  color: var(--ctdc-ink-secondary);
+}
+
+.archive-relationship-list {
+  margin: 0;
+}
+
+.archive-relationship-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.archive-relationship-badge {
+  background: rgba(16, 67, 120, 0.08);
+  color: var(--ctdc-primary);
+  border-color: rgba(16, 67, 120, 0.22);
+  font-weight: var(--ctdc-weight-semibold);
+}
+
+.archive-relationship-detail {
+  margin: 0.15rem 0 0;
+}
+
+.archive-entity-id-code {
+  font-size: var(--ctdc-text-2xs);
+  color: var(--ctdc-ink-muted);
+}
+
+.archive-spicyentities-org-badge-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.archive-spicyentities-org-badge {
+  background: rgba(16, 67, 120, 0.06);
+  color: var(--ctdc-primary);
+  border-color: rgba(16, 67, 120, 0.24);
+  font-size: var(--ctdc-text-2xs);
+}
+
+.archive-spicyentities-org-inline {
+  font-size: var(--ctdc-text-2xs);
+}

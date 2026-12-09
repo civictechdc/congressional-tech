@@ -1714,6 +1714,8 @@ def run_batch_extract(
         public_dir,
         auto_scrub_pii=False,
         internal_dedupe_path=resolved_dedupe,
+        spicyentities_cat=spicyentities_cat,
+        require_spicyentities_organizations=False,
     )
     export_receipt["join_stats"] = join_stats
     prepass._write_json_atomic(export_receipt, public_dir / EXPORT_RECEIPT_FILENAME, mode=0o644)
@@ -1830,6 +1832,7 @@ def run_batch_extract(
                 + export_receipt["pii_audit"]["grant_disclosures"]["total_leaks"]
             ),
             "pii_gate_passed": export_receipt["pii_audit"]["passed"],
+            "spicyentities_org_links": export_receipt["spicyentities_org_links"],
             "internal_dedupe_separation": export_receipt["internal_dedupe_separation"],
             "files": export_receipt["files"],
         },
@@ -1882,7 +1885,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--spicyentities-cat",
         type=Path,
         default=None,
-        help="Optional read-only spicyentities-cat dir for ct_witness_appearance join coverage audit.",
+        help=(
+            "Optional read-only spicyentities-cat dir for deterministic spicyentities_org_id "
+            "cross-linking and ct_witness_appearance join coverage audit."
+        ),
     )
     ap.add_argument("--out", type=Path, required=True, help="Output root outside git (creates internal/ & public/).")
     ap.add_argument("--cohort", default=DEFAULT_COHORT, choices=COHORT_CHOICES)

@@ -687,6 +687,8 @@ def _grant_row_dict(row: tuple[Any, ...]) -> dict[str, Any]:
         'on_ocr_page': bool(row[16]),
         'ocr_repaired': bool(row[17]),
         'attachment_status': row[18],
+        'spicyentities_org_id': row[19] if len(row) > 19 else None,
+        'spicyentities_org_match_tier': row[20] if len(row) > 20 else None,
     }
 
 
@@ -713,13 +715,28 @@ def _career_row_dict(row: tuple[Any, ...]) -> dict[str, Any]:
         'on_ocr_page': bool(row[18]),
         'ocr_repaired': bool(row[19]),
         'attachment_status': row[20],
+        'spicyentities_org_id': row[21] if len(row) > 21 else None,
+        'spicyentities_org_match_tier': row[22] if len(row) > 22 else None,
     }
+
+
+def _table_columns(con: duckdb.DuckDBPyConnection, pq_expr: str) -> set[str]:
+    return {str(r[0]) for r in con.execute(f'DESCRIBE SELECT * FROM {pq_expr}').fetchall()}
+
+
+def _org_link_select_sql(cols: set[str]) -> str:
+    id_expr = 'spicyentities_org_id' if 'spicyentities_org_id' in cols else 'CAST(NULL AS VARCHAR)'
+    tier_expr = (
+        'spicyentities_org_match_tier' if 'spicyentities_org_match_tier' in cols else 'CAST(NULL AS VARCHAR)'
+    )
+    return f'{id_expr}, {tier_expr}'
 
 
 def query_witness_disclosures(
     *,
     witness_key: str | None = None,
     witness_keys: Sequence[str] | None = None,
+    spicyentities_org_id: str | None = None,
     query: str | None = None,
     funder: str | None = None,
     recipient: str | None = None,
@@ -755,6 +772,7 @@ def query_witness_disclosures(
         }
 
     keys = _normalize_witness_keys([*(witness_keys or ()), *([witness_key] if witness_key else [])])
+    clean_se_org = spicyentities_org_id.strip() if isinstance(spicyentities_org_id, str) and spicyentities_org_id.strip() else None
     clean_query = query.strip() if isinstance(query, str) and query.strip() else None
     clean_funder = funder.strip() if isinstance(funder, str) and funder.strip() else None
     clean_recipient = recipient.strip() if isinstance(recipient, str) and recipient.strip() else None
@@ -767,6 +785,7 @@ def query_witness_disclosures(
         k: v
         for k, v in (
             ('witness_keys', keys or None),
+            ('spicyentities_org_id', clean_se_org),
             ('query', clean_query),
             ('funder', clean_funder),
             ('recipient', clean_recipient),
@@ -862,6 +881,25 @@ def query_witness_disclosures(
 
     con = duckdb.connect(':memory:')
     try:
+        grant_cols = _table_columns(con, pq_grants)
+        career_cols = _table_columns(con, pq_career)
+        grant_org_sql = _org_link_select_sql(grant_cols)
+        career_org_sql = _org_link_select_sql(career_cols)
+
+        if clean_se_org:
+            if 'spicyentities_org_id' in grant_cols:
+                grant_conds.append('spicyentities_org_id = ?')
+                grant_params.append(clean_se_org)
+            else:
+                grant_conds.append('FALSE')
+            if 'spicyentities_org_id' in career_cols:
+                career_conds.append('spicyentities_org_id = ?')
+                career_params.append(clean_se_org)
+            else:
+                career_conds.append('FALSE')
+            grant_where = ' AND '.join(grant_conds)
+            career_where = ' AND '.join(career_conds)
+
         grant_rows: list[dict[str, Any]] = []
         grants_has_more = False
         grants_total = 0
@@ -896,7 +934,8 @@ def query_witness_disclosures(
                        funding_source, normalized_funding_source, recipient_entity,
                        foreign_entity, grant_or_contract_type, amount_raw, amount_usd,
                        fiscal_years, signature_date_iso, evidence_quote,
-                       byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status
+                       byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status,
+                       {grant_org_sql}
                 FROM {pq_grants}
                 WHERE {grant_where}
                 ORDER BY CASE WHEN isfinite(amount_usd) THEN amount_usd ELSE NULL END DESC NULLS LAST,
@@ -938,7 +977,8 @@ def query_witness_disclosures(
                        organization, normalized_organization, parent_body, normalized_parent_body,
                        role, degree_level, field_of_study, start_year, end_year,
                        date_scope, as_of_date, evidence_quote,
-                       byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status
+                       byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status,
+                       {career_org_sql}
                 FROM {pq_career}
                 WHERE {career_where}
                 ORDER BY lower(witness_key),
@@ -1036,6 +1076,8 @@ def summarize_witness_profiles(
     pq_career = f"read_parquet('{_escape_sql(release.career_path)}')"
     con = duckdb.connect(':memory:')
     try:
+        grant_org_sql = _org_link_select_sql(_table_columns(con, pq_grants))
+        career_org_sql = _org_link_select_sql(_table_columns(con, pq_career))
         grants_by_key: dict[str, list[dict[str, Any]]] = {}
         for row in con.execute(
             f"""
@@ -1043,7 +1085,8 @@ def summarize_witness_profiles(
                    funding_source, normalized_funding_source, recipient_entity,
                    foreign_entity, grant_or_contract_type, amount_raw, amount_usd,
                    fiscal_years, signature_date_iso, evidence_quote,
-                   byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status
+                   byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status,
+                   {grant_org_sql}
             FROM {pq_grants}
             WHERE audience = 'public' AND list_contains(?, lower(witness_key))
             ORDER BY lower(witness_key),
@@ -1062,7 +1105,8 @@ def summarize_witness_profiles(
                    organization, normalized_organization, parent_body, normalized_parent_body,
                    role, degree_level, field_of_study, start_year, end_year,
                    date_scope, as_of_date, evidence_quote,
-                   byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status
+                   byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status,
+                   {career_org_sql}
             FROM {pq_career}
             WHERE audience = 'public' AND list_contains(?, lower(witness_key))
             ORDER BY lower(witness_key),

@@ -9,6 +9,7 @@ import {
   formatClaimYearSpan,
   formatDisclosureAmount,
   lookupWitnessProfile,
+  orgMatchTierLabel,
   summarizeGrants,
   validateWitnessProfilesUrl,
 } from './witness-profiles-lookup.ts';
@@ -584,4 +585,135 @@ test('witness-profiles formatters render USD amounts, year spans, and labels cle
     },
   ]);
   assert.deepEqual(summary, {totalUsd: 2090000, pricedCount: 2, federalCount: 1, foreignCount: 1});
+  assert.equal(orgMatchTierLabel('federal_agency_exact'), 'Federal agency exact match');
+  assert.equal(orgMatchTierLabel('authoritative_unique_loc_stripped'), 'Canonical registry match (location stripped)');
+  assert.equal(orgMatchTierLabel(null), null);
+});
+
+test('lookupWitnessProfile preserves nullable J0-3 spicyentities_org_id and match tier when present and defaults to null when absent', async () => {
+  clearWitnessProfilesCache();
+  const grantsBytes = new TextEncoder().encode('PAR1-j03-grants');
+  const careerBytes = new TextEncoder().encode('PAR1-j03-career');
+  const pointer = {
+    schema_version: 'witness-profiles-release@1',
+    release_id: 'j03-test',
+    published_at_utc: '2026-12-09T15:00:00Z',
+    audience: 'public',
+    base_url: 'https://data.spicygov.ai/congressional-tech/witness-profiles/releases/j03-test/',
+    pii_audit: {passed: true, pii_leaks_total: 0},
+    files: {
+      'witness_grant_disclosures.parquet': {
+        bytes: grantsBytes.byteLength,
+        rows: 2,
+        sha256: sha256(grantsBytes),
+      },
+      'witness_career_claims.parquet': {
+        bytes: careerBytes.byteLength,
+        rows: 2,
+        sha256: sha256(careerBytes),
+      },
+    },
+  };
+  const pointerUrl = 'https://data.spicygov.ai/congressional-tech/witness-profiles/current.json';
+  const fetchImpl = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url === pointerUrl) return new Response(JSON.stringify(pointer), {status: 200});
+    if (url.endsWith('witness_grant_disclosures.parquet')) return new Response(grantsBytes, {status: 200});
+    if (url.endsWith('witness_career_claims.parquet')) return new Response(careerBytes, {status: 200});
+    return new Response('not found', {status: 404});
+  }) as typeof fetch;
+
+  const decodeParquet = async (_bytes: ArrayBuffer, fileName: string) => {
+    if (fileName === 'witness_grant_disclosures.parquet') {
+      return [
+        {
+          claim_id: 'wgd_linked',
+          witness_key: '00be09eb149a8f02',
+          body_sha: '88'.repeat(32),
+          disclosure_type: 'federal_grant_contract',
+          funding_source: 'NSF',
+          normalized_funding_source: 'NSF',
+          recipient_entity: 'Georgetown University',
+          foreign_entity: null,
+          grant_or_contract_type: 'grant',
+          amount_raw: '$250,000',
+          amount_usd: 250000,
+          fiscal_years: 'FY2024',
+          signature_date_iso: '2025-01-10',
+          evidence_quote: 'NSF $250,000 to Georgetown University',
+          byte_start: 1,
+          byte_end: 40,
+          on_ocr_page: false,
+          ocr_repaired: false,
+          attachment_status: 'accepted_at_appearance',
+          spicyentities_org_id: 'org:d96dad9ec8acc521',
+          spicyentities_org_match_tier: 'authoritative_unique_exact',
+          audience: 'public',
+        },
+        {
+          claim_id: 'wgd_unlinked',
+          witness_key: '00be09eb149a8f02',
+          body_sha: '88'.repeat(32),
+          disclosure_type: 'federal_grant_contract',
+          funding_source: 'DOD',
+          normalized_funding_source: 'DOD',
+          recipient_entity: 'Wing',
+          foreign_entity: null,
+          grant_or_contract_type: 'contract',
+          amount_raw: '$100,000',
+          amount_usd: 100000,
+          fiscal_years: 'FY2024',
+          signature_date_iso: '2025-01-10',
+          evidence_quote: 'DOD $100,000 to Wing',
+          byte_start: 50,
+          byte_end: 70,
+          on_ocr_page: false,
+          ocr_repaired: false,
+          attachment_status: 'accepted_at_appearance',
+          audience: 'public',
+        },
+      ];
+    }
+    return [
+      {
+        claim_id: 'wcc_linked',
+        witness_key: '00be09eb149a8f02',
+        body_sha: '88'.repeat(32),
+        claim_type: 'employment',
+        organization: 'Department of Energy',
+        normalized_organization: 'Department of Energy',
+        parent_body: null,
+        normalized_parent_body: null,
+        role: 'Deputy Secretary',
+        degree_level: null,
+        field_of_study: null,
+        start_year: 2021,
+        end_year: 2024,
+        date_scope: 'role_exact',
+        as_of_date: '2025-01-10',
+        evidence_quote: 'Deputy Secretary at Department of Energy',
+        byte_start: 1,
+        byte_end: 41,
+        on_ocr_page: false,
+        ocr_repaired: false,
+        attachment_status: 'accepted_at_appearance',
+        spicyentities_org_id: 'org:0f82a504e59893b4',
+        spicyentities_org_match_tier: 'federal_agency_exact',
+        audience: 'public',
+      },
+    ];
+  };
+
+  const profile = await lookupWitnessProfile(['00be09eb149a8f02'], {
+    pointerUrl,
+    fetchImpl,
+    decodeParquet,
+  });
+  assert.equal(profile.available, true);
+  assert.equal(profile.grants[0].spicyentities_org_id, 'org:d96dad9ec8acc521');
+  assert.equal(profile.grants[0].spicyentities_org_match_tier, 'authoritative_unique_exact');
+  assert.equal(profile.grants[1].spicyentities_org_id, null);
+  assert.equal(profile.grants[1].spicyentities_org_match_tier, null);
+  assert.equal(profile.careerClaims[0].spicyentities_org_id, 'org:0f82a504e59893b4');
+  assert.equal(profile.careerClaims[0].spicyentities_org_match_tier, 'federal_agency_exact');
 });

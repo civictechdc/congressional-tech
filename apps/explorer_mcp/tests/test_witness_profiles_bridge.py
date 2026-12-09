@@ -569,3 +569,84 @@ def test_mcp_tool_and_entity_enrichment_end_to_end(selection, tmp_path, monkeypa
             assert 'career_claims' not in w_offline['rows'][0]
 
     asyncio.run(run())
+
+
+def test_witness_profiles_bridge_returns_and_filters_spicyentities_org_links(selection, tmp_path, monkeypatch):
+    clear_witness_profiles_cache()
+
+    # 1. Legacy release without spicyentities_org_id columns decodes cleanly with None and safely returns empty on org: filter
+    legacy_dir = tmp_path / 'legacy'
+    _write_fixture_release(legacy_dir)
+    legacy = query_witness_disclosures(witness_key='appearance-1', local_dir=legacy_dir)
+    assert legacy['status'] == 'ok'
+    assert legacy['grant_disclosures'][0]['spicyentities_org_id'] is None
+    assert legacy['grant_disclosures'][0]['spicyentities_org_match_tier'] is None
+    assert legacy['career_claims'][0]['spicyentities_org_id'] is None
+    assert legacy['career_claims'][0]['spicyentities_org_match_tier'] is None
+
+    legacy_org = query_witness_disclosures(spicyentities_org_id='org:0000000000000010', local_dir=legacy_dir)
+    assert legacy_org['status'] == 'ok'
+    assert legacy_org['grant_disclosures'] == []
+    assert legacy_org['career_claims'] == []
+
+    # 2. Release WITH J0-3 spicyentities_org_id + spicyentities_org_match_tier returns them and filters via MCP entity_id='org:...'
+    linked_dir = tmp_path / 'linked'
+    _write_fixture_release(linked_dir)
+    grants_path = linked_dir / 'witness_grant_disclosures.parquet'
+    career_path = linked_dir / 'witness_career_claims.parquet'
+    g_tbl = pq.read_table(grants_path)
+    c_tbl = pq.read_table(career_path)
+
+    g_org_ids = ['org:2222222222222222', None, None, None][: g_tbl.num_rows]
+    g_tiers = ['authoritative_unique_exact', None, None, None][: g_tbl.num_rows]
+    g_tbl = g_tbl.append_column('spicyentities_org_id', pa.array(g_org_ids, type=pa.string()))
+    g_tbl = g_tbl.append_column('spicyentities_org_match_tier', pa.array(g_tiers, type=pa.string()))
+    pq.write_table(g_tbl, grants_path)
+
+    c_org_ids = ['org:2222222222222222', None, None, None, None][: c_tbl.num_rows]
+    c_tiers = ['federal_agency_exact', None, None, None, None][: c_tbl.num_rows]
+    c_tbl = c_tbl.append_column('spicyentities_org_id', pa.array(c_org_ids, type=pa.string()))
+    c_tbl = c_tbl.append_column('spicyentities_org_match_tier', pa.array(c_tiers, type=pa.string()))
+    pq.write_table(c_tbl, career_path)
+
+    # Update current.json SHA-256 and byte sizes after appending J0-3 columns
+    pointer_path = linked_dir / 'current.json'
+    pointer = json.loads(pointer_path.read_text(encoding='utf-8'))
+    for fname, p in (('witness_grant_disclosures.parquet', grants_path), ('witness_career_claims.parquet', career_path)):
+        raw = p.read_bytes()
+        pointer['files'][fname]['bytes'] = len(raw)
+        pointer['files'][fname]['sha256'] = sha256(raw).hexdigest()
+    pointer_path.write_text(json.dumps(pointer), encoding='utf-8')
+
+    monkeypatch.setenv('CONGRESSIONAL_WITNESS_PROFILES_DIR', str(linked_dir))
+    clear_witness_profiles_cache()
+
+    summaries = summarize_witness_profiles(['appearance-1'], local_dir=linked_dir)
+    assert summaries is not None
+    assert summaries['appearance-1']['grant_disclosures']['items'][0]['spicyentities_org_id'] == 'org:2222222222222222'
+    assert summaries['appearance-1']['grant_disclosures']['items'][0]['spicyentities_org_match_tier'] == 'authoritative_unique_exact'
+    assert any(
+        c['spicyentities_org_id'] == 'org:2222222222222222' and c['spicyentities_org_match_tier'] == 'federal_agency_exact'
+        for c in summaries['appearance-1']['career_claims']['items']
+    )
+
+    server = create_server(selection)
+
+    async def run_org_query():
+        async with Client(server) as client:
+            return (await client.call_tool('get_witness_disclosures', {
+                'query': {'entity_id': 'org:2222222222222222'}
+            })).data
+
+    by_se_org = asyncio.run(run_org_query())
+    assert by_se_org['status'] == 'ok' and by_se_org['available'] is True
+    assert by_se_org['entity_resolution'] == {
+        'entity_id': 'org:2222222222222222',
+        'source': 'spicyentities',
+        'spicyentities_org_id': 'org:2222222222222222',
+    }
+    assert by_se_org['summary']['grant_disclosures_total'] == 1
+    assert by_se_org['summary']['career_claims_total'] == 1
+    assert by_se_org['grant_disclosures'][0]['spicyentities_org_id'] == 'org:2222222222222222'
+    assert by_se_org['career_claims'][0]['spicyentities_org_id'] == 'org:2222222222222222'
+

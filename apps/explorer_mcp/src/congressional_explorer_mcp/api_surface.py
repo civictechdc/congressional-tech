@@ -125,6 +125,12 @@ LOCAL_TOOL_CAPABILITIES: Mapping[str, ToolCapability] = MappingProxyType({
         backing='server.resolve_entity',
         summary='Resolve a person, organization, agency, or witness across federal registries via SpicyEntities (publishable-only).',
     ),
+    'get_entity_relationships': ToolCapability(
+        name='get_entity_relationships',
+        profile='local',
+        backing='server.get_entity_relationships',
+        summary='Query publishable SpicyEntities standing relationships (testified_representing, former_official_of, appointed_to, ultimate_parent, connected_organization, etc.).',
+    ),
     'get_witness_disclosures': ToolCapability(
         name='get_witness_disclosures',
         profile='local',

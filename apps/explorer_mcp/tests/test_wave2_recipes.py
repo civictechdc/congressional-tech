@@ -166,9 +166,10 @@ def test_accountability_documents_surfaces_removed_retired_recovered_and_edition
 def test_mcp_tool_surface_remains_exact_22_tools_and_warm_unchanged(selection):
     assert 'search_text' not in TOOL_NAMES
     assert 'resolve_entity' in TOOL_NAMES
+    assert 'get_entity_relationships' in TOOL_NAMES
     assert 'get_witness_disclosures' in TOOL_NAMES
-    assert len(TOOL_NAMES) == 19
-    assert len(TOOL_NAMES | ARCHIVE_SEARCH_TOOLS) == 22
+    assert len(TOOL_NAMES) == 20
+    assert len(TOOL_NAMES | ARCHIVE_SEARCH_TOOLS) == 23
 
     async def run():
         async with Client(create_server(selection)) as client:
