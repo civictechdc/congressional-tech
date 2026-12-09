@@ -2652,7 +2652,7 @@ WITNESS = "Witness, Jane, Director, Office of Things"
      "Questions from Hon. Richard Blumenthal to Justin Brookman, Alan Davidson, Ashkan Soltani, and Guy ``Bud'' Tribble",
      ("Richard Blumenthal",), [("Justin Brookman", None, 3), ("Richard Blumenthal", "record_material", 2),
                                ("Alan Davidson", "statement_for_record", 4), ("Ashkan Soltani", "statement_for_record", 5),
-                               ("Guy ``Bud'' Tribble", "statement_for_record", 6)]),
+                               ('Guy "Bud" Tribble', "statement_for_record", 6)]),
     # Answerers the line names after its asker, before it, or after "questions submitted for the record to:".
     ([], "Response to written questions from Hon. Richard Burr to Hon. William P. Greene, Jr., Chief Judge, U.S. Court of "
      "Appeals for Veterans Claims", ("Richard Burr",), [("Richard Burr", "record_material", 1),

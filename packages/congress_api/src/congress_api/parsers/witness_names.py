@@ -103,7 +103,7 @@ _SINGLE_CREDENTIAL = (
     r"|R\.?N\.?|R\.?N\.?P\.?|A\.?P\.?R\.?N\.?|C\.?R\.?N\.?P\.?|C\.?R\.?N\.?A\.?|F\.?N\.?P\.?(?:-B\.?C\.?)?|N\.?P\.?|P\.?A\.?-C\.?|L\.?P\.?N\.?"
     r"|[A-Z.]{2,8}-B\.?C\.?|N\.?C\.?S\.?N\.?|C\.?H\.?P\.?N\.?"
     r"|L\.?C\.?S\.?W\.?|L\.?I\.?C\.?S\.?W\.?|L\.?I\.?S\.?W\.?(?:-S)?|L\.?M\.?S\.?W\.?|L\.?S\.?W\.?|L\.?P\.?C\.?|L\.?M\.?F\.?T\.?|R\.?D\.?N\.?|R\.?D\.?|L\.?D\.?|R\.?Ph\.?|RPH"
-    r"|C\.?P\.?A\.?|C\.?G\.?M\.?A\.?|C\.?F\.?A\.?|C\.?F\.?P\.?|P\.?E\.?|P\.?G\.?|C\.?E\.?G\.?|C\.?H\.?G\.?|D\.?E\.?E\.?|A\.?I\.?A\.?|F\.?A\.?I\.?A\.?|A\.?A\.?E\.?|C\.?A\.?E\.?"
+    r"|C\.?P\.?A\.?|C\.?G\.?M\.?A\.?|C\.?F\.?A\.?|C\.?F\.?P\.?|P\.?E\.?|Ch\.?E\.?|E\.?N\.?P\.?|P\.?G\.?|C\.?E\.?G\.?|C\.?H\.?G\.?|D\.?E\.?E\.?|A\.?I\.?A\.?|F\.?A\.?I\.?A\.?|A\.?A\.?E\.?|C\.?A\.?E\.?"
     r"|B\.?C\.?S\.?C\.?P\.?|B\.?C\.?A\.?C\.?P\.?|C\.?G\.?P\.?|B\.?C\.?D\.?|C\.?V\.?A\.?|C\.?A\.?A\.?D\.?C\.?|C\.?P\.?H\.?Q\.?|C\.?P\.?E\.?|C\.?R\.?C\.?|C\.?E\.?D\.?S\.?|C\.?P\.?S\.?T\.?(?:-[A-Z])?"
     r"|A\.?B\.?I\.?M\.?|A\.?B\.?P\.?P\.?|D\.?A\.?C\.?V\.?P\.?M\.?|D\.?A\.?C\.?P\.?V\.?|M\.?I\.?S\.?A\.?(?:\s+II)?"
     r"|C\.?M\.?B\.?|C\.?P\.?C\.?U\.?|F\.?S\.?A\.?|M\.?A\.?I\.?|S\.?R\.?A\.?|P\.?M\.?P\.?|C\.?I\.?S\.?S\.?P\.?"
@@ -289,11 +289,62 @@ def drop_footnote_text(text: str) -> str:
     return "" if FOOTNOTE_TEXT.search(rest) else rest
 
 
+_PAGE_TOC_PREFIX = re.compile(r"^\s*Page\s+")
+_GPO_BROKEN_NICKNAME_COMMA = re.compile(
+    r"``([A-Za-z][A-Za-z.'-]{0,20})\s+([A-Z][A-Za-z.'-]+),\s*''\s*"
+)
+_GPO_PAIR_NICKNAME = re.compile(r"``([^`'\"\r\n]{1,30})''")
+_QUOTED_SPAN = re.compile(r'"[^"\r\n]{1,40}"')
+
+
+def _normalize_gpo_nicknames(text: str) -> str:
+    """Normalize GPO LaTeX-style double-backtick nicknames (` ``Mel'' `) and repair comma-before-quote splits."""
+    if "``" not in text and "''" not in text:
+        return text
+    text = _GPO_BROKEN_NICKNAME_COMMA.sub(r'"\1" \2, ', text)
+    return _GPO_PAIR_NICKNAME.sub(r'"\1"', text)
+
+
+def _strip_page_toc_prefix(text: str) -> str:
+    """Drop GPO's leading 'Page ' table-of-contents column header without stripping real 'Page <Surname>' names."""
+    m = _PAGE_TOC_PREFIX.match(text)
+    if not m:
+        return text
+    after = text[m.end() :]
+    if not after:
+        return text
+    if (
+        TITLE.match(after)
+        or re.match(r"^(?:The\s+)?Hon(?:orable|\.)\b", after, re.I)
+        or re.match(r"^(?:Hearing|Field\s+hearing)\s+held\s+on\b", after, re.I)
+    ):
+        return after
+    head, sep, tail = after.partition(",")
+    head_words = head.split()
+    if len(head_words) >= 2 and not re.fullmatch(r"[A-Z]\.?", head_words[0]):
+        return after
+    if len(head_words) == 1 and sep:
+        seg1 = tail.partition(",")[0].strip()
+        if (
+            seg1
+            and not any(ch.isdigit() for ch in seg1)
+            and not _PERSONAL_ROLE.search(seg1)
+            and not _is_organization_only(seg1)
+            and (
+                TITLE.match(seg1 + " ")
+                or is_name(f"{TITLE.sub('', seg1 + ' ').strip()} {head_words[0]}")
+            )
+        ):
+            return after
+    return text
+
+
 def strip_contents_markers(text: str) -> str:
     """A GPO line without footnote text, contents labels and footnote markers: "Prepared statement \\1\\ Answers to
     submitted questions\\2\\ John Bozzella, ..." is John Bozzella's line. A label with no marker is dropped only
     when a name follows it, so "Prepared statement on H.R. 841" stays as GPO wrote it."""
     text = drop_footnote_text(text)
+    text = _strip_page_toc_prefix(text)
     while label := CONTENTS_LABEL.match(text):
         text = text[label.end() :]
     if (label := UNMARKED_LABEL.match(text)) and is_name(_name_of(text[label.end() :])):
@@ -318,7 +369,7 @@ _MID_NAME_DEGREE_ROLE = re.compile(
 
 
 def _split_witness_commas(text: str) -> list[str]:
-    """Split on commas while keeping commas inside military retirement parentheticals (`(USA, Ret.)`) intact."""
+    """Split on commas while keeping commas inside military retirement parentheticals (`(USA, Ret.)`) and quotes intact."""
     protected: list[str] = []
 
     def _stash(m: re.Match[str]) -> str:
@@ -326,6 +377,7 @@ def _split_witness_commas(text: str) -> list[str]:
         return f"\x00RET{len(protected) - 1}\x00"
 
     masked = _RET_PAREN_INLINE.sub(_stash, text)
+    masked = _QUOTED_SPAN.sub(_stash, masked)
     out: list[str] = []
     for seg in masked.split(","):
         s = seg.strip()
@@ -765,6 +817,7 @@ def witness(text: str) -> dict:
     alone or with its suffix ("Chodak III, Dr. Paul"). Military ranks and credentials are returned verbatim in
     `rank` and `credentials` (owner decision 2026-11-10, ct-17op)."""
     text = strip_contents_markers(text)
+    text = _normalize_gpo_nicknames(text)
     text = re.sub(
         r"^\s*(?:(?:opening |prepared |written )?(?:statements?|testimony|remarks) (?:of|by|from)|accompanied by:?|witness(?:es)?:?|panel \w+:?)\s+",
         "",
@@ -835,7 +888,31 @@ def witness(text: str) -> dict:
             ),
             None,
         )
-        if rest and DEGREE.match(rest[0]):
+        is_pre_given_cred = bool(
+            rest
+            and (
+                DEGREE.match(rest[0])
+                or (
+                    (
+                        CREDENTIAL.match(rest[0])
+                        or re.fullmatch(r"(?:[A-Z]\.){3,6}(?:-[A-Z]\.?)*", rest[0])
+                    )
+                    and after is not None
+                    and after >= 1
+                    and not _is_organization_only(rest[after])
+                    and not _PERSONAL_ROLE.search(rest[after])
+                    and (
+                        is_name(f"{TITLE.sub('', rest[after] + ' ').strip()} {name}")
+                        or (
+                            TITLE.fullmatch(rest[after] + " ")
+                            and after + 1 < len(rest)
+                            and is_name(f"{rest[after + 1]} {name}")
+                        )
+                    )
+                )
+            )
+        )
+        if is_pre_given_cred:
             if (
                 after
                 and TITLE.fullmatch(rest[after] + " ")

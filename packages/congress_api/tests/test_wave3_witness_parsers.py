@@ -722,4 +722,153 @@ def test_ct_17op_horizontal_audit_p0_3cde_and_mods_edge_cases():
     assert by_name["Lisa Murkowski"]["honorific"] == "Senator"
 
 
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        # GPO TOC "Page " column header prefix (civil titles, surname-first, full names, non-person hearings)
+        (
+            "Page Ms. Susan Rice, Assistant Secretary for African Affairs, United States Department of State",
+            {
+                "name": "Susan Rice",
+                "honorific": "Ms.",
+                "position": "Assistant Secretary for African Affairs",
+                "organization": "United States Department of State",
+            },
+        ),
+        (
+            "Page The Honorable Madeleine K. Albright, Secretary of State",
+            {
+                "name": "Madeleine K. Albright",
+                "position": "Secretary of State",
+            },
+        ),
+        (
+            "Page Lane, Brian, Director, U.S. Securities & Exchange Commission",
+            {
+                "name": "Brian Lane",
+                "position": "Director",
+                "organization": "U.S. Securities & Exchange Commission",
+            },
+        ),
+        (
+            "Page Hayworth, Hon. J.D., U.S. Representative, U.S. House of Representatives",
+            {
+                "name": "J.D. Hayworth",
+                "position": "U.S. Representative",
+                "organization": "U.S. House of Representatives",
+            },
+        ),
+        (
+            "Page David Satcher, U.S. Surgeon General, Department of Health and Human Services",
+            {
+                "name": "David Satcher",
+                "position": "U.S. Surgeon General",
+                "organization": "Department of Health and Human Services",
+            },
+        ),
+        # Real people named Page must NEVER be stripped
+        (
+            "Page Gardner, President, Voter Participation Center",
+            {
+                "name": "Page Gardner",
+                "position": "President",
+                "organization": "Voter Participation Center",
+            },
+        ),
+        (
+            "Page A. Gardner, Director, Policy Institute",
+            {
+                "name": "Page A. Gardner",
+                "position": "Director",
+                "organization": "Policy Institute",
+            },
+        ),
+        (
+            "Page, Larry, CEO, Google",
+            {
+                "name": "Larry Page",
+                "position": "CEO",
+                "organization": "Google",
+            },
+        ),
+        # GPO LaTeX double-backtick nicknames & comma-before-closing-quote repair
+        (
+            "Melvin Alan ``Mel'' Karmazin, CEO, Sirius Satellite Radio",
+            {
+                "name": 'Melvin Alan "Mel" Karmazin',
+                "position": "CEO",
+                "organization": "Sirius Satellite Radio",
+            },
+        ),
+        (
+            "W.F. ``Zeke Grader, '' Executive Director, Pacific Coast Federation of Fishermen's Associations",
+            {
+                "name": 'W.F. "Zeke" Grader',
+                "position": "Executive Director",
+                "organization": "Pacific Coast Federation of Fishermen's Associations",
+            },
+        ),
+        # Surname-first professional licensure / fellowship credentials (P.E., A.A.E., F.A.C.H.E., Ch.E., ENP)
+        (
+            "Zimmerman, P.E., Charles R., Vice President, Wal-Mart Stores, Inc.",
+            {
+                "name": "Charles R. Zimmerman",
+                "credentials": "P.E.",
+                "position": "Vice President",
+                "organization": "Wal-Mart Stores, Inc.",
+            },
+        ),
+        (
+            "Barclay, A.A.E., Charles ``Chip'' M., President, American Association of Airport Executives",
+            {
+                "name": 'Charles "Chip" M. Barclay',
+                "credentials": "A.A.E.",
+                "position": "President",
+                "organization": "American Association of Airport Executives",
+            },
+        ),
+        (
+            "Fosdick, F.A.C.H.E., Glenn A., President and CEO, Nebraska Medical Center",
+            {
+                "name": "Glenn A. Fosdick",
+                "credentials": "F.A.C.H.E.",
+                "position": "President and CEO",
+                "organization": "Nebraska Medical Center",
+            },
+        ),
+        (
+            "Herzog, Ch.E., Howard, Principal Research Engineer, MIT",
+            {
+                "name": "Howard Herzog",
+                "credentials": "Ch.E.",
+                "position": "Principal Research Engineer",
+                "organization": "MIT",
+            },
+        ),
+        (
+            "Barbour, ENP, Jason, Director, Emergency Communications",
+            {
+                "name": "Jason Barbour",
+                "credentials": "ENP",
+                "position": "Director",
+                "organization": "Emergency Communications",
+            },
+        ),
+    ],
+)
+def test_witness_gpo_page_prefix_nicknames_and_surname_first_credentials(line: str, expected: dict[str, str]):
+    parsed = witness(line)
+    for k, v in expected.items():
+        assert parsed[k] == v, f"mismatch on {k!r} for {line!r}: got {parsed[k]!r}, expected {v!r}"
+
+
+def test_witness_page_hearing_toc_header_rejected_by_is_name():
+    from congress_api.parsers.witness_names import is_name
+
+    parsed = witness("Page Hearing held on June 8, 2000")
+    assert parsed["name"] == "Hearing held on June 8"
+    assert not is_name(parsed["name"])
+
+
+
 
