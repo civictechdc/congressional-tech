@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest an improvement to a tool, dataset, or website.
+labels: [enhancement]
+body:
+  - type: input
+    id: affected-area
+    attributes:
+      label: Affected app, package, or page
+      description: Name the existing tool or describe where the proposed feature belongs.
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and who it affects
+      description: Explain the job someone is trying to do and what gets in their way.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed improvement
+      description: Describe the behavior you would like. A suggested implementation is optional.
+    validations:
+      required: true
+  - type: textarea
+    id: success-criteria
+    attributes:
+      label: How will we know it works?
+      description: Describe an example outcome or acceptance criteria for the improvement.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Alternatives and supporting context
+      description: Include any workarounds, related issues or proposals, public data sources, or mockups.
