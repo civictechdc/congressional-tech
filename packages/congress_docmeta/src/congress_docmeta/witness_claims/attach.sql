@@ -33,14 +33,20 @@ LEFT JOIN print_dates p ON p.package_id = w.package_id
 -- Shape the two name sources the shared appearance_people step parses: each appearance's published name
 -- (under its own source, so the MODS layout rules apply as they do in CT) and each grounded subject quote,
 -- its line breaks collapsed to spaces (the shared step deletes a newline, joining "Mark\nWallace").
+-- Leading civic/law-enforcement/military/academic honorific titles (e.g. "Sheriff Brad Coe") are peeled so
+-- they never masquerade as a given name.
 SELECT 'w:' || witness_key AS record_sha_hex, source, CAST(NULL AS BIGINT) AS event_id,
  CAST(NULL AS VARCHAR) AS package_id, 'completed' AS status,
- make_array(named_struct('name', name, 'name_key', CAST(NULL AS VARCHAR), 'witness_type', CAST(NULL AS VARCHAR))) AS appearances
+ make_array(named_struct('name', regexp_replace(name,
+  '^(?i)(?:(?:the\s+)?(?:honorable|hon\.?|sheriff|mayor|governor|gov\.?|ambassador|amb\.?|chief|commissioner|judge|justice|professor|prof\.?|general|gen\.?|admiral|adm\.?|colonel|col\.?|captain|capt\.?|lieutenant|lt\.?|major|maj\.?|commander|cmdr\.?|rabbi|pastor|father|bishop|archbishop|reverend|rev\.?|sister|deacon|chairman|chairwoman|chairperson|secretary|director|president|senator|sen\.?|representative|rep\.?|congressman|congresswoman)\s+)+',
+  ''), 'name_key', CAST(NULL AS VARCHAR), 'witness_type', CAST(NULL AS VARCHAR))) AS appearances
 FROM (SELECT DISTINCT witness_key, source, name FROM appearances WHERE name IS NOT NULL)
 UNION ALL
 SELECT 's:' || body_sha || ':' || CAST(subject_index AS VARCHAR), 'subject', CAST(NULL AS BIGINT),
  CAST(NULL AS VARCHAR), 'completed',
- make_array(named_struct('name', regexp_replace(verbatim, '\s+', ' ', 'g'), 'name_key', CAST(NULL AS VARCHAR),
+ make_array(named_struct('name', regexp_replace(regexp_replace(verbatim, '\s+', ' ', 'g'),
+  '^(?i)(?:(?:the\s+)?(?:honorable|hon\.?|sheriff|mayor|governor|gov\.?|ambassador|amb\.?|chief|commissioner|judge|justice|professor|prof\.?|general|gen\.?|admiral|adm\.?|colonel|col\.?|captain|capt\.?|lieutenant|lt\.?|major|maj\.?|commander|cmdr\.?|rabbi|pastor|father|bishop|archbishop|reverend|rev\.?|sister|deacon|chairman|chairwoman|chairperson|secretary|director|president|senator|sen\.?|representative|rep\.?|congressman|congresswoman)\s+)+',
+  ''), 'name_key', CAST(NULL AS VARCHAR),
   'witness_type', CAST(NULL AS VARCHAR)))
 FROM subjects WHERE grounded
 
@@ -51,8 +57,8 @@ SELECT CAST(NULL AS VARCHAR) AS bioguide_id, CAST(NULL AS VARCHAR) AS name_first
 WHERE false
 
 -- step: stated_marks
--- Stated middle initials and generational suffixes, the two marks CT's person rule refuses to join across
--- (witness-person-facts.sql middle_norm/suffix_norm). Only a stated pair that differs is a clash.
+-- Stated middle initials, generational suffixes, full middle words, parenthetical nicknames, and
+-- penultimate surname tokens (for Hispanic compound surnames). Only a stated pair that differs is a clash.
 WITH raw AS (
  SELECT 'w:' || witness_key AS id, name FROM (SELECT DISTINCT witness_key, name FROM appearances)
  UNION ALL
@@ -60,15 +66,20 @@ WITH raw AS (
 ), cleaned AS (
  -- Accents fold first (the appearance-people fold), so "Fermín" never leaves a one-letter "n" behind.
  SELECT id,
+  nullif(regexp_replace(lower(coalesce(regexp_match(coalesce(name, ''), '\(([^)]{1,24})\)')[1], '')), '[^a-z]+', '', 'g'), '') AS paren_nick,
   regexp_replace(translate(lower(regexp_replace(coalesce(name, ''), '\([^)]*\)', ' ', 'g')),
    'áàâäãåāăąéèêëēėęěíìîïīįóòôöõøōőúùûüūůűñńçćčýÿšśžźżłđ', 'aaaaaaaaaeeeeeeeeiiiiiioooooooouuuuuuunncccyysszzzld'),
    '[^a-z ,]+', ' ', 'g') AS n
  FROM raw
 ), toks AS (
- SELECT id, n,
+ SELECT id, n, paren_nick,
   array_except(string_to_array(trim(regexp_replace(split_part(n, ',', 1), '\s+', ' ', 'g')), ' '),
    make_array('', 'mr', 'mrs', 'ms', 'miss', 'mx', 'dr', 'hon', 'honorable', 'the', 'rev', 'jr', 'sr', 'ii', 'iii',
-    'iv', 'md', 'phd', 'esq', 'ret')) AS t
+    'iv', 'md', 'phd', 'esq', 'ret', 'sheriff', 'mayor', 'governor', 'gov', 'ambassador', 'amb', 'chief',
+    'commissioner', 'judge', 'justice', 'professor', 'prof', 'general', 'gen', 'admiral', 'adm', 'colonel', 'col',
+    'captain', 'capt', 'lieutenant', 'lt', 'major', 'maj', 'commander', 'cmdr', 'rabbi', 'pastor', 'father',
+    'bishop', 'archbishop', 'reverend', 'sister', 'deacon', 'chairman', 'chairwoman', 'chairperson', 'secretary',
+    'director', 'president', 'senator', 'sen', 'representative', 'rep', 'congressman', 'congresswoman')) AS t
  FROM cleaned
 )
 SELECT id,
@@ -76,19 +87,28 @@ SELECT id,
   WHEN regexp_like(n, '\biii\b') THEN 'iii' WHEN regexp_like(n, '\bii\b') THEN 'ii'
   WHEN regexp_like(n, '\biv\b') THEN 'iv' END AS suffix,
  CASE WHEN cardinality(t) >= 3 THEN nullif(regexp_replace(regexp_replace(
-  array_to_string(array_slice(t, 2, CAST(cardinality(t) AS BIGINT) - 1), ' '), '\b\w{2,}\b', ' ', 'g'), '\s+', '', 'g'), '') END AS middle
+  array_to_string(array_slice(t, 2, CAST(cardinality(t) AS BIGINT) - 1), ' '), '\b\w{2,}\b', ' ', 'g'), '\s+', '', 'g'), '') END AS middle,
+ CASE WHEN cardinality(t) >= 3 AND length(t[2]) >= 2 THEN t[2] END AS middle_word,
+ CASE WHEN cardinality(t) >= 3 AND length(t[1]) >= 1 AND length(t[2]) >= 1 THEN substr(t[1], 1, 1) || substr(t[2], 1, 1) END AS init_pair,
+ CASE WHEN cardinality(t) >= 3 AND length(t[CAST(cardinality(t) AS BIGINT) - 1]) >= 4 THEN t[CAST(cardinality(t) AS BIGINT) - 1] END AS penult_surname,
+ paren_nick
 FROM toks
 
 -- step: name_agreement
--- Subject quote vs appearance name, judged by the shared steps: family names agree (equal, or one edit
--- in 5+ letters), given names agree in full or one is a matching initial, and no stated mark clashes.
+-- Subject quote vs appearance name, judged by the shared steps: family names agree (equal, one edit in 5+
+-- letters, or Hispanic compound first-surname match), given names agree in full, matching initial,
+-- middle-name-as-given-name, parenthetical nickname, or two-letter initial pair ("H.R." -> "Herbert Raymond"),
+-- and no stated mark clashes.
 WITH pairs AS (
  SELECT DISTINCT l.body_sha, s.subject_index, a.linked_key, a.witness_key
  FROM links l JOIN appearances a ON a.linked_key = l.witness_key
  JOIN subjects s ON s.body_sha = l.body_sha AND s.grounded
 ), joined AS (
  SELECT p.*, sp.family AS s_family, sp.given AS s_given, ap.family AS a_family, ap.given AS a_given,
-  sm.middle AS s_middle, sm.suffix AS s_suffix, am.middle AS a_middle, am.suffix AS a_suffix
+  sm.middle AS s_middle, sm.suffix AS s_suffix, sm.middle_word AS s_midw, sm.init_pair AS s_init2,
+  sm.penult_surname AS s_penult, sm.paren_nick AS s_pnick,
+  am.middle AS a_middle, am.suffix AS a_suffix, am.middle_word AS a_midw, am.init_pair AS a_init2,
+  am.penult_surname AS a_penult, am.paren_nick AS a_pnick
  FROM pairs p
  LEFT JOIN appearance_people sp ON sp.record_sha_hex = 's:' || p.body_sha || ':' || CAST(p.subject_index AS VARCHAR)
  LEFT JOIN appearance_people ap ON ap.record_sha_hex = 'w:' || p.witness_key
@@ -96,18 +116,30 @@ WITH pairs AS (
  LEFT JOIN stated_marks am ON am.id = 'w:' || p.witness_key
 )
 SELECT j.body_sha, j.subject_index, j.linked_key, j.witness_key,
- (f1.left_family IS NOT NULL OR f2.left_family IS NOT NULL) AS family_ok,
- coalesce(g.full_match OR g.initial_match, false) AS given_ok,
+ (f1.left_family IS NOT NULL OR f2.left_family IS NOT NULL
+  OR (j.s_penult IS NOT NULL AND j.a_family IS NOT NULL AND j.s_penult = j.a_family)
+  OR (j.a_penult IS NOT NULL AND j.s_family IS NOT NULL AND j.a_penult = j.s_family)) AS family_ok,
+ (coalesce(g.full_match OR g.initial_match, false)
+  OR coalesce(gm1.full_match, false)
+  OR coalesce(gm2.full_match, false)
+  OR (j.s_pnick IS NOT NULL AND j.a_given IS NOT NULL AND j.s_pnick = j.a_given)
+  OR (j.a_pnick IS NOT NULL AND j.s_given IS NOT NULL AND j.a_pnick = j.s_given)
+  OR (j.s_init2 IS NOT NULL AND j.a_given IS NOT NULL AND length(j.a_given) = 2 AND j.s_init2 = j.a_given)
+  OR (j.a_init2 IS NOT NULL AND j.s_given IS NOT NULL AND length(j.s_given) = 2 AND j.a_init2 = j.s_given)) AS given_ok,
  coalesce(j.s_middle <> j.a_middle, false) AS middle_clash,
  coalesce(j.s_suffix <> j.a_suffix, false) AS suffix_clash
 FROM joined j
 LEFT JOIN person_same_family f1 ON f1.left_family = j.s_family AND f1.right_family = j.a_family
 LEFT JOIN person_same_family f2 ON f2.left_family = j.a_family AND f2.right_family = j.s_family
 LEFT JOIN person_given_matches g ON g.left_given = j.s_given AND g.right_given = j.a_given
+LEFT JOIN person_given_matches gm1 ON j.s_midw IS NOT NULL AND gm1.left_given = j.s_midw AND gm1.right_given = j.a_given
+LEFT JOIN person_given_matches gm2 ON j.a_midw IS NOT NULL AND gm2.left_given = j.s_given AND gm2.right_given = j.a_midw
 
 -- step: org_tokens
--- Organisation strings as content-word sets. A parenthetical acronym is dropped; a bare acronym (the whole
--- string is 2-8 capitals) is marked and never agrees with anything, so "ABA" decides nothing.
+-- Organisation strings as content-word sets (and distinctive non-generic word sets). A parenthetical
+-- acronym is dropped when text exists outside parens; a bare acronym (the whole string is 2-8 capitals)
+-- is marked and never agrees with anything, so "ABA" decides nothing. Comma-separated clauses (e.g.
+-- "College of Law, University of Utah" or "Research Fellow, Harvard Kennedy School") yield alternate forms.
 WITH raw AS (
  SELECT 'a:' || witness_key AS id, coalesce(nullif(trim(organization), ''), position) AS org
  FROM (SELECT DISTINCT witness_key, organization, position FROM appearances)
@@ -117,61 +149,112 @@ WITH raw AS (
  FROM (SELECT DISTINCT witness_key, organization FROM appearances)
  WHERE regexp_like(organization, '\([^)]*[a-z][^)]*\)')
  UNION ALL
+ -- Comma-separated trailing clause (e.g. "S.J. Quinney College of Law, University of Utah" or
+ -- "Research Fellow, Harvard Kennedy School") provides a second clean org form.
+ SELECT 'c2:' || witness_key, trim(split_part(coalesce(nullif(trim(organization), ''), position), ',', 2))
+ FROM (SELECT DISTINCT witness_key, organization, position FROM appearances)
+ WHERE strpos(coalesce(nullif(trim(organization), ''), position), ',') > 0
+  AND length(trim(split_part(coalesce(nullif(trim(organization), ''), position), ',', 2))) >= 4
+ UNION ALL
+ SELECT 'c3:' || witness_key, trim(split_part(organization, ',', 1))
+ FROM (SELECT DISTINCT witness_key, organization FROM appearances)
+ WHERE organization IS NOT NULL AND strpos(organization, ',') > 0
+  AND length(trim(split_part(organization, ',', 1))) >= 4
+ UNION ALL
  SELECT DISTINCT 'c:' || body_sha || ':' || CAST(claim_index AS VARCHAR),
   coalesce(nullif(trim(normalized_organization), ''), organization)
  FROM claims
- WHERE verified AND type IN ('employment', 'represented_entity')
+ WHERE verified AND type IN ('employment', 'represented_entity', 'fiduciary')
   AND coalesce(nullif(trim(normalized_organization), ''), organization) IS NOT NULL
  UNION ALL
  SELECT DISTINCT 'cp:' || body_sha || ':' || CAST(claim_index AS VARCHAR), normalized_parent_body
  FROM claims
- WHERE verified AND type IN ('employment', 'represented_entity') AND nullif(trim(normalized_parent_body), '') IS NOT NULL
+ WHERE verified AND type IN ('employment', 'represented_entity', 'fiduciary') AND nullif(trim(normalized_parent_body), '') IS NOT NULL
+), norm AS (
+ SELECT id,
+  regexp_like(trim(coalesce(org, '')), '^[A-Z][A-Z&. ]{1,7}$') AS bare_acronym,
+  array_distinct(array_except(string_to_array(trim(regexp_replace(lower(
+   replace(CASE WHEN trim(regexp_replace(coalesce(org, ''), '\([^)]*\)', '', 'g')) = ''
+                THEN replace(replace(coalesce(org, ''), '(', ''), ')', '')
+                ELSE regexp_replace(coalesce(org, ''), '\([^)]*\)', ' ', 'g') END,
+           '²', '2')), '[^a-z0-9]+', ' ', 'g')), ' '),
+   make_array('', 'the', 'of', 'and', 'for', 'on', 'in', 'at', 'to', 'a', 'an', 'u', 's', 'us', 'inc', 'llc', 'llp', 'lp', 'ltd', 'pllc', 'pc', 'pa'))) AS t
+ FROM raw
 )
-SELECT id, regexp_like(trim(coalesce(org, '')), '^[A-Z][A-Z&. ]{1,7}$') AS bare_acronym,
- array_distinct(array_except(string_to_array(trim(regexp_replace(lower(regexp_replace(coalesce(org, ''),
-  '\([^)]*\)', ' ', 'g')), '[^a-z0-9]+', ' ', 'g')), ' '),
-  make_array('', 'the', 'of', 'and', 'for', 'on', 'in', 'at', 'to', 'a', 'an', 'u', 's', 'us', 'inc', 'llc', 'llp'))) AS t
-FROM raw
+SELECT id, bare_acronym, t,
+ array_except(t, make_array(
+  'state', 'states', 'department', 'dept', 'office', 'national', 'united', 'american', 'america',
+  'association', 'assoc', 'institute', 'foundation', 'center', 'centre', 'university', 'college',
+  'school', 'group', 'council', 'committee', 'subcommittee', 'commission', 'board', 'agency',
+  'bureau', 'service', 'services', 'federal', 'public', 'policy', 'research', 'international',
+  'global', 'corporation', 'corp', 'company', 'co', 'health', 'energy', 'law', 'legal', 'economic',
+  'business', 'technology', 'security', 'defense', 'education', 'development', 'affairs',
+  'government', 'coalition', 'alliance', 'federation', 'society', 'network', 'project', 'program',
+  'fund', 'trust', 'bank', 'banking', 'bankers', 'capital', 'partners', 'management', 'consulting',
+  'solutions', 'systems', 'industries', 'resources', 'holdings', 'enterprises', 'general',
+  'county', 'city', 'municipal', 'regional', 'district', 'local', 'north', 'south', 'east', 'west',
+  'new', 'first', 'executive', 'senior', 'chief', 'vice', 'president', 'director', 'chair',
+  'chairman', 'chairwoman', 'fellow', 'professor', 'member', 'partner', 'counsel', 'attorney',
+  'former', 'acting', 'deputy', 'assistant', 'special', 'advisor', 'adviser', 'representative',
+  'senator', 'governor', 'mayor', 'secretary', 'administrator', 'commissioner', 'officer', 'leader',
+  'head', 'founder', 'owner', 'principal', 'bar', 'trade', 'chamber', 'commerce', 'union', 'workers',
+  'medical', 'hospital', 'clinic', 'financial', 'insurance', 'real', 'estate', 'action', 'watch',
+  'justice', 'rights', 'freedom', 'liberty', 'heritage', 'civic', 'community', 'citizens', 'family',
+  'families', 'children', 'youth', 'women', 'veterans', 'military', 'army', 'navy', 'marine', 'air',
+  'force', 'guard', 'house', 'senate', 'congress', 'congressional', 'division', 'section', 'unit',
+  'branch', 'program', 'programs', 'studies', 'science', 'sciences', 'medicine', 'human', 'social',
+  'environmental', 'environment', 'natural', 'world', 'usa', 'washington', 'dc'
+ )) AS dt
+FROM norm
 
 -- step: doc_tokens
 -- The words of each document's text, for the text-presence test below.
 SELECT DISTINCT body_sha, tok FROM (
- SELECT body_sha, unnest(string_to_array(regexp_replace(lower(text), '[^a-z0-9]+', ' ', 'g'), ' ')) AS tok FROM texts
+ SELECT body_sha, unnest(string_to_array(regexp_replace(lower(replace(text, '²', '2')), '[^a-z0-9]+', ' ', 'g'), ' ')) AS tok FROM texts
 ) WHERE tok <> ''
 
 -- step: org_agreement
 -- Is the appearance's committee-asserted affiliation (organisation, else position) corroborated by the
--- document? Either (a) a verified employment or represented-entity claim agrees with it -- equal word sets,
--- containment with 2+ shared words, or Jaccard >= 0.6 with 2+ shared words -- or (b) every content word of
--- it occurs in the document's own text (2+ words, or one word of 4+ letters). A bare acronym never agrees.
+-- document? Either (a) a verified employment, represented-entity, or fiduciary claim agrees with it --
+-- equal word sets, containment with 2+ shared words, Jaccard >= 0.6 with 2+ shared words, or at least one
+-- shared distinctive non-generic word of 4+ letters -- or (b) every content word of an affiliation form
+-- occurs in the document's own text (2+ words, or one word of 4+ letters). A bare acronym never agrees.
 WITH linked AS (
  SELECT DISTINCT n.body_sha, n.witness_key FROM name_agreement n
 ), claim_pairs AS (
  SELECT DISTINCT l.body_sha, l.witness_key, c.claim_index, 'c:' || c.body_sha || ':' || CAST(c.claim_index AS VARCHAR) AS claim_org_id
  FROM linked l JOIN claims c ON c.body_sha = l.body_sha AND c.verified
-  AND c.type IN ('employment', 'represented_entity')
+  AND c.type IN ('employment', 'represented_entity', 'fiduciary')
   AND coalesce(nullif(trim(c.normalized_organization), ''), c.organization) IS NOT NULL
  UNION ALL
  SELECT DISTINCT l.body_sha, l.witness_key, c.claim_index, 'cp:' || c.body_sha || ':' || CAST(c.claim_index AS VARCHAR) AS claim_org_id
  FROM linked l JOIN claims c ON c.body_sha = l.body_sha AND c.verified
-  AND c.type IN ('employment', 'represented_entity')
+  AND c.type IN ('employment', 'represented_entity', 'fiduciary')
   AND nullif(trim(c.normalized_parent_body), '') IS NOT NULL
 ), scored AS (
  SELECT p.*, a.bare_acronym OR b.bare_acronym AS acronym,
   cardinality(array_intersect(a.t, b.t)) AS inter, cardinality(array_union(a.t, b.t)) AS uni,
-  least(cardinality(a.t), cardinality(b.t)) AS smaller
+  least(cardinality(a.t), cardinality(b.t)) AS smaller,
+  array_intersect(a.dt, b.dt) AS d_inter
  FROM claim_pairs p
- JOIN org_tokens a ON a.id = 'a:' || p.witness_key
+ JOIN org_tokens a ON a.id IN ('a:' || p.witness_key, 'p:' || p.witness_key, 'c2:' || p.witness_key, 'c3:' || p.witness_key)
  JOIN org_tokens b ON b.id = p.claim_org_id
-), by_claim AS (
+), dist_ok AS (
  SELECT body_sha, witness_key, claim_index,
-  bool_or(NOT acronym AND smaller >= 1 AND (
-   (inter = uni) OR (inter = smaller AND inter >= 2) OR (inter >= 2 AND 10 * inter >= 6 * uni))) AS ok
- FROM scored
+  bool_or(length(tok) >= 4) AS has_distinctive
+ FROM (SELECT body_sha, witness_key, claim_index, unnest(d_inter) AS tok FROM scored WHERE NOT acronym AND cardinality(d_inter) > 0)
  GROUP BY body_sha, witness_key, claim_index
+), by_claim AS (
+ SELECT s.body_sha, s.witness_key, s.claim_index,
+  bool_or(NOT s.acronym AND s.smaller >= 1 AND (
+   (s.inter = s.uni) OR (s.inter = s.smaller AND s.inter >= 2) OR (s.inter >= 2 AND 10 * s.inter >= 6 * s.uni)))
+  OR coalesce(bool_or(d.has_distinctive), false) AS ok
+ FROM scored s
+ LEFT JOIN dist_ok d ON d.body_sha = s.body_sha AND d.witness_key = s.witness_key AND d.claim_index = s.claim_index
+ GROUP BY s.body_sha, s.witness_key, s.claim_index
 ), aff_words AS (
  SELECT l.body_sha, l.witness_key, a.id AS form, a.bare_acronym, a.t, unnest(a.t) AS w
- FROM linked l JOIN org_tokens a ON a.id IN ('a:' || l.witness_key, 'p:' || l.witness_key) WHERE cardinality(a.t) > 0
+ FROM linked l JOIN org_tokens a ON a.id IN ('a:' || l.witness_key, 'p:' || l.witness_key, 'c2:' || l.witness_key, 'c3:' || l.witness_key) WHERE cardinality(a.t) > 0
 ), by_form AS (
  SELECT f.body_sha, f.witness_key, f.form,
   bool_and(d.tok IS NOT NULL) AND NOT bool_or(f.bare_acronym)
