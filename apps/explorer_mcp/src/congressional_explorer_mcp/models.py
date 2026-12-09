@@ -266,6 +266,7 @@ class WitnessDisclosuresQuery(Query):
         'education',
         'military_rank',
         'bar_admission',
+        'orcid',
     ] | None = None
     include: Literal['all', 'grants', 'career'] = 'all'
     limit: int = Field(default=25, ge=1, le=100)

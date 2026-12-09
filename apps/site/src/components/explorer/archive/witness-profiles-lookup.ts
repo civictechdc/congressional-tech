@@ -2,8 +2,9 @@
  * Cached browser loader for the published public Congressional Tech witness-profiles
  * dataset (`https://data.spicygov.ai/congressional-tech/witness-profiles/current.json`).
  *
- * Strictly enforces `audience === "public"`, `pii_audit.passed === true`, host/origin
- * validation, and SHA-256 verification on the two public Parquet tables
+ * Strictly enforces `audience === "public"`, `pii_audit.passed === true`,
+ * `pii_audit.pii_leaks_total === 0`, host/origin/path-prefix validation, and fail-closed
+ * SHA-256 verification on the two public Parquet tables
  * (`witness_grant_disclosures.parquet` and `witness_career_claims.parquet`).
  * Never reads `internal_dedupe_signals.parquet` and degrades gracefully to empty
  * results whenever the upstream endpoint is unreachable, slow, or invalid.
@@ -30,6 +31,7 @@ const MAX_PARQUET_BYTES = 64 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 8_000;
 const FAILURE_COOLDOWN_MS = 60_000;
 const SHA256_RE = /^[a-f0-9]{64}$/;
+const RAW_TRAVERSAL_RE = /(?:^|\/|%2f)(?:\.|%2e){2}(?:$|\/|%2f)/i;
 
 export interface WitnessProfilesFileMeta {
   readonly bytes: number;
@@ -85,6 +87,7 @@ export interface WitnessCareerClaim {
     | 'education'
     | 'military_rank'
     | 'bar_admission'
+    | 'orcid'
     | string;
   readonly organization: string | null;
   readonly normalized_organization: string | null;
@@ -165,18 +168,66 @@ export function normalizeWitnessKeys(keys: readonly (string | null | undefined)[
   return out;
 }
 
+function assertSafeRawPath(rawUrl: string): void {
+  if (rawUrl.includes('\\') || /%5c/i.test(rawUrl)) {
+    throw new Error(`Disallowed backslash in witness-profiles URL: ${rawUrl}`);
+  }
+  const schemeSep = rawUrl.indexOf('://');
+  if (schemeSep < 0) {
+    throw new Error(`Invalid witness-profiles URL: ${rawUrl}`);
+  }
+  const afterScheme = rawUrl.slice(schemeSep + 3);
+  const queryIdx = afterScheme.search(/[?#]/);
+  if (queryIdx >= 0) {
+    throw new Error(`Disallowed query or fragment in witness-profiles URL: ${rawUrl}`);
+  }
+  const pathStart = afterScheme.indexOf('/');
+  const rawPath = pathStart >= 0 ? afterScheme.slice(pathStart) : '/';
+  if (RAW_TRAVERSAL_RE.test(rawPath)) {
+    throw new Error(`Disallowed path traversal in witness-profiles URL: ${rawUrl}`);
+  }
+  let decoded: string;
+  let decodedTwice: string;
+  try {
+    decoded = decodeURIComponent(rawPath);
+    decodedTwice = decodeURIComponent(decoded);
+  } catch {
+    throw new Error(`Malformed percent-encoding in witness-profiles URL: ${rawUrl}`);
+  }
+  for (const candidate of [rawPath, decoded, decodedTwice]) {
+    if (candidate.includes('\\')) {
+      throw new Error(`Disallowed backslash in witness-profiles URL: ${rawUrl}`);
+    }
+    if (candidate.split('/').includes('..')) {
+      throw new Error(`Disallowed path traversal in witness-profiles URL: ${rawUrl}`);
+    }
+  }
+}
+
+function pointerParentPrefix(pointerUrl: URL): string {
+  const pathname = pointerUrl.pathname || '/';
+  if (pathname.endsWith('/')) return pathname;
+  const slash = pathname.lastIndexOf('/');
+  return slash >= 0 ? pathname.slice(0, slash + 1) : '/';
+}
+
 export function validateWitnessProfilesUrl(
   rawUrl: string,
   allowedHosts: ReadonlySet<string> = ALLOWED_WITNESS_PROFILES_HOSTS,
 ): URL {
+  const cleaned = rawUrl.trim();
+  assertSafeRawPath(cleaned);
   let parsed: URL;
   try {
-    parsed = new URL(rawUrl);
+    parsed = new URL(cleaned);
   } catch {
     throw new Error(`Invalid witness-profiles URL: ${rawUrl}`);
   }
   if (parsed.username || parsed.password) {
     throw new Error('Witness-profiles URL must not contain embedded credentials');
+  }
+  if (parsed.search || parsed.hash) {
+    throw new Error('Witness-profiles URL must not contain query or fragment');
   }
   const host = parsed.hostname.toLowerCase();
   const isLoopback = LOOPBACK_HOSTS.has(host);
@@ -194,20 +245,40 @@ function resolvePublicTableUrl(
   pointer: WitnessProfilesPointer,
   fileName: typeof PUBLIC_TABLE_FILES.grants | typeof PUBLIC_TABLE_FILES.career,
   allowedHosts: ReadonlySet<string>,
-): URL {
-  const rawBase =
-    typeof pointer.base_url === 'string' && pointer.base_url.trim()
-      ? pointer.base_url.trim().replace(/\/?$/, '/')
-      : new URL('./', pointerUrl).toString();
-  const baseUrl = validateWitnessProfilesUrl(rawBase, allowedHosts);
-  if (baseUrl.origin !== pointerUrl.origin) {
-    throw new Error(`Cross-origin witness-profiles base_url rejected: ${baseUrl.origin}`);
+): {readonly url: URL; readonly parentPrefix: string} {
+  const parentPrefix = pointerParentPrefix(pointerUrl);
+  let baseUrl: URL;
+  if (pointer.base_url !== undefined && pointer.base_url !== null && pointer.base_url !== '') {
+    if (typeof pointer.base_url !== 'string') {
+      throw new Error('Witness-profiles base_url must be a string');
+    }
+    const validated = validateWitnessProfilesUrl(pointer.base_url, allowedHosts);
+    if (validated.protocol !== pointerUrl.protocol || validated.origin !== pointerUrl.origin) {
+      throw new Error(`Cross-origin witness-profiles base_url rejected: ${validated.origin}`);
+    }
+    const normBasePath = validated.pathname.endsWith('/')
+      ? validated.pathname
+      : `${validated.pathname}/`;
+    if (!normBasePath.startsWith(parentPrefix)) {
+      throw new Error(
+        `Witness-profiles base_url path ${normBasePath} escapes pointer prefix ${parentPrefix}`,
+      );
+    }
+    baseUrl = new URL(normBasePath, validated.origin);
+  } else {
+    baseUrl = new URL(parentPrefix, pointerUrl.origin);
   }
+
   const tableUrl = validateWitnessProfilesUrl(new URL(fileName, baseUrl).toString(), allowedHosts);
-  if (tableUrl.origin !== pointerUrl.origin) {
+  if (tableUrl.protocol !== pointerUrl.protocol || tableUrl.origin !== pointerUrl.origin) {
     throw new Error(`Cross-origin witness-profiles table URL rejected: ${tableUrl.origin}`);
   }
-  return tableUrl;
+  if (!tableUrl.pathname.startsWith(parentPrefix)) {
+    throw new Error(
+      `Witness-profiles table URL ${tableUrl.pathname} escapes pointer prefix ${parentPrefix}`,
+    );
+  }
+  return {url: tableUrl, parentPrefix};
 }
 
 function validatePointer(raw: unknown): WitnessProfilesPointer {
@@ -224,11 +295,10 @@ function validatePointer(raw: unknown): WitnessProfilesPointer {
   if (pointer.pii_audit?.passed !== true) {
     throw new Error('Refusing witness-profiles release without passed pii_audit');
   }
-  if (
-    pointer.pii_audit?.pii_leaks_total != null &&
-    pointer.pii_audit.pii_leaks_total !== 0
-  ) {
-    throw new Error(`Refusing witness-profiles release with pii_leaks_total=${pointer.pii_audit.pii_leaks_total}`);
+  if (pointer.pii_audit?.pii_leaks_total !== 0) {
+    throw new Error(
+      `Refusing witness-profiles release with pii_leaks_total=${String(pointer.pii_audit?.pii_leaks_total)}`,
+    );
   }
   if (!pointer.files || typeof pointer.files !== 'object') {
     throw new Error('Witness-profiles pointer missing files manifest');
@@ -244,7 +314,7 @@ function validatePointer(raw: unknown): WitnessProfilesPointer {
     if (
       typeof meta.bytes !== 'number' ||
       !Number.isInteger(meta.bytes) ||
-      meta.bytes < 0 ||
+      meta.bytes <= 0 ||
       meta.bytes > MAX_PARQUET_BYTES
     ) {
       throw new Error(`Invalid byte length for ${fileName}`);
@@ -253,9 +323,11 @@ function validatePointer(raw: unknown): WitnessProfilesPointer {
   return pointer;
 }
 
-async function sha256Hex(buffer: ArrayBuffer): Promise<string | null> {
+async function sha256Hex(buffer: ArrayBuffer): Promise<string> {
   const subtle = globalThis.crypto?.subtle;
-  if (!subtle) return null;
+  if (!subtle) {
+    throw new Error('Web Crypto SHA-256 unavailable; refusing unverified witness-profiles table');
+  }
   const digest = await subtle.digest('SHA-256', buffer);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -264,28 +336,21 @@ async function fetchWithTimeout(
   url: string,
   fetchImpl: typeof fetch,
   timeoutMs: number,
-  externalSignal?: AbortSignal,
 ): Promise<Response> {
   const controller = new AbortController();
-  const onExternalAbort = () => controller.abort(externalSignal?.reason);
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      controller.abort(externalSignal.reason);
-    } else {
-      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-    }
-  }
-  const timer = setTimeout(() => controller.abort(new Error('Witness-profiles request timed out')), timeoutMs);
+  const timer = setTimeout(
+    () => controller.abort(new Error('Witness-profiles request timed out')),
+    timeoutMs,
+  );
   try {
-    return await fetchImpl(url, { signal: controller.signal });
+    return await fetchImpl(url, {signal: controller.signal});
   } finally {
     clearTimeout(timer);
-    externalSignal?.removeEventListener('abort', onExternalAbort);
   }
 }
 
 async function defaultDecodeParquet(bytes: ArrayBuffer): Promise<Record<string, unknown>[]> {
-  const [{ parquetReadObjects }, { compressors }] = await Promise.all([
+  const [{parquetReadObjects}, {compressors}] = await Promise.all([
     import('hyparquet'),
     import('hyparquet-compressors'),
   ]);
@@ -329,7 +394,7 @@ function toInteger(value: unknown): number | null {
 }
 
 function normalizeGrantRow(row: Record<string, unknown>): WitnessGrantDisclosure | null {
-  if (row.audience != null && String(row.audience) !== 'public') return null;
+  if (String(row.audience ?? '') !== 'public') return null;
   const witness_key = cleanString(row.witness_key)?.toLowerCase();
   const claim_id = cleanString(row.claim_id);
   const evidence_quote = cleanString(row.evidence_quote);
@@ -358,7 +423,7 @@ function normalizeGrantRow(row: Record<string, unknown>): WitnessGrantDisclosure
 }
 
 function normalizeCareerRow(row: Record<string, unknown>): WitnessCareerClaim | null {
-  if (row.audience != null && String(row.audience) !== 'public') return null;
+  if (String(row.audience ?? '') !== 'public') return null;
   const witness_key = cleanString(row.witness_key)?.toLowerCase();
   const claim_id = cleanString(row.claim_id);
   const evidence_quote = cleanString(row.evidence_quote);
@@ -390,32 +455,36 @@ function normalizeCareerRow(row: Record<string, unknown>): WitnessCareerClaim | 
 
 async function fetchVerifiedParquet(
   url: URL,
+  parentPrefix: string,
   meta: WitnessProfilesFileMeta,
   fetchImpl: typeof fetch,
+  allowedHosts: ReadonlySet<string>,
   timeoutMs: number,
-  signal?: AbortSignal,
 ): Promise<ArrayBuffer> {
-  const resp = await fetchWithTimeout(url.toString(), fetchImpl, timeoutMs, signal);
+  const resp = await fetchWithTimeout(url.toString(), fetchImpl, timeoutMs);
   if (!resp.ok) {
     throw new Error(`Witness-profiles table HTTP ${resp.status}: ${url.pathname}`);
   }
   if (resp.url) {
-    const finalUrl = new URL(resp.url);
-    if (finalUrl.origin !== url.origin) {
+    const finalUrl = validateWitnessProfilesUrl(resp.url, allowedHosts);
+    if (finalUrl.protocol !== url.protocol || finalUrl.origin !== url.origin) {
       throw new Error(`Witness-profiles table redirected across origin: ${finalUrl.origin}`);
+    }
+    if (!finalUrl.pathname.startsWith(parentPrefix)) {
+      throw new Error(`Witness-profiles table redirected outside prefix: ${finalUrl.pathname}`);
     }
   }
   const bytes = await resp.arrayBuffer();
   if (bytes.byteLength > MAX_PARQUET_BYTES) {
     throw new Error(`Witness-profiles table exceeds max size: ${bytes.byteLength}`);
   }
-  if (meta.bytes > 0 && bytes.byteLength !== meta.bytes) {
+  if (bytes.byteLength !== meta.bytes) {
     throw new Error(
       `Witness-profiles table size mismatch for ${url.pathname}: expected ${meta.bytes}, got ${bytes.byteLength}`,
     );
   }
   const actualHash = await sha256Hex(bytes);
-  if (actualHash && actualHash !== meta.sha256) {
+  if (actualHash !== meta.sha256) {
     throw new Error(`Witness-profiles SHA-256 mismatch for ${url.pathname}`);
   }
   return bytes;
@@ -438,33 +507,58 @@ async function loadProfilesIndex(
     if (existing && existing.failedUntil > Date.now()) return null;
   }
 
+  // Never pass an individual caller's AbortSignal into the shared cached loader:
+  // React 19 StrictMode unmounts or route transitions must not abort/poison the shared fetch.
   const loader = (async (): Promise<IndexedWitnessProfiles | null> => {
     try {
       const pointerUrl = validateWitnessProfilesUrl(rawPointerUrl, allowedHosts);
-      const pointerResp = await fetchWithTimeout(
-        pointerUrl.toString(),
-        fetchImpl,
-        timeoutMs,
-        options.signal,
-      );
+      const pointerPrefix = pointerParentPrefix(pointerUrl);
+      const pointerResp = await fetchWithTimeout(pointerUrl.toString(), fetchImpl, timeoutMs);
       if (!pointerResp.ok) {
         throw new Error(`Witness-profiles pointer HTTP ${pointerResp.status}`);
       }
       if (pointerResp.url) {
-        const finalUrl = new URL(pointerResp.url);
-        if (finalUrl.origin !== pointerUrl.origin) {
+        const finalUrl = validateWitnessProfilesUrl(pointerResp.url, allowedHosts);
+        if (finalUrl.protocol !== pointerUrl.protocol || finalUrl.origin !== pointerUrl.origin) {
           throw new Error(`Witness-profiles pointer redirected across origin: ${finalUrl.origin}`);
+        }
+        if (!finalUrl.pathname.startsWith(pointerPrefix)) {
+          throw new Error(`Witness-profiles pointer redirected outside prefix: ${finalUrl.pathname}`);
         }
       }
       const pointer = validatePointer(await pointerResp.json());
       const grantsMeta = pointer.files[PUBLIC_TABLE_FILES.grants]!;
       const careerMeta = pointer.files[PUBLIC_TABLE_FILES.career]!;
-      const grantsUrl = resolvePublicTableUrl(pointerUrl, pointer, PUBLIC_TABLE_FILES.grants, allowedHosts);
-      const careerUrl = resolvePublicTableUrl(pointerUrl, pointer, PUBLIC_TABLE_FILES.career, allowedHosts);
+      const grantsTarget = resolvePublicTableUrl(
+        pointerUrl,
+        pointer,
+        PUBLIC_TABLE_FILES.grants,
+        allowedHosts,
+      );
+      const careerTarget = resolvePublicTableUrl(
+        pointerUrl,
+        pointer,
+        PUBLIC_TABLE_FILES.career,
+        allowedHosts,
+      );
 
       const [grantsBuf, careerBuf] = await Promise.all([
-        fetchVerifiedParquet(grantsUrl, grantsMeta, fetchImpl, timeoutMs, options.signal),
-        fetchVerifiedParquet(careerUrl, careerMeta, fetchImpl, timeoutMs, options.signal),
+        fetchVerifiedParquet(
+          grantsTarget.url,
+          grantsTarget.parentPrefix,
+          grantsMeta,
+          fetchImpl,
+          allowedHosts,
+          timeoutMs,
+        ),
+        fetchVerifiedParquet(
+          careerTarget.url,
+          careerTarget.parentPrefix,
+          careerMeta,
+          fetchImpl,
+          allowedHosts,
+          timeoutMs,
+        ),
       ]);
 
       const [rawGrants, rawCareer] = await Promise.all([
@@ -520,9 +614,29 @@ async function loadProfilesIndex(
   })();
 
   if (useCache) {
-    profilesCache.set(cacheKey, { promise: loader, failedUntil: 0 });
+    profilesCache.set(cacheKey, {promise: loader, failedUntil: 0});
   }
   return loader;
+}
+
+function awaitWithCallerSignal<T>(
+  promise: Promise<T>,
+  signal?: AbortSignal,
+): Promise<{readonly aborted: true} | {readonly aborted: false; readonly value: T}> {
+  if (!signal) {
+    return promise.then((value) => ({aborted: false as const, value}));
+  }
+  if (signal.aborted) {
+    return Promise.resolve({aborted: true as const});
+  }
+  return new Promise((resolve) => {
+    const onAbort = () => resolve({aborted: true as const});
+    signal.addEventListener('abort', onAbort, {once: true});
+    promise.then((value) => {
+      signal.removeEventListener('abort', onAbort);
+      resolve({aborted: false as const, value});
+    });
+  });
 }
 
 export function sortGrantDisclosures(
@@ -548,6 +662,7 @@ const CLAIM_TYPE_ORDER: Readonly<Record<string, number>> = {
   military_rank: 3,
   bar_admission: 4,
   education: 5,
+  orcid: 6,
 };
 
 export function sortCareerClaims(claims: readonly WitnessCareerClaim[]): WitnessCareerClaim[] {
@@ -596,6 +711,7 @@ export function claimTypeLabel(type: string): string {
     education: 'Education',
     military_rank: 'Military Rank',
     bar_admission: 'Bar Admission',
+    orcid: 'ORCID',
   };
   return (
     labels[type] ??
@@ -676,7 +792,7 @@ export function summarizeGrants(grants: readonly WitnessGrantDisclosure[]): {
       pricedCount += 1;
     }
   }
-  return { totalUsd, pricedCount, federalCount, foreignCount };
+  return {totalUsd, pricedCount, federalCount, foreignCount};
 }
 
 export async function lookupWitnessProfile(
@@ -684,20 +800,7 @@ export async function lookupWitnessProfile(
   options: LookupWitnessProfileOptions = {},
 ): Promise<WitnessProfileData> {
   const witnessKeys = normalizeWitnessKeys(rawWitnessKeys);
-  if (witnessKeys.length === 0) {
-    return {
-      available: false,
-      releaseId: null,
-      publishedAt: null,
-      witnessKeys: [],
-      grants: [],
-      careerClaims: [],
-    };
-  }
-
-  const pointerUrl = options.pointerUrl ?? configuredWitnessProfilesUrl();
-  const index = await loadProfilesIndex(pointerUrl, options);
-  if (!index) {
+  if (witnessKeys.length === 0 || options.signal?.aborted) {
     return {
       available: false,
       releaseId: null,
@@ -707,6 +810,23 @@ export async function lookupWitnessProfile(
       careerClaims: [],
     };
   }
+
+  const pointerUrl = options.pointerUrl ?? configuredWitnessProfilesUrl();
+  const awaited = await awaitWithCallerSignal(
+    loadProfilesIndex(pointerUrl, options),
+    options.signal,
+  );
+  if (awaited.aborted || !awaited.value) {
+    return {
+      available: false,
+      releaseId: null,
+      publishedAt: null,
+      witnessKeys,
+      grants: [],
+      careerClaims: [],
+    };
+  }
+  const index = awaited.value;
 
   const seenGrantIds = new Set<string>();
   const grants: WitnessGrantDisclosure[] = [];

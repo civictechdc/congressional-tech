@@ -17,6 +17,17 @@ function sha256(buf: Buffer): string {
   return createHash('sha256').update(buf).digest('hex');
 }
 
+// Real 1-row ZSTD-compressed Parquet fixtures for offline hyparquet + shared-cache testing.
+const REAL_GRANTS_PARQUET = Buffer.from(
+  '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AAAAQI9AGAgAAAAAAECPQAAZLBUEFQAVAgAVABUQFQIAPCkGGSYAAgAAACYAHBUMGTUABhAZGA5ldmlkZW5jZV9xdW90ZRUMFgIWpAEWyAEmjgwmxAscNgAoCk5TRiAkMSwwMDAYCk5TRiAkMSwwMDAAGSwVBBUAFQIAFQAVEBUCADwWFBkGGSYAAgAAACYAHBUMGTUABhAZGAhhdWRpZW5jZRUMFgIWjAEWsAEmzg0mjA0cNgAoBnB1YmxpYxgGcHVibGljABksFQQVABUCABUAFRAVAgA8FgwZBhkmAAIAAAAWhg0WAiYIFrQOABkcGAxBUlJPVzpzY2hlbWEYjAUvLy8vLytBQkFBQVFBQUFBQUFBS0FBd0FCZ0FGQUFnQUNnQUFBQUFCQkFBTUFBQUFDQUFJQUFBQUJBQUlBQUFBQkFBQUFBZ0FBQUI4QVFBQVBBRUFBQXdCQUFEWUFBQUFwQUFBQUdnQUFBQTBBQUFBQkFBQUFMVCsvLzhBQUFFRkVBQUFBQndBQUFBRUFBQUFBQUFBQUFnQUFBQmhkV1JwWlc1alpRQUFBQUNrL3YvLzRQNy8vd0FBQVFVUUFBQUFJQUFBQUFRQUFBQUFBQUFBRGdBQUFHVjJhV1JsYm1ObFgzRjFiM1JsQUFEVS92Ly9FUC8vL3dBQUFRTVFBQUFBSkFBQUFBUUFBQUFBQUFBQUNnQUFBR0Z0YjNWdWRGOTFjMlFBQUFBQUJnQUlBQVlBQmdBQUFBQUFBZ0JJLy8vL0FBQUJCUkFBQUFBZ0FBQUFCQUFBQUFBQUFBQU9BQUFBWm5WdVpHbHVaMTl6YjNWeVkyVUFBRHovLy85NC8vLy9BQUFCQlJBQUFBQWdBQUFBQkFBQUFBQUFBQUFQQUFBQVpHbHpZMnh2YzNWeVpWOTBlWEJsQUd6Ly8vK28vLy8vQUFBQkJSQUFBQUFjQUFBQUJBQUFBQUFBQUFBSUFBQUFZbTlrZVY5emFHRUFBQUFBbVAvLy85VC8vLzhBQUFFRkVBQUFBQndBQUFBRUFBQUFBQUFBQUFzQUFBQjNhWFJ1WlhOelgydGxlUURFLy8vL0VBQVVBQWdBQmdBSEFBd0FBQUFRQUJBQUFBQUFBQUVGRUFBQUFDQUFBQUFFQUFBQUFBQUFBQWdBQUFCamJHRnBiVjlwWkFBQUFBQUVBQVFBQkFBQUFBQUFBQUE9ABggcGFycXVldC1jcHAtYXJyb3cgdmVyc2lvbiAyMS4wLjAZjBwAABwAABwAABwAABwAABwAABwAABwAAAA1BwAAUEFSMQ==',
+  'base64',
+);
+
+const REAL_CAREER_PARQUET = Buffer.from(
+  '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d0FCZ0FGQUFnQUNnQUFBQUFCQkFBTUFBQUFDQUFJQUFBQUJBQUlBQUFBQkFBQUFBY0FBQUE4QVFBQS9BQUFBTXdBQUFDY0FBQUFhQUFBQURRQUFBQUVBQUFBOFA3Ly93QUFBUVVRQUFBQUhBQUFBQVFBQUFBQUFBQUFDQUFBQUdGMVpHbGxibU5sQUFBQUFPRCsvLzhjLy8vL0FBQUJCUkFBQUFBZ0FBQUFCQUFBQUFBQUFBQU9BQUFBWlhacFpHVnVZMlZmY1hWdmRHVUFBQkQvLy85TS8vLy9BQUFCQlJBQUFBQWdBQUFBQkFBQUFBQUFBQUFNQUFBQWIzSm5ZVzVwZW1GMGFXOXVBQUFBQUVELy8vOTgvLy8vQUFBQkJSQUFBQUFjQUFBQUJBQUFBQUFBQUFBS0FBQUFZMnhoYVcxZmRIbHdaUUFBYlAvLy82ai8vLzhBQUFFRkVBQUFBQndBQUFBRUFBQUFBQUFBQUFnQUFBQmliMlI1WDNOb1lRQUFBQUNZLy8vLzFQLy8vd0FBQVFVUUFBQUFIQUFBQUFRQUFBQUFBQUFBQ3dBQUFIZHBkRzVsYzNOZmEyVjVBTVQvLy84UUFCUUFDQUFHQUFjQURBQUFBQkFBRUFBQUFBQUFBUVVRQUFBQUlBQUFBQVFBQUFBQUFBQUFDQUFBQUdOc1lXbHRYMmxrQUFBQUFBUUFCQUFFQUFBQUFBQUFBQT09ABggcGFycXVldC1jcHAtYXJyb3cgdmVyc2lvbiAyMS4wLjAZfBwAABwAABwAABwAABwAABwAABwAAABHBgAAUEFSMQ==',
+  'base64',
+);
+
 function buildMockRelease(options?: {
   pointerOverrides?: Record<string, unknown>;
   grantsBytes?: Buffer;
@@ -157,6 +168,16 @@ const SAMPLE_GRANT_ROWS: Record<string, unknown>[] = [
     evidence_quote: 'Should never be returned',
     audience: 'internal',
   },
+  {
+    claim_id: 'wgd_null_audience_should_skip',
+    witness_key: '00be09eb149a8f02',
+    body_sha: '88'.repeat(32),
+    disclosure_type: 'federal_grant_contract',
+    funding_source: 'Missing Audience',
+    normalized_funding_source: 'Missing Audience',
+    evidence_quote: 'Null audience must be skipped fail-closed',
+    audience: null,
+  },
 ];
 
 const SAMPLE_CAREER_ROWS: Record<string, unknown>[] = [
@@ -209,6 +230,14 @@ const SAMPLE_CAREER_ROWS: Record<string, unknown>[] = [
     audience: 'public',
   },
   {
+    claim_id: 'wcc_missing_audience_should_skip',
+    witness_key: '00be09eb149a8f02',
+    body_sha: '88'.repeat(32),
+    claim_type: 'employment',
+    organization: 'Unlabeled Corp',
+    evidence_quote: 'Omitted audience must be skipped fail-closed',
+  },
+  {
     claim_id: 'wcc_other',
     witness_key: 'ffffffffffffffff',
     body_sha: 'bb'.repeat(32),
@@ -238,7 +267,7 @@ async function mockDecodeParquet(_bytes: ArrayBuffer, fileName: string): Promise
   throw new Error(`Unexpected file decoded: ${fileName}`);
 }
 
-test('validateWitnessProfilesUrl enforces HTTPS and strict host allowlist', () => {
+test('validateWitnessProfilesUrl enforces HTTPS, host allowlist, and rejects traversal/query/fragment/backslashes', () => {
   assert.equal(validateWitnessProfilesUrl(DEFAULT_WITNESS_PROFILES_URL).hostname, 'data.spicygov.ai');
   assert.equal(validateWitnessProfilesUrl('http://127.0.0.1:8787/current.json').hostname, '127.0.0.1');
   assert.throws(() => validateWitnessProfilesUrl('http://data.spicygov.ai/current.json'), /Disallowed.*protocol/);
@@ -248,9 +277,34 @@ test('validateWitnessProfilesUrl enforces HTTPS and strict host allowlist', () =
     () => validateWitnessProfilesUrl('https://user:pass@data.spicygov.ai/current.json'),
     /credentials/,
   );
+  // P1-3: reject raw & percent-encoded traversal, backslashes, queries, and fragments.
+  assert.throws(
+    () => validateWitnessProfilesUrl('https://data.spicygov.ai/congressional-tech/witness-profiles/../secret/current.json'),
+    /traversal/,
+  );
+  assert.throws(
+    () => validateWitnessProfilesUrl('https://data.spicygov.ai/congressional-tech/%2e%2e/secret/current.json'),
+    /traversal/,
+  );
+  assert.throws(
+    () => validateWitnessProfilesUrl('https://data.spicygov.ai/congressional-tech\\secret/current.json'),
+    /backslash/,
+  );
+  assert.throws(
+    () => validateWitnessProfilesUrl('https://data.spicygov.ai/congressional-tech/%5csecret/current.json'),
+    /backslash/,
+  );
+  assert.throws(
+    () => validateWitnessProfilesUrl('https://data.spicygov.ai/congressional-tech/current.json?x=1'),
+    /query or fragment/,
+  );
+  assert.throws(
+    () => validateWitnessProfilesUrl('https://data.spicygov.ai/congressional-tech/current.json#frag'),
+    /query or fragment/,
+  );
 });
 
-test('lookupWitnessProfile verifies SHA-256, filters by witness_key, ignores internal files, and sorts results', async () => {
+test('lookupWitnessProfile verifies SHA-256, requires row audience==="public", ignores internal files, and sorts results', async () => {
   clearWitnessProfilesCache();
   const {fetchImpl, fetchedUrls} = buildMockRelease({includeInternalFile: true});
 
@@ -268,16 +322,18 @@ test('lookupWitnessProfile verifies SHA-256, filters by witness_key, ignores int
   assert.equal(fetchedUrls.some((u) => u.includes('internal_dedupe_signals')), false);
   assert.equal(fetchedUrls.length, 3);
 
-  // Filters strictly to requested witness_key AND public row audience.
-  assert.equal(result.grants.length, 2);
-  assert.equal(result.grants[0]?.claim_id, 'wgd_fed_1');
+  // Filters strictly to requested witness_key AND explicit row.audience === 'public' (null/omitted/internal dropped).
+  assert.deepEqual(
+    result.grants.map((g) => g.claim_id),
+    ['wgd_fed_1', 'wgd_foreign_1'],
+  );
   assert.equal(result.grants[0]?.byte_start, 4210);
-  assert.equal(result.grants[1]?.claim_id, 'wgd_foreign_1');
 
-  // Career claims sorted with employment before fiduciary.
-  assert.equal(result.careerClaims.length, 2);
-  assert.equal(result.careerClaims[0]?.claim_type, 'employment');
-  assert.equal(result.careerClaims[1]?.claim_type, 'fiduciary');
+  // Career claims sorted with employment before fiduciary; missing-audience row dropped.
+  assert.deepEqual(
+    result.careerClaims.map((c) => c.claim_id),
+    ['wcc_emp_1', 'wcc_fid_1'],
+  );
 
   // Non-matching witness key yields empty arrays with available=true.
   const empty = await lookupWitnessProfile(['9999999999999999'], {
@@ -289,7 +345,7 @@ test('lookupWitnessProfile verifies SHA-256, filters by witness_key, ignores int
   assert.deepEqual(empty.careerClaims, []);
 });
 
-test('lookupWitnessProfile degrades gracefully on HTTP errors, network failures, bad audience/PII, cross-origin, and SHA mismatch', async () => {
+test('lookupWitnessProfile degrades fail-closed on HTTP/network/PII/bytes/prefix/traversal/SHA/crypto failures', async () => {
   clearWitnessProfilesCache();
 
   // 1. Non-200 HTTP response
@@ -298,8 +354,6 @@ test('lookupWitnessProfile degrades gracefully on HTTP errors, network failures,
     decodeParquet: mockDecodeParquet,
   });
   assert.equal(http500.available, false);
-  assert.deepEqual(http500.grants, []);
-  assert.deepEqual(http500.careerClaims, []);
 
   // 2. Network throw
   const offline = await lookupWitnessProfile(['00be09eb149a8f02'], {
@@ -312,33 +366,53 @@ test('lookupWitnessProfile degrades gracefully on HTTP errors, network failures,
 
   // 3. Non-public audience rejected
   const nonPublic = buildMockRelease({pointerOverrides: {audience: 'internal'}});
-  const resNonPublic = await lookupWitnessProfile(['00be09eb149a8f02'], {
-    fetchImpl: nonPublic.fetchImpl,
-    decodeParquet: mockDecodeParquet,
-  });
-  assert.equal(resNonPublic.available, false);
+  assert.equal(
+    (await lookupWitnessProfile(['00be09eb149a8f02'], {fetchImpl: nonPublic.fetchImpl, decodeParquet: mockDecodeParquet}))
+      .available,
+    false,
+  );
 
-  // 4. Failed pii_audit rejected
-  const badPii = buildMockRelease({
-    pointerOverrides: {pii_audit: {passed: false, pii_leaks_total: 2}},
-  });
-  const resBadPii = await lookupWitnessProfile(['00be09eb149a8f02'], {
-    fetchImpl: badPii.fetchImpl,
-    decodeParquet: mockDecodeParquet,
-  });
-  assert.equal(resBadPii.available, false);
+  // 4. Failed pii_audit OR omitted/null pii_leaks_total rejected (P2-2)
+  for (const pii_audit of [
+    {passed: false, pii_leaks_total: 2},
+    {passed: true},
+    {passed: true, pii_leaks_total: null},
+    {passed: true, pii_leaks_total: 1},
+  ]) {
+    const badPii = buildMockRelease({pointerOverrides: {pii_audit}});
+    const res = await lookupWitnessProfile(['00be09eb149a8f02'], {
+      fetchImpl: badPii.fetchImpl,
+      decodeParquet: mockDecodeParquet,
+    });
+    assert.equal(res.available, false, `Expected pii_audit=${JSON.stringify(pii_audit)} to be rejected`);
+  }
 
-  // 5. Cross-origin base_url rejected
-  const crossOrigin = buildMockRelease({
-    pointerOverrides: {base_url: 'https://evil.example/releases/test-rel/'},
-  });
-  const resCrossOrigin = await lookupWitnessProfile(['00be09eb149a8f02'], {
-    fetchImpl: crossOrigin.fetchImpl,
-    decodeParquet: mockDecodeParquet,
-  });
-  assert.equal(resCrossOrigin.available, false);
+  // 5. bytes === 0 rejected unconditionally (P2-1)
+  const zeroBytes = buildMockRelease();
+  (zeroBytes.pointer.files['witness_grant_disclosures.parquet'] as {bytes: number}).bytes = 0;
+  assert.equal(
+    (await lookupWitnessProfile(['00be09eb149a8f02'], {fetchImpl: zeroBytes.fetchImpl, decodeParquet: mockDecodeParquet}))
+      .available,
+    false,
+  );
 
-  // 6. SHA-256 mismatch rejected
+  // 6. Cross-origin, prefix-escaping, traversal, or query base_url rejected (P1-3)
+  for (const badBase of [
+    'https://evil.example/releases/test-rel/',
+    'https://data.spicygov.ai/other-dataset/releases/test-rel/',
+    'https://data.spicygov.ai/congressional-tech/witness-profiles/../other/',
+    'https://data.spicygov.ai/congressional-tech/witness-profiles/%2e%2e/other/',
+    'https://data.spicygov.ai/congressional-tech/witness-profiles/releases/test-rel/?x=1',
+  ]) {
+    const badRel = buildMockRelease({pointerOverrides: {base_url: badBase}});
+    const res = await lookupWitnessProfile(['00be09eb149a8f02'], {
+      fetchImpl: badRel.fetchImpl,
+      decodeParquet: mockDecodeParquet,
+    });
+    assert.equal(res.available, false, `Expected base_url=${badBase} to be rejected`);
+  }
+
+  // 7. SHA-256 mismatch rejected
   const badHash = buildMockRelease();
   const tamperedFetch = (async (input: string | URL | Request): Promise<Response> => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -347,13 +421,29 @@ test('lookupWitnessProfile degrades gracefully on HTTP errors, network failures,
     }
     return badHash.fetchImpl(input);
   }) as typeof fetch;
-  const resBadHash = await lookupWitnessProfile(['00be09eb149a8f02'], {
-    fetchImpl: tamperedFetch,
-    decodeParquet: mockDecodeParquet,
-  });
-  assert.equal(resBadHash.available, false);
+  assert.equal(
+    (await lookupWitnessProfile(['00be09eb149a8f02'], {fetchImpl: tamperedFetch, decodeParquet: mockDecodeParquet}))
+      .available,
+    false,
+  );
 
-  // 7. Disallowed pointer host rejected without calling fetch
+  // 8. Missing globalThis.crypto.subtle fails closed instead of skipping SHA-256 verification (P1-3)
+  const validRel = buildMockRelease();
+  const cryptoDesc = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
+  Object.defineProperty(globalThis, 'crypto', {value: {}, configurable: true, writable: true});
+  try {
+    const noSubtle = await lookupWitnessProfile(['00be09eb149a8f02'], {
+      fetchImpl: validRel.fetchImpl,
+      decodeParquet: mockDecodeParquet,
+    });
+    assert.equal(noSubtle.available, false);
+  } finally {
+    if (cryptoDesc) {
+      Object.defineProperty(globalThis, 'crypto', cryptoDesc);
+    }
+  }
+
+  // 9. Disallowed pointer host rejected without calling fetch
   let called = false;
   const resBadHost = await lookupWitnessProfile(['00be09eb149a8f02'], {
     pointerUrl: 'https://untrusted.example/current.json',
@@ -366,12 +456,75 @@ test('lookupWitnessProfile degrades gracefully on HTTP errors, network failures,
   assert.equal(called, false);
 });
 
+test('P1-4: aborting one caller signal never aborts or poisons the shared cached fetch', async () => {
+  clearWitnessProfilesCache();
+  const {pointer} = buildMockRelease({
+    grantsBytes: REAL_GRANTS_PARQUET,
+    careerBytes: REAL_CAREER_PARQUET,
+  });
+  const baseUrl = pointer.base_url;
+
+  let releasePointerFetch!: () => void;
+  const pointerGate = new Promise<void>((resolve) => {
+    releasePointerFetch = resolve;
+  });
+
+  let pointerFetchCount = 0;
+  let internalSignalAborted = false;
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (url === DEFAULT_WITNESS_PROFILES_URL) {
+      pointerFetchCount += 1;
+      await pointerGate;
+      internalSignalAborted = Boolean(init?.signal?.aborted);
+      return new Response(JSON.stringify(pointer), {
+        status: 200,
+        headers: {'content-type': 'application/json'},
+      });
+    }
+    if (url === `${baseUrl}witness_grant_disclosures.parquet`) {
+      return new Response(new Uint8Array(REAL_GRANTS_PARQUET), {status: 200});
+    }
+    if (url === `${baseUrl}witness_career_claims.parquet`) {
+      return new Response(new Uint8Array(REAL_CAREER_PARQUET), {status: 200});
+    }
+    return new Response('not found', {status: 404});
+  }) as typeof fetch;
+
+  try {
+    const c1 = new AbortController();
+    const first = lookupWitnessProfile(['00be09eb149a8f02'], {signal: c1.signal});
+    // Simulate React 19 StrictMode unmount immediately aborting caller 1.
+    c1.abort();
+    const res1 = await first;
+    assert.equal(res1.available, false);
+
+    // Caller 2 mounts and joins the SAME shared cached fetch without hitting failedUntil!
+    const second = lookupWitnessProfile(['00be09eb149a8f02']);
+    releasePointerFetch();
+    const res2 = await second;
+
+    assert.equal(pointerFetchCount, 1);
+    assert.equal(internalSignalAborted, false);
+    assert.equal(res2.available, true);
+    assert.equal(res2.grants.length, 1);
+    assert.equal(res2.grants[0]?.funding_source, 'NSF');
+    assert.equal(res2.careerClaims.length, 1);
+    assert.equal(res2.careerClaims[0]?.claim_type, 'orcid');
+  } finally {
+    globalThis.fetch = origFetch;
+    clearWitnessProfilesCache();
+  }
+});
+
 test('witness-profiles formatters render USD amounts, year spans, and labels clearly', () => {
   assert.equal(disclosureTypeLabel('federal_grant_contract'), 'Federal Grant/Contract');
   assert.equal(disclosureTypeLabel('foreign_gov_payment'), 'Foreign Gov Payment');
   assert.equal(claimTypeLabel('represented_entity'), 'Represented Entity');
   assert.equal(claimTypeLabel('bar_admission'), 'Bar Admission');
   assert.equal(claimTypeLabel('military_rank'), 'Military Rank');
+  assert.equal(claimTypeLabel('orcid'), 'ORCID');
 
   assert.equal(formatDisclosureAmount({amount_usd: 11242139, amount_raw: '$11,242,139'}), '$11,242,139');
   assert.equal(

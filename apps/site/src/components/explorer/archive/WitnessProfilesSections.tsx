@@ -27,38 +27,17 @@ function toHexSha(value: unknown): string | null {
   return null;
 }
 
-function docText(doc: any): string {
-  const kinds = Array.isArray(doc?.document_kind)
-    ? doc.document_kind.join(' ')
-    : String(doc?.document_kind ?? '');
-  return `${kinds} ${String(doc?.title ?? '')} ${String(doc?.filename ?? '')}`.toLowerCase();
-}
-
 function matchSourceDocument(
   bodySha: string,
   documents: readonly any[],
-  section: 'grants' | 'career',
 ): any | null {
-  if (!documents.length) return null;
-  if (bodySha) {
-    for (const doc of documents) {
-      const sha =
-        toHexSha(doc?.saved_body_sha256) ??
-        toHexSha(doc?.body_sha) ??
-        toHexSha(doc?.saved_body);
-      if (sha && sha === bodySha) return doc;
-    }
-  }
-  const grantPattern = /\b(truth[-_\s]?in[-_\s]?testimony|disclosure|tnt|ttd)\b/i;
-  const bioPattern = /\b(biograph|bio|curriculum\s*vitae|resume|\bcv\b)\b/i;
-  if (section === 'grants') {
-    const tnt = documents.find((doc) => grantPattern.test(docText(doc)));
-    if (tnt) return tnt;
-  } else {
-    const bio = documents.find((doc) => bioPattern.test(docText(doc)));
-    if (bio) return bio;
-    const tnt = documents.find((doc) => grantPattern.test(docText(doc)));
-    if (tnt) return tnt;
+  if (!bodySha || !documents.length) return null;
+  for (const doc of documents) {
+    const sha =
+      toHexSha(doc?.saved_body_sha256) ??
+      toHexSha(doc?.body_sha) ??
+      toHexSha(doc?.saved_body);
+    if (sha && sha === bodySha) return doc;
   }
   return null;
 }
@@ -177,18 +156,15 @@ export function WitnessProfilesSections({
       setProfile(null);
       return;
     }
-    const controller = new AbortController();
     let active = true;
     void lookupWitnessProfile(normalizedKeys, {
       ...(pointerUrl ? {pointerUrl} : {}),
-      signal: controller.signal,
     }).then((result) => {
       if (!active) return;
       setProfile(result.available ? result : null);
     });
     return () => {
       active = false;
-      controller.abort();
     };
   }, [initialProfile, keysSignature, pointerUrl]);
 
@@ -236,7 +212,7 @@ export function WitnessProfilesSections({
               const showSeparateForeign =
                 grant.foreign_entity &&
                 grant.foreign_entity.toLowerCase() !== funder.toLowerCase();
-              const sourceDoc = matchSourceDocument(grant.body_sha, documents, 'grants');
+              const sourceDoc = matchSourceDocument(grant.body_sha, documents);
 
               return (
                 <li key={grant.claim_id} data-disclosure-type={grant.disclosure_type}>
@@ -308,7 +284,7 @@ export function WitnessProfilesSections({
             {shownCareer.map((claim: WitnessCareerClaim) => {
               const heading = formatClaimHeading(claim);
               const yearSpan = formatClaimYearSpan(claim);
-              const sourceDoc = matchSourceDocument(claim.body_sha, documents, 'career');
+              const sourceDoc = matchSourceDocument(claim.body_sha, documents);
 
               return (
                 <li key={claim.claim_id} data-claim-type={claim.claim_type}>

@@ -617,8 +617,8 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         Filter by witness_key, entity_id (a Congressional Tech person_key, org_id, or SpicyEntities
         person:/org: ID), free-text query, funder, recipient, disclosure_type ('federal_grant_contract'
         or 'foreign_gov_payment'), or claim_type ('employment', 'fiduciary', 'represented_entity',
-        'education', 'military_rank', 'bar_admission'). Degrades gracefully when the live witness-profiles
-        endpoint is unreachable.
+        'education', 'military_rank', 'bar_admission', 'orcid'). Degrades gracefully when the live
+        witness-profiles endpoint is unreachable.
         """
         resolved_keys: list[str] = []
         entity_resolution: dict | None = None

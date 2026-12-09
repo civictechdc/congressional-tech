@@ -4,11 +4,12 @@ Fetches the published public witness-profiles pointer
 (``https://data.spicygov.ai/congressional-tech/witness-profiles/current.json`` by default,
 overridable via ``CONGRESSIONAL_WITNESS_PROFILES_URL`` or local directory
 ``CONGRESSIONAL_WITNESS_PROFILES_DIR``), strictly enforces ``audience == 'public'``,
-``pii_audit.passed is True``, ``pii_leaks_total == 0``, same-origin redirects, and
-SHA-256 digests on the two public Parquet tables:
+``pii_audit.passed is True``, ``pii_leaks_total == 0``, pre-flight same-scheme/same-host
+redirect validation, path-prefix confinement, and SHA-256 digests on the two public
+Parquet tables:
 
 - ``witness_grant_disclosures.parquet`` (House Rule XI federal grants/contracts and foreign payments)
-- ``witness_career_claims.parquet`` (employment, fiduciary, represented entity, education, rank, bar)
+- ``witness_career_claims.parquet`` (employment, fiduciary, represented entity, education, rank, bar, orcid)
 
 Never reads ``internal_dedupe_signals.parquet`` and degrades gracefully whenever the
 upstream release is unreachable, slow, or fails verification.
@@ -18,7 +19,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 from hashlib import file_digest, sha256
+import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -26,7 +29,8 @@ from tempfile import NamedTemporaryFile, gettempdir
 import threading
 import time
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+import urllib.error
+from urllib.parse import SplitResult, unquote, urljoin, urlsplit
 import urllib.request
 
 import duckdb
@@ -48,15 +52,23 @@ ALLOWED_CLAIM_TYPES = frozenset({
     'education',
     'military_rank',
     'bar_admission',
+    'orcid',
 })
 
 _LOOPBACK_HOSTS = frozenset({'127.0.0.1', 'localhost', '::1'})
 _SHA256_RE = re.compile(r'^[a-f0-9]{64}$')
+_RAW_TRAVERSAL_RE = re.compile(r'(?:^|/|%2f)(?:\.|%2e){2}(?:$|/|%2f)', re.IGNORECASE)
 _MAX_CONTROL_BYTES = 2 << 20
 _MAX_PARQUET_BYTES = 64 << 20
 _POINTER_TTL_SECONDS = 300.0
 _FAILURE_TTL_SECONDS = 30.0
 _DEFAULT_TIMEOUT_SECONDS = 8.0
+_TRANSIENT_FETCH_ERRORS = (
+    OSError,
+    urllib.error.URLError,
+    TimeoutError,
+    http.client.HTTPException,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,30 +96,160 @@ def _escape_sql(path: str | Path) -> str:
     return str(path).replace("'", "''")
 
 
+def _finite_float(value: Any) -> float | None:
+    if value is None:
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    return num if math.isfinite(num) else None
+
+
+def _check_path_safe(raw_path: str) -> None:
+    if '\\' in raw_path or '%5c' in raw_path.lower():
+        raise ValueError(f'Disallowed backslash in witness-profiles URL path: {raw_path!r}')
+    if _RAW_TRAVERSAL_RE.search(raw_path):
+        raise ValueError(f'Disallowed path traversal in witness-profiles URL: {raw_path!r}')
+    decoded = unquote(raw_path)
+    twice = unquote(decoded)
+    for candidate in (raw_path, decoded, twice):
+        if '\\' in candidate:
+            raise ValueError(f'Disallowed backslash in witness-profiles URL path: {raw_path!r}')
+        if '..' in candidate.split('/'):
+            raise ValueError(f'Disallowed path traversal in witness-profiles URL: {raw_path!r}')
+
+
 def _validate_http_url(raw_url: str) -> str:
-    parsed = urlsplit(raw_url.strip())
+    cleaned = raw_url.strip()
+    if '\\' in cleaned or '%5c' in cleaned.lower():
+        raise ValueError(f'Disallowed backslash in witness-profiles URL: {raw_url!r}')
+    parsed = urlsplit(cleaned)
     if not parsed.scheme or not parsed.netloc:
         raise ValueError(f'Invalid witness-profiles URL: {raw_url!r}')
     if parsed.username or parsed.password:
         raise ValueError('Witness-profiles URL must not contain credentials')
+    if parsed.query or parsed.fragment:
+        raise ValueError('Witness-profiles URL must not contain query or fragment')
+    _check_path_safe(parsed.path)
     host = (parsed.hostname or '').lower()
     if parsed.scheme == 'https':
-        return raw_url.strip()
+        return cleaned
     if parsed.scheme == 'http' and host in _LOOPBACK_HOSTS:
-        return raw_url.strip()
+        return cleaned
     raise ValueError(f'Disallowed witness-profiles URL scheme/host: {raw_url!r}')
 
 
-def _fetch_bytes(url: str, *, max_bytes: int, timeout: float) -> bytes:
+def _parent_dir_prefix(parsed: SplitResult) -> str:
+    path = parsed.path or '/'
+    if path.endswith('/'):
+        return path
+    slash = path.rfind('/')
+    return path[: slash + 1] if slash >= 0 else '/'
+
+
+def _resolve_base_url(pointer_url: str, raw_base: Any) -> tuple[str, str]:
+    p_parts = urlsplit(pointer_url)
+    parent_prefix = _parent_dir_prefix(p_parts)
+    if raw_base is None or (isinstance(raw_base, str) and not raw_base.strip()):
+        return urljoin(pointer_url, './'), parent_prefix
+    if not isinstance(raw_base, str):
+        raise ValueError('Witness-profiles base_url must be a string')
+    validated_base = _validate_http_url(raw_base)
+    b_parts = urlsplit(validated_base)
+    if b_parts.scheme != p_parts.scheme:
+        raise ValueError(
+            f'Witness-profiles base_url scheme {b_parts.scheme!r} differs from pointer scheme {p_parts.scheme!r}'
+        )
+    if b_parts.netloc != p_parts.netloc:
+        raise ValueError('Witness-profiles base_url points to a different host')
+    norm_base_path = b_parts.path if b_parts.path.endswith('/') else f'{b_parts.path}/'
+    if not norm_base_path.startswith(parent_prefix):
+        raise ValueError(
+            f'Witness-profiles base_url path {norm_base_path!r} escapes pointer prefix {parent_prefix!r}'
+        )
+    return validated_base.rstrip('/') + '/', parent_prefix
+
+
+class _SameOriginSafeRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Pre-flight validator for every HTTP redirect hop (blocks SSRF, downgrades, and traversal)."""
+
+    def __init__(self, expected_scheme: str, expected_netloc: str, allowed_prefix: str | None = None):
+        super().__init__()
+        self._expected_scheme = expected_scheme
+        self._expected_netloc = expected_netloc
+        self._allowed_prefix = allowed_prefix
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not isinstance(newurl, str) or not newurl.strip():
+            raise ValueError('Witness-profiles redirect missing Location target')
+        raw_target = newurl.strip()
+        if '\\' in raw_target or '%5c' in raw_target.lower():
+            raise ValueError(f'Witness-profiles redirect contains disallowed backslash: {raw_target!r}')
+        raw_parts = urlsplit(raw_target)
+        _check_path_safe(raw_parts.path)
+        if raw_parts.query or raw_parts.fragment:
+            raise ValueError('Witness-profiles redirect must not contain query or fragment')
+        resolved = urljoin(req.full_url, raw_target)
+        validated = _validate_http_url(resolved)
+        target = urlsplit(validated)
+        if target.scheme != self._expected_scheme:
+            raise ValueError(
+                f'Witness-profiles redirect changed scheme from {self._expected_scheme!r} to {target.scheme!r}'
+            )
+        if target.netloc != self._expected_netloc:
+            raise ValueError(f'Witness-profiles redirected across host: {target.netloc!r}')
+        if self._allowed_prefix is not None and not target.path.startswith(self._allowed_prefix):
+            raise ValueError(
+                f'Witness-profiles redirect path {target.path!r} escapes prefix {self._allowed_prefix!r}'
+            )
+        return super().redirect_request(req, fp, code, msg, headers, validated)
+
+
+def _open_http_request(
+    url: str,
+    *,
+    expected_scheme: str,
+    expected_netloc: str,
+    allowed_prefix: str | None,
+    timeout: float,
+):
     validated = _validate_http_url(url)
-    expected_netloc = urlsplit(validated).netloc
+    parsed = urlsplit(validated)
+    if parsed.scheme != expected_scheme or parsed.netloc != expected_netloc:
+        raise ValueError(f'Witness-profiles URL origin mismatch: {validated!r}')
+    if allowed_prefix is not None and not parsed.path.startswith(allowed_prefix):
+        raise ValueError(f'Witness-profiles URL escapes allowed prefix {allowed_prefix!r}')
     req = urllib.request.Request(validated, headers={'User-Agent': USER_AGENT})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    opener = urllib.request.build_opener(
+        _SameOriginSafeRedirectHandler(expected_scheme, expected_netloc, allowed_prefix)
+    )
+    return opener.open(req, timeout=timeout)
+
+
+def _fetch_bytes(
+    url: str,
+    *,
+    max_bytes: int,
+    timeout: float,
+    allowed_prefix: str | None = None,
+) -> bytes:
+    validated = _validate_http_url(url)
+    parts = urlsplit(validated)
+    with _open_http_request(
+        validated,
+        expected_scheme=parts.scheme,
+        expected_netloc=parts.netloc,
+        allowed_prefix=allowed_prefix,
+        timeout=timeout,
+    ) as resp:
         if getattr(resp, 'status', 200) != 200:
             raise OSError(f'Witness-profiles HTTP {resp.status} for {validated}')
-        final_netloc = urlsplit(resp.url).netloc
-        if final_netloc != expected_netloc:
-            raise ValueError(f'Witness-profiles redirected across host: {final_netloc!r}')
+        final = urlsplit(resp.url)
+        if final.scheme != parts.scheme or final.netloc != parts.netloc:
+            raise ValueError(f'Witness-profiles redirected across origin: {resp.url!r}')
+        if allowed_prefix is not None and not final.path.startswith(allowed_prefix):
+            raise ValueError(f'Witness-profiles final URL escaped prefix {allowed_prefix!r}')
         chunks: list[bytes] = []
         total = 0
         while block := resp.read(1 << 16):
@@ -128,9 +270,8 @@ def _validate_pointer(payload: Any) -> dict[str, Any]:
     pii = payload.get('pii_audit')
     if not isinstance(pii, dict) or pii.get('passed') is not True:
         raise ValueError('Refusing witness-profiles release without passed pii_audit')
-    leaks = pii.get('pii_leaks_total', 0)
-    if type(leaks) is not int or leaks != 0:
-        raise ValueError(f'Refusing witness-profiles release with pii_leaks_total={leaks!r}')
+    if 'pii_leaks_total' not in pii or type(pii['pii_leaks_total']) is not int or pii['pii_leaks_total'] != 0:
+        raise ValueError(f"Refusing witness-profiles release with pii_leaks_total={pii.get('pii_leaks_total')!r}")
     files = payload.get('files')
     if not isinstance(files, dict):
         raise ValueError('Witness-profiles pointer missing files manifest')
@@ -142,16 +283,18 @@ def _validate_pointer(payload: Any) -> dict[str, Any]:
         size = meta.get('bytes')
         if not isinstance(digest, str) or not _SHA256_RE.fullmatch(digest):
             raise ValueError(f'Invalid sha256 for {name}')
-        if type(size) is not int or size < 0 or size > _MAX_PARQUET_BYTES:
+        if type(size) is not int or size <= 0 or size > _MAX_PARQUET_BYTES:
             raise ValueError(f'Invalid byte size for {name}')
     return payload
 
 
 def _verify_file_digest(path: Path, expected_sha256: str, expected_bytes: int) -> None:
+    if expected_bytes <= 0:
+        raise ValueError(f'Expected positive byte size for {path.name}')
     if path.is_symlink() or not path.is_file():
         raise ValueError(f'Cached witness-profiles file is missing or symlink: {path}')
     st = path.stat()
-    if expected_bytes > 0 and st.st_size != expected_bytes:
+    if st.st_size != expected_bytes:
         raise ValueError(
             f'Witness-profiles file size mismatch for {path.name}: expected {expected_bytes}, got {st.st_size}'
         )
@@ -169,50 +312,98 @@ def _verify_file_digest(path: Path, expected_sha256: str, expected_bytes: int) -
         _VERIFIED_STAMPS[path] = stamp
 
 
-def _resolve_cache_dir(cache_dir: str | Path | None) -> Path:
+def _ensure_safe_dir(path: Path, *, mode: int | None = None, require_owner: bool = False) -> Path:
+    if path.is_symlink():
+        raise ValueError(f'Refusing symlink witness-profiles directory: {path}')
+    if path.exists():
+        if not path.is_dir():
+            raise ValueError(f'Witness-profiles cache path is not a directory: {path}')
+        if require_owner and hasattr(os, 'getuid'):
+            st = path.lstat()
+            if st.st_uid != os.getuid():
+                raise ValueError(f'Witness-profiles cache directory not owned by current user: {path}')
+            if mode is not None and (st.st_mode & 0o077) != 0:
+                os.chmod(path, mode)
+    else:
+        path.mkdir(parents=True, exist_ok=True, mode=mode if mode is not None else 0o755)
+        if mode is not None:
+            os.chmod(path, mode)
+    return path
+
+
+def _resolve_cache_dir(cache_dir: str | Path | None) -> tuple[Path, bool]:
     if cache_dir is not None:
-        return Path(cache_dir).expanduser().resolve()
+        raw = Path(cache_dir).expanduser()
+        if raw.is_symlink():
+            raise ValueError(f'Refusing symlink witness-profiles cache_dir: {raw}')
+        return raw.resolve(), False
     env_cache = os.environ.get('CONGRESSIONAL_WITNESS_PROFILES_CACHE_DIR', '').strip()
     if env_cache:
-        return Path(env_cache).expanduser().resolve()
-    return (Path(gettempdir()) / 'congressional-explorer-witness-profiles').resolve()
+        raw = Path(env_cache).expanduser()
+        if raw.is_symlink():
+            raise ValueError(f'Refusing symlink witness-profiles cache_dir: {raw}')
+        return raw.resolve(), False
+    uid_tag = str(os.getuid()) if hasattr(os, 'getuid') else 'user'
+    raw = Path(gettempdir()) / f'congressional-explorer-witness-profiles-{uid_tag}'
+    if raw.is_symlink():
+        raise ValueError(f'Refusing symlink witness-profiles default cache dir: {raw}')
+    return raw, True
+
+
+def _pointer_cache_file(cache_root: Path, pointer_url: str) -> Path:
+    key_hash = sha256(pointer_url.encode('utf-8')).hexdigest()[:24]
+    return cache_root / f'pointer-{key_hash}.json'
 
 
 def _retain_remote_table(
     *,
     table_url: str,
+    expected_scheme: str,
+    expected_netloc: str,
+    allowed_prefix: str,
     meta: dict[str, Any],
     objects_dir: Path,
     timeout: float,
 ) -> Path:
     expected_sha = str(meta['sha256'])
     expected_bytes = int(meta['bytes'])
+    if expected_bytes <= 0 or expected_bytes > _MAX_PARQUET_BYTES:
+        raise ValueError(f'Invalid declared byte size for {table_url!r}')
+    _ensure_safe_dir(objects_dir)
     target = objects_dir / f'{expected_sha}.parquet'
+    if target.is_symlink():
+        raise ValueError(f'Refusing symlink cached witness-profiles table: {target}')
     if target.exists():
         _verify_file_digest(target, expected_sha, expected_bytes)
         return target
 
     validated = _validate_http_url(table_url)
-    expected_netloc = urlsplit(validated).netloc
-    objects_dir.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=objects_dir, prefix='.wp-', suffix='.partial', delete=False) as tmp:
         tmp_path = Path(tmp.name)
         try:
             digest = sha256()
             size = 0
-            req = urllib.request.Request(validated, headers={'User-Agent': USER_AGENT})
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with _open_http_request(
+                validated,
+                expected_scheme=expected_scheme,
+                expected_netloc=expected_netloc,
+                allowed_prefix=allowed_prefix,
+                timeout=timeout,
+            ) as resp:
                 if getattr(resp, 'status', 200) != 200:
                     raise OSError(f'Witness-profiles HTTP {resp.status} for {validated}')
-                if urlsplit(resp.url).netloc != expected_netloc:
-                    raise ValueError('Witness-profiles table redirected to a different host')
+                final = urlsplit(resp.url)
+                if final.scheme != expected_scheme or final.netloc != expected_netloc:
+                    raise ValueError('Witness-profiles table redirected across origin')
+                if not final.path.startswith(allowed_prefix):
+                    raise ValueError('Witness-profiles table redirected outside allowed prefix')
                 while block := resp.read(1 << 16):
                     size += len(block)
-                    if size > _MAX_PARQUET_BYTES or (expected_bytes > 0 and size > expected_bytes):
+                    if size > _MAX_PARQUET_BYTES or size > expected_bytes:
                         raise ValueError('Witness-profiles table exceeds declared byte size')
                     digest.update(block)
                     tmp.write(block)
-            if expected_bytes > 0 and size != expected_bytes:
+            if size != expected_bytes:
                 raise ValueError(
                     f'Witness-profiles table size differs: expected {expected_bytes}, got {size}'
                 )
@@ -228,13 +419,26 @@ def _retain_remote_table(
     return target
 
 
-def _write_cached_pointer(cache_root: Path, pointer: dict[str, Any]) -> None:
-    cache_root.mkdir(parents=True, exist_ok=True)
-    pointer_file = cache_root / 'pointer.json'
+def _write_cached_pointer(
+    cache_root: Path,
+    pointer_url: str,
+    pointer: dict[str, Any],
+    *,
+    is_default_temp: bool,
+) -> None:
+    _ensure_safe_dir(
+        cache_root,
+        mode=0o700 if is_default_temp else None,
+        require_owner=is_default_temp,
+    )
+    pointer_file = _pointer_cache_file(cache_root, pointer_url)
+    if pointer_file.is_symlink():
+        raise ValueError(f'Refusing symlink pointer cache file: {pointer_file}')
+    record = {'cached_pointer_url': pointer_url, 'pointer': pointer}
     with NamedTemporaryFile(dir=cache_root, prefix='.pointer-', suffix='.partial', delete=False) as tmp:
         tmp_path = Path(tmp.name)
         try:
-            tmp.write(json.dumps(pointer, sort_keys=True).encode('utf-8'))
+            tmp.write(json.dumps(record, sort_keys=True).encode('utf-8'))
             tmp.flush()
             os.fsync(tmp.fileno())
             os.replace(tmp_path, pointer_file)
@@ -242,13 +446,30 @@ def _write_cached_pointer(cache_root: Path, pointer: dict[str, Any]) -> None:
             tmp_path.unlink(missing_ok=True)
 
 
-def _load_cached_fallback(cache_root: Path) -> VerifiedRelease | None:
-    pointer_file = cache_root / 'pointer.json'
+def _load_cached_fallback(
+    cache_root: Path,
+    expected_pointer_url: str,
+    *,
+    is_default_temp: bool,
+) -> VerifiedRelease | None:
+    if cache_root.is_symlink() or not cache_root.is_dir():
+        return None
+    if is_default_temp and hasattr(os, 'getuid'):
+        if cache_root.lstat().st_uid != os.getuid():
+            return None
+    objects_dir = cache_root / 'objects'
+    if objects_dir.is_symlink() or not objects_dir.is_dir():
+        return None
+    pointer_file = _pointer_cache_file(cache_root, expected_pointer_url)
     if not pointer_file.is_file() or pointer_file.is_symlink():
         return None
     try:
-        pointer = _validate_pointer(json.loads(pointer_file.read_text(encoding='utf-8')))
-        objects_dir = cache_root / 'objects'
+        envelope = json.loads(pointer_file.read_text(encoding='utf-8'))
+        if not isinstance(envelope, dict):
+            return None
+        if envelope.get('cached_pointer_url') != expected_pointer_url:
+            return None
+        pointer = _validate_pointer(envelope.get('pointer'))
         grants_meta = pointer['files'][GRANTS_TABLE]
         career_meta = pointer['files'][CAREER_TABLE]
         grants_path = objects_dir / f"{grants_meta['sha256']}.parquet"
@@ -267,15 +488,22 @@ def _load_cached_fallback(cache_root: Path) -> VerifiedRelease | None:
 
 
 def _load_local_release(local_root: Path) -> VerifiedRelease:
-    root = local_root.expanduser().resolve()
+    raw = local_root.expanduser()
+    if raw.is_symlink():
+        raise ValueError(f'Refusing symlink local witness-profiles directory: {raw}')
+    root = raw.resolve()
     pointer_path = root / 'current.json'
     if not pointer_path.is_file() or pointer_path.is_symlink():
         raise FileNotFoundError(f'Missing witness-profiles current.json in {root}')
     pointer = _validate_pointer(json.loads(pointer_path.read_text(encoding='utf-8')))
     grants_meta = pointer['files'][GRANTS_TABLE]
     career_meta = pointer['files'][CAREER_TABLE]
-    grants_path = (root / GRANTS_TABLE).resolve()
-    career_path = (root / CAREER_TABLE).resolve()
+    grants_raw = root / GRANTS_TABLE
+    career_raw = root / CAREER_TABLE
+    if grants_raw.is_symlink() or career_raw.is_symlink():
+        raise ValueError('Refusing symlink local witness-profiles Parquet file')
+    grants_path = grants_raw.resolve()
+    career_path = career_raw.resolve()
     if not grants_path.is_relative_to(root) or not career_path.is_relative_to(root):
         raise ValueError('Witness-profiles local file escapes local_dir')
     _verify_file_digest(grants_path, grants_meta['sha256'], grants_meta['bytes'])
@@ -317,7 +545,11 @@ def _acquire_release(
         else os.environ.get('CONGRESSIONAL_WITNESS_PROFILES_URL', '').strip()
         or DEFAULT_WITNESS_PROFILES_URL
     )
-    cache_root = _resolve_cache_dir(cache_dir)
+    try:
+        cache_root, is_default_temp = _resolve_cache_dir(cache_dir)
+    except Exception as exc:
+        return None, f'Witness profiles cache unavailable: {exc}'
+
     cache_key = f'{eff_url}|{cache_root}'
     now = time.monotonic()
     with _CACHE_LOCK:
@@ -327,34 +559,55 @@ def _acquire_release(
 
     try:
         validated_pointer_url = _validate_http_url(eff_url)
+    except Exception as exc:
+        reason = f'Witness profiles unavailable: {exc}'
+        with _CACHE_LOCK:
+            _MEMORY_CACHE[cache_key] = (now + _FAILURE_TTL_SECONDS, None, reason)
+        return None, reason
+
+    pointer_parts = urlsplit(validated_pointer_url)
+    parent_prefix = _parent_dir_prefix(pointer_parts)
+
+    try:
         pointer_bytes = _fetch_bytes(
             validated_pointer_url,
             max_bytes=_MAX_CONTROL_BYTES,
             timeout=timeout,
+            allowed_prefix=parent_prefix,
         )
         pointer = _validate_pointer(json.loads(pointer_bytes.decode('utf-8')))
-        raw_base = pointer.get('base_url')
-        if isinstance(raw_base, str) and raw_base.strip():
-            base_url = _validate_http_url(raw_base.strip().rstrip('/') + '/')
-            if urlsplit(base_url).netloc != urlsplit(validated_pointer_url).netloc:
-                raise ValueError('Witness-profiles base_url points to a different host')
-        else:
-            base_url = urljoin(validated_pointer_url, './')
+        base_url, allowed_prefix = _resolve_base_url(validated_pointer_url, pointer.get('base_url'))
 
+        _ensure_safe_dir(
+            cache_root,
+            mode=0o700 if is_default_temp else None,
+            require_owner=is_default_temp,
+        )
         objects_dir = cache_root / 'objects'
         grants_path = _retain_remote_table(
             table_url=urljoin(base_url, GRANTS_TABLE),
+            expected_scheme=pointer_parts.scheme,
+            expected_netloc=pointer_parts.netloc,
+            allowed_prefix=allowed_prefix,
             meta=pointer['files'][GRANTS_TABLE],
             objects_dir=objects_dir,
             timeout=timeout,
         )
         career_path = _retain_remote_table(
             table_url=urljoin(base_url, CAREER_TABLE),
+            expected_scheme=pointer_parts.scheme,
+            expected_netloc=pointer_parts.netloc,
+            allowed_prefix=allowed_prefix,
             meta=pointer['files'][CAREER_TABLE],
             objects_dir=objects_dir,
             timeout=timeout,
         )
-        _write_cached_pointer(cache_root, pointer)
+        _write_cached_pointer(
+            cache_root,
+            validated_pointer_url,
+            pointer,
+            is_default_temp=is_default_temp,
+        )
         release = VerifiedRelease(
             release_id=pointer.get('release_id'),
             published_at_utc=pointer.get('published_at_utc'),
@@ -365,12 +618,23 @@ def _acquire_release(
         with _CACHE_LOCK:
             _MEMORY_CACHE[cache_key] = (now + _POINTER_TTL_SECONDS, release, None)
         return release, None
-    except Exception as exc:
-        fallback = _load_cached_fallback(cache_root)
+    except _TRANSIENT_FETCH_ERRORS as exc:
+        # Only fall back to verified disk cache on transient transport/HTTP failures —
+        # never on validation, security, audience, PII, SHA-256, redirect, or URL rejections.
+        fallback = _load_cached_fallback(
+            cache_root,
+            validated_pointer_url,
+            is_default_temp=is_default_temp,
+        )
         if fallback is not None:
             with _CACHE_LOCK:
                 _MEMORY_CACHE[cache_key] = (now + _FAILURE_TTL_SECONDS, fallback, None)
             return fallback, None
+        reason = f'Witness profiles unavailable: {exc}'
+        with _CACHE_LOCK:
+            _MEMORY_CACHE[cache_key] = (now + _FAILURE_TTL_SECONDS, None, reason)
+        return None, reason
+    except Exception as exc:
         reason = f'Witness profiles unavailable: {exc}'
         with _CACHE_LOCK:
             _MEMORY_CACHE[cache_key] = (now + _FAILURE_TTL_SECONDS, None, reason)
@@ -414,7 +678,7 @@ def _grant_row_dict(row: tuple[Any, ...]) -> dict[str, Any]:
         'foreign_entity': row[7],
         'grant_or_contract_type': row[8],
         'amount_raw': row[9],
-        'amount_usd': float(row[10]) if row[10] is not None else None,
+        'amount_usd': _finite_float(row[10]),
         'fiscal_years': row[11],
         'signature_date_iso': row[12],
         'evidence_quote': row[13],
@@ -612,18 +876,19 @@ def query_witness_disclosures(
                 SELECT count(*),
                        count(*) FILTER (WHERE disclosure_type = 'federal_grant_contract'),
                        count(*) FILTER (WHERE disclosure_type = 'foreign_gov_payment'),
-                       coalesce(sum(amount_usd), 0.0)
+                       coalesce(sum(amount_usd) FILTER (WHERE isfinite(amount_usd)), 0.0)
                 FROM {pq_grants}
                 WHERE {grant_where}
                 """,
                 grant_params,
             ).fetchone()
             assert stats is not None
+            raw_sum = _finite_float(stats[3])
             grants_total, fed_count, foreign_count, total_usd = (
                 int(stats[0]),
                 int(stats[1]),
                 int(stats[2]),
-                round(float(stats[3]), 2),
+                round(raw_sum if raw_sum is not None else 0.0, 2),
             )
             fetched_grants = con.execute(
                 f"""
@@ -634,7 +899,7 @@ def query_witness_disclosures(
                        byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status
                 FROM {pq_grants}
                 WHERE {grant_where}
-                ORDER BY amount_usd DESC NULLS LAST,
+                ORDER BY CASE WHEN isfinite(amount_usd) THEN amount_usd ELSE NULL END DESC NULLS LAST,
                          (disclosure_type = 'foreign_gov_payment') DESC,
                          lower(witness_key), claim_id
                 LIMIT ? OFFSET ?
@@ -684,6 +949,7 @@ def query_witness_disclosures(
                            WHEN 'military_rank' THEN 3
                            WHEN 'bar_admission' THEN 4
                            WHEN 'education' THEN 5
+                           WHEN 'orcid' THEN 6
                            ELSE 9
                          END,
                          coalesce(end_year, start_year) DESC NULLS LAST,
@@ -780,7 +1046,8 @@ def summarize_witness_profiles(
                    byte_start, byte_end, on_ocr_page, ocr_repaired, attachment_status
             FROM {pq_grants}
             WHERE audience = 'public' AND list_contains(?, lower(witness_key))
-            ORDER BY lower(witness_key), amount_usd DESC NULLS LAST,
+            ORDER BY lower(witness_key),
+                     CASE WHEN isfinite(amount_usd) THEN amount_usd ELSE NULL END DESC NULLS LAST,
                      (disclosure_type = 'foreign_gov_payment') DESC, claim_id
             """,
             [keys],
@@ -806,6 +1073,7 @@ def summarize_witness_profiles(
                        WHEN 'military_rank' THEN 3
                        WHEN 'bar_admission' THEN 4
                        WHEN 'education' THEN 5
+                       WHEN 'orcid' THEN 6
                        ELSE 9
                      END,
                      coalesce(end_year, start_year) DESC NULLS LAST, claim_id
@@ -829,6 +1097,11 @@ def summarize_witness_profiles(
                         if (f := item['normalized_funding_source'] or item['funding_source'] or item['foreign_entity'])
                     )
                 )[:5]
+                finite_usd = [
+                    item['amount_usd']
+                    for item in g_list
+                    if item['amount_usd'] is not None and math.isfinite(item['amount_usd'])
+                ]
                 grant_summary: dict[str, Any] = {
                     'count': len(g_list),
                     'federal_grant_contract_count': sum(
@@ -837,9 +1110,7 @@ def summarize_witness_profiles(
                     'foreign_gov_payment_count': sum(
                         1 for item in g_list if item['disclosure_type'] == 'foreign_gov_payment'
                     ),
-                    'total_disclosed_usd': round(
-                        sum(item['amount_usd'] for item in g_list if item['amount_usd'] is not None), 2
-                    ),
+                    'total_disclosed_usd': round(sum(finite_usd), 2),
                     'top_funders': top_funders,
                 }
                 if include_items:

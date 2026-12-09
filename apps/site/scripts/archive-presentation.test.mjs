@@ -1278,4 +1278,54 @@ test('WitnessDetail renders House Rule XI grant disclosures and career backgroun
   }));
   assert(!emptyHtml.includes('Federal Grants'));
   assert(!emptyHtml.includes('Career &amp; Fiduciary Background'));
+
+  // P2-4: never heuristically link an unrelated PDF when body_sha does not match.
+  const unmatchedDoc={
+    ...row,
+    list_row:99,
+    filename:'Other-Hearing-Truth-in-Testimony-Biography.pdf',
+    title:'Unrelated Hearing Biography',
+    document_kind:['witness-truth-in-testimony','witness-biography'],
+    saved_body_sha256:'99'.repeat(32),
+  };
+  const unmatchedHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
+    witness:{
+      witness_key:'00be09eb149a8f02',
+      name:'Morgan Reed',
+      appearances:[{event_id:118777,witness_key:'00be09eb149a8f02',title:'Hearing',page_url:'https://committee.house.gov/hearing/118777'}],
+      documents:[unmatchedDoc],
+    },
+    onSelect:()=>{},
+    witnessProfile:{
+      available:true,
+      releaseId:'c118-plus-3ba-test',
+      publishedAt:'2026-12-08T22:52:15Z',
+      witnessKeys:['00be09eb149a8f02'],
+      grants:[{
+        claim_id:'wgd_unmatched',
+        witness_key:'00be09eb149a8f02',
+        body_sha:'77'.repeat(32),
+        disclosure_type:'federal_grant_contract',
+        funding_source:'NSF',
+        normalized_funding_source:'NSF',
+        recipient_entity:null,
+        foreign_entity:null,
+        grant_or_contract_type:'grant',
+        amount_raw:'$10,000',
+        amount_usd:10000,
+        fiscal_years:null,
+        signature_date_iso:null,
+        evidence_quote:'NSF $10,000',
+        byte_start:1,
+        byte_end:12,
+        on_ocr_page:false,
+        ocr_repaired:false,
+        attachment_status:'accepted_at_appearance',
+      }],
+      careerClaims:[],
+    },
+  }));
+  assert(!unmatchedHtml.includes('Open source:'));
+  assert(unmatchedHtml.includes('Committee hearing page'));
+  assert(unmatchedHtml.includes('777777777777'));
 });
