@@ -156,6 +156,35 @@ _HOUSE_COMMITTEE_CONTEXT_RE = re.compile(
     r"\b(?:committee|subcommittee|house|senate|congressional|commission|caucus|select)\b",
     re.I,
 )
+_CORPORATE_SUFFIX_RE = re.compile(
+    r"\b(?:inc\.?|incorporated|corp\.?|corporation|l\.?l\.?c\.?|l\.?l\.?p\.?|l\.?p\.?|"
+    r"ltd\.?|limited|co\.?|company|p\.?l\.?c\.?|gmbh|a\.?g\.?|s\.?a\.?|s\.?p\.?a\.?|"
+    r"n\.?v\.?|b\.?v\.?|a/s|pllc|p\.?c\.?|holdings?|partners|enterprises)\b",
+    re.I,
+)
+_STATUTORY_GOV_CORP_RE = re.compile(
+    r"\b(?:federal\s+deposit\s+insurance\s+corporation|millennium\s+challenge\s+corporation|"
+    r"corporation\s+for\s+public\s+broadcasting|legal\s+services\s+corporation|"
+    r"pension\s+benefit\s+guaranty\s+corporation|securities\s+investor\s+protection\s+corporation|"
+    r"national\s+railroad\s+passenger\s+corporation|federal\s+agricultural\s+mortgage\s+corporation|"
+    r"overseas\s+private\s+investment\s+corporation|u\.?s\.?\s+international\s+development\s+finance\s+corporation)\b",
+    re.I,
+)
+_GENERIC_LOCAL_DEPT_PREFIX_RE = re.compile(
+    r"^(?:the\s+)?(?:department\s+of|office\s+of|division\s+of|bureau\s+of|board\s+of|"
+    r"commission\s+(?:on|for|of)|emergency\s+management|police\s+department|fire\s+department|"
+    r"sheriff(?:'s)?\s+office|public\s+works|parks\s+and\s+recreation|health\s+department|"
+    r"school\s+district|metropolitan\s+police|chief\s+medical\s+examiner)\b",
+    re.I,
+)
+_IPEDS_ACADEMIC_LABEL_RE = re.compile(
+    r"\b(?:universit\w*|college|school|seminary|polytechnic|academy|conservatory|yeshiva|"
+    r"institute\s+of\s+technology|tech|institute\s+of\s+\w+\s+\w+)\b",
+    re.I,
+)
+_IPEDS_SUBPROGRAM_RE = re.compile(r"\b(?:dietetic\s+internship|residency\s+program|fellowship\s+program)\b", re.I)
+_IPEDS_THINKTANK_COLLISION_NORMS: frozenset[str] = frozenset({"manhattan institute", "meridian institute"})
+_STATE_GOV_NAME_RE = re.compile(rf"^(?:state|commonwealth)\s+of\s+(?:{_US_STATE_FULL})$", re.I)
 
 # Curated unambiguous federal agency/sub-agency aliases -> canonical federal_agencies slug or courtlistener_court:<id>
 FEDERAL_AGENCY_ALIASES: Mapping[str, str] = {
@@ -617,7 +646,6 @@ def strip_trailing_location(raw: str) -> str | None:
         _TRAILING_DC_RE,
         _TRAILING_CITY_STATE_POSTAL_RE,
         _TRAILING_CITY_STATE_FULL_RE,
-        _TRAILING_FULL_STATE_ONLY_RE,
     ):
         m = pat.search(s)
         if m:
@@ -629,7 +657,7 @@ def strip_trailing_location(raw: str) -> str | None:
             nk = normalize_org_label(head)
             if not nk or nk in GENERIC_ORG_BLOCKLIST or nk in _BARE_STATE_NORMS:
                 return None
-            if len(nk.split()) < 2 and len(nk) < 8:
+            if len(nk.split()) < 2 and not _CORPORATE_SUFFIX_RE.search(head):
                 return None
             return head
     return None
@@ -918,16 +946,42 @@ class SpicyEntitiesOrgLinker:
         auth_oids: dict[str, set[str]] = defaultdict(set)
         non_fec_oids: dict[str, set[str]] = defaultdict(set)
 
-        def _index_name(oid: str, raw_name: str, *, is_short_label: bool = False) -> None:
+        def _index_name(
+            oid: str,
+            raw_name: str,
+            *,
+            is_canonical: bool = True,
+            label_kind: str = "canonical",
+        ) -> None:
             tgt = targets_by_oid[oid]
             k = normalize_org_label(raw_name)
             if not k or k in GENERIC_ORG_BLOCKLIST or k in _BARE_STATE_NORMS:
                 return
-            if is_short_label:
+            if label_kind == "short" and tgt.anchor_system not in AUTHORITATIVE_GOV_SYSTEMS:
                 # Never allow short acronym labels to index commercial/SAM/non-gov entities.
                 return
             if len(k) < 4:
                 return
+            # Precision guard 1: NEVER index SAM DBA/non-canonical labels (blocks franchisee/subsidiary/sub-unit DBAs).
+            if tgt.anchor_system == "sam" and (not is_canonical or label_kind != "canonical"):
+                return
+            # Precision guard 2: For IPEDS, exclude hospital internships & trade-school think-tank homonyms,
+            # and require academic keywords on non-canonical aliases (blocks bare city/county aliases).
+            if tgt.anchor_system == "ipeds_unitid":
+                if _IPEDS_SUBPROGRAM_RE.search(tgt.canonical_name):
+                    return
+                if k in _IPEDS_THINKTANK_COLLISION_NORMS:
+                    return
+                if not is_canonical or label_kind != "canonical":
+                    if len(k.split()) < 2 or not _IPEDS_ACADEMIC_LABEL_RE.search(raw_name):
+                        return
+            # Precision guard 2b: Exclude bare "State of <US State>" from ipeds_system.
+            if tgt.anchor_system == "ipeds_system" and _STATE_GOV_NAME_RE.match(raw_name.strip()):
+                return
+            # Precision guard 3: Require >= 2 tokens on non-canonical ROR aliases.
+            if tgt.anchor_system == "ror" and (not is_canonical or label_kind != "canonical"):
+                if len(k.split()) < 2:
+                    return
             if tgt.anchor_system in AUTHORITATIVE_GOV_SYSTEMS:
                 gov_oids[k].add(oid)
             if tgt.anchor_system in AUTHORITATIVE_NON_SAM_SYSTEMS:
@@ -936,13 +990,13 @@ class SpicyEntitiesOrgLinker:
                 non_fec_oids[k].add(oid)
 
         for oid, tgt in targets_by_oid.items():
-            _index_name(oid, tgt.canonical_name)
+            _index_name(oid, tgt.canonical_name, is_canonical=True, label_kind="canonical")
         for oid_raw, lbl_raw, lkind_raw in label_rows:
             oid = str(oid_raw or "").strip()
             if oid not in targets_by_oid:
                 continue
-            is_short = str(lkind_raw or "").strip().lower() == "short"
-            _index_name(oid, str(lbl_raw or ""), is_short_label=is_short)
+            skind = str(lkind_raw or "").strip().lower()
+            _index_name(oid, str(lbl_raw or ""), is_canonical=(skind == "canonical"), label_kind=skind)
 
         gov_unique_norm = {
             k: targets_by_oid[next(iter(oids))]
@@ -997,8 +1051,12 @@ class SpicyEntitiesOrgLinker:
             if ac in SAFE_FEDERAL_ACRONYMS:
                 fed_candidates.append(ac)
 
-        # Tier 1: Federal agencies & federal courts on exact normalized string (strictly guarded against state entities)
-        if not is_state_full:
+        # Tier 1: Federal agencies & federal courts on exact normalized string (strictly guarded against state entities
+        # and corporate-suffixed commercial firms like "CMS Corporation" / "VHA Inc.")
+        has_non_gov_corp_suffix = bool(
+            _CORPORATE_SUFFIX_RE.search(raw) and not _STATUTORY_GOV_CORP_RE.search(raw)
+        )
+        if not is_state_full and not has_non_gov_corp_suffix:
             for ck in fed_candidates:
                 if ck in self.fed_alias_map and (len(ck.split()) >= 2 or ck in SAFE_FEDERAL_ACRONYMS):
                     tgt = self.fed_alias_map[ck]
@@ -1027,8 +1085,12 @@ class SpicyEntitiesOrgLinker:
 
         for ck, mode, block_federal in candidates:
             toks = ck.split()
+            raw_for_mode = loc_head if mode == "loc_stripped" and loc_head else raw
             if len(toks) < 2 and len(ck) < 8:
                 continue
+            mode_has_non_gov_corp_suffix = bool(
+                _CORPORATE_SUFFIX_RE.search(raw_for_mode) and not _STATUTORY_GOV_CORP_RE.search(raw_for_mode)
+            )
 
             # Tier 1b / 2b: Federal agency / gov unique on trailing-location-stripped head
             if mode == "loc_stripped":
@@ -1040,7 +1102,7 @@ class SpicyEntitiesOrgLinker:
                 elif ck.startswith("united states "):
                     loc_fed_keys.extend(["u s " + ck[14:], ck[14:]])
 
-                if not block_federal:
+                if not block_federal and not mode_has_non_gov_corp_suffix:
                     for fk in loc_fed_keys:
                         if fk in self.fed_alias_map and (len(fk.split()) >= 2 or fk in SAFE_FEDERAL_ACRONYMS):
                             tgt = self.fed_alias_map[fk]
@@ -1055,7 +1117,7 @@ class SpicyEntitiesOrgLinker:
                         continue
                     if fk in self.gov_unique_norm:
                         tgt = self.gov_unique_norm[fk]
-                        if block_federal and tgt.anchor_system == "federal_agencies":
+                        if (block_federal or mode_has_non_gov_corp_suffix) and tgt.anchor_system == "federal_agencies":
                             continue
                         if tgt.anchor_system == "house_committee" and not _HOUSE_COMMITTEE_CONTEXT_RE.search(raw):
                             continue
@@ -1065,6 +1127,9 @@ class SpicyEntitiesOrgLinker:
                             tgt.anchor_system,
                             tgt.canonical_name,
                         )
+                # Never strip `, City, ST` off a generic municipal/county department name onto a non-federal org
+                if _GENERIC_LOCAL_DEPT_PREFIX_RE.match(raw_for_mode):
+                    continue
 
             # Tier 3: Unique authoritative non-SAM org (`sec`, `ipeds_unitid`, `fdic_cert`, `ror`, `ipeds_system`)
             # Breaks multi-SAM-UEI collisions safely.
@@ -1080,11 +1145,15 @@ class SpicyEntitiesOrgLinker:
             # Tier 4: Unique active publishable non-FEC org (typically unique `sam` / `wikidata_org` / `ein` / `lei`)
             if ck in self.pub_unique_non_fec_norm:
                 tgt = self.pub_unique_non_fec_norm[ck]
-                if tgt.anchor_system == "federal_agencies" and block_federal:
+                if tgt.anchor_system == "federal_agencies" and (block_federal or mode_has_non_gov_corp_suffix):
                     continue
                 if tgt.anchor_system == "house_committee" and not _HOUSE_COMMITTEE_CONTEXT_RE.search(raw):
                     continue
                 if toks[0] in {"state", "commonwealth"} and len(toks) <= 3 and tgt.anchor_system == "sam":
+                    continue
+                if tgt.anchor_system == "sam" and len(toks) < 2 and not _CORPORATE_SUFFIX_RE.search(raw_for_mode):
+                    continue
+                if tgt.anchor_system == "sam" and "*" in tgt.canonical_name and "*" not in raw_for_mode:
                     continue
                 return OrgMatch(
                     tgt.org_id,

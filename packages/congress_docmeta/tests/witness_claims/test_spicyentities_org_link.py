@@ -71,6 +71,13 @@ def _build_synthetic_spicyentities_cat(root: Path, *, layout: str = "ddk") -> Pa
         ("org:0000000000000071", "University of California", "postsecondary_system", "active", "publishable"),
         # Explicit state agency registered in SAM (matches ONLY its own state name, never federal!)
         ("org:0000000000000080", "TEXAS DEPARTMENT OF TRANSPORTATION", "sam_registrant", "active", "publishable"),
+        # Planted negative controls ported from seed-v41 blind audit:
+        # SAM franchisee with DBA label ("Sylvan Learning Center"), IPEDS vocational trade-school homonym,
+        # IPEDS bare state system ("State of New Jersey"), and federal CMS for corporate-suffix collision check.
+        ("org:0000000000000090", "H E MOINI LLC", "sam_registrant", "active", "publishable"),
+        ("org:0000000000000091", "Manhattan Institute", "postsecondary_institution", "active", "publishable"),
+        ("org:0000000000000092", "State of New Jersey", "postsecondary_system", "active", "publishable"),
+        ("org:0000000000000093", "Centers for Medicare & Medicaid Services", "federal_agency", "active", "publishable"),
     ]
 
     ids = [
@@ -105,6 +112,10 @@ def _build_synthetic_spicyentities_cat(root: Path, *, layout: str = "ddk") -> Pa
         ("organization", "ipeds_unitid", "110635", None, "org:0000000000000070", True, None),
         ("organization", "ipeds_system", "UC-SYS", None, "org:0000000000000071", True, None),
         ("organization", "sam", "UEITXDOT0001", None, "org:0000000000000080", True, None),
+        ("organization", "sam", "UEIMOINI0001", None, "org:0000000000000090", True, None),
+        ("organization", "ipeds_unitid", "461351", None, "org:0000000000000091", True, None),
+        ("organization", "ipeds_system", "NJ-SYS", None, "org:0000000000000092", True, None),
+        ("organization", "federal_agencies", "centers-for-medicare-medicaid-services", None, "org:0000000000000093", True, None),
     ]
 
     labels = [
@@ -112,6 +123,8 @@ def _build_synthetic_spicyentities_cat(root: Path, *, layout: str = "ddk") -> Pa
         ("org:0000000000000008", "alias", "House Committee on Foreign Affairs", "organization"),
         ("org:0000000000000040", "short", "BROOK", "organization"),
         ("org:0000000000000060", "short", "TRM", "organization"),
+        ("org:0000000000000090", "dba", "Sylvan Learning Center", "organization"),
+        ("org:0000000000000010", "alias", "Georgetown", "organization"),
     ]
 
     orgs_tbl = pa.Table.from_pylist(
@@ -194,8 +207,10 @@ def test_normalize_and_strip_trailing_location_guards():
         "Woods Hole Oceanographic Institution"
     )
 
-    # Protects multi-campus universities, counties/cities, bare states, and short/generic heads
+    # Protects multi-campus universities, counties/cities, bare states, hometowns, and short/generic heads
     assert strip_trailing_location("University of California, Berkeley") is None
+    assert strip_trailing_location("Columbia, South Carolina") is None
+    assert strip_trailing_location("Philadelphia, Pennsylvania") is None
     assert strip_trailing_location("Clinton County, New York") is None
     assert strip_trailing_location("Fruit Heights City, Utah") is None
     assert strip_trailing_location("State of Florida, Tallahassee, FL") is None
@@ -311,6 +326,14 @@ def test_org_linker_positive_and_planted_negative_controls(tmp_path):
 
     # N5: Local county/city + state must NEVER strip state and collide with another state's county
     assert linker.resolve_organization("Clinton County, New York") is None
+
+    # N6: Seed-v41 blind-audit negative controls (SAM DBA franchisee, IPEDS trade-school homonym,
+    # IPEDS bare state system, corporate-suffixed commercial firm vs federal acronym, bare city IPEDS alias)
+    assert linker.resolve_organization("Sylvan Learning Center") is None
+    assert linker.resolve_organization("Manhattan Institute, New York, NY") is None
+    assert linker.resolve_organization("State of New Jersey") is None
+    assert linker.resolve_organization("CMS Corporation") is None
+    assert linker.resolve_organization("Georgetown") is None
 
     # Also verify published flat release layout works identically
     flat_dir = _build_synthetic_spicyentities_cat(tmp_path / "flat", layout="flat")
