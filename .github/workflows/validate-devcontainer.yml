@@ -1,0 +1,53 @@
+name: Validate development container
+
+on:
+  pull_request:
+    paths:
+      - ".devcontainer/**"
+      - ".node-version"
+      - ".python-version"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "test-suites.toml"
+      - "scripts/dev.py"
+      - "apps/site/package.json"
+      - "apps/site/package-lock.json"
+      - ".github/scripts/install-poppler.sh"
+      - ".github/workflows/validate-devcontainer.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".devcontainer/**"
+      - ".node-version"
+      - ".python-version"
+      - "pyproject.toml"
+      - "uv.lock"
+      - "test-suites.toml"
+      - "scripts/dev.py"
+      - "apps/site/package.json"
+      - "apps/site/package-lock.json"
+      - ".github/scripts/install-poppler.sh"
+      - ".github/workflows/validate-devcontainer.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devcontainer-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  devcontainer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: devcontainers/ci@513af61f4de4f75d37e4438f184ba4358f0fc1ca
+        with:
+          push: never
+          runCmd: |
+            bash .devcontainer/post-create.sh
+            npm --prefix apps/site run build
