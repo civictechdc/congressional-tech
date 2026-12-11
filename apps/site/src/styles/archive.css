@@ -709,6 +709,14 @@ span.archive-measure-pill {
     padding: 0.45rem 0;
   }
 
+  [data-archive-entity-list="witnesses"] > li {
+    grid-template-columns: minmax(0, 1fr) min-content;
+  }
+
+  [data-archive-entity-list="witnesses"] .archive-row-format {
+    overflow-wrap: normal;
+  }
+
   .archive-row-main {
     gap: 0.1rem;
   }
