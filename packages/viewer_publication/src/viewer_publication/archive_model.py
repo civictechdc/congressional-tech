@@ -51,7 +51,9 @@ REGISTRIES={
     'historical_witness_keys':dict(old_key='Utf8',status='Utf8',basis='Utf8',occasion='Utf8',source='Utf8',record_sha='Utf8',source_locator='Utf8',target_occasion='Utf8',evidence='Utf8'),
     'witness_precedence_decisions':dict(event_id='Int64',witness_key='Utf8',canonical_witness_key='Utf8',
         record_sha='Utf8',canonical_record_sha='Utf8',evidence='Utf8'),
-    'person_decisions':dict(decision_id='Utf8',policy_version='Utf8',action='Utf8',kind='Utf8',witness_key='Utf8',target_key='Utf8',candidate_digest='Utf8',evidence='Utf8'),
+    'person_decisions':dict(decision_id='Utf8',policy_version='Utf8',action='Utf8',kind='Utf8',witness_key='Utf8',
+        target_key='Utf8',candidate_digest='Utf8',evidence='Utf8',review_refs=list_of(struct(
+            role='Utf8',witness_key='Utf8',prior_person_key='Utf8',record_sha='Utf8',source_locator='Utf8'))),
 }
 
 MEETING_RECORD_FIELDS=dict(
@@ -639,7 +641,10 @@ def _validate_witness_affiliation_corrections(rows):
 
 
 def _validate_person_decisions(rows):
+    from viewer_publication.person_decisions import POLICY, PREFIX, validate_bound_decision
     seen=set()
+    revoked={row.get('target_key') for row in rows if row.get('action')=='revoked'}
+    assigned=set()
     for row in rows:
         did=row.get('decision_id');action=row.get('action');kind=row.get('kind')
         if (not isinstance(did,str) or not did.strip() or did in seen
@@ -648,6 +653,13 @@ def _validate_person_decisions(rows):
                 or not row.get('policy_version') or not row.get('evidence')):
             raise ValueError('Invalid or duplicate reviewed person decision: '+str(did))
         seen.add(did)
+        if row.get('review_refs') is not None or (action=='accepted' and (did.startswith(PREFIX) or row['policy_version']==POLICY)):
+            validate_bound_decision(row)
+        if action=='accepted' and did not in revoked:
+            witness=row.get('witness_key')
+            if not witness or witness in assigned:
+                raise ValueError('Competing or missing active reviewed witness assignment: '+str(witness))
+            assigned.add(witness)
 
 
 def _validate_postponed_hearing_pages(rows):

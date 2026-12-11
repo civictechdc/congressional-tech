@@ -1,0 +1,141 @@
+import copy
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from congress_api.retention.provenance import json_input, run_job
+from docspec_client.client import NativeDatasets
+from viewer_publication.archive_model import REGISTRIES, _validate_person_decisions
+from viewer_publication.person_decisions import (
+    decision_digest,
+    mismatched_reviewed_sources_sql,
+)
+
+
+def reviewed():
+    path = (
+        Path(__file__).resolve().parents[3] / "model/registries/person-decisions.json"
+    )
+    return next(
+        r
+        for r in json.loads(path.read_text())
+        if r["decision_id"] == "ct-spicyentities-v41-db2cb2c2a6585938"
+    )
+
+
+def test_review_binds_evidence_target_and_single_active_assignment():
+    valid = reviewed()
+    _validate_person_decisions([valid])
+    for field, value in [
+        ("candidate_digest", "malformed"),
+        ("target_key", "1234567890abcdef"),
+        ("evidence", "different evidence"),
+    ]:
+        with pytest.raises(ValueError, match="binding"):
+            _validate_person_decisions([{**valid, field: value}])
+    bad = copy.deepcopy(valid)
+    target = next(r for r in bad["review_refs"] if r["role"] == "target")
+    target["prior_person_key"] = "1234567890abcdef"
+    bad["candidate_digest"] = decision_digest(bad)
+    with pytest.raises(ValueError, match="references disagree"):
+        _validate_person_decisions([bad])
+    # Historical records can retain their original digest policy. Only one active decision may apply.
+    old = dict(
+        decision_id="prior-decision",
+        policy_version="person-v1",
+        kind="merge",
+        action="accepted",
+        witness_key=valid["witness_key"],
+        target_key="old",
+        evidence="archived review",
+    )
+    with pytest.raises(ValueError, match="Competing"):
+        _validate_person_decisions([valid, old])
+    revocation = {
+        **old,
+        "action": "revoked",
+        "target_key": old["decision_id"],
+        "decision_id": "revoke-prior",
+    }
+    _validate_person_decisions([valid, old, revocation])
+
+
+def test_archive_model_checks_observed_source_and_survivor(tmp_path):
+    valid = reviewed()
+    engine = NativeDatasets.from_config(os.environ["DOCSPEC_JOB_CONFIG"])
+    refs = {ref["witness_key"]: ref for ref in valid["review_refs"]}
+    base = [
+        dict(
+            witness_key=wk,
+            person_key=valid["target_key"],
+            prior=ref["prior_person_key"],
+            digest=ref["record_sha"],
+            source_locator=ref["source_locator"],
+        )
+        for wk, ref in refs.items()
+    ]
+    inputs = [
+        json_input(
+            tmp_path, "person_decisions", [valid], **REGISTRIES["person_decisions"]
+        )
+    ]
+    steps, queries = [], []
+    mutations = {
+        "correct": {},
+        "changed_record": {"digest": "0" * 64},
+        "wrong_prior": {"prior": "c" * 16},
+        "wrong_survivor": {"person_key": "b" * 16},
+        "wrong_locator": {"source_locator": "different"},
+    }
+    for name, change in mutations.items():
+        observed = "observed_" + name
+        records = [
+            {**original, **change} if idx == 0 else original
+            for idx, original in enumerate(base)
+        ]
+        inputs.append(
+            json_input(
+                tmp_path,
+                observed,
+                records,
+                witness_key="Utf8",
+                person_key="Utf8",
+                prior="Utf8",
+                digest="Utf8",
+                source_locator="Utf8",
+            )
+        )
+        prior, current = "prior_" + name, "current_" + name
+        steps.extend(
+            [
+                dict(
+                    name=prior,
+                    sql=f"SELECT witness_key,prior AS person_key FROM {observed}",
+                ),
+                dict(
+                    name=current,
+                    sql=f"""SELECT witness_key,person_key,decode(digest,'hex') AS record_sha,
+                          source_locator,cast(NULL AS VARCHAR) AS superseded_by FROM {observed}""",
+                ),
+            ]
+        )
+        sql = (
+            mismatched_reviewed_sources_sql(True)
+            .replace("prior_witnesses", prior)
+            .replace("witnesses_export", current)
+        )
+        queries.append(dict(name=name, sql=f"SELECT ({sql}) AS violations"))
+    actual = run_job(
+        tmp_path / "job",
+        engine,
+        inputs=inputs,
+        steps=steps,
+        outputs=[],
+        queries=queries,
+    )
+    assert actual["correct"][0]["violations"] == 0
+    assert all(
+        actual[name][0]["violations"] > 0 for name in mutations if name != "correct"
+    )
