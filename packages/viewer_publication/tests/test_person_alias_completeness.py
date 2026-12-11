@@ -64,3 +64,46 @@ def test_partial_person_alias_never_redirects(tmp_path):
     assert (partial['status'], partial['person_key'], partial['kind'], partial['candidate_keys']) == (
         'unresolved', None, None, []
     )
+
+
+def test_hidden_superseded_witness_cannot_redirect_its_old_person(tmp_path):
+    from congress_api.retention.provenance import json_input, list_of, run_job
+
+    keys = ['winner', 'hidden', 'ordinary', 'restored']
+    facts = [dict(witness_key=k, name='Ada Jones', name_key='ada jones', org_key='',
+                  member_bioguide_id='A000001', superseded_by=None if k == 'winner' else 'winner')
+             for k in keys]
+    decisions = [
+        dict(decision_id='hide-' + k, action='accepted', kind='hide', witness_key=k)
+        for k in ('hidden', 'restored')
+    ] + [dict(decision_id='revoke', action='revoked', target_key='hide-restored')]
+    inputs = [
+        json_input(tmp_path, 'person_decisions', decisions, decision_id='Utf8', action='Utf8', kind='Utf8',
+                   witness_key='Utf8', target_key='Utf8'),
+        json_input(tmp_path, 'spicy_members', [dict(bioguide_id='A000001')], bioguide_id='Utf8'),
+        json_input(tmp_path, 'banking_source_statements', [], author_bioguide_id='Utf8', record_sha='Utf8',
+                   page_url='Utf8', source_locator='Utf8'),
+        json_input(tmp_path, 'witness_person_facts', facts, **dict.fromkeys((
+            'witness_key', 'name', 'name_key', 'org_key', 'member_bioguide_id', 'superseded_by',
+            'eff_witness_type', 'middle_norm', 'suffix_norm', 'source', 'record_sha_hex', 'source_locator',
+            'page_url'), 'Utf8')),
+        json_input(tmp_path, 'prior_people', [
+            dict(person_key='old-' + k, release_id='previous', witness_keys=[k]) for k in keys[1:]
+        ], person_key='Utf8', release_id='Utf8', witness_keys=list_of('Utf8')),
+    ]
+    steps = [
+        dict(name='witness_people', sql=(ROOT / 'model/sql/witness-people.sql').read_text(), materialize=True),
+        dict(name='appearance_records_resolved', sql='SELECT witness_key FROM witness_person_facts'),
+        dict(name='entity_people', sql='SELECT DISTINCT person_key FROM witness_people'),
+        dict(name='witness_key_map', sql="""SELECT witness_key AS old_key, witness_key, '' AS status,
+             make_array(witness_key) AS candidate_keys FROM witness_person_facts WHERE false"""),
+        dict(name='aliases', sql=(ROOT / 'model/sql/person-aliases-fresh.sql').read_text()),
+    ]
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[],
+                         queries=[dict(name='redirects', sql='SELECT old_person_key,status,person_key FROM aliases')])
+    assert {r['old_person_key']: (r['status'], r['person_key']) for r in result['redirects']} == {
+        'old-hidden': ('unresolved', None),
+        'old-ordinary': ('unambiguous', 'A000001'),
+        'old-restored': ('unambiguous', 'A000001'),
+    }
