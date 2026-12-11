@@ -4,6 +4,7 @@ import {
   hearingDateText,
   hearingDocumentLabels,
   orderHearingRoles,
+  statementRoleQualifiers,
 } from './witness-hearing-presentation.ts';
 
 test('renders the date in plain English and follows roster order without changing source data', () => {
@@ -31,4 +32,19 @@ test('uses plain submission labels while retaining names and same-kind variants'
     {title: 'Statement-original.pdf', filename: 'Statement-original.pdf', kinds: ['witness-statement']},
     {title: 'Statement-revised.pdf', filename: 'Statement-revised.pdf', kinds: ['witness-statement']},
   ]), ['Statement-original.pdf', 'Statement-revised.pdf']);
+});
+
+test('qualifies ordinary statements with a distinct source role without changing titled or duplicate documents', () => {
+  const qualifiers = statementRoleQualifiers(['Tribal Council Chairman and CEO', 'United States Commissioner']);
+  assert.deepEqual(qualifiers, ['tribal', 'commissioner']);
+  const filing = {title: 'Wstate.pdf', filename: 'Wstate.pdf', kinds: ['witness-statement']};
+  assert.deepEqual(hearingDocumentLabels([filing], qualifiers[0]), ['Read tribal statement']);
+  assert.deepEqual(hearingDocumentLabels([filing], qualifiers[1]), ['Read commissioner statement']);
+  assert.deepEqual(hearingDocumentLabels([filing]), ['Read statement']);
+  assert.deepEqual(statementRoleQualifiers(['Acting Commissioner', 'Former Commissioner']), [undefined, undefined]);
+  assert.deepEqual(hearingDocumentLabels([
+    {...filing, title: 'My published statement'},
+    filing,
+    {...filing, title: 'Revised.pdf', filename: 'Revised.pdf'},
+  ], qualifiers[0]), ['My published statement', 'Wstate.pdf', 'Revised.pdf']);
 });

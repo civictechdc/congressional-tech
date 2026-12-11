@@ -2,7 +2,7 @@ import {committeeLabel, congressLabel, formatBytes, presentDocument, type Commit
 import {PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
 import {formatRankedName} from '../reader/archive-entities.ts';
 import {groupWitnessHearingDocuments} from './witness-hearing-documents.ts';
-import {hearingDateText, hearingDocumentLabels, orderHearingRoles} from './witness-hearing-presentation.ts';
+import {hearingDateText, hearingDocumentLabels, orderHearingRoles, statementRoleQualifiers} from './witness-hearing-presentation.ts';
 
 type EntityHandlers = {
   onSelect?: (row: number) => void;
@@ -18,11 +18,12 @@ export function appearanceListingNote(item: any): string | null {
     : 'No longer listed by Congress.gov';
 }
 
-function WitnessDocumentList({documents, label, context, hearingDay, committeesCatalog, onSelect}: {
+function WitnessDocumentList({documents, label, context, hearingDay, statementRole, committeesCatalog, onSelect}: {
   documents: any[];
   label: string;
   context?: string;
   hearingDay?: string;
+  statementRole?: string;
   committeesCatalog?: CommitteeCatalogInput;
   onSelect: (row: number) => void;
 }){
@@ -30,7 +31,7 @@ function WitnessDocumentList({documents, label, context, hearingDay, committeesC
   const presentations = documents.map(doc => presentDocument(doc, undefined, undefined, undefined, committeesCatalog));
   const labels = hearingDocumentLabels(documents.map((doc, index) => ({
     title: presentations[index].title, filename: doc.filename, kinds: doc.document_kind,
-  })));
+  })), statementRole);
   const entries = (start: number, end: number) => <ul className="archive-hearing-documents" aria-label={label}>
     {documents.slice(start, end).map((doc, offset) => {
       const index = start + offset;
@@ -100,9 +101,9 @@ export function WitnessHearingSections({
     const compactCards = new Set([...appearanceCards, ...statementCards]);
     shown = hearings.filter(hearing => compactCards.has(hearing));
   }
-  const documentList = (items: any[], label: string, context?: string, hearingDay?: string) => onSelect &&
+  const documentList = (items: any[], label: string, context?: string, hearingDay?: string, statementRole?: string) => onSelect &&
     <WitnessDocumentList documents={items} label={label} context={context} hearingDay={hearingDay}
-      committeesCatalog={committeesCatalog} onSelect={onSelect}/>;
+      statementRole={statementRole} committeesCatalog={committeesCatalog} onSelect={onSelect}/>;
 
   return <>
     {hearings.length > 0 && <section className="archive-entity-section" aria-label={heading}>
@@ -111,6 +112,11 @@ export function WitnessHearingSections({
         {shown.map(hearing => {
           const lead = hearing.roles[0].appearance;
           const orderedRoles = orderHearingRoles(hearing.roles);
+          const rolesWithStatements = orderedRoles.filter(role =>
+            role.documents.some(doc => doc.document_kind?.includes('witness-statement')));
+          const statementRoles = rolesWithStatements.length > 1
+            ? statementRoleQualifiers(orderedRoles.map(role => role.appearance.position))
+            : [];
           const event = String(lead.event_id ?? lead.meeting_key ?? '').trim();
           const leadIsStatement = isMemberStatement(lead);
           const cleanTitle = String(lead.meeting_title || lead.title || '').trim().replace(/^[-–—]+\s+/, '').trim();
@@ -172,7 +178,7 @@ export function WitnessHearingSections({
                       <StatementDocuments urls={appearance.statement_document_urls} reviews={appearance.statement_document_reviews} />
                     </>}
                   </div>
-                  {documentList(roleDocuments, isStatement ? 'Archived member statement documents' : role ? `Documents for ${role}` : 'Appearance documents', documentContext, hearingDay)}
+                  {documentList(roleDocuments, isStatement ? 'Archived member statement documents' : role ? `Documents for ${role}` : 'Appearance documents', documentContext, hearingDay, statementRoles[index])}
                 </li>;
               })}
             </ul>
