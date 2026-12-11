@@ -859,18 +859,22 @@ class Reader(HearingReader, LegislativeReader):
             if query.fields is not None or query.mode != 'detail':
                 raise ExplorerError('Entity fields and mode apply to section=record; document pages use their own summary fields')
             field = self.document_links.get(query.table)
+            args = [str(query.id)]
             if field:
                 sql = f'list_contains(l.{field},?)'
             elif query.table == 'people':
-                witness_fallback = (
-                    ' OR EXISTS (SELECT 1 FROM witnesses w WHERE w.person_key=q.pk AND list_contains(l.witness_keys,w.witness_key))'
-                    if 'witnesses' in self.schemas and 'person_key' in self.schemas['witnesses'] else ''
-                )
-                sql = (
-                    'EXISTS (SELECT 1 FROM (SELECT ? AS pk) q WHERE '
-                    'EXISTS (SELECT 1 FROM people p WHERE p.person_key=q.pk AND list_has_any(l.witness_keys,p.witness_keys))'
-                    f'{witness_fallback})'
-                )
+                # Resolve both sources once, including superseded witness rows still linked by documents.
+                keys_sql = 'SELECT unnest(witness_keys) FROM people WHERE person_key=?'
+                if 'person_key' in self.schemas.get('witnesses', {}):
+                    keys_sql += ' UNION SELECT witness_key FROM witnesses WHERE person_key=?'
+                    args.append(str(query.id))
+                witness_keys = [key for (key,) in self.db.execute(keys_sql, args).fetchall() if key is not None]
+                if witness_keys:
+                    sql = 'list_has_any(l.witness_keys,?::VARCHAR[])'
+                    args = [witness_keys]
+                else:
+                    sql = 'false'
+                    args = []
             elif query.table == 'recordings':
                 sql = 'EXISTS (SELECT 1 FROM recordings r,unnest(r.event_ids) e(event_id) WHERE r.video_key=? AND list_contains(l.meeting_keys,cast(e.event_id AS VARCHAR)))'
             elif query.table == 'organizations':
@@ -882,7 +886,7 @@ class Reader(HearingReader, LegislativeReader):
             docs_res = self.document_rows(self.page(query,
                 f'SELECT {self.document_summary} '
                 'FROM "list" l JOIN detail d USING(list_row) WHERE NOT coalesce(l.hidden,false) AND ' + sql,
-                [str(query.id)], order='l.list_row'))
+                args, order='l.list_row'))
             if redirected_from:
                 docs_res['redirected_from'] = redirected_from
             return docs_res
