@@ -2,7 +2,7 @@ import {committeeLabel, congressLabel, formatBytes, presentDocument, type Commit
 import {PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
 import {formatRankedName} from '../reader/archive-entities.ts';
 import {groupWitnessHearingDocuments} from './witness-hearing-documents.ts';
-import {hearingDateText, hearingDocumentLabels, orderHearingRoles, statementRoleQualifiers} from './witness-hearing-presentation.ts';
+import {hearingDateText, hearingDocumentLabels, hearingRoleGroups, hearingStatementRoles, orderHearingRoles} from './witness-hearing-presentation.ts';
 
 type EntityHandlers = {
   onSelect?: (row: number) => void;
@@ -23,7 +23,7 @@ function WitnessDocumentList({documents, label, context, hearingDay, statementRo
   label: string;
   context?: string;
   hearingDay?: string;
-  statementRole?: string;
+  statementRole?: ReturnType<typeof hearingStatementRoles>[number];
   committeesCatalog?: CommitteeCatalogInput;
   onSelect: (row: number) => void;
 }){
@@ -31,14 +31,14 @@ function WitnessDocumentList({documents, label, context, hearingDay, statementRo
   const presentations = documents.map(doc => presentDocument(doc, undefined, undefined, undefined, committeesCatalog));
   const labels = hearingDocumentLabels(documents.map((doc, index) => ({
     title: presentations[index].title, filename: doc.filename, kinds: doc.document_kind,
-  })), statementRole);
+  })), statementRole?.qualifier, statementRole?.preserveTitle);
   const entries = (start: number, end: number) => <ul className="archive-hearing-documents" aria-label={label}>
     {documents.slice(start, end).map((doc, offset) => {
       const index = start + offset;
       const pres = presentations[index];
       const text = labels[index];
       const kind = pres.kinds[0];
-      const originalTitle = text === pres.title;
+      const originalTitle = text === pres.title || text.startsWith(`${pres.title} · file `);
       const type = [originalTitle ? kind : '', pres.format, formatBytes(doc.saved_bytes)].filter(Boolean).join(', ');
       const documentDay = day(doc.document_date);
       const documentDate = documentDay && documentDay !== hearingDay ? hearingDateText(documentDay) : '';
@@ -101,7 +101,7 @@ export function WitnessHearingSections({
     const compactCards = new Set([...appearanceCards, ...statementCards]);
     shown = hearings.filter(hearing => compactCards.has(hearing));
   }
-  const documentList = (items: any[], label: string, context?: string, hearingDay?: string, statementRole?: string) => onSelect &&
+  const documentList = (items: any[], label: string, context?: string, hearingDay?: string, statementRole?: ReturnType<typeof hearingStatementRoles>[number]) => onSelect &&
     <WitnessDocumentList documents={items} label={label} context={context} hearingDay={hearingDay}
       statementRole={statementRole} committeesCatalog={committeesCatalog} onSelect={onSelect}/>;
 
@@ -112,11 +112,10 @@ export function WitnessHearingSections({
         {shown.map(hearing => {
           const lead = hearing.roles[0].appearance;
           const orderedRoles = orderHearingRoles(hearing.roles);
-          const rolesWithStatements = orderedRoles.filter(role =>
-            role.documents.some(doc => doc.document_kind?.includes('witness-statement')));
-          const statementRoles = rolesWithStatements.length > 1
-            ? statementRoleQualifiers(orderedRoles.map(role => role.appearance.position))
-            : [];
+          const roleData = orderedRoles.map(role => role.appearance);
+          const {identities, distinctCount, colors} = hearingRoleGroups(roleData);
+          const statementRoles = hearingStatementRoles(roleData, identities, orderedRoles.map(role =>
+            role.documents.some(doc => doc.document_kind?.includes('witness-statement'))));
           const event = String(lead.event_id ?? lead.meeting_key ?? '').trim();
           const leadIsStatement = isMemberStatement(lead);
           const cleanTitle = String(lead.meeting_title || lead.title || '').trim().replace(/^[-–—]+\s+/, '').trim();
@@ -158,10 +157,13 @@ export function WitnessHearingSections({
                 ].filter(Boolean).join(' — ');
                 const panel = appearance.panel == null ? null : recordLabel || isStatement ? String(appearance.panel) : `Panel ${appearance.panel}`;
                 const notes = [panel, appearanceListingNote(appearance)].filter(Boolean);
-                const documentContext = [appearance.position, appearance.organization, hearingDate].filter(Boolean).join(', ');
-                const color = orderedRoles.length > 1 ? ['first', 'second'][index] : undefined;
+                const documentContext = [
+                  appearance.position, appearance.organization,
+                  appearance.on_behalf_of ? `on behalf of ${appearance.on_behalf_of}` : null,
+                  panel, hearingDate,
+                ].filter(Boolean).join(', ');
                 return <li key={`${source}:${index}`} className="archive-hearing-pair"
-                  data-hearing-role-color={color} data-witness-appearance={source || undefined}>
+                  data-hearing-role-color={colors[index]} data-witness-appearance={source || undefined}>
                   <div className="archive-hearing-role">
                     {rosterName && <span className="archive-source-meta">Listed as {rosterName}</span>}
                     {appearance.position && <strong>{appearance.position}</strong>}
@@ -185,7 +187,7 @@ export function WitnessHearingSections({
             {onSelect && hearing.sharedDocuments.length > 0 && <div className="archive-hearing-pair archive-hearing-shared">
               <div>
                 <h5>{sharedBiography ? 'Biography' : 'Shared documents'}</h5>
-                <span>Shared by {orderedRoles.length === 2 ? 'both roles' : 'these appearances'}</span>
+                <span>Shared by {orderedRoles.length === 2 && distinctCount === 2 ? 'both roles' : 'these appearances'}</span>
               </div>
               {documentList(hearing.sharedDocuments, 'Shared appearance documents', hearingDate, hearingDay)}
             </div>}

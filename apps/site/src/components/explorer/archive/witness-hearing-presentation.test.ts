@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   hearingDateText,
   hearingDocumentLabels,
+  hearingRoleGroups,
+  hearingStatementRoles,
   orderHearingRoles,
   statementRoleQualifiers,
 } from './witness-hearing-presentation.ts';
@@ -47,4 +49,41 @@ test('qualifies ordinary statements with a distinct source role without changing
     filing,
     {...filing, title: 'Revised.pdf', filename: 'Revised.pdf'},
   ], qualifiers[0]), ['My published statement', 'Wstate.pdf', 'Revised.pdf']);
+});
+
+test('distinguishes affiliations and panel statements while leaving repeated role rows neutral', () => {
+  const president = {position: 'President', organization: 'National Congress of American Indians'};
+  const delegate = {...president, on_behalf_of: 'Tribal Interior Budget Council'};
+  const presidents = [president, delegate];
+  const presidentGroups = hearingRoleGroups(presidents);
+  assert.deepEqual(presidentGroups.colors, ['first', 'second']);
+  assert.deepEqual(hearingStatementRoles(presidents, presidentGroups.identities, [true, true]), [
+    {qualifier: undefined, preserveTitle: false}, {qualifier: 'tribal', preserveTitle: false},
+  ]);
+
+  const advisors = [
+    {position: 'Senior Advisor', organization: 'Bureau of Reclamation', panel: 1},
+    {position: ' senior  advisor ', organization: 'BUREAU OF RECLAMATION', panel: 2},
+  ];
+  const advisorGroups = hearingRoleGroups(advisors);
+  assert.equal(advisorGroups.distinctCount, 1);
+  assert.deepEqual(advisorGroups.colors, [undefined, undefined]);
+  assert.deepEqual(hearingStatementRoles(advisors, advisorGroups.identities, [true, true]), [
+    {qualifier: 'Panel 1', preserveTitle: false}, {qualifier: 'Panel 2', preserveTitle: false},
+  ]);
+  assert.deepEqual(hearingStatementRoles(advisors, advisorGroups.identities, [false, false]), []);
+  const samePanel = [advisors[0], {...advisors[1], panel: 1}];
+  const [statement] = hearingStatementRoles(samePanel, advisorGroups.identities, [true, true]);
+  assert.deepEqual(hearingDocumentLabels(
+    [{title: 'Wstate1.pdf', filename: 'Wstate1.pdf', kinds: ['witness-statement']}],
+    statement.qualifier,
+    statement.preserveTitle,
+  ), ['Wstate1.pdf']);
+});
+
+test('distinguishes separate files that share the same original title', () => {
+  const document = {title: 'Testimony.pdf', filename: 'Testimony.pdf', kinds: ['witness-statement']};
+  assert.deepEqual(hearingDocumentLabels([document, document]), [
+    'Testimony.pdf · file 1 of 2', 'Testimony.pdf · file 2 of 2',
+  ]);
 });
