@@ -16,7 +16,7 @@ import {argumentsMap} from './archive-targets.mjs';
 const args = argumentsMap(process.argv.slice(2));
 assert(args.release && args.output && Boolean(args.baseline) === Boolean(args.decisions));
 const eligibleSQL = `
-    SELECT witness_key, person_key, witness_type, event_id, occasion, package_id
+    SELECT witness_key, person_key, witness_type, occasion
     FROM 'witnesses.parquet'
     WHERE superseded_by IS NULL
       AND coalesce(witness_type, '') NOT IN
@@ -30,44 +30,20 @@ SELECT e.witness_key, e.person_key, e.witness_type, p.person_key AS profile_owne
 FROM eligible e LEFT JOIN memberships p USING(witness_key)
 ORDER BY e.witness_key
 `;
-// Assemble hearing identities from the release's own meeting and print evidence.
+// The publication counts distinct listed occasions, including print or committee-page
+// occasions without a linked meeting. Directory cards and postponed listings carry no hearing.
 const countsSQL = `
 WITH eligible AS (${eligibleSQL}),
 docs AS (
   SELECT file_row_number AS doc, unnest(witness_keys) AS witness_key
   FROM read_parquet('list.parquet', file_row_number = true)
-),
-meeting_prints AS (
-  SELECT event_id::varchar AS event_key, lower(unnest(transcripts).package_id) AS package_key
-  FROM 'meetings.parquet'
-),
-print_links AS (
-  SELECT package_key, CASE WHEN count(DISTINCT event_key) = 1 THEN min(event_key) END AS one_event
-  FROM meeting_prints WHERE package_key IS NOT NULL GROUP BY package_key
-),
-document_meetings AS (
-  SELECT lower(regexp_extract(filename, '(?i)\\bCHRG-[0-9]+[hsj]hrg[0-9]+\\b')) AS package_key,
-         unnest(meeting_keys) AS event_key FROM 'list.parquet'
-),
-document_links AS (
-  SELECT package_key, CASE WHEN count(DISTINCT event_key) = 1 THEN min(event_key) END AS one_event
-  FROM document_meetings WHERE package_key <> '' GROUP BY package_key
-),
-occurrences AS (
-  SELECT e.witness_key,
-    CASE WHEN e.person_key IS NULL THEN 'witness/' || e.witness_key ELSE 'person/' || e.person_key END AS key,
-    CASE WHEN coalesce(e.witness_type,'') NOT IN ('directory_evidence','postponed_listing') THEN
-      coalesce('meeting:' || e.event_id::varchar,
-        CASE WHEN e.occasion LIKE 'meeting:%' THEN e.occasion END,
-        'meeting:' || CASE WHEN p.package_key IS NULL THEN d.one_event ELSE p.one_event END,
-        e.occasion, 'package:' || lower(e.package_id))
-    END AS hearing
-  FROM eligible e
-  LEFT JOIN print_links p ON p.package_key = lower(e.package_id)
-  LEFT JOIN document_links d ON d.package_key = lower(e.package_id)
 )
-SELECT key, count(DISTINCT docs.doc) AS document_count, count(DISTINCT hearing) AS hearing_count
-FROM occurrences LEFT JOIN docs USING(witness_key) GROUP BY key
+SELECT CASE WHEN e.person_key IS NULL THEN 'witness/' || e.witness_key ELSE 'person/' || e.person_key END AS key,
+       count(DISTINCT docs.doc) AS document_count,
+       count(DISTINCT e.occasion) FILTER (WHERE coalesce(e.witness_type,'') NOT IN
+         ('directory_evidence','postponed_listing')) AS hearing_count
+FROM eligible e LEFT JOIN docs USING(witness_key)
+GROUP BY key
 `;
 function query(path, sql) {
   return JSON.parse(execFileSync('duckdb', ['-json', '-c', sql], {

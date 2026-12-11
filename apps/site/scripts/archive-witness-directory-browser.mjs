@@ -127,10 +127,23 @@ try {
     for (const [k,v] of Object.entries(check.params)) scopedUrl.searchParams.set(k,v);
     await page.goto(scopedUrl.href, {waitUntil: 'domcontentloaded'});
     await total.waitFor();
-    assert.equal(Number((await total.innerText()).match(/[\d,]+/)[0].replaceAll(',', '')), check.total);
+    assert.equal(Number((await total.innerText()).match(/[\d,]+/)[0].replaceAll(',', '')), check.total, 'Wrong filtered total: ' + JSON.stringify(check.params));
     if (check.hearings !== undefined) {
-      assert.equal(await results.locator('.archive-row-format').innerText(), check.hearings + ' hearing');
+      assert.equal(await results.locator('.archive-row-format').innerText(), check.hearings + (check.hearings === 1 ? ' listed hearing' : ' listed hearings'));
     }
+  }
+  if (cases?.returnToResults) {
+    const origin = new URL(url.href);
+    for (const [k, v] of Object.entries(cases.returnToResults)) origin.searchParams.set(k, v);
+    await page.goto(origin.href, {waitUntil: 'domcontentloaded'});
+    await results.waitFor();
+    const before = await labels();
+    await results.locator('li .archive-document').first().click();
+    await page.getByRole('button', {name: /Back to witnesses$/}).click();
+    await results.waitFor();
+    const restored = new URL(page.url());
+    for (const [k, v] of origin.searchParams) assert.equal(restored.searchParams.get(k), v);
+    assert.deepEqual(await labels(), before);
   }
   for (const alias of cases?.ambiguous ?? []) {
     const old = new URL(url.href);
@@ -146,7 +159,7 @@ try {
   if (archiveLatencyMs) assert(delayedRequests > 0);
   await writeFile(args.output, JSON.stringify({
     release: server.manifest.release_id, page: url.href, browser: browser.version(),
-    expectedTotal, samples, archiveLatencyMs, delayedRequests, directoryChecks, filtersChecked: cases?.filters?.length ?? 0, ambiguousChecked: cases?.ambiguous?.length ?? 0,
+    expectedTotal, samples, archiveLatencyMs, delayedRequests, directoryChecks, returnToResultsChecked: Boolean(cases?.returnToResults), filtersChecked: cases?.filters?.length ?? 0, ambiguousChecked: cases?.ambiguous?.length ?? 0,
     note: 'Archive responses served locally after checksum verification. Bytes count fixture response bodies; heap samples cover page and archive worker, including backing storage.',
   }, null, 2) + '\n');
   console.log(JSON.stringify({release: server.manifest.release_id, expectedTotal, samples}));
