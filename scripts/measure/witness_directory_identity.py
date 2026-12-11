@@ -14,7 +14,12 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import duckdb
-from viewer_publication.person_decisions import POLICY, PREFIX, decision_digest
+from viewer_publication.person_decisions import (
+    POLICY,
+    PREFIX,
+    decision_digest,
+    validate_qualified_batch,
+)
 
 CT_RELEASE = "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c"
 LOCK = "e94d2b00ed884d066507e91f2801f1c047c2b10c0cdfd281b252ee5af500ed4a"
@@ -643,6 +648,8 @@ def main():
     if protected & {r["witness_key"] for r in decisions}:
         raise ValueError("New assignment would supersede an existing review")
     verify_active_assignments(registry, decisions, args.verify_registry)
+    if args.verify_registry:
+        validate_qualified_batch(decisions)
     write_json(out / "person-decisions.json", decisions)
     with (out / "candidates.jsonl").open("w") as output:
         for item in ledger:

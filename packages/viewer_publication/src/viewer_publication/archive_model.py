@@ -662,6 +662,12 @@ def _validate_person_decisions(rows):
             assigned.add(witness)
 
 
+def _validate_person_release_decisions(rows):
+    from viewer_publication.person_decisions import validate_qualified_batch
+    _validate_person_decisions(rows)
+    validate_qualified_batch(rows)
+
+
 def _validate_postponed_hearing_pages(rows):
     _refuse_ambiguous_reviews(rows,'postponed hearing page','record_sha','page_url',
                               lambda row: not row.get('page_url'))
@@ -718,7 +724,7 @@ REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'banking_source_statements':_validate_banking_source_statements,
     'banking_statement_documents':_validate_banking_statement_documents,
     'witness_affiliation_corrections':_validate_witness_affiliation_corrections,
-    'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_decisions}
+    'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_release_decisions}
 
 
 def grouping_steps(*,node_limit=10_000_000,root=ROOT,review_edges=False,recovered_copies=False):
