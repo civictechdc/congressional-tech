@@ -52,6 +52,7 @@ def _fixture_tables():
         dict(org_id='org-wd-match', display_name='Brookings Institution', anchor='wikidata:Q11250', has_conflict=False),
         dict(org_id='org-wd-unseen', display_name='Future Org', anchor='wikidata:Q9999999', has_conflict=False),
         dict(org_id='org-wd-ambig', display_name='Colliding Org', anchor='wikidata:Q8888888', has_conflict=False),
+        dict(org_id='org-wd-old-ambig', display_name='Colliding Historical Org', anchor='wikidata:Q7777777', has_conflict=False),
         dict(org_id='org-opm', display_name='USDA Subelement', anchor='refspec_target:urn:ref:opm-ehri-agency-subelement:AG00', has_conflict=False),
         dict(org_id='org-fh', display_name='FH Agency', anchor='refspec_target:urn:ref:federal-hierarchy-org:100001', has_conflict=False),
         dict(org_id='org-bag', display_name='Local Civic Group', anchor='bag:0123456789abcdef', has_conflict=False),
@@ -69,9 +70,11 @@ def _fixture_tables():
         dict(entity_kind='organization', org_id='se-doe', source_system='federal_register_agency', source_identifier='174', valid_through=None),
         # Non-organization row with same identifier must be ignored
         dict(entity_kind='person', org_id='se-person-noise', source_system='federal_register_agency', source_identifier='174', valid_through=None),
-        # Dissolved agency (only historical row, unique -> deterministic match)
+        # A dissolved agency with one historical ID still matches.
         dict(entity_kind='organization', org_id='se-ots', source_system='federal_register_agency', source_identifier='452', valid_through=dt.date(2011, 7, 21)),
+        dict(entity_kind='organization', org_id='se-ots', source_system='federal_register_agency', source_identifier='452', valid_through=dt.date(2010, 7, 21)),
         # Active + historical rows for same agency -> active row wins deterministically
+        dict(entity_kind='organization', org_id='se-dhs-active', source_system='federal_register_agency', source_identifier='500', valid_through=None),
         dict(entity_kind='organization', org_id='se-dhs-active', source_system='federal_register_agency', source_identifier='500', valid_through=None),
         dict(entity_kind='organization', org_id='se-dhs-old', source_system='federal_register_agency', source_identifier='500', valid_through=dt.date(2003, 3, 1)),
         # Wikidata exact match
@@ -79,6 +82,9 @@ def _fixture_tables():
         # Two active orgs sharing one QID -> mandatory abstention (ambiguous_spicyentities)
         dict(entity_kind='organization', org_id='se-ambig-1', source_system='wikidata_org', source_identifier='Q8888888', valid_through=None),
         dict(entity_kind='organization', org_id='se-ambig-2', source_system='wikidata_org', source_identifier='Q8888888', valid_through=None),
+        # Two distinct historical IDs with no active ID are also ambiguous.
+        dict(entity_kind='organization', org_id='se-old-1', source_system='wikidata_org', source_identifier='Q7777777', valid_through=dt.date(2001, 1, 1)),
+        dict(entity_kind='organization', org_id='se-old-2', source_system='wikidata_org', source_identifier='Q7777777', valid_through=dt.date(2002, 1, 1)),
         # RefSpec OPM & Federal Hierarchy exact matches
         dict(entity_kind='organization', org_id='se-opm-ag00', source_system='opm_subelement', source_identifier='AG00', valid_through=None),
         dict(entity_kind='organization', org_id='se-fh-100001', source_system='federal_hierarchy_org', source_identifier='100001', valid_through=None),
@@ -93,6 +99,7 @@ EXPECTED_BY_ORG = {
     'org-wd-match': ('wikidata_org', 'Q11250', 'se-brookings', 'matched_spicyentities'),
     'org-wd-unseen': ('wikidata_org', 'Q9999999', None, 'anchor_only'),
     'org-wd-ambig': ('wikidata_org', 'Q8888888', None, 'ambiguous_spicyentities'),
+    'org-wd-old-ambig': ('wikidata_org', 'Q7777777', None, 'ambiguous_spicyentities'),
     'org-opm': ('opm_subelement', 'AG00', 'se-opm-ag00', 'matched_spicyentities'),
     'org-fh': ('federal_hierarchy_org', '100001', 'se-fh-100001', 'matched_spicyentities'),
     'org-bag': (None, None, None, 'unanchored'),
@@ -137,10 +144,10 @@ def test_witness_organization_crosswalk_sql_matches_datafusion_and_duckdb(tmp_pa
         output_parquet=out_pq,
     )
     assert duck_summary['totals']['total_rows'] == len(witness_organizations)
-    assert duck_summary['totals']['anchored_rows'] == 9
+    assert duck_summary['totals']['anchored_rows'] == 10
     assert duck_summary['totals']['matched_se_rows'] == 7
     assert duck_summary['totals']['matched_se_orgs'] == 6
-    assert duck_summary['totals']['ambiguous_rows'] == 1
+    assert duck_summary['totals']['ambiguous_rows'] == 2
 
     duck_rows = {
         r['org_id']: (r['anchor_system'], r['anchor_identifier'], r['spicyentities_org_id'], r['crosswalk_status'])
@@ -157,7 +164,7 @@ def test_witness_organization_crosswalk_sql_matches_datafusion_and_duckdb(tmp_pa
         output_parquet=standalone_pq,
     )
     assert standalone['totals']['total_rows'] == len(witness_organizations)
-    assert standalone['totals']['anchored_rows'] == 9
+    assert standalone['totals']['anchored_rows'] == 10
     assert standalone['totals']['matched_se_rows'] == 0
     assert standalone['totals']['ambiguous_rows'] == 0
     standalone_rows = {r['org_id']: r for r in pq.read_table(standalone_pq).to_pylist()}
@@ -213,7 +220,7 @@ def test_witness_organization_crosswalk_sql_matches_datafusion_and_duckdb(tmp_pa
             queries=[dict(name='cw', sql='SELECT * FROM witness_organization_crosswalk ORDER BY witness_key')],
         )
     assert len(res_empty['cw']) == len(witness_organizations)
-    assert sum(1 for r in res_empty['cw'] if r['crosswalk_status'] == 'anchor_only') == 9
+    assert sum(1 for r in res_empty['cw'] if r['crosswalk_status'] == 'anchor_only') == 10
     assert sum(1 for r in res_empty['cw'] if r['crosswalk_status'] == 'unanchored') == 4
 
 

@@ -1,6 +1,6 @@
--- The selected appearance reader rejects list pages and staging supplies no fallback
--- event_id. This exact version hashes that shared staging code too. Other versions
--- remain unknown until their detail-shape behavior is qualified; no parser bump here.
+-- These exact appearance readers distinguish detail bodies from list pages with no
+-- fallback event_id in staging. The witness-name changes in a12fd628/3209b1d7
+-- preserve that distinction. Keep earlier pins for evidence from retained rows.
 WITH expanded AS (
  SELECT record_sha_hex,parser_version,unnest(meetings) AS m
  FROM selected_meeting_records WHERE source='congress_gov' AND status='completed'
@@ -36,7 +36,8 @@ WITH expanded AS (
   AND a.source='congress_gov' AND a.status='completed'
   AND a.parser_version IN (
    '6d9460f5ec203c24c508846092505a875710f565e1ff026479b542c7555e7d48',
-   'f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7'
+   'f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7',
+   '9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3'
   )
 )
 SELECT DISTINCT * FROM bound WHERE event_id IS NOT NULL

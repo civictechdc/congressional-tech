@@ -52,25 +52,13 @@ WITH raw_anchored_orgs AS (
   AND org_id IS NOT NULL
   AND source_system IN ('federal_register_agency','wikidata_org','opm_subelement','federal_hierarchy_org')
   AND source_identifier IS NOT NULL
-), se_org_keys AS (
+), se_org_bounds AS (
  SELECT
   source_system,
   source_identifier,
-  CASE
-   WHEN count(DISTINCT spicyentities_org_id) FILTER (WHERE is_active)=1
-    THEN min(spicyentities_org_id) FILTER (WHERE is_active)
-   WHEN count(DISTINCT spicyentities_org_id) FILTER (WHERE is_active)=0
-    AND count(DISTINCT spicyentities_org_id)=1
-    THEN min(spicyentities_org_id)
-   ELSE cast(NULL AS VARCHAR)
-  END AS spicyentities_org_id,
-  CASE
-   WHEN count(DISTINCT spicyentities_org_id) FILTER (WHERE is_active)>1
-    OR (count(DISTINCT spicyentities_org_id) FILTER (WHERE is_active)=0
-     AND count(DISTINCT spicyentities_org_id)>1)
-    THEN true
-   ELSE false
-  END AS is_ambiguous
+  -- Prefer active IDs. Equal bounds identify one organization even with repeated rows.
+  coalesce(min(spicyentities_org_id) FILTER (WHERE is_active),min(spicyentities_org_id)) AS min_org_id,
+  coalesce(max(spicyentities_org_id) FILTER (WHERE is_active),max(spicyentities_org_id)) AS max_org_id
  FROM se_org_raw
  GROUP BY source_system,source_identifier
 ), org_crosswalk AS (
@@ -80,14 +68,14 @@ WITH raw_anchored_orgs AS (
   ao.anchor,
   ao.anchor_system,
   ao.anchor_identifier,
-  se.spicyentities_org_id,
+  CASE WHEN se.min_org_id=se.max_org_id THEN se.min_org_id END AS spicyentities_org_id,
   CASE
    WHEN ao.anchor_system IS NULL OR ao.anchor_identifier IS NULL THEN 'unanchored'
-   WHEN coalesce(se.is_ambiguous,false) THEN 'ambiguous_spicyentities'
-   WHEN se.spicyentities_org_id IS NOT NULL THEN 'matched_spicyentities'
+   WHEN se.min_org_id<>se.max_org_id THEN 'ambiguous_spicyentities'
+   WHEN se.min_org_id IS NOT NULL THEN 'matched_spicyentities'
    ELSE 'anchor_only'
   END AS crosswalk_status
- FROM se_org_keys se
+ FROM se_org_bounds se
  RIGHT JOIN anchored_orgs ao
   ON se.source_system=ao.anchor_system AND se.source_identifier=ao.anchor_identifier
 )
