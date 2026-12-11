@@ -131,6 +131,7 @@ WITH active_decisions AS (
  FROM witness_person_facts f
  JOIN canonical_kept ck ON ck.witness_key=f.superseded_by
  WHERE f.superseded_by IS NOT NULL
+  AND NOT EXISTS (SELECT 1 FROM active_decisions d WHERE d.witness_key=f.witness_key AND d.kind='hide')
 )
 SELECT * FROM canonical_kept
 UNION ALL
