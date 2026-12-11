@@ -449,5 +449,31 @@ test('omitting an initial matches only the full surname, while original spelling
     directory.page({text, chamber: null, congress: null, committee: null}, 0, 20).rows.map((row) => row.key);
   assert.deepEqual(keys('james roy'), ['roy']);
   assert.deepEqual(keys('james d. roy'), ['roy', 'royston']);
-  assert.deepEqual(keys('james d roy'), ['roy', 'royston']);
+  assert.deepEqual(keys('james d roy'), ['roy']);
+});
+
+test('normalized name matching respects word boundaries, personal name fields and Latin initials', () => {
+  const directory = createWitnessDirectory(
+    [
+      {witness_key: 'ha', name: 'Christine Hà'},
+      {witness_key: 'harada', name: 'Christine Harada'},
+      {witness_key: 'initial', name: 'Glenn M. Hackbarth'},
+      {witness_key: 'middle', name: 'Glenn Marie Hackbarth'},
+      {witness_key: 'tim', name: 'Tim Hackbarth'},
+      {witness_key: 'org', display_name: 'Café Ágora'.normalize('NFD'), organization: 'Café Ágora'},
+      {witness_key: 'han', name: '王 小 明'},
+    ],
+    [],
+    [],
+    {mode: 'records', documentRows: () => [], packageSummary: () => undefined},
+  );
+  const keys = (text: string) =>
+    directory.page({text, chamber: null, congress: null, committee: null}, 0, 20).rows.map((row) => row.key);
+  assert.deepEqual(keys('christine hà'), ['ha']);
+  assert.deepEqual(new Set(keys('christine ha')), new Set(['ha', 'harada']));
+  assert.deepEqual(keys('hà'), ['ha']);
+  assert.deepEqual(keys('glenn m.'), ['initial']);
+  assert.deepEqual(keys('m. hackbarth'), ['initial']);
+  assert.deepEqual(keys('cafe agora'), []);
+  assert.deepEqual(keys('王 明'), []);
 });

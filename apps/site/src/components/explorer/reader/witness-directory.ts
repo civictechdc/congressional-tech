@@ -72,6 +72,7 @@ interface Group {
   key: string;
   label: string;
   names: string;
+  foldedNames?: string;
   shortNames?: string[];
   occurrences: Occurrence[];
   sharedDocuments?: {first: number; end: number; docs: number[]}[];
@@ -106,13 +107,19 @@ function foldName(lowerName: string): string {
 
 function indexName(group: Group, name: string) {
   const literal = name.toLowerCase();
-  if (group.names.includes('\n' + literal + '\n')) return;
+  const line = ' ' + literal + ' \n';
+  if (group.names.includes('\n' + line)) return;
+  group.names += line;
+  // Store the original substring index once. Only changed spellings need additional word-bounded entries.
   const full = foldName(literal);
-  if (!full || group.names.includes('\n' + full + '\n')) return;
-  group.names += full + '\n';
-  // Only derive a shorter spelling for first name + single middle initial + surname.
-  // Keep a typed middle initial in the query so it still selects the stated spelling.
-  const initials = /^([\p{L}'’-]+) \p{L} ([\p{L}'’-]+)$/u.exec(full);
+  if (full !== literal && full) {
+    const foldedLine = ' ' + full + ' \n';
+    if (!group.foldedNames?.includes('\n' + foldedLine)) {
+      group.foldedNames = (group.foldedNames ?? '\n') + foldedLine;
+    }
+  }
+  // A bare single-character component represents an optional initial only for Latin spellings.
+  const initials = /^([\p{L}'’-]+) \p{Script=Latin} ([\p{L}'’-]+)$/u.exec(full);
   if (initials) {
     const short = initials[1] + ' ' + initials[2];
     const shortNames = (group.shortNames ??= []);
@@ -120,14 +127,21 @@ function indexName(group: Group, name: string) {
   }
 }
 
-function summarize(group: Group, filters: Filters, nameQuery: string): WitnessDirectoryRow | null {
+function summarize(
+  group: Group,
+  filters: Filters,
+  nameQuery: {folded: string; bounded: string},
+): WitnessDirectoryRow | null {
   const hearings = new Set<string>(),
     docs = new Set<number>();
   const organizations = new Set<string>(),
     positions = new Set<string>();
   const nameMatches =
-    !filters.text ||
-    (nameQuery.length > 0 && (group.names.includes(nameQuery) || group.shortNames?.includes(nameQuery)));
+    group.names.includes(filters.text) ||
+    (nameQuery.folded.length > 0 &&
+      ((filters.text !== nameQuery.folded && group.names.includes(nameQuery.bounded)) ||
+        group.foldedNames?.includes(nameQuery.bounded) ||
+        group.shortNames?.includes(nameQuery.folded)));
   const scoped = filters.congress !== null || !!filters.chamber || !!filters.committee;
   let found = false;
   const matched = group.sharedDocuments ? new Set<number>() : null;
@@ -230,7 +244,9 @@ export function createWitnessDirectory(
       witness.name ||
       (witness.display_name &&
         !uniqueStrings([witness.organization, ...(witness.organizations ?? [])]).some(
-          (org) => org.trim().toLowerCase() === witness.display_name.trim().toLowerCase(),
+          (org) =>
+            org.trim().normalize('NFC').toLowerCase() ===
+            witness.display_name.trim().normalize('NFC').toLowerCase(),
         ));
     if (namedWitness) {
       for (const variant of uniqueStrings([witness.name, witness.display_name])) indexName(group, variant);
@@ -416,7 +432,8 @@ export function createWitnessDirectory(
       const filterKey = JSON.stringify(filters);
       if (filterKey !== previousFilters) {
         const matching: WitnessDirectoryRow[] = [];
-        const nameQuery = foldName(filters.text.toLowerCase());
+        const folded = foldName(filters.text.toLowerCase());
+        const nameQuery = {folded, bounded: ' ' + folded + ' '};
         for (const group of groups.values()) {
           const row = summarize(group, filters, nameQuery);
           if (row) matching.push(row);
