@@ -1,0 +1,139 @@
+/** Measure the built Witnesses directory against a checksum-verified release.
+ * --release DIR --dist DIR (or --page-url URL) --expected-total N --output FILE.
+ * Optionally pass --cases FILE to check a release's known search/profile routes.
+ */
+import assert from 'node:assert/strict';
+import {readFile, writeFile} from 'node:fs/promises';
+import {performance} from 'node:perf_hooks';
+import {browserDependency, heapSampler, routeArchiveOrigin} from './archive-browser.mjs';
+import {startArchiveServer} from './archive-server.mjs';
+import {argumentsMap} from './archive-targets.mjs';
+
+const args = argumentsMap(process.argv.slice(2));
+const expectedTotal = Number(args['expected-total']);
+assert(args.release && args.output && (args.dist || args['page-url']) && Number.isSafeInteger(expectedTotal) && expectedTotal >= 0);
+const cases = args.cases ? JSON.parse(await readFile(args.cases, 'utf8')) : null;
+const server = await startArchiveServer({release: args.release, siteDist: args.dist});
+const url = new URL(args['page-url'] || server.pageUrl);
+url.searchParams.set('tab', 'witnesses');
+const {chromium} = browserDependency('playwright');
+const browser = await chromium.launch({headless: true, executablePath: args['browser-executable']});
+try {
+  const context = await browser.newContext();
+  await routeArchiveOrigin(context, server);
+  const page = await context.newPage();
+  page.setDefaultTimeout(120_000);
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  const externalLookupRequests = [];
+  context.on('request', request => {
+    if (/\/spicyentities\/|\/witness-profiles\//.test(new URL(request.url()).pathname)) {
+      externalLookupRequests.push(request.url());
+    }
+  });
+  const results = page.locator('[data-archive-entity-tab="witnesses"]');
+  const total = results.locator('[data-archive-entity-total]');
+  const samples = [];
+  async function measure(name, action) {
+    const firstRequest = server.state.requests.length;
+    const sampler = heapSampler(browser, page);
+    await sampler.ready;
+    try {
+      const start = performance.now();
+      await action();
+      const elapsedMs = Math.round(performance.now() - start);
+      const requests = server.state.requests.slice(firstRequest).filter(req => req.path.includes('/data/archive/'));
+      const bytesByFile = {};
+      for (const req of requests) {
+        const file = req.path.split('/').at(-1);
+        bytesByFile[file] = (bytesByFile[file] ?? 0) + req.end - req.start + 1;
+      }
+      samples.push({
+        name, elapsedMs, archiveRequests: requests.length,
+        archiveBytes: requests.reduce((n, r) => n + r.end - r.start + 1, 0),
+        bytesByFile, ...await sampler.stop(),
+      });
+    } finally {
+      await sampler.stop().catch(() => {});
+    }
+  }
+  await measure('cold-directory', async () => {
+    await page.goto(url.href, {waitUntil: 'domcontentloaded'});
+    await total.waitFor();
+    assert.equal((await total.innerText()).match(/[\d,]+/)[0].replaceAll(',', ''), String(expectedTotal));
+    assert.equal(await page.locator('[data-archive-ready=true]').getAttribute('data-archive-release'), server.manifest.release_id);
+  });
+  const labels = () => results.locator('li .archive-document strong').allTextContents();
+  const firstPage = await labels();
+  assert(firstPage.length > 0);
+  async function pageForward() {
+    await results.getByRole('button', {name: 'Next'}).click();
+    await results.getByText(/^31–/).waitFor();
+  }
+  if (expectedTotal > firstPage.length) {
+    await measure('warm-next-page', pageForward);
+    const nextPage = await labels();
+    assert.notDeepEqual(firstPage, nextPage);
+    await results.getByRole('button', {name: 'Previous'}).click();
+    await results.getByText(/^1–/).waitFor();
+    assert.deepEqual(await labels(), firstPage);
+  }
+  assert.deepEqual(externalLookupRequests, [], 'Browsing the directory triggered an external profile fetch.');
+  const directoryChecks = [];
+  for (const item of cases?.searches ?? []) {
+    const search = page.getByRole('searchbox');
+    await search.fill(item.term);
+    await page.getByRole('button', {name: 'Search', exact: true}).click();
+    const hit = results.locator('li').filter({hasText: item.context}).locator('.archive-document').filter({has: page.getByText(item.name, {exact: true})});
+    await hit.click();
+    await page.waitForURL(u => u.searchParams.get(item.kind) === item.key);
+    await page.locator('[data-archive-entity="' + item.kind + '"]').waitFor();
+    if (item.followEvidence) {
+      const profile = page.locator('[data-archive-entity="person"]');
+      const appearance = profile.locator('li').filter({has: page.locator('button.explorer-text-button strong')})
+        .getByRole('button', {name: 'Appearance'}).first();
+      await appearance.click();
+      const witness = page.locator('[data-archive-entity="witness"]');
+      const sourceHearing = witness.locator('.archive-entity-list li button.explorer-text-button').filter({has: page.locator('strong')}).first();
+      await sourceHearing.click();
+      await page.locator('[data-archive-entity="hearing"]').waitFor();
+      await page.goBack();
+      await witness.waitFor();
+      await page.goBack();
+      await profile.waitFor();
+    }
+    await page.goBack();
+    await results.waitFor();
+    directoryChecks.push({term: item.term, kind: item.kind, key: item.key});
+  }
+  for (const check of cases?.filters ?? []) {
+    const scopedUrl = new URL(url);
+    for (const [k,v] of Object.entries(check.params)) scopedUrl.searchParams.set(k,v);
+    await page.goto(scopedUrl.href, {waitUntil: 'domcontentloaded'});
+    await total.waitFor();
+    assert.equal(Number((await total.innerText()).match(/[\d,]+/)[0].replaceAll(',', '')), check.total);
+    if (check.hearings !== undefined) {
+      assert.equal(await results.locator('.archive-row-format').innerText(), check.hearings + ' hearing');
+    }
+  }
+  for (const alias of cases?.ambiguous ?? []) {
+    const old = new URL(url.href);
+    old.searchParams.set('person', alias.key);
+    await page.goto(old.href, {waitUntil: 'domcontentloaded'});
+    await page.getByText(alias.key, {exact: false}).first().waitFor();
+    for (const key of alias.candidates) {
+      await page.getByRole('button', {name: key, exact: true}).waitFor();
+    }
+    assert.equal(new URL(page.url()).searchParams.get('person'), alias.key);
+  }
+  assert.deepEqual(pageErrors, []);
+  await writeFile(args.output, JSON.stringify({
+    release: server.manifest.release_id, page: url.href, browser: browser.version(),
+    expectedTotal, samples, directoryChecks, filtersChecked: cases?.filters?.length ?? 0, ambiguousChecked: cases?.ambiguous?.length ?? 0,
+    note: 'Archive responses served locally after checksum verification. Bytes count fixture response bodies; heap samples cover page and archive worker, including backing storage.',
+  }, null, 2) + '\n');
+  console.log(JSON.stringify({release: server.manifest.release_id, expectedTotal, samples}));
+} finally {
+  await browser.close();
+  await server.close();
+}
