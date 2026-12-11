@@ -1,22 +1,12 @@
-import {
-  committeeLabel,
-  presentDocument,
-  type CommitteeCatalogInput,
-} from './archive-metadata.ts';
-import {DirectoryEvidence, PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
+import type {CommitteeCatalogInput} from './archive-metadata.ts';
+import {appearanceListingNote, WitnessHearingSections} from './WitnessHearingSections.tsx';
+import {DirectoryEvidence, PublicLink, StatementDocuments} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
 import type {WitnessProfileData} from './witness-profiles-lookup.ts';
 import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
-
-function unlistedText(item:any):string|null{
-  if(item?.listing_status!=='no_longer_listed')return null;
-  return item.unlisted_since
-    ?`No longer listed by Congress.gov since ${day(item.unlisted_since)}`
-    :'No longer listed by Congress.gov';
-}
 
 export function WitnessDetail({
   witness,
@@ -66,10 +56,9 @@ export function WitnessDetail({
   const positions:string[]=Array.isArray(witness.positions)?witness.positions:witness.position?[witness.position]:[];
   const appearances:any[]=Array.isArray(witness.appearances)?witness.appearances:[];
   const documents:any[]=Array.isArray(witness.documents)?witness.documents:[];
-  const shownAppearances=compact?appearances.slice(0,5):appearances;
   const recordLabel=witnessRecordEntryLabel(witness.witness_type);
   const named=witnessMember(witness);
-  const witnessUnlisted=unlistedText(witness);
+  const witnessUnlisted=appearanceListingNote(witness);
   const witnessKeys=[
     ...(witness.witness_key ? [String(witness.witness_key)] : []),
     ...appearances.map((a: any) => String(a?.witness_key ?? '').trim()).filter(Boolean),
@@ -127,37 +116,19 @@ export function WitnessDetail({
 
     {witness.witness_type==='directory_evidence'&&<DirectoryEvidence cards={[witness]} onWitness={onWitness} />}
     <StatementDocuments urls={witness.statement_document_urls} reviews={witness.statement_document_reviews} />
-    {appearances.length>0&&<div className="archive-entity-section">
-      <h3>{recordLabel?'Related Hearings':'Hearing Appearances'} ({appearances.length})</h3>
-      <ul className="archive-entity-list">
-        {shownAppearances.map((app:any,i:number)=>{
-          const ev=String(app.event_id??app.meeting_key??'').trim();
-          const cleanTitle=String(app.meeting_title||app.title||'').trim().replace(/^[-–—]+\s+/,'').trim();
-          const title=cleanTitle||(app.package_id?`Hearing Print ${app.package_id}`:(ev?`Hearing ${ev}`
-            :app.page_url?'Committee hearing page':'Recorded Hearing Appearance'));
-          const role=[app.position,app.organization,app.on_behalf_of?`on behalf of ${app.on_behalf_of}`:null].filter(Boolean).join(' — ');
-          const appUnlisted=unlistedText(app);
-          return <li key={ev||app.package_id||i}>
-            {ev&&onHearing
-              ?<button type="button" className="explorer-text-button" onClick={()=>onHearing(ev)}><strong>{title}</strong></button>
-              :app.package_id
-                ?<PublicLink url={`https://www.govinfo.gov/app/details/${encodeURIComponent(String(app.package_id))}`}><strong>{title}</strong></PublicLink>
-                :app.page_url
-                  ?<PublicLink url={app.page_url}><strong>{title}</strong></PublicLink>
-                  :<strong>{title}</strong>}
-            {app.meeting_date&&<span className="archive-source-meta"> · {day(app.meeting_date)}</span>}
-            {app.panel!=null&&<span className="archive-source-meta"> · {recordLabel ? String(app.panel) : `Panel ${app.panel}`}</span>}
-            {appUnlisted&&<span className="archive-source-meta"> · {appUnlisted}</span>}
-            {role&&<p className="archive-source-meta">{role}</p>}
-            {Array.isArray(app.committee_keys)&&app.committee_keys.length>0&&<div className="archive-pill-list">
-              {app.committee_keys.map((ck:string)=>onCommittee
-                ?<button key={ck} type="button" className="archive-measure-pill" onClick={()=>onCommittee(ck)}>{committeeLabel(ck,committeesCatalog,app.meeting_date||app.congress)}</button>
-                :<span key={ck} className="archive-measure-pill">{committeeLabel(ck,committeesCatalog,app.meeting_date||app.congress)}</span>)}
-            </div>}
-          </li>;
-        })}
-      </ul>
-    </div>}
+    <WitnessHearingSections
+      appearances={appearances}
+      documents={documents}
+      heading={recordLabel ? 'Related Hearings' : 'Hearing Appearances'}
+      witnessKey={witness.witness_key}
+      recordLabel={recordLabel}
+      compact={compact}
+      committeesCatalog={committeesCatalog}
+      onSelect={onSelect}
+      onHearing={onHearing}
+      onCommittee={onCommittee}
+      otherHeading={witness.witness_type === 'member_statement' ? 'Other archived member statements' : 'Other documents'}
+    />
 
     <WitnessProfilesSections
       witnessKeys={witnessKeys}
@@ -171,21 +142,5 @@ export function WitnessDetail({
       spicyEntitiesManifestUrl={spicyEntitiesManifestUrl}
     />
 
-    {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
-      <h3>{witness.witness_type==='member_statement'?'Archived member statements':'Submitted Documents'} ({documents.length})</h3>
-      <ul className="archive-entity-list">
-        {documents.slice(0,20).map((doc:any)=>{
-          const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
-          return <li key={doc.list_row}>
-            <button type="button" className="explorer-text-button" onClick={()=>onSelect(doc.list_row)}>{pres.title}</button>
-            <span className="archive-source-meta">
-              {doc.document_date?` · ${day(doc.document_date)}`:''}
-              {pres.kinds[0]?` · ${pres.kinds[0]}`:''}
-              {pres.format?` (${pres.format})`:''}
-            </span>
-          </li>;
-        })}
-      </ul>
-    </div>}
   </section>;
 }
