@@ -72,6 +72,7 @@ interface Group {
   key: string;
   label: string;
   names: string;
+  shortNames?: string[];
   occurrences: Occurrence[];
   sharedDocuments?: {first: number; end: number; docs: number[]}[];
 }
@@ -93,12 +94,40 @@ function searchText(values: unknown[]): string {
   return uniqueStrings(values).join('\n').toLowerCase();
 }
 
-function summarize(group: Group, filters: Filters): WitnessDirectoryRow | null {
+// Keep the published spelling for display. Normalize only personal names, never keys or affiliations.
+function foldName(lowerName: string): string {
+  return lowerName
+    .normalize('NFD')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .replace(/(^|\s)(\p{L})\.(?=\s|$)/gu, '$1$2')
+    .trim()
+    .replace(/\s+/gu, ' ');
+}
+
+function indexName(group: Group, name: string) {
+  const literal = name.toLowerCase();
+  if (group.names.includes('\n' + literal + '\n')) return;
+  const full = foldName(literal);
+  if (!full || group.names.includes('\n' + full + '\n')) return;
+  group.names += full + '\n';
+  // Only derive a shorter spelling for first name + single middle initial + surname.
+  // Keep a typed middle initial in the query so it still selects the stated spelling.
+  const initials = /^([\p{L}'’-]+) \p{L} ([\p{L}'’-]+)$/u.exec(full);
+  if (initials) {
+    const short = initials[1] + ' ' + initials[2];
+    const shortNames = (group.shortNames ??= []);
+    if (!shortNames.includes(short)) shortNames.push(short);
+  }
+}
+
+function summarize(group: Group, filters: Filters, nameQuery: string): WitnessDirectoryRow | null {
   const hearings = new Set<string>(),
     docs = new Set<number>();
   const organizations = new Set<string>(),
     positions = new Set<string>();
-  const nameMatches = !filters.text || group.names.includes(filters.text);
+  const nameMatches =
+    !filters.text ||
+    (nameQuery.length > 0 && (group.names.includes(nameQuery) || group.shortNames?.includes(nameQuery)));
   const scoped = filters.congress !== null || !!filters.chamber || !!filters.committee;
   let found = false;
   const matched = group.sharedDocuments ? new Set<number>() : null;
@@ -184,15 +213,27 @@ export function createWitnessDirectory(
         key,
         kind,
         label,
-        names: searchText([key, person?.name, person?.display_name, ...(person?.name_variants ?? [])]),
+        names: '\n',
         occurrences: [],
       };
+      for (const variant of uniqueStrings([
+        person?.name,
+        person?.display_name,
+        ...(person?.name_variants ?? []),
+      ]))
+        indexName(group, variant);
       groups.set(groupKey, group);
     }
 
-    for (const variant of uniqueStrings([witness.name, witness.display_name])) {
-      const name = variant.toLowerCase();
-      if (!group.names.includes(name)) group.names += '\n' + name;
+    // A legacy row may carry just its display name, or repeat the organization's name there.
+    const namedWitness =
+      witness.name ||
+      (witness.display_name &&
+        !uniqueStrings([witness.organization, ...(witness.organizations ?? [])]).some(
+          (org) => org.trim().toLowerCase() === witness.display_name.trim().toLowerCase(),
+        ));
+    if (namedWitness) {
+      for (const variant of uniqueStrings([witness.name, witness.display_name])) indexName(group, variant);
     }
     const linkedDocs = sources.documentRows(witnessKey);
     const first = group.occurrences.length;
@@ -248,8 +289,10 @@ export function createWitnessDirectory(
         organizations,
         positions,
         search: searchText([
+          key,
           witnessKey,
           witness.name,
+          witness.display_name,
           record ? witnessLabel(witness) : witness.name,
           app.rank,
           record?.rank,
@@ -373,8 +416,9 @@ export function createWitnessDirectory(
       const filterKey = JSON.stringify(filters);
       if (filterKey !== previousFilters) {
         const matching: WitnessDirectoryRow[] = [];
+        const nameQuery = foldName(filters.text.toLowerCase());
         for (const group of groups.values()) {
-          const row = summarize(group, filters);
+          const row = summarize(group, filters, nameQuery);
           if (row) matching.push(row);
         }
         matching.sort(
