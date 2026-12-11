@@ -361,3 +361,119 @@ test('contradictory document metadata cannot manufacture an appearance scope or 
     ],
   );
 });
+
+test('personal names match unaccented spellings and optional middle initials without joining people or scopes', () => {
+  const directory = createWitnessDirectory(
+    [
+      {
+        witness_key: 'm1',
+        person_key: 'm',
+        name: 'Glenn M. Hackbarth',
+        occasion: 'meeting:1',
+        congress: 118,
+        organization: 'Café Ágora',
+        position: 'Président',
+      },
+      {
+        witness_key: 'm2',
+        person_key: 'm',
+        name: 'Glenn M. Hackbarth',
+        occasion: 'meeting:2',
+        congress: 119,
+        organization: 'Commission',
+      },
+      {witness_key: 'r1', person_key: 'r', name: 'Glenn R. Hackbarth', occasion: 'meeting:1', congress: 118},
+      {witness_key: 'landry', name: 'Landry Signé', occasion: 'meeting:1'},
+      {witness_key: 'org', display_name: 'Café Ágora', organization: 'Café Ágora', occasion: 'meeting:1'},
+      {
+        witness_key: 'legacy',
+        display_name: 'Álvaro J. Díaz',
+        organization: 'Commission',
+        occasion: 'meeting:1',
+      },
+    ],
+    [
+      {person_key: 'm', name: 'Chairman Glenn M. Hackbarth', name_variants: ['Chairman Glenn M. Hackbarth']},
+      {person_key: 'r', name: 'Glenn R. Hackbarth'},
+    ],
+    [],
+    {mode: 'people', documentRows: () => [], packageSummary: () => undefined},
+  );
+  const search = (text: string, congress: number | null = null) =>
+    directory.page({text, congress, chamber: null, committee: null}, 0, 20).rows;
+  assert.deepEqual(
+    search('glenn hackbarth').map((row) => row.key),
+    ['m', 'r'],
+  );
+  for (const query of ['glenn m hackbarth', 'glenn m. hackbarth']) {
+    assert.deepEqual(
+      search(query).map((row) => row.key),
+      ['m'],
+    );
+  }
+  assert.deepEqual(search('glenn t. hackbarth'), []);
+  assert.deepEqual(
+    search('glenn hackbarth', 119).map((row) => [row.key, row.hearing_count, row.organizations]),
+    [['m', 1, ['Commission']]],
+  );
+  assert.deepEqual(
+    search('landry signe').map((row) => [row.kind, row.key, row.label]),
+    [['witness', 'landry', 'Landry Signé']],
+  );
+  assert.deepEqual(
+    search('signe\u0301').map((row) => row.key),
+    ['landry'],
+  );
+  assert.deepEqual(
+    search('alvaro diaz').map((row) => row.key),
+    ['legacy'],
+  );
+  assert.deepEqual(search('cafe agora'), []);
+  assert.deepEqual(search('president'), []);
+  assert.deepEqual(new Set(search('café ágora').map((row) => row.key)), new Set(['m', 'org']));
+  assert.deepEqual(search('café ágora', 119), []);
+});
+
+test('omitting an initial matches only the full surname, while original spellings retain substring search', () => {
+  const directory = createWitnessDirectory(
+    [
+      {witness_key: 'roy', name: 'James D. Roy'},
+      {witness_key: 'royston', name: 'James D. Royston'},
+      {witness_key: 'long', name: 'James Daniel Roy'},
+    ],
+    [],
+    [],
+    {mode: 'records', documentRows: () => [], packageSummary: () => undefined},
+  );
+  const keys = (text: string) =>
+    directory.page({text, chamber: null, congress: null, committee: null}, 0, 20).rows.map((row) => row.key);
+  assert.deepEqual(keys('james roy'), ['roy']);
+  assert.deepEqual(keys('james d. roy'), ['roy', 'royston']);
+  assert.deepEqual(keys('james d roy'), ['roy']);
+});
+
+test('normalized name matching respects word boundaries, personal name fields and Latin initials', () => {
+  const directory = createWitnessDirectory(
+    [
+      {witness_key: 'ha', name: 'Christine Hà'},
+      {witness_key: 'harada', name: 'Christine Harada'},
+      {witness_key: 'initial', name: 'Glenn M. Hackbarth'},
+      {witness_key: 'middle', name: 'Glenn Marie Hackbarth'},
+      {witness_key: 'tim', name: 'Tim Hackbarth'},
+      {witness_key: 'org', display_name: 'Café Ágora'.normalize('NFD'), organization: 'Café Ágora'},
+      {witness_key: 'han', name: '王 小 明'},
+    ],
+    [],
+    [],
+    {mode: 'records', documentRows: () => [], packageSummary: () => undefined},
+  );
+  const keys = (text: string) =>
+    directory.page({text, chamber: null, congress: null, committee: null}, 0, 20).rows.map((row) => row.key);
+  assert.deepEqual(keys('christine hà'), ['ha']);
+  assert.deepEqual(new Set(keys('christine ha')), new Set(['ha', 'harada']));
+  assert.deepEqual(keys('hà'), ['ha']);
+  assert.deepEqual(keys('glenn m.'), ['initial']);
+  assert.deepEqual(keys('m. hackbarth'), ['initial']);
+  assert.deepEqual(keys('cafe agora'), []);
+  assert.deepEqual(keys('王 明'), []);
+});

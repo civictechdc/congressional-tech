@@ -72,6 +72,8 @@ interface Group {
   key: string;
   label: string;
   names: string;
+  foldedNames?: string;
+  shortNames?: string[];
   occurrences: Occurrence[];
   sharedDocuments?: {first: number; end: number; docs: number[]}[];
 }
@@ -93,12 +95,53 @@ function searchText(values: unknown[]): string {
   return uniqueStrings(values).join('\n').toLowerCase();
 }
 
-function summarize(group: Group, filters: Filters): WitnessDirectoryRow | null {
+// Keep the published spelling for display. Normalize only personal names, never keys or affiliations.
+function foldName(lowerName: string): string {
+  return lowerName
+    .normalize('NFD')
+    .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+    .replace(/(^|\s)(\p{L})\.(?=\s|$)/gu, '$1$2')
+    .trim()
+    .replace(/\s+/gu, ' ');
+}
+
+function indexName(group: Group, name: string) {
+  const literal = name.toLowerCase();
+  const line = ' ' + literal + ' \n';
+  if (group.names.includes('\n' + line)) return;
+  group.names += line;
+  // Store the original substring index once. Only changed spellings need additional word-bounded entries.
+  const full = foldName(literal);
+  if (full !== literal && full) {
+    const foldedLine = ' ' + full + ' \n';
+    if (!group.foldedNames?.includes('\n' + foldedLine)) {
+      group.foldedNames = (group.foldedNames ?? '\n') + foldedLine;
+    }
+  }
+  // A bare single-character component represents an optional initial only for Latin spellings.
+  const initials = /^([\p{L}'’-]+) \p{Script=Latin} ([\p{L}'’-]+)$/u.exec(full);
+  if (initials) {
+    const short = initials[1] + ' ' + initials[2];
+    const shortNames = (group.shortNames ??= []);
+    if (!shortNames.includes(short)) shortNames.push(short);
+  }
+}
+
+function summarize(
+  group: Group,
+  filters: Filters,
+  nameQuery: {folded: string; bounded: string},
+): WitnessDirectoryRow | null {
   const hearings = new Set<string>(),
     docs = new Set<number>();
   const organizations = new Set<string>(),
     positions = new Set<string>();
-  const nameMatches = !filters.text || group.names.includes(filters.text);
+  const nameMatches =
+    group.names.includes(filters.text) ||
+    (nameQuery.folded.length > 0 &&
+      ((filters.text !== nameQuery.folded && group.names.includes(nameQuery.bounded)) ||
+        group.foldedNames?.includes(nameQuery.bounded) ||
+        group.shortNames?.includes(nameQuery.folded)));
   const scoped = filters.congress !== null || !!filters.chamber || !!filters.committee;
   let found = false;
   const matched = group.sharedDocuments ? new Set<number>() : null;
@@ -184,15 +227,29 @@ export function createWitnessDirectory(
         key,
         kind,
         label,
-        names: searchText([key, person?.name, person?.display_name, ...(person?.name_variants ?? [])]),
+        names: '\n',
         occurrences: [],
       };
+      for (const variant of uniqueStrings([
+        person?.name,
+        person?.display_name,
+        ...(person?.name_variants ?? []),
+      ]))
+        indexName(group, variant);
       groups.set(groupKey, group);
     }
 
-    for (const variant of uniqueStrings([witness.name, witness.display_name])) {
-      const name = variant.toLowerCase();
-      if (!group.names.includes(name)) group.names += '\n' + name;
+    // A legacy row may carry just its display name, or repeat the organization's name there.
+    const namedWitness =
+      witness.name ||
+      (witness.display_name &&
+        !uniqueStrings([witness.organization, ...(witness.organizations ?? [])]).some(
+          (org) =>
+            org.trim().normalize('NFC').toLowerCase() ===
+            witness.display_name.trim().normalize('NFC').toLowerCase(),
+        ));
+    if (namedWitness) {
+      for (const variant of uniqueStrings([witness.name, witness.display_name])) indexName(group, variant);
     }
     const linkedDocs = sources.documentRows(witnessKey);
     const first = group.occurrences.length;
@@ -248,8 +305,10 @@ export function createWitnessDirectory(
         organizations,
         positions,
         search: searchText([
+          key,
           witnessKey,
           witness.name,
+          witness.display_name,
           record ? witnessLabel(witness) : witness.name,
           app.rank,
           record?.rank,
@@ -373,8 +432,10 @@ export function createWitnessDirectory(
       const filterKey = JSON.stringify(filters);
       if (filterKey !== previousFilters) {
         const matching: WitnessDirectoryRow[] = [];
+        const folded = foldName(filters.text.toLowerCase());
+        const nameQuery = {folded, bounded: ' ' + folded + ' '};
         for (const group of groups.values()) {
-          const row = summarize(group, filters);
+          const row = summarize(group, filters, nameQuery);
           if (row) matching.push(row);
         }
         matching.sort(
