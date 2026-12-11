@@ -168,12 +168,26 @@ def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
                 r for r in silva["review_refs"] if r["role"] == "target"
             )
     browder["candidate_digest"] = decision_digest(browder)
+    forged_pair = copy.deepcopy(correct)
+    allen = next(
+        r
+        for r in forged_pair
+        if r["decision_id"] == "ct-reviewed-witness-pairs-2a0208241fb6a49d"
+    )
+    allen["target_key"] = silva["target_key"]
+    allen["review_refs"][-1] = next(
+        r for r in silva["review_refs"] if r["role"] == "target"
+    )
+    allen["candidate_digest"] = decision_digest(allen)
     # All three anchors and the recomputed decision digest are individually well formed.
     _validate_person_decisions(forged)
+    _validate_person_decisions(forged_pair)
     admit = REVIEWED_REGISTRIES["person_decisions"]
     admit(correct)
     with pytest.raises(ValueError, match="qualified batch"):
         admit(forged)
+    with pytest.raises(ValueError, match="qualified batch"):
+        admit(forged_pair)
     without_review = [r for r in correct if not r.get("review_refs")]
     with pytest.raises(ValueError, match="qualified batch"):
         admit(without_review)
@@ -196,6 +210,7 @@ def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
     for name, rows in (
         ("correct", correct),
         ("forged", forged),
+        ("forged_pair", forged_pair),
         ("omitted", without_review),
     ):
         inputs.append(
@@ -214,5 +229,6 @@ def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
     assert {name: result[0]["violations"] for name, result in actual.items()} == {
         "correct_result": 0,
         "forged_result": 1,
+        "forged_pair_result": 1,
         "omitted_result": 1,
     }

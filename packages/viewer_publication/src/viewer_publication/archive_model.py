@@ -641,7 +641,7 @@ def _validate_witness_affiliation_corrections(rows):
 
 
 def _validate_person_decisions(rows):
-    from viewer_publication.person_decisions import POLICY, PREFIX, validate_bound_decision
+    from viewer_publication.person_decisions import requires_bound_decision, validate_bound_decision
     seen=set()
     revoked={row.get('target_key') for row in rows if row.get('action')=='revoked'}
     assigned=set()
@@ -653,7 +653,7 @@ def _validate_person_decisions(rows):
                 or not row.get('policy_version') or not row.get('evidence')):
             raise ValueError('Invalid or duplicate reviewed person decision: '+str(did))
         seen.add(did)
-        if row.get('review_refs') is not None or (action=='accepted' and (did.startswith(PREFIX) or row['policy_version']==POLICY)):
+        if requires_bound_decision(row):
             validate_bound_decision(row)
         if action=='accepted' and did not in revoked:
             witness=row.get('witness_key')

@@ -40,6 +40,9 @@ Two lookups reproduce the acceptance boundary. For Shelanski, witness `ea3c178e6
 
 The reviewer can start at the existing Explorer `?person=` page or call `get_entity` on `people`, then inspect the linked witness and document. The current person corrections are accepted or revoked entries in `model/registries/person-decisions.json`. A reviewer who establishes a merge, split or hide uses that process, retaining the evidence and historical keys. The model carries aliases in `person_aliases.parquet`. The site and API follow unambiguous aliases and surface ambiguity or unresolved keys. A role correction revises the source annotation with the original release and evidence retained. It does not authorize a person correction.
 
+For a source-checked correction that joins published witness appearances,
+use the [review and replay procedure](../recovery/reviewed-witness-pairs.md).
+
 The baseline is the joint witness plan, sections 2 and 6, and the person identity draft, section 7, under `.cache/archive-release/investigations/`. The `ct-ha10` closeout records a separate check on risky groups and 200 random people, including a planted false merge. This qualification reuses that infrastructure. It covers document attribution and deliberately wrong roles, affiliations and identities. The batch required no new acquisition, public table or automated text extraction.
 
 The machine-readable ledger is `<main checkout>/.cache/archive-release/long-tail-20261120/senate-id/ct-kt2o-qualification.json`. Its cases include full source and text digests, exact offsets, quotes and live keys. From this checkout, run the adjacent `read_identity_sources.py` with the archive watchdog and then `qualify_identity.py` with the worktree Python. The first reads locally retained text by the full body digests in the release. The second verifies the document and appearance joins, checks every text digest and reconstructs every span.
