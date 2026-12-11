@@ -14,10 +14,10 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 import duckdb
+from viewer_publication.person_decisions import POLICY, PREFIX, decision_digest
 
 CT_RELEASE = "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c"
 LOCK = "e94d2b00ed884d066507e91f2801f1c047c2b10c0cdfd281b252ee5af500ed4a"
-PREFIX = "ct-spicyentities-v41-"
 EXCLUDED = {
     "statement_for_record",
     "member_statement",
@@ -97,17 +97,81 @@ def identifiers(db, entities):
     )
 
 
-def proof_records(db, ct, entities, witnesses, owners):
+def lobbyist_proof(item, witness, bundle, original_decisions):
+    """The locator, digest, and named appearance must occur in the very same supporting record."""
+    text = item["rationale"].partition("Evidence: ")[2]
+    if not text:
+        return None
+    try:
+        evidence, _ = json.JSONDecoder().raw_decode(text)
+    except json.JSONDecodeError:
+        return None
+    key = item["witness"]
+    if item["method_version"] == "spicy-regs-person-identity-review@2":
+        if not isinstance(evidence, dict):
+            return None
+        ref = bundle.get(evidence.get("content_digest"))
+        if not ref or (
+            ref.get("witness_key"),
+            ref.get("external_native_id"),
+            ref.get("body_sha256"),
+            ref.get("page_or_offset"),
+            ref.get("stated_name"),
+            ref.get("stated_org"),
+        ) != (
+            key,
+            "lda_lobbyist:" + item["anchor"],
+            "sha256:" + witness["sha"],
+            witness["source_locator"],
+            witness["name"],
+            witness["organization"],
+        ):
+            return None
+        return f"reviewed original hearing {ref['content_digest']} for LDA lobbyist {item['anchor']}"
+    if item[
+        "method_version"
+    ] != "spicy-regs-person-identity-review@1" or not isinstance(evidence, list):
+        return None
+    event = re.search(
+        r"spicy-regs:person_identity_decisions#(sha256:[0-9a-f]{64})", item["rationale"]
+    )
+    original = original_decisions.get(event.group(1)) if event else None
+    if not original or (
+        original["decision"],
+        original["witness_key"],
+        original["external_native_id"],
+        original["page_or_offset"],
+        original["body_sha256"],
+        original["stated_name"],
+        original["stated_org"],
+    ) != (
+        "accepted",
+        key,
+        "lda_lobbyist:" + item["anchor"],
+        witness["source_locator"],
+        "sha256:" + witness["sha"],
+        witness["name"],
+        witness["organization"],
+    ):
+        return None
+    if any(
+        isinstance(ref, dict)
+        and (ref.get("kind"), ref.get("stance"), ref.get("locator"), ref.get("sha256"))
+        == (
+            "hearing_record",
+            "supporting",
+            f"ct:witness:{key}#{witness['source_locator']}",
+            "sha256:" + witness["sha"],
+        )
+        for ref in evidence
+    ):
+        return f"reviewed hearing link to LDA lobbyist {item['anchor']}"
+    return None
+
+
+def proof_records(db, ct, entities, witnesses, owners, bundle, original_decisions):
     """Pair each dated judgement with the exact hearing it cites and the current public identifier owner."""
     proofs = {}
-    meeting_dates = {
-        r["event_id"]: str(r["meeting_date"])
-        for r in rows(
-            db,
-            "SELECT event_id, meeting_date FROM read_parquet(?)",
-            [str(ct / "meetings.parquet")],
-        )
-    }
     query = """
         WITH orientation AS (
             SELECT *, CASE WHEN left_source_system='ct_witness_appearance' THEN left_source_identifier ELSE right_source_identifier END AS witness,
@@ -149,33 +213,9 @@ def proof_records(db, ct, entities, witnesses, owners):
                 continue
             detail = f"publisher-supplied Bioguide ID {item['anchor']}"
         else:
-            cite = f"ct:witness:{key}#{witness['source_locator']}"
-            if method == "spicy-regs-person-identity-review@2":
-                text = item["rationale"].partition("Evidence: ")[2]
-                if not text.startswith("{"):
-                    continue
-                evidence, _ = json.JSONDecoder().raw_decode(text)
-
-                def norm(value):
-                    return " ".join(re.findall(r"[^\W_]+", (value or "").casefold()))
-
-                if not (
-                    norm(witness["organization"])
-                    and norm(witness["organization"])
-                    == norm(evidence.get("lda_matched_org"))
-                    and meeting_dates.get(witness["event_id"])
-                    == evidence.get("hearing_date")
-                    and evidence.get("hearing_date")
-                ):
-                    continue
-                detail = f"reviewed hearing on {evidence['hearing_date']} with the same stated organization as LDA lobbyist {item['anchor']}"
-            else:
-                if (
-                    f'"locator":"{cite}"' not in item["rationale"]
-                    or f'"sha256":"sha256:{witness["sha"]}"' not in item["rationale"]
-                ):
-                    continue
-                detail = f"reviewed hearing link to LDA lobbyist {item['anchor']}"
+            detail = lobbyist_proof(item, witness, bundle, original_decisions)
+            if not detail:
+                continue
         anchor = f"{item['scheme']}:{item['anchor']}"
         proofs[(key, anchor)] = f"{item['judgement_id']} ({method}), {detail}."
     for key, (person, digest, source) in REVIEWED.items():
@@ -219,6 +259,21 @@ def proof_records(db, ct, entities, witnesses, owners):
             proofs[(wk, "biography:" + body)] = (
                 f"House biography {body}, text {bio['text_sha256']}. {bio['finding']}"
             )
+    rosters = json.loads(
+        (
+            Path(__file__).parent / "fixtures/witness-directory-reviewed-rosters.json"
+        ).read_text()
+    )
+    for ref in rosters:
+        wk = ref["witness_key"]
+        if owners.get(wk) != ref["external"] or (
+            witnesses[wk]["sha"],
+            witnesses[wk]["source_locator"],
+        ) != (ref["record_sha"], ref["source_locator"]):
+            raise ValueError(f"Reviewed original roster changed for {wk}")
+        proofs[(wk, ref["anchor"])] = (
+            f"Primary roster {ref['source_locator']} on {ref['record_sha']}. {ref['finding']}"
+        )
     return proofs
 
 
@@ -228,7 +283,7 @@ def write_json(path, value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("ct", "entities", "out"):
+    for name in ("ct", "entities", "out", "lda-review"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument(
         "--verify-registry",
@@ -289,7 +344,27 @@ def main():
     owners = {r["original"]: r["external"] for r in claims}
     if len(owners) != len(claims):
         raise ValueError("Public appearance identifier has competing current owners")
-    proofs = proof_records(db, ct, entities, witnesses, owners)
+    review_file = args.lda_review / "spicy-regs-quarantine/ss-39zl-quarantined-v2.json"
+    original_file = args.lda_review / "person_identity_decisions.parquet"
+    pins["lda_original_decisions"] = checked(
+        original_file,
+        "47766fa9d5a4c7ce573f420f851137638d6dd07c1e8cb4b7fad138755262b873",
+    )
+    original_decisions = {
+        r["event_id"]: r
+        for r in rows(
+            db,
+            "SELECT event_id,decision,witness_key,external_native_id,page_or_offset,body_sha256,stated_name,stated_org FROM read_parquet(?)",
+            [str(original_file)],
+        )
+    }
+    pins["lda_review"] = checked(
+        review_file, "d70dbf4ad57179aa711fe32b1b04f70dd1e78af2f358c287c2341621c4d965e6"
+    )
+    bundle = {r["content_digest"]: r for r in json.loads(review_file.read_text())}
+    proofs = proof_records(
+        db, ct, entities, witnesses, owners, bundle, original_decisions
+    )
     by_witness = defaultdict(list)
     for (wk, anchor), evidence in proofs.items():
         by_witness[wk].append((anchor, evidence))
@@ -309,7 +384,26 @@ def main():
             if w["person_key"] not in people:
                 raise ValueError("Witness refers to missing CT person")
             ct_members[w["person_key"]].add(key)
+    # A signed statement identifies William/Bill Browder and both jobs. CT can correct its
+    # profile while preserving both distinct upstream identifiers in the appearance ledger.
+    browder_alt = "person:f9b637c9be94ca85"
+    browder_members = {
+        r["original"] for r in claims if r["external"] in (BROWDER, browder_alt)
+    }
+    if browder_members != {
+        "347eca5b7442d22b",
+        "db2cb2c2a6585938",
+        "4c4c89e56f244f91",
+        "e17b2934d50fafbd",
+        "46ee80c3fd94d4ec",
+    }:
+        raise ValueError(
+            "Re-review Browder's signed testimony against the new membership"
+        )
     for r in claims:
+        r["review_component"] = (
+            BROWDER if r["external"] == browder_alt else r["external"]
+        )
         wk = r["original"]
         alias = aliases.get(wk, {})
         current = (
@@ -338,11 +432,11 @@ def main():
             original_by_current[current].append(wk)
         if r["ct_person"]:
             ext_by_person[r["ct_person"]].add(r["external"])
-            person_by_ext[r["external"]].add(r["ct_person"])
+            person_by_ext[r["review_component"]].add(r["ct_person"])
     directory_by_ext = defaultdict(set)
     for r in claims:
         if r["in_directory"] and r["ct_person"]:
-            directory_by_ext[r["external"]].add(r["ct_person"])
+            directory_by_ext[r["review_component"]].add(r["ct_person"])
     registry = json.loads(REGISTRY.read_text())
     old = [r for r in registry if not r["decision_id"].startswith(PREFIX)]
     revoked = {r["target_key"] for r in old if r["action"] == "revoked"}
@@ -355,7 +449,7 @@ def main():
     accepted_anchors = {}
     if len({r["decision_id"] for r in registry}) != len(registry):
         raise ValueError("Registry has duplicate decision IDs")
-    for external in sorted(set(owners.values())):
+    for external in sorted(person_by_ext):
         groups = sorted(person_by_ext[external])
         directory_groups = directory_by_ext[external]
         if len(directory_groups) < 2:
@@ -401,7 +495,15 @@ def main():
                 protected_keys
                 or sorted(connected, key=lambda g: (-len(ct_members[g]), g))
             )[0]
-            candidates.append((anchor, connected, survivor))
+            # A member that already belongs to the survivor acquires no new assignment.
+            # For each departing group verify every new assignment on its own appearance.
+            connected = [
+                g
+                for g in connected
+                if g == survivor or all((wk, anchor) in proofs for wk in ct_members[g])
+            ]
+            if len(set(connected) & directory_groups) >= 2:
+                candidates.append((anchor, connected, survivor))
         # Several sources can corroborate the same grouping. A single source must span every
         # accepted group. Separate bridges cannot turn a chain into checked identity.
         union = {g for _, connected, _ in candidates for g in connected}
@@ -427,38 +529,50 @@ def main():
                             )
                         source = witnesses[wk]
                         evidence = (
-                            f"SpicyEntities seed-v41 ({LOCK[:12]}) links this appearance and its CT group "
-                            f"to {external}. "
+                            f"SpicyEntities seed-v41 ({LOCK[:12]}) publishes "
+                            f"{', '.join(sorted(ext_by_person[g]))} for the originating CT person and "
+                            f"{', '.join(sorted(ext_by_person[survivor]))} for the destination. "
                             + " ".join(review)
-                            + f" This appearance: {source['source_locator']} on {source['sha']}."
                         )
-                        digest = hashlib.sha256(
-                            json.dumps(
-                                [
-                                    CT_RELEASE,
-                                    LOCK,
-                                    external,
-                                    anchor,
-                                    connected,
-                                    survivor,
-                                    wk,
-                                    source["sha"],
-                                    review,
-                                ]
-                            ).encode()
-                        ).hexdigest()
-                        decisions.append(
-                            dict(
-                                decision_id=PREFIX + wk,
-                                policy_version="person-v1",
-                                action="accepted",
-                                kind="merge",
-                                witness_key=wk,
-                                target_key=survivor,
-                                candidate_digest=digest,
-                                evidence=evidence,
+                        # Every moved row is supported by its own cited hearing or a separately
+                        # reviewed original roster identifying the same person in that role.
+                        own = by_witness.get(wk, [])
+                        occurrence = next(
+                            (reason for a, reason in own if a == anchor), None
+                        )
+                        if not occurrence:
+                            raise ValueError(
+                                f"Missing individual source review for {wk}"
                             )
+                        evidence += f" This appearance: {source['source_locator']} on {source['sha']}. {occurrence}"
+                        refs = []
+                        for role, key, original_group in (
+                            ("appearance", wk, g),
+                            ("source", cluster_proofs[g][0], g),
+                            ("target", cluster_proofs[survivor][0], survivor),
+                        ):
+                            raw = witnesses[key]
+                            refs.append(
+                                dict(
+                                    role=role,
+                                    witness_key=key,
+                                    prior_person_key=original_group,
+                                    record_sha=raw["sha"],
+                                    source_locator=raw["source_locator"],
+                                )
+                            )
+                        decision = dict(
+                            decision_id=PREFIX + wk,
+                            policy_version=POLICY,
+                            action="accepted",
+                            kind="merge",
+                            witness_key=wk,
+                            target_key=survivor,
+                            evidence=evidence,
+                            review_refs=refs,
                         )
+                        decision["candidate_digest"] = decision_digest(decision)
+                        decisions.append(decision)
         for group in groups:
             proof, missing = group_proofs[group]
             if conflict:
@@ -492,7 +606,10 @@ def main():
                     in_directory=group in directory_groups,
                     status=status,
                     reason=reason,
-                    competing_owners=sorted(ext_by_person[group] - {external}),
+                    published_owners=sorted(ext_by_person[group]),
+                    competing_owners=sorted(ext_by_person[group])
+                    if len(ext_by_person[group]) > 1
+                    else [],
                     missing_public_appearance_keys=missing,
                     verified_anchors=dict(proof),
                     current_appearance_keys=sorted(ct_members[group]),
@@ -503,12 +620,22 @@ def main():
         raise ValueError("More than one new decision for the same appearance")
     if protected & {r["witness_key"] for r in decisions}:
         raise ValueError("New assignment would supersede an existing review")
+    all_revoked = {row["target_key"] for row in registry if row["action"] == "revoked"}
+    if all_revoked & {r["decision_id"] for r in decisions}:
+        raise ValueError(
+            "A proposed v41 assignment has been revoked; review its source evidence before replaying"
+        )
     if args.verify_registry:
         stored = sorted(
             (r for r in registry if r["decision_id"].startswith(PREFIX)),
             key=lambda r: r["witness_key"],
         )
-        if stored != decisions:
+        active_stored = [
+            r
+            for r in stored
+            if r["action"] == "accepted" and r["decision_id"] not in all_revoked
+        ]
+        if active_stored != decisions:
             raise ValueError(
                 "Registry v41 decisions, source evidence or candidate digests differ from the pinned inputs"
             )
@@ -520,7 +647,7 @@ def main():
         writer = csv.DictWriter(output, fieldnames=[*claims[0], "disposition"])
         writer.writeheader()
         for r in claims:
-            state = coverage.get((r["external"], r["ct_person"]))
+            state = coverage.get((r["review_component"], r["ct_person"]))
             if not state:
                 if not r["current"]:
                     state = "historical appearance " + r["key_status"]
@@ -533,24 +660,20 @@ def main():
                 else:
                     state = "already one directory person"
             writer.writerow(dict(r, disposition=state))
-    grades_by_external = defaultdict(set)
-    for j in rows(
-        db,
-        """
-        SELECT left_source_system,right_source_system,left_source_identifier,right_source_identifier,evidence_grade
-        FROM read_parquet(?) WHERE retracted_at IS NULL AND judgement='positive' AND audience='publishable'
-          AND (left_source_system='ct_witness_appearance' OR right_source_system='ct_witness_appearance')
-    """,
-        [str(entities / "entity_judgements.parquet")],
-    ):
-        for side in ("left", "right"):
-            owner = (
-                owners.get(j[side + "_source_identifier"])
-                if j[side + "_source_system"] == "ct_witness_appearance"
-                else None
-            )
-            if owner in accepted_anchors:
-                grades_by_external[owner].add(j["evidence_grade"])
+    evidence_used = Counter()
+    for row in decisions:
+        evidence = row["evidence"]
+        methods = re.findall(r"jdg-[0-9a-f]+ \(([^)]+)\)", evidence)
+        sources = set(methods)
+        if "House biography" in evidence:
+            sources.add("reviewed House biography")
+        if (
+            "Primary roster" in evidence
+            or "GovInfo CHRG-" in evidence
+            or "House hearing " in evidence
+        ):
+            sources.add("reviewed primary hearing record")
+        evidence_used[" + ".join(sorted(sources))] += 1
     report = dict(
         ct_release=CT_RELEASE,
         spicyentities_lock=LOCK,
@@ -564,12 +687,7 @@ def main():
             {r["external"] for r in ledger if r["status"] == "accepted"}
         ),
         accepted_sources=dict(Counter(accepted_anchors.values())),
-        accepted_public_judgement_grades=dict(
-            Counter(
-                "+".join(sorted(grades_by_external[e])) or "no annotated judgement"
-                for e in accepted_anchors
-            )
-        ),
+        assignments_by_evidence_used=dict(evidence_used),
         new_per_appearance_assignments=len(decisions),
     )
     write_json(out / "report.json", report)

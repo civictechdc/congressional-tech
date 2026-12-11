@@ -358,6 +358,10 @@ def publication_checks(schema, auxiliary, published=None, *, keyed_documents=Tru
                 witnesses_export w RIGHT ANTI JOIN ({prior_wk_sql}) pw ON w.witness_key=pw.wk
             ) ON m.old_key=pw.wk) AS lost_witness_keys''')
     if 'people' in auxiliary and 'witnesses' in auxiliary:
+        if input_names and 'person_decisions' in input_names:
+            from viewer_publication.person_decisions import mismatched_reviewed_sources_sql
+            review_check=mismatched_reviewed_sources_sql('prior_witnesses' in input_names)
+            checks.append(f'({review_check}) AS mismatched_reviewed_person_sources')
         checks.append('''(SELECT count(*) FROM people_export p RIGHT ANTI JOIN witnesses_export w ON p.person_key=w.person_key
             WHERE w.person_key IS NOT NULL) AS missing_witness_person''')
         checks.append('''(SELECT count(*) FROM witnesses_export w RIGHT ANTI JOIN (
