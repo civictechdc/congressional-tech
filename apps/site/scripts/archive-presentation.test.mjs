@@ -507,7 +507,7 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
   assert.equal(tabTotalCount('documents',6,counts),6);
   assert.equal(tabTotalCount('hearings',6,counts),12);
   assert.equal(tabTotalCount('committees',6,counts),8);
-  assert.equal(tabTotalCount('witnesses',6,counts),34);
+  assert.equal(tabTotalCount('witnesses',6,counts),null);
   assert.equal(tabTotalCount('members',6,counts),535);
   assert.equal(tabTotalCount('subjects',6,counts),125);
 
@@ -542,11 +542,12 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
 
   const witnessesListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'witnesses',
-    rows:[{witness_key:'smith_jane',name:'Dr. Jane Smith',organizations:['National Transit Institute'],positions:['Director'],appearances:[{}],list_rows:[0,1]}],
+    rows:[{kind:'person',key:'smith_jane',label:'Dr. Jane Smith',organizations:['National Transit Institute'],positions:['Director'],hearing_count:1,document_count:2}],
     ...commonCallbacks,
   }));
   assert(witnessesListHtml.includes('Dr. Jane Smith'));
   assert(witnessesListHtml.includes('2 documents'));
+  assert(witnessesListHtml.includes('1 listed hearing'));
 
   const membersListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'members',
@@ -1123,6 +1124,33 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
     assert.equal(listEntitiesCalls[0].kind,'subjects');
     assert(container.textContent?.includes('Demo Accountability Bill'),'Bills & Nominations results must render instead of error notice');
     assert(!container.textContent?.includes('Could not load bills and nominations'));
+
+    // A failed direct route offers retry. A completed empty lookup shows the missing-record notice.
+    for(const field of ['person','witness']){
+      let reads=0;
+      fakeClient[field==='person'?'getPerson':'getWitness']=async()=>{
+        if(++reads===1)throw new Error('Archive file unavailable');
+        return null;
+      };
+      await act(async()=>{
+        root.render(React.createElement(Harness,{key:field,initialNav:readArchiveNavigation('?tab=witnesses&'+field+'=key')}));
+      });
+      const alert=container.querySelector('[role="alert"]');
+      assert.match(alert?.textContent??'',/Archive file unavailable/);
+      assert(!container.textContent.includes('No matching witness found.'));
+      await act(async()=>{alert.querySelector('button').click();});
+      assert.equal(reads,2);
+      assert(container.textContent.includes('No matching witness found.'));
+    }
+    // A stale secondary witness key must not hide the selected person profile.
+    let staleReads = 0;
+    fakeClient.getWitness = async () => {staleReads++;throw new Error('Stale witness unavailable');};
+    fakeClient.getPerson = async () => ({person_key:'current',name:'Current person',appearances:[],documents:[]});
+    await act(async()=>{
+      root.render(React.createElement(Harness,{key:'mixed',initialNav:readArchiveNavigation('?tab=witnesses&person=current&witness=stale')}));
+    });
+    assert(container.querySelector('[data-archive-entity="person"]'));
+    assert.equal(staleReads,0);
 
     await act(async()=>{root.unmount();});
   }finally{

@@ -1,57 +1,12 @@
+import {createWitnessDirectory, directoryColumns} from './witness-directory.ts';
+import {formatRankedName, normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
+export {formatRankedName, normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
 import {ArchiveReleaseChangedError, awaitShared} from './cache.ts';
 
 export type RelationState = 'ready' | 'missing' | 'unavailable';
 
-// Rows in a hearing's list that are not outside witnesses: they keep their place with this tag and stay out of the
-// witness count. member_appearance is a sitting Member of Congress acting officially (ct-kw85).
-const RECORD_ENTRY_LABELS = new Map([
-  ['statement_for_record', 'Statement for the record'],
-  ['member_statement', 'Member statement'],
-  ['record_material', 'Record material'],
-  ['member_appearance', 'Member'],
-]);
-
-export const witnessRecordEntryLabel = (kind: string) => RECORD_ENTRY_LABELS.get(kind);
-// The Member a row links to: the archive's match when it has one (the publisher's ID when that names a known Member,
-// else a name match, marked as such: a publisher typo such as KOOO395 stays published but is not linked), else the
-// publisher's ID as published.
-export const witnessMember = (w: any): { bioguide_id: string, name_matched: boolean } | null =>
-  w?.matched_bioguide_id ? { bioguide_id: String(w.matched_bioguide_id), name_matched: w.match_basis !== 'publisher_id' }
-    : w?.bioguide_id ? { bioguide_id: String(w.bioguide_id), name_matched: false } : null;
-export const formatRankedName = (name: any, rank?: any): string => {
-  const cleanName = String(name ?? '').trim();
-  const cleanRank = String(rank ?? '').trim();
-  if (!cleanName) return cleanRank;
-  if (!cleanRank) return cleanName;
-  const lowerName = cleanName.toLowerCase(), lowerRank = cleanRank.toLowerCase();
-  if (lowerName === lowerRank || lowerName.startsWith(lowerRank + ' ') || lowerName.startsWith(lowerRank + '.')) {
-    return cleanName;
-  }
-  return `${cleanRank} ${cleanName}`;
-};
-
-// A witness row's label: its name (with military rank before and credentials after when stated; ct-17op), else its
-// record-entry kind, else the organization its line lists (a line that names only an organization keeps its row with
-// no name, ct-rg34), and the key only when nothing else is stated.
-export const witnessLabel = (w: any): string => {
-  if (w?.name) {
-    const base = formatRankedName(w.display_name || w.name, w.rank);
-    if (!w.credentials) return base;
-    const creds = String(w.credentials).trim();
-    return creds ? (/^[(\[]/.test(creds) ? `${base} ${creds}` : `${base}, ${creds}`) : base;
-  }
-  return String(witnessRecordEntryLabel(w?.witness_type) || w?.organization || w?.witness_key || w?.name_key || '');
-};
-
 const hex = (value: Uint8Array) => [...value].map(v => v.toString(16).padStart(2, '0')).join('');
 const date = (value: any) => value instanceof Date ? value.toISOString().slice(0, 10) : value == null ? null : String(value).slice(0, 10);
-
-export const normalizePersonKey = (key: any): string => {
-  const clean = String(key ?? '').trim();
-  if (/^[a-z][0-9]{6}$/i.test(clean)) return clean.toUpperCase();
-  if (/^[0-9a-f]{16}$/i.test(clean)) return clean.toLowerCase();
-  return clean;
-};
 
 export const normalizeOrgId = (key: any): string => String(key ?? '').trim().toLowerCase();
 
@@ -61,7 +16,7 @@ export interface ArchiveEntityContext {
   columns: Map<string, any>;
   value: (name: string, i: number) => any;
   row: (i: number) => any;
-  entity: (name: string) => Promise<any[]>;
+  entity: (name: string, only?: string[]) => Promise<any[]>;
   resolve: (key: string) => Promise<number | null>;
   entry: (index: number, signal?: AbortSignal) => Promise<any>;
   versions: (index: number, signal?: AbortSignal) => Promise<any[]>;
@@ -1657,6 +1612,29 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     };
   }
 
+  const witnessDirectory = () => memoized('witness_directory', async () => {
+    const hasPeople = files.has('people.parquet');
+    const [witnesses, people] = await Promise.all([
+      entity('witnesses', directoryColumns.witnesses),
+      hasPeople ? entity('people', directoryColumns.people) : Promise.resolve([]),
+    ]);
+    return createWitnessDirectory(witnesses, people, undefined, {
+      mode: hasPeople ? 'people' : 'records',
+      documentRows: key => rowsForColumn('witness_keys', key),
+      documentScope: row => {
+        const chambers = value('chambers',row) ?? [];
+        const congress = value('congress',row);
+        return {
+          congress:congress == null ? null : Number(congress),
+          chamber:chambers.length===1 ? String(chambers[0]).toLowerCase() : null,
+          committee_keys:(value('committee_keys',row) ?? []).map((k:any)=>String(k).toLowerCase()),
+          events:(value('meeting_keys',row) ?? []).map(String),
+        };
+      },
+      packageSummary,
+    });
+  });
+
   async function listEntities(kind: string, options: any = {}, signal?: AbortSignal) {
     signal?.throwIfAborted();
     const offset = Math.max(0, Number(options.offset) || 0), limit = Math.min(1000, Math.max(1, Number(options.limit) || 100));
@@ -1664,6 +1642,17 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const rawCong = options.congress, congressFilter = rawCong != null && rawCong !== '' && rawCong !== 'all' ? Number(rawCong) : null;
     const chamberFilter = options.chamber && options.chamber !== 'all' ? String(options.chamber).toLowerCase() : null;
     const committeeFilter = options.committee ? String(options.committee).toLowerCase() : null;
+    if (kind === 'witness_directory') {
+      const directory = await awaitShared(witnessDirectory(), signal);
+      const filters = {text, congress: congressFilter, chamber: chamberFilter, committee: committeeFilter};
+      if (directory.needsMeetings(filters)) {
+        await awaitShared(memoized('witness_directory_scope', async () => {
+          directory.applyMeetingScopes(await entity('meetings', directoryColumns.meetings));
+          return true;
+        }), signal);
+      }
+      return directory.page(filters, offset, limit);
+    }
     let items: any[] = [];
     switch (kind) {
       case 'meetings': items = (await meetingsIndex()).rows; break;
