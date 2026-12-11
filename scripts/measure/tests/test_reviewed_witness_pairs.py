@@ -1,9 +1,17 @@
 import copy
 import json
 
+import duckdb
 import pytest
 
-from scripts.measure.reviewed_witness_pairs import HEARING_FIELDS, REVIEWS, assignments
+from scripts.measure.reviewed_witness_pairs import (
+    HEARING_FIELDS,
+    REVIEWS,
+    assignments,
+    checked_release_manifest,
+    linked_biographies,
+)
+from viewer_publication.archive_format import release_identity
 
 
 def fixture():
@@ -25,6 +33,42 @@ def fixture():
                 )
                 owners[key] = {review["external_owner"]}
     return reviews, witnesses, biographies, owners
+
+
+def test_modified_manifest_cannot_keep_the_original_release_id(tmp_path):
+    files = [dict(name="detail.parquet", sha256="f" * 64, size=1, rows=1)]
+    expected = release_identity(1, files)
+    manifest = tmp_path / "manifest.json"
+    original = dict(release_id=expected, schema_version=1, files=files)
+    manifest.write_text(json.dumps(original))
+    assert checked_release_manifest(tmp_path, expected) == {"detail.parquet": "f" * 64}
+    files[0]["rows"] = 2
+    manifest.write_text(json.dumps(original))
+    with pytest.raises(ValueError, match="does not identify release"):
+        checked_release_manifest(tmp_path, expected)
+
+
+def test_biography_link_must_identify_the_reviewed_body(tmp_path):
+    detail = tmp_path / "detail.parquet"
+    body = "ab" * 32
+    document = dict(body_sha=body, link_key="ab" * 8)
+    witnesses = {"alice": {"superseded_by": None}}
+    with duckdb.connect() as db:
+        db.execute(
+            """
+            CREATE TABLE detail AS SELECT from_hex(?) AS saved_body,
+            from_hex(?) AS link_key, ['alice'] AS witness_keys,
+            ['witness-biography'] AS document_kind
+        """,
+            [body, document["link_key"]],
+        )
+        db.table("detail").write_parquet(str(detail))
+        assert linked_biographies(db, detail, [document], witnesses) == {
+            body: {"alice"}
+        }
+        document["link_key"] = "cd" * 8
+        with pytest.raises(ValueError, match="link does not identify body"):
+            linked_biographies(db, detail, [document], witnesses)
 
 
 def test_reviewed_moves_leave_unowned_and_uncorroborated_appearances_in_place():

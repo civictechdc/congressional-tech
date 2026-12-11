@@ -18,8 +18,8 @@ QUALIFIED_PAIRS_SHA256 = (
     "d2a24086ceb85cc9efa5cdc23e8fcfb3c21f3a50e5467ede240c003ae756792c"
 )
 QUALIFIED_BATCHES = {
-    POLICY: (PREFIX, QUALIFIED_V41_SHA256),
-    PAIRS_POLICY: (PAIRS_PREFIX, QUALIFIED_PAIRS_SHA256),
+    POLICY: (PREFIX, QUALIFIED_V41_SHA256, 276),
+    PAIRS_POLICY: (PAIRS_PREFIX, QUALIFIED_PAIRS_SHA256, 5),
 }
 QUALIFIED_FIELDS = ("decision_id", "witness_key", "target_key", "candidate_digest")
 REFERENCE_ROLES = {"appearance", "source", "target"}
@@ -35,7 +35,7 @@ def decision_digest(row):
 
 def validate_qualified_batch(rows):
     # Pin the originally accepted evidence. A later explicit revocation can retire an assignment.
-    for policy, (_, expected) in QUALIFIED_BATCHES.items():
+    for policy, (_, expected, _) in QUALIFIED_BATCHES.items():
         if qualified_batch_digest(rows, policy) != expected:
             raise ValueError(
                 f"{policy} assignments differ from the independently qualified batch"
@@ -61,7 +61,7 @@ def requires_bound_decision(row):
         and (
             row.get("policy_version") in QUALIFIED_BATCHES
             or row["decision_id"].startswith(
-                tuple(prefix for prefix, _ in QUALIFIED_BATCHES.values())
+                tuple(prefix for prefix, _, _ in QUALIFIED_BATCHES.values())
             )
         )
     )
@@ -69,11 +69,18 @@ def requires_bound_decision(row):
 
 def unqualified_batch_sql():
     fields = "||'|'||".join(QUALIFIED_FIELDS)
+    roles = ("appearance", "source", "target")
+    refs = " AND ".join(
+        f"array_element(review_refs,{position})['role']='{role}'"
+        for position, role in enumerate(roles, start=1)
+    )
     checks = [
-        f"""encode(sha256(coalesce(string_agg(
-            CASE WHEN policy_version='{policy}' THEN {fields} END,
+        f"""count(*) FILTER (WHERE policy_version='{policy}') = {size}
+          AND encode(sha256(coalesce(string_agg(
+            CASE WHEN policy_version='{policy}' AND array_length(review_refs)=3 AND {refs}
+                THEN {fields} END,
             chr(10) ORDER BY decision_id), '')), 'hex') = '{expected}'"""
-        for policy, (_, expected) in QUALIFIED_BATCHES.items()
+        for policy, (_, expected, size) in QUALIFIED_BATCHES.items()
     ]
     return f"""SELECT CASE WHEN {' AND '.join(checks)}
         THEN 0 ELSE 1 END FROM person_decisions WHERE action='accepted'"""

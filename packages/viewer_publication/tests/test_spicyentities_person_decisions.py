@@ -179,6 +179,23 @@ def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
         r for r in silva["review_refs"] if r["role"] == "target"
     )
     allen["candidate_digest"] = decision_digest(allen)
+    extra_null = {
+        **allen,
+        "decision_id": "ct-reviewed-witness-pairs-d485123ae7a15ab8",
+        "witness_key": "d485123ae7a15ab8",
+        "candidate_digest": None,
+        "review_refs": None,
+    }
+    missing_refs = copy.deepcopy(correct)
+    pairs_record = next(
+        r for r in missing_refs if r["decision_id"] == allen["decision_id"]
+    )
+    pairs_record["review_refs"] = None
+    wrong_roles = copy.deepcopy(correct)
+    pairs_record = next(
+        r for r in wrong_roles if r["decision_id"] == allen["decision_id"]
+    )
+    pairs_record["review_refs"][-1]["role"] = "source"
     # All three anchors and the recomputed decision digest are individually well formed.
     _validate_person_decisions(forged)
     _validate_person_decisions(forged_pair)
@@ -212,6 +229,9 @@ def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
         ("forged", forged),
         ("forged_pair", forged_pair),
         ("omitted", without_review),
+        ("extra_null", [*correct, extra_null]),
+        ("missing_refs", missing_refs),
+        ("wrong_roles", wrong_roles),
     ):
         inputs.append(
             json_input(tmp_path, name, rows, **REGISTRIES["person_decisions"])
@@ -231,4 +251,7 @@ def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
         "forged_result": 1,
         "forged_pair_result": 1,
         "omitted_result": 1,
+        "extra_null_result": 1,
+        "missing_refs_result": 1,
+        "wrong_roles_result": 1,
     }

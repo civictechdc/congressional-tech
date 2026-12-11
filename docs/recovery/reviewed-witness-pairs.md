@@ -28,8 +28,8 @@ as a starting point for a source-supported correction:
    requires further review.
 4. Replay the reviews against the selected archive and the pinned public
    SpicyEntities seed-v41 release. Use `--review-file` for a draft. The
-   replay checks byte digests from both release manifests, the complete
-   current witness list for each biography, and the exact hearing evidence
+   replay checks the archive release ID and file digests, the saved biography
+   link and complete current witness list, and the exact hearing evidence
    and public owner for each reviewed appearance.
 
 ```sh
@@ -41,7 +41,8 @@ as a starting point for a source-supported correction:
 Omit `--verify-registry` while developing a draft. Compare the resulting
 `person-decisions.json` against the proposed registry change. Review
 `history.json` for the inherited person keys and any historical witness-key
-redirects. Have an independent reviewer reproduce the decisions and verify
+redirects that reach a current or superseded appearance. Have an independent
+reviewer reproduce the decisions and verify
 the source evidence and exact archive delta before qualifying the digest for
 publication. Keep previously qualified decisions and their original digests.
 Record an explicit revocation if a later review retires a decision. Both

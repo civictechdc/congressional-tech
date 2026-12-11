@@ -11,6 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import duckdb
+from viewer_publication.archive_format import release_identity
 from viewer_publication.person_decisions import (
     PAIRS_POLICY,
     PAIRS_PREFIX,
@@ -159,13 +160,49 @@ def assignments(reviews, witnesses, biographies, owners, protected):
     return sorted(result, key=lambda r: r["witness_key"])
 
 
+def checked_release_manifest(ct, expected_id):
+    manifest = json.loads((ct / "manifest.json").read_text())
+    if (
+        manifest["release_id"] != expected_id
+        or release_identity(manifest["schema_version"], manifest["files"])
+        != expected_id
+    ):
+        raise ValueError(f"Manifest does not identify release {expected_id}")
+    return {f["name"]: f["sha256"] for f in manifest["files"]}
+
+
+def linked_biographies(db, detail, documents, witnesses):
+    bodies = [doc["body_sha"] for doc in documents]
+    observed_links = set()
+    biographies = defaultdict(set)
+    for row in rows(
+        db,
+        """
+        SELECT lower(hex(link_key)) AS link_key,lower(hex(saved_body)) AS body,
+            unnest(witness_keys) AS witness_key
+        FROM read_parquet(?) WHERE list_contains(document_kind, 'witness-biography')
+          AND lower(hex(saved_body)) IN (SELECT unnest(?))
+        """,
+        [str(detail), bodies],
+    ):
+        observed_links.add((row["link_key"], row["body"]))
+        key = row["witness_key"]
+        if key in witnesses and not witnesses[key]["superseded_by"]:
+            biographies[row["body"]].add(key)
+    for doc in documents:
+        if (doc["link_key"], doc["body_sha"]) not in observed_links:
+            raise ValueError(
+                f"Reviewed biography link does not identify body {doc['body_sha']}"
+            )
+    return biographies
+
+
 def replay(ct, entities, review_file, registry):
     review = json.loads(review_file.read_text())
-    ctmeta = json.loads((ct / "manifest.json").read_text())
+    files = checked_release_manifest(ct, review["ct_release"])
     pub = json.loads((entities.parent.parent / "publication.v1.json").read_text())
-    if ctmeta["release_id"] != review["ct_release"] or pub["lockSha256"] != LOCK:
-        raise ValueError("Unexpected selected releases")
-    files = {f["name"]: f["sha256"] for f in ctmeta["files"]}
+    if pub["lockSha256"] != LOCK:
+        raise ValueError("Unexpected SpicyEntities release")
     for filename in ("witnesses.parquet", "witness_key_map.parquet", "detail.parquet"):
         checked(ct / filename, files[filename])
     for name in ("entity_identifiers", "entity_resolution"):
@@ -202,22 +239,10 @@ def replay(ct, entities, review_file, registry):
                 current = witnesses[key]["superseded_by"] or key
                 owners[current].add(claim["external"])
 
-        bodies = [
-            bio["body_sha"] for item in review["reviews"] for bio in item["biographies"]
-        ]
-        biographies = defaultdict(set)
-        for row in rows(
-            db,
-            """
-            SELECT lower(hex(saved_body)) AS body,unnest(witness_keys) AS witness_key
-            FROM read_parquet(?) WHERE list_contains(document_kind, 'witness-biography')
-              AND lower(hex(saved_body)) IN (SELECT unnest(?))
-        """,
-            [str(ct / "detail.parquet"), bodies],
-        ):
-            key = row["witness_key"]
-            if key in witnesses and not witnesses[key]["superseded_by"]:
-                biographies[row["body"]].add(key)
+        documents = [bio for item in review["reviews"] for bio in item["biographies"]]
+        biographies = linked_biographies(
+            db, ct / "detail.parquet", documents, witnesses
+        )
 
     revoked = {r["target_key"] for r in registry if r["action"] == "revoked"}
     protected = {
@@ -250,7 +275,11 @@ def replay(ct, entities, review_file, registry):
         }
         for key, canonical in sorted(superseded.items())
     ]
-    alias_keys = {key: wk for key, wk in sorted(redirects.items()) if wk in targets}
+    alias_keys = {
+        key: wk
+        for key, wk in sorted(redirects.items())
+        if wk in targets or wk in superseded
+    }
     return decisions, dict(superseded=history, historical_appearance_keys=alias_keys)
 
 
