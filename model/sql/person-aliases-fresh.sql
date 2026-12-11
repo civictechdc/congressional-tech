@@ -16,23 +16,14 @@ WITH live_people AS (
  FROM witness_key_map
  WHERE status='ambiguous' AND candidate_keys IS NOT NULL
 ), resolved_wks AS (
- SELECT g.old_person_key,r.witness_key AS cur_wk,true AS accounted
+ -- A missing or personless appearance must survive through the group decision.
+ SELECT g.old_person_key,
+  coalesce(r.witness_key,CASE WHEN m.status='unambiguous' THEN m.witness_key ELSE ma.cand_wk END) AS cur_wk,
+  r.witness_key IS NOT NULL OR m.old_key IS NOT NULL AS accounted
  FROM gone_wks g
- JOIN appearance_records_resolved r ON r.witness_key=g.prior_wk
- UNION ALL
- SELECT g.old_person_key,m.witness_key AS cur_wk,true AS accounted
- FROM gone_wks g
- JOIN witness_key_map m ON m.old_key=g.prior_wk
- WHERE m.status='unambiguous' AND m.witness_key IS NOT NULL
- UNION ALL
- SELECT g.old_person_key,ma.cand_wk AS cur_wk,true AS accounted
- FROM gone_wks g
- JOIN wkm_amb_unnested ma ON ma.old_key=g.prior_wk
- UNION ALL
- SELECT g.old_person_key,cast(NULL AS VARCHAR) AS cur_wk,true AS accounted
- FROM gone_wks g
- JOIN witness_key_map m ON m.old_key=g.prior_wk
- WHERE m.status='unresolved'
+ LEFT JOIN appearance_records_resolved r ON r.witness_key=g.prior_wk
+ LEFT JOIN witness_key_map m ON m.old_key=g.prior_wk
+ LEFT JOIN wkm_amb_unnested ma ON ma.old_key=g.prior_wk
 ), mapped_pks AS (
  SELECT
   rw.old_person_key,
@@ -61,7 +52,11 @@ WITH live_people AS (
  SELECT
   m.old_person_key,
   min(m.cand_pk) AS min_pk,
-  max(m.cand_pk) AS max_pk,
+  CASE
+   WHEN bool_or(m.cand_pk IS NULL) THEN 'unresolved'
+   WHEN min(m.cand_pk)<>max(m.cand_pk) THEN 'ambiguous'
+   ELSE 'unambiguous'
+  END AS status,
   min(m.decision_id) AS decision_id,
   min(m.decision_kind) AS decision_kind,
   bool_or(m.accounted) AS any_accounted
@@ -70,24 +65,21 @@ WITH live_people AS (
 )
 SELECT
  gp.old_person_key,
- CASE WHEN fg.min_pk IS NOT NULL AND fg.min_pk=fg.max_pk THEN fg.min_pk END AS person_key,
+ CASE WHEN fg.status='unambiguous' THEN fg.min_pk END AS person_key,
+ fg.status,
  CASE
-  WHEN fg.min_pk IS NOT NULL AND fg.min_pk=fg.max_pk THEN 'unambiguous'
-  WHEN fg.min_pk IS NOT NULL AND fg.min_pk<>fg.max_pk THEN 'ambiguous'
-  ELSE 'unresolved'
- END AS status,
- CASE
+  WHEN fg.status='unresolved' THEN NULL
   WHEN fg.decision_kind='merge' THEN 'merged'
   WHEN fg.decision_kind='split' THEN 'split'
   WHEN fg.decision_kind='hide' THEN 'hidden'
-  WHEN fg.min_pk IS NOT NULL AND fg.min_pk=fg.max_pk THEN
+  WHEN fg.status='unambiguous' THEN
    CASE WHEN coalesce(fi.has_multiple_sources,false) THEN 'merged' ELSE 'regrouped' END
-  WHEN fg.min_pk IS NOT NULL AND fg.min_pk<>fg.max_pk THEN 'split'
+  WHEN fg.status='ambiguous' THEN 'split'
  END AS kind,
  fg.decision_id,
  gp.last_release_id,
  CASE
-  WHEN fg.min_pk IS NOT NULL AND fg.min_pk<>fg.max_pk THEN ca.candidate_keys
+  WHEN fg.status='ambiguous' THEN ca.candidate_keys
   ELSE arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')
  END AS candidate_keys
 FROM target_fan_in fi
