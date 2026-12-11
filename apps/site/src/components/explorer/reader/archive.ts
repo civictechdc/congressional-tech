@@ -22,6 +22,8 @@ const fields = (metadata: any) => {
   return names;
 };
 export const facetFields = ['document_kind','document_family','committee_keys','chambers','congress','format','saved_kind','meeting_keys'] as const;
+// Cold profile links and directory rows must resolve identities from the same verified release bytes.
+const verifiedIdentityFiles = new Set(['people.parquet', 'person_aliases.parquet', 'witness_key_map.parquet']);
 const arrayFields = new Set(['document_kind','document_family','committee_keys','chambers','meeting_keys','measure_keys','bioguide_ids','witness_keys','version_keys']);
 
 export function lookupUrl(value: string): string {
@@ -192,7 +194,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
       const ranges=group.filter(item=>item.row_range[0]<end&&item.row_range[1]>start);
       return (await Promise.all(ranges.map(async item=>{const input=await table(item.name);return parquetReadObjects({...input,...requested(input),compressors,rowStart:Math.max(start!,item.row_range[0])-item.row_range[0],rowEnd:Math.min(end!,item.row_range[1])-item.row_range[0],useOffsetIndex:true});}))).flat();
     }
-    const input=await table(name);
+    const input=await table(name,verifiedIdentityFiles.has(name));
     if(start!==undefined&&(start<0||end===undefined||end<start||end>Number(input.metadata.num_rows)))throw new Error('Invalid archive row range.');
     return parquetReadObjects({...input,...requested(input),compressors,rowStart:start,rowEnd:end,filter,useOffsetIndex:true,usePageIndex:Boolean(filter)});
   }

@@ -308,17 +308,21 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
 
   const [detail,retryDetail]=useRequest(signal=>selection!==null||nav.key?client.request('entry',nav.key?{key:nav.key}:{index:selection},signal):Promise.resolve(null),[client,nav.key,selection]);
   const [entityView,retryEntityView]=useRequest(async signal=>{
+    const viewing = (tab: string) => isDocTab || nav.tab === tab;
+    const witnessRead = nav.witness && viewing('witnesses') && (isDocTab || !nav.person)
+      ? client.getWitness(nav.witness,signal) : Promise.resolve(null);
+    const personRead = nav.person && viewing('witnesses') ? client.getPerson(nav.person,signal) : Promise.resolve(null);
     const [meeting,subject,witness,person,org,member,committee]=await Promise.all([
-      nav.hearing?client.getMeeting(nav.hearing,signal):Promise.resolve(null),
-      nav.subject?client.getSubject(nav.subject,signal).catch(()=>null):Promise.resolve(null),
-      nav.witness?client.getWitness(nav.witness,signal):Promise.resolve(null),
-      nav.person?client.getPerson(nav.person,signal):Promise.resolve(null),
-      nav.org?client.getOrganization(nav.org,signal).catch(()=>null):Promise.resolve(null),
-      nav.member?client.getMember(nav.member,signal).catch(()=>null):Promise.resolve(null),
-      nav.committee&&nav.tab!=='witnesses'?client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal).catch(()=>null):Promise.resolve(null),
+      nav.hearing&&viewing('hearings')?client.getMeeting(nav.hearing,signal):Promise.resolve(null),
+      nav.subject&&viewing('subjects')?client.getSubject(nav.subject,signal).catch(()=>null):Promise.resolve(null),
+      isDocTab ? witnessRead.catch(()=>null) : witnessRead,
+      isDocTab ? personRead.catch(()=>null) : personRead,
+      nav.org&&viewing('organizations')?client.getOrganization(nav.org,signal).catch(()=>null):Promise.resolve(null),
+      nav.member&&viewing('members')?client.getMember(nav.member,signal).catch(()=>null):Promise.resolve(null),
+      nav.committee&&viewing('committees')?client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal).catch(()=>null):Promise.resolve(null),
     ]);
     return {meeting,subject,witness,person,org,member,committee};
-  },[client,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress]);
+  },[client,isDocTab,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress]);
 
   const [redirectNote,setRedirectNote]=useState('');
   useEffect(()=>{if(detail.status==='ready'&&detail.value&&detail.value.entry&&detail.value.entry.detail.link_key&&!nav.key){navigate({key:keyHex(detail.value.entry.detail.link_key)},true);setSelection(null);}},[detail]);

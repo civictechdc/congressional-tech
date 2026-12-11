@@ -49,7 +49,13 @@ function createReader(options: {legacy?: boolean; failPeople?: boolean} = {}) {
         position: 'Professor',
         list_rows: [1],
       },
-      {witness_key: 'old', person_key: 'jane', superseded_by: 'j1', name: 'Superseded', occasion: 'meeting:3'},
+      {
+        witness_key: 'old',
+        person_key: 'jane',
+        superseded_by: 'j1',
+        name: 'Superseded',
+        occasion: 'meeting:3',
+      },
       {witness_key: 'a1', person_key: 'alex-1', name: 'Alex Smith', occasion: 'meeting:1'},
       {witness_key: 'a2', person_key: 'alex-2', name: 'Alex Smith', occasion: 'meeting:1'},
       {witness_key: 'unresolved', person_key: 'missing', name: 'Alex Smith', occasion: 'meeting:1'},
@@ -100,7 +106,10 @@ function createReader(options: {legacy?: boolean; failPeople?: boolean} = {}) {
       throw Error('directory should not open a profile');
     },
   });
-  return {list: (opts: Record<string, unknown> = {}) => reader.listEntities('witness_directory', opts), loads};
+  return {
+    list: (opts: Record<string, unknown> = {}) => reader.listEntities('witness_directory', opts),
+    loads,
+  };
 }
 
 test('the witness directory groups by current published person, preserves individual records and zero-hearing evidence', async () => {
@@ -308,4 +317,47 @@ test('record-wide legacy scope and role do not override or fill another appearan
   assert.equal(rows.page(later, 0, 10).rows[0].hearing_count, 1);
   assert.deepEqual(rows.page(later, 0, 10).rows[0].organizations, []);
   assert.equal(rows.page({...later, text: 'trade council'}, 0, 10).total, 0);
+});
+
+test('contradictory document metadata cannot manufacture an appearance scope or attach unrelated documents', () => {
+  const meetings = [
+    {event_id: '1', chamber: 'house', congress: 118, committee_keys: ['hsag00'], package_id: 'joint'},
+    {event_id: '2', chamber: 'house', congress: 118, committee_keys: ['hsag00'], package_id: 'joint'},
+    {event_id: '3', chamber: 'senate', congress: 119, committee_keys: ['sscm00']},
+  ];
+  const directory = createWitnessDirectory(
+    [
+      {witness_key: 'single', name: 'Single', occasion: 'meeting:1', event_id: '1'},
+      {witness_key: 'shared', name: 'Shared', occasion: 'package:joint', package_id: 'joint'},
+    ],
+    [],
+    meetings,
+    {
+      mode: 'records',
+      documentRows: (key) => (key === 'single' ? [0, 1] : [2]),
+      documentScope: (row) => ({
+        events: [row === 2 ? '3' : '1'],
+        chamber: row === 0 ? 'house' : 'senate',
+        congress: row === 0 ? 118 : 119,
+        committee_keys: row === 0 ? ['hsag00', 'hsag01'] : ['sscm00'],
+      }),
+      packageSummary: () => undefined,
+    },
+  );
+  const query = {text: 'single', chamber: 'house', congress: 118, committee: 'sscm00'};
+  assert.equal(directory.page(query, 0, 10).total, 0);
+  const aligned = directory.page({...query, committee: 'hsag01'}, 0, 10).rows;
+  assert.deepEqual(
+    aligned.map((row) => [row.key, row.document_count]),
+    [['single', 1]],
+  );
+  assert.equal(directory.page({...query, text: 'shared', committee: 'hsag00'}, 0, 10).total, 0);
+  const unfiltered = {text: '', chamber: null, congress: null, committee: null};
+  assert.deepEqual(
+    directory.page(unfiltered, 0, 10).rows.map((row) => [row.key, row.document_count]),
+    [
+      ['single', 2],
+      ['shared', 1],
+    ],
+  );
 });

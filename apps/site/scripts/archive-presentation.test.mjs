@@ -1142,6 +1142,16 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
       assert.equal(reads,2);
       assert(container.textContent.includes('No matching witness found.'));
     }
+    // A stale secondary witness key must not hide the selected person profile.
+    let staleReads = 0;
+    fakeClient.getWitness = async () => {staleReads++;throw new Error('Stale witness unavailable');};
+    fakeClient.getPerson = async () => ({person_key:'current',name:'Current person',appearances:[],documents:[]});
+    await act(async()=>{
+      root.render(React.createElement(Harness,{key:'mixed',initialNav:readArchiveNavigation('?tab=witnesses&person=current&witness=stale')}));
+    });
+    assert(container.querySelector('[data-archive-entity="person"]'));
+    assert.equal(staleReads,0);
+
     await act(async()=>{root.unmount();});
   }finally{
     globalThis.window=prevWindow;

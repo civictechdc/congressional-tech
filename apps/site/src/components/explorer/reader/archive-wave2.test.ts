@@ -93,6 +93,7 @@ test('directory identity data must match its selected descriptor before any rows
       return new Response(bytes);
     },
   });
+  await assert.rejects(reader.getPerson('0123456789abcdef'), /people\.parquet failed verification/i);
   await assert.rejects(reader.listEntities('witness_directory'), /people\.parquet failed verification/i);
 });
 
