@@ -45,35 +45,42 @@ WITH live_people AS (
  FROM person_aliases_fresh
  WHERE status='ambiguous' AND candidate_keys IS NOT NULL
 ), ba_amb_live AS (
- -- Keep an unresolved candidate as NULL; losing that branch disproves an automatic redirect.
- SELECT DISTINCT u.old_person_key,
-  coalesce(lp.person_key,fa.person_key,af.live_ck) AS live_ck
- FROM ba_amb_unnested u
- LEFT JOIN live_people lp ON lp.person_key=u.ck
- LEFT JOIN person_aliases_fresh fa ON fa.old_person_key=u.ck
- LEFT JOIN fa_amb_unnested af ON af.old_person_key=u.ck
+ SELECT DISTINCT old_person_key,live_ck FROM (
+  SELECT u.old_person_key,u.ck AS live_ck
+  FROM ba_amb_unnested u JOIN live_people lp ON lp.person_key=u.ck
+  UNION ALL
+  SELECT u.old_person_key,fa.person_key AS live_ck
+  FROM ba_amb_unnested u JOIN person_aliases_fresh fa ON fa.old_person_key=u.ck
+  WHERE fa.status='unambiguous' AND fa.person_key IS NOT NULL
+  UNION ALL
+  SELECT u.old_person_key,fa.live_ck
+  FROM ba_amb_unnested u JOIN fa_amb_unnested fa ON fa.old_person_key=u.ck
+ ) WHERE live_ck IS NOT NULL
 ), ba_amb_agg AS (
  SELECT
   old_person_key,
   min(live_ck) AS min_ck,
-  CASE
-   WHEN bool_or(live_ck IS NULL) THEN 'unresolved'
-   WHEN min(live_ck)<>max(live_ck) THEN 'ambiguous'
-   ELSE 'unambiguous'
-  END AS status,
-  array_agg(live_ck ORDER BY live_ck) FILTER (WHERE live_ck IS NOT NULL) AS live_candidates
+  max(live_ck) AS max_ck,
+  array_agg(live_ck ORDER BY live_ck) AS live_candidates
  FROM ba_amb_live
  GROUP BY old_person_key
 ), ba_amb_resolved AS (
  SELECT
   ba.old_person_key,
-  CASE WHEN a.status='unambiguous' THEN a.min_ck END AS person_key,
-  coalesce(a.status,'unresolved') AS status,
-  CASE WHEN a.status='ambiguous' THEN ba.kind WHEN a.status='unambiguous' THEN 'merged' END AS kind,
+  CASE WHEN a.min_ck IS NOT NULL AND a.min_ck=a.max_ck THEN a.min_ck END AS person_key,
+  CASE
+   WHEN a.min_ck IS NOT NULL AND a.min_ck<>a.max_ck THEN 'ambiguous'
+   WHEN a.min_ck IS NOT NULL AND a.min_ck=a.max_ck THEN 'unambiguous'
+   ELSE 'unresolved'
+  END AS status,
+  CASE
+   WHEN a.min_ck IS NOT NULL AND a.min_ck<>a.max_ck THEN ba.kind
+   WHEN a.min_ck IS NOT NULL AND a.min_ck=a.max_ck THEN 'merged'
+  END AS kind,
   ba.decision_id,
   ba.last_release_id,
   CASE
-   WHEN a.status='ambiguous' THEN a.live_candidates
+   WHEN a.min_ck IS NOT NULL AND a.min_ck<>a.max_ck THEN a.live_candidates
    ELSE arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')
   END AS candidate_keys
  FROM ba_amb_agg a
