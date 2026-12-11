@@ -78,3 +78,24 @@ def test_recovered_lobbyist_uses_same_original_hearing_name_hash_and_locator():
     assert lobbyist_proof(item, witness, bundle, {})
     for key in ("sha", "source_locator", "name"):
         assert not lobbyist_proof(item, {**witness, key: "wrong"}, bundle, {})
+
+
+def test_revocation_blocks_an_otherwise_matching_proposal():
+    import pytest
+    from scripts.measure.witness_directory_identity import verify_active_assignments
+
+    accepted = dict(
+        action="accepted",
+        decision_id="ct-spicyentities-v41-abcdef",
+        witness_key="abcdef",
+    )
+    revocation = dict(
+        action="revoked", decision_id="withdraw", target_key=accepted["decision_id"]
+    )
+    verify_active_assignments([accepted], [accepted], True)
+    for compare_stored in (True, False):
+        with pytest.raises(ValueError, match="revoked"):
+            verify_active_assignments(
+                [accepted, revocation], [accepted], compare_stored
+            )
+    verify_active_assignments([accepted, revocation], [], True)
