@@ -1,0 +1,435 @@
+[
+  {
+    "body_sha": "02fb9ed8b7e25db53fd3588ec9983f30a68b6f4b8fc10c8e30ee46816c06162b",
+    "text_sha256": "c5fcbc1956f79cf010e79148fedbd4a733c9790ffcf873666283e0087b7efff3",
+    "witness_keys": [
+      "4a00724419cd661f",
+      "747541f282a8004b"
+    ],
+    "finding": "Kathleen M. King directed the Government Accountability Office Health Care Team."
+  },
+  {
+    "body_sha": "07f985d3710718c15e74fc3fca174d1bb94dfbd8185704f8934cdd2816e240f7",
+    "text_sha256": "c35a65b6ef12d54ebf7780b9879345a5e1f30e19584af3fc8d02dfea122de290",
+    "witness_keys": [
+      "8115638f0f42b0f4",
+      "9c4146e4cf300da8"
+    ],
+    "finding": "Tammy Hull was appointed the third Postal Service Inspector General."
+  },
+  {
+    "body_sha": "0c08516f4f0b411eb422e205ea82da5c22cee6ee83703db736782888991fa2a9",
+    "text_sha256": "42e17074f081d6168721861768fa2061a6e3eb47c577292c43fa2c891728a6d0",
+    "witness_keys": [
+      "5f48569c991c172d",
+      "796cd63b8ff9e188"
+    ],
+    "finding": "Cheryl J. Rawls directed outreach, transition and economic development at the Veterans Benefits Administration."
+  },
+  {
+    "body_sha": "14ff5aa3df831c13154fce46c6d933b506cc6efc0f7c1081f597984116cbdeb6",
+    "text_sha256": "db67ef99946cf363496a24bc68b3f49b512452041abd5e5b699f08f75e19b80b",
+    "witness_keys": [
+      "6d4d8638cdd4b300",
+      "fea8c616cfb7e411"
+    ],
+    "finding": "Douglas L. Parker led OSHA and became a senior fellow at Harvard Law School's Center for Labor and a Just Economy."
+  },
+  {
+    "body_sha": "1b63fcf1670b30243192b92c884f48d3ae4fc030ca5f24f1a97003b46f21f396",
+    "text_sha256": "b88b00d799bd9ded2798ac2ddd8517b69148c74e1903a00e63982f5e779336b3",
+    "witness_keys": [
+      "edfc0d7f62c12e02",
+      "f16a05a5839fd1cb"
+    ],
+    "finding": "James C. McConville became the fortieth Army Chief of Staff on August 9, 2019."
+  },
+  {
+    "body_sha": "202011998459d5da97697a0b8d6179b1eb94f2fad019df31c4a83fd2980fb019",
+    "text_sha256": "b34de1e4f72bd211e21c38d2ed3a44246a1017e9176d643d8f8de0058ed91831",
+    "witness_keys": [
+      "02ce78d5a70f9ded",
+      "1bc7665a05cfa225",
+      "ea56dc231cb4942a"
+    ],
+    "finding": "Vice Admiral Joseph P. Mulloy served as the Navy's deputy chief for integration of capabilities and resources."
+  },
+  {
+    "body_sha": "248f4271c06083bdeda86b8ac484909ca7feec8f98e5f91b308e7110b44dcac8",
+    "text_sha256": "a91f8a63e744da0b87abc7ec6626f1c0611e92bc1b0a545fae0fc8283ae50bb8",
+    "witness_keys": [
+      "1d0d5f107bc4a34e",
+      "2b03cd07148dcea9"
+    ],
+    "finding": "Rear Admiral Mark R. Whitney served as NAVSEA's deputy commander for logistics, maintenance and industrial operations."
+  },
+  {
+    "body_sha": "26f085061b92f3cb7b6c266abd9fd1b0aef32305a3dcb33df74226e8bb0ca7ce",
+    "text_sha256": "c1130ed4e2b32d312e26128bb6751ec1439cf8b54f237d166b0f9a60195beebe",
+    "witness_keys": [
+      "1708ec1e498afc97",
+      "6d9a047c141ff3d9"
+    ],
+    "finding": "Jim Whaley is the CEO of Mission Roll Call."
+  },
+  {
+    "body_sha": "289387fdf78086e944f980bd1a51580dc3e82a0a4faed7aab62d33b05f5ef648",
+    "text_sha256": "475e165726f82b31a203d9aedfddbdf8fa17201258545898ea4ac5898c117bce",
+    "witness_keys": [
+      "87e1460010dabee3",
+      "bd13e48922e2e86f"
+    ],
+    "finding": "Matthew A. Miller led VA Suicide Prevention and was acting executive director of PREVENTS."
+  },
+  {
+    "body_sha": "2feebedddfec4ceb84af4b4b53f025e5cd5806c70ecb952d08f20e5e80cfb23d",
+    "text_sha256": "4d00e9630270a57078fd83124a9272861883f269ea0cae89b1545b00373387b4",
+    "witness_keys": [
+      "b9c02f07df3bb819",
+      "bfd1e792831d1008"
+    ],
+    "finding": "Rear Admiral Chris Buchanan served as deputy director of the Indian Health Service. Both roster positions name that specific IHS office despite disagreement on the parent department."
+  },
+  {
+    "body_sha": "3014e9b86fb6296f412c3497d9757450ac7f3f8e064d8d4563668086d4360fe3",
+    "text_sha256": "a658a6c064bdde54d13ccb54e13599e718fa8400eebe6674ceea69a55bfe6b5d",
+    "witness_keys": [
+      "71db676c6c7e692a",
+      "bd30b46eef994185"
+    ],
+    "finding": "Philip Rigdon led the Intertribal Timber Council and represented the Yakama Nation on its executive board."
+  },
+  {
+    "body_sha": "36a44708904bd3c58ef83c83aaf65de2c698745f5e56f1603ee0fdfe028d3e92",
+    "text_sha256": "9d07a0fe11b67218762517837261a78f48670c8126632adce3ac0d4200afbe21",
+    "witness_keys": [
+      "787e4bd4a7dabfab",
+      "9762e7a73fd86a1e"
+    ],
+    "finding": "Nilijah E. Carter directed the Veterans Benefits Administration's Pension and Fiduciary Service."
+  },
+  {
+    "body_sha": "389f9b0da949df49e52fae55c8f62d04cd58b09fae2205b2f85a15f705f7aaaf",
+    "text_sha256": "fbb3992e7559b8a3de04108516cd54b3b73c097d8ea7cf12d46a28cea180df1f",
+    "witness_keys": [
+      "23edd8f2f33dddf5",
+      "4c71a7e33b51935e"
+    ],
+    "finding": "Ashton B. Carter was the Secretary of Defense identified by both rosters."
+  },
+  {
+    "body_sha": "399a92082d2a0b842e96f8aaea9eed2d0efd404c8b5ce97e92db67816d5d26b7",
+    "text_sha256": "73e98f38055b419b19dcfba01425d5e130a6bb353d812f4545406a0a0e04ba8c",
+    "witness_keys": [
+      "89307d93b95057bc",
+      "a12dcc80a286c20f"
+    ],
+    "finding": "Lindsey Manning chaired the Shoshone-Paiute Tribes of the Duck Valley Indian Reservation."
+  },
+  {
+    "body_sha": "3e5bbcb0790d12b6bab564d84c4bad4e6cbda5f40f6a35c58ac5f5c1b999efe2",
+    "text_sha256": "a49630a64fdae38f40cea022de1283e28885f9a8711f7186f9ff04041d93fefe",
+    "witness_keys": [
+      "2c73561ab189b7bb",
+      "410fed49b7b3550f"
+    ],
+    "finding": "Bryan Mercier directed the Interior Department's Bureau of Indian Affairs."
+  },
+  {
+    "body_sha": "41fe630b0568d667eea93aacbd37fe9fa1b78531cfa037dd58063ee9ac8e70b7",
+    "text_sha256": "b93aa8c6cda2d8731fdfbe8480e42ffd5a06eeb266205efe75cca1aeee5fca2e",
+    "witness_keys": [
+      "af552939b8231151",
+      "bd73e15e32b1e03d"
+    ],
+    "finding": "James P. Ziliak held the University of Kentucky economics chair and founded the Center for Poverty Research."
+  },
+  {
+    "body_sha": "434bac8dbb574cd9931c0cc75a1c2721b6fd48aee6d026265a28860245f02c4b",
+    "text_sha256": "61c36dfb3c4e22bec70b7814c03b029c685f26155a54e36b88721a04d07bdeb1",
+    "witness_keys": [
+      "0f1a0dcf050ce241",
+      "a6d23f73d3d39248"
+    ],
+    "finding": "David E. Walker served as deputy assistant secretary of the Air Force for science, technology and engineering."
+  },
+  {
+    "body_sha": "4dd81473bce6010239b0b208c244166398802d80a093d8b1de28cf0bb3c56f50",
+    "text_sha256": "71b5c76e800d1ec1867bb72d1085fdacbb80cef439d2d2f86e5554cc5b0a8051",
+    "witness_keys": [
+      "4679ddabcf4ef2ba",
+      "58106e595655c768"
+    ],
+    "finding": "Heidi Shyu was assistant secretary of the Army for acquisition, logistics and technology."
+  },
+  {
+    "body_sha": "58c6ca615c2bdcdeaec12c441fbc3d7bb6b25af548c09a4a9cf797f22156bf6d",
+    "text_sha256": "e1ba64f37fc1f2b40a5b7cb9f5cd45c7ee4487a4da15233f318f3d648daba53d",
+    "witness_keys": [
+      "4eecd290d4a63402",
+      "ed09233e921d64d1"
+    ],
+    "finding": "Tammy Barlet served as vice president of government affairs at Student Veterans of America."
+  },
+  {
+    "body_sha": "5a4d514995d3984f2bed6b2a8e93b028be885c28507a3305c31a2734347d4b4a",
+    "text_sha256": "a83c1735568df86170685118a221850028debef8553f1d1c7f8540819716995d",
+    "witness_keys": [
+      "04808957e7a889df",
+      "f23fd25cfaa3206c"
+    ],
+    "finding": "Rear Admiral Kevin M. “Kid” Donegan was acting deputy chief of naval operations for operations, plans and strategy (N3/N5)."
+  },
+  {
+    "body_sha": "5b548b81c6d73a52080805b38ef261429b0c9c6cba00bcc2924b40d31bde8e7f",
+    "text_sha256": "2aba805c76c443fb814f7e8c58004c92ea89b1e1980e74c20d1f6d5a24b8bfc4",
+    "witness_keys": [
+      "0e1001ce008f934a",
+      "df2c262faf9d063a",
+      "f56456947cd884f9"
+    ],
+    "finding": "Mary Miller was the Army's deputy assistant secretary for research and technology."
+  },
+  {
+    "body_sha": "5b5b5c7f011f7d547a85fe8195473ab81bbaf2684efed91c6e0fcf72c3c1aa98",
+    "text_sha256": "6611848f188f0ea7af0fdc7f967c88857216250059c77d97736c308691398fb9",
+    "witness_keys": [
+      "42d7baa649ffe8a9",
+      "dc9c89d9f7497e82"
+    ],
+    "finding": "Lieutenant General Michael R. Moeller is identified by a single USAF career biography and Air Force biography ID 9143."
+  },
+  {
+    "body_sha": "5d659bd7f8e044fc4f44d1e0c69e4252a705efed89d627c2822655cf6117048b",
+    "text_sha256": "b464bcf2a1224e0dc4dc10d2aef6b1380064c4b09c2eb878eaed22dc6efa7ce4",
+    "witness_keys": [
+      "0fc7b0b9f3baabe0",
+      "18b6d00f3337fe79"
+    ],
+    "finding": "Jennifer Silva was chief program officer of Wounded Warrior Project."
+  },
+  {
+    "body_sha": "5f9c29abb47ad66376a3eacf3b9e93090798557c15e5f92c8c7d295a1500071f",
+    "text_sha256": "88e18570195596d34210f40e8702cbdacf442ede9722968e4db410ed8e1a92e3",
+    "witness_keys": [
+      "2fd921b25b74dec8",
+      "3b93a4bb32a2fa18",
+      "872c1e2fbbdaff92"
+    ],
+    "finding": "Vice Admiral Frank Craig Pandolfe was Joint Staff director for strategic plans and policy."
+  },
+  {
+    "body_sha": "71b2efe023ffdcfc7247be31f248de29eac0a90a3ad6db041ce1be220650a0ca",
+    "text_sha256": "08ad35bae2d72b073cf75287cc91629d94eacc2cc51ad35f4e83f645cb52ac3f",
+    "witness_keys": [
+      "15ebf91778cfbff0",
+      "ce814f14d741bb03",
+      "ebc397f43d27f0ac"
+    ],
+    "finding": "Rachel Jacobson was assistant secretary of the Army for installations, energy and environment."
+  },
+  {
+    "body_sha": "72d27786bef740573c8133daae8e3a81d520d865b8a6a1c880e54178569141a5",
+    "text_sha256": "9bc2fa686a02c09dddd11c8e4664d77ba5ef21ba5aec43489a26b2c1808e62d4",
+    "witness_keys": [
+      "45164ade3c950750",
+      "6d708189d9a4ba7c",
+      "f976c65b24d6b939"
+    ],
+    "finding": "Arati Prabhakar directed the Defense Advanced Research Projects Agency."
+  },
+  {
+    "body_sha": "752ecb09a28d39bbd3a4f0ed6e0b77cab281ef202ffded60bb35006e382d884d",
+    "text_sha256": "5299f547942842982588c4848c1dfe6884ed43cdbd4c7a1d2f6bb688353444a6",
+    "witness_keys": [
+      "68bda464cad3e350",
+      "7663718f4a3f0f9c",
+      "9c4814eb2e04f793"
+    ],
+    "finding": "General John E. Hyten commanded Air Force Space Command at Peterson Air Force Base."
+  },
+  {
+    "body_sha": "7bd48b4b0ff02550637087fc1925bbe3367d974bfa61a4b474b1afd76937b48a",
+    "text_sha256": "0db373e97804d9fc95e4418d44babdb5d775d095f9f259d2b542cd2e272066b7",
+    "witness_keys": [
+      "0d6330853a67d887",
+      "acbb0cac0086d5f5"
+    ],
+    "finding": "Robert F. Kennedy, Jr., identified with his generational suffix, served as HHS Secretary."
+  },
+  {
+    "body_sha": "7cf0b6106399c435e6f1389463f11816fb40f469877e059847d1d35a42c28642",
+    "text_sha256": "00387f6513d62bced5771a2ae31bc88079201f01201ad63594457405e2d20f8f",
+    "witness_keys": [
+      "5bd72d21379e9f2e",
+      "f305bf23306e0eab"
+    ],
+    "finding": "Paul Francis was the GAO managing director for acquisition and sourcing management."
+  },
+  {
+    "body_sha": "7de72af64e74d17a04421ca705d701eb395575594b72a7d301858537d15cf856",
+    "text_sha256": "f1ea3d16738a59ec75041089a5ae5d38ac2d2ca5d1a8ce34e0fde807c44af568",
+    "witness_keys": [
+      "123970558567772b",
+      "f8a09dad73d81f2d"
+    ],
+    "finding": "General Martin E. Dempsey chaired the Joint Chiefs of Staff."
+  },
+  {
+    "body_sha": "7f573b342fcb69da4dade74dc883efdcdffeac4ea657255a7f6e68f4d18a26dc",
+    "text_sha256": "e57f0eebbc591ce4b04f0465993eac431b8997068f623a7de8233100a748f9fc",
+    "witness_keys": [
+      "3c9750b3607a1d13",
+      "a224579bd9f4fc6d",
+      "dfad34b8a0adb3a7"
+    ],
+    "finding": "Sean J. Stackley was assistant secretary of the Navy for research, development and acquisition."
+  },
+  {
+    "body_sha": "9219d9d5dca5ad5e191ec90f56e4fd54a1496883461938d4bef60dc40b870f67",
+    "text_sha256": "4fea40bec795d696e07b759e7ed8c66b76c23182803c5e5b20720bf2bdce005a",
+    "witness_keys": [
+      "113df1a9395825b4",
+      "7b8c6a1af444a48d"
+    ],
+    "finding": "William E. Taylor served as Marine Corps program executive officer for land systems."
+  },
+  {
+    "body_sha": "977ebccdf3095948fc124c399b474874a74f167d218d0884887a08cb2094b3b1",
+    "text_sha256": "8e1a16ec140edc49c766b0dd176beeff2eb5db6418d9baec902946b286f21e3e",
+    "witness_keys": [
+      "23beaa8ad7017f32",
+      "f0af675ac7112d7c"
+    ],
+    "finding": "Kenneth A. Myers III directed the Defense Threat Reduction Agency and the Strategic Command Center for Combating Weapons of Mass Destruction."
+  },
+  {
+    "body_sha": "97ea63ba45878d19837d7fba7e916876c5151d62d46beab41a81ad43ad16adcc",
+    "text_sha256": "3f6e5ed5dbcddc1470fad220e89c02dad629ee38a6a2006be09c39e3a507b9f4",
+    "witness_keys": [
+      "14c6bf9dfd27d46d",
+      "1b22802aa0bb8965"
+    ],
+    "finding": "Ernest Moniz was the United States Secretary of Energy."
+  },
+  {
+    "body_sha": "9bcccb668eb93f7d6c436a2c8b6a2e229ebde25b1bc77b4a1030eecdb1fc9356",
+    "text_sha256": "e2d495a7fa67a744be2137c28c6566f69b6b583f40dc8ddef8a3711a5ca8f404",
+    "witness_keys": [
+      "2e57b420a7e9b211",
+      "50fc46d88d9aac37"
+    ],
+    "finding": "Pat Murray directed the National Legislative Service of the Veterans of Foreign Wars."
+  },
+  {
+    "body_sha": "9fd6e4b4385fa37027a830db73b0ac30df817954e96ba9f6692217f85a587b82",
+    "text_sha256": "7d41ee8d349880580fd14b185c86d28ecc9cc68b2f05bb56d876ea4eab1c8329",
+    "witness_keys": [
+      "2a0208241fb6a49d",
+      "db779668e63d56bb"
+    ],
+    "finding": "W. Ron Allen's biography lists both Jamestown S'Klallam tribal chair and the Pacific Salmon Treaty commissioner role."
+  },
+  {
+    "body_sha": "a31c4afa7f516cbbde34d6b3850e2335fc7c078eeb5e2d38c465975475a473e6",
+    "text_sha256": "3caaca044a4bdb4f0adf8ffd4aab38fa48e62a401e1173e4f58ad3316b1afd18",
+    "witness_keys": [
+      "170a59adda569262",
+      "7eca7cc823f93736"
+    ],
+    "finding": "Brigadier General Joseph Shrader commanded Marine Corps Systems Command."
+  },
+  {
+    "body_sha": "ac41716a6bd01412aa4c407d55bba515a4db4052a5aeecfe8a8350125421ab43",
+    "text_sha256": "fc26e0c4eb56aa76be8a7de8a44adceeea0afb2adf27c5f3707489ffc52dd1ec",
+    "witness_keys": [
+      "124388c285757626",
+      "a98648b2e42f90b1"
+    ],
+    "finding": "Michael D. Griffin served as Under Secretary of Defense for Research and Engineering."
+  },
+  {
+    "body_sha": "ae5442bcfe6a865ca7c09db9db9fbc99cf0429557ceb4b6dcb7ccae02b973384",
+    "text_sha256": "b5dddcc0cc17b76cb2a5ccdc08147c7f20a360928a5098bd49329949dcb8f512",
+    "witness_keys": [
+      "773320910653ef9f",
+      "f7293ba1373541d8"
+    ],
+    "finding": "Major General Michael D. Lundy commanded the U.S. Army Aviation Center of Excellence."
+  },
+  {
+    "body_sha": "b2ca9c8a6e3863d24deda105381f1f6880c7879602250098dbe13c6ab197ea2e",
+    "text_sha256": "0a140e409c12f2e9e60ce379550b30b0670b2a45a1fee60b23d1bb973807f965",
+    "witness_keys": [
+      "7a78885a62c17a20",
+      "9336f9b451a3b3dc"
+    ],
+    "finding": "Catina B. Latham was acting director of physical infrastructure at GAO."
+  },
+  {
+    "body_sha": "b4a924717cad2fa9e25f13ac24b8e86851120eb8a8ece78627be5bba0b9bff74",
+    "text_sha256": "539a414ada8e135fcfd9aea0dab84daa5f386689c6de7352615742cfa8431dee",
+    "witness_keys": [
+      "22cf3d5b1825b808",
+      "827179622341f4a3"
+    ],
+    "finding": "Brigadier General Gina M. Grosso served as the Air Force's director of force management policy."
+  },
+  {
+    "body_sha": "b689d1646f066eba41a7d08d0433487927a0af5874d8b3681cb6fbea640b2907",
+    "text_sha256": "2a8e43a0804b27c62caf40da4cd6882052db66217b7ffa47430661cf7fdeb649",
+    "witness_keys": [
+      "de6493631eea2e73",
+      "ffb57904ac68839d"
+    ],
+    "finding": "Christine Wormuth became the twenty-fifth Secretary of the Army."
+  },
+  {
+    "body_sha": "b740a63caa1ed0773550f947f1a7a67429b554dfa004ed8c98add9783ada92db",
+    "text_sha256": "040c25bf07f2748d57160c2a94302782a5d1423707a81c717d3bf765e1071185",
+    "witness_keys": [
+      "282b451fc888fa75",
+      "6f2f089046073432"
+    ],
+    "finding": "General Joshua M. Rudd concurrently commanded Cyber Command and directed the National Security Agency."
+  },
+  {
+    "body_sha": "d771f3ecb75983c9c4fa1f0f6189d99611f7803db4307c157f8dc4782874c1bd",
+    "text_sha256": "ee37288748ac5e98f1f082286c95606c4044d6c11d56ac2a81fcd9590a4a32cb",
+    "witness_keys": [
+      "6aac8bb5d66b595d",
+      "d284a4f1f5fa6f73"
+    ],
+    "finding": "Suzanne Acuna served on the Blackwater Community School board from 2006."
+  },
+  {
+    "body_sha": "f06a3c9ac38afb70ec5b1d33d0f3fc055ee0908613c3ecabbeb4a6323b30da3b",
+    "text_sha256": "17d7fcd61b9a7b23e89a4d4a98b8f23550a57aefc2d32750ae760e6e4e79a95f",
+    "witness_keys": [
+      "50f0cd23710f1677",
+      "948a0ab0d2454513"
+    ],
+    "finding": "Lieutenant General Kenneth J. Glueck, Jr. held both Marine Corps combat development offices listed by the two rosters."
+  },
+  {
+    "body_sha": "f1e059a211e88bc776699b97336a113705826f96d883742f57ea7dcac0e2f4fb",
+    "text_sha256": "f90569caa57ebbd688f0c1e334b20d6d936d51d3336403ea520e32183b5f5dbd",
+    "witness_keys": [
+      "7968b60b78448d98",
+      "8b4d3c950f192b4c"
+    ],
+    "finding": "Vice Admiral Allen G. Myers served as deputy chief of naval operations for integration of capabilities and resources (N8)."
+  },
+  {
+    "body_sha": "f905472e5f97048394faa0df3c344ab877b1e0f461f0fae81fe0f0690967b1f4",
+    "text_sha256": "3617a18c770c88a1eab32cc1c9f6309fc2526c16d9c2284e585baf8753176d75",
+    "witness_keys": [
+      "2327dd10a7d72c9f",
+      "8873beac013bcfa4",
+      "d45ebc10f2764fdb",
+      "ddd613fc8a00aab1",
+      "f2792a104f7412b9"
+    ],
+    "finding": "Tammy Barlet was the Veterans of Foreign Wars deputy director of the National Legislative Service."
+  }
+]
