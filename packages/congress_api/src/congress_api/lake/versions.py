@@ -35,16 +35,9 @@ import tomllib
 # 359eda19/d0ce5e92 intentionally changed Senate Banking directory parsing, so
 # appearance_records.senate_page publishes its new fingerprint and its prior
 # entry was removed.
+# a12fd628/3209b1d7 changed witness extraction. All four appearance readers use
+# their new fingerprints. The earlier lxml equivalences applied to the old code.
 _REVIEWED_PRODUCER_VERSIONS = {
-    # appearance_records.congress_gov
-    "f7f818b8ad74af414003ef9f94b7ed44399a7a0413dc2af12230fda4b6f80c39":
-        "f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7",
-    # appearance_records.house_xml
-    "87262c51ba8babe0d45384d2482726d0aaacf81403a09866fde478e2f0034a7b":
-        "108f7ab966e3df646b9bc982e58c66f0f53b6f16abbf90336d670f4cda166bd9",
-    # appearance_records.mods
-    "506d288669c57a05390e66dbe941221f88f513bb690b1d7ba88ebb6b620ff4f4":
-        "610bb71978173326dc605a7b86e60124d951f8b03fa2e8f69e53b221fe1a37a0",
     # playlist_records.hls
     "8a66fe42927b6e1d5586a2532ab8d58164890369226e30aa7214456343d05135":
         "53e6d0904cbc43c20c215505d012fdd054a5eb262d842478dfbdd6891ee4a557",

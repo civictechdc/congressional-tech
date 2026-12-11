@@ -45,15 +45,12 @@ runs:
         POPPLER_PREFIX: ${{ steps.poppler.outputs.prefix }}
         POPPLER_CACHED: ${{ steps.poppler-cache.outputs.cache-hit }}
       run: |
-        # An unresponsive mirror can otherwise consume the entire shard timeout.
-        apt=(timeout --kill-after=15s 4m sudo apt-get
-          -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=2)
-        "${apt[@]}" update
+        .github/scripts/ubuntu-apt.sh update
         libraries="libfreetype6 libfontconfig1 libjpeg-turbo8 libpng16-16t64 libtiff6 libopenjp2-7 liblcms2-2 libbrotli1"
         if [ "$POPPLER_CACHED" != true ]; then
           libraries="ninja-build pkg-config libfreetype-dev libfontconfig-dev libjpeg-dev libpng-dev libtiff-dev libopenjp2-7-dev liblcms2-dev libbrotli-dev zlib1g-dev"
         fi
-        "${apt[@]}" install -y --no-install-recommends procps poppler-data $libraries
+        .github/scripts/ubuntu-apt.sh install -y --no-install-recommends procps poppler-data $libraries
         if [ "$POPPLER_CACHED" != true ]; then
           .github/scripts/install-poppler.sh "$POPPLER_PREFIX"
         fi
@@ -94,13 +91,13 @@ runs:
         TESSERACT_CACHED: ${{ steps.tesseract-cache.outputs.cache-hit }}
       run: |
         if [ "$POPPLER_ENABLED" != true ]; then
-          sudo apt-get update
+          .github/scripts/ubuntu-apt.sh update
         fi
         packages=libleptonica-dev
         if [ "$TESSERACT_CACHED" != true ]; then
           packages="$packages autoconf automake libtool pkg-config"
         fi
-        sudo apt-get install -y --no-install-recommends $packages
+        .github/scripts/ubuntu-apt.sh install -y --no-install-recommends $packages
         if [ "$TESSERACT_CACHED" != true ]; then
           .github/scripts/install-tesseract.sh "$TESSERACT_PREFIX"
         fi

@@ -17,8 +17,9 @@ from viewer_publication.archive_model import (
 )
 from viewer_publication.meeting_detail_observations import UNKNOWN_OBSERVATION
 
+FIRST_PROOF_VERSION = '6d9460f5ec203c24c508846092505a875710f565e1ff026479b542c7555e7d48'
 PRIOR_PROOF_VERSION = 'f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7'
-PROOF_VERSION = 'f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7'
+PROOF_VERSION = '9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3'
 BASE = 'https://api.congress.gov/v3/committee-meeting/118/house'
 
 
@@ -28,16 +29,21 @@ def observations(tmp_path_factory):
     work = tmp_path_factory.mktemp('meeting-detail-observations')
     meetings, appearances, captures = [], [], []
 
-    def response(event, *, listing=False, congress=118, chamber='House', proof=PROOF_VERSION):
+    def response(event, *, listing=False, congress=118, chamber='House', witnesses=None, retained=None):
         record = dict(eventId=str(event), congress=congress, chamber=chamber,
                       title='Retained event', updateDate='2024-06-01T10:00:00Z')
+        if witnesses is not None:
+            record['witnesses'] = witnesses
         payload = {'committeeMeetings': [record]} if listing else {'committeeMeeting': record}
         body = json.dumps(payload).encode()
         digest = sha256(body).hexdigest()
         meetings.append(mr.build_meeting_record_row(digest, 'congress_gov', body,
                         parser_version=mr.current_versions()['congress_gov']))
-        appearances.append(ar.build_appearance_record_row(digest, 'congress_gov', body,
-                           parser_version=proof))
+        if retained is None:
+            appearances.append(ar.build_appearance_record_row(digest, 'congress_gov', body,
+                               parser_version=PROOF_VERSION))
+        else:
+            appearances.append(dict(record_sha=digest, source='congress_gov', **retained))
         return bytes.fromhex(digest)
 
     def capture(event, digest=None, *, when='2026-11-01T12:00:00Z', outcome='stored', status=200,
@@ -48,7 +54,9 @@ def observations(tmp_path_factory):
             retrieved_at=datetime.fromisoformat(when.replace('Z','+00:00')) if when else None,
             mode='fetch',requested_url=url,url=final or url,http_status=status,outcome=outcome,complete=complete))
 
-    good = response(1)
+    witnesses = [dict(name='Ethan Reed, Ch.E.')]
+    good = response(1, witnesses=witnesses)
+    assert [(row['name'], row['credentials']) for row in appearances[-1]['appearances']] == [('Ethan Reed', 'Ch.E.')]
     capture(1,good)
     capture(1,outcome='failed',status=503,when='2026-11-03T12:00:00Z')
     # A later retrieval of identical bytes at another route cannot move event 1's read time.
@@ -61,7 +69,8 @@ def observations(tmp_path_factory):
     # Complete identity, recognized proof version and final route all matter.
     capture(7,response(7,congress=119))
     capture(8,response(8,chamber='Senate'))
-    capture(9,response(9,proof='unqualified-older-reader'))
+    capture(9,response(9,retained=dict(parser_version='unqualified-older-reader',
+                                     event_id=9, collection_state='absent', appearances=[])))
     capture(10,response(10),final=f'{BASE}/99?format=json')
     # Unknown candidates outrank a failure or listing-only claim.
     capture(6,outcome='failed',status=500,when='2026-11-06T12:00:00Z')
@@ -80,6 +89,11 @@ def observations(tmp_path_factory):
     capture(16,outcome='unchanged',status=304,when='2026-11-03T12:00:00Z')
     capture(None,response(17,listing=True),url=BASE)
     capture(17,outcome='unchanged',status=304)
+    # Historical fixture outputs carry their original pins and printed name fields.
+    capture(18,response(18,witnesses=witnesses,retained=dict(parser_version=PRIOR_PROOF_VERSION,
+        event_id=18, collection_state='present', appearances=[dict(name='Ethan Reed, Ch.E.')])))
+    capture(None,response(19,listing=True,retained=dict(parser_version=FIRST_PROOF_VERSION,
+        event_id=None, collection_state='absent', appearances=[])),url=BASE)
 
     schema=pa.schema([('receipt_key',pa.string()),('receipt_line',pa.int32()),('capture_index',pa.int32()),
         ('sha256',pa.binary(32)),('retrieved_at',pa.timestamp('us',tz='UTC')),('mode',pa.string()),
@@ -102,6 +116,7 @@ def test_success_keeps_its_receipt_and_clock_after_failure(observations):
     rows,captures=observations
     row=rows[1]
     assert row['state']=='successful'
+    assert row['successful_read']['proof_parser_version']==PROOF_VERSION
     assert row['successful_read']['receipt_key']==captures[0]['receipt_key']
     assert row['successful_read']['retrieved_at']==captures[0]['retrieved_at']
     assert row['latest_attempt']['evidence']['receipt_key']==captures[1]['receipt_key']
@@ -118,6 +133,14 @@ def test_scoped_listing_failure_undated_and_missing_evidence(observations):
     assert rows[5]['successful_read']['retrieved_at'] is None
     assert 13 not in rows  # Public join supplies typed unknown, never a fabricated attempt.
     assert {row['coverage'] for row in rows.values()}=={'selected_release_inputs'}
+
+
+def test_historical_detail_and_listing_keep_their_proof_versions(observations):
+    rows,_=observations
+    assert rows[18]['state']=='successful'
+    assert rows[18]['successful_read']['proof_parser_version']==PRIOR_PROOF_VERSION
+    assert rows[19]['state']=='listing_only_in_scope'
+    assert rows[19]['listing']['proof_parser_version']==FIRST_PROOF_VERSION
 
 
 def test_planted_list_wrong_identity_unqualified_reader_and_redirect_are_unknown(observations):

@@ -1,0 +1,113 @@
+{
+ "version": 1,
+ "base_release_id": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+ "candidate_release_id": "878968e32f5cbfe60876143f5b6327a597f52d043ba7f68b44097a80d47fb466",
+ "stopped_for": [
+  "comparison: no recorded cause for people.parquet|changed appearance_count|value differs on matched key (182)",
+  "comparison: no recorded cause for people.parquet|changed credentials|value differs on matched key (10)",
+  "comparison: no recorded cause for people.parquet|changed first_seen_date|value differs on matched key (79)",
+  "comparison: no recorded cause for people.parquet|changed grouping_basis|value differs on matched key (181)",
+  "comparison: no recorded cause for people.parquet|changed hearing_count|value differs on matched key (182)",
+  "comparison: no recorded cause for people.parquet|changed last_seen_date|value differs on matched key (55)",
+  "comparison: no recorded cause for people.parquet|changed name_variants|value differs on matched key (36)",
+  "comparison: no recorded cause for people.parquet|changed name|value differs on matched key (16)",
+  "comparison: no recorded cause for people.parquet|changed organizations|value differs on matched key (177)",
+  "comparison: no recorded cause for people.parquet|changed organization|value differs on matched key (52)",
+  "comparison: no recorded cause for people.parquet|changed positions|value differs on matched key (85)",
+  "comparison: no recorded cause for people.parquet|changed ranks|value differs on matched key (1)",
+  "comparison: no recorded cause for people.parquet|changed rank|value differs on matched key (2)",
+  "comparison: no recorded cause for people.parquet|changed witness_keys|value differs on matched key (182)",
+  "comparison: no recorded cause for witnesses.parquet|changed bytes, no key or value difference found|unexplained (0)"
+ ],
+ "failing_groups": [
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 182,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed credentials|value differs on matched key",
+   "count": 10,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 79,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed grouping_basis|value differs on matched key",
+   "count": 181,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 182,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 55,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed name|value differs on matched key",
+   "count": 16,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 36,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed organization|value differs on matched key",
+   "count": 52,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 177,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 85,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed rank|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed ranks|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 182,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  }
+ ],
+ "link_rule": {
+  "missing": 0,
+  "dangling": 0,
+  "published_and_retired": 0,
+  "changed": 0,
+  "changed_answers": [],
+  "lookup_changed": 0,
+  "lookup_changed_answers": [],
+  "address_changed": 0,
+  "address_changed_answers": [],
+  "demoted": 0,
+  "demoted_answers": [],
+  "ok": true
+ }
+}
