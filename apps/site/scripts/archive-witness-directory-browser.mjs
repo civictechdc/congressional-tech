@@ -118,9 +118,28 @@ try {
       await page.goBack();
       await profile.waitFor();
     }
+    if (item.documentWitness) {
+      const profile = page.locator('[data-archive-entity="person"]');
+      const documents = profile.locator('.archive-entity-section').filter({has: page.getByRole('heading', {name: /^Submitted Documents/})});
+      const first = documents.getByRole('button').first();
+      const title = await first.innerText();
+      await first.click();
+      const detail = page.locator('[data-archive-detail]');
+      await detail.getByRole('heading', {name: title, exact: true}).waitFor();
+      await detail.getByRole('button', {name: new RegExp(item.documentWitness)}).first().click();
+      await page.waitForURL(u => Boolean(u.searchParams.get('witness')));
+      const witnessParams = new URL(page.url()).searchParams;
+      assert(item.documentWitnessKeys.includes(witnessParams.get('witness')), 'Document must link to its original witness.');
+      assert.equal(witnessParams.get('person'), null, 'The document source witness must open without the previous person.');
+      await page.locator('[data-archive-entity="witness"]').getByRole('heading', {name: new RegExp(item.documentWitness)}).waitFor();
+      await page.goBack();
+      await detail.waitFor();
+      await page.goBack();
+      await profile.waitFor();
+    }
     await page.goBack();
     await results.waitFor();
-    directoryChecks.push({term: item.term, kind: item.kind, key: item.key});
+    directoryChecks.push({term: item.term, kind: item.kind, key: item.key, documentWitness: item.documentWitness});
   }
   for (const check of cases?.filters ?? []) {
     const scopedUrl = new URL(url);
