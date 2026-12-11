@@ -507,7 +507,7 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
   assert.equal(tabTotalCount('documents',6,counts),6);
   assert.equal(tabTotalCount('hearings',6,counts),12);
   assert.equal(tabTotalCount('committees',6,counts),8);
-  assert.equal(tabTotalCount('witnesses',6,counts),34);
+  assert.equal(tabTotalCount('witnesses',6,counts),null);
   assert.equal(tabTotalCount('members',6,counts),535);
   assert.equal(tabTotalCount('subjects',6,counts),125);
 
@@ -542,11 +542,12 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
 
   const witnessesListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'witnesses',
-    rows:[{witness_key:'smith_jane',name:'Dr. Jane Smith',organizations:['National Transit Institute'],positions:['Director'],appearances:[{}],list_rows:[0,1]}],
+    rows:[{kind:'person',key:'smith_jane',label:'Dr. Jane Smith',organizations:['National Transit Institute'],positions:['Director'],hearing_count:1,document_count:2}],
     ...commonCallbacks,
   }));
   assert(witnessesListHtml.includes('Dr. Jane Smith'));
   assert(witnessesListHtml.includes('2 documents'));
+  assert(witnessesListHtml.includes('1 hearing'));
 
   const membersListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'members',

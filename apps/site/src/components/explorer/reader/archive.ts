@@ -136,8 +136,11 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
       read=>read(immutableFetch,new URL(name,base).href,descriptor.sha256,descriptor.size,name));
   };
   const tables=new Map<string,Promise<any>>();
+  const verifiedTables=new Map<string,Promise<any>>();
   async function table(name: string, whole=false){
-    if(!tables.has(name)){const pending=(async()=>{
+    // A whole-file request must verify the file even when a prior projection cached its range reader.
+    const cache=whole||verifiedTables.has(name)?verifiedTables:tables;
+    if(!cache.has(name)){const pending=(async()=>{
       const descriptor=files.get(name);if(!descriptor)throw new Error(`Archive file not found: ${name}`);
       let file,transport;
       if(whole){const bytes=await verified(name);file={byteLength:bytes.byteLength,slice:async(start: number,end: number)=>bytes.slice(start,end).buffer};}
@@ -154,8 +157,8 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
       }
       if(Number(metadata.num_rows)!==descriptor.rows)throw new Error('Archive row count failed verification.');
       return {file,metadata,names:fields(metadata)};
-    })();tables.set(name,pending);pending.catch(()=>{if(tables.get(name)===pending)tables.delete(name);});}
-    return tables.get(name);
+    })();cache.set(name,pending);pending.catch(()=>{if(cache.get(name)===pending)cache.delete(name);});}
+    return cache.get(name);
   }
   const list=await table('list.parquet',true), columns=new Map<string,any>();
   const count=Number(list.metadata.num_rows);
@@ -170,7 +173,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     if(metrics.decodedPeak>heapBytes)throw new Error('Archive list exceeds the configured heap budget.');
     metrics.decodedBytes+=packed.bytes;metrics.listColumns++;columns.set(name,packed);
   }
-  tables.delete('list.parquet'); // The compressed list is released after its columns are packed.
+  verifiedTables.delete('list.parquet'); // The compressed list is released after its columns are packed.
   const value=(name: string,i: number)=>columns.get(name)?.get(i);
   const row=(i: number)=>Object.fromEntries([...columns].map(([name,col])=>[name,col.get(i)]).concat([['list_row',i]]));
   // Newer detail files repeat every list column; the packed list already holds them.
@@ -194,9 +197,18 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     return parquetReadObjects({...input,...requested(input),compressors,rowStart:start,rowEnd:end,filter,useOffsetIndex:true,usePageIndex:Boolean(filter)});
   }
   const entities=new Map<string,Promise<any[]>>();
-  const entity=(name: string)=>{
+  const entity=(name: string, only?: string[], whole=true)=>{
     if(!files.has(name+'.parquet'))return Promise.resolve([]);
-    if(!entities.has(name)){const pending=(async()=>{const input=await table(name+'.parquet',true);try{return await parquetReadObjects({...input,compressors});}finally{tables.delete(name+'.parquet');}})();entities.set(name,pending);pending.catch(()=>{if(entities.get(name)===pending)entities.delete(name);});}
+    if(only){
+      if(entities.has(name))return entities.get(name)!;
+      if(!whole)return read(name+'.parquet',undefined,undefined,undefined,only);
+      // Decode a wide projection in one verified transfer. Narrow projections use ordinary release-pinned reads.
+      return (async()=>{
+        const input=await table(name+'.parquet',true);
+        return parquetReadObjects({...input,columns:only.filter(col=>input.names.includes(col)),compressors});
+      })();
+    }
+    if(!entities.has(name)){const pending=(async()=>{const input=await table(name+'.parquet',true);try{return await parquetReadObjects({...input,compressors});}finally{verifiedTables.delete(name+'.parquet');}})();entities.set(name,pending);pending.catch(()=>{if(entities.get(name)===pending)entities.delete(name);});}
     return entities.get(name)!;
   };
   const checkedRow=(index: number)=>{if(!Number.isSafeInteger(index)||index<0||index>=count)throw new Error('Invalid archive list row.');return row(index);};
@@ -398,7 +410,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     try{
       const rows=await read('videos.parquet',undefined,undefined,undefined,['video_key','duration_seconds']);
       return rows.filter(item=>item.video_key!=null).map(item=>({video_key:String(item.video_key),duration_seconds:item.duration_seconds??null}));
-    }finally{tables.delete('videos.parquet');}
+    }finally{tables.delete('videos.parquet');verifiedTables.delete('videos.parquet');}
   };
   const entityStore=createArchiveEntities({count,files,columns,value,row,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
     entityHasColumn:async(name,column)=>(await table(name+'.parquet',true)).names.includes(column)});

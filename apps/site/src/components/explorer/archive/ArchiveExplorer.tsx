@@ -262,7 +262,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
     :nav.tab==='committees'
       ?'committees'
       :nav.tab==='witnesses'
-        ?'witnesses'
+        ?'witness_directory'
         :nav.tab==='organizations'
           ?'organizations'
           :nav.tab==='members'
@@ -391,6 +391,10 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
     .filter(item=>item.facet==='format')
     .sort((a,b)=>Number(b.count)-Number(a.count)||String(a.value).localeCompare(String(b.value)));
 
+  const directoryRecords=entityRows.status==='ready'&&entityRows.value?.mode==='records';
+  const resultNoun=directoryRecords?'witness records':activeTabMeta.noun;
+  const resultSingular=directoryRecords?'witness record':activeTabMeta.singular;
+
   const activeEntities=entityView.status==='ready'?entityView.value:null;
   const rawHearingTitle=activeEntities?.meeting?.title?String(activeEntities.meeting.title):'';
   const shortHearingTitle=rawHearingTitle.length>60?`${rawHearingTitle.slice(0,60)}…`:rawHearingTitle;
@@ -398,7 +402,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
   const isDetail=selection!==null||Boolean(nav.key);
   const showFilterBar=!isDetail&&!isInspectingEntity&&nav.tab!=='organizations'&&(!isDocTab||nav.mode!=='passages');
   const showsCongress=nav.tab!=='organizations'&&(!isDocTab||nav.mode!=='passages');
-  const showsChamber=showsCongress&&(nav.tab==='hearings'||nav.tab==='committees'||nav.tab==='members');
+  const showsChamber=showsCongress&&(nav.tab==='hearings'||nav.tab==='committees'||nav.tab==='members'||nav.tab==='witnesses');
   const showsCommittee=showsCongress&&!isAccountabilityTab&&(!isDocTab||nav.mode==='metadata')&&nav.tab!=='committees';
   const showsDocMetadataFilters=isDocTab&&nav.mode==='metadata';
 
@@ -492,12 +496,12 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
       onOpenAccountability={()=>filter({tab:'accountability',mode:'metadata',churn:'all'})}
     />}
     {showFilterBar&&<div className="archive-filters">
-      <label><span>Congress</span><select value={nav.congress} onChange={event=>filter({congress:event.target.value})}><option value="">All congresses</option>{congresses.map((item:any)=><option key={item.value} value={item.value}>{congressOptionLabel(item.value)} ({integer(Number(item.count))})</option>)}</select></label>
+      <label><span>Congress</span><select value={nav.congress} onChange={event=>filter({congress:event.target.value})}><option value="">All congresses</option>{congresses.map((item:any)=><option key={item.value} value={item.value}>{congressOptionLabel(item.value)}{nav.tab!=='witnesses'&&` (${integer(Number(item.count))})`}</option>)}</select></label>
       {showsChamber&&<label><span>Chamber</span><select value={nav.chamber} onChange={event=>filter({chamber:event.target.value})}><option value="">All chambers</option><option value="house">House</option><option value="senate">Senate</option><option value="joint">Joint</option></select></label>}
       {nav.tab==='subjects'&&<label><span>Subject type</span><select value={nav.subjectKind} onChange={event=>filter({subjectKind:event.target.value})}><option value="">Bills &amp; nominations</option><option value="bills">Bills &amp; resolutions</option><option value="nominations">Presidential nominations</option></select></label>}
       {showsCommittee&&<label><span>Committee</span><select value={nav.committee} onChange={event=>filter({committee:event.target.value})}><option value="">All committees</option>
-        {committeeGroups.primary.length>0&&<optgroup label="Committees">{committeeGroups.primary.map(item=><option key={item.value} value={item.value}>{item.label} ({integer(item.count)})</option>)}</optgroup>}
-        {committeeGroups.subItems.length>0&&<optgroup label="Subcommittees">{committeeGroups.subItems.map(item=><option key={item.value} value={item.value}>{item.label} ({integer(item.count)})</option>)}</optgroup>}
+        {committeeGroups.primary.length>0&&<optgroup label="Committees">{committeeGroups.primary.map(item=><option key={item.value} value={item.value}>{item.label}{nav.tab!=='witnesses'&&` (${integer(item.count)})`}</option>)}</optgroup>}
+        {committeeGroups.subItems.length>0&&<optgroup label="Subcommittees">{committeeGroups.subItems.map(item=><option key={item.value} value={item.value}>{item.label}{nav.tab!=='witnesses'&&` (${integer(item.count)})`}</option>)}</optgroup>}
       </select></label>}
       {showsDocMetadataFilters&&<>
         <label><span>Document type</span><select value={selectedKind} onChange={event=>filter({kind:event.target.value})}><option value="">All document types</option>{kinds.map((item:any)=><option key={item.value} value={item.value}>{documentKindLabel(item.value)} ({integer(Number(item.count))})</option>)}</select></label>
@@ -728,7 +732,19 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
       ):(
         nav.tab==='organizations'&&info.status==='ready'&&!hasOrganizations
           ?<p className="explorer-muted">Organizations are not published in this release.</p>
-          :entityRows.status==='ready'&&entityRows.value?<section aria-label={`${activeTabMeta.label} results`} data-archive-entity-tab={nav.tab}><div className="archive-results-bar"><p className="archive-total" data-archive-entity-total>{entityRows.value.total===1?`1 ${activeTabMeta.singular}`:`${integer(entityRows.value.total)} ${activeTabMeta.noun}`}</p></div><ArchiveEntityRows tab={activeTab} rows={entityRows.value.rows} committeesCatalog={committeesCatalog} onInspectHearing={inspectHearing} onInspectCommittee={inspectCommittee} onInspectWitness={inspectWitness} onInspectOrganization={inspectOrganization} onInspectMember={inspectMember} onInspectSubject={inspectSubject}/>{entityRows.value.total>0&&<nav className="explorer-pagination" aria-label={`${activeTabMeta.label} pages`}><button type="button" className="explorer-button" disabled={!nav.offset} onClick={()=>navigate({offset:Math.max(0,nav.offset-pageSize)})}>Previous</button><span>{entityRows.value.total?integer(nav.offset+1):0}–{integer(Math.min(nav.offset+entityRows.value.rows.length,entityRows.value.total))} of {integer(entityRows.value.total)}</span><button type="button" className="explorer-button" disabled={entityRows.value.next===null} onClick={()=>navigate({offset:entityRows.value.next})}>Next</button></nav>}</section>:<RequestMessage state={entityRows.status==='ready'?missingResults:entityRows} retry={retryEntityRows} noun={`${activeTabMeta.noun}`}/>
+          :entityRows.status==='ready'&&entityRows.value?<section aria-label={`${activeTabMeta.label} results`} data-archive-entity-tab={nav.tab}>
+            <div className="archive-results-bar">
+              <p className="archive-total" data-archive-entity-total>{integer(entityRows.value.total)} {entityRows.value.total===1?resultSingular:resultNoun}</p>
+            </div>
+            <ArchiveEntityRows tab={activeTab} rows={entityRows.value.rows} committeesCatalog={committeesCatalog}
+              onInspectHearing={inspectHearing} onInspectCommittee={inspectCommittee} onInspectWitness={inspectWitness}
+              onInspectPerson={inspectPerson} onInspectOrganization={inspectOrganization} onInspectMember={inspectMember} onInspectSubject={inspectSubject}/>
+            {entityRows.value.total>0&&<nav className="explorer-pagination" aria-label={`${activeTabMeta.label} pages`}>
+              <button type="button" className="explorer-button" disabled={!nav.offset} onClick={()=>navigate({offset:Math.max(0,nav.offset-pageSize)})}>Previous</button>
+              <span>{integer(nav.offset+1)}–{integer(Math.min(nav.offset+entityRows.value.rows.length,entityRows.value.total))} of {integer(entityRows.value.total)}</span>
+              <button type="button" className="explorer-button" disabled={entityRows.value.next===null} onClick={()=>navigate({offset:entityRows.value.next})}>Next</button>
+            </nav>}
+          </section>:<RequestMessage state={entityRows.status==='ready'?missingResults:entityRows} retry={retryEntityRows} noun={activeTabMeta.noun}/>
       )}
   </div>;
 }

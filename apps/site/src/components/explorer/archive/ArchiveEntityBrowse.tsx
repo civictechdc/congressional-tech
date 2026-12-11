@@ -10,7 +10,7 @@ import {
 } from './archive-metadata.ts';
 import {day} from './ArchiveRows.tsx';
 import {integer} from '../view/request-state.tsx';
-import {witnessLabel} from '../reader/archive-entities.ts';
+import type {WitnessDirectoryRow} from '../reader/witness-directory.ts';
 
 export type ArchiveTab = 'documents' | 'hearings' | 'committees' | 'witnesses' | 'organizations' | 'members' | 'subjects' | 'accountability';
 
@@ -83,7 +83,7 @@ export function tabTotalCount(tab: ArchiveTab, docCount?: number, entityCounts?:
     case 'committees':
       return entityCounts.committees ?? null;
     case 'witnesses':
-      return entityCounts.witnesses ?? null;
+      return null; // The release lists appearance records. The directory counts people and individual fallback records.
     case 'organizations':
       return entityCounts.organizations ?? null;
     case 'members':
@@ -103,6 +103,7 @@ export function ArchiveEntityRows({
   onInspectHearing,
   onInspectCommittee,
   onInspectWitness,
+  onInspectPerson,
   onInspectOrganization,
   onInspectMember,
   onInspectSubject,
@@ -113,6 +114,7 @@ export function ArchiveEntityRows({
   onInspectHearing: (key: string) => void;
   onInspectCommittee: (key: string) => void;
   onInspectWitness: (key: string) => void;
+  onInspectPerson: (key: string) => void;
   onInspectOrganization?: (orgId: string) => void;
   onInspectMember: (bioguideId: string) => void;
   onInspectSubject: (key: string) => void;
@@ -179,26 +181,19 @@ export function ArchiveEntityRows({
     }
 
     if (tab === 'witnesses') {
-      const wk = String(item.witness_key ?? item.name_key ?? idx);
-      const orgs: string[] = Array.isArray(item.organizations) && item.organizations.length
-        ? item.organizations
-        : item.organization ? [String(item.organization)] : [];
-      const positions: string[] = Array.isArray(item.positions) && item.positions.length
-        ? item.positions
-        : item.position ? [String(item.position)] : [];
-      const appCount = Array.isArray(item.appearances) ? item.appearances.length : 0;
-      const docCount = Array.isArray(item.list_rows) ? item.list_rows.length : 0;
-      return <li key={wk}>
+      const entry: WitnessDirectoryRow = item;
+      const inspect = entry.kind === 'person' ? onInspectPerson : onInspectWitness;
+      return <li key={entry.kind + '/' + entry.key}>
         <div className="archive-row-main">
-          {orgs.length > 0 && <span className="archive-row-context">{orgs.slice(0, 2).join(' · ')}</span>}
-          <button type="button" className="archive-document" onClick={() => onInspectWitness(wk)}>
-            <strong>{witnessLabel(item) || wk}</strong>
-            {positions.length > 0 && <span className="archive-document-subtitle">{positions.slice(0, 2).join(' · ')}</span>}
+          {entry.organizations.length > 0 && <span className="archive-row-context">{entry.organizations.slice(0, 2).join(' · ')}</span>}
+          <button type="button" className="archive-document" onClick={() => inspect(entry.key)}>
+            <strong>{entry.label}</strong>
+            {entry.positions.length > 0 && <span className="archive-document-subtitle">{entry.positions.slice(0, 2).join(' · ')}</span>}
           </button>
         </div>
-        <span className="archive-row-format">{appCount > 0 ? `${integer(appCount)} ${appCount === 1 ? 'hearing' : 'hearings'}` : 'Witness'}</span>
+        <span className="archive-row-format">{integer(entry.hearing_count)} {entry.hearing_count === 1 ? 'hearing' : 'hearings'}</span>
         <div className="archive-row-dates">
-          <span>{integer(docCount)} {docCount === 1 ? 'document' : 'documents'}</span>
+          <span>{integer(entry.document_count)} {entry.document_count === 1 ? 'document' : 'documents'}</span>
         </div>
       </li>;
     }

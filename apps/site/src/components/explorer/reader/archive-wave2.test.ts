@@ -52,6 +52,27 @@ function fixtureFetcher(root: string) {
   };
 }
 
+test('a full meeting browse still verifies the file after a projected directory read', async () => {
+  const fetchFixture = fixtureFetcher(CURRENT_FIXTURE);
+  let projected = false;
+  const reader = await openArchive('https://archive.test/viewer-publications/manifest.json', {
+    fetcher: async (url, init = {}) => {
+      const response = await fetchFixture(url, init);
+      if (!url.endsWith('/meetings.parquet')) return response;
+      if (new Headers(init.headers).has('Range')) {
+        projected = true;
+        return response;
+      }
+      const corrupted = new Uint8Array(await response.arrayBuffer());
+      corrupted[0] ^= 1;
+      return new Response(corrupted);
+    },
+  });
+  await reader.listEntities('witness_directory');
+  assert(projected);
+  await assert.rejects(reader.listEntities('meetings'), /digest|hash|sha|integrity|verification/i);
+});
+
 test('Wave 2 accountability reads live Parquet fixture, deduplicates identity_notes, and preserves review_removed metadata', async () => {
   const reader = await openArchive('https://archive.test/viewer-publications/manifest.json', {
     fetcher: fixtureFetcher(CURRENT_FIXTURE),
