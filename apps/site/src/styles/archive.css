@@ -548,6 +548,49 @@ span.archive-measure-pill {
   margin-top: 0.35rem;
 }
 
+.archive-hearing-roles,
+.archive-hearing-documents {
+  list-style: none;
+  padding: 0;
+  margin: 0.35rem 0 0;
+}
+
+.archive-hearing-roles > li {
+  padding-block: 0.35rem;
+  border-top: 1px solid var(--ctdc-hairline-on-light);
+}
+
+.archive-hearing-role {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+
+[data-witness-hearing] h4 {
+  margin: 0.45rem 0 0;
+  font-size: inherit;
+}
+
+.archive-hearing-documents > li + li {
+  margin-top: 0.25rem;
+}
+
+.archive-hearing-date,
+.archive-hearing-documents > li > .archive-source-meta {
+  display: block;
+}
+
+.archive-hearing-documents > li > .explorer-text-button {
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.archive-hearing-documents-more {
+  margin-top: 0.35rem;
+}
+
 .archive-roster-list {
   list-style: none;
   padding-left: 0;

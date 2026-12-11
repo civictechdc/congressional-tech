@@ -730,6 +730,65 @@ test('ct-960v and ct-ha10: retained Congress.gov no_longer_listed badges, person
   ])assert(personHtml.includes(text),`Missing in PersonDetail: ${text}`);
 });
 
+test('PersonDetail places an archived statement under its member statement and retains unassigned files',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const hearingUrl='https://www.banking.senate.gov/hearings/2012/03/01/the-semiannual-monetary-policy-report-to-the-congress';
+  const publisherUrl='https://www.banking.senate.gov/download/030112johnson-statement';
+  const statementKey='4b1ad6fee5b7d55c';
+  const statement={list_row:2011,filename:'030112JohnsonStatement.pdf',format:'pdf',
+    document_kind:['member-statement'],meeting_keys:[],witness_keys:[statementKey]};
+  const html=renderToStaticMarkup(React.createElement(PersonDetail,{
+    person:{
+      person_key:'J000177',bioguide_id:'J000177',name:'Tim Johnson',grouping_basis:'bioguide',
+      appearances:[{witness_key:statementKey,witness_type:'member_statement',occasion:'page:26173127acbd0fd1',
+        page_url:hearingUrl,
+        panel:'Majority Statements',statement_document_urls:[publisherUrl],
+        statement_document_reviews:[{url:publisherUrl,status:'corroborated'}]}],
+      documents:[statement,statement,{list_row:2012,filename:'DifferentStatement.pdf',format:'pdf',
+        document_kind:['member-statement'],meeting_keys:[],witness_keys:[]}],
+    },
+    onSelect:()=>{},onWitness:()=>{},
+  }));
+  const dom=new JSDOM(html);
+  try{
+    const document=dom.window.document;
+    const section=document.querySelector('[aria-label="Member statements"]');
+    const role=section.querySelector(`[data-witness-appearance="${statementKey}"]`);
+    assert.equal(role.querySelector('[data-witness-document="2011"]').textContent,'030112JohnsonStatement.pdf');
+    assert.equal(role.querySelector('button.archive-measure-pill').textContent,'Member statement');
+    assert.equal(role.querySelector(`a[href="${hearingUrl}"]`).textContent,'Committee hearing page');
+    assert.equal(section.querySelectorAll(`a[href="${hearingUrl}"]`).length,1);
+    assert.equal(role.querySelector(`a[href="${publisherUrl}"]`).textContent,'Publisher statement');
+    assert.equal(document.querySelectorAll('[data-witness-document="2011"]').length,1);
+    const other=document.querySelector('[aria-label="Other documents"]');
+    assert.deepEqual([...other.querySelectorAll('[data-witness-document]')].map(el=>el.dataset.witnessDocument),['2012']);
+  }finally{dom.window.close();}
+});
+
+test('Compact PersonDetail keeps five cards of each kind and coalesces a hearing with both roles',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const appearances=Array.from({length:6},(_,i)=>({event_id:100+i,witness_key:`appearance-${i}`}));
+  const statements=Array.from({length:6},(_,i)=>({event_id:i===0?102:200+i,witness_key:`statement-${i}`,
+    witness_type:'member_statement'}));
+  const html=renderToStaticMarkup(React.createElement(PersonDetail,{
+    person:{person_key:'J000177',name:'Tim Johnson',appearances:[...appearances,...statements]},
+    compact:true,onWitness:()=>{},
+  }));
+  const dom=new JSDOM(html);
+  try{
+    const document=dom.window.document;
+    const cards=[...document.querySelectorAll('[data-witness-hearing]')];
+    assert.deepEqual(cards.map(card=>card.dataset.witnessHearing),['100','101','102','103','104','201','202','203','204']);
+    const shared=document.querySelector('[data-witness-hearing="102"]');
+    assert.deepEqual([...shared.querySelectorAll('[data-witness-appearance]')].map(role=>role.dataset.witnessAppearance),
+      ['appearance-2','statement-0']);
+    const roleLabels=[...document.querySelectorAll('[data-witness-appearance] button.archive-measure-pill')]
+      .map(button=>button.textContent);
+    assert.equal(roleLabels.filter(label=>label==='Appearance').length,5);
+    assert.equal(roleLabels.filter(label=>label==='Member statement').length,5);
+  }finally{dom.window.close();}
+});
+
 test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, partitioned nominations & compact activities, suspect row dates, bare UUID cards, and retired version filenames',async()=>{
   const {RemovedDocumentNotice}=await compile('ArchiveExplorer.tsx');
 

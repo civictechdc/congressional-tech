@@ -120,8 +120,9 @@ try {
     }
     if (item.documentWitness) {
       const profile = page.locator('[data-archive-entity="person"]');
-      const documents = profile.locator('.archive-entity-section').filter({has: page.getByRole('heading', {name: /^Submitted Documents/})});
-      const first = documents.getByRole('button').first();
+      const first = profile.locator(
+        '[data-witness-appearance] [data-witness-document], [aria-label="Shared appearance documents"] [data-witness-document]',
+      ).first();
       const title = await first.innerText();
       await first.click();
       const detail = page.locator('[data-archive-detail]');

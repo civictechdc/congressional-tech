@@ -89,6 +89,10 @@ export function transcriptSourceLabels(transcripts: unknown): string[] {
   return [...new Set(labels)];
 }
 
+export function publishedHearingPackageId(filename: unknown): string | null {
+  return /\b(CHRG-\d+[hsj]hrg\d+)\b/i.exec(String(filename ?? ''))?.[1] ?? null;
+}
+
 export function createArchiveEntities(ctx: ArchiveEntityContext) {
   const { count, files, columns, value, row, entity } = ctx;
   const invertedColumns = new Map<string, Map<string, number[]>>();
@@ -141,7 +145,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
           const fname = hasFileCol ? value('filename', i) : null;
           const match = explicitPkg
             ? String(explicitPkg).trim()
-            : (fname ? /\b(CHRG-\d+[hsj]hrg\d+)\b/i.exec(String(fname))?.[1] : null);
+            : publishedHearingPackageId(fname);
           if (match) pushMap(rowsByPkg, match.toLowerCase(), i);
         }
       }
@@ -1214,6 +1218,15 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     };
   }
 
+  function witnessProfileDocument(document: any, witnesses: Map<string, any>, personKey: string) {
+    if (!personKey || !document.document_kind?.includes('witness-biography')) return document;
+    const sources = (document.witness_keys ?? []).map((key: string) => witnesses.get(String(key).toLowerCase()));
+    if (!sources.some((source: any) => source?.person_key === personKey)) return document;
+    const names = new Set(sources.map((source: any) => String(source?.name ?? '').trim().toLowerCase()));
+    if (names.size !== 1 || names.has('')) return document;
+    return {...document, recorded_biography_name: [...names][0]};
+  }
+
   async function getWitness(witnessKey: string, signal?: AbortSignal) {
     signal?.throwIfAborted();
     const clean = String(witnessKey ?? '').trim().toLowerCase();
@@ -1248,6 +1261,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     }
     const resolvedWitnessKey = String(found.witness_key ?? clean).toLowerCase();
     const rawOrgLinks = (await loadWitnessOrgLinksMap([resolvedWitnessKey], signal)).get(resolvedWitnessKey) ?? [];
+    const biographyCandidates = new Set<number>();
     const enrichedAppearances = found.appearances.map((a: any) => {
       const evKey = String(a.event_id ?? a.meeting_key ?? '').toLowerCase();
       const pkgKey = String(a.package_id ?? '').toLowerCase();
@@ -1255,6 +1269,11 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       const m = (evKey ? mIdx.byEventId.get(evKey)?.[0] : undefined)
         ?? (pkgKey ? mIdx.byPackageId.get(pkgKey)?.[0] : undefined)
         ?? (pkg?.event_id ? mIdx.byEventId.get(pkg.event_id.toLowerCase())?.[0] : undefined);
+      if (found.person_key) {
+        for (const index of m?.list_rows ?? []) {
+          if (value('document_kind', index)?.includes('witness-biography')) biographyCandidates.add(index);
+        }
+      }
       const committeeKeys = (Array.isArray(a.committee_keys) && a.committee_keys.length)
         ? a.committee_keys
         : (m?.committee_keys?.length ? m.committee_keys : (pkg?.committee_keys ?? []));
@@ -1262,6 +1281,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         ...(pkg ? { title: pkg.title, meeting_date: pkg.meeting_date, chamber: pkg.chamber, congress: pkg.congress, committee_keys: pkg.committee_keys } : {}),
         ...(m ? { title: m.title, meeting_date: m.meeting_date, chamber: m.chamber, congress: m.congress, committee_keys: m.committee_keys } : {}),
         ...a,
+        name: a.name ?? found.name,
         event_id: a.event_id ?? m?.event_id ?? pkg?.event_id ?? null,
         meeting_date: a.meeting_date ?? m?.meeting_date ?? pkg?.meeting_date ?? null,
         chamber: a.chamber ?? m?.chamber ?? pkg?.chamber ?? null,
@@ -1276,10 +1296,17 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ...found.list_rows,
       ...enrichedAppearances.flatMap((a: any) => a.list_rows ?? []),
     ]);
+    const documentRows = new Map(witnessDocRows.map(index => [index, witnessProfileDocument(row(index), wIdx.byKey, found.person_key)]));
+    const recordedName = String(found.name ?? '').trim().toLowerCase();
+    for (const index of biographyCandidates) {
+      if (documentRows.has(index)) continue;
+      const document = witnessProfileDocument(row(index), wIdx.byKey, found.person_key);
+      if (document.recorded_biography_name === recordedName) documentRows.set(index, document);
+    }
     const named = witnessMember(found);
     const member = named ? memIdx.byBioguide.get(named.bioguide_id.toLowerCase()) ?? null : null;
-    return { ...found, org_links: rawOrgLinks, list_rows: witnessDocRows, appearances: enrichedAppearances, hearings: enrichedAppearances, member, member_name_matched: Boolean(member && named?.name_matched),
-      documents: witnessDocRows.map(row), redirected_from: redirectedFrom };
+    return { ...found, org_links: rawOrgLinks, list_rows: [...documentRows.keys()], appearances: enrichedAppearances, hearings: enrichedAppearances, member, member_name_matched: Boolean(member && named?.name_matched),
+      documents: [...documentRows.values()], redirected_from: redirectedFrom };
   }
 
   async function getPerson(personKey: string, signal?: AbortSignal) {
@@ -1351,6 +1378,8 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
           congress: a.congress ?? m?.congress ?? pkg?.congress ?? null,
           witness_key: w.witness_key,
           name: w.name,
+          witness_type: a.witness_type ?? w.witness_type,
+          page_url: a.page_url ?? w.page_url ?? null,
           statement_document_urls: w.statement_document_urls,
           statement_document_reviews: w.statement_document_reviews,
           rank: a.rank ?? w.rank ?? null,
@@ -1391,7 +1420,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       appearances,
       hearings: appearances,
       list_rows: allListRows,
-      documents: allListRows.map(row),
+      documents: allListRows.map(index => wIdx ? witnessProfileDocument(row(index), wIdx.byKey, base.person_key) : row(index)),
       redirectedFrom,
       redirected_from: redirectedFrom,
     };
