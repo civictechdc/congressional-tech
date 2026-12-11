@@ -7,6 +7,12 @@ import re
 
 PREFIX = "ct-spicyentities-v41-"
 POLICY = "person-spicyentities-v41"
+# Independently reproduced from the pinned hearings, SpicyEntities v41 and reviewed originals
+# by scripts/measure/witness_directory_identity.py. Historical decisions use their own policies.
+QUALIFIED_V41_SHA256 = (
+    "b55943ccfb7de98c189b8f2151a896bac4420990973f4683f22f3f9e9626ea82"
+)
+QUALIFIED_FIELDS = ("decision_id", "witness_key", "target_key", "candidate_digest")
 REFERENCE_ROLES = {"appearance", "source", "target"}
 
 
@@ -16,6 +22,30 @@ def decision_digest(row):
         data, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )
     return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+def validate_qualified_batch(rows):
+    # Pin the originally accepted evidence. A later explicit revocation can retire an assignment.
+    reviewed = sorted(
+        (
+            r
+            for r in rows
+            if r.get("action") == "accepted" and r.get("policy_version") == POLICY
+        ),
+        key=lambda r: r["decision_id"],
+    )
+    lines = ["|".join(row[field] for field in QUALIFIED_FIELDS) for row in reviewed]
+    if hashlib.sha256("\n".join(lines).encode()).hexdigest() != QUALIFIED_V41_SHA256:
+        raise ValueError(
+            "SpicyEntities v41 assignments differ from the independently qualified batch"
+        )
+
+
+def unqualified_batch_sql():
+    fields = "||'|'||".join(QUALIFIED_FIELDS)
+    return f"""SELECT CASE WHEN encode(sha256(coalesce(
+        string_agg({fields}, chr(10) ORDER BY decision_id), '')), 'hex') = '{QUALIFIED_V41_SHA256}'
+        THEN 0 ELSE 1 END FROM person_decisions WHERE policy_version='{POLICY}' AND action='accepted'"""
 
 
 def validate_bound_decision(row):

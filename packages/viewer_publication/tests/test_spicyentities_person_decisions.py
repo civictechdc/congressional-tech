@@ -7,20 +7,29 @@ import pytest
 
 from congress_api.retention.provenance import json_input, run_job
 from docspec_client.client import NativeDatasets
-from viewer_publication.archive_model import REGISTRIES, _validate_person_decisions
+from viewer_publication.archive_model import (
+    REGISTRIES,
+    REVIEWED_REGISTRIES,
+    _validate_person_decisions,
+)
 from viewer_publication.person_decisions import (
     decision_digest,
     mismatched_reviewed_sources_sql,
+    unqualified_batch_sql,
 )
 
 
-def reviewed():
+def registry():
     path = (
         Path(__file__).resolve().parents[3] / "model/registries/person-decisions.json"
     )
+    return json.loads(path.read_text())
+
+
+def reviewed():
     return next(
         r
-        for r in json.loads(path.read_text())
+        for r in registry()
         if r["decision_id"] == "ct-spicyentities-v41-db2cb2c2a6585938"
     )
 
@@ -139,3 +148,71 @@ def test_archive_model_checks_observed_source_and_survivor(tmp_path):
     assert all(
         actual[name][0]["violations"] > 0 for name in mutations if name != "correct"
     )
+
+
+def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
+    correct = registry()
+    forged = copy.deepcopy(correct)
+    browder = next(
+        r for r in forged if r["decision_id"] == "ct-spicyentities-v41-db2cb2c2a6585938"
+    )
+    silva = next(
+        r
+        for r in correct
+        if r["target_key"] == "3c0e10d053f084b5" and r.get("review_refs")
+    )
+    browder["target_key"] = silva["target_key"]
+    for i, ref in enumerate(browder["review_refs"]):
+        if ref["role"] == "target":
+            browder["review_refs"][i] = next(
+                r for r in silva["review_refs"] if r["role"] == "target"
+            )
+    browder["candidate_digest"] = decision_digest(browder)
+    # All three anchors and the recomputed decision digest are individually well formed.
+    _validate_person_decisions(forged)
+    admit = REVIEWED_REGISTRIES["person_decisions"]
+    admit(correct)
+    with pytest.raises(ValueError, match="qualified batch"):
+        admit(forged)
+    without_review = [r for r in correct if not r.get("review_refs")]
+    with pytest.raises(ValueError, match="qualified batch"):
+        admit(without_review)
+    # The original accepted evidence remains in the ledger after a legitimate revocation.
+    admit(
+        [
+            *correct,
+            dict(
+                decision_id="revoke-reviewed-record",
+                policy_version="person-v1",
+                action="revoked",
+                kind="merge",
+                target_key=browder["decision_id"],
+                evidence="review corrected",
+            ),
+        ]
+    )
+
+    inputs, queries = [], []
+    for name, rows in (
+        ("correct", correct),
+        ("forged", forged),
+        ("omitted", without_review),
+    ):
+        inputs.append(
+            json_input(tmp_path, name, rows, **REGISTRIES["person_decisions"])
+        )
+        sql = unqualified_batch_sql().replace("FROM person_decisions", f"FROM {name}")
+        queries.append(dict(name=name + "_result", sql=f"SELECT ({sql}) AS violations"))
+    actual = run_job(
+        tmp_path / "job",
+        NativeDatasets.from_config(os.environ["DOCSPEC_JOB_CONFIG"]),
+        inputs=inputs,
+        steps=[],
+        outputs=[],
+        queries=queries,
+    )
+    assert {name: result[0]["violations"] for name, result in actual.items()} == {
+        "correct_result": 0,
+        "forged_result": 1,
+        "omitted_result": 1,
+    }
