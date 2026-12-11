@@ -1,0 +1,255 @@
+{
+ "version": 1,
+ "base_release_id": "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c",
+ "candidate_release_id": "878968e32f5cbfe60876143f5b6327a597f52d043ba7f68b44097a80d47fb466",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+    "decision": "ct-hhhs"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 182,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed credentials|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 79,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed grouping_basis|value differs on matched key",
+   "count": 181,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 182,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 55,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name|value differs on matched key",
+   "count": 16,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 36,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organization|value differs on matched key",
+   "count": 52,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 177,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 85,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed rank|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed ranks|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 182,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "The reviewed SpicyEntities v41 decisions assign 276 canonical witness appearances to 182 people. Their 63 superseded source rows inherit the same assignments. Person summaries reflect the combined appearances, and 216 retired person keys point to the surviving profiles. All original witness fields, hearing records and document records are preserved.",
+   "tickets": [
+    "ct-hhhs"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/30c1526a9692-878968e32f5c.json",
+     "sha256": "2b7c0da7507b7b932e920801468c7217220dcadd7ed7bd41592053d1c3f8ed0c",
+     "size": 4094
+    }
+   ]
+  }
+ ]
+}
