@@ -76,7 +76,14 @@ export function WitnessHearingSections({
   otherHeading?: string;
 }){
   const {hearings, otherDocuments} = groupWitnessHearingDocuments(appearances, documents, witnessKey);
-  const shown = compact ? hearings.slice(0, 5) : hearings;
+  const isMemberStatement = (appearance: any) => showMemberStatements && appearance.witness_type === 'member_statement';
+  let shown = hearings;
+  if (compact) {
+    const appearanceCards = hearings.filter(hearing => hearing.roles.some(({appearance}) => !isMemberStatement(appearance))).slice(0, 5);
+    const statementCards = hearings.filter(hearing => hearing.roles.some(({appearance}) => isMemberStatement(appearance))).slice(0, 5);
+    const compactCards = new Set([...appearanceCards, ...statementCards]);
+    shown = hearings.filter(hearing => compactCards.has(hearing));
+  }
   const documentList = (items: any[], label: string) => onSelect &&
     <WitnessDocumentList documents={items} label={label} committeesCatalog={committeesCatalog} onSelect={onSelect}/>;
 
@@ -87,7 +94,7 @@ export function WitnessHearingSections({
         {shown.map(hearing => {
           const lead = hearing.roles[0].appearance;
           const event = String(lead.event_id ?? lead.meeting_key ?? '').trim();
-          const leadIsStatement = showMemberStatements && lead.witness_type === 'member_statement';
+          const leadIsStatement = isMemberStatement(lead);
           const cleanTitle = String(lead.meeting_title || lead.title || '').trim().replace(/^[-–—]+\s+/, '').trim();
           const title = cleanTitle || (lead.package_id ? `Hearing Print ${lead.package_id}` :
             event ? `Hearing ${event}` : leadIsStatement ? '' :
@@ -109,7 +116,7 @@ export function WitnessHearingSections({
             </div>}
             <ul className="archive-hearing-roles" aria-label="Witness appearances">
               {hearing.roles.map(({appearance, witnessKey: source, documents: roleDocuments}, index) => {
-                const isStatement = showMemberStatements && appearance.witness_type === 'member_statement';
+                const isStatement = isMemberStatement(appearance);
                 const appName = formatRankedName(appearance.name, appearance.rank);
                 const role = [
                   personName && appName && appName !== displayName && appearance.name !== personName ? `Listed as ${appName}` : null,

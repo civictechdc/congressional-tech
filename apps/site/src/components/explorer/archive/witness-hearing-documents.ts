@@ -1,3 +1,5 @@
+import {publishedHearingPackageId} from '../reader/archive-entities.ts';
+
 type ArchiveKey = string | number | null | undefined;
 
 interface WitnessAppearance {
@@ -82,9 +84,9 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
     if (hearingPrint) {
       // Printed hearings cite the committee's proceedings. Participant keys do
       // not make the whole printed hearing an individual witness submission.
-      const packageId = key(document.filename).match(/^(chrg-[^.]+)\./)?.[1];
-      if (!meetingMatches.size && packageId) {
-        for (const hearing of byHearingKey.get(packageId) ?? []) meetingMatches.add(hearing);
+      if (!meetingKeys.length) {
+        const packageMatches = byHearingKey.get(key(publishedHearingPackageId(document.filename)));
+        if (packageMatches?.size === 1) meetingMatches.add([...packageMatches][0]);
       }
       if (meetingMatches.size) {
         for (const hearing of meetingMatches) hearing.hearingDocuments.push(document);

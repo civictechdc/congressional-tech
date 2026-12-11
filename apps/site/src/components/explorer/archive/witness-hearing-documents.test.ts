@@ -96,3 +96,19 @@ test('assigns a printed hearing to its listed hearings and keeps individual subm
   assert.deepEqual(hearings.map(h => h.hearingDocuments.map(d => d.list_row)), [[100124], [100124], [100125]]);
   assert.deepEqual(hearings.map(h => h.roles[0].documents.map(d => d.list_row)), [[], [190701], []]);
 });
+
+test('uses the printed package for errata only when it identifies one hearing', () => {
+  const {hearings, otherDocuments} = groupWitnessHearingDocuments([
+    {package_id: 'CHRG-106hhrg59318', witness_key: 'mele'},
+    {event_id: 'b', package_id: 'CHRG-106shrg98240', witness_key: 'other-a'},
+    {event_id: 'c', package_id: 'CHRG-106shrg98240', witness_key: 'other-b'},
+  ], [
+    {list_row: 67758, filename: 'CHRG-106hhrg59318-err.htm', document_kind: ['published-hearing'], witness_keys: ['mele']},
+    {list_row: 67759, filename: 'CHRG-106hhrg59318-err.pdf', document_kind: ['published-hearing'], witness_keys: ['mele']},
+    {list_row: 67760, filename: 'CHRG-106hhrg593180-err.pdf', document_kind: ['published-hearing'], witness_keys: ['mele']},
+    {list_row: 67761, filename: 'CHRG-106shrg98240-pt1-err.pdf', document_kind: ['published-hearing']},
+    {list_row: 67762, filename: 'CHRG-106hhrg59318-err.pdf', document_kind: ['published-hearing'], meeting_keys: ['d']},
+  ]);
+  assert.deepEqual(hearings.map(h => h.hearingDocuments.map(d => d.list_row)), [[67758, 67759], [], []]);
+  assert.deepEqual(otherDocuments.map(d => d.list_row), [67760, 67761, 67762]);
+});

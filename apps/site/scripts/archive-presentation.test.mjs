@@ -765,6 +765,30 @@ test('PersonDetail places an archived statement under its member statement and r
   }finally{dom.window.close();}
 });
 
+test('Compact PersonDetail keeps five cards of each kind and coalesces a hearing with both roles',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const appearances=Array.from({length:6},(_,i)=>({event_id:100+i,witness_key:`appearance-${i}`}));
+  const statements=Array.from({length:6},(_,i)=>({event_id:i===0?102:200+i,witness_key:`statement-${i}`,
+    witness_type:'member_statement'}));
+  const html=renderToStaticMarkup(React.createElement(PersonDetail,{
+    person:{person_key:'J000177',name:'Tim Johnson',appearances:[...appearances,...statements]},
+    compact:true,onWitness:()=>{},
+  }));
+  const dom=new JSDOM(html);
+  try{
+    const document=dom.window.document;
+    const cards=[...document.querySelectorAll('[data-witness-hearing]')];
+    assert.deepEqual(cards.map(card=>card.dataset.witnessHearing),['100','101','102','103','104','201','202','203','204']);
+    const shared=document.querySelector('[data-witness-hearing="102"]');
+    assert.deepEqual([...shared.querySelectorAll('[data-witness-appearance]')].map(role=>role.dataset.witnessAppearance),
+      ['appearance-2','statement-0']);
+    const roleLabels=[...document.querySelectorAll('[data-witness-appearance] button.archive-measure-pill')]
+      .map(button=>button.textContent);
+    assert.equal(roleLabels.filter(label=>label==='Appearance').length,5);
+    assert.equal(roleLabels.filter(label=>label==='Member statement').length,5);
+  }finally{dom.window.close();}
+});
+
 test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, partitioned nominations & compact activities, suspect row dates, bare UUID cards, and retired version filenames',async()=>{
   const {RemovedDocumentNotice}=await compile('ArchiveExplorer.tsx');
 

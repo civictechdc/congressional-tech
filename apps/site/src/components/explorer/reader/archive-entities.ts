@@ -89,6 +89,10 @@ export function transcriptSourceLabels(transcripts: unknown): string[] {
   return [...new Set(labels)];
 }
 
+export function publishedHearingPackageId(filename: unknown): string | null {
+  return /\b(CHRG-\d+[hsj]hrg\d+)\b/i.exec(String(filename ?? ''))?.[1] ?? null;
+}
+
 export function createArchiveEntities(ctx: ArchiveEntityContext) {
   const { count, files, columns, value, row, entity } = ctx;
   const invertedColumns = new Map<string, Map<string, number[]>>();
@@ -141,7 +145,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
           const fname = hasFileCol ? value('filename', i) : null;
           const match = explicitPkg
             ? String(explicitPkg).trim()
-            : (fname ? /\b(CHRG-\d+[hsj]hrg\d+)\b/i.exec(String(fname))?.[1] : null);
+            : publishedHearingPackageId(fname);
           if (match) pushMap(rowsByPkg, match.toLowerCase(), i);
         }
       }
@@ -1257,6 +1261,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     }
     const resolvedWitnessKey = String(found.witness_key ?? clean).toLowerCase();
     const rawOrgLinks = (await loadWitnessOrgLinksMap([resolvedWitnessKey], signal)).get(resolvedWitnessKey) ?? [];
+    const biographyCandidates = new Set<number>();
     const enrichedAppearances = found.appearances.map((a: any) => {
       const evKey = String(a.event_id ?? a.meeting_key ?? '').toLowerCase();
       const pkgKey = String(a.package_id ?? '').toLowerCase();
@@ -1264,6 +1269,11 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       const m = (evKey ? mIdx.byEventId.get(evKey)?.[0] : undefined)
         ?? (pkgKey ? mIdx.byPackageId.get(pkgKey)?.[0] : undefined)
         ?? (pkg?.event_id ? mIdx.byEventId.get(pkg.event_id.toLowerCase())?.[0] : undefined);
+      if (found.person_key) {
+        for (const index of m?.list_rows ?? []) {
+          if (value('document_kind', index)?.includes('witness-biography')) biographyCandidates.add(index);
+        }
+      }
       const committeeKeys = (Array.isArray(a.committee_keys) && a.committee_keys.length)
         ? a.committee_keys
         : (m?.committee_keys?.length ? m.committee_keys : (pkg?.committee_keys ?? []));
@@ -1287,13 +1297,11 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ...enrichedAppearances.flatMap((a: any) => a.list_rows ?? []),
     ]);
     const documentRows = new Map(witnessDocRows.map(index => [index, witnessProfileDocument(row(index), wIdx.byKey, found.person_key)]));
-    for (const appearance of enrichedAppearances) {
-      if (!appearance.event_id || !found.person_key) continue;
-      for (const index of rowsForColumn('meeting_keys', appearance.event_id)) {
-        if (documentRows.has(index) || !value('document_kind', index)?.includes('witness-biography')) continue;
-        const document = witnessProfileDocument(row(index), wIdx.byKey, found.person_key);
-        if (document.recorded_biography_name === String(found.name).trim().toLowerCase()) documentRows.set(index, document);
-      }
+    const recordedName = String(found.name ?? '').trim().toLowerCase();
+    for (const index of biographyCandidates) {
+      if (documentRows.has(index)) continue;
+      const document = witnessProfileDocument(row(index), wIdx.byKey, found.person_key);
+      if (document.recorded_biography_name === recordedName) documentRows.set(index, document);
     }
     const named = witnessMember(found);
     const member = named ? memIdx.byBioguide.get(named.bioguide_id.toLowerCase()) ?? null : null;
