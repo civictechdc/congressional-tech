@@ -230,12 +230,13 @@ export function createWitnessDirectory(
         committee_keys: committees.map((code: string) => code.toLowerCase()),
       };
       const type = app.witness_type ?? witness.witness_type;
+      // Match entity-people.sql: its public hearing_count counts distinct listed occasions.
+      // Meeting/package joins supply filters; they cannot collapse two publisher occasions.
+      const listedOccasion = occasion ?? (event ? 'meeting:' + event : pkgKey ? 'package:' + pkgKey : null);
       const hearing =
         type === 'directory_evidence' || type === 'postponed_listing' || witnessRecordEntryLabel(type)
           ? null
-          : event
-            ? 'meeting:' + event
-            : (occasion ?? (pkgKey ? 'package:' + pkgKey : null));
+          : listedOccasion;
       const organizations = uniqueStrings([
         app.organization ?? witness.organization,
         ...(apps.length === 1 ? (witness.organizations ?? []) : []),

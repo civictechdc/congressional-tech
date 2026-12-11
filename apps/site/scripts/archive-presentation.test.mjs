@@ -547,7 +547,7 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
   }));
   assert(witnessesListHtml.includes('Dr. Jane Smith'));
   assert(witnessesListHtml.includes('2 documents'));
-  assert(witnessesListHtml.includes('1 hearing'));
+  assert(witnessesListHtml.includes('1 listed hearing'));
 
   const membersListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'members',

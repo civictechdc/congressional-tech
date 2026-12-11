@@ -199,3 +199,20 @@ test('counts only witness-linked documents and scopes older multi-appearance rec
   assert.equal(rows.page({...query, congress: 119}, 0, 10).rows[0].document_count, 1);
   assert.equal(rows.page({...query, congress: 118, text: 'dean'}, 0, 10).total, 0);
 });
+
+test('listed hearings preserve publisher occasions and distinguish unconfirmed listings from explicit non-appearances', () => {
+  const rows = createWitnessDirectory([
+    {witness_key:'meeting', person_key:'p', occasion:'meeting:1', event_id:1},
+    {witness_key:'print', person_key:'p', occasion:'package:one', package_id:'one'},
+    {witness_key:'pending', person_key:'p', occasion:'meeting:2', event_id:2},
+    {witness_key:'explicit', person_key:'p', witness_type:'postponed_listing', occasion:'meeting:3', event_id:3},
+  ], [{person_key:'p', name:'Witness'}], [
+    {event_id:1, outcome:'held', publisher_status:'Postponed', chamber:'house', transcripts:[{package_id:'one'}]},
+    {event_id:2, outcome:'unknown', publisher_status:'Postponed', chamber:'senate'},
+    {event_id:3, outcome:'unknown', publisher_status:'Postponed', chamber:'senate'},
+  ], {mode:'people',documentRows:()=>[],packageSummary:()=>undefined});
+  const query = {text:'', congress:null, chamber:null, committee:null};
+  assert.equal(rows.page(query,0,10).rows[0].hearing_count,3);
+  assert.equal(rows.page({...query,chamber:'house'},0,10).rows[0].hearing_count,2);
+  assert.equal(rows.page({...query,chamber:'senate'},0,10).rows[0].hearing_count,1);
+});

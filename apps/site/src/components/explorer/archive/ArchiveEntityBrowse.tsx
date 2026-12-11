@@ -191,7 +191,7 @@ export function ArchiveEntityRows({
             {entry.positions.length > 0 && <span className="archive-document-subtitle">{entry.positions.slice(0, 2).join(' · ')}</span>}
           </button>
         </div>
-        <span className="archive-row-format">{integer(entry.hearing_count)} {entry.hearing_count === 1 ? 'hearing' : 'hearings'}</span>
+        <span className="archive-row-format">{integer(entry.hearing_count)} {entry.hearing_count === 1 ? 'listed hearing' : 'listed hearings'}</span>
         <div className="archive-row-dates">
           <span>{integer(entry.document_count)} {entry.document_count === 1 ? 'document' : 'documents'}</span>
         </div>
