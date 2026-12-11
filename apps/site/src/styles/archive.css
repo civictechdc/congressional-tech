@@ -552,43 +552,165 @@ span.archive-measure-pill {
 .archive-hearing-documents {
   list-style: none;
   padding: 0;
-  margin: 0.35rem 0 0;
+  margin: 0;
 }
 
-.archive-hearing-roles > li {
-  padding-block: 0.35rem;
-  border-top: 1px solid var(--ctdc-hairline-on-light);
+.archive-hearing-cards > .archive-hearing-card {
+  --hearing-ink: #17202c;
+  --hearing-rule: #cfd6df;
+  --hearing-serif: "Iowan Old Style", Charter, Cambria, Georgia, serif;
+  container-type: inline-size;
+  padding: 1rem 0.75rem 1.15rem;
+  border: 0;
+  border-bottom: 1px solid var(--hearing-rule);
+  border-radius: 0;
+  background: none;
+  color: var(--hearing-ink);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.archive-hearing-date {
+  display: block;
+  margin-bottom: 0.2rem;
+  font: 600 1.4rem/1.25 var(--hearing-serif);
+}
+
+.archive-hearing-card .archive-hearing-title {
+  margin: 0 0 0.45rem;
+  font: 400 1.2rem/1.35 var(--hearing-serif);
+}
+
+.archive-hearing-title strong {
+  font-weight: 400;
+}
+
+.archive-hearing-context {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  margin-bottom: 0.55rem;
+  color: #46505e;
+}
+
+.archive-hearing-card .archive-source-meta,
+.archive-hearing-context,
+.archive-hearing-role-links {
+  font-size: 0.9375rem;
+}
+
+.archive-hearing-context > button,
+.archive-hearing-title > button {
+  text-align: left;
+  white-space: normal;
+}
+
+.archive-hearing-pair {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border-top: 1px solid var(--hearing-rule);
+  background: #f3f4f6;
+}
+
+.archive-hearing-roles [data-hearing-role-color="first"] {
+  background: #e3f1ee;
+  box-shadow: inset 4px 0 0 #1c6a61;
+}
+
+.archive-hearing-roles [data-hearing-role-color="second"] {
+  background: #fbeecf;
+  box-shadow: inset 4px 0 0 #8a5a08;
+}
+
+.archive-hearing-shared {
+  padding-inline-start: 1rem;
+  border-inline-start: 4px solid var(--hearing-ink);
+  background: #eceef1;
 }
 
 .archive-hearing-role {
+  display: grid;
+  align-items: baseline;
+  justify-items: start;
+  gap: 0.1rem;
+}
+
+.archive-hearing-role-links {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0.2rem 0.6rem;
+  margin-top: 0.15rem;
 }
 
-[data-witness-hearing] h4 {
-  margin: 0.45rem 0 0;
+.archive-hearing-pair h5 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.archive-hearing-card .explorer-text-button,
+.archive-hearing-card a {
+  color: #1d4c9c;
+  text-underline-offset: 0.18em;
+}
+
+.archive-hearing-card a:visited {
+  color: #5a3a8c;
+}
+
+.archive-hearing-card :is(button, a):focus-visible {
+  outline: 3px solid var(--hearing-ink);
+  outline-offset: 2px;
+  background: #ffe9a8;
+}
+
+.archive-hearing-role .archive-hearing-appearance-link {
   font-size: inherit;
 }
 
 .archive-hearing-documents > li + li {
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
 }
 
-.archive-hearing-date,
-.archive-hearing-documents > li > .archive-source-meta {
-  display: block;
-}
-
-.archive-hearing-documents > li > .explorer-text-button {
+.archive-hearing-card .archive-hearing-documents .archive-hearing-document-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  overflow: visible;
+  font-size: inherit;
+  font-weight: 600;
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.archive-hearing-documents-more {
-  margin-top: 0.35rem;
+.archive-hearing-card .archive-hearing-documents > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4rem;
+}
+
+.archive-hearing-documents > li > .archive-source-meta {
+  display: block;
+}
+
+@container (min-width: 36rem) {
+  .archive-hearing-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+    column-gap: 1.65rem;
+  }
+
+  .archive-hearing-card .archive-hearing-documents .archive-hearing-document-link {
+    min-height: 32px;
+  }
+
+  .archive-hearing-documents-more {
+    grid-column: 2;
+  }
 }
 
 .archive-roster-list {

@@ -618,7 +618,7 @@ test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, 
   }));
   assert(retiredHtml.includes('<h2>Colonel William H. Janes (U.S. Army, Ret.)</h2>'));
   assert(!retiredHtml.includes('Janes, (U.S. Army'));
-  assert(retiredHtml.includes('Counsel — Veterans League — on behalf of Military Retirees Association'));
+  assert.match(retiredHtml, /<strong>Counsel<\/strong><span>Veterans League<\/span><span>On behalf of Military Retirees Association<\/span>/);
 
   const matchedMemberHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
     witness:{
@@ -754,8 +754,10 @@ test('PersonDetail places an archived statement under its member statement and r
     const document=dom.window.document;
     const section=document.querySelector('[aria-label="Member statements"]');
     const role=section.querySelector(`[data-witness-appearance="${statementKey}"]`);
-    assert.equal(role.querySelector('[data-witness-document="2011"]').textContent,'030112JohnsonStatement.pdf');
-    assert.equal(role.querySelector('button.archive-measure-pill').textContent,'Member statement');
+    const archived=role.querySelector('[data-witness-document="2011"]');
+    assert.equal(archived.textContent,'Read member statement');
+    assert.equal(archived.getAttribute('data-witness-document-title'),'030112JohnsonStatement.pdf');
+    assert.equal(role.querySelector('button.archive-hearing-appearance-link').textContent,'Member statement');
     assert.equal(role.querySelector(`a[href="${hearingUrl}"]`).textContent,'Committee hearing page');
     assert.equal(section.querySelectorAll(`a[href="${hearingUrl}"]`).length,1);
     assert.equal(role.querySelector(`a[href="${publisherUrl}"]`).textContent,'Publisher statement');
@@ -782,7 +784,7 @@ test('Compact PersonDetail keeps five cards of each kind and coalesces a hearing
     const shared=document.querySelector('[data-witness-hearing="102"]');
     assert.deepEqual([...shared.querySelectorAll('[data-witness-appearance]')].map(role=>role.dataset.witnessAppearance),
       ['appearance-2','statement-0']);
-    const roleLabels=[...document.querySelectorAll('[data-witness-appearance] button.archive-measure-pill')]
+    const roleLabels=[...document.querySelectorAll('[data-witness-appearance] button.archive-hearing-appearance-link')]
       .map(button=>button.textContent);
     assert.equal(roleLabels.filter(label=>label==='Appearance').length,5);
     assert.equal(roleLabels.filter(label=>label==='Member statement').length,5);

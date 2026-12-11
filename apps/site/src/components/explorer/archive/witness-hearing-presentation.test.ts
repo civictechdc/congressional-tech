@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  hearingDateText,
+  hearingDocumentLabels,
+  orderHearingRoles,
+} from './witness-hearing-presentation.ts';
+
+test('renders the date in plain English and follows roster order without changing source data', () => {
+  assert.equal(hearingDateText('2013-04-24'), 'April 24, 2013');
+  assert.equal(hearingDateText('unknown'), 'unknown');
+  const roles = [
+    {id: 'second', appearance: {panel_order: 1, display_order: 19}},
+    {id: 'first', appearance: {panel_order: 1, display_order: 18}},
+    {id: 'third', appearance: {panel_order: 2, display_order: 1}},
+    {id: 'unranked', appearance: {panel_order: null, display_order: null}},
+  ];
+  assert.deepEqual(orderHearingRoles(roles).map(({id}) => id), ['first', 'second', 'third', 'unranked']);
+  assert.equal(roles[0].id, 'second');
+});
+
+test('uses plain submission labels while retaining names and same-kind variants', () => {
+  assert.deepEqual(hearingDocumentLabels([
+    {title: 'Wstate.pdf', filename: 'Wstate.pdf', kinds: ['witness-statement']},
+    {title: 'Bio.pdf', filename: 'Bio.pdf', kinds: ['witness-biography']},
+    {title: 'TTF.pdf', filename: 'TTF.pdf', kinds: ['testimony-disclosure']},
+    {title: 'Prepared remarks on the salmon treaty', filename: 'WstateB.pdf', kinds: ['witness-statement']},
+    {title: 'Other material.pdf', filename: 'Other material.pdf', kinds: ['other']},
+  ]), ['Read statement', 'Read biography', 'Read disclosure form', 'Prepared remarks on the salmon treaty', 'Other material.pdf']);
+  assert.deepEqual(hearingDocumentLabels([
+    {title: 'Statement-original.pdf', filename: 'Statement-original.pdf', kinds: ['witness-statement']},
+    {title: 'Statement-revised.pdf', filename: 'Statement-revised.pdf', kinds: ['witness-statement']},
+  ]), ['Statement-original.pdf', 'Statement-revised.pdf']);
+});
