@@ -145,6 +145,22 @@ try {
     for (const [k, v] of origin.searchParams) assert.equal(restored.searchParams.get(k), v);
     assert.deepEqual(await labels(), before);
   }
+  for (const merge of cases?.verifiedMerges ?? []) {
+    const old = new URL(url);
+    old.searchParams.set('person', merge.prior);
+    await page.goto(old.href, {waitUntil: 'domcontentloaded'});
+    await page.waitForURL(u => u.searchParams.get('person') === merge.current);
+    const profile = page.locator('[data-archive-entity="person"]');
+    await profile.getByRole('status').filter({hasText: merge.prior}).waitFor();
+    await profile.getByRole('heading', {name: merge.name, exact: true}).waitFor();
+    const original = new URL(url);
+    original.searchParams.set('witness', merge.witness);
+    await page.goto(original.href, {waitUntil: 'domcontentloaded'});
+    const witness = page.locator('[data-archive-entity="witness"]');
+    await witness.getByRole('button', {name: 'Person page →'}).click();
+    await page.waitForURL(u => u.searchParams.get('person') === merge.current);
+    await profile.getByRole('heading', {name: merge.name, exact: true}).waitFor();
+  }
   for (const alias of cases?.ambiguous ?? []) {
     const old = new URL(url.href);
     old.searchParams.set('person', alias.key);
@@ -160,6 +176,7 @@ try {
   await writeFile(args.output, JSON.stringify({
     release: server.manifest.release_id, page: url.href, browser: browser.version(),
     expectedTotal, samples, archiveLatencyMs, delayedRequests, directoryChecks, returnToResultsChecked: Boolean(cases?.returnToResults), filtersChecked: cases?.filters?.length ?? 0, ambiguousChecked: cases?.ambiguous?.length ?? 0,
+    verifiedMergesChecked: cases?.verifiedMerges?.length ?? 0,
     note: 'Archive responses served locally after checksum verification. Bytes count fixture response bodies; heap samples cover page and archive worker, including backing storage.',
   }, null, 2) + '\n');
   console.log(JSON.stringify({release: server.manifest.release_id, expectedTotal, samples}));
