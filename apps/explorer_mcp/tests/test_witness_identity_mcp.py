@@ -11,7 +11,7 @@ from congressional_explorer_mcp.passage_reader import resolve_passage
 from congressional_explorer_mcp.reader import Reader
 from congressional_explorer_mcp.release import literal, prepare
 
-from conftest import manifest
+from conftest import manifest, replace_rows
 
 
 @pytest.fixture
@@ -144,5 +144,47 @@ def test_people_search_documents_and_person_aliases(identity_release, tmp_path):
 
         with pytest.raises(ExplorerError, match='no longer published.*unresolved'):
             reader.get_entity({'table': 'people', 'id': 'gone-person-00001'})
+    finally:
+        reader.close()
+
+
+@pytest.mark.parametrize('witness_schema', ['with-person-key', 'without-person-key', 'without-table'])
+def test_person_documents_page_over_both_witness_key_sources(identity_release, tmp_path, witness_schema):
+    root = identity_release.parent
+
+    def link_documents(rows):
+        rows[0]['witness_keys'] = ['appearance-1']
+        rows[1]['witness_keys'] = ['profile-only-appearance']
+        rows[2]['witness_keys'] = ['appearance-2']  # Hidden.
+        rows[3]['witness_keys'] = ['mods-appearance-1']  # Superseded and only linked through witnesses.
+
+    replace_rows(root, 'list', link_documents)
+    replace_rows(root, 'people', lambda rows: rows[0]['witness_keys'].append('profile-only-appearance'))
+    witnesses = root / 'witnesses.parquet'
+    if witness_schema == 'without-person-key':
+        with duckdb.connect() as db:
+            db.execute(f'COPY (SELECT * EXCLUDE(person_key) FROM read_parquet({literal(witnesses)})) '
+                       f'TO {literal(witnesses)} (FORMAT PARQUET)')
+    elif witness_schema == 'without-table':
+        witnesses.unlink()
+
+    selection = prepare(tmp_path / 'cache', manifest(root), archive_origin='https://archive.fixture.test')
+    reader = Reader(selection, scratch=str(tmp_path / 'q'))
+    try:
+        expected = [0, 1, 3] if witness_schema == 'with-person-key' else [0, 1]
+        query = {'table': 'people', 'id': 'old-person-000001', 'section': 'documents', 'limit': 1}
+        for i, list_row in enumerate(expected):
+            page = reader.get_entity(query)
+            assert page['redirected_from'] == query['id']
+            assert [row['list_row'] for row in page['rows']] == [list_row]
+            assert page['rows'][0]['reference']['release_id'] == reader.release_id
+            assert page['has_more'] == (i < len(expected) - 1)
+            if page['has_more']:
+                query['cursor'] = page['next_cursor']
+            else:
+                assert 'next_cursor' not in page
+
+        empty = reader.get_entity({'table': 'people', 'id': 'A000001', 'section': 'documents'})
+        assert empty == {'rows': [], 'has_more': False, 'release_id': reader.release_id}
     finally:
         reader.close()
