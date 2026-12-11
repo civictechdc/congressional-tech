@@ -30,22 +30,44 @@ SELECT e.witness_key, e.person_key, e.witness_type, p.person_key AS profile_owne
 FROM eligible e LEFT JOIN memberships p USING(witness_key)
 ORDER BY e.witness_key
 `;
-// Count documents by their actual witness links. For rows with a published event key or no
-// package to resolve, the occurrence fields also determine a hearing count independently.
+// Assemble hearing identities from the release's own meeting and print evidence.
 const countsSQL = `
-WITH eligible AS (${eligibleSQL}), docs AS (
+WITH eligible AS (${eligibleSQL}),
+docs AS (
   SELECT file_row_number AS doc, unnest(witness_keys) AS witness_key
   FROM read_parquet('list.parquet', file_row_number = true)
+),
+meeting_prints AS (
+  SELECT event_id::varchar AS event_key, lower(unnest(transcripts).package_id) AS package_key
+  FROM 'meetings.parquet'
+),
+print_links AS (
+  SELECT package_key, CASE WHEN count(DISTINCT event_key) = 1 THEN min(event_key) END AS one_event
+  FROM meeting_prints WHERE package_key IS NOT NULL GROUP BY package_key
+),
+document_meetings AS (
+  SELECT lower(regexp_extract(filename, '(?i)\\bCHRG-[0-9]+[hsj]hrg[0-9]+\\b')) AS package_key,
+         unnest(meeting_keys) AS event_key FROM 'list.parquet'
+),
+document_links AS (
+  SELECT package_key, CASE WHEN count(DISTINCT event_key) = 1 THEN min(event_key) END AS one_event
+  FROM document_meetings WHERE package_key <> '' GROUP BY package_key
+),
+occurrences AS (
+  SELECT e.witness_key,
+    CASE WHEN e.person_key IS NULL THEN 'witness/' || e.witness_key ELSE 'person/' || e.person_key END AS key,
+    CASE WHEN coalesce(e.witness_type,'') NOT IN ('directory_evidence','postponed_listing') THEN
+      coalesce('meeting:' || e.event_id::varchar,
+        CASE WHEN e.occasion LIKE 'meeting:%' THEN e.occasion END,
+        'meeting:' || CASE WHEN p.package_key IS NULL THEN d.one_event ELSE p.one_event END,
+        e.occasion, 'package:' || lower(e.package_id))
+    END AS hearing
+  FROM eligible e
+  LEFT JOIN print_links p ON p.package_key = lower(e.package_id)
+  LEFT JOIN document_links d ON d.package_key = lower(e.package_id)
 )
-SELECT
-  CASE WHEN e.person_key IS NULL THEN 'witness/' || e.witness_key ELSE 'person/' || e.person_key END AS key,
-  count(DISTINCT docs.doc) AS document_count,
-  CASE WHEN bool_and(e.event_id IS NOT NULL OR e.package_id IS NULL OR
-        coalesce(e.witness_type,'') IN ('directory_evidence','postponed_listing') OR coalesce(e.occasion,'') LIKE 'meeting:%')
-    THEN count(DISTINCT CASE WHEN coalesce(e.witness_type, '') NOT IN ('directory_evidence','postponed_listing')
-       THEN coalesce('meeting:' || e.event_id::varchar, e.occasion) END) END AS hearing_count
-FROM eligible e LEFT JOIN docs USING (witness_key)
-GROUP BY key
+SELECT key, count(DISTINCT docs.doc) AS document_count, count(DISTINCT hearing) AS hearing_count
+FROM occurrences LEFT JOIN docs USING(witness_key) GROUP BY key
 `;
 function query(path, sql) {
   return JSON.parse(execFileSync('duckdb', ['-json', '-c', sql], {
@@ -89,7 +111,6 @@ const server = await startArchiveServer({release: args.release});
 try {
   const expected = population(args.release);
   const counts = new Map(query(args.release, countsSQL).map(row => [row.key, row]));
-  let knownHearingsChecked = 0;
   const reader = await openArchive(server.pointerUrl);
   const seen = new Set();
   let offset = 0;
@@ -103,10 +124,7 @@ try {
       assert(!seen.has(key), 'Repeated directory key: ' + key);
       const reference = counts.get(key);
       assert.equal(row.document_count, reference.document_count, 'Wrong document count: ' + key);
-      if (reference.hearing_count != null) {
-        assert.equal(row.hearing_count, reference.hearing_count, 'Wrong hearing count: ' + key);
-        knownHearingsChecked++;
-      }
+      assert.equal(row.hearing_count, reference.hearing_count, 'Wrong hearing count: ' + key);
       seen.add(key);
     }
     assert(result.next == null || result.next > offset);
@@ -117,7 +135,7 @@ try {
     release: server.manifest.release_id,
     eligibleWitnesses: expected.byWitness.size,
     directoryRows: seen.size,
-    documentCountsChecked: counts.size, hearingCountsChecked: knownHearingsChecked,
+    documentCountsChecked: counts.size, hearingCountsChecked: counts.size,
     individualRows: [...seen].filter(key => key.startsWith('witness/')).length,
     directoryEvidence: expected.cards,
     postponedListings: expected.postponed,
