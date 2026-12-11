@@ -1,0 +1,123 @@
+{
+  "ct_release": "878968e32f5cbfe60876143f5b6327a597f52d043ba7f68b44097a80d47fb466",
+  "reviews": [
+    {
+      "subject": "Tammy Barlet",
+      "external_owner": "person:acadaebfce286e8a",
+      "destination": "012ef4bfddf4f8c6",
+      "destination_witness": "8873beac013bcfa4",
+      "cross_document_finding": "The biographies identify the same Tammy Barlet across jobs. Both document eight years in the U.S. Coast Guard, Third Class Petty Officer rank, a 1998 Persian Gulf deployment aboard USCGC Chase (WHEC-718), and the 2019 VFW-SVA legislative fellowship.",
+      "biographies": [
+        {
+          "body_sha": "58c6ca615c2bdcdeaec12c441fbc3d7bb6b25af548c09a4a9cf797f22156bf6d",
+          "link_key": "58c6ca615c2bdcde",
+          "pages": "1",
+          "finding": "Tammy Barlet is Vice President of Government Affairs at Student Veterans of America. The Senate roster gives that same title with the spelling Students Veterans of America.",
+          "appearances": {
+            "4eecd290d4a63402": {
+              "person_key": "e0e691267ddd6927",
+              "event_id": 118976,
+              "source_locator": "house_xml:panel[2]/witness[1]",
+              "record_sha": "8adf9caf734148ff2516336cf2b763ca564766bf3e6ccb706ee2b147b46295e5",
+              "organization": "Student Veterans of America",
+              "position": "Vice President of Government Affairs"
+            },
+            "ed09233e921d64d1": {
+              "person_key": "648012a6c2429aa0",
+              "event_id": 338001,
+              "source_locator": "senate_page:witness[2]",
+              "record_sha": "a8ca413fb6d4d6b691cbb20777b831602c898d5ed17a1ad732dd5c380c453f40",
+              "organization": "Students Veterans of America",
+              "position": "Vice President of Government Affairs"
+            }
+          }
+        },
+        {
+          "body_sha": "f905472e5f97048394faa0df3c344ab877b1e0f461f0fae81fe0f0690967b1f4",
+          "link_key": "f905472e5f970483",
+          "pages": "1",
+          "finding": "Tammy Barlet is Deputy Director of the National Legislative Service at the Veterans of Foreign Wars. The linked House rosters use both the full employer name and its VFW abbreviation.",
+          "appearances": {
+            "2327dd10a7d72c9f": {
+              "person_key": "a4befe1b60ba932f",
+              "event_id": 112899,
+              "source_locator": "house_xml:panel[3]/witness[3]",
+              "record_sha": "51b7f26459b8ac6ced7fbfc8999a5a68b60c04f31bc1a9a4aaa40b7a21f6fe64",
+              "organization": "Veterans of Foreign Wars (VFW)",
+              "position": "Deputy Director, National Legislative Service"
+            },
+            "8873beac013bcfa4": {
+              "person_key": "012ef4bfddf4f8c6",
+              "event_id": 114857,
+              "source_locator": "house_xml:panel[3]/witness[3]",
+              "record_sha": "51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab",
+              "organization": "Veterans of Foreign Wars",
+              "position": "Deputy Director"
+            },
+            "d45ebc10f2764fdb": {
+              "person_key": "012ef4bfddf4f8c6",
+              "event_id": 114119,
+              "source_locator": "house_xml:panel[3]/witness[2]",
+              "record_sha": "7087144684ef7990a612dab201fe5997f8fc14dda0b6776b4a5c3483f6ead5d1",
+              "organization": "Veterans of Foreign Wars",
+              "position": "Deputy Director, National Legislative Service"
+            },
+            "ddd613fc8a00aab1": {
+              "person_key": "012ef4bfddf4f8c6",
+              "event_id": 114539,
+              "source_locator": "house_xml:panel[3]/witness[2]",
+              "record_sha": "5861c4ec1d86ca3f3864682c39a0931494a6f0e91922c1c47ff3a3f5c1ed0ce3",
+              "organization": "Veterans of Foreign Wars",
+              "position": "Deputy Director, National Legislative Service"
+            },
+            "f2792a104f7412b9": {
+              "person_key": "a4befe1b60ba932f",
+              "event_id": 114047,
+              "source_locator": "house_xml:panel[2]/witness[1]",
+              "record_sha": "3c1ef1aa23b85d7ee4af325fcfce5c28a9ce63b0517f0c591b2eee624bc4f426",
+              "organization": "Veterans of Foreign Wars (VFW)",
+              "position": "Deputy Legislative Director"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "subject": "W. Ron Allen",
+      "external_owner": "person:c56a4f93beb8bc90",
+      "destination": "ea56fc31f49abfb6",
+      "destination_witness": "db779668e63d56bb",
+      "biographies": [
+        {
+          "body_sha": "9fd6e4b4385fa37027a830db73b0ac30df817954e96ba9f6692217f85a587b82",
+          "link_key": "9fd6e4b4385fa370",
+          "pages": "1",
+          "finding": "The Jamestown S’Klallam Tribe profile identifies W. Ron Allen as Tribal Chairman and CEO and lists his U.S./Canada Pacific Salmon Treaty Tribal Commissioner appointment. House event 100520 records the two roles in separate roster entries.",
+          "appearances": {
+            "2a0208241fb6a49d": {
+              "person_key": "017508b294e610f4",
+              "event_id": 100520,
+              "source_locator": "house_xml:panel[1]/witness[19]",
+              "record_sha": "84b319d68aea2a55393ea355e682c4e672614dbca9e67802cac7bfa0da1c9ea7",
+              "organization": "Pacific Salmon Commissioner",
+              "position": "United States Commissioner"
+            },
+            "db779668e63d56bb": {
+              "person_key": "ea56fc31f49abfb6",
+              "event_id": 100520,
+              "source_locator": "house_xml:panel[1]/witness[18]",
+              "record_sha": "84b319d68aea2a55393ea355e682c4e672614dbca9e67802cac7bfa0da1c9ea7",
+              "organization": "Jamestown S'Klallam Tribe",
+              "position": "Tribal Council Chairman and CEO"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "superseded": {
+    "017b1a4f78ca8e36": "4eecd290d4a63402",
+    "28f005067367c031": "f2792a104f7412b9",
+    "3032f6726d629b0e": "2327dd10a7d72c9f"
+  }
+}

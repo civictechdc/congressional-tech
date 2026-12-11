@@ -1,4 +1,4 @@
-"""Evidence bindings for the reviewed SpicyEntities v41 appearance assignments."""
+"""Evidence bindings for independently qualified witness appearance assignments."""
 
 import hashlib
 import json
@@ -7,11 +7,20 @@ import re
 
 PREFIX = "ct-spicyentities-v41-"
 POLICY = "person-spicyentities-v41"
+PAIRS_PREFIX = "ct-reviewed-witness-pairs-"
+PAIRS_POLICY = "person-reviewed-witness-pairs-v1"
 # Independently reproduced from the pinned hearings, SpicyEntities v41 and reviewed originals
 # by scripts/measure/witness_directory_identity.py. Historical decisions use their own policies.
 QUALIFIED_V41_SHA256 = (
     "b55943ccfb7de98c189b8f2151a896bac4420990973f4683f22f3f9e9626ea82"
 )
+QUALIFIED_PAIRS_SHA256 = (
+    "d2a24086ceb85cc9efa5cdc23e8fcfb3c21f3a50e5467ede240c003ae756792c"
+)
+QUALIFIED_BATCHES = {
+    POLICY: (PREFIX, QUALIFIED_V41_SHA256, 276),
+    PAIRS_POLICY: (PAIRS_PREFIX, QUALIFIED_PAIRS_SHA256, 5),
+}
 QUALIFIED_FIELDS = ("decision_id", "witness_key", "target_key", "candidate_digest")
 REFERENCE_ROLES = {"appearance", "source", "target"}
 
@@ -26,33 +35,63 @@ def decision_digest(row):
 
 def validate_qualified_batch(rows):
     # Pin the originally accepted evidence. A later explicit revocation can retire an assignment.
+    for policy, (_, expected, _) in QUALIFIED_BATCHES.items():
+        if qualified_batch_digest(rows, policy) != expected:
+            raise ValueError(
+                f"{policy} assignments differ from the independently qualified batch"
+            )
+
+
+def qualified_batch_digest(rows, policy):
     reviewed = sorted(
         (
             r
             for r in rows
-            if r.get("action") == "accepted" and r.get("policy_version") == POLICY
+            if r.get("action") == "accepted" and r.get("policy_version") == policy
         ),
         key=lambda r: r["decision_id"],
     )
     lines = ["|".join(row[field] for field in QUALIFIED_FIELDS) for row in reviewed]
-    if hashlib.sha256("\n".join(lines).encode()).hexdigest() != QUALIFIED_V41_SHA256:
-        raise ValueError(
-            "SpicyEntities v41 assignments differ from the independently qualified batch"
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+def requires_bound_decision(row):
+    return row.get("review_refs") is not None or (
+        row.get("action") == "accepted"
+        and (
+            row.get("policy_version") in QUALIFIED_BATCHES
+            or row["decision_id"].startswith(
+                tuple(prefix for prefix, _, _ in QUALIFIED_BATCHES.values())
+            )
         )
+    )
 
 
 def unqualified_batch_sql():
     fields = "||'|'||".join(QUALIFIED_FIELDS)
-    return f"""SELECT CASE WHEN encode(sha256(coalesce(
-        string_agg({fields}, chr(10) ORDER BY decision_id), '')), 'hex') = '{QUALIFIED_V41_SHA256}'
-        THEN 0 ELSE 1 END FROM person_decisions WHERE policy_version='{POLICY}' AND action='accepted'"""
+    roles = ("appearance", "source", "target")
+    refs = " AND ".join(
+        f"array_element(review_refs,{position})['role']='{role}'"
+        for position, role in enumerate(roles, start=1)
+    )
+    checks = [
+        f"""count(*) FILTER (WHERE policy_version='{policy}') = {size}
+          AND encode(sha256(coalesce(string_agg(
+            CASE WHEN policy_version='{policy}' AND array_length(review_refs)=3 AND {refs}
+                THEN {fields} END,
+            chr(10) ORDER BY decision_id), '')), 'hex') = '{expected}'"""
+        for policy, (_, expected, size) in QUALIFIED_BATCHES.items()
+    ]
+    return f"""SELECT CASE WHEN {' AND '.join(checks)}
+        THEN 0 ELSE 1 END FROM person_decisions WHERE action='accepted'"""
 
 
 def validate_bound_decision(row):
     refs = row.get("review_refs")
+    policy = QUALIFIED_BATCHES.get(row.get("policy_version"))
     if (
-        row.get("decision_id") != PREFIX + str(row.get("witness_key"))
-        or row.get("policy_version") != POLICY
+        not policy
+        or row.get("decision_id") != policy[0] + str(row.get("witness_key"))
         or row.get("action") != "accepted"
         or row.get("kind") != "merge"
         or not isinstance(refs, list)
@@ -112,11 +151,12 @@ def mismatched_reviewed_sources_sql(with_prior):
         else ""
     )
     observed = " OR p.witness_key IS NOT NULL" if with_prior else ""
+    policies = ", ".join(f"'{policy}'" for policy in QUALIFIED_BATCHES)
     return f"""SELECT count(*) FROM (
         SELECT r.decision_id
         FROM (
             SELECT d.decision_id,d.target_key,unnest(d.review_refs) AS ref FROM person_decisions d
-            WHERE d.policy_version='{POLICY}' AND d.action='accepted'
+            WHERE d.policy_version IN ({policies}) AND d.action='accepted'
               AND NOT EXISTS (SELECT 1 FROM person_decisions rev WHERE rev.action='revoked' AND rev.target_key=d.decision_id)
         ) r LEFT JOIN witnesses_export w ON w.witness_key=r.ref['witness_key'] {prior_join}
         GROUP BY r.decision_id

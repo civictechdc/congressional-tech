@@ -15,10 +15,12 @@ from pathlib import Path
 
 import duckdb
 from viewer_publication.person_decisions import (
+    PAIRS_PREFIX,
     POLICY,
     PREFIX,
+    QUALIFIED_V41_SHA256,
     decision_digest,
-    validate_qualified_batch,
+    qualified_batch_digest,
 )
 
 CT_RELEASE = "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c"
@@ -465,7 +467,9 @@ def main():
         if r["in_directory"] and r["ct_person"]:
             directory_by_ext[r["review_component"]].add(r["ct_person"])
     registry = json.loads(REGISTRY.read_text())
-    old = [r for r in registry if not r["decision_id"].startswith(PREFIX)]
+    old = [
+        r for r in registry if not r["decision_id"].startswith((PREFIX, PAIRS_PREFIX))
+    ]
     revoked = {r["target_key"] for r in old if r["action"] == "revoked"}
     protected = {
         r["witness_key"]
@@ -649,7 +653,10 @@ def main():
         raise ValueError("New assignment would supersede an existing review")
     verify_active_assignments(registry, decisions, args.verify_registry)
     if args.verify_registry:
-        validate_qualified_batch(decisions)
+        if qualified_batch_digest(decisions, POLICY) != QUALIFIED_V41_SHA256:
+            raise ValueError(
+                "SpicyEntities v41 assignments differ from the qualified batch"
+            )
     write_json(out / "person-decisions.json", decisions)
     with (out / "candidates.jsonl").open("w") as output:
         for item in ledger:

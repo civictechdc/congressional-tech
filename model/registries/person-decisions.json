@@ -18606,5 +18606,170 @@
       }
     ],
     "candidate_digest": "0d4b3ae06fbd9f0402aeb03b30c0ffb5f5d768d4f70bd5fc1dc0e355daad279f"
+  },
+  {
+    "decision_id": "ct-reviewed-witness-pairs-2327dd10a7d72c9f",
+    "policy_version": "person-reviewed-witness-pairs-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "2327dd10a7d72c9f",
+    "target_key": "012ef4bfddf4f8c6",
+    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:acadaebfce286e8a for both cited appearances. House biography f905472e5f97048394faa0df3c344ab877b1e0f461f0fae81fe0f0690967b1f4 (pages 1). Tammy Barlet is Deputy Director of the National Legislative Service at the Veterans of Foreign Wars. The linked House rosters use both the full employer name and its VFW abbreviation. This appearance: house_xml:panel[3]/witness[3] on 51b7f26459b8ac6ced7fbfc8999a5a68b60c04f31bc1a9a4aaa40b7a21f6fe64. Destination appearance: house_xml:panel[3]/witness[3] on 51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "2327dd10a7d72c9f",
+        "prior_person_key": "a4befe1b60ba932f",
+        "record_sha": "51b7f26459b8ac6ced7fbfc8999a5a68b60c04f31bc1a9a4aaa40b7a21f6fe64",
+        "source_locator": "house_xml:panel[3]/witness[3]"
+      },
+      {
+        "role": "source",
+        "witness_key": "2327dd10a7d72c9f",
+        "prior_person_key": "a4befe1b60ba932f",
+        "record_sha": "51b7f26459b8ac6ced7fbfc8999a5a68b60c04f31bc1a9a4aaa40b7a21f6fe64",
+        "source_locator": "house_xml:panel[3]/witness[3]"
+      },
+      {
+        "role": "target",
+        "witness_key": "8873beac013bcfa4",
+        "prior_person_key": "012ef4bfddf4f8c6",
+        "record_sha": "51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab",
+        "source_locator": "house_xml:panel[3]/witness[3]"
+      }
+    ],
+    "candidate_digest": "5ca0dc117fc8ea4fa426d56b61b6d83ac6f5a49fef9c1d8a5481e18ea544711f"
+  },
+  {
+    "decision_id": "ct-reviewed-witness-pairs-2a0208241fb6a49d",
+    "policy_version": "person-reviewed-witness-pairs-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "2a0208241fb6a49d",
+    "target_key": "ea56fc31f49abfb6",
+    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:c56a4f93beb8bc90 for both cited appearances. House biography 9fd6e4b4385fa37027a830db73b0ac30df817954e96ba9f6692217f85a587b82 (pages 1). The Jamestown S’Klallam Tribe profile identifies W. Ron Allen as Tribal Chairman and CEO and lists his U.S./Canada Pacific Salmon Treaty Tribal Commissioner appointment. House event 100520 records the two roles in separate roster entries. This appearance: house_xml:panel[1]/witness[19] on 84b319d68aea2a55393ea355e682c4e672614dbca9e67802cac7bfa0da1c9ea7. Destination appearance: house_xml:panel[1]/witness[18] on 84b319d68aea2a55393ea355e682c4e672614dbca9e67802cac7bfa0da1c9ea7.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "2a0208241fb6a49d",
+        "prior_person_key": "017508b294e610f4",
+        "record_sha": "84b319d68aea2a55393ea355e682c4e672614dbca9e67802cac7bfa0da1c9ea7",
+        "source_locator": "house_xml:panel[1]/witness[19]"
+      },
+      {
+        "role": "source",
+        "witness_key": "2a0208241fb6a49d",
+        "prior_person_key": "017508b294e610f4",
+        "record_sha": "84b319d68aea2a55393ea355e682c4e672614dbca9e67802cac7bfa0da1c9ea7",
+        "source_locator": "house_xml:panel[1]/witness[19]"
+      },
+      {
+        "role": "target",
+        "witness_key": "db779668e63d56bb",
+        "prior_person_key": "ea56fc31f49abfb6",
+        "record_sha": "84b319d68aea2a55393ea355e682c4e672614dbca9e67802cac7bfa0da1c9ea7",
+        "source_locator": "house_xml:panel[1]/witness[18]"
+      }
+    ],
+    "candidate_digest": "b017d0a8d76e43bd02311d16dd4168ea34f8389cdb86322d4914a288fbf30a30"
+  },
+  {
+    "decision_id": "ct-reviewed-witness-pairs-4eecd290d4a63402",
+    "policy_version": "person-reviewed-witness-pairs-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "4eecd290d4a63402",
+    "target_key": "012ef4bfddf4f8c6",
+    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:acadaebfce286e8a for both cited appearances. House biography 58c6ca615c2bdcdeaec12c441fbc3d7bb6b25af548c09a4a9cf797f22156bf6d (pages 1). Tammy Barlet is Vice President of Government Affairs at Student Veterans of America. The Senate roster gives that same title with the spelling Students Veterans of America. House biography f905472e5f97048394faa0df3c344ab877b1e0f461f0fae81fe0f0690967b1f4 (pages 1). Tammy Barlet is Deputy Director of the National Legislative Service at the Veterans of Foreign Wars. The linked House rosters use both the full employer name and its VFW abbreviation. The biographies identify the same Tammy Barlet across jobs. Both document eight years in the U.S. Coast Guard, Third Class Petty Officer rank, a 1998 Persian Gulf deployment aboard USCGC Chase (WHEC-718), and the 2019 VFW-SVA legislative fellowship. This appearance: house_xml:panel[2]/witness[1] on 8adf9caf734148ff2516336cf2b763ca564766bf3e6ccb706ee2b147b46295e5. Destination appearance: house_xml:panel[3]/witness[3] on 51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "4eecd290d4a63402",
+        "prior_person_key": "e0e691267ddd6927",
+        "record_sha": "8adf9caf734148ff2516336cf2b763ca564766bf3e6ccb706ee2b147b46295e5",
+        "source_locator": "house_xml:panel[2]/witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "4eecd290d4a63402",
+        "prior_person_key": "e0e691267ddd6927",
+        "record_sha": "8adf9caf734148ff2516336cf2b763ca564766bf3e6ccb706ee2b147b46295e5",
+        "source_locator": "house_xml:panel[2]/witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "8873beac013bcfa4",
+        "prior_person_key": "012ef4bfddf4f8c6",
+        "record_sha": "51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab",
+        "source_locator": "house_xml:panel[3]/witness[3]"
+      }
+    ],
+    "candidate_digest": "e9555d22f5f978f5a6a09b630b3586f6da97ce3ab527f85a89a3d583ff7b12ed"
+  },
+  {
+    "decision_id": "ct-reviewed-witness-pairs-ed09233e921d64d1",
+    "policy_version": "person-reviewed-witness-pairs-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "ed09233e921d64d1",
+    "target_key": "012ef4bfddf4f8c6",
+    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:acadaebfce286e8a for both cited appearances. House biography 58c6ca615c2bdcdeaec12c441fbc3d7bb6b25af548c09a4a9cf797f22156bf6d (pages 1). Tammy Barlet is Vice President of Government Affairs at Student Veterans of America. The Senate roster gives that same title with the spelling Students Veterans of America. House biography f905472e5f97048394faa0df3c344ab877b1e0f461f0fae81fe0f0690967b1f4 (pages 1). Tammy Barlet is Deputy Director of the National Legislative Service at the Veterans of Foreign Wars. The linked House rosters use both the full employer name and its VFW abbreviation. The biographies identify the same Tammy Barlet across jobs. Both document eight years in the U.S. Coast Guard, Third Class Petty Officer rank, a 1998 Persian Gulf deployment aboard USCGC Chase (WHEC-718), and the 2019 VFW-SVA legislative fellowship. This appearance: senate_page:witness[2] on a8ca413fb6d4d6b691cbb20777b831602c898d5ed17a1ad732dd5c380c453f40. Destination appearance: house_xml:panel[3]/witness[3] on 51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "ed09233e921d64d1",
+        "prior_person_key": "648012a6c2429aa0",
+        "record_sha": "a8ca413fb6d4d6b691cbb20777b831602c898d5ed17a1ad732dd5c380c453f40",
+        "source_locator": "senate_page:witness[2]"
+      },
+      {
+        "role": "source",
+        "witness_key": "ed09233e921d64d1",
+        "prior_person_key": "648012a6c2429aa0",
+        "record_sha": "a8ca413fb6d4d6b691cbb20777b831602c898d5ed17a1ad732dd5c380c453f40",
+        "source_locator": "senate_page:witness[2]"
+      },
+      {
+        "role": "target",
+        "witness_key": "8873beac013bcfa4",
+        "prior_person_key": "012ef4bfddf4f8c6",
+        "record_sha": "51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab",
+        "source_locator": "house_xml:panel[3]/witness[3]"
+      }
+    ],
+    "candidate_digest": "da2182977e3213f7f0c00f07c00e2c5e31936f8035eb79e2ba0983d93b0149aa"
+  },
+  {
+    "decision_id": "ct-reviewed-witness-pairs-f2792a104f7412b9",
+    "policy_version": "person-reviewed-witness-pairs-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "f2792a104f7412b9",
+    "target_key": "012ef4bfddf4f8c6",
+    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:acadaebfce286e8a for both cited appearances. House biography f905472e5f97048394faa0df3c344ab877b1e0f461f0fae81fe0f0690967b1f4 (pages 1). Tammy Barlet is Deputy Director of the National Legislative Service at the Veterans of Foreign Wars. The linked House rosters use both the full employer name and its VFW abbreviation. This appearance: house_xml:panel[2]/witness[1] on 3c1ef1aa23b85d7ee4af325fcfce5c28a9ce63b0517f0c591b2eee624bc4f426. Destination appearance: house_xml:panel[3]/witness[3] on 51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "f2792a104f7412b9",
+        "prior_person_key": "a4befe1b60ba932f",
+        "record_sha": "3c1ef1aa23b85d7ee4af325fcfce5c28a9ce63b0517f0c591b2eee624bc4f426",
+        "source_locator": "house_xml:panel[2]/witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "f2792a104f7412b9",
+        "prior_person_key": "a4befe1b60ba932f",
+        "record_sha": "3c1ef1aa23b85d7ee4af325fcfce5c28a9ce63b0517f0c591b2eee624bc4f426",
+        "source_locator": "house_xml:panel[2]/witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "8873beac013bcfa4",
+        "prior_person_key": "012ef4bfddf4f8c6",
+        "record_sha": "51580cc3f3967efdde4e66f72714257dbb978bb85b8d4727d0160b5967be4cab",
+        "source_locator": "house_xml:panel[3]/witness[3]"
+      }
+    ],
+    "candidate_digest": "b3e9d9a5150c59dff3223a5e176c30677fad06e073c279e7d8cdc856dea298b4"
   }
 ]
