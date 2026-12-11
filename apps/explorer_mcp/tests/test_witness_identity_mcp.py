@@ -188,3 +188,36 @@ def test_person_documents_page_over_both_witness_key_sources(identity_release, t
         assert empty == {'rows': [], 'has_more': False, 'release_id': reader.release_id}
     finally:
         reader.close()
+
+
+def test_person_documents_without_published_profile_keys(identity_release, tmp_path):
+    root = identity_release.parent
+
+    def clear_profile_keys(rows):
+        for row in rows:
+            row['witness_keys'] = []
+
+    def clear_member_link(rows):
+        rows[:] = [row for row in rows if row['person_key'] != 'A000001']
+
+    replace_rows(root, 'people', clear_profile_keys)
+    replace_rows(root, 'witnesses', clear_member_link)
+    replace_rows(root, 'list', lambda rows: rows[1].update(witness_keys=['mods-appearance-1']))
+
+    reader = Reader(prepare(tmp_path / 'cache', manifest(root)), scratch=str(tmp_path / 'q'))
+    try:
+        query = {'table': 'people', 'id': 'old-person-000001', 'section': 'documents', 'limit': 1}
+        first = reader.get_entity(query)
+        assert [row['list_row'] for row in first['rows']] == [0]
+        assert first['has_more'] is True
+        second = reader.get_entity(dict(query, cursor=first['next_cursor']))
+        assert [row['list_row'] for row in second['rows']] == [1]
+        assert second['has_more'] is False
+        assert 'next_cursor' not in second
+
+        empty_query = dict(query, id='A000001')
+        assert reader.get_entity(empty_query) == {'rows': [], 'has_more': False, 'release_id': reader.release_id}
+        with pytest.raises(ExplorerError, match='Cursor belongs to another release or query'):
+            reader.get_entity(dict(empty_query, cursor=first['next_cursor']))
+    finally:
+        reader.close()
