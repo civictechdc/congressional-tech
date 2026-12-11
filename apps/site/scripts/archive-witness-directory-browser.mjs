@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import {readFile, writeFile} from 'node:fs/promises';
 import {performance} from 'node:perf_hooks';
-import {browserDependency, heapSampler, routeArchiveOrigin} from './archive-browser.mjs';
+import {ARCHIVE_ORIGIN, browserDependency, heapSampler, routeArchiveOrigin} from './archive-browser.mjs';
+import {setTimeout as delay} from 'node:timers/promises';
 import {startArchiveServer} from './archive-server.mjs';
 import {argumentsMap} from './archive-targets.mjs';
 
@@ -21,6 +22,16 @@ const browser = await chromium.launch({headless: true, executablePath: args['bro
 try {
   const context = await browser.newContext();
   await routeArchiveOrigin(context, server);
+  const archiveLatencyMs = Number(args['archive-latency-ms'] ?? 0);
+  assert(Number.isFinite(archiveLatencyMs) && archiveLatencyMs >= 0);
+  let delayedRequests = 0;
+  if (archiveLatencyMs) {
+    await context.route(u => u.origin === ARCHIVE_ORIGIN && u.pathname.startsWith('/viewer-publications/'), async route => {
+      await delay(archiveLatencyMs);
+      delayedRequests++;
+      await route.fallback();
+    });
+  }
   const page = await context.newPage();
   page.setDefaultTimeout(120_000);
   const pageErrors = [];
@@ -60,6 +71,7 @@ try {
   await measure('cold-directory', async () => {
     await page.goto(url.href, {waitUntil: 'domcontentloaded'});
     await total.waitFor();
+    if (cases?.legacy) assert.match(await total.innerText(), /witness records?$/i);
     assert.equal((await total.innerText()).match(/[\d,]+/)[0].replaceAll(',', ''), String(expectedTotal));
     assert.equal(await page.locator('[data-archive-ready=true]').getAttribute('data-archive-release'), server.manifest.release_id);
   });
@@ -84,6 +96,10 @@ try {
     const search = page.getByRole('searchbox');
     await search.fill(item.term);
     await page.getByRole('button', {name: 'Search', exact: true}).click();
+    if (item.total !== undefined) {
+      const expectedLabel = item.total.toLocaleString('en-US') + (item.total === 1 ? ' witness' : ' witnesses');
+      await total.filter({hasText: new RegExp('^' + expectedLabel + '$')}).waitFor();
+    }
     const hit = results.locator('li').filter({hasText: item.context}).locator('.archive-document').filter({has: page.getByText(item.name, {exact: true})});
     await hit.click();
     await page.waitForURL(u => u.searchParams.get(item.kind) === item.key);
@@ -127,9 +143,10 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('person'), alias.key);
   }
   assert.deepEqual(pageErrors, []);
+  if (archiveLatencyMs) assert(delayedRequests > 0);
   await writeFile(args.output, JSON.stringify({
     release: server.manifest.release_id, page: url.href, browser: browser.version(),
-    expectedTotal, samples, directoryChecks, filtersChecked: cases?.filters?.length ?? 0, ambiguousChecked: cases?.ambiguous?.length ?? 0,
+    expectedTotal, samples, archiveLatencyMs, delayedRequests, directoryChecks, filtersChecked: cases?.filters?.length ?? 0, ambiguousChecked: cases?.ambiguous?.length ?? 0,
     note: 'Archive responses served locally after checksum verification. Bytes count fixture response bodies; heap samples cover page and archive worker, including backing storage.',
   }, null, 2) + '\n');
   console.log(JSON.stringify({release: server.manifest.release_id, expectedTotal, samples}));
