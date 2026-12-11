@@ -197,12 +197,11 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     return parquetReadObjects({...input,...requested(input),compressors,rowStart:start,rowEnd:end,filter,useOffsetIndex:true,usePageIndex:Boolean(filter)});
   }
   const entities=new Map<string,Promise<any[]>>();
-  const entity=(name: string, only?: string[], whole=true)=>{
+  const entity=(name: string, only?: string[])=>{
     if(!files.has(name+'.parquet'))return Promise.resolve([]);
     if(only){
       if(entities.has(name))return entities.get(name)!;
-      if(!whole)return read(name+'.parquet',undefined,undefined,undefined,only);
-      // Decode a wide projection in one verified transfer. Narrow projections use ordinary release-pinned reads.
+      // Directory identity and scope require the release digest, even for a narrow projection.
       return (async()=>{
         const input=await table(name+'.parquet',true);
         return parquetReadObjects({...input,columns:only.filter(col=>input.names.includes(col)),compressors});

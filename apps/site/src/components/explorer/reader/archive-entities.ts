@@ -16,7 +16,7 @@ export interface ArchiveEntityContext {
   columns: Map<string, any>;
   value: (name: string, i: number) => any;
   row: (i: number) => any;
-  entity: (name: string, only?: string[], whole?: boolean) => Promise<any[]>;
+  entity: (name: string, only?: string[]) => Promise<any[]>;
   resolve: (key: string) => Promise<number | null>;
   entry: (index: number, signal?: AbortSignal) => Promise<any>;
   versions: (index: number, signal?: AbortSignal) => Promise<any[]>;
@@ -1614,14 +1614,23 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
 
   const witnessDirectory = () => memoized('witness_directory', async () => {
     const hasPeople = files.has('people.parquet');
-    const [witnesses, people, meetings] = await Promise.all([
+    const [witnesses, people] = await Promise.all([
       entity('witnesses', directoryColumns.witnesses),
-      hasPeople ? entity('people', directoryColumns.people, false) : Promise.resolve([]),
-      entity('meetings', directoryColumns.meetings, false),
+      hasPeople ? entity('people', directoryColumns.people) : Promise.resolve([]),
     ]);
-    return createWitnessDirectory(witnesses, people, meetings, {
+    return createWitnessDirectory(witnesses, people, undefined, {
       mode: hasPeople ? 'people' : 'records',
       documentRows: key => rowsForColumn('witness_keys', key),
+      documentScope: row => {
+        const chambers = value('chambers',row) ?? [];
+        const congress = value('congress',row);
+        return {
+          congress:congress == null ? null : Number(congress),
+          chamber:chambers.length===1 ? String(chambers[0]).toLowerCase() : null,
+          committee_keys:(value('committee_keys',row) ?? []).map((k:any)=>String(k).toLowerCase()),
+          events:(value('meeting_keys',row) ?? []).map(String),
+        };
+      },
       packageSummary,
     });
   });
@@ -1635,7 +1644,14 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const committeeFilter = options.committee ? String(options.committee).toLowerCase() : null;
     if (kind === 'witness_directory') {
       const directory = await awaitShared(witnessDirectory(), signal);
-      return directory.page({text, congress: congressFilter, chamber: chamberFilter, committee: committeeFilter}, offset, limit);
+      const filters = {text, congress: congressFilter, chamber: chamberFilter, committee: committeeFilter};
+      if (directory.needsMeetings(filters)) {
+        await awaitShared(memoized('witness_directory_scope', async () => {
+          directory.applyMeetingScopes(await entity('meetings', directoryColumns.meetings));
+          return true;
+        }), signal);
+      }
+      return directory.page(filters, offset, limit);
     }
     let items: any[] = [];
     switch (kind) {

@@ -1125,6 +1125,23 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
     assert(container.textContent?.includes('Demo Accountability Bill'),'Bills & Nominations results must render instead of error notice');
     assert(!container.textContent?.includes('Could not load bills and nominations'));
 
+    // A failed direct route offers retry. A completed empty lookup shows the missing-record notice.
+    for(const field of ['person','witness']){
+      let reads=0;
+      fakeClient[field==='person'?'getPerson':'getWitness']=async()=>{
+        if(++reads===1)throw new Error('Archive file unavailable');
+        return null;
+      };
+      await act(async()=>{
+        root.render(React.createElement(Harness,{key:field,initialNav:readArchiveNavigation('?tab=witnesses&'+field+'=key')}));
+      });
+      const alert=container.querySelector('[role="alert"]');
+      assert.match(alert?.textContent??'',/Archive file unavailable/);
+      assert(!container.textContent.includes('No matching witness found.'));
+      await act(async()=>{alert.querySelector('button').click();});
+      assert.equal(reads,2);
+      assert(container.textContent.includes('No matching witness found.'));
+    }
     await act(async()=>{root.unmount();});
   }finally{
     globalThis.window=prevWindow;

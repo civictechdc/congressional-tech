@@ -52,25 +52,48 @@ function fixtureFetcher(root: string) {
   };
 }
 
-test('a full meeting browse still verifies the file after a projected directory read', async () => {
+test('the directory rejects corrupted meeting bytes when resolving appearance scope', async () => {
   const fetchFixture = fixtureFetcher(CURRENT_FIXTURE);
-  let projected = false;
+  let attemptedWhole = false;
   const reader = await openArchive('https://archive.test/viewer-publications/manifest.json', {
     fetcher: async (url, init = {}) => {
       const response = await fetchFixture(url, init);
       if (!url.endsWith('/meetings.parquet')) return response;
       if (new Headers(init.headers).has('Range')) {
-        projected = true;
         return response;
       }
+      attemptedWhole = true;
       const corrupted = new Uint8Array(await response.arrayBuffer());
       corrupted[0] ^= 1;
       return new Response(corrupted);
     },
   });
   await reader.listEntities('witness_directory');
-  assert(projected);
-  await assert.rejects(reader.listEntities('meetings'), /digest|hash|sha|integrity|verification/i);
+  assert.equal(attemptedWhole,false);
+  await assert.rejects(reader.listEntities('witness_directory',{congress:118}), /digest|hash|sha|integrity|verification/i);
+  assert(attemptedWhole);
+});
+
+test('directory identity data must match its selected descriptor before any rows are grouped', async () => {
+  const fixture = fixtureFetcher(CURRENT_FIXTURE);
+  const manifest = JSON.parse(await readFile(resolve(CURRENT_FIXTURE,'manifest.json'),'utf8'));
+  // Use a real small Parquet file as the byte-level control; verification precedes schema decoding.
+  const descriptor = manifest.files.find((file:any)=>file.name==='meetings.parquet');
+  manifest.files.push({...descriptor,name:'people.parquet'});
+  manifest.release_id = createHash('sha256').update(JSON.stringify([
+    manifest.schema_version, manifest.files.map((f:any)=>[f.name,f.sha256,f.size,f.rows]),
+  ])).digest('hex');
+  const reader=await openArchive('https://archive.test/viewer-publications/manifest.json',{
+    fetcher:async(url,init={})=>{
+      if(url.endsWith('/manifest.json'))return Response.json(manifest);
+      if(!url.endsWith('/people.parquet'))return fixture(url,init);
+      assert.equal(new Headers(init.headers).has('Range'),false);
+      const bytes=Buffer.from(await readFile(resolve(CURRENT_FIXTURE,'meetings.parquet')));
+      bytes[bytes.length-8] ^= 1;
+      return new Response(bytes);
+    },
+  });
+  await assert.rejects(reader.listEntities('witness_directory'), /people\.parquet failed verification/i);
 });
 
 test('Wave 2 accountability reads live Parquet fixture, deduplicates identity_notes, and preserves review_removed metadata', async () => {

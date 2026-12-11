@@ -56,6 +56,9 @@ interface Scope {
 
 interface Occurrence {
   scope: Scope;
+  event: string | null;
+  packageId: string;
+  inferHearing: boolean;
   hearing: string | null;
   docs: number[];
   organizations: string[];
@@ -132,43 +135,30 @@ function summarize(group: Group, filters: Filters): WitnessDirectoryRow | null {
   };
 }
 
+function commonScope(scopes: Scope[]): Scope {
+  const first = scopes[0];
+  if (!first) return {};
+  if (scopes.length === 1) return first;
+  return {
+    congress: scopes.every((s) => s.congress === first.congress) ? first.congress : null,
+    chamber: scopes.every((s) => s.chamber === first.chamber) ? first.chamber : null,
+    committee_keys: first.committee_keys?.filter((k) => scopes.every((s) => s.committee_keys?.includes(k))),
+  };
+}
+
 export function createWitnessDirectory(
   witnesses: any[],
   people: any[],
-  meetings: any[],
+  initialMeetings: any[] | undefined,
   sources: {
     mode: 'people' | 'records';
     documentRows: (key: string) => number[];
+    documentScope?: (row: number) => Scope & {events: string[]};
     packageSummary: (id: string) => (Scope & {event_id: string | null}) | undefined;
   },
 ) {
   const peopleByKey = new Map(people.map((person) => [normalizePersonKey(person.person_key), person]));
-  const eventScopes = new Map<string, Scope>(),
-    packageEvents = new Map<string, string | null>();
-  for (const meeting of meetings) {
-    const event = String(meeting.event_id ?? meeting.meeting_key ?? '');
-    if (!event) continue;
-    const committees = meeting.committee_keys?.length
-      ? meeting.committee_keys
-      : (meeting.committees ?? []).map((item: any) =>
-          typeof item === 'string' ? item : (item.committee_key ?? item.system_code),
-        );
-    eventScopes.set(event, {
-      congress: meeting.congress == null ? null : Number(meeting.congress),
-      chamber: meeting.chamber?.toLowerCase(),
-      committee_keys: uniqueStrings(committees).map((key) => key.toLowerCase()),
-    });
-    for (const id of uniqueStrings([
-      meeting.package_id,
-      ...(meeting.transcripts ?? []).map((t: any) => t.package_id),
-    ])) {
-      const key = id.toLowerCase();
-      // A shared print alone cannot select one of several meetings.
-      if (!packageEvents.has(key)) packageEvents.set(key, event);
-      else if (packageEvents.get(key) !== event) packageEvents.set(key, null);
-    }
-  }
-
+  let requiresMeetingForCount = false;
   const groups = new Map<string, Group>();
   for (const witness of witnesses) {
     if (witness.superseded_by != null || witnessRecordEntryLabel(witness.witness_type)) continue;
@@ -190,7 +180,7 @@ export function createWitnessDirectory(
         key,
         kind,
         label,
-        names: searchText([label, key, person?.name, ...(person?.name_variants ?? [])]),
+        names: searchText([key, person?.name, person?.display_name, ...(person?.name_variants ?? [])]),
         occurrences: [],
       };
       groups.set(groupKey, group);
@@ -204,30 +194,20 @@ export function createWitnessDirectory(
     const first = group.occurrences.length;
     const apps: any[] = witness.appearances?.length ? witness.appearances : [witness];
     for (const app of apps) {
-      const occasion = app.occasion ?? witness.occasion;
-      const pkgKey = String(app.package_id ?? witness.package_id ?? '').toLowerCase();
-      const pkg = pkgKey ? sources.packageSummary(pkgKey) : undefined;
+      // Only a record describing one appearance can supply defaults for that appearance.
+      const record = apps.length === 1 ? witness : undefined;
+      const occasion = app.occasion ?? record?.occasion;
+      const pkgKey = String(app.package_id ?? record?.package_id ?? '').toLowerCase();
       const explicitEvent =
         app.event_id ??
         app.meeting_key ??
-        witness.event_id ??
-        (occasion?.startsWith('meeting:') ? occasion.slice(8) : null);
-      const packageEvent = packageEvents.has(pkgKey) ? packageEvents.get(pkgKey) : pkg?.event_id;
-      const event = explicitEvent == null ? packageEvent : String(explicitEvent);
-      const meeting = event ? eventScopes.get(event) : undefined;
-      const ambiguousPrint = packageEvents.has(pkgKey) && packageEvent === null;
-      const otherEvent = explicitEvent != null && packageEvent != null && String(explicitEvent) !== packageEvent;
-      const packageScope = !ambiguousPrint && !otherEvent ? pkg : undefined;
-      const scopeCongress = app.congress ?? witness.congress ?? meeting?.congress ?? packageScope?.congress;
-      const committees = app.committee_keys?.length
-        ? app.committee_keys
-        : witness.committee_keys?.length
-          ? witness.committee_keys
-          : (meeting?.committee_keys ?? packageScope?.committee_keys ?? []);
+        (occasion?.startsWith('meeting:') ? occasion.slice(8) : record?.event_id);
+      const event = explicitEvent == null ? null : String(explicitEvent);
+      const rawCongress = app.congress ?? record?.congress;
       const scope = {
-        congress: scopeCongress == null ? null : Number(scopeCongress),
-        chamber: (app.chamber ?? witness.chamber ?? meeting?.chamber ?? packageScope?.chamber)?.toLowerCase(),
-        committee_keys: committees.map((code: string) => code.toLowerCase()),
+        congress: rawCongress == null ? null : Number(rawCongress),
+        chamber: (app.chamber ?? record?.chamber)?.toLowerCase(),
+        committee_keys: (app.committee_keys ?? record?.committee_keys ?? []).map((k: string) => k.toLowerCase()),
       };
       const type = app.witness_type ?? witness.witness_type;
       // Match entity-people.sql: its public hearing_count counts distinct listed occasions.
@@ -238,11 +218,11 @@ export function createWitnessDirectory(
           ? null
           : listedOccasion;
       const organizations = uniqueStrings([
-        app.organization ?? witness.organization,
+        app.organization ?? record?.organization,
         ...(apps.length === 1 ? (witness.organizations ?? []) : []),
       ]);
       const positions = uniqueStrings([
-        app.position ?? witness.position,
+        app.position ?? record?.position,
         ...(apps.length === 1 ? (witness.positions ?? []) : []),
       ]);
       const docs = [...(app.list_rows ?? [])];
@@ -250,8 +230,13 @@ export function createWitnessDirectory(
         if (app !== witness) docs.push(...(witness.list_rows ?? []));
         docs.push(...linkedDocs);
       }
+      const inferHearing = !!hearing && !occasion && !event && !!pkgKey;
+      requiresMeetingForCount ||= inferHearing;
       group.occurrences.push({
         scope,
+        event,
+        packageId: pkgKey,
+        inferHearing,
         hearing,
         docs,
         organizations,
@@ -259,13 +244,13 @@ export function createWitnessDirectory(
         search: searchText([
           witnessKey,
           witness.name,
-          witnessLabel(witness),
+          record ? witnessLabel(witness) : witness.name,
           app.rank,
-          witness.rank,
+          record?.rank,
           app.credentials,
-          witness.credentials,
+          record?.credentials,
           app.on_behalf_of,
-          witness.on_behalf_of,
+          record?.on_behalf_of,
           ...organizations,
           ...positions,
         ]),
@@ -279,10 +264,88 @@ export function createWitnessDirectory(
       });
     }
   }
+  let scopesReady = false;
+  function applyMeetingScopes(meetings: any[]) {
+    const eventScopes = new Map<string, Scope>(),
+      packageEvents = new Map<string, Set<string>>();
+    for (const meeting of meetings) {
+      const event = String(meeting.event_id ?? meeting.meeting_key ?? '');
+      if (!event) continue;
+      const committees = meeting.committee_keys?.length
+        ? meeting.committee_keys
+        : (meeting.committees ?? []).map((item: any) =>
+            typeof item === 'string' ? item : (item.committee_key ?? item.system_code),
+          );
+      eventScopes.set(event, {
+        congress: meeting.congress == null ? null : Number(meeting.congress),
+        chamber: meeting.chamber?.toLowerCase(),
+        committee_keys: uniqueStrings(committees).map((key) => key.toLowerCase()),
+      });
+      for (const id of uniqueStrings([
+        meeting.package_id,
+        ...(meeting.transcripts ?? []).map((t: any) => t.package_id),
+      ])) {
+        const key = id.toLowerCase();
+        const events = packageEvents.get(key) ?? new Set<string>();
+        events.add(event);
+        packageEvents.set(key, events);
+      }
+    }
+
+    for (const group of groups.values())
+      for (const item of group.occurrences) {
+        const docScopes = sources.documentScope ? item.docs.map(sources.documentScope) : [];
+        const docs = commonScope(docScopes);
+        const docEvents = uniqueStrings(docScopes.flatMap((scope) => scope.events));
+        const pkg = item.packageId ? sources.packageSummary(item.packageId) : undefined;
+        const printEvents = [...(packageEvents.get(item.packageId) ?? [])];
+        if (!printEvents.length && pkg?.event_id) printEvents.push(pkg.event_id);
+        // Prefer an explicit event, then a direct witness document naming one event consistent with its print.
+        const uniqueDocEvent =
+          docEvents.length === 1 && (!printEvents.length || printEvents.includes(docEvents[0]))
+            ? docEvents[0]
+            : undefined;
+        const event = item.event ?? uniqueDocEvent ?? (printEvents.length === 1 ? printEvents[0] : undefined);
+        const events = event ? [event] : printEvents.length ? printEvents : docEvents;
+        const meeting = commonScope(events.map((key) => eventScopes.get(key) ?? {}));
+        const compatiblePrint = !item.event || !printEvents.length || printEvents.includes(item.event);
+        const packageScope = compatiblePrint && printEvents.length <= 1 ? pkg : undefined;
+        const compatibleDocs = !event || !docEvents.length || docEvents.includes(event);
+        const documentScope = compatibleDocs && events.length <= 1 ? docs : undefined;
+        // A directly linked testimony file may name both the subcommittee and its parent.
+        // Add its committee codes only when the file identifies this specific meeting.
+        const sameEventCommittees = event
+          ? docScopes
+              .filter((doc) => doc.events.length === 1 && doc.events[0] === event)
+              .flatMap((doc) => doc.committee_keys ?? [])
+          : [];
+        const fallbackCommittees = meeting.committee_keys?.length
+          ? meeting.committee_keys
+          : documentScope?.committee_keys?.length
+            ? documentScope.committee_keys
+            : (packageScope?.committee_keys ?? []);
+        item.scope = {
+          congress: item.scope.congress ?? meeting.congress ?? documentScope?.congress ?? packageScope?.congress,
+          chamber: item.scope.chamber ?? meeting.chamber ?? documentScope?.chamber ?? packageScope?.chamber,
+          committee_keys: uniqueStrings([
+            ...(item.scope.committee_keys ?? []),
+            ...fallbackCommittees,
+            ...sameEventCommittees,
+          ]),
+        };
+        if (item.inferHearing && event) item.hearing = 'meeting:' + event;
+      }
+    scopesReady = true;
+  }
+  if (initialMeetings) applyMeetingScopes(initialMeetings);
   // Keep the latest query so going to the next page only slices an already sorted directory.
   let previousFilters: string | undefined,
     rows: WitnessDirectoryRow[] = [];
   return {
+    applyMeetingScopes,
+    needsMeetings: (filters: Filters) =>
+      !scopesReady &&
+      (requiresMeetingForCount || filters.congress !== null || !!filters.chamber || !!filters.committee),
     page(filters: Filters, offset: number, limit: number) {
       const filterKey = JSON.stringify(filters);
       if (filterKey !== previousFilters) {

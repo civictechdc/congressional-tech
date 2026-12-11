@@ -311,14 +311,14 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
     const [meeting,subject,witness,person,org,member,committee]=await Promise.all([
       nav.hearing?client.getMeeting(nav.hearing,signal):Promise.resolve(null),
       nav.subject?client.getSubject(nav.subject,signal).catch(()=>null):Promise.resolve(null),
-      nav.witness?client.getWitness(nav.witness,signal).catch(()=>null):Promise.resolve(null),
-      nav.person?client.getPerson(nav.person,signal).catch(()=>null):Promise.resolve(null),
+      nav.witness?client.getWitness(nav.witness,signal):Promise.resolve(null),
+      nav.person?client.getPerson(nav.person,signal):Promise.resolve(null),
       nav.org?client.getOrganization(nav.org,signal).catch(()=>null):Promise.resolve(null),
       nav.member?client.getMember(nav.member,signal).catch(()=>null):Promise.resolve(null),
-      nav.committee?client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal).catch(()=>null):Promise.resolve(null),
+      nav.committee&&nav.tab!=='witnesses'?client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal).catch(()=>null):Promise.resolve(null),
     ]);
     return {meeting,subject,witness,person,org,member,committee};
-  },[client,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress]);
+  },[client,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress]);
 
   const [redirectNote,setRedirectNote]=useState('');
   useEffect(()=>{if(detail.status==='ready'&&detail.value&&detail.value.entry&&detail.value.entry.detail.link_key&&!nav.key){navigate({key:keyHex(detail.value.entry.detail.link_key)},true);setSelection(null);}},[detail]);
@@ -366,8 +366,16 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
 
   const inspectHearing=(hearing:string)=>filter({tab:'hearings',hearing,committee:'',subject:'',witness:'',person:'',org:'',member:''});
   const inspectCommittee=(committee:string)=>filter({tab:'committees',committee,hearing:'',subject:'',witness:'',person:'',org:'',member:''});
-  const inspectWitness=(witness:string)=>filter({tab:'witnesses',witness,person:'',org:'',committee:'',hearing:'',subject:'',member:''});
-  const inspectPerson=(person:string)=>filter({tab:'witnesses',person,witness:'',org:'',committee:'',hearing:'',subject:'',member:''});
+  const inspectWitnessEntry=(witness:string,person:string)=>{
+    setSelection(null);
+    navigate({
+      tab:'witnesses',witness,person,org:'',hearing:'',subject:'',member:'',key:'',mark:'',mt:'',
+      committee:nav.tab==='witnesses'?nav.committee:'',
+      offset:nav.tab==='witnesses'?nav.offset:0,
+    });
+  };
+  const inspectWitness=(witness:string)=>inspectWitnessEntry(witness,'');
+  const inspectPerson=(person:string)=>inspectWitnessEntry('',person);
   const inspectOrganization=(org:string)=>filter({tab:'organizations',org,committee:'',hearing:'',subject:'',witness:'',person:'',member:''});
   const inspectMember=(member:string)=>filter({tab:'members',member,committee:'',hearing:'',subject:'',witness:'',person:'',org:''});
   const inspectSubject=(subject:string)=>filter({tab:'subjects',subject,committee:'',hearing:'',witness:'',person:'',org:'',member:''});
@@ -375,7 +383,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
   const clearInspectedEntity=()=>{
     if(nav.tab==='hearings')filter({hearing:''});
     else if(nav.tab==='committees')filter({committee:''});
-    else if(nav.tab==='witnesses')filter({witness:'',person:''});
+    else if(nav.tab==='witnesses')navigate({witness:'',person:''});
     else if(nav.tab==='organizations')filter({org:''});
     else if(nav.tab==='members')filter({member:''});
     else if(nav.tab==='subjects')filter({subject:''});
