@@ -281,6 +281,28 @@ def write_json(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
 
 
+def verify_active_assignments(registry, decisions, compare_stored):
+    all_revoked = {row["target_key"] for row in registry if row["action"] == "revoked"}
+    if all_revoked & {r["decision_id"] for r in decisions}:
+        raise ValueError(
+            "A proposed v41 assignment has been revoked; review its source evidence before replaying"
+        )
+    if compare_stored:
+        stored = sorted(
+            (r for r in registry if r["decision_id"].startswith(PREFIX)),
+            key=lambda r: r["witness_key"],
+        )
+        active_stored = [
+            r
+            for r in stored
+            if r["action"] == "accepted" and r["decision_id"] not in all_revoked
+        ]
+        if active_stored != decisions:
+            raise ValueError(
+                "Registry v41 decisions, source evidence or candidate digests differ from the pinned inputs"
+            )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("ct", "entities", "out", "lda-review"):
@@ -620,25 +642,7 @@ def main():
         raise ValueError("More than one new decision for the same appearance")
     if protected & {r["witness_key"] for r in decisions}:
         raise ValueError("New assignment would supersede an existing review")
-    all_revoked = {row["target_key"] for row in registry if row["action"] == "revoked"}
-    if all_revoked & {r["decision_id"] for r in decisions}:
-        raise ValueError(
-            "A proposed v41 assignment has been revoked; review its source evidence before replaying"
-        )
-    if args.verify_registry:
-        stored = sorted(
-            (r for r in registry if r["decision_id"].startswith(PREFIX)),
-            key=lambda r: r["witness_key"],
-        )
-        active_stored = [
-            r
-            for r in stored
-            if r["action"] == "accepted" and r["decision_id"] not in all_revoked
-        ]
-        if active_stored != decisions:
-            raise ValueError(
-                "Registry v41 decisions, source evidence or candidate digests differ from the pinned inputs"
-            )
+    verify_active_assignments(registry, decisions, args.verify_registry)
     write_json(out / "person-decisions.json", decisions)
     with (out / "candidates.jsonl").open("w") as output:
         for item in ledger:
@@ -683,8 +687,14 @@ def main():
         directory_entries=len(eligible),
         external_candidates=len({r["external"] for r in ledger}),
         person_group_dispositions=dict(Counter(r["status"] for r in ledger)),
-        external_ids_with_verified_merges=len(
-            {r["external"] for r in ledger if r["status"] == "accepted"}
+        verified_ct_result_groups=len({r["target_key"] for r in decisions}),
+        public_owner_ids_in_verified_groups=len(
+            {
+                owner
+                for r in ledger
+                if r["status"] == "accepted"
+                for owner in r["published_owners"]
+            }
         ),
         accepted_sources=dict(Counter(accepted_anchors.values())),
         assignments_by_evidence_used=dict(evidence_used),
