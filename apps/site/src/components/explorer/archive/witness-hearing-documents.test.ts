@@ -52,3 +52,47 @@ test('uses a unique hearing source key when the document omits its hearing', () 
   assert.deepEqual(hearings[0].roles[0].documents.map(d => d.list_row), [0]);
   assert.deepEqual(otherDocuments.map(d => d.list_row), [1]);
 });
+
+test('uses exact unique witness evidence on a committee-page hearing with no indexed ID', () => {
+  const {hearings, otherDocuments} = groupWitnessHearingDocuments([
+    {occasion: 'page:contee', page_url: 'https://committee.example/hearing'},
+  ], [
+    {list_row: 274252, witness_keys: ['7e777d28535163cd'], meeting_keys: ['328765']},
+  ], '7e777d28535163cd');
+  assert.deepEqual(hearings[0].roles[0].documents.map(d => d.list_row), [274252]);
+  assert.deepEqual(otherDocuments, []);
+});
+
+test('shows a reused biography at each source-listed hearing without inventing a role link', () => {
+  const {hearings, otherDocuments} = groupWitnessHearingDocuments([
+    {event_id: '114633', name: 'John Plumb', witness_key: '7b5b09754e4e2020'},
+    {event_id: '115059', name: 'John Plumb', witness_key: '8478c66ac5f7368e'},
+    {event_id: '115062', name: 'John Plumb', witness_key: 'e1ea56f3e4f3da43'},
+  ], [
+    {
+      list_row: 189219, recorded_biography_name: 'john plumb',
+      meeting_keys: ['114633', '115059', '115062'], witness_keys: ['8478c66ac5f7368e', 'e1ea56f3e4f3da43'],
+    },
+    {list_row: 189220, meeting_keys: ['114633'], witness_keys: ['unrelated-witness']},
+  ]);
+  assert.deepEqual(hearings.map(h => h.roles[0].documents.map(d => d.list_row)), [[], [189219], [189219]]);
+  assert.deepEqual(hearings[0].hearingDocuments.map(d => d.list_row), [189219]);
+  assert.deepEqual(otherDocuments.map(d => d.list_row), [189220]);
+});
+
+test('assigns a printed hearing to its listed hearings and keeps individual submissions with the role', () => {
+  const {hearings} = groupWitnessHearingDocuments([
+    {event_id: '115885', witness_key: 'record-a'},
+    {event_id: '115893', witness_key: 'record-b'},
+    {package_id: 'CHRG-118hhrg52397', witness_key: 'record-print'},
+  ], [
+    {
+      list_row: 100124, filename: 'CHRG-118hhrg52397.pdf', document_kind: ['published-hearing'],
+      meeting_keys: ['115885', '115893'], witness_keys: ['record-b', 'record-print'],
+    },
+    {list_row: 190701, document_kind: ['witness-statement'], meeting_keys: ['115893'], witness_keys: ['record-b']},
+    {list_row: 100125, filename: 'CHRG-118hhrg52397.html', document_kind: ['published-hearing']},
+  ]);
+  assert.deepEqual(hearings.map(h => h.hearingDocuments.map(d => d.list_row)), [[100124], [100124], [100125]]);
+  assert.deepEqual(hearings.map(h => h.roles[0].documents.map(d => d.list_row)), [[], [190701], []]);
+});

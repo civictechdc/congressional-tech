@@ -1,7 +1,7 @@
 import release from '../../../../../explorer_mcp/server.json';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
 import {WitnessHearingSections} from './WitnessHearingSections.tsx';
-import {DirectoryEvidence, PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
+import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {formatRankedName} from '../reader/archive-entities.ts';
@@ -85,7 +85,7 @@ export function PersonDetail({
   const positions:string[]=Array.isArray(person.positions)?person.positions:[];
   const entries:any[]=Array.isArray(person.appearances)?person.appearances:[];
   const appearances=entries.filter(entry=>entry.witness_type!=='member_statement');
-  const statements=entries.filter(entry=>entry.witness_type==='member_statement');
+  const hasMemberStatements=entries.length>appearances.length;
   const documents:any[]=Array.isArray(person.documents)?person.documents:[];
   const issuesUrl=`${repository.replace(/\/+$/,'')}/issues`;
 
@@ -147,21 +147,11 @@ export function PersonDetail({
     </header>
 
     <DirectoryEvidence cards={person.directory_evidence} onWitness={onWitness} />
-    {statements.length>0&&<div className="archive-entity-section">
-      <h3>Member statements</h3>
-      <ul className="archive-entity-list">
-        {(compact?statements.slice(0,5):statements).map(statement=><li key={statement.witness_key}>
-          {onWitness&&<button type="button" className="explorer-text-button" onClick={()=>onWitness(statement.witness_key)}>
-            {statement.meeting_title||statement.panel||'Member statement'}
-          </button>}
-          {statement.page_url&&<> · <PublicLink url={statement.page_url}>Committee hearing page</PublicLink></>}
-          <StatementDocuments urls={statement.statement_document_urls} reviews={statement.statement_document_reviews} />
-        </li>)}
-      </ul>
-    </div>}
     <WitnessHearingSections
-      appearances={appearances}
+      appearances={entries}
       documents={documents}
+      heading={hasMemberStatements ? (appearances.length ? 'Hearing Appearances and Member Statements' : 'Member statements') : undefined}
+      showMemberStatements={hasMemberStatements}
       compact={compact}
       committeesCatalog={committeesCatalog}
       personName={person.name}
