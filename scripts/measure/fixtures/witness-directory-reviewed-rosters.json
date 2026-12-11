@@ -1,0 +1,186 @@
+[
+  {
+    "witness_key": "006a87b75ef4829e",
+    "external": "person:55afbfbd06ca6929",
+    "anchor": "biography:5d659bd7f8e044fc4f44d1e0c69e4252a705efed89d627c2822655cf6117048b",
+    "record_sha": "cdfc1c138dcede332553841296aa20610976bb90062140484ec2a5d89712ce49",
+    "source_locator": "house_xml:panel[2]/witness[3]",
+    "finding": "House hearing 111305 names Jennifer Silva as Wounded Warrior Project chief program officer. The House biography 5d659bd7f8e0 identifies Jennifer Silva in that same office and the rosters in hearings 114047 and 115655 use Jennifer and Jen."
+  },
+  {
+    "witness_key": "1a75d0e310161512",
+    "external": "person:def51b1c75e27b23",
+    "anchor": "bioguide:Z000017",
+    "record_sha": "b342d121022fa6f2c40d5d540fa4c88afb531a2c5ff2ec5591a96664358a6461",
+    "source_locator": "senate_page:witness[2]",
+    "finding": "The original hearing identifies Lee Zeldin as EPA administrator or nominee to that office. House biographies 72d7192d7fb04dbf and 25a645a1ffa8cb79 identify his January 29, 2025 swearing-in and earlier congressional tenure for NY-1."
+  },
+  {
+    "witness_key": "1cfa5140b2f7c19d",
+    "external": "person:def51b1c75e27b23",
+    "anchor": "bioguide:Z000017",
+    "record_sha": "6548bfb4fb76db7f323059926b0aeff976b008a2aaa26c8137eba4d06501e6ae",
+    "source_locator": "senate_page:witness[1]",
+    "finding": "The original hearing identifies Lee Zeldin as EPA administrator or nominee to that office. House biographies 72d7192d7fb04dbf and 25a645a1ffa8cb79 identify his January 29, 2025 swearing-in and earlier congressional tenure for NY-1."
+  },
+  {
+    "witness_key": "2462f580f91f09ae",
+    "external": "person:8faaf7937c18a627",
+    "anchor": "biography:97ea63ba45878d19837d7fba7e916876c5151d62d46beab41a81ad43ad16adcc",
+    "record_sha": "e8b8ff988e60ad133c872186552baf669e61f0ac95e81dcfddcf3b1947a8acd0",
+    "source_locator": "congress_gov:witness[1]",
+    "finding": "House biography 97ea63ba4587 identifies Ernest Moniz as United States Secretary of Energy. The original roster gives his name and the same cabinet office."
+  },
+  {
+    "witness_key": "29205480913f56cb",
+    "external": "person:def51b1c75e27b23",
+    "anchor": "bioguide:Z000017",
+    "record_sha": "2a651fe363b2012bffeed70ecc387f81eb95c53aaf3f831e18abca7025442f9d",
+    "source_locator": "congress_gov:witness[1]",
+    "finding": "The original hearing identifies Lee Zeldin as EPA administrator or nominee to that office. House biographies 72d7192d7fb04dbf and 25a645a1ffa8cb79 identify his January 29, 2025 swearing-in and earlier congressional tenure for NY-1."
+  },
+  {
+    "witness_key": "29bfc659e50186e4",
+    "external": "person:8dc5f8df8ae1da46",
+    "anchor": "lda_lobbyist:8506",
+    "record_sha": "8b0cdf4b7f55f9f7d7c4abde1e053ae0d4e18b8aa20620d157b0e21857044f5f",
+    "source_locator": "mods:witness[5]",
+    "finding": "Both Senate hearing prints CHRG-113shrg88384 and CHRG-113shrg95652 identify David L. Cohen with the same middle initial and as executive vice president of Comcast Corporation."
+  },
+  {
+    "witness_key": "392fd53e3e0abfff",
+    "external": "person:8dc5f8df8ae1da46",
+    "anchor": "lda_lobbyist:8506",
+    "record_sha": "a73f8ce7f1fcd77b22e32e416bd090c080ca779d944d38178b882164a05bd117",
+    "source_locator": "mods:witness[1]",
+    "finding": "Both Senate hearing prints CHRG-113shrg88384 and CHRG-113shrg95652 identify David L. Cohen with the same middle initial and as executive vice president of Comcast Corporation."
+  },
+  {
+    "witness_key": "3cec136073819592",
+    "external": "person:def51b1c75e27b23",
+    "anchor": "bioguide:Z000017",
+    "record_sha": "71bca9420ace7ff5cb2a82c7556c518ee6b783f44996dbb9907a8b64d825f57d",
+    "source_locator": "senate_page:witness[1]",
+    "finding": "The original hearing identifies Lee Zeldin as EPA administrator or nominee to that office. House biographies 72d7192d7fb04dbf and 25a645a1ffa8cb79 identify his January 29, 2025 swearing-in and earlier congressional tenure for NY-1."
+  },
+  {
+    "witness_key": "46ee80c3fd94d4ec",
+    "external": "person:f9b637c9be94ca85",
+    "anchor": "review:Global Magnitsky Justice Campaign",
+    "record_sha": "477418bf600f180c5f27430c634794bf06e10f40c72206172fb008269dabbd27",
+    "source_locator": "mods:witness[1]",
+    "finding": "The Helsinki Commission statement 78277bcd3ddbfbcb uses both William and Bill and identifies him as Hermitage CEO and campaign head. His signed Senate testimony 7329742d1d473aad identifies William Browder as campaign head, and the Senate roster lists him at Hermitage."
+  },
+  {
+    "witness_key": "4c4c89e56f244f91",
+    "external": "person:f9b637c9be94ca85",
+    "anchor": "review:Global Magnitsky Justice Campaign",
+    "record_sha": "d2037aec80c58a0d0cacf3bef4e5dba77850384de7ed8933363cb69ae77fc059",
+    "source_locator": "senate_page:witness[2]",
+    "finding": "The Helsinki Commission statement 78277bcd3ddbfbcb uses both William and Bill and identifies him as Hermitage CEO and campaign head. His signed Senate testimony 7329742d1d473aad identifies William Browder as campaign head, and the Senate roster lists him at Hermitage."
+  },
+  {
+    "witness_key": "4ebc6dc9f4cd6912",
+    "external": "person:55f87e44aa62f1a5",
+    "anchor": "lda_lobbyist:12178",
+    "record_sha": "267903cdaad14eeb237bbed75de8573f98ab439d7ac9bc569601c6e4bbe09551",
+    "source_locator": "mods:witness[5]",
+    "finding": "House print CHRG-114hhrg22990 identifies Stacy Dean as vice president for food assistance policy at the Center on Budget and Policy Priorities. The appearance's own roster names the same person, specific office, and employer."
+  },
+  {
+    "witness_key": "5c0176a453cb0fbd",
+    "external": "person:8faaf7937c18a627",
+    "anchor": "biography:97ea63ba45878d19837d7fba7e916876c5151d62d46beab41a81ad43ad16adcc",
+    "record_sha": "8a354db640f6345fa77e8e1f79279ae7da2ce39ae705a99ffa98def80055c429",
+    "source_locator": "mods:witness[1]",
+    "finding": "House biography 97ea63ba4587 identifies Ernest Moniz as United States Secretary of Energy. The original roster gives his name and the same cabinet office."
+  },
+  {
+    "witness_key": "67c0ab00d6588bc8",
+    "external": "person:8597cddfa1fb8529",
+    "anchor": "biography:02fb9ed8b7e25db53fd3588ec9983f30a68b6f4b8fc10c8e30ee46816c06162b",
+    "record_sha": "17f88ebe2fc77471d3759a19539bc9461a5b0677249199b50caad78d81dcf80d",
+    "source_locator": "congress_gov:witness[2]",
+    "finding": "House biography 02fb9ed8b7e2 identifies Kathleen M. King as director of GAO's Health Care Team. The appearance roster identifies Kathleen King as GAO Director of Health."
+  },
+  {
+    "witness_key": "791a9441e173b1a3",
+    "external": "person:43361b6a62a2b19b",
+    "anchor": "biography:0c08516f4f0b411eb422e205ea82da5c22cee6ee83703db736782888991fa2a9",
+    "record_sha": "5b75242498411ff4bf870dd3377ccc96b24e52fff2102f259e0fd5aaaf960b0a",
+    "source_locator": "congress_gov:witness[7]",
+    "finding": "The VA announcement of the Director of the Office of Transition and Economic Development records Cheryl Rawls's previous Pension and Fiduciary Service directorship. The House biography 0c08516f4f0b identifies her VA executive role. https://news.va.gov/press-room/va-announces-new-director-of-the-office-of-transition-and-economic-development/"
+  },
+  {
+    "witness_key": "7d5f00e5715c8c7f",
+    "external": "person:def51b1c75e27b23",
+    "anchor": "bioguide:Z000017",
+    "record_sha": "566ccca68ac780fab1abdf0e18257fcfa172ef5767d72468587d4185a33f30cd",
+    "source_locator": "congress_gov:witness[1]",
+    "finding": "The original hearing identifies Lee Zeldin as EPA administrator or nominee to that office. House biographies 72d7192d7fb04dbf and 25a645a1ffa8cb79 identify his January 29, 2025 swearing-in and earlier congressional tenure for NY-1."
+  },
+  {
+    "witness_key": "84d7dd4d1bb90aed",
+    "external": "person:db48c1cc64bdd951",
+    "anchor": "lda_lobbyist:25705",
+    "record_sha": "617a14a398713b681a2dc80123c9e28e20a01caf0cdabac9966ccbe9485d75f4",
+    "source_locator": "mods:witness[2]",
+    "finding": "The House print CHRG-114hhrg93961 names Robert Greenstein as founder and president of the Center on Budget and Policy Priorities. The Senate print CHRG-113shrg87610 identifies him as president of the same center."
+  },
+  {
+    "witness_key": "a6c8a056d6711fc7",
+    "external": "person:8faaf7937c18a627",
+    "anchor": "biography:97ea63ba45878d19837d7fba7e916876c5151d62d46beab41a81ad43ad16adcc",
+    "record_sha": "fa7d963b3329063c931fbfefeaf0ed982bb6cb15fd3c2834b5c9021219df6cd8",
+    "source_locator": "mods:witness[1]",
+    "finding": "House biography 97ea63ba4587 identifies Ernest Moniz as United States Secretary of Energy. The original roster gives his name and the same cabinet office."
+  },
+  {
+    "witness_key": "ab97eae0dd651590",
+    "external": "person:43361b6a62a2b19b",
+    "anchor": "biography:0c08516f4f0b411eb422e205ea82da5c22cee6ee83703db736782888991fa2a9",
+    "record_sha": "8d1834d4d12bbdec39fd957fbd80632f2023ec1ff65d2b4ca5b68869c5bb7266",
+    "source_locator": "congress_gov:witness[1]",
+    "finding": "The VA announcement of the Director of the Office of Transition and Economic Development records Cheryl Rawls's previous Pension and Fiduciary Service directorship. The House biography 0c08516f4f0b identifies her VA executive role. https://news.va.gov/press-room/va-announces-new-director-of-the-office-of-transition-and-economic-development/"
+  },
+  {
+    "witness_key": "bc944208c8bcea84",
+    "external": "person:db48c1cc64bdd951",
+    "anchor": "lda_lobbyist:25705",
+    "record_sha": "fdc73f82b022a9e6db9b12ce165e5b77d8f343d69f15c6c1450c4e1caf653748",
+    "source_locator": "mods:witness[2]",
+    "finding": "The House print CHRG-114hhrg93961 names Robert Greenstein as founder and president of the Center on Budget and Policy Priorities. The Senate print CHRG-113shrg87610 identifies him as president of the same center."
+  },
+  {
+    "witness_key": "bf4f123cc964dea2",
+    "external": "person:def51b1c75e27b23",
+    "anchor": "bioguide:Z000017",
+    "record_sha": "ba05556097e5689596a70a3b75d8a66a8624c3b70eb67f1d0d00c483b325604d",
+    "source_locator": "senate_page:witness[1]",
+    "finding": "The original hearing identifies Lee Zeldin as EPA administrator or nominee to that office. House biographies 72d7192d7fb04dbf and 25a645a1ffa8cb79 identify his January 29, 2025 swearing-in and earlier congressional tenure for NY-1."
+  },
+  {
+    "witness_key": "e17b2934d50fafbd",
+    "external": "person:f9b637c9be94ca85",
+    "anchor": "review:Global Magnitsky Justice Campaign",
+    "record_sha": "4b732a9fcecd1c7edc209566eb10e66af693a0c9fe33929f2b8ba483fd3eeec2",
+    "source_locator": "mods:witness[2]",
+    "finding": "The Helsinki Commission statement 78277bcd3ddbfbcb uses both William and Bill and identifies him as Hermitage CEO and campaign head. His signed Senate testimony 7329742d1d473aad identifies William Browder as campaign head, and the Senate roster lists him at Hermitage."
+  },
+  {
+    "witness_key": "e5a003c069bd66df",
+    "external": "person:55f87e44aa62f1a5",
+    "anchor": "lda_lobbyist:12178",
+    "record_sha": "e0196f899162ba6dad03c494ce5a834eec0f477bee0cdd945cba49a25ca13e2d",
+    "source_locator": "congress_gov:witness[3]",
+    "finding": "House print CHRG-114hhrg22990 identifies Stacy Dean as vice president for food assistance policy at the Center on Budget and Policy Priorities. The appearance's own roster names the same person, specific office, and employer."
+  },
+  {
+    "witness_key": "ef4dbd92e0875789",
+    "external": "person:8faaf7937c18a627",
+    "anchor": "biography:97ea63ba45878d19837d7fba7e916876c5151d62d46beab41a81ad43ad16adcc",
+    "record_sha": "735eb8d674be09b0846e627b1e36f15b992bdd92faa7b558a92e709115d74df5",
+    "source_locator": "house_xml:panel[1]/witness[1]",
+    "finding": "House biography 97ea63ba4587 identifies Ernest Moniz as United States Secretary of Energy. The original roster gives his name and the same cabinet office."
+  }
+]
