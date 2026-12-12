@@ -1,4 +1,5 @@
 import {awaitShared} from './cache.ts';
+import {supportsPersonSearch} from './person-document-search.ts';
 import {createBrowseReader} from './browse-reader.ts';
 import {createWitnessPilotReader} from '../archive/witness-pilot.ts';
 import {createWorkerClient} from './client.ts';
@@ -39,10 +40,11 @@ export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()
       const profile=await profiles(args.personKey,await selectedRelease(stop),stop,pinRelease);
       if(profile) return profile.person;
     }
-    if(records && (operation==='entry'||operation==='openDocument'||entityOperations.has(operation))) {
+    const preparedEntity=entityOperations.has(operation) || (operation==='search' && supportsPersonSearch(args));
+    if(records && (operation==='entry'||operation==='openDocument'||preparedEntity)) {
       const stop=signal??lifetime.signal;
       const release=await selectedRelease(stop);
-      const answer=entityOperations.has(operation)
+      const answer=preparedEntity
         ? await records.entity(operation,args,release,stop,pinRelease)
         : await records(args,release,stop,pinRelease);
       if(answer) return answer.value;
