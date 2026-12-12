@@ -1,0 +1,103 @@
+import {formatRelationshipDates, type ResolvedStandingRelationship} from './spicyentities-lookup.ts';
+import {hearingDateText} from './witness-hearing-presentation.ts';
+import {profileRoles} from './profile-roles.ts';
+
+type Row = ResolvedStandingRelationship;
+const route = (tab: string, field: string, value: string) => '?' + new URLSearchParams({tab, [field]:value});
+// Compare names only among organizations explicitly linked to this appearance.
+const nameKey = (name: string) => name.toLowerCase().trim().replace(/,?\s+inc\.?$/, '').replace(/\s+/g,' ');
+
+function recordKey(row: Row) {
+  const source = row.testimony;
+  if (source?.eventId) return 'meeting:'+source.eventId;
+  if (source?.packageId) return 'package:'+source.packageId;
+  return source?.witnessKey || row.relationship_key;
+}
+
+function recordLink(row: Row) {
+  const source = row.testimony;
+  if (source?.eventId) return route('hearings','hearing',source.eventId);
+  if (source?.documentKey) return route('documents','key',source.documentKey);
+  if (source?.witnessKey) return route('witnesses','witness',source.witnessKey);
+  // Older catalogs carry the original archive occurrence key without hearing metadata.
+  if (row.subject_system === 'ct_witness_appearance' && /^[0-9a-f]{16}$/i.test(row.subject_identifier))
+    return route('witnesses','witness',row.subject_identifier);
+  return null;
+}
+
+function profileLink(rows: Row[], isOrg: boolean) {
+  const ids = new Set<string>();
+  for (const row of rows) {
+    if (isOrg && row.testimony?.personKey) ids.add(row.testimony.personKey);
+    if (!isOrg && row.counterparty_name) {
+      const name = nameKey(row.counterparty_name);
+      for (const org of row.testimony?.organizations ?? []) {
+        if (nameKey(org.name) === name) ids.add(org.id);
+      }
+    }
+  }
+  const [id] = ids;
+  return ids.size === 1 ? (isOrg ? route('witnesses','person',id) : route('organizations','org',id)) : null;
+}
+
+function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
+  const records = new Map<string, Row[]>();
+  for (const row of rows) {
+    const key = recordKey(row);
+    const existing = records.get(key);
+    if (existing) existing.push(row);
+    else records.set(key,[row]);
+  }
+  const ordered = [...records.values()].sort((a,b) =>
+    (b[0].testimony?.date ?? b[0].valid_from ?? '').localeCompare(a[0].testimony?.date ?? a[0].valid_from ?? ''));
+  const name = rows[0].counterparty_name;
+  const title = name && name !== rows[0].counterparty_entity_id ? name : isOrg ? 'Unnamed witness' : 'Unnamed organization';
+  const href = profileLink(rows,isOrg);
+  const linkedName = !isOrg && href && rows.flatMap(r=>r.testimony?.organizations ?? [])
+    .find(org=>route('organizations','org',org.id) === href)?.name;
+  const roles = profileRoles(rows.map(row=>row.role_detail));
+  const years = [...new Set(rows.map(row=>row.testimony?.date?.slice(0,4) || formatRelationshipDates(row)).filter(Boolean))].sort();
+  const noun = ordered.every(([r])=>r.testimony?.eventId || r.testimony?.packageId) ? 'hearing' : 'record';
+  return <li className="archive-testimony-group">
+    <strong>{href ? <a href={href}>{linkedName || title}</a> : title}</strong>
+    {(roles.length > 0 || years.length > 0) && <p className="archive-source-meta">{[roles.join(', '),years.join(', ')].filter(Boolean).join(' · ')}</p>}
+    <details>
+      <summary>View {ordered.length} {noun}{ordered.length === 1 ? '' : 's'}</summary>
+      <ul>{ordered.map(records => {
+        const row = records.find(r=>r.testimony?.title) ?? records[0];
+        const source = row.testimony, url = recordLink(row);
+        const label = source?.title || (source?.packageId ? 'Published hearing '+source.packageId : 'Witness appearance');
+        const details = [source?.date ? hearingDateText(source.date) : formatRelationshipDates(row), ...profileRoles(records.map(r=>r.role_detail))].filter(Boolean);
+        return <li key={recordKey(row)}>
+          {url ? <a href={url}>{label}</a> : label}
+          {details.length > 0 && <span className="archive-source-meta">{details.join(' · ')}</span>}
+          {records.map(r => r.episode_count > 1 && <span key={r.relationship_key} className="archive-source-meta">{r.episode_count} appearances recorded by the registry</span>)}
+          {records.length > 1 && records.filter(r=>r.testimony?.witnessKey).map(r=><a key={r.relationship_key}
+            href={route('witnesses','witness',r.testimony!.witnessKey)}>View appearance{r.role_detail ? ' · '+r.role_detail : ''}</a>)}
+          {records.some(r=>r.conflict) && <span className="archive-source-meta">Sources disagree about this record.</span>}
+        </li>;
+      })}</ul>
+    </details>
+  </li>;
+}
+
+export function TestimonyGroups({rows,total,isOrg}: {rows: Row[]; total: number; isOrg: boolean}) {
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) {
+    const key = row.direction + ':' + (row.counterparty_entity_id || row.relationship_key);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key,[row]);
+  }
+  const ordered = [...groups.entries()].sort((a,b) =>
+    b[1].length-a[1].length || (a[1][0].counterparty_name ?? '').localeCompare(b[1][0].counterparty_name ?? ''));
+  const cards = ordered.map(([key,group])=><EvidenceGroup key={key} rows={group} isOrg={isOrg}/>);
+  return <section className="archive-spicyentities-rel-group" data-spicyentities-rel-group="testified_representing">
+    <h3>{isOrg ? 'Witnesses who represented this organization' : 'Organizations represented in testimony'} ({groups.size})</h3>
+    {rows.length < total && <p className="archive-source-meta">Based on {rows.length} of {total.toLocaleString()} testimony records.</p>}
+    <ul className="archive-entity-list">{cards.slice(0,6)}</ul>
+    {cards.length > 6 && <details><summary>Show {cards.length-6} more {isOrg ? 'witnesses' : 'organizations'}</summary>
+      <ul className="archive-entity-list">{cards.slice(6)}</ul>
+    </details>}
+  </section>;
+}

@@ -1,3 +1,4 @@
+import {profileRoles} from './profile-roles.ts';
 import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
 import {appearanceListingNote, WitnessHearingSections} from './WitnessHearingSections.tsx';
@@ -54,7 +55,7 @@ export function WitnessDetail({
   const organizations:string[]=Array.isArray(witness.organizations)?witness.organizations:witness.organization?[witness.organization]:[];
   const orgLinks:any[]=Array.isArray(witness.org_links)?witness.org_links:[];
   const uniqueOrgLinks=[...new Map(orgLinks.filter(l=>l?.org_id).map(l=>[String(l.org_id),l])).values()];
-  const positions:string[]=Array.isArray(witness.positions)?witness.positions:witness.position?[witness.position]:[];
+  const positions:string[]=profileRoles(Array.isArray(witness.positions)?witness.positions:witness.position?[witness.position]:[]);
   const appearances:any[]=Array.isArray(witness.appearances)?witness.appearances:[];
   const documents:any[]=Array.isArray(witness.documents)?witness.documents:[];
   const recordLabel=witnessRecordEntryLabel(witness.witness_type);
@@ -87,7 +88,7 @@ export function WitnessDetail({
             </span>
           :organizations.join(' · ')}
       </p>}
-      {positions.length>0&&<p className="archive-entity-meta"><strong>Positions:</strong> {positions.join(' · ')}</p>}
+      {positions.length>0&&<p className="archive-entity-meta"><strong>{positions.length === 1 ? 'Role' : 'Roles'}:</strong> {positions.join(' · ')}</p>}
       {named && onMember && <p className="archive-entity-meta">
         <button type="button" className="archive-measure-pill" onClick={()=>onMember(named.bioguide_id)}>View member profile</button>
       </p>}
@@ -97,7 +98,6 @@ export function WitnessDetail({
         manifestUrl={spicyEntitiesManifestUrl}
         publicationUrl={spicyEntitiesPublicationUrl}
         initialResult={spicyEntities ?? witness.preparedIdentity}
-        onWitness={onWitness}
       />
     </header>
 

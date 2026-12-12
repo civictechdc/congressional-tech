@@ -67,6 +67,7 @@ export function WitnessHearingSections({
   appearances,
   documents,
   heading = 'Hearing Appearances',
+  sectionId,
   showMemberStatements = false,
   compact,
   committeesCatalog,
@@ -83,6 +84,7 @@ export function WitnessHearingSections({
   appearances: any[];
   documents: any[];
   heading?: string;
+  sectionId?: string;
   showMemberStatements?: boolean;
   compact?: boolean;
   committeesCatalog?: CommitteeCatalogInput;
@@ -106,7 +108,7 @@ export function WitnessHearingSections({
       statementRole={statementRole} committeesCatalog={committeesCatalog} onSelect={onSelect}/>;
 
   return <>
-    {hearings.length > 0 && <section className="archive-entity-section" aria-label={heading}>
+    {hearings.length > 0 && <section id={sectionId} className="archive-entity-section archive-hearings-target" aria-label={heading}>
       <h3>{heading} ({appearances.length})</h3>
       <ul className="archive-entity-list archive-hearing-cards">
         {shown.map(hearing => {

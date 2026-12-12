@@ -1379,3 +1379,26 @@ button.archive-measure-pill.archive-pill-active:hover {
 .archive-spicyentities-org-inline {
   font-size: var(--ctdc-text-2xs);
 }
+
+.archive-testimony-group details > summary,
+.archive-match-source > summary {
+  width: fit-content;
+  padding-block: 0.45rem;
+  cursor: pointer;
+}
+
+.archive-testimony-group details > ul {
+  padding-inline-start: 1.15rem;
+}
+
+.archive-testimony-group details li {
+  margin-block: 0.65rem;
+}
+
+.archive-testimony-group details .archive-source-meta {
+  display: block;
+}
+
+.archive-hearings-target {
+  scroll-margin-top: 8rem;
+}

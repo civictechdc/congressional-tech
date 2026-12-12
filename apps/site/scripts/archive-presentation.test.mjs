@@ -1560,7 +1560,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
   }));
   for(const text of [
     'data-spicyentities-relationships="true"',
-    'Canonical organizations testified representing (1)',
+    'Organizations represented in testimony (1)',
     'Energy Department',
     '2 appearances',
     'Government, revolving-door &amp; campaign relationships (1)',
@@ -1657,7 +1657,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
     },
   }));
   for(const text of [
-    'Witnesses who testified representing this organization (1)',
+    'Witnesses who represented this organization (1)',
     'Morgan Reed',
     'Institutional &amp; revolving-door relationships (1)',
     'Subsidiary',
@@ -1704,4 +1704,20 @@ test('profile sources keep a single biography, deduplicate record links and omit
   assert.match(html, /www\.fec\.gov\/data\/candidate\/H8NJ03073\/.*Candidate campaign finances/s);
   assert(!html.includes('internal-key'));
   assert.equal(renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:[native[1]]})), '');
+});
+
+test('testimony groups use canonical parties and distinct hearing identities, retaining the record behind each link', async () => {
+  const {TestimonyGroups} = await compile('TestimonyGroups.tsx');
+  const source={eventId:'301',witnessKey:'wa',title:'Budget outlook',date:'2005-01-20',
+    organizations:[{id:'agency',name:'Budget Office'}]};
+  const row={relationship_key:'a',role_detail:'Director',direction:'outgoing',counterparty_name:'Budget Office',
+    counterparty_entity_id:'org:a',testimony:source};
+  const rows=[row,{...row,relationship_key:'b',role_detail:'director',testimony:{...source,witnessKey:'wb'}},
+    {...row,relationship_key:'c',testimony:{...source,eventId:undefined,packageId:'CHRG-xx',documentKey:'document',witnessKey:'wc'}},
+    {...row,relationship_key:'d',counterparty_entity_id:'org:other',testimony:undefined}];
+  const html=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows,total:5,isOrg:false}));
+  for(const text of ['Organizations represented in testimony (2)','Based on 4 of 5 testimony records','View 2 hearings',
+    'View 1 record','?tab=organizations&amp;org=agency','?tab=hearings&amp;hearing=301','?tab=documents&amp;key=document',
+    '?tab=witnesses&amp;witness=wa','?tab=witnesses&amp;witness=wb'])assert.ok(html.includes(text),text);
+  assert.equal((html.match(/hearing=301/g)??[]).length,1);
 });
