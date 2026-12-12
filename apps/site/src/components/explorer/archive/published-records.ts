@@ -127,6 +127,8 @@ export function openPublishedRecords(root:Root,releaseId:string,read:(digest:str
       });
     }};
   }
+  // Keep just the current member's reviewed rows for follow-up searches and pagination.
+  let lastMember: {key:string; rows:number[]} | undefined;
   async function entity(operation:string,args:Record<string,any>,signal:AbortSignal){
     if(operation==='search'){
       const index=root.personSearch;
@@ -136,11 +138,13 @@ export function openPublishedRecords(root:Root,releaseId:string,read:(digest:str
         return ref ? ranged(ref,key,signal) : Promise.resolve(null);
       });
     }
-    let kind=operation;
+    const memberRows=operation==='memberRows';
+    let kind=memberRows?'member':operation;
     const key=String(args.eventId??args.event_id??args.committeeKey??args.committee_key??
       args.bioguideId??args.bioguide_id??args.orgId??args.org_id??args.subjectKey??args.subject_key??
       args.bill_id??args.nomination_id??args.witnessKey??args.witness_key??args.key??'').trim().toLowerCase();
     if(!key || !root.entities || args.date || args.congress) return null;
+    if(memberRows && lastMember?.key===key)return {value:lastMember.rows};
     if(kind==='subject')kind=/^(?:\d+-)?pn[- ]?\d/i.test(key)?'nomination':'bill';
     if(!Object.hasOwn(root.entities,kind))return null;
     const directories=await fetchRef(root.entities[kind],signal,true);
@@ -157,6 +161,13 @@ export function openPublishedRecords(root:Root,releaseId:string,read:(digest:str
     if(kind==='organization')value.hearings=value.appearances;
     const restore=(rows:any[])=>{for(const doc of rows??[])restoreDates(doc);};
     restore(value.documents);
+    if(kind==='member' && (value.preparedHearings==='verified'||value.preparedHearings==='partial')){
+      check(Array.isArray(value.documents) && Array.isArray(value.list_rows) && value.list_rows.length===value.documents.length &&
+        value.list_rows.every((row:number,i:number)=>Number.isSafeInteger(row) && row>=0 &&
+          row<root.entityCounts.list && row===value.documents[i]?.list_row),'Invalid reviewed member documents.');
+      lastMember={key,rows:value.list_rows.slice()};
+      if(memberRows)return {value:lastMember.rows};
+    }else if(memberRows)return null;
     if(kind==='meeting')for(const witness of value.witnesses??[])restore(witness.documents);
     return {value};
   }

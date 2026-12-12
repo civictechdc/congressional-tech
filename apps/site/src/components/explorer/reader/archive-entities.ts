@@ -1,3 +1,4 @@
+import {memberFilterKeys, toFilterList} from './entity-filters.ts';
 import {computeMaxPlausibleDateEpoch, rankDocumentDateEpoch} from './archive-display.ts';
 import {memberDocumentHearings, memberHearingContext} from './member-hearing.ts';
 import {directorySearchText,publishAllDirectoryRows} from './directory-text.ts';
@@ -67,9 +68,6 @@ export function resolveCommitteeHistoricalName(committee: any, dateOrCongress?: 
   }
   return String(committee.current_name ?? committee.name ?? history.at(-1)?.name ?? '');
 }
-
-const toFilterList = (val: any): string[] =>
-  val == null || val === '' ? [] : Array.isArray(val) ? val.flatMap(v => v != null && v !== '' ? [String(v)] : []) : [String(val)];
 
 const pushMap = <K, V>(map: Map<K, V[]>, key: K, item: V) => {
   let list = map.get(key);
@@ -853,7 +851,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const witnessWanted = takeWanted(['witness_keys', 'witness_key', 'witness']);
     const personWanted = takeWanted(['person_keys', 'person_key', 'person']);
     const orgWanted = takeWanted(['org_ids', 'org_id', 'org', 'organization_id']);
-    const memberWanted = takeWanted(['bioguide_ids', 'bioguide_id', 'member']);
+    const memberWanted = takeWanted(memberFilterKeys);
 
     const entitySets: Set<number>[] = [];
     if (committeeWanted.length) {
@@ -999,12 +997,20 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     }
     if (memberWanted.length) {
       const wantedLower = new Set(memberWanted.map(v => v.toLowerCase())), rowSet = new Set<number>();
+      // An empty review is authoritative too. Only unresolved IDs use the raw archive.
+      for (const key of wantedLower) {
+        const rows = query.preparedMemberRows?.get(key);
+        if (!rows) continue;
+        for (const r of rows) rowSet.add(r);
+        wantedLower.delete(key);
+      }
+      delete query.preparedMemberRows;
       for (const key of wantedLower) for (const r of rowsForColumn('bioguide_ids', key)) rowSet.add(r);
-      if (files.has('members.parquet')) {
+      if (wantedLower.size && files.has('members.parquet')) {
         const memIdx = await membersIndex();
         for (const key of wantedLower) for (const r of memIdx.byBioguide.get(key)?.list_rows ?? []) rowSet.add(r);
       }
-      if (files.has('witnesses.parquet')) {
+      if (wantedLower.size && files.has('witnesses.parquet')) {
         const wIdx = await witnessesIndex();
         for (const key of wantedLower) {
           for (const w of [...wIdx.byBioguide.get(key) ?? [], ...wIdx.byMatchedBioguide.get(key) ?? []]) {

@@ -52,6 +52,75 @@ function fixtureFetcher(root: string) {
   };
 }
 
+test('member filters use reviewed document rows in the worker, including partial and empty reviews', async t => {
+  const {createArchiveClient} = await import('./archive-client.ts');
+  const fixture = fixtureFetcher(CURRENT_FIXTURE);
+  const pointer = 'https://archive.test/viewer-publications/manifest.json';
+  const {release_id} = await (await fixture(pointer)).json();
+  const assets = new Map<string, string>();
+  function put(value: unknown) {
+    const bytes = JSON.stringify(value);
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    assets.set('/objects/' + hash + '.json', bytes);
+    return [hash, Buffer.byteLength(bytes)];
+  }
+  function member(bioguide_id: string, list_rows: number[], preparedHearings?: string) {
+    const key = bioguide_id.toLowerCase();
+    const documents = list_rows.map(list_row => ({list_row}));
+    return put([[key, put({[key]: {bioguide_id, list_rows, documents, preparedHearings}})]]);
+  }
+  const members = put({
+    '56': member('H001056', [0, 2, 3], 'partial'), // row 2 is hidden
+    '57': member('B001257', [], 'partial'),
+    '58': member('A000058', [1], 'verified'),
+    '59': member('A000059', [1]), // unreviewed base record
+    '60': member('A000060', [7], 'verified'), // outside this release
+  });
+  const [sha256, size] = put({schema: 2, release_id, entities: {member: members},
+    people: {}, links: {}, entityCounts: {list: 7}, rowsPerDirectory: 7, rows: [put([])]});
+  const requests: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname;
+    requests.push(path);
+    if (path === '/selector.json') return Response.json({schema: 1, scope: 'archive', release_id,
+      root: {sha256, size, path: 'objects/' + sha256 + '.json'}});
+    if (assets.has(path)) return new Response(assets.get(path));
+    return fixture(url, init);
+  });
+
+  // Only bridge the worker transport. Both the archive worker and its Parquet reader run here.
+  const globals = globalThis as any;
+  globals.self = {};
+  globals.Worker = class {
+    onmessage!: (event: any) => void;
+    constructor() { globals.self.postMessage = (data: any) => this.onmessage({data: structuredClone(data)}); }
+    addEventListener() {}
+    postMessage(data: any) { void globals.self.onmessage({data: structuredClone(data)}); }
+    terminate() {}
+  };
+  const client = createArchiveClient(pointer, 'https://archive.test/', () => {}, 'https://archive.test/selector.json', true);
+  t.after(() => {client.dispose(); delete globals.Worker; delete globals.self;});
+  await import('./archive-worker.ts');
+  const results = async (query: any) => (await client.request('search', query)).rows.map((r: any) => r.list_row);
+  await results({member: undefined, limit: 1});
+  assert(!requests.includes('/selector.json'));
+  const query = {member: 'H001056'};
+  await client.getMember(query.member);
+  const profileReads = requests.filter(path => path.startsWith('/objects/')).length;
+  assert.deepEqual(await results(query), [0, 3]);
+  assert.deepEqual(await results({...query, text: 'record'}), [3]);
+  assert.deepEqual(await results({...query, meeting_keys: ['118001']}), [0]);
+  assert.equal(requests.filter(path => path.startsWith('/objects/')).length, profileReads);
+  await assert.rejects(results({member: 'A000060'}), /Invalid reviewed member documents/);
+  assert.deepEqual(await results({member: 'B001257'}), []);
+  assert.deepEqual(await results({bioguide_ids: ['h001056', 'A000058']}), [0, 1, 3]);
+  assert.equal((await client.request('facets', query)).meeting_keys['118001'], 1);
+  const lookup = await client.request('lookup', {url: 'https://fixture.test/record.pdf', query});
+  assert.deepEqual(lookup.rows.map((r: any) => r.list_row), [3]);
+  assert(!requests.some(path => /\/(members|witnesses)\.parquet$/.test(path)));
+  assert.deepEqual(await results({member: 'A000059'}), []);
+});
+
 test('the release summary can load independently and a failed document list retries once for concurrent callers', async () => {
   const read=fixtureFetcher(CURRENT_FIXTURE);
   const urls:string[]=[];
