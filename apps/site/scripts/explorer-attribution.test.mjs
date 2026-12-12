@@ -12,6 +12,7 @@ import {readAttribution} from './explorer-attribution.mjs';
 import {memberLinks} from './member-hearing-context.mjs';
 import {openIdentity} from './explorer-identity.mjs';
 import {openDisclosures} from './explorer-disclosures.mjs';
+import {verifiedWitnessMember} from '../src/components/explorer/reader/witness-labels.ts';
 import {preparedDisclosureProfile} from '../src/components/explorer/archive/prepared-disclosures.ts';
 import {DEFAULT_WITNESS_PROFILES_URL} from '../src/components/explorer/archive/witness-profiles-lookup.ts';
 
@@ -199,6 +200,57 @@ test('the same approved listing controls hearing rosters, member hearing cards a
   const mismatch={event_id:disputed.event_id,witnesses:[{...clear}]};
   qualifyRoster(mismatch);
   assert(!mismatch.witnesses[0].preparedIdentity);
+});
+
+test('publisher ID confirms only its own member link when the registry ID is shared',async t=>{
+  const {dir,path,data,release,disclosure}=await fixture(t);
+  const row={witness_key:'f57b641b50cef503',event_id:100542,person_key:'V000128',name:'Chris Van Hollen',
+    source:'house_xml',bioguide_id:'V000128',matched_bioguide_id:'V000128',match_basis:'publisher_id'};
+  const updated=structuredClone(data);
+  const profile=updated.profiles[row.person_key]={status:'verified',entityId,shared:true,witnessKeys:[row.witness_key]};
+  const occurrence=updated.witnesses[row.witness_key]={status:'verified',entityId,personKey:row.person_key};
+  async function audit(){
+    const bytes=JSON.stringify(updated);
+    await writeFile(path,bytes);
+    return readAttribution(path,sha256(bytes),release,disclosure);
+  }
+  const attribution=await audit();
+  const reader=await openIdentity(dir,async()=>evidence,attribution);
+  t.after(()=>reader.close());
+  const prepare=async witness=>{
+    const scope=attribution.scope('witness',witness);
+    return reader.prepare('witness',witness,()=>assert.fail('unrelated relationships'),scope);
+  };
+  const preparedIdentity=await prepare(row);
+  assert.equal(preparedIdentity.attribution,'partial');
+  assert.deepEqual(preparedIdentity.entities[0].identifiers,[]);
+  assert.equal(preparedIdentity.entities[0].relationshipsSummary.total,0);
+  assert.equal(attribution.memberKeys(row.person_key,entityId).size,0);
+  assert.deepEqual(verifiedWitnessMember({...row,preparedIdentity}),{bioguide_id:'V000128',name_matched:false});
+  function checkLinks(audit,witness,expected) {
+    const {qualifyRoster,qualifyMember}=memberLinks(new Map([[witness.witness_key,witness]]),audit);
+    const roster={event_id:row.event_id,witnesses:[{...witness}]};
+    qualifyRoster(roster);
+    assert.equal(!!verifiedWitnessMember(roster.witnesses[0]),expected);
+    const member={bioguide_id:row.person_key,hearings:[{event_id:row.event_id}],
+      documents:[{list_row:1,witness_keys:[row.witness_key]}]};
+    qualifyMember(member);
+    assert.deepEqual(member.hearings,expected?[{event_id:row.event_id,name_matched:false}]:[]);
+    assert.deepEqual(member.list_rows,expected?[1]:[]);
+  }
+  checkLinks(attribution,row,true);
+  for (const patch of [{match_basis:'name_chamber'},{bioguide_id:'V000129'},{matched_bioguide_id:null}]) {
+    const invalid={...row,...patch};
+    checkLinks(attribution,invalid,false);
+    assert.equal(verifiedWitnessMember({...invalid,preparedIdentity:await prepare(invalid)}),null);
+  }
+  for (const target of [profile,occurrence]) {
+    target.status='held';
+    checkLinks(await audit(),row,false);
+    target.status='verified';
+  }
+  updated.heldEntityIds.push(entityId);
+  checkLinks(await audit(),row,false);
 });
 test('shared filings require a matching subject, claim, page, publication and complete source membership',async()=>{
   const {reviewedClaims,disclosureSource}=await import('./explorer-disclosures.mjs');

@@ -230,6 +230,7 @@ export async function openIdentity(inputDir, loadTestimony, attribution) {
     counts[resolved ? 'matched' : 'noMatch']++;
     if (resolved && !entities.length) counts.decisionOnly++;
     return {attribution:scope?.status ?? 'registry', resolved, asOf:pack.asOf, sourceLockSha256:pack.sourceLockSha256, lookupReleaseId:pack.releaseId,
+      ...(scope?.publisherMember ? {publisherMember:scope.publisherMember} : {}),
       entities, witnessDecisions, ...(memberAssignments.length ? {memberAssignments} : {}), relationshipsAvailable:entityIds.size>0,
       relationshipsReleaseId:entityIds.size ? manifest.releaseId : null};
   }

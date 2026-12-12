@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
-import {witnessMember} from '../src/components/explorer/reader/witness-labels.ts';
+import {verifiedWitnessMember,witnessMember} from '../src/components/explorer/reader/witness-labels.ts';
 import {memberDocumentHearings, memberHearingContext} from '../src/components/explorer/reader/member-hearing.ts';
 import {verifiedArchiveManifest,verifiedRows} from './explorer-archive-inputs.mjs';
 
@@ -12,21 +12,23 @@ export function memberLinks(witnesses, attribution) {
     const member = witnessMember(row);
     if (!member || row.superseded_by || row.person_key !== member.bioguide_id) continue;
     const scope = attribution.scope('witness',row);
-    if (scope.status !== 'verified' || !scope.allowed.has(row.witness_key)) continue;
+    if ((!scope.publisherMember && scope.status !== 'verified') || !scope.allowed.has(row.witness_key)) continue;
     const links = byMember.get(row.person_key) ?? {keys:new Map(),events:new Map()};
     byMember.set(row.person_key,links);
     const event = String(row.event_id ?? (row.occasion?.startsWith('meeting:') ? row.occasion.slice(8) : ''));
-    links.keys.set(row.witness_key,event);
+    links.keys.set(row.witness_key,{event,publisherMember:scope.publisherMember});
     // A publisher ID takes precedence over a possible match at the same event.
     if (event && (!links.events.has(event) || !member.name_matched)) links.events.set(event,member.name_matched);
   }
   function qualifyRoster(meeting) {
     for (const row of meeting.witnesses ?? []) {
-      const links = byMember.get(row.person_key);
+      const link = byMember.get(row.person_key)?.keys.get(row.witness_key);
       delete row.preparedIdentity;
-      if (links?.keys.get(row.witness_key)!==String(meeting.event_id) ||
-          witnessMember(row)?.bioguide_id !== row.person_key) continue;
-      row.preparedIdentity = {attribution:'verified'};
+      if (link?.event !== String(meeting.event_id)) continue;
+      const preparedIdentity = link.publisherMember
+        ? {attribution:'partial',publisherMember:link.publisherMember} : {attribution:'verified'};
+      if (verifiedWitnessMember({...row,preparedIdentity})?.bioguide_id === row.person_key)
+        row.preparedIdentity = preparedIdentity;
     }
   }
   function qualifyMember(member) {

@@ -187,6 +187,7 @@ export interface MemberAssignmentHistory {
 
 export interface SpicyEntitiesLookupResponse {
   readonly attribution?: 'held' | 'partial' | 'verified' | 'unmapped' | 'registry';
+  readonly publisherMember?: string;
   readonly memberAssignments?: readonly MemberAssignmentHistory[];
   readonly lookupReleaseId?: string;
   readonly resolved: boolean;

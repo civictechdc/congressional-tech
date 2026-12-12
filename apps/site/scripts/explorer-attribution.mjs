@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {sha256} from './explorer-archive-inputs.mjs';
+import {publisherMemberId} from '../src/components/explorer/reader/witness-labels.ts';
 import {disclosureWitnessKeys} from '../src/components/explorer/archive/witness-profiles-lookup.ts';
 
 export async function readAttribution(path, expected, releaseId, disclosureSha256) {
@@ -56,7 +57,12 @@ export async function readAttribution(path, expected, releaseId, disclosureSha25
     const limited = !profile || profile.shared || profile.status !== 'verified';
     const status = blocked ? 'held' : !id ? 'unmapped' : limited ? 'partial' : 'verified';
     const allowed = new Set([...currentKeys].filter(key => !blocked && id && approved(key,id)));
-    return {kind, status, keys, allowed, id:blocked ? null : id};
+    // Shared registry IDs limit claims. A separately confirmed publisher ID
+    // applies only to the approved current occurrence, never the whole profile.
+    const publisherMember = kind === 'witness' && profile?.shared && profile.status === 'verified' &&
+      profile.entityId === id && !record.superseded_by && allowed.has(record.witness_key)
+      ? publisherMemberId(record) : null;
+    return {kind, status, keys, allowed, id:blocked ? null : id, publisherMember};
   }
   function scopeHash(kind, id, scope, bio) {
     return sha256(JSON.stringify([generation,kind,id,bio,scope?.status,scope && [...scope.allowed].sort()]));

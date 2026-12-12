@@ -677,6 +677,20 @@ test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, 
   assert(!matchedMemberHtml.includes('B00O257'));
 });
 
+test('WitnessDetail keeps an approved publisher link separate from shared registry claims',()=>{
+  const witness={witness_key:'f57b641b50cef503',name:'Chris Van Hollen',person_key:'V000128',
+    bioguide_id:'V000128',matched_bioguide_id:'V000128',match_basis:'publisher_id'};
+  const render=(attribution,publisherMember)=>renderToStaticMarkup(React.createElement(WitnessDetail,{
+    witness:{...witness,preparedIdentity:{attribution,publisherMember,entities:[],witnessDecisions:[]}},
+    onMember:()=>{},
+  }));
+  const approved=render('partial','V000128');
+  assert.match(approved,/View member profile/);
+  assert.doesNotMatch(approved,/Member matched by name/);
+  for(const html of [render('partial'),render('partial','V000129'),render('held','V000128')])
+    assert.doesNotMatch(html,/View member profile/);
+});
+
 test('ct-960v and ct-ha10: retained Congress.gov no_longer_listed badges, person links, and PersonDetail render cleanly',async()=>{
   const {readArchiveNavigation}=await compile('ArchiveExplorer.tsx');
   const nav=readArchiveNavigation('?person=aa11bb22cc33dd44');
