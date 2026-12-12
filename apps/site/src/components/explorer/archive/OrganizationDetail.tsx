@@ -9,6 +9,7 @@ import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
 import {buildSpicyGovLinks, externalEntityIdUrl} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
+import {identityInputs} from './identity-inputs.ts';
 import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 
 const parentLabels = new Map<string, string>(
@@ -173,14 +174,10 @@ export function OrganizationDetail({
         </div> : null;
       })()}
       <SpicyEntitiesCard
-        identifiers={externalIds.map((id: any) => ({
-          scheme: String(id.scheme ?? id.id_scheme ?? '').trim(),
-          value: String(id.value ?? id.id_value ?? '').trim(),
-        }))}
-        entityKind="organization"
+        {...identityInputs('organization', organization)}
         manifestUrl={spicyEntitiesManifestUrl}
         publicationUrl={spicyEntitiesPublicationUrl}
-        initialResult={spicyEntities}
+        initialResult={spicyEntities ?? organization.preparedIdentity}
         onWitness={onWitness}
       />
       <p className="archive-source-meta">

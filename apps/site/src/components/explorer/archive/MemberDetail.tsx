@@ -10,6 +10,7 @@ import {
 import {PublicLink, day} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
+import {identityInputs} from './identity-inputs.ts';
 
 export function MemberDetail({
   member,
@@ -80,7 +81,7 @@ export function MemberDetail({
           </span>
         </div> : null;
       })()}
-      {bio&&<SpicyEntitiesCard identifiers={[{scheme: 'bioguide', value: bio}]} entityKind="person" />}
+      {bio&&<SpicyEntitiesCard {...identityInputs('member', member)} initialResult={member.preparedIdentity} />}
     </header>
 
     {!compact&&terms.length>0&&<div className="archive-entity-section">

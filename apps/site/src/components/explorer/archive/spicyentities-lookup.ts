@@ -142,6 +142,7 @@ export interface ResolvedSpicyEntity {
   readonly identifiers: readonly ResolvedCrossIdentifier[];
   readonly spicyGovLinks: readonly SpicyGovDeepLink[];
   readonly relationships: readonly ResolvedStandingRelationship[];
+  readonly relationshipsRef?: readonly [string, number];
   readonly relationshipsSummary: StandingRelationshipsSummary;
 }
 
@@ -156,6 +157,7 @@ export interface WitnessDecisionRecord {
 }
 
 export interface SpicyEntitiesLookupResponse {
+  readonly lookupReleaseId?: string;
   readonly resolved: boolean;
   readonly asOf?: string;
   readonly sourceLockSha256?: string;
@@ -407,14 +409,14 @@ function resolveBaseUrl(manifestUrl: string, manifest: LookupPackManifest): stri
   return new URL('./', manifestUrl).toString();
 }
 
-function parseSuccessorIds(raw: unknown): string[] {
+export function parseSuccessorIds(raw: unknown): string[] {
   if (typeof raw !== 'string') return [];
   const trimmed = raw.trim();
   if (!trimmed) return [];
   return trimmed.split(/[\s,|]+/).filter(Boolean);
 }
 
-function parseEmbeddedIdentifiersTsv(raw: unknown): ResolvedCrossIdentifier[] {
+export function parseEmbeddedIdentifiersTsv(raw: unknown): ResolvedCrossIdentifier[] {
   if (typeof raw !== 'string' || !raw.trim()) return [];
   return raw
     .split('\n')
@@ -438,7 +440,7 @@ function parseEmbeddedIdentifiersTsv(raw: unknown): ResolvedCrossIdentifier[] {
     .slice(0, 25);
 }
 
-function parseEmbeddedIdentifiers(raw: unknown): ResolvedCrossIdentifier[] {
+export function parseEmbeddedIdentifiers(raw: unknown): ResolvedCrossIdentifier[] {
   if (typeof raw !== 'string' || !raw.trim()) return [];
   try {
     const parsed = JSON.parse(raw);
@@ -540,7 +542,7 @@ async function openParquet(
   return promise;
 }
 
-function validatePublicationManifest(raw: unknown): {
+export function validatePublicationManifest(raw: unknown): {
   readonly manifest: SpicyEntitiesPublicationManifest;
   readonly relMeta: PublicationTableMeta;
 } {
@@ -611,7 +613,7 @@ function resolvePublicationTableUrl(
   return {url: targetUrl, parentPrefix};
 }
 
-function normalizeProjectedRelationshipRow(
+export function normalizeProjectedRelationshipRow(
   row: Record<string, unknown>,
 ): RawProjectedRelationship | null {
   if (String(row.audience ?? '') !== 'publishable') return null;
@@ -962,6 +964,72 @@ async function resolveCounterpartyBriefs(
   }
 }
 
+export function resolvedIdentity(
+  row: Record<string, unknown>,
+  crossIds: ResolvedCrossIdentifier[],
+  enrichedRels: ResolvedStandingRelationship[],
+  summary: StandingRelationshipsSummary,
+): ResolvedSpicyEntity {
+  return {
+    entity_id: String(row.entity_id),
+    entity_kind: String(row.entity_kind ?? ''),
+    canonical_name: String(row.canonical_name ?? row.entity_id),
+    kind_detail: row.kind_detail != null ? String(row.kind_detail) : null,
+    status: row.status != null ? String(row.status) : null,
+    resolution_status: row.resolution_status != null ? String(row.resolution_status) : null,
+    current_entity_id: row.current_entity_id != null ? String(row.current_entity_id) : null,
+    current_successor_entity_ids: parseSuccessorIds(row.current_successor_entity_ids),
+    identifier_count: Number(row.identifier_count ?? crossIds.length),
+    identifiers: crossIds,
+    spicyGovLinks: buildSpicyGovLinks(
+      crossIds.map((c) => ({scheme: c.source_system, value: c.source_identifier})),
+    ),
+    relationships: enrichedRels,
+    relationshipsSummary: summary,
+  };
+}
+
+export function identityLookupKeys(
+  identifiers: readonly {readonly scheme: string; readonly value: string}[],
+  rawKeys: readonly string[] | undefined,
+  entityKind: LookupSpicyEntitiesOptions['entityKind'],
+  schemeAliases?: Readonly<Record<string, string>>,
+) {
+  const entityIds = new Set<string>();
+  const lookupPairs: {scheme: string; value: string}[] = [];
+
+  for (const item of identifiers) {
+    const scheme = item.scheme.trim();
+    const val = item.value.trim();
+    if (!scheme || !val) continue;
+    const norm = normalizeEntityScheme(scheme);
+    if (norm === 'entity_id') {
+      entityIds.add(val);
+      continue;
+    }
+    const sys = schemeAliases?.[norm] ?? norm;
+    if (sys === 'wikidata' && entityKind === 'organization') {
+      lookupPairs.push({scheme: 'wikidata_org', value: val});
+    } else if (sys === 'wikidata' && !entityKind) {
+      lookupPairs.push({scheme: 'wikidata', value: val});
+      lookupPairs.push({scheme: 'wikidata_org', value: val});
+    } else {
+      lookupPairs.push({scheme: sys, value: val});
+    }
+  }
+
+  const witnessKeys = [
+    ...new Set((rawKeys ?? []).map((k) => k.trim().toLowerCase()).filter(Boolean)),
+  ].slice(0, 10);
+
+  // Also resolve witness appearance keys via ct_witness_appearance in identifiers.parquet!
+  for (const wk of witnessKeys.slice(0, 5)) {
+    lookupPairs.push({scheme: 'ct_witness_appearance', value: wk});
+  }
+
+  return {entityIds, lookupPairs, witnessKeys};
+}
+
 export async function lookupSpicyEntities(
   identifiers: readonly {readonly scheme: string; readonly value: string}[],
   options?: LookupSpicyEntitiesOptions,
@@ -979,38 +1047,9 @@ export async function lookupSpicyEntities(
     import('hyparquet-compressors'),
   ]);
 
-  const entityIds = new Set<string>();
-  const lookupPairs: {scheme: string; value: string}[] = [];
-
-  for (const item of identifiers) {
-    const scheme = item.scheme.trim();
-    const val = item.value.trim();
-    if (!scheme || !val) continue;
-    const norm = normalizeEntityScheme(scheme);
-    if (norm === 'entity_id') {
-      entityIds.add(val);
-      continue;
-    }
-    const sys = pack.manifest.schemeAliases?.[norm] ?? norm;
-    if (sys === 'wikidata' && options?.entityKind === 'organization') {
-      lookupPairs.push({scheme: 'wikidata_org', value: val});
-    } else if (sys === 'wikidata' && !options?.entityKind) {
-      lookupPairs.push({scheme: 'wikidata', value: val});
-      lookupPairs.push({scheme: 'wikidata_org', value: val});
-    } else {
-      lookupPairs.push({scheme: sys, value: val});
-    }
-  }
-
-  const witnessKeys = [
-    ...new Set((options?.witnessKeys ?? []).map((k) => k.trim().toLowerCase()).filter(Boolean)),
-  ].slice(0, 10);
-
-  // Also resolve witness appearance keys via ct_witness_appearance in identifiers.parquet!
-  for (const wk of witnessKeys.slice(0, 5)) {
-    lookupPairs.push({scheme: 'ct_witness_appearance', value: wk});
-  }
-
+  const {entityIds, lookupPairs, witnessKeys} = identityLookupKeys(
+    identifiers, options?.witnessKeys, options?.entityKind, pack.manifest.schemeAliases,
+  );
   let idHandle: ParquetFileHandle | null = null;
   if (lookupPairs.length > 0 && entityIds.size < 3) {
     idHandle = await openParquet(pack, pack.manifest.files.identifiers, options?.fetchImpl);
@@ -1151,23 +1190,7 @@ export async function lookupSpicyEntities(
         };
       });
 
-      entities.push({
-        entity_id: String(row.entity_id),
-        entity_kind: String(row.entity_kind ?? ''),
-        canonical_name: String(row.canonical_name ?? row.entity_id),
-        kind_detail: row.kind_detail != null ? String(row.kind_detail) : null,
-        status: row.status != null ? String(row.status) : null,
-        resolution_status: row.resolution_status != null ? String(row.resolution_status) : null,
-        current_entity_id: row.current_entity_id != null ? String(row.current_entity_id) : null,
-        current_successor_entity_ids: parseSuccessorIds(row.current_successor_entity_ids),
-        identifier_count: Number(row.identifier_count ?? crossIds.length),
-        identifiers: crossIds,
-        spicyGovLinks: buildSpicyGovLinks(
-          crossIds.map((c) => ({scheme: c.source_system, value: c.source_identifier})),
-        ),
-        relationships: enrichedRels,
-        relationshipsSummary: summary,
-      });
+      entities.push(resolvedIdentity(row, crossIds, enrichedRels, summary));
     }
   }
 

@@ -358,3 +358,25 @@ test('relationshipTypeLabel and formatRelationshipDates render clear human label
     '2015',
   );
 });
+
+test('prepared and interactive profiles use the same archive identifiers and key limits', async () => {
+  const {identityInputs} = await import('./identity-inputs.ts');
+  const {identityLookupKeys} = await import('./spicyentities-lookup.ts');
+  const rows = Array.from({length: 12}, (_, i) => ({witness_key: 'W'+i}));
+  const record = {
+    bioguide_id:'older', matched_bioguide_id:'named', witness_key:'W1',
+    appearances:[{witness_type:'member_statement',witness_key:'STATEMENT'}, ...rows],
+  };
+  const witness = identityInputs('witness', record);
+  assert.deepEqual(witness.identifiers, [{scheme:'bioguide',value:'named'}]);
+  const plan = identityLookupKeys(witness.identifiers, witness.witnessKeys, witness.entityKind);
+  assert.equal(plan.witnessKeys.length, 10);
+  assert.deepEqual(plan.lookupPairs.filter(p => p.scheme === 'ct_witness_appearance').map(p => p.value),
+    ['w1','statement','w0','w2','w3']);
+  assert.deepEqual(identityInputs('person', record).witnessKeys, rows.map(row => row.witness_key));
+  const org = identityInputs('organization', {organization_ids:[
+    {id_scheme:'wikidata',id_value:' Q12 '},{scheme:'agency_code',value:'ABC'},{scheme:'',value:'ignored'},
+  ]});
+  assert.deepEqual(identityLookupKeys(org.identifiers, [], org.entityKind, {agency_code:'regulations_gov_agency'}).lookupPairs,
+    [{scheme:'wikidata_org',value:'Q12'},{scheme:'regulations_gov_agency',value:'ABC'}]);
+});
