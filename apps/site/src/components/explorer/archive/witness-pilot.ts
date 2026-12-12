@@ -21,9 +21,10 @@ function check(ok:unknown, message:string):asserts ok {
 }
 
 export function witnessPilotScope(raw:string|undefined):string[] {
-  const keys=(raw ?? '').split(',').map(key=>canonicalWitnessPilotKey(key.trim()));
+  if (!raw?.trim()) return [];
+  const keys=raw.split(',').map(key=>canonicalWitnessPilotKey(key.trim()));
   check(keys.every(key=>personKey.test(key)) && new Set(keys).size===keys.length,
-    'A preview build requires PUBLIC_WITNESS_PILOT_KEYS with the distinct scoped person keys.');
+    'PUBLIC_WITNESS_PILOT_KEYS must contain distinct scoped person keys.');
   return keys;
 }
 

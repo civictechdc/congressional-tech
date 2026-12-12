@@ -93,6 +93,6 @@ test('uses a build-time scope even when the selector is unavailable',()=>{
   const keys=witnessPilotScope('ea56fc31f49abfb6,d000388');
   assert.deepEqual(keys,[personKey,'D000388']);
   assert.equal(keys.includes('0999999999999999'),false);
-  assert.throws(()=>witnessPilotScope(undefined),/requires PUBLIC_WITNESS_PILOT_KEYS/);
+  assert.deepEqual(witnessPilotScope(undefined),[]);
   assert.throws(()=>witnessPilotScope('d000388,D000388'),/distinct scoped/);
 });
