@@ -134,7 +134,11 @@ export function PersonDetail({
       {person.bioguide_id && onMember && <p className="archive-entity-meta">
         <button type="button" className="archive-measure-pill" onClick={()=>onMember(String(person.bioguide_id))}>View member profile</button>
       </p>}
-      {entries.length > 0 && <a className="explorer-text-button" href={'#'+hearingsId}>Browse hearing appearances</a>}
+      {entries.length > 0 && <button type="button" className="explorer-text-button" onClick={event => {
+        const section = event.currentTarget.closest('[data-archive-entity="person"]')?.querySelector<HTMLElement>('.archive-hearings-target');
+        section?.focus({preventScroll:true});
+        section?.scrollIntoView({block:'start'});
+      }}>Browse hearing appearances</button>}
       <SpicyEntitiesCard
         {...identityInputs('person', person)}
         initialResult={person.preparedIdentity}

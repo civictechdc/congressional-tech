@@ -108,7 +108,7 @@ export function WitnessHearingSections({
       statementRole={statementRole} committeesCatalog={committeesCatalog} onSelect={onSelect}/>;
 
   return <>
-    {hearings.length > 0 && <section id={sectionId} className="archive-entity-section archive-hearings-target" aria-label={heading}>
+    {hearings.length > 0 && <section id={sectionId} tabIndex={sectionId ? -1 : undefined} className="archive-entity-section archive-hearings-target" aria-label={heading}>
       <h3>{heading} ({appearances.length})</h3>
       <ul className="archive-entity-list archive-hearing-cards">
         {shown.map(hearing => {

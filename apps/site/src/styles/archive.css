@@ -1402,3 +1402,13 @@ button.archive-measure-pill.archive-pill-active:hover {
 .archive-hearings-target {
   scroll-margin-top: 8rem;
 }
+
+.archive-testimony-copies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.archive-testimony-group > details {
+  margin-block: .25rem 0;
+}
