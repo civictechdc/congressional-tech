@@ -28,6 +28,7 @@ export interface ArchiveEntityContext {
   entityHasColumn?: (name: string, column: string) => Promise<boolean>;
   meetingCoverage?: (eventId: string) => Promise<any[]>;
   witnessKeyMap?: (key: string) => Promise<{ key: string; status: string; successor: string | null; basis: string | null; candidates: string[] } | null>;
+  memberDocumentsAllowed?: (personKey:string) => boolean;
   personRecord?: (key: string) => Promise<any | null>;
   personAlias?: (key: string) => Promise<{ key: string; status: string; successor: string | null; kind: string | null; decision_id: string | null; last_release_id: string | null; candidates: string[] } | null>;
   orgRecord?: (key: string) => Promise<any | null>;
@@ -938,7 +939,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
             }
           }
         }
-        if (/^[A-Z][0-9]{6}$/.test(norm)) {
+        if (rec?.bioguide_id === norm && ctx.memberDocumentsAllowed?.(norm)) {
           for (const r of rowsForColumn('bioguide_ids', norm.toLowerCase())) rowSet.add(r);
         }
         const wks: string[] = Array.isArray(rec?.witness_keys) ? rec.witness_keys.map(String) : [];
@@ -1431,7 +1432,8 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ...base.list_rows,
       ...witnessRows.flatMap((w: any) => w.list_rows),
       ...appearances.flatMap((a: any) => a.list_rows ?? []),
-      ...(base.bioguide_id ? rowsForColumn('bioguide_ids', base.bioguide_id.toLowerCase()) : []),
+      ...(base.bioguide_id && base.bioguide_id === base.person_key && ctx.memberDocumentsAllowed?.(base.person_key)
+        ? rowsForColumn('bioguide_ids', base.bioguide_id.toLowerCase()) : []),
     ]);
     return {
       ...base,

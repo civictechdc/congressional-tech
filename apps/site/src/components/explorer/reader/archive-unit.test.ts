@@ -873,3 +873,21 @@ test('linked edition titles require one unambiguous public title on the same add
   assert.equal(relatedEditionTitle(download,[{...page,version_keys:['two']}]),null);
   assert.equal(relatedEditionTitle({...download,title:'Published title'},[page]),null);
 });
+
+test('person document queries and cards add member-only files solely for a cleared profile',async()=>{
+  const {createArchiveEntities}=await import('./archive-entities.ts');
+  const key='K000395';
+  const docs=[{witness_keys:['w1'],bioguide_ids:[]},{witness_keys:[],bioguide_ids:[key]}];
+  for(const authorized of [false,true]) {
+    const reader=createArchiveEntities({
+      count:2,files:new Map(),columns:new Map([['witness_keys',[]],['bioguide_ids',[]]]),
+      row:i=>({...docs[i],list_row:i}),value:(column,i)=>(docs[i] as Record<string,string[]>)[column],
+      personRecord:async()=>({name:'Witness',person_key:key,bioguide_id:key,witness_keys:['w1']}),
+      memberDocumentsAllowed: authorized ? (person:string)=>person===key : undefined,
+      entity:async()=>[],resolve:async()=>0,entry:async()=>({}),versions:async()=>[],
+    });
+    const expected=authorized?[0,1]:[0];
+    assert.deepEqual([...(await reader.prepareQuery({person:key})).allowedRows!].sort(),expected);
+    assert.deepEqual((await reader.getPerson(key))?.list_rows,expected);
+  }
+});

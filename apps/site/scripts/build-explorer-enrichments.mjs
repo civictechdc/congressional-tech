@@ -38,6 +38,7 @@ const root = await readBase([selector.root.sha256, selector.root.size]);
 assert(root.schema === 2 && root.release_id === selector.release_id);
 assert(!root.enrichments, 'Use the original full record catalog as the base');
 const attribution = await readAttribution(values.attribution, values['attribution-sha256'], root.release_id, values['disclosures-sha256']);
+assert.equal(root.personAttribution,attribution.pins.sha256,'The base must use the same complete witness audit');
 const {sortCommittee,refreshRetiredLinks} = await prepareDocumentContext(root, resolve(values.archive));
 const {decorateOrganization,personFor,witnesses} = await prepareOrganizationWitnesses(root,resolve(values.archive));
 const {qualifyRoster,qualifyMember} = memberLinks(witnesses,attribution);

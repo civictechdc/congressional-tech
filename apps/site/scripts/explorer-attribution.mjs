@@ -61,5 +61,11 @@ export async function readAttribution(path, expected, releaseId, disclosureSha25
   function scopeHash(kind, id, scope, bio) {
     return sha256(JSON.stringify([generation,kind,id,bio,scope?.status,scope && [...scope.allowed].sort()]));
   }
-  return {pins, checkRegistry, held, current, approved, memberKeys, scope, scopeHash};
+  // A member's own amendments and statements are separate from documents
+  // directly attached to a witness appearance. Require a cleared CT profile.
+  function memberDocumentsAllowed(key) {
+    const profile = profiles[key];
+    return profile?.status === 'verified' && !!profile.entityId && !held.has(profile.entityId);
+  }
+  return {memberDocumentsAllowed, pins, checkRegistry, held, current, approved, memberKeys, scope, scopeHash};
 }
