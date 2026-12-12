@@ -818,3 +818,23 @@ test('ct-lvdf: organization lookup, appearances, external ids, witness/meeting o
   assert.deepEqual([...((await keyedReader.prepareQuery({org:'e5b88f10d3d5a5ea'})).allowedRows??[])],[0]);
   assert.deepEqual(eagerReads,[]);
 });
+
+
+test('public archive client refuses an old pointer before reading any catalog and preserves the selected release',async()=>{
+  const {createArchiveClient}=await import('./archive-client.ts');
+  const pointer='https://archive.test/manifest.json',requests:string[]=[];
+  const previous=globalThis.fetch;
+  globalThis.fetch=async input=>{
+    requests.push(String(input));
+    return Response.json({release_id:'01'.repeat(16)});
+  };
+  const client=createArchiveClient(pointer,'https://archive.test/',()=>{},'https://archive.test/selector.json',true);
+  try{
+    await assert.rejects(client.getPerson('abc'),{message:'Invalid archive release identity.'});
+    assert.deepEqual(requests,[pointer]);
+    assert.equal(client.releaseId,undefined);
+    const active='ab'.repeat(32);client.pinRelease(active);
+    assert.throws(()=>client.pinRelease('cd'.repeat(32)),{message:'The archive release changed. Reload this page.'});
+    assert.equal(client.releaseId,active);
+  }finally{client.dispose();globalThis.fetch=previous;}
+});

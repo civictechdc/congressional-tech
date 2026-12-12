@@ -1,5 +1,5 @@
 import {openPublishedRecords} from './published-records.ts';
-import {withVerifiedBytes} from '../reader/startup.ts';
+import {requireArchiveReleaseId,withVerifiedBytes} from '../reader/startup.ts';
 
 type Asset = {path:string; sha256:string; size:number};
 type Entry = {status:'active'; asset:Asset} | {status:'redirected'; target:string} |
@@ -80,7 +80,7 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
         expected ? Promise.resolve({release_id:expected}) : json(pointerUrl,signal),
         json(selector.href,signal),
       ]);
-      check(isObject(pointer) && digest.test(pointer.release_id), 'Invalid archive release selection.');
+      requireArchiveReleaseId(pointer?.release_id);
       validHeader(choice,pointer.release_id);
       if (choice.scope==='legacy') {
         check(!Object.hasOwn(choice,'root'),'Unexpected lookup index on a legacy selection.');
@@ -116,7 +116,7 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
       // A document deep link can arrive before the workspace has selected its archive.
       expected??=root?.release_id??(await json(pointerUrl,signal))?.release_id;
       signal.throwIfAborted();
-      check(typeof expected==='string'&&digest.test(expected),'Invalid archive release selection.');
+      expected=requireArchiveReleaseId(expected);
       if(expected!==selectorReleaseId){
         pinRelease?.(expected);
         return null;

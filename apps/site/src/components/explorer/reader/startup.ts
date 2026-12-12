@@ -1,3 +1,9 @@
+/** All consumers of the public archive pointer refuse legacy and malformed identities alike. */
+export function requireArchiveReleaseId(value:unknown):string {
+  if(typeof value!=='string' || !/^[a-f0-9]{64}$/.test(value))throw Error('Invalid archive release identity.');
+  return value;
+}
+
 // Verify bounded decoded response bytes; callers choose byte and time limits.
 function cancel(stream: any) {
   // A broken transport can ignore abort or leave cancel() pending forever.

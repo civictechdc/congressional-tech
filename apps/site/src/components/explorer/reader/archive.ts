@@ -6,7 +6,7 @@ import {compressors} from 'hyparquet-compressors';
 import {archiveDay as date, archiveHex as hex, computeMaxPlausibleDateEpoch, rankDocumentDateEpoch, readSavedCopy} from './archive-display.ts';
 export {computeMaxPlausibleDateEpoch, rankDocumentDateEpoch, dateLabels, readSavedCopy, recoveryLabel, savedCopy} from './archive-display.ts';
 import {awaitShared, byteCache, retainedBytes} from './cache.ts';
-import {withVerifiedBytes} from './startup.ts';
+import {requireArchiveReleaseId,withVerifiedBytes} from './startup.ts';
 import {rangeFile, type ByteRange} from './range-file.ts';
 import {yieldToMessages, scanBatchRows} from './cooperative.ts';
 import {createArchiveEntities} from './archive-entities.ts';
@@ -76,7 +76,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
     const response=await fetcher(pointerUrl,{cache:'no-store', signal:options.signal});
     if(!response.ok)throw new Error('Could not read the archive pointer.');
     const value=await response.json();
-    if(!/^[a-f0-9]{64}$/.test(value.release_id))throw new Error('Invalid archive release identity.');
+    requireArchiveReleaseId(value?.release_id);
     return value;
   };
   const selected=options.releaseId ? {release_id:options.releaseId} : await pointer(), releaseId=selected.release_id;

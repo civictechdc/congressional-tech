@@ -1,3 +1,4 @@
+import {requireArchiveReleaseId} from './startup.ts';
 import {awaitShared} from './cache.ts';
 import {supportsPersonSearch} from './person-document-search.ts';
 import {createBrowseReader} from './browse-reader.ts';
@@ -6,7 +7,7 @@ import {createWorkerClient} from './client.ts';
 export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()=>void, selectorUrl?:string, allRecords=false){
   let releaseId:string|undefined;
   function pinRelease(id:string) {
-    if (!/^[a-f0-9]{64}$/.test(id)) throw new Error('The archive did not identify its release.');
+    requireArchiveReleaseId(id);
     if (releaseId && id !== releaseId) throw new Error('The archive release changed. Reload this page.');
     releaseId = id;
   }
@@ -21,7 +22,7 @@ export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()
     selecting??=fetch(pointerUrl,{cache:'no-store',signal:AbortSignal.any([lifetime.signal,AbortSignal.timeout(30_000)])})
       .then(async response=>{
         if(!response.ok) throw Error('Could not read the archive pointer.');
-        const {release_id}=await response.json();
+        const release_id=(await response.json())?.release_id;
         lifetime.signal.throwIfAborted();
         pinRelease(release_id);
         return release_id as string;

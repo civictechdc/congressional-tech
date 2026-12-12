@@ -163,7 +163,7 @@ test('a fixed publication rejects invalid current selections and damaged data fo
   const signal=new AbortController().signal;
   const {lookup,objects,profile,requests}=setup(release);
   objects.set('https://data.example/manifest.json',JSON.stringify({release_id:'invalid'}));
-  await assert.rejects(lookup(personKey,undefined,signal),/Invalid archive release selection/);
+  await assert.rejects(lookup(personKey,undefined,signal),{message:'Invalid archive release identity.'});
   assert.deepEqual(requests,['https://data.example/manifest.json']);
   const selector=base+'selector.json',matching=objects.get(selector)!;
   objects.set(selector,JSON.stringify({...JSON.parse(matching),release_id:'bb'.repeat(32)}));
