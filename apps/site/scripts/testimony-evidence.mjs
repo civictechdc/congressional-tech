@@ -29,7 +29,7 @@ export async function testimonyEvidence(root, readBase, wanted) {
         const hearingUrl = url?.protocol === 'https:' && /(^|\.)(senate|house|congress|govinfo)\.gov$/.test(url.hostname)
           ? url.href : undefined;
         evidence.set(key, {
-          witnessKey:key, personKey:witness.person_key || undefined,
+          witnessKey:key, name:witness.display_name || witness.name || undefined, personKey:witness.person_key || undefined,
           title:appearance?.meeting_title || appearance?.title || doc?.title || undefined,
           date:appearance?.meeting_date?.slice(0,10) || undefined,
           eventId:appearance?.event_id ? String(appearance.event_id) : undefined,

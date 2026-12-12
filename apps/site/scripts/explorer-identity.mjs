@@ -38,7 +38,7 @@ async function eachRow(inputDir, name, meta, consume) {
 
 // openIdentity never selects input data by name alone. All bytes have to match the
 // two publishable manifests and both manifests have to describe the same source lock.
-export async function openIdentity(inputDir, loadTestimony) {
+export async function openIdentity(inputDir, loadTestimony, attribution) {
   const packBytes = await readFile(join(inputDir, 'lookup-manifest.json'));
   const publicationBytes = await readFile(join(inputDir, 'publication.json'));
   const pack = JSON.parse(packBytes);
@@ -55,6 +55,8 @@ export async function openIdentity(inputDir, loadTestimony) {
     tables: Object.fromEntries(Object.entries({...pack.files, projected_relationships: relMeta})
       .map(([key, row]) => [key, {sha256: row.sha256, rows: row.rows, bytes: row.byteSize ?? row.bytes}])),
   };
+
+  attribution.checkRegistry(provenance);
 
   // A private temporary SQLite file keeps the registry out of the archive builder's JS heap.
   const witnessSources = new Set();
@@ -88,10 +90,13 @@ export async function openIdentity(inputDir, loadTestimony) {
     await eachRow(inputDir, 'projected_relationships.parquet', relMeta, raw => {
       assert.equal(raw.audience, 'publishable', 'Non-publishable relationship');
       const row = normalizeProjectedRelationshipRow(raw);
-      if (row?.relationship_type === 'testified_representing' && row.subject_system === 'ct_witness_appearance') {
-        witnessSources.add(row.subject_identifier);
+      if (!row || attribution.held.has(row.subject_entity_id) || attribution.held.has(row.object_entity_id)) return;
+      if (row.relationship_type === 'testified_representing') {
+        if (row.subject_system !== 'ct_witness_appearance' ||
+            !attribution.approved(row.subject_identifier, row.subject_entity_id)) return;
+        witnessSources.add(attribution.current(row.subject_identifier));
       }
-      if (row) relation.run(row.subject_entity_id, row.object_entity_id, toJSON(row));
+      relation.run(row.subject_entity_id, row.object_entity_id, toJSON(row));
     });
     db.exec(`
       COMMIT;
@@ -125,7 +130,7 @@ export async function openIdentity(inputDir, loadTestimony) {
       externalUrl: externalEntityIdUrl(system, value),
     }));
   }
-  function relationships(id) {
+  function relationships(id,allowed,limited) {
     const all = [];
     for (const [direction, statement, endpoint] of [
       ['outgoing', outgoing, 'object'], ['incoming', incoming, 'subject'],
@@ -133,6 +138,11 @@ export async function openIdentity(inputDir, loadTestimony) {
       const seen = new Set();
       for (const {data} of statement.iterate(id)) {
         const row = JSON.parse(data);
+        if (row.relationship_type === 'testified_representing') {
+          const key = attribution.current(row.subject_identifier);
+          if (allowed && !allowed.has(key)) continue;
+          if (!testimony.has(key)) continue;
+        } else if (limited) continue;
         if (seen.has(row.relationship_key)) continue;
         seen.add(row.relationship_key);
         all.push({...row, direction, counterparty_entity_id: row[endpoint+'_entity_id'],
@@ -142,30 +152,39 @@ export async function openIdentity(inputDir, loadTestimony) {
     return sortStandingRelationships(all);
   }
 
-  const testimony = loadTestimony ? await loadTestimony(witnessSources) : new Map();
+  const testimony = await loadTestimony(witnessSources);
   const stats = {};
-  const relationshipRefs = new Map();
-  async function prepare(kind, record, put) {
-    const {identifiers, entityKind, witnessKeys: inputKeys} = identityInputs(kind, record);
-    const {entityIds, lookupPairs, witnessKeys} = identityLookupKeys(identifiers, inputKeys, entityKind, pack.schemeAliases);
+  async function prepare(kind, record, put, scope) {
     const counts = stats[kind] ??= {profiles:0, notApplicable:0, matched:0, noMatch:0, decisionOnly:0};
     counts.profiles++;
-    if (!entityIds.size && !lookupPairs.length && !witnessKeys.length) {
-      counts.notApplicable++;
-      return null;
+    let entityIds;
+    if (scope) {
+      // The complete dated review, never a preview or an additional Bioguide
+      // search, determines which owner this profile can use.
+      entityIds = new Set(scope.id ? [scope.id] : []);
+    } else {
+      assert(kind === 'organization' || kind === 'member', 'Missing witness attribution');
+      const input = identityInputs(kind,record);
+      const keys = identityLookupKeys(input.identifiers, [], input.entityKind, pack.schemeAliases);
+      entityIds = keys.entityIds;
+      for (const {scheme,value} of keys.lookupPairs) {
+        if (entityIds.size >= 3) break;
+        for (const row of lookup.iterate(scheme,value)) entityIds.add(row.id);
+      }
     }
-    for (const {scheme, value} of lookupPairs) {
-      if (entityIds.size >= 3) break;
-      for (const row of lookup.iterate(scheme, value)) entityIds.add(row.id);
-    }
-    const witnessDecisions = witnessKeys.flatMap(key => decision.all(key).map(row => JSON.parse(row.data)));
+    const keys = scope?.status === 'verified' ? [...scope.allowed] : [];
+    const witnessDecisions = keys.flatMap(key => decision.all(key).map(row => JSON.parse(row.data)));
     const entities = [];
     const memberAssignments = [];
     for (const id of [...entityIds].slice(0, 3)) {
+      if (attribution.held.has(id)) continue;
       const row = entityRow(id);
+      if (scope) assert(row?.entity_kind === 'person', 'Qualified witness missing from lookup: '+id);
       if (!row) continue;
       const items = [];
-      for (const item of relationships(id)) {
+      const limited = scope && scope.status !== 'verified';
+      const allowed = kind === 'member' ? attribution.memberKeys(record.bioguide_id,id) : scope?.allowed;
+      for (const item of relationships(id,allowed,limited)) {
         if (!isMemberCommitteeAssignment(kind, record.bioguide_id, item)) {
           items.push(item);
           continue;
@@ -184,37 +203,40 @@ export async function openIdentity(inputDir, loadTestimony) {
         });
       }
       const summary = summarizeStandingRelationships(items);
-      // The live resolver returns the first 60 sorted relationships and a count of every row.
+      // Apply the display budget only after scoping the summary and the rows.
       const full = items.slice(0,60).map(item => {
         const other = entityRow(item.counterparty_entity_id);
         const source = item.relationship_type === 'testified_representing' && item.subject_system === 'ct_witness_appearance'
-          ? testimony.get(item.subject_identifier) : undefined;
-        return {...item, testimony:source, counterparty_name: other?.canonical_name ?? item.counterparty_entity_id,
-          counterparty_kind_detail: other?.kind_detail ?? null};
+          ? testimony.get(attribution.current(item.subject_identifier)) : undefined;
+        const reverse = source && item.direction === 'incoming';
+        return {...item, testimony:source,
+          counterparty_name: reverse ? source.name : other?.canonical_name ?? item.counterparty_entity_id,
+          counterparty_kind_detail: reverse ? null : other?.kind_detail ?? null};
       });
       const small = Buffer.byteLength(toJSON(full)) <= 2048;
-      const result = resolvedIdentity(row, crossIds(row), small ? full : [], summary);
+      const visibleIds = limited ? [] : crossIds(row).filter(item =>
+        item.source_system !== 'ct_witness_appearance' ||
+        (allowed && allowed.has(attribution.current(item.source_identifier))));
+      const owner = limited ? {entity_id:id,entity_kind:'person',canonical_name:record.name} : row;
+      const result = resolvedIdentity(owner, visibleIds, small ? full : [], summary);
+      if (allowed) result.identifier_count = visibleIds.length;
       if (!small) {
-        const cacheKey = kind === 'member' ? 'member:'+record.bioguide_id+':'+id : id;
-        let ref = relationshipRefs.get(cacheKey);
-        if (!ref) {
-          ref = await put({entityId:id, relationships:full});
-          relationshipRefs.set(cacheKey, ref);
-        }
-        result.relationshipsRef = ref;
+        result.scopeHash = attribution.scopeHash(kind,id,scope ?? (allowed && {allowed}),record.bioguide_id);
+        result.relationshipsRef = await put({entityId:id,scopeHash:result.scopeHash,relationships:full});
       }
       entities.push(result);
     }
     const resolved = !!(entities.length || witnessDecisions.length);
     counts[resolved ? 'matched' : 'noMatch']++;
     if (resolved && !entities.length) counts.decisionOnly++;
-    return {resolved, asOf:pack.asOf, sourceLockSha256:pack.sourceLockSha256, lookupReleaseId:pack.releaseId,
+    return {attribution:scope?.status ?? 'registry', resolved, asOf:pack.asOf, sourceLockSha256:pack.sourceLockSha256, lookupReleaseId:pack.releaseId,
+      ...(scope?.publisherMember ? {publisherMember:scope.publisherMember} : {}),
       entities, witnessDecisions, ...(memberAssignments.length ? {memberAssignments} : {}), relationshipsAvailable:entityIds.size>0,
       relationshipsReleaseId:entityIds.size ? manifest.releaseId : null};
   }
   function forOrgBadge(id) {
     const row = entityRow(id);
-    return {available:true, entity: row ? resolvedIdentity(row, crossIds(row), [], emptySummary) : null};
+    return {available:true, entity: row?.entity_kind === 'organization' ? resolvedIdentity(row, crossIds(row), [], emptySummary) : null};
   }
   return {provenance, prepare, forOrgBadge, stats, close: () => db.close()};
 }

@@ -107,7 +107,8 @@ function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
 export function TestimonyGroups({rows,total,isOrg}: {rows: Row[]; total: number; isOrg: boolean}) {
   const groups = new Map<string, Row[]>();
   for (const row of rows) {
-    const key = row.direction + ':' + (row.counterparty_entity_id || row.relationship_key);
+    const witness = isOrg && (row.testimony?.personKey || row.testimony?.witnessKey);
+    const key = row.direction + ':' + (witness || row.counterparty_entity_id || row.relationship_key);
     const group = groups.get(key);
     if (group) group.push(row);
     else groups.set(key,[row]);

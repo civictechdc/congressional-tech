@@ -1,3 +1,5 @@
+import {normalizePersonKey} from './witness-labels.ts';
+import {memberFilterKeys,personFilterKeys,toFilterList} from './entity-filters.ts';
 import {requireArchiveReleaseId} from './startup.ts';
 import {awaitShared} from './cache.ts';
 import {supportsPersonSearch} from './person-document-search.ts';
@@ -49,6 +51,29 @@ export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()
         ? await records.entity(operation,args,release,stop,pinRelease)
         : await records(args,release,stop,pinRelease);
       if(answer) return answer.value;
+    }
+    if(records && (operation==='search'||operation==='facets'||operation==='lookup')) {
+      const query=operation==='lookup'?args.query:args;
+      const members=new Set(memberFilterKeys.flatMap(k=>toFilterList(query?.[k])).map(id=>id.toLowerCase()));
+      // A missing direct search already tried the same index. It only covers visible rows.
+      const people=new Set(preparedEntity || query?.includeHidden ? [] :
+        personFilterKeys.flatMap(k=>toFilterList(query?.[k])).map(normalizePersonKey));
+      if(members.size || people.size) {
+        const stop=signal??lifetime.signal;
+        const release=await selectedRelease(stop);
+        const preparedMemberRows=new Map<string,number[]>();
+        const preparedPersonRows=new Map<string,number[]>();
+        for(const person of people) {
+          const result=await records.entity('personRows',{person},release,stop,pinRelease);
+          if(result)preparedPersonRows.set(person,result.value);
+        }
+        for(const id of members) {
+          const result=await records.entity('memberRows',{bioguideId:id},release,stop,pinRelease);
+          if(result)preparedMemberRows.set(id,result.value);
+        }
+        const filtered={...query,preparedMemberRows,preparedPersonRows};
+        return client.request('/'+operation,signal,operation==='lookup'?{...args,query:filtered}:filtered);
+      }
     }
     if(browse) {
       const answer=await browse.lookup(operation,args,signal);

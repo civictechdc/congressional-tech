@@ -14,6 +14,18 @@ export const witnessRecordEntryLabel = (kind: string) => RECORD_ENTRY_LABELS.get
 export const witnessMember = (w: any): { bioguide_id: string, name_matched: boolean } | null =>
   w?.matched_bioguide_id ? { bioguide_id: String(w.matched_bioguide_id), name_matched: w.match_basis !== 'publisher_id' }
     : w?.bioguide_id ? { bioguide_id: String(w.bioguide_id), name_matched: false } : null;
+// An exact publisher match can support navigation even when registry claims are limited.
+export const publisherMemberId = (w: any): string | null =>
+  w?.match_basis === 'publisher_id' && w.bioguide_id && w.bioguide_id === w.matched_bioguide_id &&
+    w.bioguide_id === w.person_key ? w.bioguide_id : null;
+
+export const verifiedWitnessMember = (w: any) => {
+  const identity = w?.preparedIdentity;
+  if (identity?.attribution === 'verified') return witnessMember(w);
+  if (identity?.attribution === 'partial' && identity.publisherMember &&
+      identity.publisherMember === publisherMemberId(w)) return witnessMember(w);
+  return null;
+};
 export const formatRankedName = (name: any, rank?: any): string => {
   const cleanName = String(name ?? '').trim();
   const cleanRank = String(rank ?? '').trim();

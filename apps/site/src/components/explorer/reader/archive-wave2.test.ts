@@ -6,6 +6,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
+import {stringify} from 'devalue';
 import {createRequire} from 'node:module';
 import {openArchive} from './archive.ts';
 import {createArchiveEntities} from './archive-entities.ts';
@@ -51,6 +52,101 @@ function fixtureFetcher(root: string) {
     return new Response(data, {status: 200});
   };
 }
+
+test('person and member filters use independent reviewed rows in the worker, including empty reviews', async t => {
+  const {createArchiveClient} = await import('./archive-client.ts');
+  const fixture = fixtureFetcher(CURRENT_FIXTURE);
+  const pointer = 'https://archive.test/viewer-publications/manifest.json';
+  const {release_id} = await (await fixture(pointer)).json();
+  const assets = new Map<string, string>();
+  function put(value: unknown) {
+    const bytes = JSON.stringify(value);
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    assets.set('/objects/' + hash + '.json', bytes);
+    return [hash, Buffer.byteLength(bytes)];
+  }
+  function member(bioguide_id: string, list_rows: number[], preparedHearings?: string) {
+    const key = bioguide_id.toLowerCase();
+    const documents = list_rows.map(list_row => ({list_row}));
+    return put([[key, put({[key]: {bioguide_id, list_rows, documents, preparedHearings}})]]);
+  }
+  const members = put({
+    '56': member('H001056', [0, 2, 3], 'partial'), // row 2 is hidden
+    '57': member('B001257', [], 'partial'),
+    '58': member('A000058', [1], 'verified'),
+    '59': member('A000059', [1]), // unreviewed base record
+    '60': member('A000060', [7], 'verified'), // outside this release
+  });
+  function person(key: string, rows: number[]) {
+    const docs = rows.map(list_row => ({list_row, format: 'pdf', witness_keys: []}));
+    return put([[key, put({[key]: stringify(docs)})]]);
+  }
+  const personSearch = {maxCaptured: 0, groups: {
+    '28': person('V000128', [0, 3]),
+    '58': person('A000058', []), // Held profile even though the member record has a PDF.
+    'ef': person('0123456789abcdef', [1]),
+  }};
+  const [sha256, size] = put({schema: 2, release_id, entities: {member: members}, personSearch,
+    people: {}, links: {}, entityCounts: {list: 7}, rowsPerDirectory: 7, rows: [put([])]});
+  const requests: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname;
+    requests.push(path);
+    if (path === '/selector.json') return Response.json({schema: 1, scope: 'archive', release_id,
+      root: {sha256, size, path: 'objects/' + sha256 + '.json'}});
+    if (assets.has(path)) return new Response(assets.get(path));
+    return fixture(url, init);
+  });
+
+  // Only bridge the worker transport. Both the archive worker and its Parquet reader run here.
+  const globals = globalThis as any;
+  globals.self = {};
+  globals.Worker = class {
+    onmessage!: (event: any) => void;
+    constructor() { globals.self.postMessage = (data: any) => this.onmessage({data: structuredClone(data)}); }
+    addEventListener() {}
+    postMessage(data: any) { void globals.self.onmessage({data: structuredClone(data)}); }
+    terminate() {}
+  };
+  const client = createArchiveClient(pointer, 'https://archive.test/', () => {}, 'https://archive.test/selector.json', true);
+  t.after(() => {client.dispose(); delete globals.Worker; delete globals.self;});
+  await import('./archive-worker.ts');
+  const results = async (query: any) => (await client.request('search', query)).rows.map((r: any) => r.list_row);
+  await results({member: undefined, person: undefined, limit: 1});
+  assert(!requests.includes('/selector.json'));
+  const cleared = {person: 'v000128', sort: 'document_date', offset: 0, limit: 1};
+  const pdf = {...cleared, format: ['pdf'], limit: 10};
+  assert.deepEqual(await results(cleared), [0]);
+  const personReads = requests.length;
+  assert.deepEqual(await results(pdf), [0, 3]);
+  assert.deepEqual(await results({...pdf, text: 'record'}), [3]);
+  assert.deepEqual(await results({...pdf, format: ['html']}), []);
+  assert.equal((await client.request('facets', pdf)).format.pdf, 2);
+  assert.equal(requests.length, personReads);
+  const url = 'https://fixture.test/record.pdf';
+  assert.deepEqual((await client.request('lookup', {url, query: pdf})).rows.map((r: any) => r.list_row), [3]);
+  const held = {person_key: 'A000058', format: ['pdf']};
+  assert.deepEqual(await results(held), []);
+  assert.equal((await client.request('facets', held)).format.pdf, undefined);
+  assert.equal((await client.request('lookup', {url, query: held})).total, 0);
+  assert.deepEqual(await results({person_keys: ['V000128', '0123456789ABCDEF']}), [0, 1, 3]);
+  assert.deepEqual(await results({...pdf, member: 'A000058'}), []);
+  const query = {member: 'H001056'};
+  await client.getMember(query.member);
+  const profileReads = requests.filter(path => path.startsWith('/objects/')).length;
+  assert.deepEqual(await results(query), [0, 3]);
+  assert.deepEqual(await results({...query, text: 'record'}), [3]);
+  assert.deepEqual(await results({...query, meeting_keys: ['118001']}), [0]);
+  assert.equal(requests.filter(path => path.startsWith('/objects/')).length, profileReads);
+  await assert.rejects(results({member: 'A000060'}), /Invalid reviewed member documents/);
+  assert.deepEqual(await results({member: 'B001257'}), []);
+  assert.deepEqual(await results({bioguide_ids: ['h001056', 'A000058']}), [0, 1, 3]);
+  assert.equal((await client.request('facets', query)).meeting_keys['118001'], 1);
+  const lookup = await client.request('lookup', {url: 'https://fixture.test/record.pdf', query});
+  assert.deepEqual(lookup.rows.map((r: any) => r.list_row), [3]);
+  assert(!requests.some(path => /\/(members|witnesses)\.parquet$/.test(path)));
+  assert.deepEqual(await results({member: 'A000059'}), []);
+});
 
 test('the release summary can load independently and a failed document list retries once for concurrent callers', async () => {
   const read=fixtureFetcher(CURRENT_FIXTURE);

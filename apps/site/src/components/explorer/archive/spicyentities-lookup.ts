@@ -155,6 +155,7 @@ export interface ResolvedSpicyEntity {
   readonly identifiers: readonly ResolvedCrossIdentifier[];
   readonly spicyGovLinks: readonly SpicyGovDeepLink[];
   readonly relationships: readonly ResolvedStandingRelationship[];
+  readonly scopeHash?: string;
   readonly relationshipsRef?: readonly [string, number];
   readonly relationshipsSummary: StandingRelationshipsSummary;
 }
@@ -185,6 +186,8 @@ export interface MemberAssignmentHistory {
 }
 
 export interface SpicyEntitiesLookupResponse {
+  readonly attribution?: 'held' | 'partial' | 'verified' | 'unmapped' | 'registry';
+  readonly publisherMember?: string;
   readonly memberAssignments?: readonly MemberAssignmentHistory[];
   readonly lookupReleaseId?: string;
   readonly resolved: boolean;

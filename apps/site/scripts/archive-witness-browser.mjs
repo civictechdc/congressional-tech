@@ -9,6 +9,7 @@ import {join,resolve} from 'node:path';
 import {browserDependency,routeArchiveOrigin} from './archive-browser.mjs';
 import {startArchiveServer} from './archive-server.mjs';
 import {argumentsMap} from './archive-targets.mjs';
+import {checkAttribution} from './explorer-attribution-browser.mjs';
 const args=argumentsMap(process.argv.slice(2));
 const cases=JSON.parse(await readFile(args.cases||join(args.release,'witness-map-expected.json')));
 const server=await startArchiveServer({release:resolve(args.release),siteDist:resolve(args.dist||'dist')});
@@ -16,6 +17,7 @@ const {chromium}=browserDependency('playwright');
 const browser=await chromium.launch({headless:true,...(args['browser-executable']?{executablePath:args['browser-executable']}:{})});
 if(args.screenshots)await mkdir(args.screenshots,{recursive:true});
 try{
+  await checkAttribution(browser,args.screenshots);
   const context=await browser.newContext();await routeArchiveOrigin(context,server);
   const page=await context.newPage();page.setDefaultTimeout(60000);const errors=[];page.on('pageerror',error=>errors.push(error.message));
   async function open(name,key){

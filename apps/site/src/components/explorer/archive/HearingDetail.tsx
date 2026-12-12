@@ -17,7 +17,7 @@ import {HearingSubjects} from './HearingSubjects.tsx';
 import {WitnessDocumentList,appearanceListingNote as unlistedText} from './WitnessHearingSections.tsx';
 import {hearingDateText} from './witness-hearing-presentation.ts';
 import {savedCopy} from '../reader/archive-display.ts';
-import {transcriptSourceLabel, witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
+import {transcriptSourceLabel, witnessLabel, verifiedWitnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 import {profileRole} from './profile-roles.ts';
 import {normalizePersonKey} from '../reader/witness-labels.ts';
 
@@ -314,7 +314,7 @@ export function HearingDetail({
           const wKey=w.witness_key||w.name_key;
           const recordLabel=witnessRecordEntryLabel(w.witness_type);
           const label=w.name || w.organization || recordLabel ? witnessLabel(w) : 'Unnamed witness';
-          const named=witnessMember(w);
+          const named=listings.map(verifiedWitnessMember).find(Boolean);
           const docs=new Map<number,any>();
           const roles=new Map<string,any>();
           for(const listing of listings){

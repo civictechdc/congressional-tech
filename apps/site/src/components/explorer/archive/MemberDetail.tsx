@@ -45,9 +45,13 @@ export function MemberDetail({
   const committees:any[]=Array.isArray(member.roster_entries)&&member.roster_entries.length
     ?member.roster_entries
     :Array.isArray(member.committees)?member.committees:[];
-  const hearings:any[]=Array.isArray(member.hearings)?member.hearings:[];
+  const reviewed=member.preparedHearings==='verified'||member.preparedHearings==='partial';
+  const hearings:any[]=reviewed && Array.isArray(member.hearings)?member.hearings:[];
+  const sourceDocuments:any[]=!compact && Array.isArray(member.documents) ? member.documents : [];
+  const visibleDocuments=reviewed ? sourceDocuments : sourceDocuments.filter(doc=>!doc.witness_keys?.length || doc.bioguide_ids?.includes(bio));
+  const limited=member.preparedHearings==='partial'||(!reviewed && (member.hearings?.length>0 || visibleDocuments.length<sourceDocuments.length));
   const sponsoredBills:any[]=Array.isArray(member.sponsored_bills)?member.sponsored_bills:[];
-  const {publications,otherDocuments:documents}=memberPublications(!compact && Array.isArray(member.documents) ? member.documents : []);
+  const {publications,otherDocuments:documents}=memberPublications(visibleDocuments);
   const congressGovUrl=member.name ? congressGovMemberUrl(bio,member.name) : null;
   const metaParts=[
     member.party,
@@ -71,7 +75,7 @@ export function MemberDetail({
         {member.official_url&&congressGovUrl&&<span aria-hidden="true"> · </span>}
         {congressGovUrl&&<PublicLink url={congressGovUrl}>Congress.gov profile</PublicLink>}
       </p>}
-      {bio&&<SpicyEntitiesCard {...identityInputs('member', member)} initialResult={member.preparedIdentity} />}
+      {bio&&<SpicyEntitiesCard nativeSources {...identityInputs('member', member)} initialResult={member.preparedIdentity} />}
     </header>
 
     <MemberCommitteeAssignments roster={committees} history={member.preparedIdentity?.memberAssignments ?? []}
@@ -93,6 +97,7 @@ export function MemberDetail({
       </ul>}</RecordPage>
     </div>}
 
+    {!compact && limited && <p className="archive-source-meta">Some witness listings could not be verified for this member.</p>}
     {!compact && <MemberHearings key={bio} hearings={hearings} publications={publications} catalog={committeesCatalog}
       onCommittee={onCommittee} onSelect={onSelect} onHearing={onHearing}/>}
 

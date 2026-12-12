@@ -17,11 +17,13 @@ import {openArchive, detailProjection,formatRetiredVersions} from '../src/compon
 import {createArchiveEntities} from '../src/components/explorer/reader/archive-entities.ts';
 import {indexCommittees} from '../src/components/explorer/archive/archive-metadata.ts';
 import {startArchiveServer} from './archive-server.mjs';
+import {memberLinks} from './member-hearing-context.mjs';
+import {readAttribution} from './explorer-attribution.mjs';
 import {writeObject} from './archive-object.mjs';
 import {recordingLinks} from './document-relations.mjs';
 import {publishPersonDocuments} from './archive-person-documents.mjs';
 
-const {values} = parseArgs({options:{'reuse-objects':{type:'string'},release:{type:'string'},output:{type:'string'},'key-update-for':{type:'string'},'person-search-update-for':{type:'string'}}});
+const {values} = parseArgs({options:{attribution:{type:'string'},'attribution-sha256':{type:'string'},'disclosures-sha256':{type:'string'},'reuse-objects':{type:'string'},release:{type:'string'},output:{type:'string'},'key-update-for':{type:'string'},'person-search-update-for':{type:'string'}}});
 assert(values.release && values.output, 'Supply --release DIR and --output NEW_DIR');
 const directory=resolve(values.release), output=resolve(values.output);
 assert(output!==directory && !output.startsWith(directory+'/'), 'Output overlaps the release');
@@ -149,6 +151,9 @@ async function build() {
   // The server verifies every original against the release manifest before our local bulk reads.
   server=await startArchiveServer({release:directory});
   const {manifest}=server, releaseId=manifest.release_id;
+  const audit = values.attribution || values['attribution-sha256'] || values['disclosures-sha256']
+    ? await readAttribution(values.attribution, values['attribution-sha256'], releaseId, values['disclosures-sha256'])
+    : null;
   // A selected complete generation can gain retired-key history without rebuilding its documents.
   // The update carries only its replacement directories and selector. Serve immutable objects from both.
   const searchBase=values['person-search-update-for'];
@@ -177,6 +182,8 @@ async function build() {
   await openArchive(server.pointerUrl,{requireCompleteRelations:true},base=>{
     ctx=base;return createArchiveEntities(base);
   });
+  const memberDocumentsAllowed = audit
+    ? memberLinks(await ctx.entity('witnesses'),audit).memberDocumentsAllowed : undefined;
   async function all(name,columns){
     const rows=[];
     for(const part of logical(name)) {
@@ -194,9 +201,10 @@ async function build() {
     assert.equal(prior.scope,'archive');assert.equal(prior.release_id,releaseId);
     const root=await readPrior(source,[prior.root.sha256,prior.root.size]);
     assert.equal(root.schema,2);assert.equal(root.release_id,releaseId);assert(!root.personSearch);
+    assert.equal(root.personAttribution, audit?.pins.sha256, 'Verify membership against the original profile audit');
     const people=indexRows(await ctx.entity('people'),'person_key');
     const aliases=indexRows(await ctx.entity('person_aliases'),'old_person_key');
-    const entities=createArchiveEntities({...ctx,personRecord:async k=>people.get(k),
+    const entities=createArchiveEntities({...ctx,memberDocumentsAllowed,personRecord:async k=>people.get(k),
       personAlias:async k=>{const a=aliases.get(k);return a?{status:a.status,successor:a.person_key}:null;}});
     const details=await all('detail',ns=>ns.filter(n=>['src_start','src_len','rec_start','rec_len','in_archive_since','removed_on'].includes(n)));
     const sources=await all('sources',ns=>ns.filter(n=>['list_row','url'].includes(n)));
@@ -264,13 +272,13 @@ async function build() {
     const day=value=>value instanceof Date?value.toISOString().slice(0,10):String(value??'').slice(0,10);
     return rows.sort((a,b)=>day(b.first_captured).localeCompare(day(a.first_captured))||a.list_row-b.list_row);
   }
-  const entities=createArchiveEntities({...ctx,
+  const entities=createArchiveEntities({...ctx,memberDocumentsAllowed,
     personRecord:async k=>personMap.get(k),orgRecord:async k=>orgMap.get(k),
     orgChildren:async k=>children.get(k)??[],orgExternalIds:async k=>externalIds.get(k)??[],
     witnessOrgsByOrg:async k=>orgLinks.get(k)??[],meetingCoverage:async k=>coverage.get(k)??[],
     witnessOrgsByWitness:async keys=>keys.flatMap(k=>linksByWitness.get(k)??[]),
     entry:async i=>entry(i),versions:async i=>versions(i)});
-  const root={schema:2,release_id:releaseId,entityCounts:counts,rowsPerDirectory,people:{},links:{},rows:[]};
+  const root={schema:2,release_id:releaseId,personAttribution:audit?.pins.sha256,entityCounts:counts,rowsPerDirectory,people:{},links:{},rows:[]};
   const catalog=indexCommittees(await ctx.entity('committees'));
   const aliases=indexRows(await ctx.entity('person_aliases'),'old_person_key');
   const personBuckets=new Map();

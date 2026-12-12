@@ -1,9 +1,10 @@
+import {memberFilterKeys, personFilterKeys, toFilterList} from './entity-filters.ts';
 import {computeMaxPlausibleDateEpoch, rankDocumentDateEpoch} from './archive-display.ts';
 import {memberDocumentHearings, memberHearingContext} from './member-hearing.ts';
 import {directorySearchText,publishAllDirectoryRows} from './directory-text.ts';
 import {createWitnessDirectory, directoryColumns} from './witness-directory.ts';
-import {normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
-export {formatRankedName, normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
+import {normalizePersonKey, verifiedWitnessMember, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
+export {formatRankedName, normalizePersonKey, verifiedWitnessMember, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
 import {ArchiveReleaseChangedError, awaitShared} from './cache.ts';
 
 export type RelationState = 'ready' | 'missing' | 'unavailable';
@@ -28,6 +29,7 @@ export interface ArchiveEntityContext {
   entityHasColumn?: (name: string, column: string) => Promise<boolean>;
   meetingCoverage?: (eventId: string) => Promise<any[]>;
   witnessKeyMap?: (key: string) => Promise<{ key: string; status: string; successor: string | null; basis: string | null; candidates: string[] } | null>;
+  memberDocumentsAllowed?: (personKey:string) => boolean;
   personRecord?: (key: string) => Promise<any | null>;
   personAlias?: (key: string) => Promise<{ key: string; status: string; successor: string | null; kind: string | null; decision_id: string | null; last_release_id: string | null; candidates: string[] } | null>;
   orgRecord?: (key: string) => Promise<any | null>;
@@ -66,9 +68,6 @@ export function resolveCommitteeHistoricalName(committee: any, dateOrCongress?: 
   }
   return String(committee.current_name ?? committee.name ?? history.at(-1)?.name ?? '');
 }
-
-const toFilterList = (val: any): string[] =>
-  val == null || val === '' ? [] : Array.isArray(val) ? val.flatMap(v => v != null && v !== '' ? [String(v)] : []) : [String(val)];
 
 const pushMap = <K, V>(map: Map<K, V[]>, key: K, item: V) => {
   let list = map.get(key);
@@ -840,7 +839,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
   });
 
   const prepareQuery = async (rawQuery: any) => {
-    const query = { ...rawQuery };
+    const { preparedPersonRows, preparedMemberRows, ...query } = rawQuery ?? {};
     const takeWanted = (keys: string[]) => {
       const list = keys.flatMap(k => toFilterList(query[k]));
       for (const k of keys) delete query[k];
@@ -850,9 +849,9 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const meetingWanted = takeWanted(['meeting_keys', 'event_id', 'hearing', 'meeting']);
     const subjectWanted = takeWanted(['measure_keys', 'subject_keys', 'subject_key', 'subject', 'bill', 'nomination']);
     const witnessWanted = takeWanted(['witness_keys', 'witness_key', 'witness']);
-    const personWanted = takeWanted(['person_keys', 'person_key', 'person']);
+    const personWanted = takeWanted(personFilterKeys);
     const orgWanted = takeWanted(['org_ids', 'org_id', 'org', 'organization_id']);
-    const memberWanted = takeWanted(['bioguide_ids', 'bioguide_id', 'member']);
+    const memberWanted = takeWanted(memberFilterKeys);
 
     const entitySets: Set<number>[] = [];
     if (committeeWanted.length) {
@@ -919,6 +918,12 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       const rowSet = new Set<number>();
       for (const rawKey of personWanted) {
         let norm = normalizePersonKey(rawKey);
+        // The published search includes only reviewed matches, even when that set is empty.
+        const rows = preparedPersonRows?.get(norm);
+        if (rows) {
+          for (const r of rows) rowSet.add(r);
+          continue;
+        }
         let rec: any = null;
         if (ctx.personRecord) {
           rec = await ctx.personRecord(norm);
@@ -938,7 +943,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
             }
           }
         }
-        if (/^[A-Z][0-9]{6}$/.test(norm)) {
+        if (rec?.bioguide_id === norm && ctx.memberDocumentsAllowed?.(norm)) {
           for (const r of rowsForColumn('bioguide_ids', norm.toLowerCase())) rowSet.add(r);
         }
         const wks: string[] = Array.isArray(rec?.witness_keys) ? rec.witness_keys.map(String) : [];
@@ -998,16 +1003,25 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     }
     if (memberWanted.length) {
       const wantedLower = new Set(memberWanted.map(v => v.toLowerCase())), rowSet = new Set<number>();
+      // An empty review is authoritative too. Only unresolved IDs use the raw archive.
+      for (const key of wantedLower) {
+        const rows = preparedMemberRows?.get(key);
+        if (!rows) continue;
+        for (const r of rows) rowSet.add(r);
+        wantedLower.delete(key);
+      }
       for (const key of wantedLower) for (const r of rowsForColumn('bioguide_ids', key)) rowSet.add(r);
-      if (files.has('members.parquet')) {
+      if (wantedLower.size && files.has('members.parquet')) {
         const memIdx = await membersIndex();
         for (const key of wantedLower) for (const r of memIdx.byBioguide.get(key)?.list_rows ?? []) rowSet.add(r);
       }
-      if (files.has('witnesses.parquet')) {
+      if (wantedLower.size && files.has('witnesses.parquet')) {
         const wIdx = await witnessesIndex();
         for (const key of wantedLower) {
-          for (const w of wIdx.byBioguide.get(key) ?? []) for (const r of w.list_rows) rowSet.add(r);
-          for (const w of wIdx.byMatchedBioguide.get(key) ?? []) for (const r of w.list_rows) rowSet.add(r);
+          for (const w of [...wIdx.byBioguide.get(key) ?? [], ...wIdx.byMatchedBioguide.get(key) ?? []]) {
+            if (verifiedWitnessMember(w)?.bioguide_id.toLowerCase() === key)
+              for (const r of w.list_rows) rowSet.add(r);
+          }
         }
       }
       entitySets.push(rowSet);
@@ -1429,7 +1443,8 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ...base.list_rows,
       ...witnessRows.flatMap((w: any) => w.list_rows),
       ...appearances.flatMap((a: any) => a.list_rows ?? []),
-      ...(base.bioguide_id ? rowsForColumn('bioguide_ids', base.bioguide_id.toLowerCase()) : []),
+      ...(base.bioguide_id && base.bioguide_id === base.person_key && ctx.memberDocumentsAllowed?.(base.person_key)
+        ? rowsForColumn('bioguide_ids', base.bioguide_id.toLowerCase()) : []),
     ]);
     return {
       ...base,

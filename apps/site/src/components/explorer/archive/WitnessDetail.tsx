@@ -5,10 +5,8 @@ import {appearanceListingNote, WitnessHearingSections} from './WitnessHearingSec
 import {DirectoryEvidence, StatementDocuments} from './ArchiveRows.tsx';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {identityInputs} from './identity-inputs.ts';
-import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
-import type {WitnessProfileData} from './witness-profiles-lookup.ts';
-import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
+import {witnessLabel, verifiedWitnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 
 export function WitnessDetail({
   witness,
@@ -25,11 +23,6 @@ export function WitnessDetail({
   onInspect,
   onClose,
   closeLabel,
-  witnessProfile,
-  witnessProfilesUrl,
-  spicyEntities,
-  spicyEntitiesManifestUrl,
-  spicyEntitiesPublicationUrl,
 }:{
   witness:any;
   committeesCatalog?:CommitteeCatalogInput;
@@ -45,11 +38,6 @@ export function WitnessDetail({
   onInspect?:()=>void;
   onClose?:()=>void;
   closeLabel?:string;
-  witnessProfile?:WitnessProfileData|null;
-  witnessProfilesUrl?:string;
-  spicyEntities?:SpicyEntitiesLookupResponse|null;
-  spicyEntitiesManifestUrl?:string;
-  spicyEntitiesPublicationUrl?:string;
 }){
   if(!witness)return null;
   const organizations:string[]=Array.isArray(witness.organizations)?witness.organizations:witness.organization?[witness.organization]:[];
@@ -59,9 +47,8 @@ export function WitnessDetail({
   const appearances:any[]=Array.isArray(witness.appearances)?witness.appearances:[];
   const documents:any[]=Array.isArray(witness.documents)?witness.documents:[];
   const recordLabel=witnessRecordEntryLabel(witness.witness_type);
-  const named=witnessMember(witness);
+  const named=verifiedWitnessMember(witness);
   const witnessUnlisted=appearanceListingNote(witness);
-  const hearingPageUrl=appearances.find((a:any)=>a?.page_url)?.page_url??witness.page_url??null;
 
   return <section className="archive-entity-card" aria-label={recordLabel||'Witness details'} data-archive-entity="witness">
     <header className="archive-entity-header">
@@ -98,9 +85,7 @@ export function WitnessDetail({
       {named?.name_matched && <p className="archive-source-meta">Member matched by name.</p>}
       <SpicyEntitiesCard
         {...identityInputs('witness', witness)}
-        manifestUrl={spicyEntitiesManifestUrl}
-        publicationUrl={spicyEntitiesPublicationUrl}
-        initialResult={spicyEntities ?? witness.preparedIdentity}
+        initialResult={witness.preparedIdentity}
       />
     </header>
 
@@ -124,14 +109,10 @@ export function WitnessDetail({
     <WitnessProfilesSections
       witnessKeys={disclosureWitnessKeys('witness', witness)}
       preparedDisclosures={witness.preparedDisclosures}
-      documents={documents}
-      hearingPageUrl={hearingPageUrl}
+      attribution={witness.preparedIdentity?.attribution} appearance
       committeesCatalog={committeesCatalog}
       compact={compact}
       onSelect={onSelect}
-      pointerUrl={witnessProfilesUrl}
-      initialProfile={witnessProfile}
-      spicyEntitiesManifestUrl={spicyEntitiesManifestUrl}
     />
 
   </section>;

@@ -132,7 +132,7 @@ export function PersonDetail({
           ?`${day(person.first_seen_date)} to ${day(person.last_seen_date)}`
           :day(person.first_seen_date||person.last_seen_date)} in this profile
       </p>}
-      {person.bioguide_id && onMember && <p className="archive-entity-meta">
+      {person.preparedIdentity?.attribution === 'verified' && person.bioguide_id && onMember && <p className="archive-entity-meta">
         <button type="button" className="archive-measure-pill" onClick={()=>onMember(String(person.bioguide_id))}>View member profile</button>
       </p>}
       {entries.length > 0 && <button type="button" className="explorer-text-button" onClick={event => {
@@ -146,7 +146,7 @@ export function PersonDetail({
       />
       <details className="archive-source-meta"><summary>About these appearances</summary>
         <p>{groupingExplanation(person)}</p>
-        <p>Dates cover the witness records grouped here. Linked organizations can include earlier testimony from other records.</p>
+        <p>Dates cover the witness records grouped here.</p>
         {person.positions?.length > positions.length && <p>Roles as recorded: {person.positions.join(' · ')}</p>}
         {alternateNames.length > 0 && <p>Recorded names: {alternateNames.join(' · ')}</p>}
       </details>
@@ -173,8 +173,7 @@ export function PersonDetail({
     <WitnessProfilesSections
       witnessKeys={disclosureWitnessKeys('person', person)}
       preparedDisclosures={person.preparedDisclosures}
-      documents={documents}
-      hearingPageUrl={entries.find(entry => entry?.page_url)?.page_url}
+      attribution={person.preparedIdentity?.attribution}
       committeesCatalog={committeesCatalog} compact={compact} onSelect={onSelect}
     />
 

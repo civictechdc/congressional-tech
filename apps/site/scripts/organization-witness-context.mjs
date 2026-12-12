@@ -15,7 +15,8 @@ export async function prepareOrganizationWitnesses(root, dir) {
   }
   const people = new Set((await read('people.parquet', ['person_key'])).map(p => normalizePersonKey(p.person_key)));
   const witnesses = new Map();
-  for (const row of await read('witnesses.parquet', ['witness_key','person_key','source','package_id','page_url','superseded_by'])) {
+  for (const row of await read('witnesses.parquet', ['witness_key','person_key','source','package_id','page_url','superseded_by',
+    'event_id','occasion','bioguide_id','matched_bioguide_id','match_basis'])) {
     assert(row.witness_key && !witnesses.has(row.witness_key), 'Missing or duplicate witness key');
     witnesses.set(row.witness_key, row);
   }
@@ -46,5 +47,5 @@ export async function prepareOrganizationWitnesses(root, dir) {
     }
     return organization;
   }
-  return {decorateOrganization,personFor};
+  return {decorateOrganization,personFor,witnesses};
 }

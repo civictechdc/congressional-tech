@@ -349,17 +349,19 @@ test('a witness row with no name is labelled by its organization, never by its k
   assert.equal(witnessLabel({witness_key:'k',name:null,organization:null}),'k');
 });
 
-test('witnessLabel, witness search, and member document filter preserve rank, parenthetical credentials, on_behalf_of, and name-matched Members (ct-17op, ct-eofd)',async()=>{
+test('witnessLabel, witness search, and member document filter preserve rank, parenthetical credentials, on_behalf_of, and only verified member links (ct-17op, ct-eofd)',async()=>{
   const {witnessLabel, createArchiveEntities}=await import('./archive-entities.ts');
   assert.equal(witnessLabel({witness_key:'k',name:'Michael E. Conley',rank:'Lt. Gen.',credentials:'USAF'}),'Lt. Gen. Michael E. Conley, USAF');
   assert.equal(witnessLabel({witness_key:'k',name:'Rochelle Walensky',rank:null,credentials:'MD, MPH'}),'Rochelle Walensky, MD, MPH');
   assert.equal(witnessLabel({witness_key:'k',name:'William H. Janes',rank:'Colonel',credentials:'(U.S. Army, Ret.)'}),'Colonel William H. Janes (U.S. Army, Ret.)');
   assert.equal(witnessLabel({witness_key:'k',name:'Nancy Knight',rank:'Rear Admiral',credentials:'M.D., USPHS (Ret.)'}),'Rear Admiral Nancy Knight, M.D., USPHS (Ret.)');
   const entities=createArchiveEntities({
-    count:2,files:new Map([['witnesses.parquet',{}],['members.parquet',{}]]),columns:new Map(),value:()=>null,row:(i:number)=>({list_row:i}),
+    count:4,files:new Map([['witnesses.parquet',{}],['members.parquet',{}]]),columns:new Map(),value:()=>null,row:(i:number)=>({list_row:i}),
     entity:async(name:string)=>name==='witnesses'?[
       {witness_key:'w1',occasion:'meeting:1001',name:'Michael E. Conley',rank:'Lt. Gen.',credentials:'USAF',position:'Commander',organization:'U.S. Air Force',on_behalf_of:'Air Mobility Coalition',list_rows:[0]},
-      {witness_key:'w2',occasion:'meeting:1002',name:'Gus Bilirakis',witness_type:'member_appearance',matched_bioguide_id:'B001257',match_basis:'member_day',list_rows:[1]},
+      {witness_key:'w2',occasion:'meeting:1002',name:'Gus Bilirakis',witness_type:'member_appearance',matched_bioguide_id:'B001257',match_basis:'member_day',list_rows:[1],preparedIdentity:{attribution:'verified'}},
+      {witness_key:'w3',name:'Sample member',matched_bioguide_id:'B001257',list_rows:[2],preparedIdentity:{attribution:'held'}},
+      {witness_key:'w4',name:'Sample member',bioguide_id:'B001257',list_rows:[3]},
     ]:[{bioguide_id:'B001257',name:'Gus M. Bilirakis'}],
     resolve:async()=>null,entry:async()=>null,versions:async()=>[],
   });
@@ -870,4 +872,27 @@ test('linked edition titles require one unambiguous public title on the same add
   assert.equal(relatedEditionTitle(download,[page,{...other,hidden:true}]),'Housing finance');
   assert.equal(relatedEditionTitle(download,[{...page,version_keys:['two']}]),null);
   assert.equal(relatedEditionTitle({...download,title:'Published title'},[page]),null);
+});
+
+test('person document queries and cards add member-only files solely for a cleared profile',async()=>{
+  const {createArchiveEntities}=await import('./archive-entities.ts');
+  const key='K000395';
+  const docs=[{witness_keys:['w1'],bioguide_ids:[]},{witness_keys:[],bioguide_ids:[key]}];
+  for(const authorized of [false,true]) {
+    const reader=createArchiveEntities({
+      count:2,files:new Map(),columns:new Map([['witness_keys',[]],['bioguide_ids',[]]]),
+      row:i=>({...docs[i],list_row:i}),value:(column,i)=>(docs[i] as Record<string,string[]>)[column],
+      personRecord:async()=>({name:'Witness',person_key:key,bioguide_id:key,witness_keys:['w1']}),
+      memberDocumentsAllowed: authorized ? (person:string)=>person===key : undefined,
+      entity:async()=>[],resolve:async()=>0,entry:async()=>({}),versions:async()=>[],
+    });
+    const expected=authorized?[0,1]:[0];
+    assert.deepEqual([...(await reader.prepareQuery({person:key})).allowedRows!].sort(),expected);
+    assert.deepEqual((await reader.getPerson(key))?.list_rows,expected);
+    const filtered = {person:key, format:['pdf']};
+    const empty = await reader.prepareQuery({...filtered, preparedPersonRows:new Map([[key, []]])});
+    assert.deepEqual(empty, {query:{format:['pdf']}, allowedRows:new Set()});
+    const missing = await reader.prepareQuery({...filtered, preparedPersonRows:new Map()});
+    assert.deepEqual([...missing.allowedRows!].sort(), expected);
+  }
 });
