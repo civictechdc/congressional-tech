@@ -1,6 +1,8 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {preparedDisclosureProfile,type DisclosureProfile,type PreparedDisclosureSummary,type PreparedOrganizationBadge} from './prepared-disclosures.ts';
 import {presentDocument, type CommitteeCatalogInput} from './archive-metadata.ts';
+import {careerBackground} from './career-background.ts';
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {OrganizationSourceLinks} from './ProfileSources.tsx';
 import {PublicLink, day} from './ArchiveRows.tsx';
 import {RequestMessage,useRequest} from '../view/request-state.tsx';
@@ -11,14 +13,11 @@ import {
 import {
   claimTypeLabel,
   disclosureTypeLabel,
-  formatClaimYearSpan,
   formatDisclosureAmount,
-  formatUsd,
   grantOrContractTypeLabel,
   lookupWitnessProfile,
   normalizeWitnessKeys,
   orgMatchTierLabel,
-  summarizeGrants,
   type WitnessCareerClaim,
   type WitnessGrantDisclosure,
   type WitnessProfileData,
@@ -48,31 +47,6 @@ function matchSourceDocument(
     if (sha && sha === bodySha) return doc;
   }
   return null;
-}
-
-function formatClaimHeading(claim: WitnessCareerClaim): {
-  readonly primary: string;
-  readonly secondary: string | null;
-} {
-  const org = claim.normalized_organization || claim.organization;
-  const parent = claim.normalized_parent_body || claim.parent_body;
-  const orgLabel =
-    parent && org && parent.toLowerCase() !== org.toLowerCase()
-      ? `${parent} — ${org}`
-      : org || parent;
-
-  if (claim.claim_type === 'education') {
-    const degree = [claim.degree_level, claim.field_of_study].filter(Boolean).join(' in ');
-    return {
-      primary: orgLabel || degree || 'Education',
-      secondary: orgLabel && degree ? degree : claim.role,
-    };
-  }
-
-  return {
-    primary: orgLabel || claim.role || claimTypeLabel(claim.claim_type),
-    secondary: orgLabel && claim.role ? claim.role : null,
-  };
 }
 
 function SpicyEntitiesOrgBadge({
@@ -174,65 +148,47 @@ function SpicyEntitiesOrgBadge({
   );
 }
 
-function SourceProvenanceRow({
-  bodySha,
-  byteStart,
-  byteEnd,
-  onOcrPage,
-  ocrRepaired,
-  sourceDoc,
-  hearingPageUrl,
-  committeesCatalog,
-  onSelect,
-}: {
-  bodySha: string;
-  byteStart: number | null;
-  byteEnd: number | null;
-  onOcrPage: boolean;
-  ocrRepaired: boolean;
-  sourceDoc: any | null;
+type DisclosureClaim = WitnessCareerClaim | WitnessGrantDisclosure;
+
+function DisclosureEvidence({claims, documents, sources, hearingPageUrl, committeesCatalog, onSelect}: {
+  claims: readonly DisclosureClaim[];
+  documents: readonly any[];
+  sources?: DisclosureProfile['sources'];
   hearingPageUrl?: string | null;
   committeesCatalog?: CommitteeCatalogInput;
   onSelect?: (row: number) => void;
 }) {
-  const docLabel = sourceDoc
-    ? presentDocument(sourceDoc, undefined, undefined, undefined, committeesCatalog).title ||
-      sourceDoc.filename ||
-      'Source document'
-    : null;
-  const hasByteSpan = byteStart != null && byteEnd != null && byteEnd > byteStart;
-
-  return (
-    <div className="archive-pill-list archive-disclosure-provenance">
-      {sourceDoc && typeof sourceDoc.link_key==='string' && /^[a-f0-9]{16}$/.test(sourceDoc.link_key) ? (
-        <a className="archive-measure-pill" href={'?key='+sourceDoc.link_key}
-          onClick={onSelect ? event=>{
-            if(event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
-            event.preventDefault();onSelect(sourceDoc.list_row);
-          }:undefined}>Open source: {docLabel}</a>
-      ) : sourceDoc && typeof sourceDoc.list_row === 'number' && onSelect && (
-        <button
-          type="button"
-          className="archive-measure-pill"
-          onClick={() => onSelect(sourceDoc.list_row)}
-        >
-          Open source: {docLabel}
-        </button>
-      )}
-      {!sourceDoc && hearingPageUrl && (
-        <span className="archive-measure-pill">
-          <PublicLink url={hearingPageUrl}>Committee hearing page</PublicLink>
-        </span>
-      )}
-      {bodySha && (
-        <span className="archive-source-meta">
-          Document SHA-256 <code>{bodySha.slice(0, 12)}</code>
-          {hasByteSpan ? ` · bytes ${byteStart}–${byteEnd}` : ''}
-          {onOcrPage ? (ocrRepaired ? ' · OCR (repaired)' : ' · OCR page') : ''}
-        </span>
-      )}
-    </div>
-  );
+  const bySource = new Map<string,DisclosureClaim[]>();
+  for (const claim of claims) {
+    const key = claim.body_sha || claim.claim_id;
+    const group = bySource.get(key);
+    if (group) group.push(claim);
+    else bySource.set(key,[claim]);
+  }
+  return <details className="archive-disclosure-provenance">
+    <summary>Source evidence{claims.length > 1 && ' ('+claims.length+' excerpts)'}</summary>
+    {[...bySource.entries()].map(([key,excerpts])=>{
+      const sha = excerpts[0].body_sha;
+      const doc = matchSourceDocument(sha,documents) ?? sources?.[sha];
+      const title = doc && presentDocument(doc,undefined,undefined,undefined,committeesCatalog).title;
+      const linkLabel = title && title !== doc?.filename ? 'Open source: '+title : 'Open source document';
+      const select = doc && Number.isSafeInteger(doc.list_row) && onSelect ? ()=>onSelect(doc.list_row) : undefined;
+      return <div key={key}>
+        {doc?.link_key && typeof doc.link_key === 'string' && /^[0-9a-f]{16}$/i.test(doc.link_key)
+          ? <ExplorerLink tab="documents" field="key" value={doc.link_key} onOpen={select}>{linkLabel}</ExplorerLink>
+          : select ? <button type="button" className="explorer-text-button" onClick={select}>{linkLabel}</button>
+          : hearingPageUrl && <PublicLink url={hearingPageUrl}>Committee hearing page</PublicLink>}
+        {excerpts.map((row,i)=><div key={row.claim_id+':'+i}>
+          {row.evidence_quote && <blockquote className="archive-evidence-quote">{row.evidence_quote}</blockquote>}
+          <span className="archive-source-meta">{[
+            row.byte_start != null && row.byte_end != null && row.byte_end > row.byte_start && 'Bytes '+row.byte_start+'–'+row.byte_end,
+            row.on_ocr_page && (row.ocr_repaired ? 'OCR (repaired)' : 'OCR page'),
+          ].filter(Boolean).join(' · ')}</span>
+        </div>)}
+        {sha && <details><summary>Document fingerprint</summary><code style={{overflowWrap:'anywhere'}}>{sha}</code></details>}
+      </div>;
+    })}
+  </details>;
 }
 
 export function WitnessProfilesSections({
@@ -293,12 +249,12 @@ export function WitnessProfilesSections({
   }
 
   const grants = profile.grants;
-  const careerClaims = profile.careerClaims;
-  const grantSummary = summarizeGrants(grants);
+  const career = careerBackground(profile.careerClaims);
+  const evidence = {documents,sources:profile.sources,hearingPageUrl,committeesCatalog,onSelect};
   const grantLimit = compact ? 3 : 10;
   const careerLimit = compact ? 4 : 10;
   const shownGrants = showAllGrants ? grants : grants.slice(0, grantLimit);
-  const shownCareer = showAllCareer ? careerClaims : careerClaims.slice(0, careerLimit);
+  const shownCareer = showAllCareer ? career : career.slice(0, careerLimit);
 
   return (
     <>
@@ -306,13 +262,6 @@ export function WitnessProfilesSections({
         <div className="archive-entity-section" data-witness-profiles-section="grants">
           <div className="archive-entity-section-header">
             <h3>Federal Grants &amp; Foreign Funding Disclosures (House Rule XI) ({grants.length})</h3>
-            {grantSummary.pricedCount > 0 && (
-              <span className="archive-source-meta">
-                Disclosed total: <strong>{formatUsd(grantSummary.totalUsd)}</strong>
-                {grantSummary.federalCount > 0 ? ` · ${grantSummary.federalCount} federal` : ''}
-                {grantSummary.foreignCount > 0 ? ` · ${grantSummary.foreignCount} foreign gov` : ''}
-              </span>
-            )}
           </div>
           <ul className="archive-entity-list">
             {shownGrants.map((grant: WitnessGrantDisclosure) => {
@@ -327,7 +276,6 @@ export function WitnessProfilesSections({
               const showSeparateForeign =
                 grant.foreign_entity &&
                 grant.foreign_entity.toLowerCase() !== funder.toLowerCase();
-              const sourceDoc = matchSourceDocument(grant.body_sha, documents) ?? profile.sources?.[grant.body_sha];
 
               return (
                 <li key={grant.claim_id} data-disclosure-type={grant.disclosure_type}>
@@ -373,18 +321,7 @@ export function WitnessProfilesSections({
                       )}
                     </p>
                   )}
-                  <blockquote className="archive-evidence-quote">{grant.evidence_quote}</blockquote>
-                  <SourceProvenanceRow
-                    bodySha={grant.body_sha}
-                    byteStart={grant.byte_start}
-                    byteEnd={grant.byte_end}
-                    onOcrPage={grant.on_ocr_page}
-                    ocrRepaired={grant.ocr_repaired}
-                    sourceDoc={sourceDoc??null}
-                    hearingPageUrl={hearingPageUrl}
-                    committeesCatalog={committeesCatalog}
-                    onSelect={onSelect}
-                  />
+                  <DisclosureEvidence claims={[grant]} {...evidence}/>
                 </li>
               );
             })}
@@ -405,63 +342,29 @@ export function WitnessProfilesSections({
         </div>
       )}
 
-      {careerClaims.length > 0 && (
+      {career.length > 0 && (
         <div className="archive-entity-section" data-witness-profiles-section="career">
-          <h3>Career &amp; Fiduciary Background ({careerClaims.length})</h3>
+          <h3>Career &amp; Fiduciary Background</h3>
           <ul className="archive-entity-list">
-            {shownCareer.map((claim: WitnessCareerClaim) => {
-              const heading = formatClaimHeading(claim);
-              const yearSpan = formatClaimYearSpan(claim);
-              const sourceDoc = matchSourceDocument(claim.body_sha, documents) ?? profile.sources?.[claim.body_sha];
-
-              return (
-                <li key={claim.claim_id} data-claim-type={claim.claim_type}>
-                  <div className="archive-disclosure-header">
-                    <span className="archive-measure-pill archive-claim-badge">
-                      {claimTypeLabel(claim.claim_type)}
-                    </span>
-                    <strong>{heading.primary}</strong>
-                    {heading.secondary && <span> — {heading.secondary}</span>}
-                    {yearSpan && <span className="archive-source-meta">({yearSpan})</span>}
-                    {claim.spicyentities_org_id && (
-                      <SpicyEntitiesOrgBadge
-                        orgId={claim.spicyentities_org_id}
-                        prepared={profile.organizationBadges?.[claim.spicyentities_org_id]}
-                        matchTier={claim.spicyentities_org_match_tier}
-                        manifestUrl={spicyEntitiesManifestUrl}
-                        onSpicyEntityOrg={onSpicyEntityOrg}
-                      />
-                    )}
-                  </div>
-                  <blockquote className="archive-evidence-quote">{claim.evidence_quote}</blockquote>
-                  <SourceProvenanceRow
-                    bodySha={claim.body_sha}
-                    byteStart={claim.byte_start}
-                    byteEnd={claim.byte_end}
-                    onOcrPage={claim.on_ocr_page}
-                    ocrRepaired={claim.ocr_repaired}
-                    sourceDoc={sourceDoc??null}
-                    hearingPageUrl={hearingPageUrl}
-                    committeesCatalog={committeesCatalog}
-                    onSelect={onSelect}
-                  />
-                </li>
-              );
+            {shownCareer.map(group=>{
+              const first = group.claims[0];
+              const id = first.spicyentities_org_id;
+              const badge = id ? profile.organizationBadges?.[id] : undefined;
+              return <li key={first.claim_id} data-claim-type={first.claim_type}>
+                <strong>{group.label}</strong>
+                <span className="archive-source-meta"> · {claimTypeLabel(first.claim_type)}</span>
+                <ul>{[...group.roles.entries()].map(([key,role])=>(role.label || role.period) &&
+                  <li key={key}>{[role.label,role.period].filter(Boolean).join(' · ')}</li>)}</ul>
+                {id && <SpicyEntitiesOrgBadge orgId={id} prepared={badge}
+                  matchTier={first.spicyentities_org_match_tier} manifestUrl={spicyEntitiesManifestUrl} onSpicyEntityOrg={onSpicyEntityOrg}/>}
+                <DisclosureEvidence claims={group.claims} {...evidence}/>
+              </li>;
             })}
           </ul>
-          {careerClaims.length > careerLimit && (
-            <div className="archive-pill-list" style={{marginTop: '0.45rem'}}>
-              <button
-                type="button"
-                className="archive-measure-pill"
-                onClick={() => setShowAllCareer((v) => !v)}
-              >
-                {showAllCareer
-                  ? 'Show fewer career items'
-                  : `Show all ${careerClaims.length} career items`}
-              </button>
-            </div>
-          )}
+          {career.length > careerLimit && <button type="button" className="explorer-text-button"
+            onClick={()=>setShowAllCareer(value=>!value)}>
+            {showAllCareer ? 'Show fewer career entries' : 'Show all '+career.length+' career entries'}
+          </button>}
         </div>
       )}
     </>

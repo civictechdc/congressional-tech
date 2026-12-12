@@ -338,18 +338,26 @@ test('Wave 2 topOrganizationsByTopic ranks linked testifying organizations and r
       {event_id: 119002, title: 'Farm Bill Markup', congress: 119, witness_keys: ['wk-2'], list_rows: [1]},
     ],
   };
+  const accessed: string[] = [];
   const entityStore = createArchiveEntities({
     count: docs.length,
     files: new Map(Object.keys(tables).map(n => [n + '.parquet', {}])),
     columns: new Map(['meeting_keys', 'witness_keys', 'congress', 'committee_keys'].map(c => [c, {}])),
     row: i => docs[i],
     value: (col, i) => (docs[i] as any)?.[col] ?? null,
-    entity: async name => tables[name] ?? [],
+    entity: async name => {accessed.push(name);return tables[name] ?? [];},
     resolve: async () => null,
     entry: async () => null,
     versions: async () => [],
   });
-  const top = await entityStore.topOrganizationsByTopic({topic: 'artificial intelligence'});
+  const topic='artificial intelligence';
+  const forCards=await entityStore.topOrganizationsByTopic({topic,includeIdentifiers:false});
+  assert(!accessed.includes('organization_ids'));
+  assert.deepEqual(forCards.rows[0].hearing_examples,[{id:'119001',title:'Artificial Intelligence Oversight'}]);
+  const top = await entityStore.topOrganizationsByTopic({topic});
+  assert(accessed.includes('organization_ids'));
+  assert.deepEqual(top.rows.map(row=>({...row,organization_ids:[]})),forCards.rows);
+  assert.equal(top.rows[0].organization_ids.length,1);
   assert.equal(top.state, 'ready');
   assert.equal(top.rows.length, 1);
   assert.equal(top.rows[0].org_id, 'org-ai');

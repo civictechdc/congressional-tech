@@ -98,7 +98,8 @@ export function CitableReceipt({
 
   async function copy(text: string, mode: 'sql' | 'json') {
     try {
-      await navigator.clipboard?.writeText(text);
+      if (!navigator.clipboard) return;
+      await navigator.clipboard.writeText(text);
       setCopied(mode);
       setTimeout(() => setCopied(cur => (cur === mode ? '' : cur)), 2000);
     } catch {
@@ -108,7 +109,8 @@ export function CitableReceipt({
 
   const idLabel = kind === 'document' ? 'link_key' : kind === 'hearing' ? 'event_id' : 'org_id';
 
-  return <div className="archive-receipt-block" data-citable-receipt={kind}>
+  return <details className="archive-source-meta archive-receipt-drawer" data-citable-receipt={kind}>
+    <summary>Cite or verify this record</summary>
     <div className="archive-receipt-bar">
       <span className="archive-receipt-title">Citable Receipt</span>
       <div className="archive-pill-list">
@@ -138,5 +140,5 @@ export function CitableReceipt({
       </dl>
       <pre className="archive-receipt-sql"><code>{sql}</code></pre>
     </details>
-  </div>;
+  </details>;
 }

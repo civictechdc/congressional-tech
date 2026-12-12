@@ -1,6 +1,7 @@
 import congressMetadata from '../../../data/congress_metadata.json' with { type: 'json' };
 
 import documentClassifications from '../../../../../../packages/congress_shared/src/congress_shared/data/document-classifications.json' with { type: 'json' };
+import {govInfoBillFile} from './govinfo-bill-file.ts';
 import {SPICYGOV_ORIGIN} from './search-config.ts';
 
 const documentKindLabels: Readonly<Record<string, { label: string } | undefined>> = documentClassifications.kinds;
@@ -1145,11 +1146,16 @@ export function cleanIdentityNote(note: any): string | null {
   return text;
 }
 
+export function isPublisherErrorTitle(title: unknown): boolean {
+  return /^(?:error|page not found|404 not found)(?:\s*[|–—]\s*.+)?$/i.test(String(title ?? '').trim());
+}
+
 export function isGenericTitle(title: any): boolean {
   const clean = String(title ?? '').trim().replace(/\s+/g, ' ');
   if (!clean) return true;
   const lower = clean.toLowerCase().replace(/[.!:]+$/, '');
   if (genericAnchorTitles.has(lower)) return true;
+  if (isPublisherErrorTitle(lower)) return true;
   if (/^(?:please\s+)?click\s+here\b/i.test(lower)) return true;
   if (/^(?:download|view|open)\s+(?:witness\s+)?(?:testimony|statement|document|pdf|file|results)\b/i.test(lower)) return true;
   return false;
@@ -1347,7 +1353,12 @@ export function presentDocument(
         : (committees[0] ? `${committees[0]} ${fmt} document` : `${fallbackKind}${fallbackSuffix}`)}${docYear >= 1950 && docYear <= 2100 ? ` (${rawDocDate})` : ''}`
     : '';
 
-  const title = validTitle || (!bareUuidFile ? cleanFile : '') || urlLabel || uuidContextTitle || `${fallbackKind}${fallbackSuffix}`;
+  const needsFileTitle = !validTitle || validTitle.toLowerCase() === cleanFile.toLowerCase();
+  const bill = needsFileTitle ? govInfoBillFile(cleanFile) : null;
+  const houseFile = needsFileTitle && /^HHRG-\d{2,3}-[A-Z]{2,4}\d{0,2}-/i.test(cleanFile);
+  const fileTitle = bill ? formatMeasure(bill.billKey)+' · '+bill.versionLabel : houseFile ? kindLabels[0] : '';
+  const generatedTitle = Boolean(fileTitle);
+  const title = fileTitle || validTitle || (!bareUuidFile ? cleanFile : '') || urlLabel || uuidContextTitle || `${fallbackKind}${fallbackSuffix}`;
   const subtitle = cleanFile && cleanFile !== title ? cleanFile : '';
   const printNumber = String(detail?.print_number ?? document?.print_number ?? '').trim();
   const contextParts = [
@@ -1361,6 +1372,7 @@ export function presentDocument(
   return {
     title,
     subtitle,
+    generatedTitle,
     printNumber,
     contextParts,
     format: fmt,

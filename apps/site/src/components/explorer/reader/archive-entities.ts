@@ -1832,7 +1832,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     };
   }
 
-  async function topOrganizationsByTopic(options: { topic?: string; congress?: string | number; limit?: number } = {}, signal?: AbortSignal) {
+  async function topOrganizationsByTopic(options: { topic?: string; congress?: string | number; limit?: number; includeIdentifiers?: boolean } = {}, signal?: AbortSignal) {
     signal?.throwIfAborted();
     const topic = String(options.topic ?? '').trim();
     if (!topic) {
@@ -1850,7 +1850,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       optional('meetings', meetingsIndex, signal),
       optional('witness_organizations', witnessOrganizationsIndex, signal),
       optional('organizations', organizationsIndex, signal),
-      optional('organization_ids', organizationIdsIndex, signal),
+      options.includeIdentifiers === false ? Promise.resolve({data:null}) : optional('organization_ids', organizationIdsIndex, signal),
       optional('witnesses', witnessesIndex, signal),
     ]);
     if (!woIdx || !orgsIdx) {
@@ -1900,7 +1900,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       witnessKeys: Set<string>;
       eventIds: Set<string>;
       docRows: Set<number>;
-      sampleHearings: string[];
+      sampleHearings: Map<string, string>;
     }>();
     for (const wk of matchedWitnesses) {
       for (const link of woIdx.byWitnessKey.get(wk) ?? []) {
@@ -1908,7 +1908,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         if (!org) continue;
         let bucket = byOrg.get(org.org_id);
         if (!bucket) {
-          bucket = { org, witnessKeys: new Set(), eventIds: new Set(), docRows: new Set(), sampleHearings: [] };
+          bucket = { org, witnessKeys: new Set(), eventIds: new Set(), docRows: new Set(), sampleHearings: new Map() };
           byOrg.set(org.org_id, bucket);
         }
         bucket.witnessKeys.add(wk);
@@ -1916,9 +1916,9 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         const ev = String(link.event_id ?? w?.event_id ?? '');
         if (ev) {
           bucket.eventIds.add(ev);
-          if (bucket.sampleHearings.length < 3) {
+          if (bucket.sampleHearings.size < 3 && !bucket.sampleHearings.has(ev)) {
             const m = mIdx?.byEventId.get(ev)?.[0];
-            if (m?.title && !bucket.sampleHearings.includes(m.title)) bucket.sampleHearings.push(m.title);
+            if (m?.title) bucket.sampleHearings.set(ev, m.title);
           }
         }
         for (const r of witnessDocs.get(wk) ?? []) bucket.docRows.add(r);
@@ -1932,7 +1932,8 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         matching_appearances: b.witnessKeys.size,
         matching_hearings: b.eventIds.size,
         matching_documents: b.docRows.size,
-        sample_hearings: b.sampleHearings,
+        sample_hearings: [...new Set(b.sampleHearings.values())],
+        hearing_examples: Array.from(b.sampleHearings, ([id, title]) => ({id, title})),
       }))
       .sort((a, b) =>
         (b.matching_appearances - a.matching_appearances)

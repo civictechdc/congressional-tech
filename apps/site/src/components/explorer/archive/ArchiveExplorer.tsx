@@ -19,7 +19,6 @@ import {
   ARCHIVE_TABS,
   ArchiveEntityRows,
   normalizeArchiveTab,
-  tabTotalCount,
   visibleArchiveTabs,
   type ArchiveTab,
 } from './ArchiveEntityBrowse.tsx';
@@ -47,12 +46,22 @@ import {RequestMessage,useRequest,integer} from '../view/request-state.tsx';
 import {canonicalKind,mergeKindFacets} from '../reader/kind-synonyms.ts';
 import {formatRankedName} from '../reader/archive-entities.ts';
 
+import {ExplorerLink} from './ExplorerLink.tsx';
+
 export function RemovedDocumentNotice({removed,onNavigate}:{removed:any;onNavigate?:(key:string)=>void}){
   if(!removed)return null;
   const items:Array<{key:string;label:string}>=Array.isArray(removed.versionItems)&&removed.versionItems.length
     ?removed.versionItems
     :(Array.isArray(removed.versions)?removed.versions.map((key:string)=>({key,label:key})):[]);
-  return <p role="status" className="archive-removed-notice">This document is no longer in the archive. It was last published{removed.lastFilename?<> as <strong>{removed.lastFilename}</strong></>:null} in release {String(removed.lastRelease).slice(0,12)}.{items.length?<> Other versions published at the same address: {items.map((item,i)=><span key={item.key}>{i?', ':''}<a href={'?key='+item.key} onClick={onNavigate?event=>{event.preventDefault();onNavigate(item.key);}:undefined}>{item.label}</a></span>)}.</>:null}</p>;
+  return <section className="archive-removed-notice" aria-label="Document removal">
+    <h2>{removed.lastFilename || 'Removed document'}</h2>
+    <p>This version is no longer available in the archive.</p>
+    {items.length > 0 && <><h3>Other versions at this address</h3>
+      <ul>{items.map((item,i)=><li key={item.key}><ExplorerLink tab="documents" field="key" value={item.key} onOpen={onNavigate}>
+        {item.label && item.label !== item.key ? item.label : 'Version '+(i+1)}
+      </ExplorerLink></li>)}</ul></>}
+    {removed.lastRelease && <details><summary>Archive source</summary><p>Last published in release <code>{removed.lastRelease}</code></p></details>}
+  </section>;
 }
 
 const pageSize=30;
@@ -221,7 +230,6 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   const kindSets:string[][]=info.status==='ready'?info.value.kindSynonyms??[]:[];
   const selectedKind=canonicalKind(nav.kind,kindSets);
   const entityCounts:Record<string,number>|undefined=info.status==='ready'?info.value.entityCounts:undefined;
-  const totalDocs:number|undefined=info.status==='ready'?info.value.count:undefined;
   const committeeFacets=allFacets.filter(item=>item.facet==='committee_keys');
   const effectiveSort=nav.sort||'document_date';
   const activeTab=nav.tab;
@@ -244,7 +252,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     };
     reveal();
     if(typeof ResizeObserver==='undefined')return;
-    // The release's counts and loaded fonts can change the widths of earlier tabs.
+    // The available tabs and loaded fonts can change the width of the strip.
     const observer=new ResizeObserver(reveal);
     observer.observe(strip);
     for(const button of strip.querySelectorAll('button'))observer.observe(button);
@@ -306,7 +314,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
 
   const [topOrgs,retryTopOrgs]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='top_orgs')return null;
-    return client.topOrganizations({topic:nav.text,congress:nav.congress||undefined,limit:20},signal);
+    return client.topOrganizations({topic:nav.text,congress:nav.congress||undefined,limit:20,includeIdentifiers:false},signal);
   },[client,isDocTab,nav.mode,nav.text,nav.congress],!isDetail);
 
   const [accountabilityRows,retryAccountability]=useRequest(async signal=>{
@@ -447,6 +455,11 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   }
   const filter=(change:Partial<Navigation>)=>{setSelection(null);navigate({...change,key:'',mark:'',mt:'',offset:0});};
 
+  function openDocumentFilter(field:'key'|'hearing'|'committee'|'person'|'witness'|'org'|'member'|'subject',value:string) {
+    setSelection(null);
+    navigate({...emptyNavigation,[field]:value});
+  }
+
   const inspectHearing=(hearing:string)=>filter({tab:'hearings',hearing,committee:'',subject:'',witness:'',person:'',org:'',member:''});
   const inspectCommittee=(committee:string)=>filter({tab:'committees',committee,hearing:'',subject:'',witness:'',person:'',org:'',member:''});
   const inspectWitnessEntry=(witness:string,person:string)=>{
@@ -520,36 +533,32 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     nav.tab==='members'?activeEntities.member:
     activeEntities.subject;
 
+  function switchTab(tab: ArchiveTab) {
+    setSelection(null);
+    navigate({
+      tab,
+      key:'',
+      offset:0,
+      ...(tab!=='documents'?{mode:'metadata'}:{}),
+      ...(nav.tab==='committees'&&tab!=='committees'?{committee:''}:{}),
+      ...(tab==='hearings'?{hearing:''}:{}),
+      ...(tab==='committees'?{committee:''}:{}),
+      ...(tab==='witnesses'?{witness:'',person:''}:{}),
+      ...(tab==='organizations'?{org:''}:{}),
+      ...(tab==='members'?{member:''}:{}),
+      ...(tab==='subjects'?{subject:''}:{}),
+    });
+  }
+
   return <div ref={workspaceRef} className="explorer archive-workspace" data-archive-release={info.status==='ready'?info.value.releaseId:undefined} data-archive-ready={info.status==='ready'?'true':undefined}>
+    <label className="archive-tab-picker">Explore
+      <select value={nav.tab} onChange={event=>switchTab(normalizeArchiveTab(event.target.value))}>
+        {visibleTabs.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}
+      </select>
+    </label>
     <nav ref={tabsRef} className="explorer-tabs" aria-label="Archive workspaces">
-      {visibleTabs.map(tabItem=>{
-        const count=tabTotalCount(tabItem.key,totalDocs,entityCounts);
-        const active=nav.tab===tabItem.key;
-        return <button
-          key={tabItem.key}
-          type="button"
-          aria-current={active?'page':undefined}
-          data-archive-tab={tabItem.key}
-          onClick={()=>{
-            setSelection(null);
-            navigate({
-              tab:tabItem.key,
-              key:'',
-              offset:0,
-              ...(tabItem.key!=='documents'?{mode:'metadata'}:{}),
-              ...(nav.tab==='committees'&&tabItem.key!=='committees'?{committee:''}:{}),
-              ...(tabItem.key==='hearings'?{hearing:''}:{}),
-              ...(tabItem.key==='committees'?{committee:''}:{}),
-              ...(tabItem.key==='witnesses'?{witness:'',person:''}:{}),
-              ...(tabItem.key==='organizations'?{org:''}:{}),
-              ...(tabItem.key==='members'?{member:''}:{}),
-              ...(tabItem.key==='subjects'?{subject:''}:{}),
-            });
-          }}
-        >
-          {tabItem.label}{count!==null?<> <span className="explorer-tab-count">({integer(count)})</span></>:''}
-        </button>;
-      })}
+      {visibleTabs.map(item=><button key={item.key} type="button" aria-current={nav.tab===item.key?'page':undefined}
+        data-archive-tab={item.key} onClick={()=>switchTab(item.key)}>{item.label}</button>)}
     </nav>
     <form className="archive-search" onSubmit={event=>{
       event.preventDefault();
@@ -698,7 +707,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
         onClose={()=>filter({committee:''})}
       />}
     </>}
-    {isDetail?<div className="archive-detail-view"><button type="button" className="explorer-button archive-back-button" onClick={close}>← Back to {isDocTab?'documents':activeTabMeta.noun}</button>{detail.status==='ready'&&detail.value?.removed?<RemovedDocumentNotice removed={detail.value.removed} onNavigate={key=>navigate({key})}/>:detail.status==='ready'?detail.value&&<>{redirectNote&&<p role="status" className="archive-redirect-note">{redirectNote}</p>}<ArchiveDetail entry={detail.value.entry} versions={detail.value.versions} meetings={detail.value.meetings} meetingDetails={detail.value.meetingDetails} relationStates={detail.value.relation_states} committees={detail.value.committees} subjects={detail.value.subjects} witnesses={detail.value.witnesses} members={detail.value.members} committeesCatalog={committeesCatalog} rawBase={rawBase} mark={nav.mark||null} markText={nav.mt||null} markUnit={nav.mu||null} onSelectedText={(index,signal)=>client.request('selectedText',{index},signal)} onPageMetadata={(index,signal)=>client.request('pageMetadata',{index},signal)} onSelect={select} onHearing={isDocTab ? hearing=>filter({hearing}) : inspectHearing} onMeasure={measure=>filter({subject:measure})} onSubject={subject=>filter({subject})} onCommittee={committee=>filter({committee})} onWitness={isDocTab ? witness=>filter({witness}) : inspectWitness} onMember={member=>filter({member})} onOpenSaved={openSaved}/></>:<RequestMessage state={detail} retry={retryDetail} noun="this document"/>}</div>:
+    {isDetail?<div className="archive-detail-view"><button type="button" className="explorer-button archive-back-button" onClick={close}>← Back to {isDocTab?'documents':activeTabMeta.noun}</button>{detail.status==='ready'&&detail.value?.removed?<RemovedDocumentNotice removed={detail.value.removed} onNavigate={key=>navigate({...emptyNavigation,key})}/>:detail.status==='ready'?detail.value&&<>{redirectNote&&<p role="status" className="archive-redirect-note">{redirectNote}</p>}<ArchiveDetail entry={detail.value.entry} versions={detail.value.versions} meetings={detail.value.meetings} meetingDetails={detail.value.meetingDetails} relationStates={detail.value.relation_states} committees={detail.value.committees} subjects={detail.value.subjects} witnesses={detail.value.witnesses} members={detail.value.members} committeesCatalog={committeesCatalog} rawBase={rawBase} mark={nav.mark||null} markText={nav.mt||null} markUnit={nav.mu||null} onSelectedText={(index,signal)=>client.request('selectedText',{index},signal)} onPageMetadata={(index,signal)=>client.request('pageMetadata',{index},signal)} onSelect={select} onHearing={inspectHearing} onMeasure={inspectSubject} onSubject={inspectSubject} onCommittee={inspectCommittee} onWitness={inspectWitness} onMember={inspectMember} onOpenSaved={openSaved}/></>:<RequestMessage state={detail} retry={retryDetail} noun="this document"/>}</div>:
       isAccountabilityTab?(
         accountabilityRows.status==='ready'&&accountabilityRows.value?<AccountabilityView
           data={accountabilityRows.value}
@@ -749,7 +758,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onMember={inspectMember}
                 onPerson={inspectPerson}
                 onOrganization={inspectOrganization}
-                onFilterDocuments={()=>filter({tab:'documents',hearing:nav.hearing})}
+                onFilterDocuments={()=>openDocumentFilter('hearing',nav.hearing)}
               />}
               {nav.tab==='committees'&&activeEntities?.committee&&<CommitteeDetail
                 committee={activeEntities.committee}
@@ -758,7 +767,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onCommittee={inspectCommittee}
                 onHearing={inspectHearing}
                 onMember={inspectMember}
-                onFilterDocuments={()=>filter({tab:'documents',committee:nav.committee})}
+                onFilterDocuments={()=>openDocumentFilter('committee',nav.committee)}
               />}
               {nav.tab==='witnesses'&&nav.witness&&witnessNotice()}
               {nav.tab==='witnesses'&&nav.witness&&activeEntities?.witness&&!activeEntities.witness.retired&&<WitnessDetail
@@ -771,7 +780,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onMember={inspectMember}
                 onPerson={inspectPerson}
                 onOrganization={inspectOrganization}
-                onFilterDocuments={()=>filter({tab:'documents',witness:nav.witness})}
+                onFilterDocuments={()=>openDocumentFilter('witness',nav.witness)}
               />}
               {nav.tab==='witnesses'&&nav.person&&activeEntities?.person&&<PersonDetail
                 person={personRedirect&&nav.person===personRedirect.to?{...activeEntities.person,redirectedFrom:personRedirect.from}:activeEntities.person}
@@ -783,7 +792,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onMember={inspectMember}
                 onPerson={inspectPerson}
                 onOrganization={inspectOrganization}
-                onFilterDocuments={()=>filter({tab:'documents',person:nav.person})}
+                onFilterDocuments={()=>openDocumentFilter('person',nav.person)}
               />}
               {nav.tab==='organizations'&&nav.org&&activeEntities?.org&&<OrganizationDetail
                 organization={orgRedirect&&nav.org===orgRedirect.to?{...activeEntities.org,redirectedFrom:orgRedirect.from}:activeEntities.org}
@@ -795,7 +804,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onWitness={inspectWitness}
                 onCommittee={inspectCommittee}
                 onOrganization={inspectOrganization}
-                onFilterDocuments={()=>filter({tab:'documents',org:nav.org})}
+                onFilterDocuments={()=>openDocumentFilter('org',nav.org)}
               />}
               {nav.tab==='members'&&activeEntities?.member&&<MemberDetail
                 member={activeEntities.member}
@@ -804,7 +813,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onHearing={inspectHearing}
                 onCommittee={inspectCommittee}
                 onSubject={inspectSubject}
-                onFilterDocuments={()=>filter({tab:'documents',member:nav.member})}
+                onFilterDocuments={()=>openDocumentFilter('member',nav.member)}
               />}
               {nav.tab==='subjects'&&activeEntities?.subject&&<SubjectDetail
                 subject={activeEntities.subject}
@@ -814,7 +823,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onCommittee={inspectCommittee}
                 onMember={inspectMember}
                 onSubject={inspectSubject}
-                onFilterDocuments={()=>filter({tab:'documents',subject:nav.subject})}
+                onFilterDocuments={()=>openDocumentFilter('subject',nav.subject)}
               />}
             </>
           )}
@@ -828,7 +837,8 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
             </div>
             <ArchiveEntityRows tab={activeTab} rows={entityRows.value.rows} committeesCatalog={committeesCatalog}
               onInspectHearing={inspectHearing} onInspectCommittee={inspectCommittee} onInspectWitness={inspectWitness}
-              onInspectPerson={inspectPerson} onInspectOrganization={inspectOrganization} onInspectMember={inspectMember} onInspectSubject={inspectSubject}/>
+              onInspectPerson={inspectPerson} onInspectOrganization={inspectOrganization} onInspectMember={inspectMember} onInspectSubject={inspectSubject}
+              onFilterDocuments={openDocumentFilter}/>
             {entityRows.value.total>0&&<nav className="explorer-pagination" aria-label={`${activeTabMeta.label} pages`}>
               <button type="button" className="explorer-button" disabled={!nav.offset} onClick={()=>navigate({offset:Math.max(0,nav.offset-pageSize)})}>Previous</button>
               <span>{integer(nav.offset+1)}–{integer(Math.min(nav.offset+entityRows.value.rows.length,entityRows.value.total))} of {integer(entityRows.value.total)}</span>
