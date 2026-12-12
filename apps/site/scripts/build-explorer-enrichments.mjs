@@ -1,0 +1,106 @@
+// Extend the selected immutable record catalog. Only changed objects are staged.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises';
+import {dirname, join, resolve} from 'node:path';
+import {parseArgs} from 'node:util';
+import {openIdentity} from './explorer-identity.mjs';
+import {openDisclosures} from './explorer-disclosures.mjs';
+
+const {values} = parseArgs({options: Object.fromEntries(
+  ['base','base-root','identity','disclosures','output'].map(name => [name, {type:'string'}]))});
+for (const name of ['base','base-root','identity','disclosures','output']) assert(values[name], 'Missing --' + name);
+const base = resolve(values.base), output = resolve(values.output);
+assert(![base, resolve(values.identity), resolve(values.disclosures)].some(dir =>
+  output === dir || output.startsWith(dir + '/')), 'Output overlaps input data');
+const maxBytes = 16 * 1024 * 1024;
+const hash = bytes => createHash('sha256').update(bytes).digest('hex');
+
+async function readBase([sha, size]) {
+  assert(/^[0-9a-f]{64}$/.test(sha) && Number.isSafeInteger(size) && size > 0 && size <= maxBytes);
+  const bytes = await readFile(join(base, 'objects', sha + '.json'));
+  assert(bytes.length === size && hash(bytes) === sha, 'Base object failed verification: ' + sha);
+  return JSON.parse(bytes);
+}
+
+const selector = JSON.parse(await readFile(join(base, 'selector.json'), 'utf8'));
+assert.equal(selector.scope, 'archive');
+assert.equal(selector.root.sha256, values['base-root'], 'Unexpected base catalog');
+const root = await readBase([selector.root.sha256, selector.root.size]);
+assert(root.schema === 2 && root.release_id === selector.release_id);
+const identity = await openIdentity(resolve(values.identity));
+const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge);
+await mkdir(dirname(output), {recursive:true});
+const stage = await mkdtemp(join(dirname(output), '.explorer-enrichments-'));
+const written = new Set();
+const counts = {};
+async function put(value) {
+  const bytes = Buffer.from(JSON.stringify(value));
+  assert(bytes.length > 0 && bytes.length <= maxBytes, 'Prepared object exceeds reader limit');
+  const sha = hash(bytes);
+  if (!written.has(sha)) {
+    await writeFile(join(stage, 'objects', sha + '.json'), bytes);
+    written.add(sha);
+  }
+  return [sha, bytes.length];
+}
+
+// The outer indexes and archive record shapes stay compatible with the original reader.
+async function enrichBuckets(kind, buckets) {
+  const tally = counts[kind] = {profiles:0, identity:0, disclosures:0};
+  for (const [suffix, dirRef] of Object.entries(buckets)) {
+    const ranges = await readBase(dirRef);
+    const newRanges = [];
+    for (const [first, blockRef] of ranges) {
+      const block = await readBase(blockRef);
+      const keys = Object.keys(block).sort();
+      assert.equal(keys[0], first);
+      let group = {}, start, size = 2;
+      for (const key of keys) {
+        const row = block[key];
+        const record = kind === 'person' ? (row.status === 'active' ? row.person : null) : row;
+        if (record && !record.retired) {
+          tally.profiles++;
+          const prepared = await identity.prepare(kind, record, put);
+          if (prepared != null) { record.preparedIdentity = prepared; tally.identity++; }
+          if (kind === 'person' || kind === 'witness') {
+            const data = await disclosures.prepare(kind, record, put);
+            if (data != null) { record.preparedDisclosures = data; tally.disclosures++; }
+          }
+        }
+        const entryBytes = Buffer.byteLength(JSON.stringify(key)) + Buffer.byteLength(JSON.stringify(row)) + 2;
+        if (start !== undefined && size + entryBytes > 64 * 1024) {
+          newRanges.push([start, await put(group)]);
+          start = undefined; size = 2; group = {};
+        }
+        start ??= key;
+        group[key] = row;
+        size += entryBytes;
+      }
+      if (start !== undefined) newRanges.push([start, await put(group)]);
+    }
+    buckets[suffix] = await put(newRanges);
+  }
+  console.log(kind, JSON.stringify(tally));
+}
+
+try {
+  await mkdir(join(stage, 'objects'));
+  assert(!root.enrichments, 'Use the original full record catalog as the base');
+  await enrichBuckets('person', root.people);
+  for (const kind of ['member','organization','witness']) {
+    const buckets = await readBase(root.entities[kind]);
+    await enrichBuckets(kind, buckets);
+    root.entities[kind] = await put(buckets);
+  }
+  root.enrichments = {baseRoot: values['base-root'], identity:identity.provenance, disclosures:disclosures.provenance};
+  const [sha256, size] = await put(root);
+  selector.root = {path:'objects/' + sha256 + '.json', sha256, size};
+  await writeFile(join(stage, 'selector.json'), JSON.stringify(selector));
+  await writeFile(join(stage, 'receipt.json'), JSON.stringify({release:root.release_id, root:sha256,
+    ...root.enrichments, counts, stagedObjects:written.size}, null, 2));
+  await rename(stage, output);
+  console.log('Prepared catalog', sha256, 'in', output);
+} finally {
+  await rm(stage, {recursive:true, force:true});
+}
