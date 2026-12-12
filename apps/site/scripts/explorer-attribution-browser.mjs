@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
 import {sha256} from './explorer-archive-inputs.mjs';
@@ -19,7 +20,13 @@ const summary={...meta,status:'verified',grants:1,career:0,ref:[sha256(value),Bu
 const bundle=await build({stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
   import {createRoot} from 'react-dom/client';
   import {WitnessDetail} from './src/components/explorer/archive/WitnessDetail.tsx';
+  import {HearingDetail} from './src/components/explorer/archive/HearingDetail.tsx';
   const root=createRoot(document.getElementById('root'));
+  window.roster=attribution=>root.render(<HearingDetail meeting={{
+    event_id:110820,title:'Public hearing',witnesses:[{name:'Roster witness',
+    witness_key:'740d538829a209a8',person_key:'K000395',matched_bioguide_id:'K000395',
+    bioguide_id:attribution==='verified'?null:'KOOO395',match_basis:'name_chamber',
+    preparedIdentity:attribution && {attribution}}]}}/>);
   window.show=(attribution,preparedDisclosures)=>root.render(<WitnessDetail
     witness={{witness_key:${JSON.stringify(witnessKey)},name:'Sample witness',matched_bioguide_id:'S000001',
       appearances:[{title:'Public hearing',event_id:12345,meeting_date:'2025-04-02'}],
@@ -29,8 +36,7 @@ const bundle=await build({stdin:{resolveDir:process.cwd(),loader:'tsx',contents:
   define:{'import.meta.env':JSON.stringify({PUBLIC_WITNESS_PILOT_URL:origin}),'process.env.NODE_ENV':'"production"'}});
 const css=(await Promise.all(['tokens','global','explorer','archive'].map(
   name=>readFile('src/styles/'+name+'.css','utf8')))).join('\n');
-const browser=await chromium.launch();
-try {
+export async function checkAttribution(browser,screenshots) {
   for (const viewport of [{width:1366,height:900},{width:390,height:844}]) {
     const page=await browser.newPage({viewport});
     const requests=[];
@@ -53,6 +59,11 @@ try {
     }
     const text=()=>page.locator('main').textContent();
     const open=()=>page.getByText('Show funding disclosures',{exact:false}).click();
+    for (const status of ['verified','held',null]) {
+      await page.evaluate(value=>window.roster(value),status);
+      await page.locator('a[href*="person=K000395"]').waitFor();
+      await page.locator('a[href*="member=K000395"]').waitFor({state:status==='verified'?'visible':'detached'});
+    }
     await show('verified',summary);
     assert.equal(requests.length,0);
     await open();
@@ -63,7 +74,7 @@ try {
     assert.match(await text(),/Public hearing/);
     assert.doesNotMatch(await text(),/Example Agency|View member profile|Show funding|S000001|Find related/);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-    if(process.argv[2])await page.screenshot({path:join(process.argv[2],'held-'+viewport.width+'.png')});
+    if(screenshots)await page.screenshot({path:join(screenshots,'held-'+viewport.width+'.png')});
     await show(undefined,undefined);
     assert.doesNotMatch(await text(),/Example Agency|View member profile|Show funding|S000001|Find related/);
     await show('verified',{...summary,scopeHash:sha256('other')});
@@ -86,4 +97,9 @@ try {
     console.log(viewport.width,'verified claim, hold, missing source, stale response, retry and direct appearance passed');
     await page.close();
   }
-} finally {await browser.close();}
+}
+
+if (import.meta.url===pathToFileURL(process.argv[1]).href) {
+  const browser=await chromium.launch();
+  try {await checkAttribution(browser,process.argv[2]);} finally {await browser.close();}
+}

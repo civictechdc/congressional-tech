@@ -8,7 +8,7 @@ import {testimonyEvidence} from './testimony-evidence.mjs';
 import {prepareDocumentContext} from './committee-document-context.mjs';
 import {refreshDocumentRelations} from './document-relations.mjs';
 import {prepareOrganizationWitnesses} from './organization-witness-context.mjs';
-import {prepareMemberHearings} from './member-hearing-context.mjs';
+import {memberLinks,prepareMemberHearings} from './member-hearing-context.mjs';
 import {writeObject} from './archive-object.mjs';
 import {readAttribution} from './explorer-attribution.mjs';
 import {openIdentity} from './explorer-identity.mjs';
@@ -39,7 +39,8 @@ assert(root.schema === 2 && root.release_id === selector.release_id);
 assert(!root.enrichments, 'Use the original full record catalog as the base');
 const attribution = await readAttribution(values.attribution, values['attribution-sha256'], root.release_id, values['disclosures-sha256']);
 const {sortCommittee,refreshRetiredLinks} = await prepareDocumentContext(root, resolve(values.archive));
-const {decorateOrganization,personFor} = await prepareOrganizationWitnesses(root,resolve(values.archive));
+const {decorateOrganization,personFor,witnesses} = await prepareOrganizationWitnesses(root,resolve(values.archive));
+const {qualifyRoster,qualifyMember} = memberLinks(witnesses,attribution);
 const {decorateMember,meetingFor} = await prepareMemberHearings(root, resolve(values.archive));
 const identity = await openIdentity(resolve(values.identity), wanted => testimonyEvidence(root, readBase, wanted), attribution);
 const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge, resolve(values.archive), root.release_id, attribution);
@@ -77,8 +78,13 @@ async function enrichBuckets(kind, buckets) {
           tally.profiles++;
           const scope = attribution.scope(kind,record);
           if (kind === 'organization') decorateOrganization(record);
-          if (kind === 'member') decorateMember(record);
-          if (kind === 'committee') {
+          if (kind === 'member') {
+            qualifyMember(record);
+            decorateMember(record);
+          }
+          if (kind === 'meeting') {
+            qualifyRoster(record);
+          } else if (kind === 'committee') {
             sortCommittee(record);
           } else {
             const prepared = await identity.prepare(kind, record, put, scope);
@@ -110,7 +116,7 @@ try {
   await refreshRetiredLinks(readBase,put);
   await refreshDocumentRelations(root,readBase,put,personFor,meetingFor);
   await enrichBuckets('person', root.people);
-  for (const kind of ['committee','member','organization','witness']) {
+  for (const kind of ['meeting','committee','member','organization','witness']) {
     const buckets = await readBase(root.entities[kind]);
     await enrichBuckets(kind, buckets);
     root.entities[kind] = await put(buckets);

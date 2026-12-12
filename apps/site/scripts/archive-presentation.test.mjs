@@ -1779,7 +1779,7 @@ test('testimony groups use canonical parties and distinct hearing identities, re
 test('member pages use published hearing documents without guessing which unnamed appearance belongs to each',async()=>{
   const {JSDOM}=await import('jsdom');
   const doc={filename:'CHRG-112shrg25115.pdf',document_kind:['published-hearing'],document_date:'2012-11-29',title:'Sandy and its impacts',list_row:1};
-  const member={name:'Sample Member',bioguide_id:'M000001',hearings:[
+  const member={name:'Sample Member',bioguide_id:'M000001',preparedHearings:'verified',hearings:[
     {event_id:null,title:null,name_matched:true},{event_id:null,title:null,name_matched:true},
     {event_id:'45',title:'Member Day',name_matched:true},
   ],documents:[doc,{...doc,filename:'chrg-112shrg25115.pdf',list_row:2},doc,
@@ -1807,7 +1807,7 @@ test('member pages use published hearing documents without guessing which unname
 
 test('member hearing dates, committee links and document-only events retain their separate meanings',async()=>{
   const {JSDOM}=await import('jsdom');
-  const member={name:'Sample Member',bioguide_id:'M000001',hearings:[
+  const member={name:'Sample Member',bioguide_id:'M000001',preparedHearings:'verified',hearings:[
     {event_id:'45',title:'Member Day',meeting_date:'2019-12-11',committee_keys:['hsag00'],name_matched:true},
     {event_id:'46',title:'Member Day',meeting_date:'2021-05-04',committee_keys:['hsap00']},
   ],document_hearings:[{event_id:'47',title:'Financial services markup',meeting_date:'2015-12-08'}],
@@ -1874,4 +1874,34 @@ test('a repeated statement URL appears once and keeps its evidence',async()=>{
   const html=renderToStaticMarkup(React.createElement(StatementDocuments,{urls:[url,url],reviews:[{url,status:'corroborated'}]}));
   assert.equal(html.split(url).length,2);
   assert.match(html,/Publisher statement/);
+});
+
+test('hearing rosters gate member links without hiding the witness, role or original record',()=>{
+  const witness={witness_key:'740d538829a209a8',person_key:'K000395',name:'Sample witness',
+    bioguide_id:'KOOO395',matched_bioguide_id:'K000395',match_basis:'name_chamber',
+    position:'Chair',documents:[{list_row:1,title:'Original statement'}]};
+  const render=rows=>renderToStaticMarkup(React.createElement(HearingDetail,{
+    meeting:{event_id:110820,title:'Public hearing',witnesses:rows},onMember:()=>{},onSelect:()=>{},
+  }));
+  for(const attribution of ['held',undefined,'partial','unmapped']){
+    const html=render([{...witness,preparedIdentity:attribution && {attribution}}]);
+    assert.doesNotMatch(html,/member=K000395|Possible member match|View member profile/);
+    assert.match(html,/Sample witness/);
+    assert.match(html,/Chair/);
+    assert.match(html,/Original statement/);
+    assert.match(html,/person=K000395/);
+  }
+  const verified={...witness,bioguide_id:null,preparedIdentity:{attribution:'verified'}};
+  assert.match(render([verified]),/member=K000395/);
+  assert.match(render([verified]),/Possible member match/);
+  assert.match(render([{...verified,match_basis:'publisher_id'}]),/View member profile/);
+});
+
+test('unqualified member pages keep independent publications and hide reverse appearance claims',()=>{
+  const member={name:'Sample member',bioguide_id:'K000395',hearings:[
+    {event_id:110820,name_matched:true,title:'Held attribution'}],
+    documents:[{filename:'CHRG-112shrg25115.pdf',document_kind:['published-hearing'],list_row:1}]};
+  const html=renderToStaticMarkup(React.createElement(MemberDetail,{member,onSelect:()=>{}}));
+  assert.doesNotMatch(html,/Held attribution|hearing=110820|Possible appearance/);
+  assert.match(html,/Published hearings/);
 });

@@ -14,6 +14,9 @@ export const witnessRecordEntryLabel = (kind: string) => RECORD_ENTRY_LABELS.get
 export const witnessMember = (w: any): { bioguide_id: string, name_matched: boolean } | null =>
   w?.matched_bioguide_id ? { bioguide_id: String(w.matched_bioguide_id), name_matched: w.match_basis !== 'publisher_id' }
     : w?.bioguide_id ? { bioguide_id: String(w.bioguide_id), name_matched: false } : null;
+// A candidate in the source is insufficient to navigate across profiles.
+export const verifiedWitnessMember = (w: any) =>
+  w?.preparedIdentity?.attribution === 'verified' ? witnessMember(w) : null;
 export const formatRankedName = (name: any, rank?: any): string => {
   const cleanName = String(name ?? '').trim();
   const cleanRank = String(rank ?? '').trim();

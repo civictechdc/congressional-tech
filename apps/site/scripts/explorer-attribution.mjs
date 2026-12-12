@@ -32,8 +32,8 @@ export async function readAttribution(path, expected, releaseId, disclosureSha25
   }
   function memberKeys(bio, id) {
     const profile = profiles[bio];
-    if (!profile || profile.status === 'held' || profile.entityId !== id) return new Set();
-    return new Set(profile.witnessKeys.filter(key=>approved(key,id)));
+    if (!id || profile?.status !== 'verified' || profile.shared || profile.entityId !== id) return new Set();
+    return new Set(profile.witnessKeys.filter(key=>witnesses[key]?.personKey === bio && approved(key,id)));
   }
   function scope(kind, record) {
     if (kind !== 'person' && kind !== 'witness') return null;

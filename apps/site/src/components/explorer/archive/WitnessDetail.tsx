@@ -6,7 +6,7 @@ import {DirectoryEvidence, StatementDocuments} from './ArchiveRows.tsx';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {identityInputs} from './identity-inputs.ts';
 import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
-import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
+import {witnessLabel, verifiedWitnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 
 export function WitnessDetail({
   witness,
@@ -47,7 +47,7 @@ export function WitnessDetail({
   const appearances:any[]=Array.isArray(witness.appearances)?witness.appearances:[];
   const documents:any[]=Array.isArray(witness.documents)?witness.documents:[];
   const recordLabel=witnessRecordEntryLabel(witness.witness_type);
-  const named=witness.preparedIdentity?.attribution === 'verified' ? witnessMember(witness) : null;
+  const named=verifiedWitnessMember(witness);
   const witnessUnlisted=appearanceListingNote(witness);
 
   return <section className="archive-entity-card" aria-label={recordLabel||'Witness details'} data-archive-entity="witness">

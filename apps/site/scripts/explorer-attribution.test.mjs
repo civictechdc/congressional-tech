@@ -9,6 +9,7 @@ import {test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {sha256} from './explorer-archive-inputs.mjs';
 import {readAttribution} from './explorer-attribution.mjs';
+import {memberLinks} from './member-hearing-context.mjs';
 import {openIdentity} from './explorer-identity.mjs';
 import {openDisclosures} from './explorer-disclosures.mjs';
 import {preparedDisclosureProfile} from '../src/components/explorer/archive/prepared-disclosures.ts';
@@ -162,6 +163,43 @@ test('held profile never aggregates claims, verified direct appearance survives,
   assert(!empty.ref);
 });
 
+test('the same approved listing controls hearing rosters, member hearing cards and related documents',async t=>{
+  const {path,data,release,disclosure}=await fixture(t);
+  const disputed={witness_key:'740d538829a209a8',event_id:110820,person_key:'K000395',
+    bioguide_id:'KOOO395',matched_bioguide_id:'K000395',match_basis:'name_chamber'};
+  const clear={witness_key:key(71),event_id:110821,person_key:'B001257',matched_bioguide_id:'B001257',match_basis:'name_chamber'};
+  const shared={witness_key:key(72),event_id:110822,person_key:'A000001',bioguide_id:'A000001'};
+  const rows=[disputed,clear,shared];
+  const updated=structuredClone(data);
+  for (const row of rows) {
+    const personKey=row.person_key;
+    const status=row===disputed?'held':'verified';
+    const entityId=row===disputed?null:'person:'+personKey;
+    updated.profiles[personKey]={status,entityId,witnessKeys:[row.witness_key],shared:row===shared};
+    updated.witnesses[row.witness_key]={personKey,status,entityId};
+  }
+  const bytes=JSON.stringify(updated);
+  await writeFile(path,bytes);
+  const attribution=await readAttribution(path,sha256(bytes),release,disclosure);
+  const {qualifyMember,qualifyRoster}=memberLinks(new Map(rows.map(row=>[row.witness_key,row])),attribution);
+  for (const row of rows) {
+    const verified=row===clear;
+    const meeting={event_id:row.event_id,witnesses:[{...row,preparedIdentity:{attribution:'verified'}}]};
+    qualifyRoster(meeting);
+    assert.equal(meeting.witnesses[0].preparedIdentity?.attribution,verified?'verified':undefined);
+    assert.equal(meeting.witnesses[0].bioguide_id,row.bioguide_id);
+    const member={bioguide_id:row.person_key,hearings:[{event_id:String(row.event_id)}],
+      documents:[{list_row:1,witness_keys:[row.witness_key]},{list_row:2,bioguide_ids:[row.person_key],witness_keys:[row.witness_key]}]};
+    qualifyMember(member);
+    assert.deepEqual(member.list_rows,verified?[1,2]:[2]);
+    assert.equal(member.preparedHearings,verified?'verified':'partial');
+    assert.deepEqual(member.hearings,verified?[{event_id:String(row.event_id),name_matched:true}]:[]);
+    assert.equal(attribution.memberKeys(row.person_key,'person:'+row.person_key).size,verified?1:0);
+  }
+  const mismatch={event_id:disputed.event_id,witnesses:[{...clear}]};
+  qualifyRoster(mismatch);
+  assert(!mismatch.witnesses[0].preparedIdentity);
+});
 test('shared filings require a matching subject, claim, page, publication and complete source membership',async()=>{
   const {reviewedClaims,disclosureSource}=await import('./explorer-disclosures.mjs');
   const fixture=JSON.parse(await readFile(new URL('./fixtures/reviewed-disclosure-pages.json',import.meta.url)));

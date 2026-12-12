@@ -2,8 +2,8 @@ import {computeMaxPlausibleDateEpoch, rankDocumentDateEpoch} from './archive-dis
 import {memberDocumentHearings, memberHearingContext} from './member-hearing.ts';
 import {directorySearchText,publishAllDirectoryRows} from './directory-text.ts';
 import {createWitnessDirectory, directoryColumns} from './witness-directory.ts';
-import {normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
-export {formatRankedName, normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
+import {normalizePersonKey, verifiedWitnessMember, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
+export {formatRankedName, normalizePersonKey, verifiedWitnessMember, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
 import {ArchiveReleaseChangedError, awaitShared} from './cache.ts';
 
 export type RelationState = 'ready' | 'missing' | 'unavailable';
@@ -1006,8 +1006,10 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       if (files.has('witnesses.parquet')) {
         const wIdx = await witnessesIndex();
         for (const key of wantedLower) {
-          for (const w of wIdx.byBioguide.get(key) ?? []) for (const r of w.list_rows) rowSet.add(r);
-          for (const w of wIdx.byMatchedBioguide.get(key) ?? []) for (const r of w.list_rows) rowSet.add(r);
+          for (const w of [...wIdx.byBioguide.get(key) ?? [], ...wIdx.byMatchedBioguide.get(key) ?? []]) {
+            if (verifiedWitnessMember(w)?.bioguide_id.toLowerCase() === key)
+              for (const r of w.list_rows) rowSet.add(r);
+          }
         }
       }
       entitySets.push(rowSet);
