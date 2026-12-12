@@ -15,6 +15,8 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {ArchiveRows, PublicLink, day, siteBase} from './ArchiveRows.tsx';
+import {ExplorerLink} from './ExplorerLink.tsx';
+import {validUrl} from '../browse/provenance.ts';
 import {CitableReceipt} from './CitableReceipt.tsx';
 import {HearingDetail} from './HearingDetail.tsx';
 import {CommitteeDetail} from './CommitteeDetail.tsx';
@@ -310,7 +312,7 @@ export function ArchiveDetail({
   for(const item of meetings)meetingMap.set(String(item.event_id),item);
   for(const item of meetingDetails)meetingMap.set(String(item.event_id),item);
   const meetingLabels=new Map([...meetingMap.entries()].map(([k,item])=>[k,item.title||k]));
-  const contextLine=[presented.congress,...presented.committees,...presented.kinds].filter(Boolean).join(' · ');
+  const contextLine=[presented.congress,...presented.kinds.filter((kind:string)=>kind!==presented.title)].filter(Boolean).join(' · ');
   const handleSubject=onSubject||onMeasure;
 
   const subjectMap=new Map<string,any>();
@@ -332,12 +334,18 @@ export function ArchiveDetail({
     ...meetingDetails.map((m:any)=>String(m.event_id)),
   ].filter(Boolean))];
 
+  const namedWitness = presented.generatedTitle && witnesses.length === 1 && witnesses[0].name
+    && document.document_kind?.some((kind:string)=>['testimony-disclosure','witness-truth-in-testimony','biography','witness-biography','testimony','witness-statement'].includes(kind))
+    ? witnessLabel(witnesses[0]) : '';
   return <article className="archive-detail" data-archive-detail>
     {document.hidden&&<aside role="note" className="archive-notice"><h2>Removed by review</h2><p>{detail.review_note||'This document was removed from the public list.'}</p>{detail.review_decided_at&&<p>Review decided {day(detail.review_decided_at)}</p>}</aside>}
     <header className="archive-detail-header">
       <p className="archive-detail-context">{contextLine||'Archived congressional document'}</p>
-      <h2>{presented.title}</h2>
-      {presented.subtitle&&<p className="archive-detail-filename">{presented.subtitle}</p>}
+      <h2>{presented.title}{namedWitness && ` — ${namedWitness}`}</h2>
+      {presented.committeeItems.length>0 && <p className="archive-detail-context">{presented.committeeItems.map((item,i)=><span key={item.code}>
+        {i>0 && ' · '}<ExplorerLink tab="committees" field="committee" value={item.code} onOpen={onCommittee}>{item.label}</ExplorerLink>
+      </span>)}</p>}
+      {presented.subtitle && <details className="archive-source-meta"><summary>Original filename</summary><p>{presented.subtitle}</p></details>}
     </header>
     <div className="archive-dates">
       {labels.document&&<p><strong>Document date:</strong> {labels.document}</p>}
@@ -349,7 +357,7 @@ export function ArchiveDetail({
         const text=m.short_title||m.title?`${m.label} (${m.short_title||m.title})`:m.label;
         const spicyUrl=spicyGovBillUrl(key);
         return <span key={key} className="archive-pill-group">
-          {handleSubject?<button type="button" className="archive-measure-pill" onClick={()=>handleSubject(key)}>{text}</button>:<span className="archive-measure-pill">{text}</span>}
+          {key?<ExplorerLink className="archive-measure-pill" tab="subjects" field="subject" value={key} onOpen={handleSubject}>{text}</ExplorerLink>:<span className="archive-measure-pill">{text}</span>}
           {spicyUrl&&<a className="archive-measure-pill" href={spicyUrl} target="_blank" rel="noreferrer">Explore on SpicyGov →</a>}
         </span>;
       })}</span></p>}
@@ -357,10 +365,10 @@ export function ArchiveDetail({
         <strong>Witnesses:</strong>{' '}
         <span className="archive-measure-list">
           {witnessItems.map((w:any)=>{
-            const wk=String(w.witness_key??w.name_key??w.name??'');
+            const wk=String(w.witness_key??w.name_key??'');
             const label=w.name&&w.organization?`${witnessLabel(w)} (${w.organization})`:(witnessLabel(w)||wk);
-            return onWitness
-              ?<button key={wk} type="button" className="archive-measure-pill" onClick={()=>onWitness(wk)}>{label}</button>
+            return wk
+              ?<ExplorerLink key={wk} className="archive-measure-pill" tab="witnesses" field="witness" value={wk} onOpen={onWitness}>{label}</ExplorerLink>
               :<span key={wk} className="archive-measure-pill">{label}</span>;
           })}
         </span>
@@ -371,8 +379,8 @@ export function ArchiveDetail({
           {memberItems.map((m:any)=>{
             const bio=String(m.bioguide_id??'');
             const label=m.party||m.state?`${m.name||bio} (${[m.party,m.state].filter(Boolean).join('-')})`:(m.name||bio);
-            return onMember
-              ?<button key={bio} type="button" className="archive-measure-pill" onClick={()=>onMember(bio)}>{label}</button>
+            return bio
+              ?<ExplorerLink key={bio} className="archive-measure-pill" tab="members" field="member" value={bio} onOpen={onMember}>{label}</ExplorerLink>
               :<span key={bio} className="archive-measure-pill">{label}</span>;
           })}
         </span>
@@ -405,6 +413,16 @@ export function ArchiveDetail({
         detailRowStart={entry.detailShard?.rowStart}
       />
     </section>
+    {hearingKeys.length>0&&<section><h3>Hearings</h3><ul>{hearingKeys.map((key:string)=>{
+      const m=meetingMap.get(String(key));
+      const recs:any[]=Array.isArray(m?.recordings)&&m.recordings.length?m.recordings:Array.isArray(m?.videos)?m.videos:[];
+      return <li key={key} className="archive-hearing-row">
+        <ExplorerLink tab="hearings" field="hearing" value={key} onOpen={onHearing}>{meetingLabels.get(String(key))||'Hearing '+key}</ExplorerLink>
+        {m?.meeting_date&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{day(m.meeting_date)}</span>}
+        {m?.status&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{m.status}</span>}
+        {recs.length>0&&recs[0]?.url&&<span className="archive-source-meta"><span aria-hidden="true"> · </span><PublicLink url={recs[0].url}>Watch recording</PublicLink></span>}
+      </li>;
+    })}</ul></section>}
     {recoveries.length>0&&<section><h3>Recovered and related files</h3><ul>{recoveries.map((recovery:any,i:number)=>{
       const note=cleanIdentityNote(recovery.identity_note);
       const sameAsPrimary=Boolean(detail.saved_body&&recovery.body&&keyHex(recovery.body)===keyHex(detail.saved_body));
@@ -417,15 +435,13 @@ export function ArchiveDetail({
       </li>;
     })}</ul></section>}
     {(sources.length>0||recoveries.length===0)&&<section><h3>Sources</h3>{sources.length?<ul>{sources.map((source:any,i:number)=><li key={i}>
-      <PublicLink url={source.url}>{source.link_text||source.url}</PublicLink>{source.is_saved&&<span className="archive-saved-tag"> · Saved file</span>}
+      <PublicLink url={source.url}>{source.link_text && !/^(?:https?:|pdf$)/i.test(source.link_text)
+        ? source.link_text : 'Source file on '+(validUrl(source.url)?.hostname ?? 'publisher website')}</PublicLink>{source.is_saved&&<span className="archive-saved-tag"> · Saved file</span>}
       {source.member_path&&source.member_path!==document.filename&&<p className="archive-source-meta">File in archive: {source.member_path}</p>}
       {source.listed_on&&source.listed_on!==source.url&&<p className="archive-source-meta">Listed on <PublicLink url={source.listed_on}/></p>}
       {source.posted&&<p className="archive-source-meta">Posted {day(source.posted)}</p>}
       {source.first_seen&&day(source.first_seen)!==day(source.posted)&&<p className="archive-source-meta">First seen {day(source.first_seen)}</p>}
     </li>)}</ul>:<p>No source address is recorded.</p>}</section>}
-    {presented.committeeItems.length>0&&<section><h3>Committees</h3><ul>{presented.committeeItems.map(item=><li key={item.code} className="archive-hearing-row">
-      {onCommittee?<button type="button" onClick={()=>onCommittee(item.code)}>{item.label}</button>:<span>{item.label}</span>}
-    </li>)}</ul></section>}
     <RelationNotice label="Hearing details" state={relationStates.meetings}/>
     <RelationNotice label="Recording details" state={relationStates.recordings}/>
     <RelationNotice label="Committee details" state={relationStates.committees}/>
@@ -433,16 +449,6 @@ export function ArchiveDetail({
     <RelationNotice label="Member details" state={relationStates.members}/>
     <RelationNotice label="Bill details" state={relationStates.bills}/>
     <RelationNotice label="Nomination details" state={relationStates.nominations}/>
-    {hearingKeys.length>0&&<section><h3>Hearings</h3><ul>{hearingKeys.map((key:string)=>{
-      const m=meetingMap.get(String(key));
-      const recs:any[]=Array.isArray(m?.recordings)&&m.recordings.length?m.recordings:Array.isArray(m?.videos)?m.videos:[];
-      return <li key={key} className="archive-hearing-row">
-        <button type="button" onClick={()=>onHearing(key)}>{meetingLabels.get(String(key))||key}</button>
-        {m?.meeting_date&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{day(m.meeting_date)}</span>}
-        {m?.status&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{m.status}</span>}
-        {recs.length>0&&recs[0]?.url&&<span className="archive-source-meta"><span aria-hidden="true"> · </span><PublicLink url={recs[0].url}>Watch recording</PublicLink></span>}
-      </li>;
-    })}</ul></section>}
     {versions.some(row=>row.list_row!==document.list_row)&&<section><h3>Other versions</h3><ul>{versions.filter(row=>row.list_row!==document.list_row).map(row=>{
       const ver=presentDocument(row,undefined,undefined,undefined,catalog);
       const verLabels=dateLabels(row,row);

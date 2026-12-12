@@ -1,5 +1,4 @@
 import {
-  committeeLabel,
   congressGovBillUrl,
   congressGovNominationUrl,
   congressLabel,
@@ -14,6 +13,9 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
+import {govInfoBillFile} from './govinfo-bill-file.ts';
+import {SubjectCommittees} from './SubjectCommittees.tsx';
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {BillRedlinePreview} from './BillRedlinePreview.tsx';
 
 export function SubjectDetail({
@@ -50,21 +52,8 @@ export function SubjectDetail({
   const heading=subject.short_title||subject.title||subject.description||label;
   const congressUrl=isNom?congressGovNominationUrl(subject):congressGovBillUrl(subject);
   const gpoUrl=isNom?null:gpoBillUrl(subject);
-  const regsUrl=spicyRegsUrl(label);
+  const regsUrl=isNom?null:spicyRegsUrl(label);
   const spicyGovUrl=isNom?null:spicyGovBillUrl(subject);
-  const explicitCommittees:any[]=Array.isArray(subject.committees)?subject.committees:[];
-  const rawCommitteeActivities:any[]=Array.isArray(subject.committee_activities)?subject.committee_activities:[];
-  const nominationActivityGroups:any[]=isNom?rawCommitteeActivities.map((group:any)=>{
-    if(group&&('activities' in group))return group;
-    return {
-      system_code:group?.system_code??group?.committee_key??'',
-      activities:group?.activity||group?.name?[{name:group.activity??group.name,date:group.date??null}]:[],
-    };
-  }):[];
-  const billActivities:any[]=isNom?[]:rawCommitteeActivities;
-  const committees:any[]=explicitCommittees.length>0
-    ?explicitCommittees
-    :[...new Set(rawCommitteeActivities.map((g:any)=>String(g?.system_code??g?.committee_key??'').toLowerCase()).filter(Boolean))];
   const cboEstimates:any[]=Array.isArray(subject.cbo_estimates)?subject.cbo_estimates:[];
   const votes:any[]=Array.isArray(subject.votes)?subject.votes:Array.isArray(subject.floor_votes)?subject.floor_votes:[];
   const amendments:any[]=Array.isArray(subject.amendments)?subject.amendments:[];
@@ -77,21 +66,21 @@ export function SubjectDetail({
   const contextParts=[
     congressLabel(subject.congress),
     isNom?'Presidential Nomination':'Legislation',
-    label,
     formatBillStage(subject.status||subject.stage),
     subject.policy_area,
   ].filter(Boolean);
 
+  const documentGroups = new Map<string,any[]>();
+  for (const [index,doc] of documents.entries()) {
+    // A GovInfo package identifies a published bill version. Keep each archive copy accessible.
+    const groupKey = govInfoBillFile(doc.filename)?.packageId ?? (doc.list_row == null ? 'unknown:'+index : 'row:'+doc.list_row);
+    const group = documentGroups.get(groupKey) ?? [];
+    if (doc.list_row == null || !group.some(item=>item.list_row===doc.list_row)) group.push(doc);
+    documentGroups.set(groupKey,group);
+  }
   return <section className="archive-entity-card" aria-label={isNom?'Nomination details':'Legislation details'} data-archive-entity={isNom?'nomination':'bill'}>
     <header className="archive-entity-header">
-      <div className="archive-entity-header-top">
-        <p className="archive-detail-context">{contextParts.join(' · ')}</p>
-        <div className="archive-pill-list">
-          {onInspect&&<button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
-          {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Filter documents in Document Search</button>}
-          {onClose&&<button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel||'Clear subject filter'}</button>}
-        </div>
-      </div>
+      <p className="archive-detail-context">{contextParts.join(' · ')}</p>
       <h2>{label}{heading&&heading!==label?` — ${heading}`:''}</h2>
       {subject.short_title&&subject.title&&subject.title!==subject.short_title&&<p className="archive-source-meta">{subject.title}</p>}
       <p className="archive-entity-meta">
@@ -101,10 +90,10 @@ export function SubjectDetail({
         {sponsorDisplay&&<span>
           {(subject.introduced_date||subject.received_date)&&<span aria-hidden="true"> · </span>}
           <strong>Sponsor:</strong>{' '}
-          {subject.sponsor_bioguide_id&&onMember
-            ?<button type="button" className="explorer-text-button" onClick={()=>onMember(String(subject.sponsor_bioguide_id))}>
+          {subject.sponsor_bioguide_id
+            ?<ExplorerLink tab="members" field="member" value={String(subject.sponsor_bioguide_id)} onOpen={onMember}>
                 {sponsorDisplay}
-              </button>
+              </ExplorerLink>
             :<span>{sponsorDisplay}</span>}
           {(subject.sponsor_party||subject.sponsor_state)&&` (${[subject.sponsor_party,subject.sponsor_state].filter(Boolean).join('-')})`}
         </span>}
@@ -113,18 +102,23 @@ export function SubjectDetail({
           <strong>Organization:</strong> {subject.organization}
         </span>}
       </p>
-      {(congressUrl||gpoUrl||regsUrl||spicyGovUrl)&&<div className="archive-pill-list">
-        {congressUrl&&<a className="archive-measure-pill" href={congressUrl} target="_blank" rel="noreferrer">Congress.gov</a>}
-        {gpoUrl&&<a className="archive-measure-pill" href={gpoUrl} target="_blank" rel="noreferrer">GPO GovInfo</a>}
-        {regsUrl&&<a className="archive-measure-pill" href={regsUrl} target="_blank" rel="noreferrer">spicy-regs</a>}
-        {spicyGovUrl&&<a className="archive-measure-pill" href={spicyGovUrl} target="_blank" rel="noreferrer">Explore on SpicyGov →</a>}
-      </div>}
       {(subject.latest_action_date||subject.latest_action_text)&&<p className="archive-source-meta">
         <strong>Latest action{subject.latest_action_date?` (${day(subject.latest_action_date)})`:''}:</strong> {subject.latest_action_text||'Recorded'}
       </p>}
       {subject.public_law_number!=null&&subject.public_law_number!==''&&<p className="archive-source-meta">
         <strong>Public Law:</strong> {subject.public_law_number}
       </p>}
+      <div className="archive-pill-list">
+        {onInspect&&<button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
+        {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Find related documents</button>}
+        {onClose&&<button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel||'Clear subject filter'}</button>}
+      </div>
+      {(congressUrl||gpoUrl||regsUrl||spicyGovUrl)&&<details className="archive-profile-sources"><summary>Sources</summary><div className="archive-pill-list">
+        {congressUrl&&<a className="archive-measure-pill" href={congressUrl} target="_blank" rel="noreferrer">Congress.gov</a>}
+        {gpoUrl&&<a className="archive-measure-pill" href={gpoUrl} target="_blank" rel="noreferrer">Bill text on GPO GovInfo</a>}
+        {regsUrl&&<a className="archive-measure-pill" href={regsUrl} target="_blank" rel="noreferrer">Search regulations on spicy-regs</a>}
+        {spicyGovUrl&&<a className="archive-measure-pill" href={spicyGovUrl} target="_blank" rel="noreferrer">Explore on SpicyGov →</a>}
+      </div></details>}
     </header>
 
     {nominees.length>0?<div className="archive-entity-section">
@@ -137,53 +131,12 @@ export function SubjectDetail({
           </span>
         </li>)}
       </ul>
-    </div>:isNom&&<div className="archive-entity-section">
-      <h3>Nominees</h3>
+    </div>:isNom&&<details className="archive-source-meta">
+      <summary>Nominee coverage</summary>
       <p>Individual nominee details are unavailable in this release.</p>
-    </div>}
+    </details>}
 
-    {(committees.length>0||billActivities.length>0)&&<div className="archive-entity-section">
-      <h3>Committees &amp; Activities</h3>
-      {committees.length>0&&<div className="archive-pill-list">
-        {committees.map((c:any,i:number)=>{
-          const code=String(typeof c==='string'?c:(c.committee_key??c.system_code??'')).toLowerCase();
-          const cLabel=typeof c==='object'&&c.name?c.name:committeeLabel(code,committeesCatalog,subject.congress);
-          return code&&onCommittee
-            ?<button key={code||i} type="button" className="archive-measure-pill" onClick={()=>onCommittee(code)}>{cLabel}</button>
-            :<span key={code||i} className="archive-measure-pill">{cLabel}</span>;
-        })}
-      </div>}
-      {!compact&&billActivities.length>0&&<ul className="archive-entity-list">
-        {billActivities.map((act:any,i:number)=>{
-          const code=String(act.committee_key??act.system_code??'').toLowerCase();
-          return <li key={i}>
-            <strong>{act.activity||act.name||'Activity'}</strong>
-            {code&&<span className="archive-source-meta"> · {committeeLabel(code,committeesCatalog,subject.congress)}</span>}
-            {act.date&&<span className="archive-source-meta"> · {day(act.date)}</span>}
-          </li>;
-        })}
-      </ul>}
-    </div>}
-
-    {isNom&&(!compact||nominationActivityGroups.length>0)&&<div className="archive-entity-section">
-      <h3>Committee activities</h3>
-      {subject.committee_activities===undefined?<p>This release does not include nomination committee activities.</p>
-        :subject.committee_activities===null?<p>The source did not supply readable committee activities.</p>
-        :!nominationActivityGroups.length?<p>The source lists no committee activity groups.</p>
-        :(compact?nominationActivityGroups.slice(0,3):nominationActivityGroups).map((group:any,i:number)=>{
-          const code=String(group.system_code??'').toLowerCase();
-          const groupActivities=Array.isArray(group.activities)&&(compact?group.activities.slice(0,4):group.activities);
-          return <div key={i}>
-            <h4>{code?committeeLabel(code,committeesCatalog,subject.congress):'Committee not stated'}</h4>
-            {group.activities==null?<p>The source did not supply readable activities for this committee.</p>
-              :!group.activities.length?<p>The source lists no activities for this committee.</p>
-              :<ul className="archive-entity-list">{(groupActivities as any[]).map((activity:any,j:number)=><li key={j}>
-                <strong>{activity.name??'Activity name not stated'}</strong>
-                <span className="archive-source-meta"> · {activity.date?activity.date:'Date not stated'}</span>
-              </li>)}</ul>}
-          </div>;
-        })}
-    </div>}
+    <SubjectCommittees subject={subject} catalog={committeesCatalog} nomination={isNom} compact={compact} onCommittee={onCommittee}/>
 
     {cboEstimates.length>0&&<div className="archive-entity-section">
       <h3>CBO Cost Estimates ({cboEstimates.length})</h3>
@@ -251,10 +204,10 @@ export function SubjectDetail({
         {relatedBills.map((rb:any,i:number)=>{
           const rbKey=String(rb.subject_key??rb.bill_id??'');
           const rbLabel=formatSubject(rbKey,rb);
-          return rbKey&&onSubject
-            ?<button key={rbKey||i} type="button" className="archive-measure-pill" onClick={()=>onSubject(rbKey)}>
+          return rbKey
+            ?<ExplorerLink key={rbKey} tab="subjects" field="subject" value={rbKey} className="archive-measure-pill" onOpen={onSubject}>
                 {rbLabel}{rb.relationship||rb.type?` (${rb.relationship||rb.type})`:''}
-              </button>
+              </ExplorerLink>
             :<span key={rbKey||i} className="archive-measure-pill">{rbLabel}</span>;
         })}
       </div>
@@ -265,11 +218,15 @@ export function SubjectDetail({
       <ul className="archive-entity-list">
         {hearings.map((h:any)=>{
           const ev=String(h.event_id??h.meeting_key??'');
+          const title = h.title || `Hearing ${ev}`;
+          const longTitle = title.length > 200;
+          const linkLabel = longTitle ? title.slice(0,160).replace(/\s+\S*$/,'')+'…' : title;
           return <li key={ev}>
-            {onHearing
-              ?<button type="button" className="explorer-text-button" onClick={()=>onHearing(ev)}>{h.title||`Hearing ${ev}`}</button>
+            {ev
+              ?<ExplorerLink tab="hearings" field="hearing" value={ev} onOpen={onHearing}>{linkLabel}</ExplorerLink>
               :<span>{h.title||`Hearing ${ev}`}</span>}
             {h.meeting_date&&<span className="archive-source-meta"> · {day(h.meeting_date)}</span>}
+            {longTitle && <details className="archive-source-meta"><summary>Full hearing title</summary>{title}</details>}
           </li>;
         })}
       </ul>
@@ -278,15 +235,21 @@ export function SubjectDetail({
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
       <h3>Archived Documents ({documents.length})</h3>
       <ul className="archive-entity-list">
-        {documents.slice(0,20).map((doc:any)=>{
-          const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
-          return <li key={doc.list_row}>
-            <button type="button" className="explorer-text-button" onClick={()=>onSelect(doc.list_row)}>{pres.title}</button>
-            <span className="archive-source-meta">
-              {doc.document_date?` · ${day(doc.document_date)}`:''}
-              {pres.kinds[0]?` · ${pres.kinds[0]}`:''}
-              {pres.format?` (${pres.format})`:''}
-            </span>
+        {[...documentGroups.entries()].slice(0,20).map(([groupKey,copies])=>{
+          const doc = copies[0];
+          const pres = presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
+          return <li key={groupKey}>
+            {copies.length===1 ? <>
+              {doc.list_row != null ? <button type="button" className="explorer-text-button" onClick={()=>onSelect(doc.list_row)}>{pres.title}</button> : pres.title}
+              <span className="archive-source-meta">{[day(doc.document_date),pres.format].filter(Boolean).map(value=>' · '+value)}</span>
+            </> : <>
+              <strong>{pres.title}</strong>
+              <ul>{copies.map((copy,i)=><li key={copy.list_row ?? i}>
+                {copy.list_row != null ? <button type="button" className="explorer-text-button" title={copy.filename} onClick={()=>onSelect(copy.list_row)}>
+                  {String(copy.format ?? 'File').toUpperCase()} copy {i+1}
+                </button> : (copy.filename || 'File '+(i+1))}{copy.document_date && <span className="archive-source-meta"> · {day(copy.document_date)}</span>}
+              </li>)}</ul>
+            </>}
           </li>;
         })}
       </ul>

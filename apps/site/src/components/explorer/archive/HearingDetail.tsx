@@ -10,6 +10,7 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, RelationNotice, StatementDocuments, day} from './ArchiveRows.tsx';
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
 import {savedCopy} from '../reader/archive-display.ts';
 import {transcriptSourceLabel, witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
@@ -128,6 +129,8 @@ export function HearingDetail({
     congressLabel(meeting.congress),
     formatChamber(meeting.chamber),
     formatMeetingType(meeting.meeting_type),
+  ].filter(Boolean);
+  const statusParts=[
     (meeting.publisher_status??meeting.status)?`Publisher status: ${meeting.publisher_status??meeting.status}`:null,
     `Outcome: ${meeting.outcome??'evidence unavailable in this release'}`,
   ].filter(Boolean);
@@ -137,23 +140,35 @@ export function HearingDetail({
   const witnessCount=witnesses.filter(w=>!witnessRecordEntryLabel(w.witness_type)).length;
   const shownWitnesses=compact?witnesses.slice(0,6):witnesses;
 
+  const linkedDocumentRows = new Set([
+    ...shownWitnesses.flatMap(w => (w.documents ?? []).map((d:any) => d.list_row)),
+    ...transcripts.map(t => t.list_row),
+  ].filter(row => row != null).map(Number));
+  const otherDocuments = documents.filter(doc => doc.list_row == null || !linkedDocumentRows.has(Number(doc.list_row)));
+  const coverageNotes = [
+    ['Recordings',coverage.recording],['Witnesses',coverage.witnesses],
+    ['Hearing documents',coverage.documents],['Transcripts',coverage.transcript],
+  ].filter(([,state])=>['empty','unknown','unresolved','not_stated','confirmed_absent','not_public'].includes(state));
+
   return <section className="archive-entity-card" aria-label="Hearing details" data-archive-entity="hearing">
     <header className="archive-entity-header">
-      <div className="archive-entity-header-top">
-        <p className="archive-detail-context">{contextParts.join(' · ')||'Congressional Hearing'}</p>
-        <div className="archive-pill-list">
-          {spicyGovHearingUrl(meeting)&&<a className="archive-measure-pill" href={spicyGovHearingUrl(meeting)!} target="_blank" rel="noreferrer">Explore on SpicyGov →</a>}
-          {onInspect&&<button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
-          {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Filter documents in Document Search</button>}
-          {onClose&&<button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel||'Close hearing details'}</button>}
-        </div>
-      </div>
-      {meeting.outcome_reason&&<p className="archive-entity-meta">{meeting.outcome_reason}</p>}
-      {meeting.outcome_basis&&<p className="archive-entity-meta">Outcome evidence: {meeting.outcome_basis.replaceAll('_',' ')}{meeting.outcome_source_reference?` · ${meeting.outcome_source_reference}`:''}</p>}
-      {publisherStatuses.length>0&&<details><summary>Publisher status observations ({publisherStatuses.length})</summary><ul>{publisherStatuses.map((obs:any,i:number)=><li key={i}>{obs.source}: {obs.status} · {day(obs.meeting_date)}{obs.record_sha?` · source ${obs.record_sha}`:''}</li>)}</ul></details>}
+      <p className="archive-detail-context">{contextParts.join(' · ')||'Congressional Hearing'}</p>
       <h2>{meeting.title||`Hearing ${eventId}`}</h2>
       {meeting.meeting_date && <p className="archive-entity-meta"><strong>Date:</strong> {day(meeting.meeting_date)}</p>}
+      <p className="archive-source-meta">{statusParts.join(' · ')}</p>
+      <div className="archive-pill-list">
+        {onInspect&&<button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
+        {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Find related documents</button>}
+        {onClose&&<button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel||'Close hearing details'}</button>}
+      </div>
+      {(meeting.outcome_reason || meeting.outcome_basis || publisherStatuses.length>0) && <details>
+        <summary>How the hearing status was established</summary>
+        {meeting.outcome_reason&&<p>{meeting.outcome_reason}</p>}
+        {meeting.outcome_basis&&<p>Outcome evidence: {meeting.outcome_basis.replaceAll('_',' ')}{meeting.outcome_source_reference?` · ${meeting.outcome_source_reference}`:''}</p>}
+        {publisherStatuses.length>0&&<ul>{publisherStatuses.map((obs:any,i:number)=><li key={i}>{obs.source}: {obs.status} · {day(obs.meeting_date)}{obs.record_sha?` · source ${obs.record_sha}`:''}</li>)}</ul>}
+      </details>}
       {eventId && <details className="archive-profile-sources"><summary>Sources</summary>
+        {spicyGovHearingUrl(meeting)&&<a href={spicyGovHearingUrl(meeting)!} target="_blank" rel="noreferrer">Explore on SpicyGov →</a>}
         <p>Hearing event ID · {eventId}</p>
       </details>}
       {!compact&&eventId&&<CitableReceipt kind="hearing" releaseId={releaseId} rawBase={rawBase} eventId={eventId}/>}
@@ -163,10 +178,9 @@ export function HearingDetail({
     <RelationNotice label="Bill details" state={relation.bills}/>
     <RelationNotice label="Nomination details" state={relation.nominations}/>
     <RelationNotice label="Coverage details" state={relation.coverage}/>
-    <RelationNotice label="Recordings" state={relation.recordings} coverage={coverage.recording}/>
-    <RelationNotice label="Witnesses" state={relation.witnesses} coverage={coverage.witnesses}/>
-    <RelationNotice label="Hearing documents" coverage={coverage.documents}/>
-    <RelationNotice label="Transcripts" coverage={coverage.transcript}/>
+    <RelationNotice label="Recordings" state={relation.recordings}/>
+    <RelationNotice label="Witnesses" state={relation.witnesses}/>
+
 
     {committeeItems.length>0&&<div className="archive-entity-section">
       <h3>Committees</h3>
@@ -175,8 +189,8 @@ export function HearingDetail({
           const code=String(c.committee_key??c.system_code??'').toLowerCase();
           const label=c.resolved_name||c.name||committeeLabel(code,committeesCatalog,dateOrCongress);
           return <span key={code} className="archive-pill-group">
-            {onCommittee
-              ?<button type="button" className="archive-measure-pill" onClick={()=>onCommittee(code)}>{label}</button>
+            {code
+              ?<ExplorerLink className="archive-measure-pill" tab="committees" field="committee" value={code} onOpen={onCommittee}>{label}</ExplorerLink>
               :<span className="archive-measure-pill">{label}</span>}
           </span>;
         })}
@@ -208,10 +222,10 @@ export function HearingDetail({
           const title=sub.short_title||sub.title||sub.description||'';
           const subUnlisted=unlistedText(sub);
           return <span key={key} className="archive-subject-item">
-            {onSubject
-              ?<button type="button" className="archive-measure-pill" onClick={()=>onSubject(key)}>
+            {key
+              ?<ExplorerLink className="archive-measure-pill" tab="subjects" field="subject" value={key} onOpen={onSubject}>
                   {label}{title?` — ${title}`:''}
-                </button>
+                </ExplorerLink>
               :<span className="archive-measure-pill">{label}{title?` — ${title}`:''}</span>}
             {subUnlisted&&<span className="archive-source-meta"> ({subUnlisted})</span>}
           </span>;
@@ -258,8 +272,6 @@ export function HearingDetail({
     </div>}
 
     <RelationNotice label="Recording associations" state={meeting.recording_associations_state}/>
-    {meeting.recording_associations_state==='ready'&&!observations.length&&
-      <p className="archive-source-meta">The archive lists no supported recording associations for this hearing.</p>}
     {observations.length>0&&<div className="archive-entity-section">
       <h3>Recording evidence</h3>
       <RecordingObservations observations={observations}/>
@@ -299,31 +311,34 @@ export function HearingDetail({
           const wKey=w.witness_key||w.name_key||'';
           const recordLabel=witnessRecordEntryLabel(w.witness_type);
           const label=witnessLabel(w)||wKey;
-          const roleParts=[w.position,label===w.organization?null:w.organization,w.on_behalf_of?`on behalf of ${w.on_behalf_of}`:null].filter(Boolean);
+
           const docs:any[]=Array.isArray(w.documents)?w.documents:[];
           const named=witnessMember(w);
           const wUnlisted=unlistedText(w);
           const wOrgLinks:any[]=Array.isArray(w.org_links)?[...new Map(w.org_links.filter((l:any)=>l?.org_id).map((l:any)=>[String(l.org_id),l])).values()]:[];
+          const linkedEmployer = wOrgLinks.some(link => [link.raw_text,link.display_name].includes(w.organization));
+          const roleParts=[w.position,label===w.organization||linkedEmployer?null:w.organization,
+            w.on_behalf_of?`on behalf of ${w.on_behalf_of}`:null].filter(Boolean);
           return <li key={`${wKey}-${i}`} className="archive-witness-item">
             <div className="archive-witness-header">
               {w.panel!=null&&<span className="archive-witness-panel">{recordLabel ? String(w.panel) : `Panel ${w.panel}`}: </span>}
-              {wKey&&onWitness
-                ?<button type="button" className="explorer-text-button archive-entity-link" onClick={()=>onWitness(String(wKey))}><strong>{label}</strong></button>
+              {wKey
+                ?<ExplorerLink tab="witnesses" field="witness" value={String(wKey)} onOpen={onWitness}><strong>{label}</strong></ExplorerLink>
                 :<strong>{label}</strong>}
-              {w.person_key&&onPerson&&<>
+              {w.person_key&&<>
                 <span aria-hidden="true"> · </span>
-                <button type="button" className="archive-measure-pill" onClick={()=>onPerson(String(w.person_key))}>All appearances</button>
+                <ExplorerLink tab="witnesses" field="person" value={String(w.person_key)} onOpen={onPerson}>All appearances</ExplorerLink>
               </>}
-              {wOrgLinks.length>0&&onOrganization&&wOrgLinks.map((link:any)=><span key={link.org_id}>
+              {wOrgLinks.length>0&&wOrgLinks.map((link:any)=><span key={link.org_id}>
                 <span aria-hidden="true"> · </span>
-                <button type="button" className="archive-measure-pill" onClick={()=>onOrganization(String(link.org_id))}>
+                <ExplorerLink tab="organizations" field="org" value={String(link.org_id)} onOpen={onOrganization}>
                   {link.display_name||link.raw_text||link.org_id}
-                </button>
+                </ExplorerLink>
               </span>)}
-              {named&&onMember&&<>
+              {named&&<>
                 <span aria-hidden="true"> · </span>
-                <button type="button" className="archive-measure-pill" onClick={()=>onMember(named.bioguide_id)}>
-                  {named.name_matched?'View member profile (matched by name)':'View member profile'}</button>
+                <ExplorerLink tab="members" field="member" value={named.bioguide_id} onOpen={onMember}>
+                  {named.name_matched?'View member profile (matched by name)':'View member profile'}</ExplorerLink>
               </>}
               {wUnlisted&&<span className="archive-source-meta"> · {wUnlisted}</span>}
             </div>
@@ -364,10 +379,10 @@ export function HearingDetail({
       </ul>
     </div>}
 
-    {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
-      <h3>Hearing Documents ({documents.length})</h3>
+    {otherDocuments.length>0&&onSelect&&<div className="archive-entity-section">
+      <h3>{otherDocuments.length < documents.length ? 'Other hearing documents' : 'Hearing Documents'} ({otherDocuments.length})</h3>
       <ul className="archive-entity-list">
-        {documents.slice(0,25).map((doc:any)=>{
+        {otherDocuments.slice(0,compact?3:25).map((doc:any)=>{
           const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
           return <li key={doc.list_row}>
             <button type="button" className="explorer-text-button" onClick={()=>onSelect(doc.list_row)}>{pres.title}</button>
@@ -380,5 +395,10 @@ export function HearingDetail({
         })}
       </ul>
     </div>}
+    {(coverageNotes.length>0 || (meeting.recording_associations_state==='ready'&&!observations.length)) && <details className="archive-source-meta">
+      <summary>What the hearing sources cover</summary>
+      {coverageNotes.map(([label,state])=><RelationNotice key={label} label={label} coverage={state}/>)}
+      {meeting.recording_associations_state==='ready'&&!observations.length && <p>The archive lists no supported recording associations for this hearing.</p>}
+    </details>}
   </section>;
 }

@@ -5,7 +5,7 @@ import {
   type PassageHit,
   type PassageSearchResponse,
 } from './spicy-search.ts';
-import {SPICYENGINE_SEARCH_ORIGIN} from './search-config.ts';
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {PublicLink} from './ArchiveRows.tsx';
 import {integer} from '../view/request-state.tsx';
 import {CitationPreviewLayer, InlineCitationText} from './InlineCitationText.tsx';
@@ -42,7 +42,7 @@ export function GuidedRecipesBar({
         aria-pressed={mode === 'metadata'}
         onClick={() => onSelectMode('metadata')}
       >
-        Metadata &amp; URLs
+        Titles &amp; filenames
       </button>
       <button
         type="button"
@@ -50,7 +50,7 @@ export function GuidedRecipesBar({
         aria-pressed={mode === 'passages'}
         onClick={() => onSelectMode('passages')}
       >
-        Full-text passages
+        Document text
       </button>
       <button
         type="button"
@@ -58,33 +58,23 @@ export function GuidedRecipesBar({
         aria-pressed={mode === 'top_orgs'}
         onClick={() => onSelectMode('top_orgs')}
       >
-        Top testifying organizations
+        Organizations by topic
       </button>
     </div>
-    <div className="archive-recipe-pills">
-      <span className="archive-source-meta">Guided questions:</span>
-      <button
-        type="button"
-        className="archive-filter-pill"
-        onClick={() => onRunRecipe('passages', currentQuery.trim() || 'artificial intelligence')}
-      >
-        Testimony mentioning…
-      </button>
-      <button
-        type="button"
-        className="archive-filter-pill"
-        onClick={() => onRunRecipe('top_orgs', currentQuery.trim() || 'artificial intelligence')}
-      >
-        Top testifying organizations on…
-      </button>
-      <button
-        type="button"
-        className="archive-filter-pill"
-        onClick={onOpenAccountability}
-      >
-        Removed or recovered committee documents →
-      </button>
-    </div>
+    {mode === 'metadata' && !currentQuery && <details className="archive-recipe-examples">
+      <summary>Example searches</summary>
+      <div className="archive-recipe-pills">
+        <button type="button" className="explorer-text-button" onClick={() => onRunRecipe('passages', 'artificial intelligence')}>
+          Find passages about artificial intelligence
+        </button>
+        <button type="button" className="explorer-text-button" onClick={() => onRunRecipe('top_orgs', 'energy')}>
+          Who testified about energy?
+        </button>
+        <button type="button" className="explorer-text-button" onClick={onOpenAccountability}>
+          Find a removed or recovered document
+        </button>
+      </div>
+    </details>}
     {mode !== 'metadata' && <div className="archive-recipe-examples">
       <span className="archive-source-meta">Try topic:</span>
       {guidedTopics.map(topic => <button
@@ -102,7 +92,9 @@ export function GuidedRecipesBar({
 function PassageHitCard({
   hit,
   onOpenKey,
+  grouped = false,
 }: {
+  grouped?: boolean;
   hit: PassageHit;
   onOpenKey: (linkKey: string) => void;
 }) {
@@ -130,18 +122,13 @@ function PassageHitCard({
         {[hit.crumb, hit.citationSource ? hit.citationSource.field : hit.kind === 'text' ? 'Indexed passage' : hit.kind]
           .filter(Boolean).join(' · ')}
       </span>
-      {hit.linkKey ? (
-        <button type="button" className="archive-document" onClick={() => onOpenKey(hit.linkKey!)}>
+      {!grouped && (hit.linkKey ? (
+        <ExplorerLink tab="documents" field="key" value={hit.linkKey} onOpen={onOpenKey} className="archive-document">
           <strong>{hit.title}</strong>
-        </button>
-      ) : (
-        <strong className="archive-passage-title">{hit.title}</strong>
-      )}
+        </ExplorerLink>
+      ) : <strong className="archive-passage-title">{hit.title}</strong>)}
       {hit.snippet && <p className="archive-passage-snippet">{hit.snippet}</p>}
       <div className="archive-pill-list">
-        {hit.linkKey && <button type="button" className="archive-measure-pill" onClick={() => onOpenKey(hit.linkKey!)}>
-          Open document in Explorer →
-        </button>}
         {hit.occurrences && hit.occurrences.length > 1 && <label>
           Citation occurrence{' '}
           <select value={sectionUrl} disabled={loading} onChange={event => {
@@ -158,7 +145,7 @@ function PassageHitCard({
           {expanded ? 'Hide full passage' : 'Read passage'}
         </button>
         {hit.publisherUrl && !hit.citationSource && <span className="archive-measure-pill"><PublicLink url={hit.publisherUrl}>Publisher page</PublicLink></span>}
-        {hit.sourceUrl && <span className="archive-measure-pill"><PublicLink url={hit.sourceUrl}>Source file</PublicLink></span>}
+        {hit.sourceUrl && (hit.sourceUrl !== hit.publisherUrl || hit.citationSource) && <span className="archive-measure-pill"><PublicLink url={hit.sourceUrl}>Source file</PublicLink></span>}
       </div>
       {expanded && <div className="archive-passage-expanded">
         {loading ? <p className="archive-source-meta">Loading passage…</p>
@@ -178,10 +165,6 @@ function PassageHitCard({
         </div>}
       </div>}
     </div>
-    <span className="archive-row-format">{hit.crumb || 'Passage'}</span>
-    <div className="archive-row-dates">
-      {hit.linkKey && <span>key: {hit.linkKey}</span>}
-    </div>
   </li>;
 }
 
@@ -200,48 +183,60 @@ export function PassageResults({
 }) {
   if (!data.query) {
     return <p className="explorer-muted">
-      Enter keywords or a quoted phrase above to search full document passages via SpicyEngine (<code>{SPICYENGINE_SEARCH_ORIGIN}</code>).
+      Enter a word or quoted phrase to find it in document text.
     </p>;
   }
 
   if (data.state === 'unavailable') {
-    return <div role="status" className="archive-notice">
-      <h2>Full-text passage search is currently unreachable from this browser</h2>
-      <p>
-        {data.reason ? `${data.reason}. ` : ''}
-        Metadata &amp; URL search remains available directly in your browser, or you can query <code>search_docs</code> through Congress Explorer MCP.
-      </p>
+    return <div role="status" className="archive-notice" data-archive-passage-unavailable>
+      <h2>Document text search is unavailable</h2>
+      <p>You can still search document titles and filenames for “{data.query}”.</p>
       <div className="archive-pill-list">
-        <button type="button" className="archive-measure-pill" onClick={onRetry}>Retry passage search</button>
-        <button type="button" className="archive-measure-pill" onClick={onSwitchToMetadata}>Switch to Metadata &amp; URLs</button>
+        <button type="button" className="archive-measure-pill" onClick={onSwitchToMetadata}>Search titles and filenames</button>
+        <button type="button" className="explorer-text-button" onClick={onRetry}>Retry text search</button>
       </div>
     </div>;
   }
 
+  const groups = new Map<string, PassageHit[]>();
+  data.results.forEach((hit,index)=>{
+    // Separate passages stay available even when several point to one document.
+    const key = hit.linkKey || 'unlinked/'+index;
+    const group = groups.get(key);
+    if (group) group.push(hit);
+    else groups.set(key,[hit]);
+  });
+
   return <section aria-label="Full-text passage results" data-archive-passage-results>
     {data.releaseMismatch && data.releaseId && activeReleaseId && <p role="status" className="archive-notice">
-      Passage search indexed release <code>{data.releaseId.slice(0, 12)}</code>, which differs from the active archive release <code>{activeReleaseId.slice(0, 12)}</code>.
+      These passages come from a different archive release. The current document may have changed.
     </p>}
     <div className="archive-results-bar">
       <p className="archive-total" data-archive-total>
         {data.results.length === 0
           ? '0 matching passages'
-          : `${integer(data.results.length)}${data.hasMore ? '+' : ''} matching passages (${data.mode}${data.tookMs != null ? `, ${integer(data.tookMs)} ms` : ''})`}
+          : `${integer(data.results.length)}${data.hasMore ? '+' : ''} matching ${data.results.length === 1 && !data.hasMore ? 'passage' : 'passages'}`}
       </p>
     </div>
     {data.results.length === 0 ? (
       <div className="archive-zero-boundary" role="status">
         <p className="explorer-muted">
-          No indexed passages matched &ldquo;{data.query}&rdquo; in this release. Full-text search indexes extracted document text;
-          metadata-only or unextracted files can still appear under Metadata &amp; URLs search.
+          No indexed passages matched &ldquo;{data.query}&rdquo;. Searching titles and filenames also covers documents without searchable text.
         </p>
         <button type="button" className="archive-measure-pill" onClick={onSwitchToMetadata}>
-          Search metadata &amp; filenames instead
+          Search titles and filenames
         </button>
       </div>
     ) : (
       <ul className="archive-rows archive-passage-rows">
-        {data.results.map((hit, idx) => <PassageHitCard key={`${hit.id}:${idx}:${hit.url}`} hit={hit} onOpenKey={onOpenKey} />)}
+        {[...groups].map(([key,hits]) => hits.length === 1
+          ? <PassageHitCard key={key+hits[0].url} hit={hits[0]} onOpenKey={onOpenKey}/>
+          : <li key={key}><div className="archive-row-main">
+              <ExplorerLink tab="documents" field="key" value={key} onOpen={onOpenKey} className="archive-document"><strong>{hits[0].title}</strong></ExplorerLink>
+              <details><summary>View {hits.length} matching passages</summary>
+                <ul>{hits.map((hit,i)=><PassageHitCard key={hit.url+':'+i} hit={hit} grouped onOpenKey={onOpenKey}/>)}</ul>
+              </details>
+            </div></li>)}
       </ul>
     )}
     <CitationPreviewLayer/>
@@ -264,7 +259,9 @@ export function TopOrganizationsResults({
     </p>;
   }
   if (data.state === 'unavailable') {
-    return <p className="explorer-muted">{data.reason || 'Organizations are not published in this release.'}</p>;
+    return <div role="status" className="archive-notice"><p>{data.reason || 'Organizations are unavailable for this release.'}</p>
+      <button type="button" className="explorer-text-button" onClick={onSwitchToMetadata}>Search titles and filenames</button>
+    </div>;
   }
   const rows: any[] = Array.isArray(data.rows) ? data.rows : [];
   return <section aria-label="Top testifying organizations results" data-archive-top-orgs>
@@ -279,7 +276,7 @@ export function TopOrganizationsResults({
       </span>
     </div>
     <p className="archive-source-meta">
-      Counts reflect linked witness-organization records in matching hearings and documents in this release; unlinked witness affiliation strings are not included.
+      Ranked by witness appearances linked to an organization in the matching records.
     </p>
     {rows.length === 0 ? (
       <div className="archive-zero-boundary" role="status">
@@ -287,24 +284,20 @@ export function TopOrganizationsResults({
           No linked testifying organizations matched &ldquo;{data.topic}&rdquo; in this release.
         </p>
         <button type="button" className="archive-measure-pill" onClick={onSwitchToMetadata}>
-          Search document metadata instead
+          Search titles and filenames
         </button>
       </div>
     ) : (
       <ul className="archive-rows">
         {rows.map((org: any) => <li key={org.org_id}>
           <div className="archive-row-main">
-            <span className="archive-row-context">
-              {[org.taxonomy_parent, org.taxonomy_category, org.kind].filter(Boolean).join(' · ')}
-            </span>
-            <button type="button" className="archive-document" onClick={() => onInspectOrganization(org.org_id)}>
-              <strong>{org.display_name || org.org_id}</strong>
-              {Array.isArray(org.sample_hearings) && org.sample_hearings.length > 0 && (
-                <span className="archive-document-subtitle">e.g. {org.sample_hearings[0]}</span>
-              )}
-            </button>
+            <ExplorerLink tab="organizations" field="org" value={org.org_id} className="archive-document" onOpen={onInspectOrganization}>
+              <strong>{org.display_name || 'Organization profile'}</strong>
+            </ExplorerLink>
+            {org.hearing_examples?.length > 0
+              ? <span>Related hearing · <ExplorerLink tab="hearings" field="hearing" value={org.hearing_examples[0].id}>{org.hearing_examples[0].title}</ExplorerLink></span>
+              : org.sample_hearings?.length > 0 && <span>Related hearing · {org.sample_hearings[0]}</span>}
           </div>
-          <span className="archive-row-format">{org.org_id}</span>
           <div className="archive-row-dates">
             <span>{integer(org.matching_appearances)} matching {org.matching_appearances === 1 ? 'appearance' : 'appearances'}</span>
             <span>{integer(org.matching_hearings)} {org.matching_hearings === 1 ? 'hearing' : 'hearings'}</span>

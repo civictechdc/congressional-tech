@@ -1,4 +1,5 @@
 import {witnessLabel, type RelationState} from '../reader/archive-entities.ts';
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {dateLabels} from '../reader/archive-display.ts';
 import {validUrl} from '../browse/provenance.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
@@ -42,11 +43,12 @@ export function ArchiveRows({
     const hasMultipleVersions=Array.isArray(row.version_keys)&&row.version_keys.length>0;
     return <li key={row.list_row}>
       <div className="archive-row-main">
-        {presented.contextParts.length>0&&<span className="archive-row-context">{presented.contextParts.join(' · ')}</span>}
+        {presented.contextParts.length>0&&<span className="archive-row-context">{presented.contextParts.filter(part=>part!==presented.title).join(' · ')}</span>}
         <button type="button" className="archive-document" onClick={()=>onSelect(row.list_row)}>
           <strong>{presented.title}</strong>
-          {presented.subtitle&&<span className="archive-document-subtitle">{presented.subtitle}</span>}
         </button>
+        {presented.generatedTitle && presented.subtitle && <span className="archive-document-subtitle">{presented.subtitle}</span>}
+        {row.meeting_keys?.length === 1 && <ExplorerLink tab="hearings" field="hearing" value={String(row.meeting_keys[0])}>View hearing</ExplorerLink>}
       </div>
       <span className="archive-row-format">{rowFormatLabel}</span>
       <div className="archive-row-dates">

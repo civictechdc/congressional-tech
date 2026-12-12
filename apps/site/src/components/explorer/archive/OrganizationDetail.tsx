@@ -1,4 +1,7 @@
-import {useState,type ReactNode} from 'react';
+import {RecordPage} from './RecordPage.tsx';
+import {ExplorerLink} from './ExplorerLink.tsx';
+import {appearanceListings, organizationHearings} from './organization-hearings.ts';
+import {hearingDateText, hearingDocumentLabels} from './witness-hearing-presentation.ts';
 import taxonomy from '../../../../../../model/registries/ban-park-you-org-taxonomy.json';
 import {
   committeeLabel,
@@ -33,20 +36,6 @@ function formatTaxonomy(org: any): string | null {
   return catLabel || parentLabel || null;
 }
 
-
-function RecordPage({items,limit,label,children}:{items:any[];limit:number;label:string;children:(rows:any[])=>ReactNode}) {
-  const [page,setPage]=useState(0);
-  const last=Math.max(0,Math.ceil(items.length/limit)-1);
-  const current=Math.min(page,last),start=current*limit;
-  return <>
-    {children(items.slice(start,start+limit))}
-    {last>0 && <nav className="explorer-pagination" aria-label={label+' pages'}>
-      <button type="button" className="explorer-button" aria-label={'Previous '+label} disabled={!current} onClick={()=>setPage(current-1)}>Previous</button>
-      <span aria-live="polite">{start+1}–{Math.min(start+limit,items.length)} of {items.length}</span>
-      <button type="button" className="explorer-button" aria-label={'Next '+label} disabled={current===last} onClick={()=>setPage(current+1)}>Next</button>
-    </nav>}
-  </>;
-}
 
 export function OrganizationDetail({
   organization,
@@ -101,41 +90,38 @@ export function OrganizationDetail({
   const childOrgs: any[] = Array.isArray(organization.child_orgs) ? organization.child_orgs : [];
   const appearances: any[] = Array.isArray(organization.appearances) ? organization.appearances : [];
   const documents: any[] = Array.isArray(organization.documents) ? organization.documents : [];
-  const appearanceItems = compact ? appearances.slice(0, 5) : appearances;
-  const taxonomyLabel = formatTaxonomy(organization);
+  const {hearings,docs,otherDocuments} = organizationHearings(appearances,documents);
+  const hearingItems = compact ? hearings.slice(0,3) : hearings;
+  const category = formatTaxonomy(organization);
+  const kind = String(organization.kind || '').replaceAll('_',' ');
+  const classification = category?.toLowerCase() === kind.toLowerCase() ? category : [category,kind].filter(Boolean).join(' · ');
 
   return <section className="archive-entity-card" aria-label="Organization details" data-archive-entity="organization">
     {redirectedFrom && <p role="status" className="archive-redirect-note">
       The organization link you followed ({redirectedFrom}) now points to this organization.
     </p>}
     <header className="archive-entity-header">
+      <h2>{organization.display_name || organization.org_id}</h2>
       <div className="archive-entity-header-top">
-        <p className="archive-detail-context">Witness Organization Profile</p>
+        <p className="archive-detail-context">{classification || 'Witness organization'}</p>
         <div className="archive-pill-list">
           {onInspect && <button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
-          {onFilterDocuments && <button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Filter documents in Document Search</button>}
+          {onFilterDocuments && <ExplorerLink tab="documents" field="org" value={String(organization.org_id)} onOpen={onFilterDocuments} className="archive-measure-pill">Find related documents</ExplorerLink>}
           {onClose && <button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel || 'Close organization profile'}</button>}
         </div>
       </div>
-      <h2>{organization.display_name || organization.org_id}</h2>
-      {taxonomyLabel && <p className="archive-entity-meta"><strong>Category (Ban–Park–You):</strong> {taxonomyLabel}</p>}
-      {organization.kind && <p className="archive-entity-meta"><strong>Kind:</strong> {String(organization.kind)}</p>}
       {organization.parent_org_id && <p className="archive-entity-meta">
         <strong>Parent organization:</strong>{' '}
-        {onOrganization
-          ? <button type="button" className="archive-measure-pill" onClick={() => onOrganization(String(organization.parent_org_id))}>
-              {organization.parent_org?.display_name || organization.parent_org_id}
-            </button>
-          : <span>{organization.parent_org?.display_name || organization.parent_org_id}</span>}
+        <ExplorerLink tab="organizations" field="org" value={String(organization.parent_org_id)} onOpen={onOrganization}>
+          {organization.parent_org?.display_name || 'View parent organization'}
+        </ExplorerLink>
       </p>}
       {childOrgs.length > 0 && <p className="archive-entity-meta">
         <strong>Sub-organizations:</strong>{' '}
         <span className="archive-pill-list">
-          {childOrgs.map((child: any) => onOrganization
-            ? <button key={child.org_id} type="button" className="archive-measure-pill" onClick={() => onOrganization(String(child.org_id))}>
-                {child.display_name || child.org_id}
-              </button>
-            : <span key={child.org_id} className="archive-measure-pill">{child.display_name || child.org_id}</span>)}
+          {childOrgs.map((child:any,i:number)=>child.org_id
+            ? <ExplorerLink key={child.org_id} tab="organizations" field="org" value={String(child.org_id)} onOpen={onOrganization}>{child.display_name || 'View organization'}</ExplorerLink>
+            : <span key={i}>{child.display_name}</span>)}
         </span>
       </p>}
       <SpicyEntitiesCard
@@ -144,47 +130,55 @@ export function OrganizationDetail({
         publicationUrl={spicyEntitiesPublicationUrl}
         initialResult={spicyEntities ?? organization.preparedIdentity}
       />
-      <p className="archive-source-meta">
-        {Number(organization.appearance_count ?? appearances.length)} linked witness {Number(organization.appearance_count ?? appearances.length) === 1 ? 'appearance' : 'appearances'}
-      </p>
-      {!compact && organization.org_id && <CitableReceipt kind="organization" releaseId={releaseId} rawBase={rawBase} orgId={String(organization.org_id)} />}
     </header>
 
     <DirectoryEvidence cards={organization.directory_evidence} onWitness={onWitness} />
-    {appearances.length > 0 && <div className="archive-entity-section">
-      <h3>Witness Appearances ({appearances.length})</h3>
-      <RecordPage key={organization.org_id} items={appearanceItems} limit={20} label="appearances">{rows=><ul className="archive-entity-list" aria-label="Witness appearances">
-        {rows.map((app: any, i: number) => {
-          const ev = String(app.event_id ?? '').trim();
-          const cleanTitle = String(app.meeting_title || app.title || '').trim().replace(/^[-–—]+\s+/, '').trim();
-          const title = cleanTitle || (ev ? `Hearing ${ev}` : 'Recorded Witness Appearance');
-          return <li key={`${app.witness_key}:${ev}:${app.field ?? ''}:${i}`}>
-            {ev && onHearing
-              ? <button type="button" className="explorer-text-button" onClick={() => onHearing(ev)}><strong>{title}</strong></button>
-              : <strong>{title}</strong>}
-            {app.meeting_date && <span className="archive-source-meta"> · {day(app.meeting_date)}</span>}
-            {app.witness_key && <>
-              <span aria-hidden="true"> · </span>
-              {onWitness
-                ? <button type="button" className="archive-measure-pill" onClick={() => onWitness(String(app.witness_key))}>{app.witness_name || app.witness_key}</button>
-                : <span>{app.witness_name || app.witness_key}</span>}
-            </>}
-            {(app.position || app.raw_text || app.field) && <p className="archive-source-meta">
-              {[app.position, app.raw_text ? `Listed as "${app.raw_text}"` : null, app.field ? `(${app.field})` : null].filter(Boolean).join(' · ')}
-            </p>}
-            {Array.isArray(app.committee_keys) && app.committee_keys.length > 0 && <div className="archive-pill-list">
-              {app.committee_keys.map((ck: string) => onCommittee
-                ? <button key={ck} type="button" className="archive-measure-pill" onClick={() => onCommittee(ck)}>{committeeLabel(ck, committeesCatalog, app.meeting_date || app.congress)}</button>
-                : <span key={ck} className="archive-measure-pill">{committeeLabel(ck, committeesCatalog, app.meeting_date || app.congress)}</span>)}
-            </div>}
+    {hearings.length > 0 && <section className="archive-entity-section">
+      <h3>Hearings and appearances ({hearings.length})</h3>
+      {compact && hearings.length>hearingItems.length && <p className="archive-source-meta">Showing the first {hearingItems.length}.</p>}
+      <RecordPage key={organization.org_id} items={hearingItems} limit={10} label="appearances">{page=><ul className="archive-entity-list archive-hearing-cards" aria-label="Witness appearances">
+        {page.map(hearing=>{
+          const lead = hearing.appearances[0];
+          const title = String(lead.meeting_title || lead.title || '').replace(/^[-–—]+\s+/, '').trim() || 'Witness appearance';
+          const committees = [...new Set<string>(hearing.appearances.flatMap(a=>a.committee_keys ?? []))];
+          const related = [...hearing.documents].map(row=>docs.get(row)!);
+          const presentations = related.map(doc=>presentDocument(doc,undefined,undefined,undefined,committeesCatalog));
+          const labels = hearingDocumentLabels(related.map((doc,i)=>({title:presentations[i].title,filename:doc.filename,kinds:doc.document_kind})));
+          const date = day(lead.meeting_date);
+          return <li key={hearing.key} className="archive-hearing-card">
+            <h4 className="archive-hearing-title">
+              {date && <time className="archive-hearing-date" dateTime={date}>{hearingDateText(date)}</time>}
+              {hearing.event ? <ExplorerLink tab="hearings" field="hearing" value={hearing.event} onOpen={onHearing}>{title}</ExplorerLink> : title}
+            </h4>
+            {committees.length>0 && <div className="archive-hearing-context">{committees.map(code=>
+              <ExplorerLink key={code} tab="committees" field="committee" value={code} onOpen={onCommittee}>{committeeLabel(code,committeesCatalog,lead.meeting_date || lead.congress)}</ExplorerLink>
+            )}</div>}
+            {appearanceListings(hearing.appearances).map((group,i)=>{
+              const app = group[0], keys = [...new Set<string>(group.map(entry=>entry.witness_key).filter(Boolean))];
+              const name = app.witness_name || 'Witness record';
+              const behalf = app.field === 'on_behalf_of';
+              const affiliation = behalf ? 'Representing '+(app.raw_text || organization.display_name) :
+                app.raw_text && app.raw_text !== organization.display_name ? 'Listed as '+app.raw_text : null;
+              const context = [app.position,behalf && app.organization !== app.raw_text ? app.organization : null,affiliation].filter(Boolean).join(' · ');
+              return <div key={i}>
+                {keys.length===1 ? <ExplorerLink tab="witnesses" field="witness" value={keys[0]} onOpen={onWitness}>{name}</ExplorerLink> : <strong>{name}</strong>}
+                {context && <span className="archive-source-meta"> · {context}</span>}
+                {keys.length>1 && <details><summary>{keys.length} witness listings</summary>
+                  <ul>{keys.map((key,j)=><li key={key}><ExplorerLink tab="witnesses" field="witness" value={key} onOpen={onWitness}>{name} · source listing {j+1}</ExplorerLink></li>)}</ul>
+                </details>}
+              </div>;
+            })}
+            {related.length>0 && onSelect && <details><summary>{related.length===1?'1 hearing document':related.length+' hearing documents'}</summary>
+              <ul>{related.map((doc,i)=><li key={doc.list_row}><button type="button" className="explorer-text-button" onClick={()=>onSelect(doc.list_row)}>{labels[i]}</button></li>)}</ul>
+            </details>}
           </li>;
         })}
       </ul>}</RecordPage>
-    </div>}
+    </section>}
 
-    {!compact && documents.length > 0 && onSelect && <div className="archive-entity-section">
-      <h3>Submitted Documents ({documents.length})</h3>
-      <RecordPage key={organization.org_id} items={documents} limit={20} label="documents">{rows=><ul className="archive-entity-list">
+    {!compact && otherDocuments.length > 0 && onSelect && <div className="archive-entity-section">
+      <h3>Other documents ({otherDocuments.length})</h3>
+      <RecordPage key={organization.org_id} items={otherDocuments} limit={20} label="documents">{rows=><ul className="archive-entity-list">
         {rows.map((doc: any) => {
           const pres = presentDocument(doc, undefined, undefined, undefined, committeesCatalog);
           return <li key={doc.list_row}>
@@ -197,6 +191,9 @@ export function OrganizationDetail({
           </li>;
         })}
       </ul>}</RecordPage>
+    </div>}
+    {!compact && organization.org_id && <div className="archive-entity-section">
+      <CitableReceipt kind="organization" releaseId={releaseId} rawBase={rawBase} orgId={String(organization.org_id)} />
     </div>}
   </section>;
 }

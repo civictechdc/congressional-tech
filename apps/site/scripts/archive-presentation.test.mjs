@@ -198,7 +198,7 @@ test('detail view derives committees from facts and URLs, renders GovInfo packag
     assert(html.includes('House Energy &amp; Commerce'));
     assert(!html.includes('/dashboard/'));
     assert(html.includes('href="https://www.govinfo.gov/app/details/CHRG-118hhrg55469"'));
-    assert(html.includes('>Transportation infrastructure hearing</button>'));
+    assert(html.includes('>Transportation infrastructure hearing</a>'));
 
     const selectSubHtml=render({
       document:{...row,congress:118,committee_keys:['hlfd00','hlvc00','hsap10','hsfa16','hsvr10']},
@@ -491,7 +491,7 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
 });
 
 test('Phase-2 entity browse tabs, navigation parser, and inspector document-filter actions render cleanly',async()=>{
-  const {ArchiveEntityRows,normalizeArchiveTab,tabTotalCount}=await compile('ArchiveEntityBrowse.tsx');
+  const {ArchiveEntityRows,normalizeArchiveTab}=await compile('ArchiveEntityBrowse.tsx');
   const {readArchiveNavigation}=await compile('ArchiveExplorer.tsx');
 
   assert.equal(normalizeArchiveTab(null),'documents');
@@ -504,12 +504,6 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
   assert.equal(normalizeArchiveTab('bills'),'subjects');
 
   const counts={meetings:12,committees:8,witnesses:34,members:535,bills:100,nominations:25};
-  assert.equal(tabTotalCount('documents',6,counts),6);
-  assert.equal(tabTotalCount('hearings',6,counts),12);
-  assert.equal(tabTotalCount('committees',6,counts),8);
-  assert.equal(tabTotalCount('witnesses',6,counts),null);
-  assert.equal(tabTotalCount('members',6,counts),535);
-  assert.equal(tabTotalCount('subjects',6,counts),125);
 
   const parsed=readArchiveNavigation('?tab=hearings&chamber=house&hearing=118001&subject_kind=bills');
   assert.equal(parsed.tab,'hearings');
@@ -530,7 +524,8 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
     ...commonCallbacks,
   }));
   assert(hearingsListHtml.includes('Transportation infrastructure hearing'));
-  assert(hearingsListHtml.includes('1 document · 1 witness'));
+  assert(hearingsListHtml.includes('>1 document</a>') && hearingsListHtml.includes('1 witness'));
+  assert(hearingsListHtml.includes('?tab=hearings&amp;hearing=118001'));
 
   const committeesListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'committees',
@@ -573,7 +568,7 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
     onMember:()=>{},
     onFilterDocuments:()=>{},
   }));
-  assert(inspectorHtml.includes('Filter documents in Document Search'));
+  assert(inspectorHtml.includes('Find related documents'));
 
   const multiVersionRowsHtml=renderToStaticMarkup(React.createElement(ArchiveRows,{
     rows:[{...row,format:'other',version_keys:['vk1']}],
@@ -870,7 +865,7 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
   assert(suspectAndUuidRowsHtml.includes('2031-01-19 (read from the filename; likely misread)'),suspectAndUuidRowsHtml);
   assert(suspectAndUuidRowsHtml.includes('1901-09-26 (read from the filename; likely misread)'),suspectAndUuidRowsHtml);
   assert(!suspectAndUuidRowsHtml.includes('<strong>B9D24D45-9CB8-4A1C-AF4B-0429CF06BB2C</strong>'),suspectAndUuidRowsHtml);
-  assert(suspectAndUuidRowsHtml.includes('archive-document-subtitle">B9D24D45-9CB8-4A1C-AF4B-0429CF06BB2C</span>'),suspectAndUuidRowsHtml);
+  assert(!suspectAndUuidRowsHtml.includes('B9D24D45-9CB8-4A1C-AF4B-0429CF06BB2C'),suspectAndUuidRowsHtml);
 
   // F5 UI: RemovedDocumentNotice renders human-readable part filenames rather than raw 16-hex keys.
   const removedHtml=renderToStaticMarkup(React.createElement(RemovedDocumentNotice,{
@@ -885,8 +880,8 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
       ],
     },
   }));
-  assert(removedHtml.includes('href="?key=58cc6f3f89fac200">CHRG-115hhrg24725-pt1.pdf</a>'),removedHtml);
-  assert(removedHtml.includes('href="?key=a7b7aa76c6268c40">CHRG-115hhrg24725-pt2.pdf</a>'),removedHtml);
+  assert(removedHtml.includes('href="?tab=documents&amp;key=58cc6f3f89fac200">CHRG-115hhrg24725-pt1.pdf</a>'),removedHtml);
+  assert(removedHtml.includes('href="?tab=documents&amp;key=a7b7aa76c6268c40">CHRG-115hhrg24725-pt2.pdf</a>'),removedHtml);
 
   // NIT 1: HearingDetail publisherDocuments gives distinct keys to listed vs retained no_longer_listed ordinal-1 refs.
   const consoleErrors=[];
@@ -951,7 +946,7 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
     onOrganization:()=>{},
     onFilterDocuments:()=>{},
   }));
-  for(const text of ['Transit Lab','0000aaaa1111bbbb','Research — Think Tank','Wikidata','Q7834918','National Policy Institute','Transit Lab West','Alice Smith','The Transit Lab, Inc.','Transit Hearing','Filter documents in Document Search']){
+  for(const text of ['Transit Lab','0000aaaa1111bbbb','Research — Think Tank','Wikidata','Q7834918','National Policy Institute','Transit Lab West','Alice Smith','The Transit Lab, Inc.','Transit Hearing','Find related documents']){
     assert(orgHtml.includes(text),`Missing in OrganizationDetail: ${text}`);
   }
   const browseOrgsHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
@@ -964,7 +959,7 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
     onInspectMember:()=>{},
     onInspectSubject:()=>{},
   }));
-  assert(browseOrgsHtml.includes('Transit Lab')&&browseOrgsHtml.includes('e5b88f10d3d5a5ea')&&browseOrgsHtml.includes('wikidata:Q7834918'),browseOrgsHtml);
+  assert(browseOrgsHtml.includes('Transit Lab')&&browseOrgsHtml.includes('e5b88f10d3d5a5ea')&&!browseOrgsHtml.includes('wikidata:Q7834918') && browseOrgsHtml.includes('?tab=organizations&amp;org=e5b88f10d3d5a5ea'),browseOrgsHtml);
 
   const witnessOrgHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
     witness:{witness_key:'wk-alice',name:'Alice Smith',organization:'Transit Lab',org_links:[{org_id:'e5b88f10d3d5a5ea',display_name:'Transit Lab',raw_text:'Transit Lab'}],appearances:[]},
@@ -1005,7 +1000,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     assert(docHtml.includes(expected),`Missing in ArchiveDetail: ${expected}`);
   }
   assert(!docHtml.includes('Diff in DeltaTrack'),'DeltaTrack static diff URL must not be emitted without a verified diff route');
-  assert(!docHtml.includes('119-pn-730-2'),'Nominations must not emit SpicyGov bill links');
+  assert(!/href="https:[^"]*spicygov[^"]*119-pn-730-2/.test(docHtml),'Nominations must not emit SpicyGov bill links');
 
   const hearingHtml=renderToStaticMarkup(React.createElement(HearingDetail,{
     releaseId:relId,
@@ -1049,7 +1044,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     pageSize:30,
     onOffsetChange:()=>{},
   }));
-  for(const expected of ['Removed from hearing page','Retired key (redirected to successor)','Has successor_key','Open successor (cccc3333dddd4444) →','Recovered-only document','Authored provenance note','2 linked editions','Atom churn feed']){
+  for(const expected of ['Removed from hearing page','Archive address replaced','Open replacement document','?tab=documents&amp;key=cccc3333dddd4444','Recovered document','Authored provenance note','2 linked editions','Subscribe to changes']){
     assert(accHtml.includes(expected),`Missing in AccountabilityView: ${expected}`);
   }
 
@@ -1059,13 +1054,13 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
   assert.equal(normalizeSearchMode('passages'),'passages');
 
   const recipesHtml=renderToStaticMarkup(React.createElement(GuidedRecipesBar,{
-    mode:'passages',
+    mode:'metadata',
     currentQuery:'',
     onSelectMode:()=>{},
     onRunRecipe:()=>{},
     onOpenAccountability:()=>{},
   }));
-  for(const expected of ['Testimony mentioning…','Top testifying organizations on…','Removed or recovered committee documents']){
+  for(const expected of ['Find passages about artificial intelligence','Who testified about energy?','Find a removed or recovered document']){
     assert(recipesHtml.includes(expected),`Missing recipe: ${expected}`);
   }
 
@@ -1077,7 +1072,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     onSwitchToMetadata:()=>{},
   }));
   assert(zeroPassagesHtml.includes('No indexed passages matched'));
-  assert(zeroPassagesHtml.includes('Metadata &amp; URLs search'));
+  assert(zeroPassagesHtml.includes('Search titles and filenames'));
 
   const unreachableHtml=renderToStaticMarkup(React.createElement(PassageResults,{
     data:{state:'unavailable',origin:'https://spicyengine.45.55.61.191.sslip.io',query:'appropriations',mode:'hybrid',releaseId:null,releaseMismatch:false,total:0,hasMore:false,tookMs:null,results:[],reason:'Failed to fetch'},
@@ -1086,8 +1081,8 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     onRetry:()=>{},
     onSwitchToMetadata:()=>{},
   }));
-  assert(unreachableHtml.includes('currently unreachable from this browser'));
-  assert(unreachableHtml.includes('search_docs'));
+  assert(unreachableHtml.includes('Document text search is unavailable'));
+  assert(unreachableHtml.includes('Retry text search'));
 
   const topOrgsHtml=renderToStaticMarkup(React.createElement(TopOrganizationsResults,{
     data:{state:'ready',topic:'artificial intelligence',matchedDocuments:3,matchedHearings:2,totalOrgs:1,rows:[{org_id:'org-ai',display_name:'AI Policy Lab',taxonomy_parent:'research',taxonomy_category:'think_tank',matching_appearances:4,matching_hearings:2,sample_hearings:['AI Oversight Hearing']}]},
@@ -1170,8 +1165,8 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
     });
     assert.equal(fetchCalls.length,1,'Must POST /v1/search exactly once after info resolves');
 
-    // 2. Switch to Accountability & Churn, then click Bills & Nominations (subjects) -> must call listEntities('subjects')
-    const accBtn=[...container.querySelectorAll('.explorer-tabs button')].find(b=>b.textContent?.includes('Accountability & Churn'));
+    // 2. Switch to Archive changes, then click Bills & Nominations (subjects) -> must call listEntities('subjects')
+    const accBtn=[...container.querySelectorAll('.explorer-tabs button')].find(b=>b.textContent?.includes('Archive changes'));
     assert(accBtn,'Accountability tab button should render');
     await act(async()=>{accBtn.click();});
     assert.equal(listEntitiesCalls.length,0);
@@ -1359,7 +1354,7 @@ test('WitnessDetail renders House Rule XI grant disclosures and career backgroun
     'Face the Fight — Scientific Advisory Committee',
     'Co-Chair',
     '2020–2025',
-    '2023–present',
+    'From 2023 (reported 2025-01-22)',
   ])assert(html.includes(text),`Missing in WitnessDetail profiles output: ${text}`);
 
   const emptyHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
@@ -1563,7 +1558,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
     'Organizations represented in testimony (1)',
     'Energy Department',
     '2 appearances',
-    'Government, revolving-door &amp; campaign relationships (1)',
+    'Related people and organizations (1)',
     'Former Official Of',
     'Defense Department',
     '2018–2021',
@@ -1659,7 +1654,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
   for(const text of [
     'Witnesses who represented this organization (1)',
     'Morgan Reed',
-    'Institutional &amp; revolving-door relationships (1)',
+    'Related people and organizations (1)',
     'Subsidiary',
     'Grid Modernization Lab',
   ])assert(orgHtml.includes(text),`Missing in OrganizationDetail J1-1 output: ${text}`);

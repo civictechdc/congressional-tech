@@ -1,3 +1,5 @@
+import {ExplorerLink} from './ExplorerLink.tsx';
+import {RecordPage} from './RecordPage.tsx';
 import {ProfileSources} from './ProfileSources.tsx';
 import {useState} from 'react';
 import {
@@ -55,6 +57,7 @@ export function CommitteeDetail({
 
   return <section className="archive-entity-card" aria-label="Committee details" data-archive-entity="committee">
     <header className="archive-entity-header">
+      <h2>{displayName}</h2>
       <div className="archive-entity-header-top">
         <p className="archive-detail-context">
           {[
@@ -64,15 +67,13 @@ export function CommitteeDetail({
         </p>
         <div className="archive-pill-list">
           {onInspect&&<button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
-          {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Filter documents in Document Search</button>}
           {onClose&&<button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel||'Clear committee filter'}</button>}
         </div>
       </div>
-      <h2>{displayName}</h2>
       <p className="archive-entity-meta">
-        <span><strong>Documents:</strong> {Number(committee.doc_count??0).toLocaleString()}</span>
+        <ExplorerLink tab="documents" field="committee" value={code} onOpen={onFilterDocuments}>{Number(committee.doc_count??0).toLocaleString()} documents</ExplorerLink>
         <span aria-hidden="true"> · </span>
-        <span><strong>Hearings:</strong> {Number(committee.hearing_count??hearings.length).toLocaleString()}</span>
+        <ExplorerLink tab="hearings" field="committee" value={code}>{Number(committee.hearing_count??hearings.length).toLocaleString()} hearings</ExplorerLink>
         {committee.url&&<>
           <span aria-hidden="true"> · </span>
           <PublicLink url={committee.url}>Committee website</PublicLink>
@@ -84,11 +85,9 @@ export function CommitteeDetail({
       </p>
       {committee.parent_key&&<p className="archive-source-meta">
         Parent committee:{' '}
-        {onCommittee
-          ?<button type="button" className="explorer-text-button" onClick={()=>onCommittee(committee.parent_key)}>
-              {committee.parent?.current_name||committeeLabel(committee.parent_key,committeesCatalog)}
-            </button>
-          :<span>{committee.parent?.current_name||committeeLabel(committee.parent_key,committeesCatalog)}</span>}
+        <ExplorerLink tab="committees" field="committee" value={String(committee.parent_key)} onOpen={onCommittee}>
+          {committee.parent?.current_name||committeeLabel(committee.parent_key,committeesCatalog)}
+        </ExplorerLink>
       </p>}
       {code && <ProfileSources identifiers={[{scheme:'house_committee',value:code.toUpperCase()}]} />}
     </header>
@@ -98,30 +97,33 @@ export function CommitteeDetail({
       <p>{committee.jurisdiction}</p>
     </div>}
 
-    {!compact&&namesHistory.length>1&&<div className="archive-entity-section">
-      <h3>Historical Names</h3>
-      <ul className="archive-entity-list">
-        {namesHistory.map((h:any,i:number)=><li key={i}>
-          <strong>{h.name}</strong>
-          {(h.start||h.end||h.congress)&&<span className="archive-source-meta">
-            {' '}({h.congress?`${h.congress}th Congress`:`${h.start||'…'} to ${h.end||'present'}`})
-          </span>}
-        </li>)}
-      </ul>
+    {hearings.length>0&&<div className="archive-entity-section">
+      <h3>{compact ? 'Selected hearings' : `Hearings (${hearings.length})`}</h3>
+      <RecordPage key={code} items={compact ? hearings.slice(0,3) : hearings} limit={10} label="hearings">{page=><ul className="archive-entity-list">
+        {page.map((h:any)=>{
+          const ev=String(h.event_id??h.meeting_key??'');
+          return <li key={ev}>
+            {ev
+              ?<ExplorerLink tab="hearings" field="hearing" value={ev} onOpen={onHearing}>{h.title||`Hearing ${ev}`}</ExplorerLink>
+              :<span>{h.title||`Hearing ${ev}`}</span>}
+            {h.meeting_date&&<span className="archive-source-meta"> · {day(h.meeting_date)}</span>}
+          </li>;
+        })}
+      </ul>}</RecordPage>
     </div>}
 
-    {subcommittees.length>0&&<div className="archive-entity-section">
-      <h3>Subcommittees ({subcommittees.length})</h3>
+    {subcommittees.length>0&&<details className="archive-entity-section">
+      <summary>Subcommittees ({subcommittees.length})</summary>
       <div className="archive-pill-list">
         {subcommittees.map((sub:any,i:number)=>{
           const subCode=String(typeof sub==='string'?sub:(sub.committee_key??sub.system_code??'')).toLowerCase();
           const subLabel=typeof sub==='object'&&(sub.current_name||sub.name)?(sub.current_name||sub.name):committeeLabel(subCode,committeesCatalog);
-          return onCommittee
-            ?<button key={subCode||i} type="button" className="archive-measure-pill" onClick={()=>onCommittee(subCode)}>{subLabel}</button>
+          return subCode
+            ?<ExplorerLink key={subCode} tab="committees" field="committee" value={subCode} onOpen={onCommittee}>{subLabel}</ExplorerLink>
             :<span key={subCode||i} className="archive-measure-pill">{subLabel}</span>;
         })}
       </div>
-    </div>}
+    </details>}
 
     {!compact&&roster.length>0&&<div className="archive-entity-section">
       <div className="archive-entity-section-header">
@@ -133,38 +135,23 @@ export function CommitteeDetail({
           </select>
         </label>}
       </div>
-      <ul className="archive-roster-list">
-        {roster.map((member:any,i:number)=>{
+      <RecordPage key={code+selectedCongress} items={roster} limit={15} label="members">{page=><ul className="archive-roster-list">
+        {page.map((member:any,i:number)=>{
           const meta=[member.party,member.state,member.role&&member.role!=='Member'?member.role:null].filter(Boolean).join(', ');
           return <li key={member.bioguide_id||i}>
-            {member.bioguide_id&&onMember
-              ?<button type="button" className="explorer-text-button" onClick={()=>onMember(String(member.bioguide_id))}><strong>{member.name||member.bioguide_id}</strong></button>
+            {member.bioguide_id
+              ?<ExplorerLink tab="members" field="member" value={String(member.bioguide_id)} onOpen={onMember}><strong>{member.name||member.bioguide_id}</strong></ExplorerLink>
               :<strong>{member.name||member.bioguide_id}</strong>}
             {meta&&<span className="archive-source-meta"> ({meta})</span>}
           </li>;
         })}
-      </ul>
-    </div>}
-
-    {!compact&&hearings.length>0&&<div className="archive-entity-section">
-      <h3>Hearings ({hearings.length})</h3>
-      <ul className="archive-entity-list">
-        {hearings.slice(0,15).map((h:any)=>{
-          const ev=String(h.event_id??h.meeting_key??'');
-          return <li key={ev}>
-            {onHearing
-              ?<button type="button" className="explorer-text-button" onClick={()=>onHearing(ev)}>{h.title||`Hearing ${ev}`}</button>
-              :<span>{h.title||`Hearing ${ev}`}</span>}
-            {h.meeting_date&&<span className="archive-source-meta"> · {day(h.meeting_date)}</span>}
-          </li>;
-        })}
-      </ul>
+      </ul>}</RecordPage>
     </div>}
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
       <h3>Recent Committee Documents ({documents.length})</h3>
-      <ul className="archive-entity-list">
-        {documents.slice(0,20).map((doc:any)=>{
+      <RecordPage key={code} items={documents} limit={20} label="documents">{page=><ul className="archive-entity-list">
+        {page.map((doc:any)=>{
           const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
           return <li key={doc.list_row}>
             <button type="button" className="explorer-text-button" onClick={()=>onSelect(doc.list_row)}>{pres.title}</button>
@@ -175,7 +162,19 @@ export function CommitteeDetail({
             </span>
           </li>;
         })}
-      </ul>
+      </ul>}</RecordPage>
     </div>}
+    {!compact&&namesHistory.length>1&&<details className="archive-entity-section">
+      <summary>Committee name history ({namesHistory.length})</summary>
+      <ul className="archive-entity-list">
+        {namesHistory.map((h:any,i:number)=><li key={i}>
+          <strong>{h.name}</strong>
+          {(h.start||h.end||h.congress)&&<span className="archive-source-meta">
+            {' '}({h.congress?`${h.congress}th Congress`:`${h.start||'…'} to ${h.end||'present'}`})
+          </span>}
+        </li>)}
+      </ul>
+    </details>}
+
   </section>;
 }
