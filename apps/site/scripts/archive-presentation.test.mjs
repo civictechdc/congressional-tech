@@ -1768,3 +1768,32 @@ test('testimony groups use canonical parties and distinct hearing identities, re
   for(const text of [page,'Housing finance','Date unavailable','View 1 hearing'])assert(sourceHtml.includes(text));
   assert(!sourceHtml.includes('1995'));
 });
+
+test('member pages use published hearing documents without guessing which unnamed appearance belongs to each',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const doc={filename:'CHRG-112shrg25115.pdf',document_kind:['published-hearing'],document_date:'2012-11-29',title:'Sandy and its impacts',list_row:1};
+  const member={name:'Sample Member',bioguide_id:'M000001',hearings:[
+    {event_id:null,title:null,name_matched:true},{event_id:null,title:null,name_matched:true},
+    {event_id:'45',title:'Member Day',name_matched:true},
+  ],documents:[doc,{...doc,filename:'chrg-112shrg25115.pdf',list_row:2},doc,
+    {...doc,list_row:3,filename:'statement.pdf',document_kind:['statement'],title:'Written statement'}]};
+  const render=member=>JSDOM.fragment(renderToStaticMarkup(React.createElement(MemberDetail,{member,onSelect:()=>{}})));
+  const page=render(member);
+  assert.equal(page.querySelectorAll('a[href="https://www.govinfo.gov/app/details/CHRG-112shrg25115"]').length,1);
+  assert.match(page.textContent,/November 29, 2012/);
+  assert.match(page.textContent,/Published hearings \(1\)/);
+  assert.equal(page.querySelector('a[href*="hearing=45"]').textContent,'Member Day');
+  assert.match(page.textContent,/Possible appearance/);
+  assert.match(page.textContent,/Hearing listings \(1\)/);
+  assert.match(page.textContent,/Related Documents \(1\)/);
+  assert.match(page.textContent,/Written statement/);
+  assert.equal([...page.querySelectorAll('button')].filter(b=>b.textContent.startsWith('Open archived copy')).length,2);
+  assert.doesNotMatch(page.textContent,/name-matched/);
+  const joined=render({...member,documents:[{...doc,meeting_keys:['45']}]});
+  assert.equal(joined.querySelectorAll('a[href*="hearing=45"]').length,1);
+  assert.equal(joined.querySelector('a[href*="hearing=45"]').closest('li').querySelectorAll('a[href*="govinfo.gov"]').length,1);
+  assert.doesNotMatch(joined.textContent,/Hearing listings/);
+  const empty=render({...member,hearings:[{name_matched:true}],documents:[]});
+  assert.equal(empty.querySelectorAll('a[href*="hearing="],a[href*="govinfo.gov"]').length,0);
+  assert.doesNotMatch(empty.textContent,/Hearing listings \(/);
+});
