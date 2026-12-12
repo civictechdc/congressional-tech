@@ -98,9 +98,10 @@ try {
   selector.root = {path:'objects/' + sha256 + '.json', sha256, size};
   await writeFile(join(stage, 'selector.json'), JSON.stringify(selector));
   await writeFile(join(stage, 'receipt.json'), JSON.stringify({release:root.release_id, root:sha256,
-    ...root.enrichments, counts, stagedObjects:written.size}, null, 2));
+    ...root.enrichments, counts, identityOutcomes:identity.stats, stagedObjects:written.size}, null, 2));
   await rename(stage, output);
   console.log('Prepared catalog', sha256, 'in', output);
 } finally {
+  identity.close();
   await rm(stage, {recursive:true, force:true});
 }
