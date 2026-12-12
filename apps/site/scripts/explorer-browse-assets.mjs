@@ -27,10 +27,21 @@ export async function explorerBrowseAssets(directory){
           if(bytes.length!==size || createHash('sha256').update(bytes).digest('hex')!==sha256) throw Error('Explorer page failed verification: '+name);
           if(!copied.has(sha256))await writeFile(join(out,name),bytes);
           copied.add(sha256);
-          if(kind)for(const block of decodeDirectory(bytes,kind).blocks)await copyAsset(block);
+          if(kind==='witness-postings'){
+            const root=JSON.parse(bytes);
+            for(const leaf of Object.values(root.postings))await copyAsset(leaf);
+            for(const leaf of Object.values(root.common??{}))await copyAsset(leaf,'witness-answers');
+            for(const leaf of root.groups)await copyAsset(leaf,'witness-blocks');
+          }else if(kind==='witness-answers'){
+            for(const page of Object.values(JSON.parse(bytes)))await copyAsset(page,'witness-result');
+          }else if(kind==='witness-result'){
+            const {ranks}=JSON.parse(bytes);if(ranks)await copyAsset(ranks);
+          }else if(kind==='witness-blocks'){
+            for(const block of JSON.parse(bytes))await copyAsset(block);
+          }else if(kind)for(const block of decodeDirectory(bytes,kind).blocks)await copyAsset(block);
         }
         for(const [key,asset] of Object.entries(catalog.entries))
-          await copyAsset(asset,key.startsWith('directory/')?key.slice('directory/'.length):undefined);
+          await copyAsset(asset,key==='directory-search/witness_directory'?'witness-postings':key.startsWith('directory/')?key.slice('directory/'.length):undefined);
       },
     },
   };

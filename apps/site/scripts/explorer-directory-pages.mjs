@@ -38,5 +38,9 @@ export async function publishDirectory(stage,kind,result,entries) {
       entries['directory-search/'+kind]=await put(Buffer.byteLength(joined)<=512*1024?joined:compact);
     }
   }
+  if(kind==='witness_directory'){
+    const {publishWitnessText}=await import('./explorer-witness-text.mjs');
+    entries['directory-search/'+kind]=await publishWitnessText(mode,result[publishAllDirectoryRows],put);
+  }
   console.log('directory/'+kind,total,blocks.length,'blocks');
 }

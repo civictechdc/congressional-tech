@@ -96,7 +96,7 @@ function searchText(values: unknown[]): string {
 }
 
 // Keep the published spelling for display. Normalize only personal names, never keys or affiliations.
-function foldName(lowerName: string): string {
+export function foldName(lowerName: string): string {
   return lowerName
     .normalize('NFD')
     .replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
@@ -127,8 +127,12 @@ function indexName(group: Group, name: string) {
   }
 }
 
-function summarize(
-  group: Group,
+export type SearchGroup = Pick<Group,'kind'|'key'|'label'|'names'|'foldedNames'|'shortNames'|'sharedDocuments'> & {
+  occurrences: (Pick<Occurrence,'hearing'|'docs'|'organizations'|'positions'|'search'> & {scope?:Scope;scopedDocs?:number[]})[];
+};
+
+export function summarize(
+  group: SearchGroup,
   filters: Filters,
   nameQuery: {folded: string; bounded: string},
 ): WitnessDirectoryRow | null {
@@ -148,10 +152,10 @@ function summarize(
   for (let index = 0; index < group.occurrences.length; index++) {
     const item = group.occurrences[index];
     if (!nameMatches && !item.search.includes(filters.text)) continue;
-    const {scope} = item;
-    if (filters.congress !== null && scope.congress !== filters.congress) continue;
-    if (filters.chamber && scope.chamber !== filters.chamber) continue;
-    if (filters.committee && !scope.committee_keys?.includes(filters.committee)) continue;
+    const scope = item.scope;
+    if (filters.congress !== null && scope?.congress !== filters.congress) continue;
+    if (filters.chamber && scope?.chamber !== filters.chamber) continue;
+    if (filters.committee && !scope?.committee_keys?.includes(filters.committee)) continue;
     found = true;
     matched?.add(index);
     if (item.hearing) hearings.add(item.hearing);
@@ -425,6 +429,7 @@ export function createWitnessDirectory(
     rows: WitnessDirectoryRow[] = [];
   return {
     applyMeetingScopes,
+    publicationGroups:()=>groups.values(),
     needsMeetings: (filters: Filters) =>
       !scopesReady &&
       (requiresMeetingForCount || filters.congress !== null || !!filters.chamber || !!filters.committee),
@@ -438,14 +443,7 @@ export function createWitnessDirectory(
           const row = summarize(group, filters, nameQuery);
           if (row) matching.push(row);
         }
-        matching.sort(
-          (a, b) =>
-            b.hearing_count - a.hearing_count ||
-            b.document_count - a.document_count ||
-            a.label.localeCompare(b.label) ||
-            a.kind.localeCompare(b.kind) ||
-            a.key.localeCompare(b.key),
-        );
+        matching.sort(compareDirectoryRows);
         rows = matching;
         previousFilters = filterKey;
       }
@@ -458,4 +456,8 @@ export function createWitnessDirectory(
       };
     },
   };
+}
+
+export function compareDirectoryRows(a:WitnessDirectoryRow,b:WitnessDirectoryRow){
+  return b.hearing_count-a.hearing_count || b.document_count-a.document_count || a.label.localeCompare(b.label) || a.kind.localeCompare(b.kind) || a.key.localeCompare(b.key);
 }

@@ -1683,7 +1683,9 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
           return true;
         }), signal);
       }
-      return directory.page(filters, offset, limit);
+      const page=directory.page(filters, offset, limit);
+      if(options[publishAllDirectoryRows])Object.defineProperty(page,publishAllDirectoryRows,{value:directory.publicationGroups()});
+      return page;
     }
     let items: any[] = [];
     switch (kind) {

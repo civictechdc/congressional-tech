@@ -15,6 +15,7 @@ export function directoryRequest(catalog:Catalog,operation:string,args:Record<st
     if(value!==undefined && value!=='' && !['view','kind','offset','limit','q','text'].includes(name))return null;
   }
   const text=String(args.q??args.text??'').trim().toLowerCase();
+  if(kind==='witness_directory'&&text&&!/[a-z]{3}/.test(text))return null;
   const ref=catalog.entries[(text?'directory-search/':'directory/')+kind];
   return ref?{kind,offset,limit,text,ref,directory:catalog.entries['directory/'+kind]}:null;
 }
@@ -35,6 +36,10 @@ function page(total:number,rows:any[],offset:number,limit:number,mode?:string) {
 export async function loadDirectoryPage(request:Request,read:(ref:DirectoryRef)=>Promise<Uint8Array>) {
   const {kind,offset,limit,text,ref}=request;
   const bytes=await read(ref);
+  if(kind==='witness_directory'&&text){
+    const {searchPublishedWitnesses}=await import('./witness-text-index.ts');
+    return searchPublishedWitnesses(bytes,text,offset,limit,read);
+  }
   if(text) {
     const {schema,kind:storedKind,rows,terms}=parse(new TextDecoder().decode(bytes));
     if(schema!==1||storedKind!==kind||!Array.isArray(terms)||(rows!==undefined&&(!Array.isArray(rows)||terms.length!==rows.length)))
