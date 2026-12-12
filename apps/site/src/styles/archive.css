@@ -481,6 +481,22 @@ span.archive-measure-pill {
   overflow-wrap: anywhere;
 }
 
+.archive-profile-sources {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+.archive-profile-sources > summary {
+  width: fit-content;
+  padding: 0.35rem 0;
+  cursor: pointer;
+}
+
+.archive-profile-sources ul {
+  margin: 0.25rem 0 0.5rem;
+  padding-inline-start: 1.5rem;
+}
+
 .archive-entity-meta {
   font-size: var(--ctdc-text-sm);
   margin: var(--ctdc-space-3xs) 0;

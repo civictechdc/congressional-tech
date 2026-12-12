@@ -1,3 +1,4 @@
+import {ProfileSources} from './ProfileSources.tsx';
 import {useState} from 'react';
 import {
   committeeLabel,
@@ -59,7 +60,6 @@ export function CommitteeDetail({
           {[
             formatChamber(committee.chamber),
             formatCommitteeType(committee.type||committee.committee_type),
-            code.toUpperCase(),
           ].filter(Boolean).join(' · ')}
         </p>
         <div className="archive-pill-list">
@@ -90,6 +90,7 @@ export function CommitteeDetail({
             </button>
           :<span>{committee.parent?.current_name||committeeLabel(committee.parent_key,committeesCatalog)}</span>}
       </p>}
+      {code && <ProfileSources identifiers={[{scheme:'house_committee',value:code.toUpperCase()}]} />}
     </header>
 
     {committee.jurisdiction&&<div className="archive-entity-section">

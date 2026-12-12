@@ -1,5 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {PublicLink} from './ArchiveRows.tsx';
+import {buildSpicyGovLinks} from './entity-resolvers.ts';
+import {ProfileSources} from './ProfileSources.tsx';
 import {readEnrichment} from './enrichment-assets.ts';
 import {
   formatRelationshipDates,
@@ -49,7 +51,7 @@ function RelationshipRow({
         ) : (
           <strong>{displayName}</strong>
         )}{' '}
-        <code className="archive-entity-id-code">{rel.counterparty_entity_id}</code>
+
         {dateLabel && <span className="archive-source-meta"> · {dateLabel}</span>}
         {rel.episode_count > 1 && (
           <span className="archive-source-meta">
@@ -297,92 +299,66 @@ export function SpicyEntitiesCard({
   }
 
   return (
-    <div className="archive-entity-meta" data-spicyentities-live-lookup="true">
-      <strong>SpicyEntities registry:</strong>{' '}
-      {state.status === 'idle' && (
-        <button type="button" className="archive-measure-pill" onClick={handleResolve}>
-          Resolve canonical identity, IDs &amp; standing relationships
-        </button>
-      )}
-      {state.status === 'loading' && (
-        <span>Resolving identity &amp; standing relationships from published SpicyEntities pack…</span>
-      )}
-      {state.status === 'error' && (
-        <span>
-          Lookup unavailable ({state.message}).{' '}
+    <>
+      <ProfileSources identifiers={validIds} entities={state.status === 'done' ? state.result.entities : []} />
+      <div className="archive-entity-meta" data-spicyentities-live-lookup="true">
+        <strong>SpicyEntities registry:</strong>{' '}
+        {state.status === 'idle' && (
           <button type="button" className="archive-measure-pill" onClick={handleResolve}>
-            Retry
+            Look up identity and relationships
           </button>
-        </span>
-      )}
-      {state.status === 'done' && !state.result.resolved && (
-        <span>
-          No publishable match found in the SpicyEntities release ({state.result.asOf ?? 'latest'}).
-        </span>
-      )}
-      {state.status === 'done' && state.result.resolved && (
-        <div className="archive-spicyentities-results">
-          {state.result.lookupReleaseId && <p className="archive-source-meta" title={state.result.lookupReleaseId}>
-            Registry snapshot as of {state.result.asOf}.
-          </p>}
-          {state.result.entities.map((ent) => (
-            <div key={ent.entity_id} style={{marginTop: '0.35rem'}}>
-              <div>
-                <strong>{ent.canonical_name}</strong>{' '}
-                <code>{ent.entity_id}</code>
-                {ent.kind_detail ? ` · ${ent.kind_detail}` : ''}
-                {ent.resolution_status && ent.resolution_status !== 'current'
-                  ? ` · ${ent.resolution_status}`
-                  : ''}
-                {ent.current_successor_entity_ids.length > 0
-                  ? ` → successors: ${ent.current_successor_entity_ids.join(', ')}`
-                  : ''}
-              </div>
-              {ent.identifiers.length > 0 && (
-                <details className="archive-registry-identifiers">
-                  <summary>Source identifiers</summary>
-                  <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
-                    {ent.identifiers.slice(0, 12).map((id) => (
-                      <span key={`${id.source_system}:${id.source_identifier}`} className="archive-measure-pill">
-                        {id.externalUrl ? (
-                          <PublicLink url={id.externalUrl}>
-                            {id.source_system}: {id.source_identifier}
-                          </PublicLink>
-                        ) : (
-                          `${id.source_system}: ${id.source_identifier}`
-                        )}
-                      </span>
-                    ))}
-                  </div>
-                </details>
-              )}
-              {ent.spicyGovLinks.length > 0 && (
-                <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
-                  {ent.spicyGovLinks.map((link) => (
-                    <span key={link.href} className="archive-measure-pill">
-                      <PublicLink url={link.href}>{link.label}</PublicLink>
-                    </span>
-                  ))}
+        )}
+        {state.status === 'loading' && (
+          <span>Resolving identity &amp; standing relationships from published SpicyEntities pack…</span>
+        )}
+        {state.status === 'error' && (
+          <span>
+            Lookup unavailable ({state.message}).{' '}
+            <button type="button" className="archive-measure-pill" onClick={handleResolve}>
+              Retry
+            </button>
+          </span>
+        )}
+        {state.status === 'done' && !state.result.resolved && (
+          <span>
+            No publishable match found in the SpicyEntities release ({state.result.asOf ?? 'latest'}).
+          </span>
+        )}
+        {state.status === 'done' && state.result.resolved && (
+          <div className="archive-spicyentities-results">
+            {state.result.lookupReleaseId && <p className="archive-source-meta" title={state.result.lookupReleaseId}>
+              Registry snapshot as of {state.result.asOf}.
+            </p>}
+            {state.result.entities.map((ent) => (
+              <div key={ent.entity_id} style={{marginTop: '0.35rem'}}>
+                <div>
+                  <strong>{ent.canonical_name}</strong>{' '}
+                  {ent.kind_detail ? ` · ${ent.kind_detail}` : ''}
+                  {ent.resolution_status && ent.resolution_status !== 'current'
+                    ? ` · ${ent.resolution_status}`
+                    : ''}
+                  {ent.current_successor_entity_ids.length > 0
+                    ? ` → successors: ${ent.current_successor_entity_ids.join(', ')}`
+                    : ''}
                 </div>
-              )}
-              <PreparedRelationships key={ent.entity_id+String(ent.relationshipsRef?.[0] ?? '')} entity={ent} onWitness={onWitness} />
-              {!state.result.relationshipsAvailable && <span className="archive-source-meta">Standing relationships unavailable.</span>}
-            </div>
-          ))}
-          {state.result.witnessDecisions.length > 0 && (
-            <div style={{marginTop: '0.35rem'}}>
-              <strong>Reviewed witness–lobbyist links (REF-085):</strong>{' '}
-              {state.result.witnessDecisions.map((d, i) => (
-                <span key={`${d.witness_key}:${d.lda_lobbyist_id ?? i}`} className="archive-measure-pill">
-                  {d.decision}
-                  {d.lda_lobbyist_id ? ` · LDA ${d.lda_lobbyist_id}` : ''}
-                  {d.rule ? ` (${d.rule})` : ''}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
+                <PreparedRelationships key={ent.entity_id+String(ent.relationshipsRef?.[0] ?? '')} entity={ent} onWitness={onWitness} />
+                {!state.result.relationshipsAvailable && <span className="archive-source-meta">Standing relationships unavailable.</span>}
+              </div>
+            ))}
+            {state.result.witnessDecisions.length > 0 && (
+              <div style={{marginTop: '0.35rem'}}>
+                <strong>Reviewed witness–lobbyist links:</strong>{' '}
+                {state.result.witnessDecisions.map((decision, i) => {
+                  const link = decision.lda_lobbyist_id && buildSpicyGovLinks([{scheme:'lda_lobbyist', value:decision.lda_lobbyist_id}])[0];
+                  return <span key={i} className="archive-measure-pill">
+                    {decision.decision}{link && <> · <PublicLink url={link.href}>Lobbying filings</PublicLink></>}
+                  </span>;
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

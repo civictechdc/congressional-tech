@@ -7,7 +7,6 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
-import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {MemberCommitteeAssignments} from './MemberCommitteeAssignments.tsx';
 import {identityInputs} from './identity-inputs.ts';
@@ -46,12 +45,11 @@ export function MemberDetail({
   const hearings:any[]=Array.isArray(member.hearings)?member.hearings:[];
   const sponsoredBills:any[]=Array.isArray(member.sponsored_bills)?member.sponsored_bills:[];
   const documents:any[]=Array.isArray(member.documents)?member.documents:[];
-  const congressGovUrl=congressGovMemberUrl(bio,member.name);
+  const congressGovUrl=member.name ? congressGovMemberUrl(bio,member.name) : null;
   const metaParts=[
     member.party,
     member.state?(member.district!=null?`${member.state}-${member.district}`:member.state):null,
     formatChamber(member.chamber),
-    bio?`Bioguide: ${bio}`:null,
   ].filter(Boolean);
 
   return <section className="archive-entity-card" aria-label="Member details" data-archive-entity="member">
@@ -70,17 +68,6 @@ export function MemberDetail({
         {member.official_url&&congressGovUrl&&<span aria-hidden="true"> · </span>}
         {congressGovUrl&&<PublicLink url={congressGovUrl}>Congress.gov profile</PublicLink>}
       </p>}
-      {bio&&(() => {
-        const crossLinks = buildSpicyGovLinks([{scheme: 'bioguide', value: bio}]);
-        return crossLinks.length > 0 ? <div className="archive-entity-meta" data-spicyentities-cross-links="true">
-          <strong>Also in SpicyGov:</strong>{' '}
-          <span className="archive-pill-list">
-            {crossLinks.map((link) => (
-              <span key={link.href} className="archive-measure-pill"><PublicLink url={link.href}>{link.label}</PublicLink></span>
-            ))}
-          </span>
-        </div> : null;
-      })()}
       {bio&&<SpicyEntitiesCard {...identityInputs('member', member)} initialResult={member.preparedIdentity} />}
     </header>
 

@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {preparedDisclosureProfile,type DisclosureProfile,type PreparedDisclosureSummary,type PreparedOrganizationBadge} from './prepared-disclosures.ts';
 import {presentDocument, type CommitteeCatalogInput} from './archive-metadata.ts';
+import {OrganizationSourceLinks} from './ProfileSources.tsx';
 import {PublicLink, day} from './ArchiveRows.tsx';
 import {RequestMessage,useRequest} from '../view/request-state.tsx';
 import {
@@ -152,7 +153,7 @@ function SpicyEntitiesOrgBadge({
         title={tierText ? `SpicyEntities canonical org (${tierText})` : 'SpicyEntities canonical org'}
         onClick={handleInspect}
       >
-        SpicyEntities: <code>{cleanId}</code>
+        {onSpicyEntityOrg ? 'View organization' : 'Organization sources'}
       </button>
       {lookupState.status === 'loading' && (
         <span className="archive-source-meta"> Resolving…</span>
@@ -166,24 +167,7 @@ function SpicyEntitiesOrgBadge({
           {' '}
           <strong>{lookupState.entity.canonical_name}</strong>
           {lookupState.entity.kind_detail ? ` (${lookupState.entity.kind_detail})` : ''}
-          {lookupState.entity.identifiers
-            .filter((id) => Boolean(id.externalUrl))
-            .slice(0, 3)
-            .map((id) => (
-              <span key={`${id.source_system}:${id.source_identifier}`}>
-                {' '}
-                ·{' '}
-                <PublicLink url={id.externalUrl!}>
-                  {id.source_system}: {id.source_identifier}
-                </PublicLink>
-              </span>
-            ))}
-          {lookupState.entity.spicyGovLinks.slice(0, 2).map((link) => (
-            <span key={link.href}>
-              {' '}
-              · <PublicLink url={link.href}>{link.label}</PublicLink>
-            </span>
-          ))}
+          <OrganizationSourceLinks entity={lookupState.entity} />
         </span>
       )}
     </span>

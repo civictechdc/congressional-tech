@@ -1,8 +1,7 @@
 import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
 import {appearanceListingNote, WitnessHearingSections} from './WitnessHearingSections.tsx';
-import {DirectoryEvidence, PublicLink, StatementDocuments} from './ArchiveRows.tsx';
-import {buildSpicyGovLinks} from './entity-resolvers.ts';
+import {DirectoryEvidence, StatementDocuments} from './ArchiveRows.tsx';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {identityInputs} from './identity-inputs.ts';
 import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
@@ -89,18 +88,10 @@ export function WitnessDetail({
           :organizations.join(' · ')}
       </p>}
       {positions.length>0&&<p className="archive-entity-meta"><strong>Positions:</strong> {positions.join(' · ')}</p>}
-      {named&&<p className="archive-entity-meta">
-        <strong>Member of Congress:</strong>{' '}
-        {onMember
-          ?<button type="button" className="archive-measure-pill" onClick={()=>onMember(named.bioguide_id)}>
-              View Member Profile ({named.name_matched?`${named.bioguide_id}, name-matched`:named.bioguide_id})
-            </button>
-          :<span>{named.name_matched?`${named.bioguide_id} (name-matched)`:named.bioguide_id}</span>}
-        {(() => {
-          const crossLinks = buildSpicyGovLinks([{scheme: 'bioguide', value: named.bioguide_id}]);
-          return crossLinks.length > 0 ? <>{' '}<span className="archive-measure-pill"><PublicLink url={crossLinks[0].href}>{crossLinks[0].label}</PublicLink></span></> : null;
-        })()}
+      {named && onMember && <p className="archive-entity-meta">
+        <button type="button" className="archive-measure-pill" onClick={()=>onMember(named.bioguide_id)}>View member profile</button>
       </p>}
+      {named?.name_matched && <p className="archive-source-meta">Member matched by name.</p>}
       <SpicyEntitiesCard
         {...identityInputs('witness', witness)}
         manifestUrl={spicyEntitiesManifestUrl}

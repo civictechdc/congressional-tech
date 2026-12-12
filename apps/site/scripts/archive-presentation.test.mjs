@@ -438,7 +438,7 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
     onHearing:()=>{},
     onSubject:()=>{},
   }));
-  for(const text of ['Adam Smith','WA-9','Bioguide: S000510','Ranking Member','H.R. 1234','Surface Transportation Modernization Act'])assert(memberHtml.includes(text),`Missing in MemberDetail: ${text}`);
+  for(const text of ['Adam Smith','WA-9','Congressional biography','Bioguide ID','S000510','Ranking Member','H.R. 1234','Surface Transportation Modernization Act'])assert(memberHtml.includes(text),`Missing in MemberDetail: ${text}`);
 
   const billHtml=renderToStaticMarkup(React.createElement(SubjectDetail,{
     subject:{
@@ -632,7 +632,7 @@ test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, 
     },
     onMember:()=>{},
   }));
-  assert(matchedMemberHtml.includes('View Member Profile (B001257, name-matched)'));
+  assert(matchedMemberHtml.includes('View member profile') && matchedMemberHtml.includes('Member matched by name.'));
   assert(!matchedMemberHtml.includes('B00O257'));
 });
 
@@ -951,7 +951,7 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
     onOrganization:()=>{},
     onFilterDocuments:()=>{},
   }));
-  for(const text of ['Transit Lab','0000aaaa1111bbbb','Research — Think Tank','wikidata: Q7834918','National Policy Institute','Transit Lab West','Alice Smith','The Transit Lab, Inc.','Transit Hearing','Filter documents in Document Search']){
+  for(const text of ['Transit Lab','0000aaaa1111bbbb','Research — Think Tank','Wikidata','Q7834918','National Policy Institute','Transit Lab West','Alice Smith','The Transit Lab, Inc.','Transit Hearing','Filter documents in Document Search']){
     assert(orgHtml.includes(text),`Missing in OrganizationDetail: ${text}`);
   }
   const browseOrgsHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
@@ -1562,16 +1562,14 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
     'data-spicyentities-relationships="true"',
     'Canonical organizations testified representing (1)',
     'Energy Department',
-    'org:0f82a504e59893b4',
     '2 appearances',
     'Government, revolving-door &amp; campaign relationships (1)',
     'Former Official Of',
     'Defense Department',
-    'org:fbcb63e2b6a3ce11',
     '2018–2021',
     'data-spicyentities-org-id="org:d96dad9ec8acc521"',
     'data-spicyentities-org-id="org:0f82a504e59893b4"',
-    'SpicyEntities:',
+    'Organization sources',
   ])assert(witnessHtml.includes(text),`Missing in WitnessDetail J1-1/J0-3 output: ${text}`);
 
   const orgHtml=renderToStaticMarkup(React.createElement(OrganizationDetail,{
@@ -1661,11 +1659,9 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
   for(const text of [
     'Witnesses who testified representing this organization (1)',
     'Morgan Reed',
-    'person:1111111111111111',
     'Institutional &amp; revolving-door relationships (1)',
     'Subsidiary',
     'Grid Modernization Lab',
-    'org:4444444444444444',
   ])assert(orgHtml.includes(text),`Missing in OrganizationDetail J1-1 output: ${text}`);
 });
 
@@ -1693,4 +1689,19 @@ test('member assignments keep dated archive roles and independent registry histo
   }
   const registryOnly=renderToStaticMarkup(React.createElement(MemberDetail,{member:{name:'Registry-only member',preparedIdentity:member.preparedIdentity}}));
   assert.ok(registryOnly.includes('Committee Assignments (3)') && registryOnly.includes('Registry history'));
+});
+
+test('profile sources keep a single biography, deduplicate record links and omit internal-only keys', async () => {
+  const {ProfileSources} = await compile('ProfileSources.tsx');
+  const native = [{scheme:'bioguide',value:'P000034'}, {scheme:'bag',value:'internal-key'}];
+  const entities = [{canonical_name:'Frank Pallone',identifiers:[
+    {source_system:'bioguide_id',source_identifier:'P000034'},
+    {source_system:'fec_candidate',source_identifier:'H8NJ03073'},
+  ]}];
+  const html = renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:native,entities}));
+  assert.equal((html.match(/bioguide\.congress\.gov/g) ?? []).length,1);
+  assert.match(html, /Congressional biography<\/a>.*<summary>Sources<\/summary>.*Bioguide ID.*P000034/s);
+  assert.match(html, /www\.fec\.gov\/data\/candidate\/H8NJ03073\/.*Candidate campaign finances/s);
+  assert(!html.includes('internal-key'));
+  assert.equal(renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:[native[1]]})), '');
 });

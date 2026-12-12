@@ -5,9 +5,8 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
+import {DirectoryEvidence, day} from './ArchiveRows.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
-import {buildSpicyGovLinks, externalEntityIdUrl} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {identityInputs} from './identity-inputs.ts';
 import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
@@ -34,9 +33,6 @@ function formatTaxonomy(org: any): string | null {
   return catLabel || parentLabel || null;
 }
 
-function externalIdUrl(scheme: string, value: string): string | null {
-  return externalEntityIdUrl(scheme, value);
-}
 
 function RecordPage({items,limit,label,children}:{items:any[];limit:number;label:string;children:(rows:any[])=>ReactNode}) {
   const [page,setPage]=useState(0);
@@ -102,7 +98,6 @@ export function OrganizationDetail({
   }
 
   const redirectedFrom: string | null = organization.redirectedFrom ?? organization.redirected_from ?? null;
-  const externalIds: any[] = Array.isArray(organization.organization_ids) ? organization.organization_ids : [];
   const childOrgs: any[] = Array.isArray(organization.child_orgs) ? organization.child_orgs : [];
   const appearances: any[] = Array.isArray(organization.appearances) ? organization.appearances : [];
   const documents: any[] = Array.isArray(organization.documents) ? organization.documents : [];
@@ -143,36 +138,6 @@ export function OrganizationDetail({
             : <span key={child.org_id} className="archive-measure-pill">{child.display_name || child.org_id}</span>)}
         </span>
       </p>}
-      {externalIds.length > 0 && <div className="archive-entity-meta">
-        <strong>External identifiers:</strong>{' '}
-        <RecordPage key={organization.org_id} items={externalIds} limit={20} label="identifiers">{rows=><span className="archive-pill-list">
-          {rows.map((id: any, idx: number) => {
-            const scheme = String(id.scheme ?? id.id_scheme ?? '').trim();
-            const value = String(id.value ?? id.id_value ?? '').trim();
-            const href = externalIdUrl(scheme, value);
-            const text = scheme ? `${scheme}: ${value}` : value;
-            return href
-              ? <span key={`${scheme}:${value}:${idx}`} className="archive-measure-pill"><PublicLink url={href}>{text}</PublicLink></span>
-              : <span key={`${scheme}:${value}:${idx}`} className="archive-measure-pill">{text}</span>;
-          })}
-        </span>}</RecordPage>
-      </div>}
-      {(() => {
-        const crossLinks = buildSpicyGovLinks(
-          externalIds.map((id: any) => ({
-            scheme: String(id.scheme ?? id.id_scheme ?? '').trim(),
-            value: String(id.value ?? id.id_value ?? '').trim(),
-          })),
-        );
-        return crossLinks.length > 0 ? <div className="archive-entity-meta" data-spicyentities-cross-links="true">
-          <strong>Also in SpicyGov:</strong>{' '}
-          <span className="archive-pill-list">
-            {crossLinks.map((link) => (
-              <span key={link.href} className="archive-measure-pill"><PublicLink url={link.href}>{link.label}</PublicLink></span>
-            ))}
-          </span>
-        </div> : null;
-      })()}
       <SpicyEntitiesCard
         {...identityInputs('organization', organization)}
         manifestUrl={spicyEntitiesManifestUrl}
@@ -181,7 +146,7 @@ export function OrganizationDetail({
         onWitness={onWitness}
       />
       <p className="archive-source-meta">
-        Organization ID: <code>{organization.org_id}</code> · {Number(organization.appearance_count ?? appearances.length)} linked witness {Number(organization.appearance_count ?? appearances.length) === 1 ? 'appearance' : 'appearances'}
+        {Number(organization.appearance_count ?? appearances.length)} linked witness {Number(organization.appearance_count ?? appearances.length) === 1 ? 'appearance' : 'appearances'}
       </p>
       {!compact && organization.org_id && <CitableReceipt kind="organization" releaseId={releaseId} rawBase={rawBase} orgId={String(organization.org_id)} />}
     </header>
