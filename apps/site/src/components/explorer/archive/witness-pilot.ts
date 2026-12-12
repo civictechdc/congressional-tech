@@ -12,12 +12,19 @@ export type PilotProfile = {
 const digest = /^[a-f0-9]{64}$/;
 const docKey = /^[a-f0-9]{16}$/;
 const personKey = /^(?:[a-f0-9]{16}|[A-Z][0-9]{6})$/;
-const canonicalKey = (value:string) => /^[a-z]\d{6}$/i.test(value) ? value.toUpperCase() : value.toLowerCase();
+export const canonicalWitnessPilotKey = (value:string) => /^[a-z]\d{6}$/i.test(value) ? value.toUpperCase() : value.toLowerCase();
 const isObject = (value:unknown):value is Record<string,any> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 function check(ok:unknown, message:string):asserts ok {
   if (!ok) throw new Error(message);
+}
+
+export function witnessPilotScope(raw:string|undefined):string[] {
+  const keys=(raw ?? '').split(',').map(key=>canonicalWitnessPilotKey(key.trim()));
+  check(keys.every(key=>personKey.test(key)) && new Set(keys).size===keys.length,
+    'A preview build requires WITNESS_PILOT_KEYS with the distinct scoped person keys.');
+  return keys;
 }
 
 function validHeader(value:any, releaseId:string) {
@@ -44,9 +51,11 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
     (selector.protocol === 'https:' || (selector.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(selector.hostname))),
     'Invalid witness preview URL.');
   let root:Root | undefined;
+  let legacy=false;
 
   async function json(url:string, signal:AbortSignal) {
-    const response = await fetcher(url,{signal, cache:'no-store', redirect:'error'});
+    const deadline=AbortSignal.any([signal,AbortSignal.timeout(30_000)]);
+    const response = await fetcher(url,{signal:deadline, cache:'no-store', redirect:'error'});
     check(response.ok, 'Could not read the witness release selection.');
     return response.json();
   }
@@ -71,6 +80,7 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
       if (choice.scope==='legacy') {
         check(!Object.hasOwn(choice,'root'),'Unexpected lookup index on a legacy selection.');
         signal.throwIfAborted();
+        legacy=true;
         root={release_id:pointer.release_id,entries:{},entityCounts:{}};
         return root;
       }
@@ -92,8 +102,9 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
     const selected = await selectedRoot(expected,signal);
     signal.throwIfAborted();
     pinRelease?.(selected.release_id);
-    const key = canonicalKey(rawKey);
-    if (!Object.hasOwn(selected.entries,key)) return null; // Outside the isolated pilot.
+    const key = canonicalWitnessPilotKey(rawKey);
+    if (legacy) return null;
+    check(Object.hasOwn(selected.entries,key),'The witness profile index is missing a scoped key.');
     let record = selected.entries[key];
     const releaseId = selected.release_id;
     const common = {releaseId,entityCounts:selected.entityCounts};

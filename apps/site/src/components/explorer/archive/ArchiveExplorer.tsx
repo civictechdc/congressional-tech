@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {readSavedCopy} from '../reader/archive.ts';
 import {createArchiveClient} from '../reader/archive-client.ts';
-import {createWitnessPilotReader, type PilotProfile} from './witness-pilot.ts';
+import {canonicalWitnessPilotKey, createWitnessPilotReader, type PilotProfile} from './witness-pilot.ts';
 import {openSavedBlob} from './saved-tab.ts';
 import {
   ArchiveDetail,
@@ -132,7 +132,7 @@ export const readArchiveNavigation=(search:string=location.search):Navigation=>{
   };
 };
 
-export default function ArchiveExplorer({pointerUrl,rawBase,pilotUrl}:{pointerUrl:string;rawBase:string;pilotUrl?:string}){
+export default function ArchiveExplorer({pointerUrl,rawBase,pilotUrl,pilotKeys}:{pointerUrl:string;rawBase:string;pilotUrl?:string;pilotKeys?:string[]}){
   const [historyEpoch,setHistoryEpoch]=useState(0);
   const [client,setClient]=useState<ReturnType<typeof createArchiveClient>>();
   const [nav,setNav]=useState<Navigation>(emptyNavigation);
@@ -180,7 +180,7 @@ export default function ArchiveExplorer({pointerUrl,rawBase,pilotUrl}:{pointerUr
     : undefined,[client,pilotUrl,pointerUrl]);
   if (!client) return <p role="status">Loading the document archive…</p>;
   const props = {client,nav,navigate,rawBase:new URL(rawBase,location.href).href};
-  if (lookup && nav.tab==='witnesses' && nav.person && !nav.witness) {
+  if (lookup && nav.tab==='witnesses' && nav.person && !nav.witness && pilotKeys?.includes(canonicalWitnessPilotKey(nav.person))) {
     return <WitnessPilotRoute key={historyEpoch} {...props} lookup={lookup}/>;
   }
   return <Workspace key={historyEpoch} {...props}/>;
