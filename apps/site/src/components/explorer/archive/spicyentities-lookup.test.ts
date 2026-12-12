@@ -380,3 +380,18 @@ test('prepared and interactive profiles use the same archive identifiers and key
   assert.deepEqual(identityLookupKeys(org.identifiers, [], org.entityKind, {agency_code:'regulations_gov_agency'}).lookupPairs,
     [{scheme:'wikidata_org',value:'Q12'},{scheme:'regulations_gov_agency',value:'ABC'}]);
 });
+
+test('member committee history includes only memberships asserted for that member', async () => {
+  const {isMemberCommitteeAssignment} = await import('./identity-inputs.ts');
+  const row = {direction:'outgoing',relationship_type:'committee_member',asserted_by:'congress:committee-assignments',
+    subject_system:'bioguide',subject_identifier:'P000034'};
+  assert.equal(isMemberCommitteeAssignment('member','P000034',row),true);
+  for (const changes of [{direction:'incoming'},{asserted_by:'other source'},{subject_identifier:'OTHER'},
+    {relationship_type:'testified_representing'},{relationship_type:'principal_campaign_committee'},
+    {subject_system:'other'}]) {
+    assert.equal(isMemberCommitteeAssignment('member','P000034',{...row,...changes}),false);
+  }
+  for (const kind of ['person','organization','witness'] as const) {
+    assert.equal(isMemberCommitteeAssignment(kind,'P000034',row),false);
+  }
+});

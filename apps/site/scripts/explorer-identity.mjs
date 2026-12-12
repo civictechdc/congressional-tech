@@ -6,7 +6,7 @@ import {basename, join} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {parquetMetadataAsync, parquetReadObjects} from 'hyparquet';
 import {compressors} from 'hyparquet-compressors';
-import {identityInputs} from '../src/components/explorer/archive/identity-inputs.ts';
+import {identityInputs, isMemberCommitteeAssignment} from '../src/components/explorer/archive/identity-inputs.ts';
 import {
   identityLookupKeys, normalizeProjectedRelationshipRow, parseEmbeddedIdentifiers,
   parseEmbeddedIdentifiersTsv, resolvedIdentity, sortStandingRelationships,
@@ -104,6 +104,7 @@ export async function openIdentity(inputDir) {
   const entity = db.prepare('SELECT data FROM entities WHERE id=?');
   const lookup = db.prepare('SELECT id FROM identifiers WHERE system=? AND value=? ORDER BY rowid');
   const ids = db.prepare('SELECT system,value,is_primary FROM identifiers WHERE id=? ORDER BY rowid LIMIT 25');
+  const committeeIds = db.prepare("SELECT value FROM identifiers WHERE id=? AND system='house_committee'");
   const decision = db.prepare('SELECT data FROM decisions WHERE witness=? ORDER BY rowid');
   const outgoing = db.prepare('SELECT data FROM relationships WHERE subject=? ORDER BY rowid');
   const incoming = db.prepare('SELECT data FROM relationships WHERE object=? ORDER BY rowid');
@@ -154,10 +155,29 @@ export async function openIdentity(inputDir) {
     }
     const witnessDecisions = witnessKeys.flatMap(key => decision.all(key).map(row => JSON.parse(row.data)));
     const entities = [];
+    const memberAssignments = [];
     for (const id of [...entityIds].slice(0, 3)) {
       const row = entityRow(id);
       if (!row) continue;
-      const items = relationships(id);
+      const items = [];
+      for (const item of relationships(id)) {
+        if (!isMemberCommitteeAssignment(kind, record.bioguide_id, item)) {
+          items.push(item);
+          continue;
+        }
+        const other = entityRow(item.counterparty_entity_id);
+        // A single canonical committee code joins a projected history to the native roster.
+        // Preserve unknown or ambiguous committees under their registry entity ID.
+        const codes = new Set(committeeIds.all(item.counterparty_entity_id)
+          .map(row => row.value.trim().toLowerCase()).filter(Boolean));
+        memberAssignments.push({
+          committeeCode: codes.size === 1 ? [...codes][0] : null,
+          entityId: item.counterparty_entity_id, name: other?.canonical_name ?? null,
+          relationshipKey: item.relationship_key, source: item.asserted_by, role: item.role_detail,
+          from: item.valid_from, through: item.valid_through, current: item.is_current,
+          episodes: item.episode_count, conflict: item.conflict, assumedOpen: item.assumed_open,
+        });
+      }
       const summary = summarizeStandingRelationships(items);
       // The live resolver returns the first 60 sorted relationships and a count of every row.
       const full = items.slice(0,60).map(item => {
@@ -168,10 +188,11 @@ export async function openIdentity(inputDir) {
       const small = Buffer.byteLength(toJSON(full)) <= 2048;
       const result = resolvedIdentity(row, crossIds(row), small ? full : [], summary);
       if (!small) {
-        let ref = relationshipRefs.get(id);
+        const cacheKey = kind === 'member' ? 'member:'+record.bioguide_id+':'+id : id;
+        let ref = relationshipRefs.get(cacheKey);
         if (!ref) {
           ref = await put({entityId:id, relationships:full});
-          relationshipRefs.set(id, ref);
+          relationshipRefs.set(cacheKey, ref);
         }
         result.relationshipsRef = ref;
       }
@@ -181,7 +202,7 @@ export async function openIdentity(inputDir) {
     counts[resolved ? 'matched' : 'noMatch']++;
     if (resolved && !entities.length) counts.decisionOnly++;
     return {resolved, asOf:pack.asOf, sourceLockSha256:pack.sourceLockSha256, lookupReleaseId:pack.releaseId,
-      entities, witnessDecisions, relationshipsAvailable:entityIds.size>0,
+      entities, witnessDecisions, ...(memberAssignments.length ? {memberAssignments} : {}), relationshipsAvailable:entityIds.size>0,
       relationshipsReleaseId:entityIds.size ? manifest.releaseId : null};
   }
   function forOrgBadge(id) {

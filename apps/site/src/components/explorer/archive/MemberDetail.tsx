@@ -1,5 +1,4 @@
 import {
-  committeeLabel,
   congressGovMemberUrl,
   congressLabel,
   formatChamber,
@@ -10,6 +9,7 @@ import {
 import {PublicLink, day} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
+import {MemberCommitteeAssignments} from './MemberCommitteeAssignments.tsx';
 import {identityInputs} from './identity-inputs.ts';
 
 export function MemberDetail({
@@ -96,23 +96,8 @@ export function MemberDetail({
       </ul>
     </div>}
 
-    {committees.length>0&&<div className="archive-entity-section">
-      <h3>Committee Assignments</h3>
-      <ul className="archive-entity-list">
-        {(compact?committees.slice(0,5):committees).map((c:any,i:number)=>{
-          const code=String(c.committee_key??c.system_code??'').toLowerCase();
-          const label=c.name||committeeLabel(code,committeesCatalog,c.congress);
-          return <li key={`${code}-${c.congress??i}`}>
-            {code&&onCommittee
-              ?<button type="button" className="explorer-text-button" onClick={()=>onCommittee(code)}><strong>{label}</strong></button>
-              :<strong>{label}</strong>}
-            <span className="archive-source-meta">
-              {' '}{[c.congress?congressLabel(c.congress):null,c.role||c.title].filter(Boolean).join(' · ')}
-            </span>
-          </li>;
-        })}
-      </ul>
-    </div>}
+    <MemberCommitteeAssignments roster={committees} history={member.preparedIdentity?.memberAssignments ?? []}
+      catalog={committeesCatalog} compact={compact} onCommittee={onCommittee}/>
 
     {!compact&&sponsoredBills.length>0&&<div className="archive-entity-section">
       <h3>Sponsored Legislation ({sponsoredBills.length})</h3>

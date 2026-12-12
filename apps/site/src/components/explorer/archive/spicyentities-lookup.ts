@@ -156,7 +156,23 @@ export interface WitnessDecisionRecord {
   readonly ruling: string | null;
 }
 
+export interface MemberAssignmentHistory {
+  readonly committeeCode: string | null;
+  readonly entityId: string;
+  readonly name: string | null;
+  readonly relationshipKey: string;
+  readonly source: string;
+  readonly role: string | null;
+  readonly from: string | null;
+  readonly through: string | null;
+  readonly current: boolean;
+  readonly episodes: number;
+  readonly conflict: boolean;
+  readonly assumedOpen: boolean;
+}
+
 export interface SpicyEntitiesLookupResponse {
+  readonly memberAssignments?: readonly MemberAssignmentHistory[];
   readonly lookupReleaseId?: string;
   readonly resolved: boolean;
   readonly asOf?: string;

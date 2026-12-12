@@ -26,3 +26,12 @@ export function identityInputs(kind: IdentityProfileKind, record: any) {
     witnessKeys: keys,
   };
 }
+
+export function isMemberCommitteeAssignment(kind: IdentityProfileKind, bioguideId: string, row: {
+  direction: string; relationship_type: string; asserted_by: string | null;
+  subject_system: string; subject_identifier: string;
+}) {
+  return kind === 'member' && row.direction === 'outgoing' && row.relationship_type === 'committee_member' &&
+    row.asserted_by === 'congress:committee-assignments' && row.subject_system === 'bioguide' &&
+    row.subject_identifier === bioguideId;
+}
