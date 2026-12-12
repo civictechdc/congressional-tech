@@ -314,7 +314,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
 
   const [topOrgs,retryTopOrgs]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='top_orgs')return null;
-    return client.topOrganizations({topic:nav.text,congress:nav.congress||undefined,limit:20},signal);
+    return client.topOrganizations({topic:nav.text,congress:nav.congress||undefined,limit:20,includeIdentifiers:false},signal);
   },[client,isDocTab,nav.mode,nav.text,nav.congress],!isDetail);
 
   const [accountabilityRows,retryAccountability]=useRequest(async signal=>{
@@ -454,6 +454,11 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     catch(error){tab?.close();setSavedError(error instanceof Error?error.message:String(error));}
   }
   const filter=(change:Partial<Navigation>)=>{setSelection(null);navigate({...change,key:'',mark:'',mt:'',offset:0});};
+
+  function openDocumentFilter(field:'key'|'hearing'|'committee'|'person'|'witness'|'org'|'member'|'subject',value:string) {
+    setSelection(null);
+    navigate({...emptyNavigation,[field]:value});
+  }
 
   const inspectHearing=(hearing:string)=>filter({tab:'hearings',hearing,committee:'',subject:'',witness:'',person:'',org:'',member:''});
   const inspectCommittee=(committee:string)=>filter({tab:'committees',committee,hearing:'',subject:'',witness:'',person:'',org:'',member:''});
@@ -753,7 +758,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onMember={inspectMember}
                 onPerson={inspectPerson}
                 onOrganization={inspectOrganization}
-                onFilterDocuments={()=>filter({tab:'documents',hearing:nav.hearing})}
+                onFilterDocuments={()=>openDocumentFilter('hearing',nav.hearing)}
               />}
               {nav.tab==='committees'&&activeEntities?.committee&&<CommitteeDetail
                 committee={activeEntities.committee}
@@ -762,7 +767,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onCommittee={inspectCommittee}
                 onHearing={inspectHearing}
                 onMember={inspectMember}
-                onFilterDocuments={()=>filter({tab:'documents',committee:nav.committee})}
+                onFilterDocuments={()=>openDocumentFilter('committee',nav.committee)}
               />}
               {nav.tab==='witnesses'&&nav.witness&&witnessNotice()}
               {nav.tab==='witnesses'&&nav.witness&&activeEntities?.witness&&!activeEntities.witness.retired&&<WitnessDetail
@@ -775,7 +780,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onMember={inspectMember}
                 onPerson={inspectPerson}
                 onOrganization={inspectOrganization}
-                onFilterDocuments={()=>filter({tab:'documents',witness:nav.witness})}
+                onFilterDocuments={()=>openDocumentFilter('witness',nav.witness)}
               />}
               {nav.tab==='witnesses'&&nav.person&&activeEntities?.person&&<PersonDetail
                 person={personRedirect&&nav.person===personRedirect.to?{...activeEntities.person,redirectedFrom:personRedirect.from}:activeEntities.person}
@@ -787,7 +792,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onMember={inspectMember}
                 onPerson={inspectPerson}
                 onOrganization={inspectOrganization}
-                onFilterDocuments={()=>filter({tab:'documents',person:nav.person})}
+                onFilterDocuments={()=>openDocumentFilter('person',nav.person)}
               />}
               {nav.tab==='organizations'&&nav.org&&activeEntities?.org&&<OrganizationDetail
                 organization={orgRedirect&&nav.org===orgRedirect.to?{...activeEntities.org,redirectedFrom:orgRedirect.from}:activeEntities.org}
@@ -799,7 +804,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onWitness={inspectWitness}
                 onCommittee={inspectCommittee}
                 onOrganization={inspectOrganization}
-                onFilterDocuments={()=>filter({tab:'documents',org:nav.org})}
+                onFilterDocuments={()=>openDocumentFilter('org',nav.org)}
               />}
               {nav.tab==='members'&&activeEntities?.member&&<MemberDetail
                 member={activeEntities.member}
@@ -808,7 +813,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onHearing={inspectHearing}
                 onCommittee={inspectCommittee}
                 onSubject={inspectSubject}
-                onFilterDocuments={()=>filter({tab:'documents',member:nav.member})}
+                onFilterDocuments={()=>openDocumentFilter('member',nav.member)}
               />}
               {nav.tab==='subjects'&&activeEntities?.subject&&<SubjectDetail
                 subject={activeEntities.subject}
@@ -818,7 +823,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 onCommittee={inspectCommittee}
                 onMember={inspectMember}
                 onSubject={inspectSubject}
-                onFilterDocuments={()=>filter({tab:'documents',subject:nav.subject})}
+                onFilterDocuments={()=>openDocumentFilter('subject',nav.subject)}
               />}
             </>
           )}
@@ -833,7 +838,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
             <ArchiveEntityRows tab={activeTab} rows={entityRows.value.rows} committeesCatalog={committeesCatalog}
               onInspectHearing={inspectHearing} onInspectCommittee={inspectCommittee} onInspectWitness={inspectWitness}
               onInspectPerson={inspectPerson} onInspectOrganization={inspectOrganization} onInspectMember={inspectMember} onInspectSubject={inspectSubject}
-              onFilterDocuments={(field,value)=>{setSelection(null);navigate({...emptyNavigation,[field]:value});}}/>
+              onFilterDocuments={openDocumentFilter}/>
             {entityRows.value.total>0&&<nav className="explorer-pagination" aria-label={`${activeTabMeta.label} pages`}>
               <button type="button" className="explorer-button" disabled={!nav.offset} onClick={()=>navigate({offset:Math.max(0,nav.offset-pageSize)})}>Previous</button>
               <span>{integer(nav.offset+1)}–{integer(Math.min(nav.offset+entityRows.value.rows.length,entityRows.value.total))} of {integer(entityRows.value.total)}</span>

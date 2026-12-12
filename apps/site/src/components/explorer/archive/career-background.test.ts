@@ -32,3 +32,13 @@ test('unresolved organization names stay scoped to the source, witness and paren
   assert.equal(groups[0].claims.length,2);
   assert([...groups[0].roles.values()].some(r=>r.period==='Organization entry dates: 2015–2019'));
 });
+
+
+test('subsidiaries keep their disclosed names even when both resolve to the same registry record',()=>{
+  const trust={...record,claim_type:'fiduciary',spicyentities_org_id:'org:5a0fb3c43591e679',
+    organization:'WisdomTree Digital Trust',normalized_organization:'WisdomTree, Inc.',parent_body:'WisdomTree, Inc.'};
+  const groups=careerBackground([trust,{...trust,claim_id:'claim-b',organization:'WisdomTree Digital Trust Company, LLC'}]);
+  assert.deepEqual(groups.map(group=>group.label),[
+    'WisdomTree, Inc. — WisdomTree Digital Trust','WisdomTree, Inc. — WisdomTree Digital Trust Company, LLC'
+  ]);
+});

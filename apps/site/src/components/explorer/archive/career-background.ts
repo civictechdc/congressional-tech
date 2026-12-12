@@ -7,13 +7,16 @@ export function careerBackground(claims: readonly WitnessCareerClaim[]) {
     roles: Map<string,{label: string|null; period: string|null}>;
   }>();
   for (const claim of claims) {
-    const org = claim.normalized_organization || claim.organization;
-    const parent = claim.normalized_parent_body || claim.parent_body;
+    const org = claim.organization || claim.normalized_organization;
+    const parent = claim.parent_body || claim.normalized_parent_body;
     const orgLabel = parent && org && parent.toLowerCase() !== org.toLowerCase()
       ? parent+' — '+org : org || parent;
-    // Without a resolved organization, group only the same named entry for this witness in this source.
-    const identity = claim.spicyentities_org_id || (orgLabel && claim.body_sha && claim.witness_key
-      ? [claim.body_sha,claim.witness_key,orgLabel.trim().toLowerCase()] : claim.claim_id);
+    // A registry ID can identify a parent even when the disclosure names separate subsidiaries.
+    const disclosedName = (org || parent)?.trim().toLowerCase();
+    const identity = claim.spicyentities_org_id && disclosedName
+      ? ['registry',claim.spicyentities_org_id,disclosedName]
+      : orgLabel && claim.body_sha && claim.witness_key
+        ? ['source',claim.body_sha,claim.witness_key,orgLabel.trim().toLowerCase()] : claim.claim_id;
     const key = JSON.stringify([claim.claim_type,identity]);
     const degree = [claim.degree_level,claim.field_of_study].filter(Boolean).join(' in ');
     const role = claim.claim_type === 'education' && degree ? degree : claim.role;

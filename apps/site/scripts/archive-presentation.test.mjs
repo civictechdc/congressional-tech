@@ -306,6 +306,26 @@ test('hearing transcript inventory preserves printed, committee and caption sour
     'Both genuine document sources keep their existing document actions.');
 });
 
+test('subject committee cards count every published occurrence when action labels and dates coincide', async()=>{
+  const {JSDOM}=await import('jsdom');
+  const action={system_code:'hspw00',activity:'Discharged from',date:'2023-05-23'};
+  const subject={bill_id:'118-hr-3316',committee_activities:[
+    action,action,action,{...action,system_code:'hspw05'}, {...action,date:'2023-05-24'},
+  ]};
+  for(const compact of [false,true]){
+    const html=renderToStaticMarkup(React.createElement(SubjectDetail,{subject,compact}));
+    const dom=new JSDOM(html);
+    try{
+      const main=dom.window.document.querySelector('a[href*="committee=hspw00"]').closest('li');
+      const sub=dom.window.document.querySelector('a[href*="committee=hspw05"]').closest('li');
+      assert.deepEqual([...main.querySelectorAll('li')].map(row=>row.textContent),[
+        'Discharged from · 2023-05-23 · 3 recorded actions','Discharged from · 2023-05-24',
+      ]);
+      assert.equal(sub.querySelector('li').textContent,'Discharged from · 2023-05-23');
+    }finally{dom.window.close();}
+  }
+});
+
 test('nomination committee actions retain publisher precision and stay separate from floor votes',()=>{
   const html=renderToStaticMarkup(React.createElement(SubjectDetail,{subject:{
     nomination_id:'119-pn-1011',kind:'nomination',description:'Charles Baldis',
@@ -533,7 +553,7 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
     ...commonCallbacks,
   }));
   assert(committeesListHtml.includes('House Committee on Transportation and Infrastructure'));
-  assert(committeesListHtml.includes('42 documents'));
+  assert(committeesListHtml.includes('?tab=documents&amp;committee=hspw00') && committeesListHtml.includes('Find documents'));
 
   const witnessesListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'witnesses',
@@ -1081,7 +1101,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     onRetry:()=>{},
     onSwitchToMetadata:()=>{},
   }));
-  assert(unreachableHtml.includes('Document text search is unavailable'));
+  assert(unreachableHtml.includes('Full-text results couldn’t load in Explorer') && unreachableHtml.includes('Open full-text results on SpicyEngine'));
   assert(unreachableHtml.includes('Retry text search'));
 
   const topOrgsHtml=renderToStaticMarkup(React.createElement(TopOrganizationsResults,{

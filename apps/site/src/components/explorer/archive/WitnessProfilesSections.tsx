@@ -351,7 +351,7 @@ export function WitnessProfilesSections({
               const id = first.spicyentities_org_id;
               const badge = id ? profile.organizationBadges?.[id] : undefined;
               return <li key={first.claim_id} data-claim-type={first.claim_type}>
-                <strong>{badge?.entity?.canonical_name || group.label}</strong>
+                <strong>{group.label}</strong>
                 <span className="archive-source-meta"> · {claimTypeLabel(first.claim_type)}</span>
                 <ul>{[...group.roles.entries()].map(([key,role])=>(role.label || role.period) &&
                   <li key={key}>{[role.label,role.period].filter(Boolean).join(' · ')}</li>)}</ul>

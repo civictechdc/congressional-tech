@@ -1,7 +1,7 @@
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {RecordPage} from './RecordPage.tsx';
 import {ProfileSources} from './ProfileSources.tsx';
-import {useState} from 'react';
+import {useRef,useState} from 'react';
 import {
   committeeLabel,
   congressLabel,
@@ -21,7 +21,6 @@ export function CommitteeDetail({
   onHearing,
   onMember,
   onCongressChange,
-  onFilterDocuments,
   onInspect,
   onClose,
   closeLabel,
@@ -49,6 +48,14 @@ export function CommitteeDetail({
   const congresses:number[]=Array.isArray(committee.roster_congresses)?committee.roster_congresses:[];
   const documents:any[]=Array.isArray(committee.documents)?committee.documents:[];
 
+  const hearingSection=useRef<HTMLElement>(null);
+  const [expandedCommittee,setExpandedCommittee]=useState('');
+  const previewHearings=compact && expandedCommittee!==code;
+  function openHearings(){
+    setExpandedCommittee(code);
+    hearingSection.current?.focus({preventScroll:true});
+    hearingSection.current?.scrollIntoView({block:'start'});
+  }
   const [localCongress,setLocalCongress]=useState<string>(committee.active_congress!=null?String(committee.active_congress):(congresses[0]!=null?String(congresses[0]):''));
   const selectedCongress=onCongressChange?(committee.active_congress!=null?String(committee.active_congress):''):localCongress;
   const roster:any[]=Array.isArray(committee.all_rosters)&&selectedCongress
@@ -71,9 +78,11 @@ export function CommitteeDetail({
         </div>
       </div>
       <p className="archive-entity-meta">
-        <ExplorerLink tab="documents" field="committee" value={code} onOpen={onFilterDocuments}>{Number(committee.doc_count??0).toLocaleString()} documents</ExplorerLink>
+        <ExplorerLink tab="documents" field="committee" value={code}>{Number(committee.doc_count??0).toLocaleString()} documents</ExplorerLink>
         <span aria-hidden="true"> · </span>
-        <ExplorerLink tab="hearings" field="committee" value={code}>{Number(committee.hearing_count??hearings.length).toLocaleString()} hearings</ExplorerLink>
+        {hearings.length>0
+          ? <ExplorerLink tab="committees" field="committee" value={code} onOpen={openHearings}>{hearings.length.toLocaleString()} {hearings.length===1?'hearing':'hearings'}</ExplorerLink>
+          : <span>{Number(committee.hearing_count??0).toLocaleString()} hearings</span>}
         {committee.url&&<>
           <span aria-hidden="true"> · </span>
           <PublicLink url={committee.url}>Committee website</PublicLink>
@@ -97,9 +106,9 @@ export function CommitteeDetail({
       <p>{committee.jurisdiction}</p>
     </div>}
 
-    {hearings.length>0&&<div className="archive-entity-section">
-      <h3>{compact ? 'Selected hearings' : `Hearings (${hearings.length})`}</h3>
-      <RecordPage key={code} items={compact ? hearings.slice(0,3) : hearings} limit={10} label="hearings">{page=><ul className="archive-entity-list">
+    {hearings.length>0&&<section ref={hearingSection} tabIndex={-1} className="archive-entity-section archive-hearings-target" aria-label="Committee hearings">
+      <h3>{previewHearings ? 'Selected hearings' : `Hearings (${hearings.length})`}</h3>
+      <RecordPage key={code} items={previewHearings ? hearings.slice(0,3) : hearings} limit={10} label="hearings">{page=><ul className="archive-entity-list">
         {page.map((h:any)=>{
           const ev=String(h.event_id??h.meeting_key??'');
           return <li key={ev}>
@@ -110,7 +119,7 @@ export function CommitteeDetail({
           </li>;
         })}
       </ul>}</RecordPage>
-    </div>}
+    </section>}
 
     {subcommittees.length>0&&<details className="archive-entity-section">
       <summary>Subcommittees ({subcommittees.length})</summary>

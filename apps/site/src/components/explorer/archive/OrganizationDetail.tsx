@@ -96,6 +96,22 @@ export function OrganizationDetail({
   const kind = String(organization.kind || '').replaceAll('_',' ');
   const classification = category?.toLowerCase() === kind.toLowerCase() ? category : [category,kind].filter(Boolean).join(' · ');
 
+  const documentPage=(items:any[],label:string)=>(
+    <RecordPage key={organization.org_id} items={items} limit={20} label={label}>{rows=><ul className="archive-entity-list">
+        {rows.map((doc: any) => {
+          const pres = presentDocument(doc, undefined, undefined, undefined, committeesCatalog);
+          return <li key={doc.list_row}>
+            <button type="button" className="explorer-text-button" onClick={() => onSelect?.(doc.list_row)}>{pres.title}</button>
+            <span className="archive-source-meta">
+              {doc.document_date ? ` · ${day(doc.document_date)}` : ''}
+              {pres.kinds[0] ? ` · ${pres.kinds[0]}` : ''}
+              {pres.format ? ` (${pres.format})` : ''}
+            </span>
+          </li>;
+        })}
+      </ul>}</RecordPage>
+  );
+
   return <section className="archive-entity-card" aria-label="Organization details" data-archive-entity="organization">
     {redirectedFrom && <p role="status" className="archive-redirect-note">
       The organization link you followed ({redirectedFrom}) now points to this organization.
@@ -106,7 +122,7 @@ export function OrganizationDetail({
         <p className="archive-detail-context">{classification || 'Witness organization'}</p>
         <div className="archive-pill-list">
           {onInspect && <button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
-          {onFilterDocuments && <ExplorerLink tab="documents" field="org" value={String(organization.org_id)} onOpen={onFilterDocuments} className="archive-measure-pill">Find related documents</ExplorerLink>}
+          {onFilterDocuments && <ExplorerLink tab="documents" field="org" value={String(organization.org_id)} className="archive-measure-pill">Search indexed documents for this organization</ExplorerLink>}
           {onClose && <button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel || 'Close organization profile'}</button>}
         </div>
       </div>
@@ -124,6 +140,10 @@ export function OrganizationDetail({
             : <span key={i}>{child.display_name}</span>)}
         </span>
       </p>}
+      {docs.size>0 && onSelect && <details className="archive-entity-section">
+        <summary>Find related documents ({docs.size.toLocaleString()})</summary>
+        {documentPage([...docs.values()],'organization documents')}
+      </details>}
       <SpicyEntitiesCard
         {...identityInputs('organization', organization)}
         manifestUrl={spicyEntitiesManifestUrl}
@@ -178,19 +198,7 @@ export function OrganizationDetail({
 
     {!compact && otherDocuments.length > 0 && onSelect && <div className="archive-entity-section">
       <h3>Other documents ({otherDocuments.length})</h3>
-      <RecordPage key={organization.org_id} items={otherDocuments} limit={20} label="documents">{rows=><ul className="archive-entity-list">
-        {rows.map((doc: any) => {
-          const pres = presentDocument(doc, undefined, undefined, undefined, committeesCatalog);
-          return <li key={doc.list_row}>
-            <button type="button" className="explorer-text-button" onClick={() => onSelect(doc.list_row)}>{pres.title}</button>
-            <span className="archive-source-meta">
-              {doc.document_date ? ` · ${day(doc.document_date)}` : ''}
-              {pres.kinds[0] ? ` · ${pres.kinds[0]}` : ''}
-              {pres.format ? ` (${pres.format})` : ''}
-            </span>
-          </li>;
-        })}
-      </ul>}</RecordPage>
+      {documentPage(otherDocuments,'other documents')}
     </div>}
     {!compact && organization.org_id && <div className="archive-entity-section">
       <CitableReceipt kind="organization" releaseId={releaseId} rawBase={rawBase} orgId={String(organization.org_id)} />

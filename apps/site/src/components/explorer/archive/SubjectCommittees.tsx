@@ -1,7 +1,7 @@
 import {committeeLabel, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 
-type Action = {name: string; date: string};
+type Action = {name: string; date: string; records: number};
 type Group = {code: string; label: string; actions: Action[]; notices: Set<string>};
 
 export function SubjectCommittees({subject, catalog, nomination, compact, onCommittee}: {
@@ -31,7 +31,10 @@ export function SubjectCommittees({subject, catalog, nomination, compact, onComm
     for (const action of Array.isArray(actions) ? actions : []) {
       const name = action?.activity || action?.name || 'Activity name not stated';
       const date = action?.date instanceof Date ? action.date.toISOString() : String(action?.date ?? '');
-      if (!committee.actions.some(a => a.name === name && a.date === date)) committee.actions.push({name,date});
+      // Published bill actions can lose time precision. Matching labels share a line, not an identity.
+      const line = committee.actions.find(a => a.name === name && a.date === date);
+      if (line) line.records++;
+      else committee.actions.push({name,date,records:1});
     }
   }
   const coverage = nomination && !activities?.length
@@ -45,8 +48,9 @@ export function SubjectCommittees({subject, catalog, nomination, compact, onComm
       <strong>{group.code ? <ExplorerLink tab="committees" field="committee" value={group.code} onOpen={onCommittee}>{group.label}</ExplorerLink> : group.label}</strong>
       {group.actions.length > 0 && <ul>{(compact ? group.actions.slice(0,4) : group.actions).map(a=><li key={JSON.stringify(a)}>
         {a.name}{a.date ? <> · <time dateTime={a.date} title={a.date}>{a.date.replace(/T(\d{2}:\d{2})(?::\d{2})?Z$/, ' at $1 UTC')}</time></> : ' · Date not stated'}
+        {a.records>1 && <span className="archive-source-meta"> · {a.records} recorded actions</span>}
       </li>)}</ul>}
-      {compact && group.actions.length > 4 && <span className="archive-source-meta">{group.actions.length - 4} more in the full profile</span>}
+      {compact && group.actions.length > 4 && <span className="archive-source-meta">{group.actions.slice(4).reduce((n,action)=>n + action.records,0)} more recorded actions in the full profile</span>}
       {[...group.notices].map(note=><p key={note} className="archive-source-meta">{note}</p>)}
     </li>)}</ul>
     {coverage && <p className="archive-source-meta">{coverage}</p>}

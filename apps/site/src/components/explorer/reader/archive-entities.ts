@@ -1832,7 +1832,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     };
   }
 
-  async function topOrganizationsByTopic(options: { topic?: string; congress?: string | number; limit?: number } = {}, signal?: AbortSignal) {
+  async function topOrganizationsByTopic(options: { topic?: string; congress?: string | number; limit?: number; includeIdentifiers?: boolean } = {}, signal?: AbortSignal) {
     signal?.throwIfAborted();
     const topic = String(options.topic ?? '').trim();
     if (!topic) {
@@ -1850,7 +1850,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       optional('meetings', meetingsIndex, signal),
       optional('witness_organizations', witnessOrganizationsIndex, signal),
       optional('organizations', organizationsIndex, signal),
-      optional('organization_ids', organizationIdsIndex, signal),
+      options.includeIdentifiers === false ? Promise.resolve({data:null}) : optional('organization_ids', organizationIdsIndex, signal),
       optional('witnesses', witnessesIndex, signal),
     ]);
     if (!woIdx || !orgsIdx) {

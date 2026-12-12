@@ -156,8 +156,9 @@ export function ArchiveEntityRows({
         {item.parent_key && <ExplorerLink tab={tab} field="committee" value={item.parent_key} onOpen={onInspectCommittee}>
           Parent: {committeeShortLabel(item.parent_key,committeesCatalog)}
         </ExplorerLink>}
-        {documentCount(item.doc_count,'committee',code)}
-        {item.hearing_count > 0 && <ExplorerLink tab="hearings" field="committee" value={code}>{resultCount(item.hearing_count,'hearing')}</ExplorerLink>}
+        {code && <ExplorerLink tab="documents" field="committee" value={code}
+          onOpen={onFilterDocuments && (key=>onFilterDocuments('committee',key))}>Find documents</ExplorerLink>}
+
       </DirectoryResult>;
     }
 

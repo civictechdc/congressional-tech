@@ -5,6 +5,7 @@ import {
   type PassageHit,
   type PassageSearchResponse,
 } from './spicy-search.ts';
+import {SPICYENGINE_SEARCH_ORIGIN} from './search-config.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {PublicLink} from './ArchiveRows.tsx';
 import {integer} from '../view/request-state.tsx';
@@ -188,10 +189,17 @@ export function PassageResults({
   }
 
   if (data.state === 'unavailable') {
+    const hosted = new URL('/',SPICYENGINE_SEARCH_ORIGIN);
+    const citation = /^cited_reference:\s*([a-z][a-z_0-9]*:.+)$/i.exec(data.query)?.[1];
+    hosted.searchParams.set('search',JSON.stringify({
+      source_id:'archive-documents',
+      ...(citation ? {query:'',filters:{cited_reference:[citation]}} : {query:data.query}),
+    }));
     return <div role="status" className="archive-notice" data-archive-passage-unavailable>
-      <h2>Document text search is unavailable</h2>
-      <p>You can still search document titles and filenames for “{data.query}”.</p>
+      <h2>Full-text results couldn’t load in Explorer</h2>
+      <p>Continue your search for “{data.query}” on SpicyEngine, or search document titles and filenames here.</p>
       <div className="archive-pill-list">
+        <a className="archive-measure-pill" href={hosted.href} target="_blank" rel="noreferrer">Open full-text results on SpicyEngine</a>
         <button type="button" className="archive-measure-pill" onClick={onSwitchToMetadata}>Search titles and filenames</button>
         <button type="button" className="explorer-text-button" onClick={onRetry}>Retry text search</button>
       </div>
@@ -296,7 +304,7 @@ export function TopOrganizationsResults({
             </ExplorerLink>
             {org.hearing_examples?.length > 0
               ? <span>Related hearing · <ExplorerLink tab="hearings" field="hearing" value={org.hearing_examples[0].id}>{org.hearing_examples[0].title}</ExplorerLink></span>
-              : org.sample_hearings?.length > 0 && <span>Related hearing · {org.sample_hearings[0]}</span>}
+              : org.sample_hearings?.length > 0 && <span>Find hearing · <a href={'?'+new URLSearchParams({tab:'hearings',q:org.sample_hearings[0]})}>{org.sample_hearings[0]}</a></span>}
           </div>
           <div className="archive-row-dates">
             <span>{integer(org.matching_appearances)} matching {org.matching_appearances === 1 ? 'appearance' : 'appearances'}</span>
