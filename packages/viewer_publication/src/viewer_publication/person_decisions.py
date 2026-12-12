@@ -20,6 +20,12 @@ QUALIFIED_PAIRS_SHA256 = (
 QUALIFIED_BATCHES = {
     POLICY: (PREFIX, QUALIFIED_V41_SHA256, 276),
     PAIRS_POLICY: (PAIRS_PREFIX, QUALIFIED_PAIRS_SHA256, 5),
+    # Independent clearance and original evidence for the Whelan roster entries.
+    "person-reviewed-witness-pairs-v2": (
+        "ct-reviewed-witness-v2-",
+        "519a623be3dee2d0999484f1672ecdf9601ffb778b327b7a2016ac26b7e93fda",
+        1,
+    ),
 }
 QUALIFIED_FIELDS = ("decision_id", "witness_key", "target_key", "candidate_digest")
 REFERENCE_ROLES = {"appearance", "source", "target"}

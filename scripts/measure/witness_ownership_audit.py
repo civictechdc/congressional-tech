@@ -38,6 +38,16 @@ def digest(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+def policy_digest():
+    policy = hashlib.sha256()
+    for path in (
+        Path(__file__),
+        Path(__file__).with_name("witness_directory_identity.py"),
+    ):
+        policy.update(digest(path).encode())
+    return policy.hexdigest()
+
+
 def write(path, value):
     path.write_text(json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n")
     return digest(path)
@@ -297,7 +307,10 @@ def attribution(witnesses, history, claims, members, veto):
         holds=dict(Counter(reason for reasons in holds.values() for reason in reasons)),
     )
     return (
-        dict(profiles=profiles, witnesses=listings, aliases=aliases),
+        dict(
+            profiles=profiles, witnesses=listings, aliases=aliases,
+            heldEntityIds=sorted(disputed),
+        ),
         stats,
         owners,
         holds,
@@ -370,12 +383,6 @@ def audit(ct, entities, lookup, veto_path, veto_sha, out, review_file=None):
     )
     if not proposals.keys() <= data["witnesses"].keys():
         raise ValueError("Proposal references an absent or superseded key")
-    policy = hashlib.sha256()
-    for path in (
-        Path(__file__),
-        Path(__file__).with_name("witness_directory_identity.py"),
-    ):
-        policy.update(digest(path).encode())
     pins = dict(
         schema="ct-witness-attribution/1",
         releaseId=veto["ct_release"],
@@ -384,7 +391,7 @@ def audit(ct, entities, lookup, veto_path, veto_sha, out, review_file=None):
         lookupManifestSha256=LOOKUP_SHA,
         publicationManifestSha256=PUBLICATION_SHA,
         vetoSha256=veto_sha,
-        policySha256=policy.hexdigest(),
+        policySha256=policy_digest(),
         ownersSha256=hashlib.sha256(
             json.dumps(
                 [claims, members], sort_keys=True, separators=(",", ":")
