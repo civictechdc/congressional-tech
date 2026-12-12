@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {createWitnessPilotReader} from './witness-pilot.ts';
+import {createWitnessPilotReader,witnessPilotScope} from './witness-pilot.ts';
 
 const base='https://data.example/preview/';
 const release='aa'.repeat(32);
@@ -60,13 +60,13 @@ test('opens a stable-key document, preserves native list dates and uses its veri
   await assert.rejects(lookup(personKey,'bb'.repeat(32),signal),/release changed/);
 });
 
-test('separates absent, unresolved, ambiguous and outside-pilot keys',async()=>{
+test('separates absent, unresolved, ambiguous and missing scoped keys',async()=>{
   const {lookup}=setup();
   const signal=new AbortController().signal;
   assert.equal((await lookup('ffffffffffffffff',release,signal))?.person,null);
   assert.equal((await lookup('00015c26c4c85002',release,signal))?.person.retired.status,'unresolved');
   assert.deepEqual((await lookup('18c298bd7ed4325c',release,signal))?.person.retired.candidates,[personKey,alias]);
-  assert.equal(await lookup('0999999999999999',release,signal),null);
+  await assert.rejects(lookup('0999999999999999',release,signal),/missing a scoped key/);
 });
 
 test('refuses missing or corrupted declared bytes before substituting legacy data',async()=>{
@@ -87,4 +87,12 @@ test('a release-matched explicit legacy selection rolls back new visits and pins
   assert.equal(await lookup(personKey,undefined,new AbortController().signal,id=>{pinned=id;}),null);
   assert.equal(pinned,release);
   assert.deepEqual(requests,['https://data.example/manifest.json',base+'selector.json']);
+});
+
+test('uses a build-time scope even when the selector is unavailable',()=>{
+  const keys=witnessPilotScope('ea56fc31f49abfb6,d000388');
+  assert.deepEqual(keys,[personKey,'D000388']);
+  assert.equal(keys.includes('0999999999999999'),false);
+  assert.throws(()=>witnessPilotScope(undefined),/requires WITNESS_PILOT_KEYS/);
+  assert.throws(()=>witnessPilotScope('d000388,D000388'),/distinct scoped/);
 });
