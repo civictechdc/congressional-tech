@@ -122,7 +122,7 @@ export function OrganizationDetail({
         <p className="archive-detail-context">{classification || 'Witness organization'}</p>
         <div className="archive-pill-list">
           {onInspect && <button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
-          {onFilterDocuments && <ExplorerLink tab="documents" field="org" value={String(organization.org_id)} className="archive-measure-pill">Search indexed documents for this organization</ExplorerLink>}
+          {onFilterDocuments && <ExplorerLink tab="documents" field="org" value={String(organization.org_id)} onOpen={onFilterDocuments} className="archive-measure-pill">Search indexed documents for this organization</ExplorerLink>}
           {onClose && <button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel || 'Close organization profile'}</button>}
         </div>
       </div>

@@ -308,7 +308,7 @@ test('hearing transcript inventory preserves printed, committee and caption sour
 
 test('subject committee cards count every published occurrence when action labels and dates coincide', async()=>{
   const {JSDOM}=await import('jsdom');
-  const action={system_code:'hspw00',activity:'Discharged from',date:'2023-05-23'};
+  const action={system_code:'hspw00',activity:'Discharged from',date:'2023-05-23T00:00:00.000Z'};
   const subject={bill_id:'118-hr-3316',committee_activities:[
     action,action,action,{...action,system_code:'hspw05'}, {...action,date:'2023-05-24'},
   ]};

@@ -30,7 +30,9 @@ export function SubjectCommittees({subject, catalog, nomination, compact, onComm
     else if (!actions.length) committee.notices.add('The source lists no activities for this committee.');
     for (const action of Array.isArray(actions) ? actions : []) {
       const name = action?.activity || action?.name || 'Activity name not stated';
-      const date = action?.date instanceof Date ? action.date.toISOString() : String(action?.date ?? '');
+      const sourceDate = action?.date instanceof Date ? action.date.toISOString() : String(action?.date ?? '');
+      // Bill dates are calendar days, serialized by the catalog as UTC midnight.
+      const date = nomination ? sourceDate : sourceDate.replace(/T00:00:00(?:\.000)?Z$/,'');
       // Published bill actions can lose time precision. Matching labels share a line, not an identity.
       const line = committee.actions.find(a => a.name === name && a.date === date);
       if (line) line.records++;

@@ -21,6 +21,7 @@ export function CommitteeDetail({
   onHearing,
   onMember,
   onCongressChange,
+  onFilterDocuments,
   onInspect,
   onClose,
   closeLabel,
@@ -78,7 +79,7 @@ export function CommitteeDetail({
         </div>
       </div>
       <p className="archive-entity-meta">
-        <ExplorerLink tab="documents" field="committee" value={code}>{Number(committee.doc_count??0).toLocaleString()} documents</ExplorerLink>
+        <ExplorerLink tab="documents" field="committee" value={code} onOpen={onFilterDocuments}>{Number(committee.doc_count??0).toLocaleString()} documents</ExplorerLink>
         <span aria-hidden="true"> · </span>
         {hearings.length>0
           ? <ExplorerLink tab="committees" field="committee" value={code} onOpen={openHearings}>{hearings.length.toLocaleString()} {hearings.length===1?'hearing':'hearings'}</ExplorerLink>
