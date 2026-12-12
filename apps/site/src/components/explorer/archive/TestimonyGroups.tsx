@@ -18,6 +18,8 @@ function recordLink(row: Row) {
   const source = row.testimony;
   if (source?.eventId) return route('hearings','hearing',source.eventId);
   if (source?.documentKey) return route('documents','key',source.documentKey);
+  if (source?.packageId && /^CHRG-[a-z0-9-]+$/i.test(source.packageId))
+    return 'https://www.govinfo.gov/app/details/'+encodeURIComponent(source.packageId);
   if (source?.witnessKey) return route('witnesses','witness',source.witnessKey);
   // Older catalogs carry the original archive occurrence key without hearing metadata.
   if (row.subject_system === 'ct_witness_appearance' && /^[0-9a-f]{16}$/i.test(row.subject_identifier))
@@ -66,7 +68,8 @@ function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
       <ul>{ordered.map(records => {
         const row = records.find(r=>r.testimony?.title) ?? records[0];
         const source = row.testimony, url = recordLink(row);
-        const label = source?.title || (source?.packageId ? 'Published hearing '+source.packageId : 'Witness appearance');
+        const label = source?.title || (url?.startsWith('https://www.govinfo.gov/') ? 'Read published hearing on GovInfo' :
+          source?.eventId || source?.documentKey ? 'Open hearing record' : 'Witness appearance');
         const details = [source?.date ? hearingDateText(source.date) : formatRelationshipDates(row), ...profileRoles(records.map(r=>r.role_detail))].filter(Boolean);
         return <li key={recordKey(row)}>
           {url ? <a href={url}>{label}</a> : label}
