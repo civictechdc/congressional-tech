@@ -11,6 +11,7 @@ const date = (value: any) => value instanceof Date ? value.toISOString().slice(0
 export const normalizeOrgId = (key: any): string => String(key ?? '').trim().toLowerCase();
 
 export interface ArchiveEntityContext {
+  requireCompleteRelations?: boolean;
   count: number;
   files: Map<string, any>;
   columns: Map<string, any>;
@@ -483,7 +484,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       return { state: 'ready' as const, data: await awaitShared(load(), signal) };
     } catch (error) {
       signal?.throwIfAborted();
-      if (error instanceof ArchiveReleaseChangedError) throw error;
+      if (ctx.requireCompleteRelations || error instanceof ArchiveReleaseChangedError) throw error;
       return { state: 'unavailable' as const, data: null };
     }
   };
@@ -708,7 +709,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         rawLinks = (await awaitShared(ctx.witnessOrgsByWitness(cleanKeys), signal)) ?? [];
       } catch (error) {
         signal?.throwIfAborted();
-        if (error instanceof ArchiveReleaseChangedError) throw error;
+        if (ctx.requireCompleteRelations || error instanceof ArchiveReleaseChangedError) throw error;
         return out;
       }
     } else {
@@ -728,7 +729,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
           if (rec) orgMap.set(oid, normalizeOrganization(rec));
         } catch (error) {
           signal?.throwIfAborted();
-          if (error instanceof ArchiveReleaseChangedError) throw error;
+          if (ctx.requireCompleteRelations || error instanceof ArchiveReleaseChangedError) throw error;
         }
       }));
     } else {

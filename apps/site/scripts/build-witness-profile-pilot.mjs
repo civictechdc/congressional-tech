@@ -35,6 +35,21 @@ function json(value) {
   }));
 }
 
+// A Git revision is a useful producer identity only when its actual inputs are
+// committed. Scope this check to source and dependency inputs used by this CLI.
+const repo=resolve(dirname(fileURLToPath(import.meta.url)),'../../..');
+const git=(...args)=>execFileSync('git',args,{cwd:repo,encoding:'utf8'}).trim();
+const producerInputs=[
+  'apps/site/scripts/build-witness-profile-pilot.mjs','apps/site/scripts/archive-server.mjs',
+  'apps/site/src/components/explorer/reader','apps/site/src/components/explorer/archive/archive-metadata.ts',
+  'apps/site/src/components/explorer/archive/search-config.ts','apps/site/src/data/congress_metadata.json',
+  'apps/site/package-lock.json','model/registries/reader-limits.json',
+  'packages/congress_shared/src/congress_shared/data/document-classifications.json',
+];
+git('ls-files','--error-unmatch',producerInputs[0]);
+assert.equal(git('status','--porcelain','--',...producerInputs),'','Commit the exact producer inputs before building a generation');
+const producer={version:1,revision:git('rev-parse','HEAD'),generator_sha256:sha256(await readFile(fileURLToPath(import.meta.url)))};
+
 const out = resolve(args.output);
 const directory = resolve(args.release);
 assert(out !== directory && !out.startsWith(directory+'/'), 'Output overlaps release');
@@ -47,6 +62,7 @@ let origin;
 
 async function object(value) {
   const bytes=json({...base,...value}), hash=sha256(bytes);
+  assert(bytes.length <= 4 * 1024 * 1024, 'Witness asset exceeds the preview reader limit');
   const path='objects/'+hash+'.json';
   await writeFile(join(stage,path),bytes);
   return {path,sha256:hash,size:bytes.length};
@@ -71,11 +87,12 @@ function linkKeys(rows) {
   }
   assert(queries.length,'Missing document detail partition');
   const sql = `WITH selected AS (${queries.join(' UNION ALL ')})
-    SELECT s.list_row, lower(hex(s.link_key)) AS key FROM selected s
-    JOIN 'links.parquet' l USING (link_key,list_row) ORDER BY s.list_row`;
+    SELECT s.list_row, l.list_row AS resolved_row, lower(hex(s.link_key)) AS key FROM selected s
+    JOIN 'links.parquet' l USING (link_key) ORDER BY s.list_row`;
   const links = JSON.parse(execFileSync('duckdb',['-json','-c',sql],{cwd:directory,encoding:'utf8'}));
   const result = new Map();
-  for (const {list_row,key} of links) {
+  for (const {list_row,resolved_row,key} of links) {
+    assert.equal(resolved_row,list_row,'Document key also resolves to another row');
     assert.match(key,/^[a-f0-9]{16}$/);
     assert(!result.has(list_row), 'Duplicate link for document row');
     result.set(list_row,key);
@@ -106,7 +123,7 @@ try {
   async function request(url,payload) {
     const id=++sequence;
     reply=null;
-    await self.onmessage({data:{id,url,payload,releaseId:sample.release_id,pointerUrl:origin.pointerUrl,rawBase:origin.rawBase}});
+    await self.onmessage({data:{id,url,payload,requireCompleteRelations:true,releaseId:sample.release_id,pointerUrl:origin.pointerUrl,rawBase:origin.rawBase}});
     if (reply?.error) throw Error(reply.error);
     assert.equal(reply?.id,id);
     assert.equal(reply.releaseId,sample.release_id);
@@ -154,7 +171,6 @@ try {
     if (entry.status === 'redirected') assert(people.has(entry.target),'Redirect target missing from sample');
   }
   const root=await object({entries,entityCounts:info.entityCounts});
-  const producer={version:1,revision:execFileSync('git',['rev-parse','HEAD'],{cwd:dirname(fileURLToPath(import.meta.url)),encoding:'utf8'}).trim(),generator_sha256:sha256(await readFile(fileURLToPath(import.meta.url)))};
   await writeFile(join(stage,'selector.json'),json({...base,scope:'pilot',root,producer}));
   // A complete generation appears atomically at a fresh preview destination.
   await rename(stage,out);

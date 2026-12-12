@@ -518,3 +518,19 @@ test('section reader binds a segmented selected quote to its native offsets, dig
   assert.equal((await read(params,{...mark,text_sha256:'x'})).quoteMark,undefined);
   assert.equal((await read(params,{...mark,source_segments:ranges.slice().reverse()})).quoteMark,undefined);
 });
+
+test('profile publication fails closed on an unreadable declared relationship and permits an absent table', async () => {
+  const key = 'ea56fc31f49abfb6';
+  const context = {
+    requireCompleteRelations: true, count: 0, files: new Map([['witnesses.parquet', {}]]), columns: new Map(),
+    value: () => null, row: () => ({}), resolve: async () => null,
+    entry: async () => ({}), versions: async () => [],
+    personRecord: async () => ({person_key: key, name: 'A witness'}),
+    entity: async () => { throw new Error('Witness table decode failed'); },
+  };
+  await assert.rejects(createArchiveEntities(context).getPerson(key), /Witness table decode failed/);
+  const unavailable = await createArchiveEntities({...context, requireCompleteRelations: false}).getPerson(key);
+  assert.deepEqual(unavailable.appearances, []);
+  const absent = await createArchiveEntities({...context, files: new Map()}).getPerson(key);
+  assert.deepEqual(absent.appearances, []);
+});

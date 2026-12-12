@@ -3,7 +3,7 @@ import {ArchiveReleaseChangedError,awaitShared} from './cache.ts';
 
 let session:Promise<Awaited<ReturnType<typeof openArchive>>>|undefined;
 const pending=new Map<number,AbortController>();
-async function displayedDates(reader:any,rows:any[],signal:AbortSignal){
+async function displayedDates(reader:any,rows:any[],signal:AbortSignal,requireComplete=false){
   const needsEntry=(row:any)=>row.date_kind==='import_day'||(!row.title&&!row.filename);
   for(let i=0;i<rows.length;i+=4)await Promise.all(rows.slice(i,i+4).filter(needsEntry).map(async row=>{
     try {
@@ -13,7 +13,7 @@ async function displayedDates(reader:any,rows:any[],signal:AbortSignal){
       row.source_url=entry.sources[0]?.url||entry.recoveries[0]?.recovered_url||null;
     } catch (error) {
       signal.throwIfAborted();
-      if (error instanceof ArchiveReleaseChangedError) throw error;
+      if (requireComplete || error instanceof ArchiveReleaseChangedError) throw error;
       // Keep the list row when its optional display details cannot be read.
     }
   }));
@@ -21,15 +21,15 @@ async function displayedDates(reader:any,rows:any[],signal:AbortSignal){
 }
 self.onmessage=async({data})=>{
   if(data.cancel){pending.get(data.cancel)?.abort();return;}
-  const {id,url,pointerUrl,rawBase,releaseId}=data;if(!id||!url||!pointerUrl)return;
+  const {id,url,pointerUrl,rawBase,releaseId,requireCompleteRelations}=data;if(!id||!url||!pointerUrl)return;
   const controller=new AbortController();pending.set(id,controller);
   try{
-    session??=openArchive(pointerUrl,{rawBase,releaseId,reload:releaseId=>self.postMessage({event:'reload',releaseId})}).catch(error=>{session=undefined;throw error;});
+    session??=openArchive(pointerUrl,{rawBase,releaseId,requireCompleteRelations,reload:releaseId=>self.postMessage({event:'reload',releaseId})}).catch(error=>{session=undefined;throw error;});
     const reader=await awaitShared(session,controller.signal),request=new URL(url,'https://archive.invalid/');
     const args=data.payload??{};let result;
     switch(request.pathname){
       case '/info':{
-        const [committees,kindSynonyms]=await Promise.all([reader.committees().catch(()=>[]),reader.kindSynonyms()]);
+        const [committees,kindSynonyms]=await Promise.all([requireCompleteRelations?reader.committees():reader.committees().catch(()=>[]),reader.kindSynonyms()]);
         const entityCounts:Record<string,number>={};
         for(const f of reader.manifest.files??[]){
           if(typeof f?.name==='string'&&f.name.endsWith('.parquet')&&Number.isSafeInteger(f.rows)){
@@ -59,7 +59,7 @@ self.onmessage=async({data})=>{
         }
         const opened=await reader.openDocument(index,controller.signal);
         const entry={document:opened.document,detail:opened.detail,sources:opened.sources,recoveries:opened.recoveries,detailShard:opened.detailShard,releaseId:reader.releaseId};
-        const versions=await displayedDates(reader,opened.versions,controller.signal);
+        const versions=await displayedDates(reader,opened.versions,controller.signal,requireCompleteRelations);
         result={
           ...opened,
           entry,
