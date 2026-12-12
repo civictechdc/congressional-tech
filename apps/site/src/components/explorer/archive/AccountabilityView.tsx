@@ -150,7 +150,8 @@ export function AccountabilityView({
             const removed = changes.find(change=>change.removed_on);
             const review = changes.find(change=>change.review_note);
             const editions = Math.max(...changes.map(change=>Number(change.edition_count)||0));
-            const context = [...new Set([...labels,...presented.contextParts])].filter(label=>label!==presented.title);
+            const publisherError = isPublisherErrorTitle(doc.title);
+            const context = [...new Set([...labels,...presented.contextParts,...(publisherError ? ['Publisher error page'] : [])])].filter(label=>label!==presented.title);
             return <li key={key}>
               <div className="archive-row-main">
                 <span className="archive-row-context">{context.join(' · ')}</span>
@@ -170,7 +171,7 @@ export function AccountabilityView({
                   {notes.map(note=><p key={note}>{note}</p>)}
                 </details>}
               </div>
-              {presented.format && <span className="archive-row-format">{isPublisherErrorTitle(doc.title) ? 'Publisher error page' : presented.format}</span>}
+              {!publisherError && presented.format && <span className="archive-row-format">{presented.format}</span>}
               <div className="archive-row-dates">
                 {removed && <span className="archive-row-removed">Removed {day(removed.removed_on)}</span>}
                 {editions > 0 && <span>{integer(editions)} linked {editions === 1 ? 'edition' : 'editions'}</span>}
