@@ -123,7 +123,8 @@ try {
       const first = profile.locator(
         '[data-witness-appearance] [data-witness-document], [aria-label="Shared appearance documents"] [data-witness-document]',
       ).first();
-      const title = await first.innerText();
+      const title = await first.getAttribute('data-witness-document-title');
+      assert.ok(title, 'Document buttons retain the title shown on the original record.');
       await first.click();
       const detail = page.locator('[data-archive-detail]');
       await detail.getByRole('heading', {name: title, exact: true}).waitFor();
