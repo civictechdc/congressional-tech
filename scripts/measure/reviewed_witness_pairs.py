@@ -205,10 +205,21 @@ def linked_biographies(db, detail, documents, witnesses):
 def verify_clearance(review, attribution, veto, disclosures):
     """Reproduce the private checks for a reviewed batch without publishing private records."""
     if not all((attribution, veto, disclosures)):
-        raise ValueError("Current review requires attribution, veto and disclosure evidence")
-    from scripts.measure.witness_ownership_audit import PUBLICATION_SHA, LOOKUP_SHA, policy_digest
+        raise ValueError(
+            "Current review requires attribution, veto and disclosure evidence"
+        )
+    from scripts.measure.witness_ownership_audit import (
+        PUBLICATION_SHA,
+        LOOKUP_SHA,
+        policy_digest,
+    )
+
     pins = review["clearance"]
-    if (pins["policySha256"] != policy_digest() or pins["publicationManifestSha256"] != PUBLICATION_SHA or pins["lookupManifestSha256"] != LOOKUP_SHA):
+    if (
+        pins["policySha256"] != policy_digest()
+        or pins["publicationManifestSha256"] != PUBLICATION_SHA
+        or pins["lookupManifestSha256"] != LOOKUP_SHA
+    ):
         raise ValueError("Stale ownership policy or publication")
     checked(veto, pins["vetoSha256"])
     checked(attribution, pins["attributionSha256"])
@@ -218,40 +229,71 @@ def verify_clearance(review, attribution, veto, disclosures):
     for table in ("witness_career_claims.parquet", "witness_grant_disclosures.parquet"):
         checked(disclosures / table, files[table]["sha256"])
     audit = json.loads(attribution.read_text())
-    if (audit["schema"] != "ct-witness-attribution/1"
-            or audit["releaseId"] != review["ct_release"]
-            or audit["sourceLockSha256"] != LOCK
-            or any(audit[field] != pins[field] for field in (
-                "releaseId", "publicationManifestSha256", "asOf", "sourceLockSha256", "lookupManifestSha256",
-                "policySha256", "ownersSha256", "vetoSha256"))):
+    if (
+        audit["schema"] != "ct-witness-attribution/1"
+        or audit["releaseId"] != review["ct_release"]
+        or audit["sourceLockSha256"] != LOCK
+        or any(
+            audit[field] != pins[field]
+            for field in (
+                "releaseId",
+                "publicationManifestSha256",
+                "asOf",
+                "sourceLockSha256",
+                "lookupManifestSha256",
+                "policySha256",
+                "ownersSha256",
+                "vetoSha256",
+            )
+        )
+    ):
         raise ValueError("Ownership clearance and dated release differ")
     for item in review["reviews"]:
         for doc in item["biographies"]:
             for key, cited in doc["appearances"].items():
                 profile = audit["profiles"][cited["person_key"]]
                 row = audit["witnesses"][key]
-                if (profile["status"] != "verified" or row["status"] != "verified"
-                        or profile["entityId"] != item["external_owner"]
-                        or row["entityId"] != item["external_owner"]
-                        or row["personKey"] != cited["person_key"]
-                        or key not in profile["witnessKeys"]):
+                if (
+                    profile["status"] != "verified"
+                    or row["status"] != "verified"
+                    or profile["entityId"] != item["external_owner"]
+                    or row["entityId"] != item["external_owner"]
+                    or row["personKey"] != cited["person_key"]
+                    or key not in profile["witnessKeys"]
+                ):
                     raise ValueError(f"Appearance {key} lacks positive clearance")
-    return hashlib.sha256(json.dumps(pins, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return hashlib.sha256(
+        json.dumps(pins, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
 
 
-def replay(ct, entities, review_file, registry, *, attribution=None, veto=None, disclosures=None):
+def replay(
+    ct,
+    entities,
+    review_file,
+    registry,
+    *,
+    attribution=None,
+    veto=None,
+    disclosures=None,
+):
     review = json.loads(review_file.read_text())
     policy = review.get("policy_version", PAIRS_POLICY)
     if policy not in (PAIRS_POLICY, CURRENT_POLICY):
         raise ValueError("Unknown witness review policy")
-    if policy == PAIRS_POLICY and ("clearance" in review or any((attribution, veto, disclosures))):
+    if policy == PAIRS_POLICY and (
+        "clearance" in review or any((attribution, veto, disclosures))
+    ):
         raise ValueError("Historical replay cannot consume current clearance")
-    clearance = (verify_clearance(review, attribution, veto, disclosures)
-                 if policy == CURRENT_POLICY else None)
+    clearance = (
+        verify_clearance(review, attribution, veto, disclosures)
+        if policy == CURRENT_POLICY
+        else None
+    )
     files = checked_release_manifest(ct, review["ct_release"])
     publication = entities.parent.parent / "publication.v1.json"
     if policy == CURRENT_POLICY:
-        checked(publication,review["clearance"]["publicationManifestSha256"])
+        checked(publication, review["clearance"]["publicationManifestSha256"])
     pub = json.loads(publication.read_text())
     if pub["lockSha256"] != LOCK:
         raise ValueError("Unexpected SpicyEntities release")
@@ -305,7 +347,12 @@ def replay(ct, entities, review_file, registry, *, attribution=None, veto=None, 
         and r["policy_version"] != policy
     }
     decisions = assignments(
-        review["reviews"], witnesses, biographies, owners, protected, clearance=clearance
+        review["reviews"],
+        witnesses,
+        biographies,
+        owners,
+        protected,
+        clearance=clearance,
     )
     targets = {
         decision["witness_key"]: decision["target_key"] for decision in decisions
@@ -315,6 +362,15 @@ def replay(ct, entities, review_file, registry, *, attribution=None, veto=None, 
         for key, row in witnesses.items()
         if row["superseded_by"] in targets
     }
+    if policy == CURRENT_POLICY:
+        destinations = {item["destination_witness"] for item in review["reviews"]}
+        inherited = {
+            key: row["superseded_by"]
+            for key, row in witnesses.items()
+            if row["superseded_by"] in destinations
+        }
+        if inherited != review["destination_superseded"]:
+            raise ValueError("Changed destination history requires source review")
     if superseded != review["superseded"]:
         raise ValueError(
             "Changed superseded appearance membership requires source review"
@@ -345,9 +401,18 @@ def main():
         parser.add_argument("--" + name, type=Path)
     args = parser.parse_args()
     registry = json.loads(REGISTRY.read_text())
-    decisions, history = replay(args.ct, args.entities, args.review_file, registry,
-                                 attribution=args.attribution, veto=args.veto, disclosures=args.disclosures)
-    policy = json.loads(args.review_file.read_text()).get("policy_version", PAIRS_POLICY)
+    decisions, history = replay(
+        args.ct,
+        args.entities,
+        args.review_file,
+        registry,
+        attribution=args.attribution,
+        veto=args.veto,
+        disclosures=args.disclosures,
+    )
+    policy = json.loads(args.review_file.read_text()).get(
+        "policy_version", PAIRS_POLICY
+    )
     digest = qualified_batch_digest(decisions, policy)
     if args.verify_registry:
         stored = sorted(
