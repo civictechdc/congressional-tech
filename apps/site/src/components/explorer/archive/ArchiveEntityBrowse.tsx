@@ -84,8 +84,8 @@ function resultCount(value: number, singular: string) {
 }
 
 type ResultLink = Pick<ComponentProps<typeof ExplorerLink>, 'tab' | 'field' | 'value' | 'onOpen'>;
-function DirectoryResult({link, title, context, subtitle, children}: {
-  link: ResultLink; title: string; context?: ReactNode; subtitle?: ReactNode; children: ReactNode;
+function DirectoryResult({link, title, context, subtitle, actions, children}: {
+  link: ResultLink; title: string; context?: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children: ReactNode;
 }) {
   return <li>
     <div className="archive-row-main">
@@ -94,6 +94,7 @@ function DirectoryResult({link, title, context, subtitle, children}: {
         : <strong>{title}</strong>}
       {context && <span className="archive-row-context">{context}</span>}
       {subtitle && <div className="archive-document-subtitle">{subtitle}</div>}
+      {actions}
     </div>
     <div className="archive-row-dates">{children}</div>
   </li>;
@@ -150,7 +151,7 @@ export function ArchiveEntityRows({
       const status = meetingStatusLabel(item);
       return <DirectoryResult key={id || idx} link={{tab,field:'hearing',value:id,onOpen:onInspectHearing}}
         title={item.title || 'Untitled hearing'} context={context}
-        subtitle={id && (documents>0 || item.outcome==='held') && <HearingMaterials event={id} listing={item}/>}>
+        actions={id && (documents>0 || item.outcome==='held') && <HearingMaterials event={id} listing={item}/>}>
         <span>{item.meeting_date ? day(item.meeting_date) : 'Date unavailable'}</span>
         {status && <span>{status}</span>}
         {documentCount(documents,'hearing',id)}

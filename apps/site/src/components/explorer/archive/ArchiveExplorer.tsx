@@ -596,7 +596,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
           name="q"
           defaultValue={nav.text}
           key={`${nav.tab}:${nav.mode}:${nav.text}`}
-          placeholder={isDocTab?(nav.mode==='passages'?'Keywords or exact phrase':nav.mode==='top_orgs'?'Topic or policy area':'Title, bill, filename or URL'):isAccountabilityTab?'Title, filename or recovery note':`Filter ${activeTabMeta.noun} by name, title, or identifier`}
+          placeholder={isDocTab?(nav.mode==='passages'?'Words or phrase':nav.mode==='top_orgs'?'Topic or policy area':'Title, bill or URL'):isAccountabilityTab?'Title or filename':'Name, title or ID'}
         />
       </label>
       <button className="explorer-button archive-search-button" type="submit">Search</button>
