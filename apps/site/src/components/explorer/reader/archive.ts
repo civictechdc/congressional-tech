@@ -3,8 +3,8 @@ import {ArchiveReleaseChangedError} from './cache.ts';
 import {parquetMetadataAsync, parquetReadObjects} from 'hyparquet';
 import {parquetReadColumn} from 'hyparquet/src/read.js';
 import {compressors} from 'hyparquet-compressors';
-import {archiveDay as date, archiveHex as hex, computeMaxPlausibleDateEpoch, readSavedCopy} from './archive-display.ts';
-export {computeMaxPlausibleDateEpoch, dateLabels, readSavedCopy, recoveryLabel, savedCopy} from './archive-display.ts';
+import {archiveDay as date, archiveHex as hex, computeMaxPlausibleDateEpoch, rankDocumentDateEpoch, readSavedCopy} from './archive-display.ts';
+export {computeMaxPlausibleDateEpoch, rankDocumentDateEpoch, dateLabels, readSavedCopy, recoveryLabel, savedCopy} from './archive-display.ts';
 import {awaitShared, byteCache, retainedBytes} from './cache.ts';
 import {withVerifiedBytes} from './startup.ts';
 import {rangeFile, type ByteRange} from './range-file.ts';
@@ -745,11 +745,6 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
 export function detailProjection(detailNames: string[],listNames: string[]){
   const held=new Set(listNames);
   return detailNames.filter(name=>name!=='selected_text'&&name!=='page_metadata'&&!held.has(name));
-}
-
-export function rankDocumentDateEpoch(v: number,maxPlausibleDateEpoch: number): number{
-  if(Number.isNaN(v))return -Infinity;
-  return v<=maxPlausibleDateEpoch?v:-1e15+v*1e-6;
 }
 
 export function formatRetiredVersions(entries: Array<{key:string;doc?:any}>): Array<{key:string;label:string}>{

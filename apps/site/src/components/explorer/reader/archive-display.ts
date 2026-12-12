@@ -78,3 +78,8 @@ export function recoveryLabel(kind: string){
     full_recording_recovered:'Full recording recovered',
     explicit_retained_download_wrapper:'Retained download wrapper'} as Record<string,string>)[kind]??kind;
 }
+
+export function rankDocumentDateEpoch(v: number,maxPlausibleDateEpoch: number): number{
+  if(Number.isNaN(v))return -Infinity;
+  return v<=maxPlausibleDateEpoch?v:-1e15+v*1e-6;
+}

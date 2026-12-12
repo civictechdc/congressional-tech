@@ -1,6 +1,7 @@
 // Build a complete release-bound lookup beside the retained Parquet archive.
 // node --max-old-space-size=8192 scripts/build-archive-records.mjs --release DIR --output NEW_DIR
-// To add retired keys to an earlier complete publication, add --key-update-for EXISTING_DIR.
+// An incremental update can add retired keys (--key-update-for EXISTING_DIR) or
+// person document search (--person-search-update-for EXISTING_DIR).
 // That incremental output shares the base generation's objects. Copy immutable objects before
 // selecting selector.json, retain the prior generation for pinned pages, and serve JSON with
 // normal HTTP compression. PUBLIC_WITNESS_PILOT_URL selects the companion, and
@@ -16,8 +17,9 @@ import {openArchive, detailProjection,formatRetiredVersions} from '../src/compon
 import {createArchiveEntities} from '../src/components/explorer/reader/archive-entities.ts';
 import {indexCommittees} from '../src/components/explorer/archive/archive-metadata.ts';
 import {startArchiveServer} from './archive-server.mjs';
+import {publishPersonDocuments} from './archive-person-documents.mjs';
 
-const {values} = parseArgs({options:{release:{type:'string'},output:{type:'string'},'key-update-for':{type:'string'}}});
+const {values} = parseArgs({options:{release:{type:'string'},output:{type:'string'},'key-update-for':{type:'string'},'person-search-update-for':{type:'string'}}});
 assert(values.release && values.output, 'Supply --release DIR and --output NEW_DIR');
 const directory=resolve(values.release), output=resolve(values.output);
 assert(output!==directory && !output.startsWith(directory+'/'), 'Output overlaps the release');
@@ -133,12 +135,22 @@ async function finish(root,extra={}){
   await writeFile(join(stage,'selector.json'),JSON.stringify(selector));
   await rename(stage,output);console.log(JSON.stringify({releaseId:root.release_id,root:ref,...stats,...extra}));
 }
+function displayedRow(ctx,index,entry){
+  const row=ctx.row(index);
+  if(row.date_kind==='import_day'||(!row.title&&!row.filename)){
+    const e=entry(index);
+    Object.assign(row,{in_archive_since:e.detail.in_archive_since,removed_on:e.detail.removed_on,source_url:e.sources[0]?.url||e.recoveries[0]?.recovered_url||null});
+  }
+  return row;
+}
 async function build() {
   // The server verifies every original against the release manifest before our local bulk reads.
   server=await startArchiveServer({release:directory});
   const {manifest}=server, releaseId=manifest.release_id;
   // A selected complete generation can gain retired-key history without rebuilding its documents.
   // The update carries only its replacement directories and selector. Serve immutable objects from both.
+  const searchBase=values['person-search-update-for'];
+  if(searchBase && values['key-update-for'])throw Error('Select one incremental update.');
   if(values['key-update-for']){
     const source=resolve(values['key-update-for']);
     const prior=JSON.parse(await readFile(join(source,'selector.json')));
@@ -172,6 +184,30 @@ async function build() {
       for (const row of data) rows.push(row);
     }
     return rows;
+  }
+  // Incremental search publication reads only the list and the display columns. Other
+  // verified objects remain shared with the selected immutable record generation.
+  if(searchBase){
+    const source=resolve(searchBase), prior=JSON.parse(await readFile(join(source,'selector.json')));
+    assert.equal(prior.scope,'archive');assert.equal(prior.release_id,releaseId);
+    const root=await readPrior(source,[prior.root.sha256,prior.root.size]);
+    assert.equal(root.schema,2);assert.equal(root.release_id,releaseId);assert(!root.personSearch);
+    const people=indexRows(await ctx.entity('people'),'person_key');
+    const aliases=indexRows(await ctx.entity('person_aliases'),'old_person_key');
+    const entities=createArchiveEntities({...ctx,personRecord:async k=>people.get(k),
+      personAlias:async k=>{const a=aliases.get(k);return a?{status:a.status,successor:a.person_key}:null;}});
+    const details=await all('detail',ns=>ns.filter(n=>['src_start','src_len','rec_start','rec_len','in_archive_since','removed_on'].includes(n)));
+    const sources=await all('sources',ns=>ns.filter(n=>['list_row','url'].includes(n)));
+    const recoveries=await all('recoveries',ns=>ns.filter(n=>['list_row','recovered_url'].includes(n)));
+    function entry(index){
+      const detail=details[index],source=detail.src_len?sources[detail.src_start]:null,recovery=detail.rec_len?recoveries[detail.rec_start]:null;
+      assert(!detail.src_len || source?.list_row===index);assert(!detail.rec_len || recovery?.list_row===index);
+      return {detail,sources:source?[source]:[],recoveries:recovery?[recovery]:[]};
+    }
+    const published=await publishPersonDocuments({ctx,entities,keys:[...people.keys(),...aliases.keys()],
+      displayedRow:i=>displayedRow(ctx,i,entry),object,blocks,maximumBytes});
+    root.personSearch=published.index;
+    return finish(root,{extendsRoot:prior.root.sha256,personSearch:published.stats});
   }
   const details=await all('detail',names=>detailProjection(names,[...ctx.columns.keys()]));
   const sources=await all('sources'), recoveries=await all('recoveries'), detailParts=logical('detail');
@@ -222,15 +258,7 @@ async function build() {
   }
   function versions(i) {
     const indexes=new Set((ctx.value('version_keys',i)??[]).flatMap(k=>versionRows.get(k)??[]));
-    // Publish the selected versions' date and source fields from the same verified rows.
-    const rows=[...indexes].map(idx=>{
-      const row=ctx.row(idx);
-      if (row.date_kind==='import_day'||(!row.title&&!row.filename)){
-        const e=entry(idx);
-        Object.assign(row,{in_archive_since:e.detail.in_archive_since,removed_on:e.detail.removed_on,source_url:e.sources[0]?.url||e.recoveries[0]?.recovered_url||null});
-      }
-      return row;
-    });
+    const rows=[...indexes].map(idx=>displayedRow(ctx,idx,entry));
     const day=value=>value instanceof Date?value.toISOString().slice(0,10):String(value??'').slice(0,10);
     return rows.sort((a,b)=>day(b.first_captured).localeCompare(day(a.first_captured))||a.list_row-b.list_row);
   }
@@ -333,7 +361,10 @@ async function build() {
     root.entities[kind]=await object(index);
     console.error('Published '+tally.served+' '+kind+' records; '+tally.oversize.length+' exceeded record limit');
   }
-  await finish(root);
+  const search=await publishPersonDocuments({ctx,entities,keys:[...personMap.keys(),...aliases.keys()],
+    displayedRow:i=>displayedRow(ctx,i,entry),object,blocks,maximumBytes});
+  root.personSearch=search.index;
+  await finish(root,{personSearch:search.stats});
 }
 try {
   await build();

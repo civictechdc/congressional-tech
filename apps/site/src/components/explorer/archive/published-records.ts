@@ -1,7 +1,9 @@
+import {searchPublishedPerson} from '../reader/person-document-search.ts';
+
 type Ref = [string,number];
 type Ranges = [string|number,Ref][];
 type Root = {schema:2;release_id:string;entityCounts:Record<string,number>;
-  includesRetired?:boolean;entities?:Record<string,Ref>;rowsPerDirectory:number; people:Record<string,Ref>; links:Record<string,Ref>; rows:Ref[]};
+  personSearch?:{maxCaptured:number;groups:Record<string,Ref>};includesRetired?:boolean;entities?:Record<string,Ref>;rowsPerDirectory:number; people:Record<string,Ref>; links:Record<string,Ref>; rows:Ref[]};
 const keyPattern=/^(?:[a-f0-9]{16}|[A-Z][0-9]{6})$/;
 const docKey=/^[0-9a-f]{16}$/;
 const digest=/^[0-9a-f]{64}$/;
@@ -126,6 +128,14 @@ export function openPublishedRecords(root:Root,releaseId:string,read:(digest:str
     }};
   }
   async function entity(operation:string,args:Record<string,any>,signal:AbortSignal){
+    if(operation==='search'){
+      const index=root.personSearch;
+      if(!index)return null;
+      return searchPublishedPerson(args,index.maxCaptured,root.entityCounts.list,key=>{
+        const ref=index.groups[key.slice(-2)];
+        return ref ? ranged(ref,key,signal) : Promise.resolve(null);
+      });
+    }
     let kind=operation;
     const key=String(args.eventId??args.event_id??args.committeeKey??args.committee_key??
       args.bioguideId??args.bioguide_id??args.orgId??args.org_id??args.subjectKey??args.subject_key??
