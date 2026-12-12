@@ -1,9 +1,12 @@
+import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
+import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
 import release from '../../../../../explorer_mcp/server.json';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
 import {WitnessHearingSections} from './WitnessHearingSections.tsx';
 import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
+import {identityInputs} from './identity-inputs.ts';
 import {formatRankedName} from '../reader/archive-entities.ts';
 
 const repository=release.repository.url;
@@ -136,11 +139,8 @@ export function PersonDetail({
         })()}
       </p>}
       <SpicyEntitiesCard
-        identifiers={person.bioguide_id ? [{scheme: 'bioguide', value: String(person.bioguide_id)}] : []}
-        witnessKeys={appearances
-          .map((a: any) => String(a?.witness_key ?? '').trim())
-          .filter(Boolean)}
-        entityKind="person"
+        {...identityInputs('person', person)}
+        initialResult={person.preparedIdentity}
         onWitness={onWitness}
       />
       <p className="archive-source-meta">{groupingExplanation(person)}</p>
@@ -160,6 +160,14 @@ export function PersonDetail({
       onHearing={onHearing}
       onWitness={onWitness}
       onCommittee={onCommittee}
+    />
+
+    <WitnessProfilesSections
+      witnessKeys={disclosureWitnessKeys('person', person)}
+      preparedDisclosures={person.preparedDisclosures}
+      documents={documents}
+      hearingPageUrl={entries.find(entry => entry?.page_url)?.page_url}
+      committeesCatalog={committeesCatalog} compact={compact} onSelect={onSelect}
     />
 
     <footer className="archive-entity-section">

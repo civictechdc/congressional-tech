@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {PublicLink} from './ArchiveRows.tsx';
+import {readEnrichment} from './enrichment-assets.ts';
 import {
   formatRelationshipDates,
   lookupSpicyEntities,
@@ -179,6 +180,41 @@ function EntityStandingRelationships({
   );
 }
 
+function PreparedRelationships({entity, onWitness}: {
+  entity: ResolvedSpicyEntity;
+  onWitness?: (key: string) => void;
+}) {
+  const [rows, setRows] = useState<ResolvedStandingRelationship[] | null>(null);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+  const ref = entity.relationshipsRef;
+  if (!ref || rows) return <EntityStandingRelationships entity={rows ? {...entity, relationships:rows} : entity} onWitness={onWitness}/>;
+  const total = entity.relationshipsSummary.total;
+  async function show() {
+    if (!ref) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setStatus('loading');
+    try {
+      const details = await readEnrichment(ref, controller.signal);
+      if (details?.entityId !== entity.entity_id || !Array.isArray(details.relationships) ||
+          details.relationships.length !== Math.min(total, 60)) throw new Error('Invalid relationship details');
+      if (!controller.signal.aborted) setRows(details.relationships);
+    } catch {
+      if (!controller.signal.aborted) setStatus('error');
+    }
+  }
+  return <div className="archive-spicyentities-relationships">
+    <button type="button" className="archive-measure-pill" onClick={show} disabled={status === 'loading'}>
+      {status === 'loading' ? 'Loading relationships…' : status === 'error' ? 'Retry relationships' :
+        total > 60 ? `View first 60 of ${total} relationships` : `View ${total} relationships`}
+    </button>
+    {status === 'error' && <span role="status"> Relationship details unavailable.</span>}
+  </div>;
+}
+
 export function SpicyEntitiesCard({
   identifiers,
   witnessKeys,
@@ -210,13 +246,14 @@ export function SpicyEntitiesCard({
     [entityKind, validIds, validWitnessKeys],
   );
 
-  const [state, setState] = useState<
+  const [liveState, setState] = useState<
     | {status: 'idle'}
     | {status: 'loading'}
     | {status: 'done'; result: SpicyEntitiesLookupResponse}
     | {status: 'error'; message: string}
   >(() => (initialResult ? {status: 'done', result: initialResult} : {status: 'idle'}));
 
+  const state = initialResult ? {status: 'done' as const, result: initialResult} : liveState;
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -280,11 +317,14 @@ export function SpicyEntitiesCard({
       )}
       {state.status === 'done' && !state.result.resolved && (
         <span>
-          No publishable match found in the current SpicyEntities release ({state.result.asOf ?? 'latest'}).
+          No publishable match found in the SpicyEntities release ({state.result.asOf ?? 'latest'}).
         </span>
       )}
       {state.status === 'done' && state.result.resolved && (
         <div className="archive-spicyentities-results">
+          {state.result.lookupReleaseId && <p className="archive-source-meta" title={state.result.lookupReleaseId}>
+            Registry snapshot as of {state.result.asOf}.
+          </p>}
           {state.result.entities.map((ent) => (
             <div key={ent.entity_id} style={{marginTop: '0.35rem'}}>
               <div>
@@ -299,19 +339,22 @@ export function SpicyEntitiesCard({
                   : ''}
               </div>
               {ent.identifiers.length > 0 && (
-                <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
-                  {ent.identifiers.slice(0, 12).map((id) => (
-                    <span key={`${id.source_system}:${id.source_identifier}`} className="archive-measure-pill">
-                      {id.externalUrl ? (
-                        <PublicLink url={id.externalUrl}>
-                          {id.source_system}: {id.source_identifier}
-                        </PublicLink>
-                      ) : (
-                        `${id.source_system}: ${id.source_identifier}`
-                      )}
-                    </span>
-                  ))}
-                </div>
+                <details className="archive-registry-identifiers">
+                  <summary>Source identifiers</summary>
+                  <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
+                    {ent.identifiers.slice(0, 12).map((id) => (
+                      <span key={`${id.source_system}:${id.source_identifier}`} className="archive-measure-pill">
+                        {id.externalUrl ? (
+                          <PublicLink url={id.externalUrl}>
+                            {id.source_system}: {id.source_identifier}
+                          </PublicLink>
+                        ) : (
+                          `${id.source_system}: ${id.source_identifier}`
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </details>
               )}
               {ent.spicyGovLinks.length > 0 && (
                 <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
@@ -322,7 +365,8 @@ export function SpicyEntitiesCard({
                   ))}
                 </div>
               )}
-              <EntityStandingRelationships entity={ent} onWitness={onWitness} />
+              <PreparedRelationships key={ent.entity_id+String(ent.relationshipsRef?.[0] ?? '')} entity={ent} onWitness={onWitness} />
+              {!state.result.relationshipsAvailable && <span className="archive-source-meta">Standing relationships unavailable.</span>}
             </div>
           ))}
           {state.result.witnessDecisions.length > 0 && (

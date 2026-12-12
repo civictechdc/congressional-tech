@@ -1,4 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
+import {preparedDisclosureProfile,type DisclosureProfile,type PreparedDisclosureSummary,type PreparedOrganizationBadge} from './prepared-disclosures.ts';
 import {presentDocument, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
 import {RequestMessage,useRequest} from '../view/request-state.tsx';
@@ -76,11 +77,13 @@ function formatClaimHeading(claim: WitnessCareerClaim): {
 function SpicyEntitiesOrgBadge({
   orgId,
   matchTier,
+  prepared,
   manifestUrl,
   onSpicyEntityOrg,
 }: {
   orgId: string | null | undefined;
   matchTier?: string | null;
+  prepared?:PreparedOrganizationBadge;
   manifestUrl?: string;
   onSpicyEntityOrg?: (orgId: string) => void;
 }) {
@@ -100,7 +103,7 @@ function SpicyEntitiesOrgBadge({
       abortRef.current?.abort();
       abortRef.current = null;
     };
-  }, [orgId]);
+  }, [orgId,prepared]);
 
   const cleanId = orgId?.trim() || '';
   if (!cleanId) return null;
@@ -114,6 +117,10 @@ function SpicyEntitiesOrgBadge({
     }
     if (lookupState.status === 'done') {
       setLookupState({status: 'idle'});
+      return;
+    }
+    if(prepared){
+      setLookupState(prepared.available?{status:'done',entity:prepared.entity}:{status:'error'});
       return;
     }
     abortRef.current?.abort();
@@ -153,6 +160,7 @@ function SpicyEntitiesOrgBadge({
       {lookupState.status === 'error' && (
         <span className="archive-source-meta"> Registry lookup unavailable.</span>
       )}
+      {lookupState.status==='done' && !lookupState.entity && <span className="archive-source-meta"> No matching organization in the registry.</span>}
       {lookupState.status === 'done' && lookupState.entity && (
         <span className="archive-source-meta archive-spicyentities-org-inline">
           {' '}
@@ -212,7 +220,13 @@ function SourceProvenanceRow({
 
   return (
     <div className="archive-pill-list archive-disclosure-provenance">
-      {sourceDoc && typeof sourceDoc.list_row === 'number' && onSelect && (
+      {sourceDoc && typeof sourceDoc.link_key==='string' && /^[a-f0-9]{16}$/.test(sourceDoc.link_key) ? (
+        <a className="archive-measure-pill" href={'?key='+sourceDoc.link_key}
+          onClick={onSelect ? event=>{
+            if(event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+            event.preventDefault();onSelect(sourceDoc.list_row);
+          }:undefined}>Open source: {docLabel}</a>
+      ) : sourceDoc && typeof sourceDoc.list_row === 'number' && onSelect && (
         <button
           type="button"
           className="archive-measure-pill"
@@ -246,6 +260,7 @@ export function WitnessProfilesSections({
   onSelect,
   pointerUrl,
   initialProfile,
+  preparedDisclosures,
   spicyEntitiesManifestUrl,
   onSpicyEntityOrg,
 }: {
@@ -257,17 +272,19 @@ export function WitnessProfilesSections({
   onSelect?: (row: number) => void;
   pointerUrl?: string;
   initialProfile?: WitnessProfileData | null;
+  preparedDisclosures?:PreparedDisclosureSummary|null;
   spicyEntitiesManifestUrl?: string;
   onSpicyEntityOrg?: (orgId: string) => void;
 }) {
   const normalizedKeys = useMemo(() => normalizeWitnessKeys(witnessKeys), [witnessKeys]);
   const keysSignature = normalizedKeys.join(',');
-  const sourceKey=JSON.stringify([pointerUrl,keysSignature]);
+  const sourceKey=JSON.stringify([pointerUrl,keysSignature,preparedDisclosures]);
   const [requested,setRequested]=useState('');
   const [showAllGrants, setShowAllGrants] = useState(false);
   const [showAllCareer, setShowAllCareer] = useState(false);
   const needsLookup=initialProfile===undefined && Boolean(keysSignature);
-  const [reading,retry]=useRequest(async signal=>{
+  const [reading,retry]=useRequest<DisclosureProfile>(async signal=>{
+    if(preparedDisclosures)return preparedDisclosureProfile(preparedDisclosures,normalizedKeys,signal);
     const result=await lookupWitnessProfile(normalizedKeys,{pointerUrl,signal});
     if(!result.available)throw new Error('The witness disclosure publication is unavailable.');
     return result;
@@ -286,7 +303,7 @@ export function WitnessProfilesSections({
       return <p role="status">The disclosure publication has no funding or career records for this witness.</p>;
     }
   }
-  const profile=initialProfile ?? (reading.status==='ready' ? reading.value : null);
+  const profile:DisclosureProfile|null=initialProfile ?? (reading.status==='ready' ? reading.value : null);
   if (!profile || (!profile.grants.length && !profile.careerClaims.length)) {
     return null;
   }
@@ -326,7 +343,7 @@ export function WitnessProfilesSections({
               const showSeparateForeign =
                 grant.foreign_entity &&
                 grant.foreign_entity.toLowerCase() !== funder.toLowerCase();
-              const sourceDoc = matchSourceDocument(grant.body_sha, documents);
+              const sourceDoc = matchSourceDocument(grant.body_sha, documents) ?? profile.sources?.[grant.body_sha];
 
               return (
                 <li key={grant.claim_id} data-disclosure-type={grant.disclosure_type}>
@@ -363,6 +380,7 @@ export function WitnessProfilesSections({
                           {' '}
                           <SpicyEntitiesOrgBadge
                             orgId={grant.spicyentities_org_id}
+                            prepared={profile.organizationBadges?.[grant.spicyentities_org_id]}
                             matchTier={grant.spicyentities_org_match_tier}
                             manifestUrl={spicyEntitiesManifestUrl}
                             onSpicyEntityOrg={onSpicyEntityOrg}
@@ -378,7 +396,7 @@ export function WitnessProfilesSections({
                     byteEnd={grant.byte_end}
                     onOcrPage={grant.on_ocr_page}
                     ocrRepaired={grant.ocr_repaired}
-                    sourceDoc={sourceDoc}
+                    sourceDoc={sourceDoc??null}
                     hearingPageUrl={hearingPageUrl}
                     committeesCatalog={committeesCatalog}
                     onSelect={onSelect}
@@ -410,7 +428,7 @@ export function WitnessProfilesSections({
             {shownCareer.map((claim: WitnessCareerClaim) => {
               const heading = formatClaimHeading(claim);
               const yearSpan = formatClaimYearSpan(claim);
-              const sourceDoc = matchSourceDocument(claim.body_sha, documents);
+              const sourceDoc = matchSourceDocument(claim.body_sha, documents) ?? profile.sources?.[claim.body_sha];
 
               return (
                 <li key={claim.claim_id} data-claim-type={claim.claim_type}>
@@ -424,6 +442,7 @@ export function WitnessProfilesSections({
                     {claim.spicyentities_org_id && (
                       <SpicyEntitiesOrgBadge
                         orgId={claim.spicyentities_org_id}
+                        prepared={profile.organizationBadges?.[claim.spicyentities_org_id]}
                         matchTier={claim.spicyentities_org_match_tier}
                         manifestUrl={spicyEntitiesManifestUrl}
                         onSpicyEntityOrg={onSpicyEntityOrg}
@@ -437,7 +456,7 @@ export function WitnessProfilesSections({
                     byteEnd={claim.byte_end}
                     onOcrPage={claim.on_ocr_page}
                     ocrRepaired={claim.ocr_repaired}
-                    sourceDoc={sourceDoc}
+                    sourceDoc={sourceDoc??null}
                     hearingPageUrl={hearingPageUrl}
                     committeesCatalog={committeesCatalog}
                     onSelect={onSelect}

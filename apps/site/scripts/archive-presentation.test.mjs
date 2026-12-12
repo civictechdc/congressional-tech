@@ -1668,3 +1668,29 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
     'org:4444444444444444',
   ])assert(orgHtml.includes(text),`Missing in OrganizationDetail J1-1 output: ${text}`);
 });
+
+test('member assignments keep dated archive roles and independent registry history under each exact code', () => {
+  const history = (committeeCode,entityId,name) => ({committeeCode,entityId,name,relationshipKey:'assignment/'+entityId,
+    source:'congress:committee-assignments',role:'rank 7',from:'2013-01-03',through:'2025-01-02',episodes:6});
+  const member = {name:'Roster fixture',roster_entries:[
+    {committee_key:'HSIF00',name:'Energy Committee',congress:113,role:'Chair',source_granule:'CDIR-2014'},
+    {committee_key:'hsif00',name:'Energy Committee',congress:116,role:'Ranking Member',rank:2},
+    ...['1','2','3','4'].map(n => ({committee_key:'hsif0'+n,name:'Subcommittee '+n,congress:116})),
+  ],preparedIdentity:{memberAssignments:[
+    history('hsif00','org:1','Energy Committee'),history('hszz00','org:2','Energy Committee'),
+    history(null,'org:without-code',null),
+  ]}};
+  for (const compact of [true,false]) {
+    const html = renderToStaticMarkup(React.createElement(MemberDetail,{member,compact,onCommittee:()=>{}}));
+    assert.equal((html.match(/data-member-committee="hsif00"/g) ?? []).length,1);
+    assert.equal((html.match(/data-member-registry-assignment=/g) ?? []).length,3);
+    assert.equal((html.match(/data-member-roster-congress="113"/g) ?? []).length,1);
+    for (const label of ['116th Congress','113th Congress','Ranking Member','Rank 2','Chair','CDIR-2014',
+      '2013-01-03','2025-01-02','6 episodes','congress:committee-assignments','org:without-code']) assert.ok(html.includes(label),label);
+    assert.ok(!html.includes('114th Congress'));
+    assert.ok(html.includes('data-member-committee="hszz00"'));
+    assert.equal(html.includes('data-member-more-committees'),compact);
+  }
+  const registryOnly=renderToStaticMarkup(React.createElement(MemberDetail,{member:{name:'Registry-only member',preparedIdentity:member.preparedIdentity}}));
+  assert.ok(registryOnly.includes('Committee Assignments (3)') && registryOnly.includes('Registry history'));
+});

@@ -172,6 +172,11 @@ export function normalizeWitnessKeys(keys: readonly (string | null | undefined)[
   return out;
 }
 
+export function disclosureWitnessKeys(kind:'person'|'witness',record:{witness_key?:string;witness_keys?:string[];appearances?:{witness_key?:string}[]}):string[] {
+  const primary=kind==='witness'?[record.witness_key]:record.witness_keys??[];
+  return normalizeWitnessKeys([...primary,...(record.appearances??[]).map(a=>a.witness_key)]);
+}
+
 function assertSafeRawPath(rawUrl: string): void {
   if (rawUrl.includes('\\') || /%5c/i.test(rawUrl)) {
     throw new Error(`Disallowed backslash in witness-profiles URL: ${rawUrl}`);
@@ -244,7 +249,7 @@ export function validateWitnessProfilesUrl(
   return parsed;
 }
 
-function resolvePublicTableUrl(
+export function resolvePublicTableUrl(
   pointerUrl: URL,
   pointer: WitnessProfilesPointer,
   fileName: typeof PUBLIC_TABLE_FILES.grants | typeof PUBLIC_TABLE_FILES.career,
@@ -285,7 +290,7 @@ function resolvePublicTableUrl(
   return {url: tableUrl, parentPrefix};
 }
 
-function validatePointer(raw: unknown): WitnessProfilesPointer {
+export function validateWitnessProfilesPointer(raw: unknown): WitnessProfilesPointer {
   if (!raw || typeof raw !== 'object') {
     throw new Error('Witness-profiles pointer must be a JSON object');
   }
@@ -498,6 +503,45 @@ async function fetchVerifiedParquet(
   return bytes;
 }
 
+export function indexWitnessProfiles(pointer:WitnessProfilesPointer,rawGrants:Record<string,unknown>[],rawCareer:Record<string,unknown>[]):IndexedWitnessProfiles {
+  const grantsByWitness = new Map<string, WitnessGrantDisclosure[]>();
+  for (const row of rawGrants) {
+    const item = normalizeGrantRow(row);
+    if (!item) continue;
+    let bucket = grantsByWitness.get(item.witness_key);
+    if (!bucket) {
+      bucket = [];
+      grantsByWitness.set(item.witness_key, bucket);
+    }
+    bucket.push(item);
+  }
+  for (const [k, items] of grantsByWitness) {
+    grantsByWitness.set(k, sortGrantDisclosures(items));
+  }
+
+  const careerByWitness = new Map<string, WitnessCareerClaim[]>();
+  for (const row of rawCareer) {
+    const item = normalizeCareerRow(row);
+    if (!item) continue;
+    let bucket = careerByWitness.get(item.witness_key);
+    if (!bucket) {
+      bucket = [];
+      careerByWitness.set(item.witness_key, bucket);
+    }
+    bucket.push(item);
+  }
+  for (const [k, items] of careerByWitness) {
+    careerByWitness.set(k, sortCareerClaims(items));
+  }
+
+  return {
+    releaseId: cleanString(pointer.release_id),
+    publishedAt: cleanString(pointer.published_at_utc),
+    grantsByWitness,
+    careerByWitness,
+  };
+}
+
 async function loadProfilesIndex(
   rawPointerUrl: string,
   options: LookupWitnessProfileOptions,
@@ -534,7 +578,7 @@ async function loadProfilesIndex(
           throw new Error(`Witness-profiles pointer redirected outside prefix: ${finalUrl.pathname}`);
         }
       }
-      const pointer = validatePointer(await pointerResp.json());
+      const pointer = validateWitnessProfilesPointer(await pointerResp.json());
       const grantsMeta = pointer.files[PUBLIC_TABLE_FILES.grants]!;
       const careerMeta = pointer.files[PUBLIC_TABLE_FILES.career]!;
       const grantsTarget = resolvePublicTableUrl(
@@ -574,42 +618,7 @@ async function loadProfilesIndex(
         decodeParquet(careerBuf, PUBLIC_TABLE_FILES.career),
       ]);
 
-      const grantsByWitness = new Map<string, WitnessGrantDisclosure[]>();
-      for (const row of rawGrants) {
-        const item = normalizeGrantRow(row);
-        if (!item) continue;
-        let bucket = grantsByWitness.get(item.witness_key);
-        if (!bucket) {
-          bucket = [];
-          grantsByWitness.set(item.witness_key, bucket);
-        }
-        bucket.push(item);
-      }
-      for (const [k, items] of grantsByWitness) {
-        grantsByWitness.set(k, sortGrantDisclosures(items));
-      }
-
-      const careerByWitness = new Map<string, WitnessCareerClaim[]>();
-      for (const row of rawCareer) {
-        const item = normalizeCareerRow(row);
-        if (!item) continue;
-        let bucket = careerByWitness.get(item.witness_key);
-        if (!bucket) {
-          bucket = [];
-          careerByWitness.set(item.witness_key, bucket);
-        }
-        bucket.push(item);
-      }
-      for (const [k, items] of careerByWitness) {
-        careerByWitness.set(k, sortCareerClaims(items));
-      }
-
-      return {
-        releaseId: cleanString(pointer.release_id),
-        publishedAt: cleanString(pointer.published_at_utc),
-        grantsByWitness,
-        careerByWitness,
-      };
+      return indexWitnessProfiles(pointer,rawGrants,rawCareer);
     } catch {
       if (useCache) {
         profilesCache.set(cacheKey, {
@@ -849,8 +858,11 @@ export async function lookupWitnessProfile(
       careerClaims: [],
     };
   }
-  const index = awaited.value;
+  return selectWitnessProfile(awaited.value,witnessKeys);
+}
 
+export function selectWitnessProfile(index:IndexedWitnessProfiles,rawWitnessKeys:readonly string[]):WitnessProfileData {
+  const witnessKeys=normalizeWitnessKeys(rawWitnessKeys);
   const seenGrantIds = new Set<string>();
   const grants: WitnessGrantDisclosure[] = [];
   const seenCareerIds = new Set<string>();

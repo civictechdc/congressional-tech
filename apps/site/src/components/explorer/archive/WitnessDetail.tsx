@@ -1,8 +1,10 @@
+import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
 import {appearanceListingNote, WitnessHearingSections} from './WitnessHearingSections.tsx';
 import {DirectoryEvidence, PublicLink, StatementDocuments} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
+import {identityInputs} from './identity-inputs.ts';
 import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
 import type {WitnessProfileData} from './witness-profiles-lookup.ts';
@@ -59,10 +61,6 @@ export function WitnessDetail({
   const recordLabel=witnessRecordEntryLabel(witness.witness_type);
   const named=witnessMember(witness);
   const witnessUnlisted=appearanceListingNote(witness);
-  const witnessKeys=[
-    ...(witness.witness_key ? [String(witness.witness_key)] : []),
-    ...appearances.map((a: any) => String(a?.witness_key ?? '').trim()).filter(Boolean),
-  ];
   const hearingPageUrl=appearances.find((a:any)=>a?.page_url)?.page_url??witness.page_url??null;
 
   return <section className="archive-entity-card" aria-label={recordLabel||'Witness details'} data-archive-entity="witness">
@@ -104,12 +102,10 @@ export function WitnessDetail({
         })()}
       </p>}
       <SpicyEntitiesCard
-        identifiers={named ? [{scheme: 'bioguide', value: named.bioguide_id}] : []}
-        witnessKeys={witnessKeys}
-        entityKind="person"
+        {...identityInputs('witness', witness)}
         manifestUrl={spicyEntitiesManifestUrl}
         publicationUrl={spicyEntitiesPublicationUrl}
-        initialResult={spicyEntities}
+        initialResult={spicyEntities ?? witness.preparedIdentity}
         onWitness={onWitness}
       />
     </header>
@@ -131,7 +127,8 @@ export function WitnessDetail({
     />
 
     <WitnessProfilesSections
-      witnessKeys={witnessKeys}
+      witnessKeys={disclosureWitnessKeys('witness', witness)}
+      preparedDisclosures={witness.preparedDisclosures}
       documents={documents}
       hearingPageUrl={hearingPageUrl}
       committeesCatalog={committeesCatalog}
