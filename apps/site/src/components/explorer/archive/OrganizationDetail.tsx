@@ -1,3 +1,4 @@
+import {organizationType} from './organization-type.ts';
 import {RecordPage} from './RecordPage.tsx';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {appearanceListings, organizationHearings} from './organization-hearings.ts';
@@ -92,10 +93,6 @@ export function OrganizationDetail({
   const documents: any[] = Array.isArray(organization.documents) ? organization.documents : [];
   const {hearings,docs,otherDocuments} = organizationHearings(appearances,documents);
   const hearingItems = compact ? hearings.slice(0,3) : hearings;
-  const category = formatTaxonomy(organization);
-  const kind = String(organization.kind || '').replaceAll('_',' ');
-  const classification = category?.toLowerCase() === kind.toLowerCase() ? category : [category,kind].filter(Boolean).join(' · ');
-
   const documentPage=(items:any[],label:string)=>(
     <RecordPage key={organization.org_id} items={items} limit={20} label={label}>{rows=><ul className="archive-entity-list">
         {rows.map((doc: any) => {
@@ -119,7 +116,7 @@ export function OrganizationDetail({
     <header className="archive-entity-header">
       <h2>{organization.display_name || organization.org_id}</h2>
       <div className="archive-entity-header-top">
-        <p className="archive-detail-context">{classification || 'Witness organization'}</p>
+        <p className="archive-detail-context">{organizationType(organization.kind) || 'Witness organization'}</p>
         <div className="archive-pill-list">
           {onInspect && <button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
           {onFilterDocuments && <ExplorerLink tab="documents" field="org" value={String(organization.org_id)} onOpen={onFilterDocuments} className="archive-measure-pill">Search indexed documents for this organization</ExplorerLink>}
@@ -201,7 +198,7 @@ export function OrganizationDetail({
       {documentPage(otherDocuments,'other documents')}
     </div>}
     {!compact && organization.org_id && <div className="archive-entity-section">
-      <CitableReceipt kind="organization" releaseId={releaseId} rawBase={rawBase} orgId={String(organization.org_id)} />
+      <CitableReceipt kind="organization" classification={formatTaxonomy(organization)} releaseId={releaseId} rawBase={rawBase} orgId={String(organization.org_id)} />
     </div>}
   </section>;
 }

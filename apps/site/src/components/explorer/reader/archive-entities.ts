@@ -1,3 +1,5 @@
+import {computeMaxPlausibleDateEpoch, rankDocumentDateEpoch} from './archive-display.ts';
+import {memberDocumentHearings, memberHearingContext} from './member-hearing.ts';
 import {directorySearchText,publishAllDirectoryRows} from './directory-text.ts';
 import {createWitnessDirectory, directoryColumns} from './witness-directory.ts';
 import {normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
@@ -18,6 +20,7 @@ export interface ArchiveEntityContext {
   columns: Map<string, any>;
   value: (name: string, i: number) => any;
   row: (i: number) => any;
+  documentRank?: (i: number) => number;
   entity: (name: string, only?: string[]) => Promise<any[]>;
   resolve: (key: string) => Promise<number | null>;
   entry: (index: number, signal?: AbortSignal) => Promise<any>;
@@ -93,6 +96,18 @@ export function transcriptSourceLabels(transcripts: unknown): string[] {
 
 export function publishedHearingPackageId(filename: unknown): string | null {
   return /\b(CHRG-\d+[hsj]hrg\d+)\b/i.exec(String(filename ?? ''))?.[1] ?? null;
+}
+
+// Keep the complete relation and choose the preview from the same chronological order as document search.
+export function recentCommitteeDocuments(ctx: Pick<ArchiveEntityContext, 'row'|'value'|'documentRank'>, rows:number[]) {
+  const bound = computeMaxPlausibleDateEpoch();
+  const rank = ctx.documentRank ?? ((i:number) => {
+    const day = ctx.value('document_date',i);
+    return rankDocumentDateEpoch(day == null ? NaN : typeof day === 'string' ? Date.parse(day) : Number(day),
+      bound,ctx.value('document_date_status',i),ctx.value('first_captured',i));
+  });
+  rows.sort((a,b)=>rank(b)-rank(a)||a-b);
+  return rows.slice(0,100).map(ctx.row);
 }
 
 export function createArchiveEntities(ctx: ArchiveEntityContext) {
@@ -1156,7 +1171,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const explicitSubs = Array.isArray(found?.subcommittees) && found.subcommittees.length ? found.subcommittees : subcommittees;
     const relatedKeys = new Set([canonicalKey, ...subcommittees.map((s: any) => s.committee_key)]);
     const docRows = uniqueInts([...relatedKeys].flatMap(k => rowsForColumn('committee_keys', k)));
-    docRows.sort((a, b) => String(value('document_date', b) ?? '').localeCompare(String(value('document_date', a) ?? '')) || a - b);
+    const documents = recentCommitteeDocuments(ctx, docRows);
     const seenMeetingEvents = new Set<string>(), normMeetings: any[] = [];
     for (const k of relatedKeys) for (const m of mIdx.byCommitteeKey.get(k) ?? []) {
       const ev = String(m.event_id);
@@ -1216,7 +1231,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ...base, resolved_name: resolvedName || base.current_name, parent, subcommittees: explicitSubs, roster: activeRoster,
       all_rosters: normRosters, roster_congresses: congresses, active_congress: activeCongress,
       hearings: normMeetings, hearing_count: base.hearing_count || normMeetings.length,
-      doc_count: docRows.length || base.doc_count, list_rows: docRows, documents: docRows.slice(0, 100).map(row),
+      doc_count: docRows.length || base.doc_count, list_rows: docRows, documents,
     };
   }
 
@@ -1583,9 +1598,11 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       if (ev && seenEvents.has(ev)) continue;
       if (ev) seenEvents.add(ev);
       const m = (mIdx.byEventId.get(ev.toLowerCase()) ?? [])[0];
-      hearings.push({ ...(m ?? {}), ...app, title: app.title ?? m?.title ?? null });
+      hearings.push({ ...(m ?? {}), ...app, ...memberHearingContext(app, m) });
     }
-    return { ...base, roster_entries: rosterEntries, witness_records: witnessRecords, sponsored_bills: sponsoredBills, hearings, list_rows: allListRows, documents: allListRows.map(row) };
+    const documents = allListRows.map(row);
+    const document_hearings = memberDocumentHearings({hearings, documents}, key => mIdx.byEventId.get(key)?.[0]);
+    return { ...base, roster_entries: rosterEntries, witness_records: witnessRecords, sponsored_bills: sponsoredBills, hearings, document_hearings, list_rows: allListRows, documents };
   }
 
   const resolveSubjectRecord = async (subjectKey: string, indexLoader: () => Promise<{ byKey: Map<string, any> }>, signal?: AbortSignal) => {

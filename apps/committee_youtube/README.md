@@ -175,7 +175,7 @@ For current local checks, use the checkout's test runner and runtime setup in
 
 | Column | Meaning |
 |---|---|
-| `committee`, `systemCode` | Name and Congress.gov/GPO code (`hsag00` House, `ssfr00` Senate, `jsec00` joint). `jsbp00` is our own placeholder for the 2018 Joint Select Committee on Budget and Appropriations Process Reform, which has no official code. |
+| `committee`, `systemCode` | Name and Congress.gov/GPO code (`hsag00` House, `ssfr00` Senate, `jsec00` joint). The 2018 Joint Select Committee on Budget and Appropriations Process Reform uses the archive code `jsba00`, replacing our old placeholder `jsbp00`. |
 | `handle` | The main channel. |
 | `secondary` | Other official channels (minority, archives, old handles), separated by `;`. |
 | `member_channels` | Chairs' personal channels that hold a committee's hearings (for example Ed Markey's for the 2007–10 Global Warming committee). They're fetched and used for matching, but not counted as committee videos in the report. |

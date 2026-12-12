@@ -7,6 +7,11 @@ const generateId = ({ entry }: { entry: string }) => entry.replace(/\.md$/, '');
 
 const themeId = z.enum(['I', 'II', 'III', 'IV', 'V']);
 
+const explorerLink = z.object({
+  tab: z.enum(['hearings', 'committees', 'witnesses', 'subjects']),
+  label: z.string().min(1),
+});
+
 const themes = defineCollection({
   loader: glob({ pattern: '*.md', base: './src/content/themes', generateId }),
   schema: z.object({
@@ -27,6 +32,7 @@ const proposals = defineCollection({
     status: z.enum(['idea', 'in-progress', 'built']),
     effort: z.string().optional(),
     repo: z.string().url().optional(),
+    explorer: explorerLink.optional(),
   }),
 });
 
@@ -39,8 +45,8 @@ const projects = defineCollection({
     status: z.literal('built'),
     description: z.string(),
     repo: z.string().url(),
-    live: z.string().optional(),
     liveUrl: z.string().optional(),
+    explorer: explorerLink.optional(),
     liveLabel: z.string().optional(),
   }),
 });

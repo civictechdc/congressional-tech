@@ -1,0 +1,15 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { withBase } from '../lib/paths';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+  class: string;
+}
+
+const { project, class: style } = Astro.props;
+const { liveUrl, liveLabel } = project.data;
+const href = liveUrl?.startsWith('/') ? withBase(liveUrl) : liveUrl;
+---
+
+{href && <a class={style} href={href}>{liveLabel ?? 'Open project'}</a>}

@@ -276,7 +276,7 @@ test('a sitting Member keeps a Member tag in the hearing list, leaves the witnes
       {witness_key:'published',superseded_by:null,event_id:201,name:'The Honorable Gus M. Bilirakis',bioguide_id:member,
         witness_type:'member_appearance',matched_bioguide_id:member,match_basis:'publisher_id'},
     ],
-    meetings:[{event_id:200,title:'Members Day'},{event_id:201,title:'Hearing on H.R. 1'}],
+    meetings:[{event_id:200,title:'Members Day',meeting_date:new Date('2023-12-14'),committees:[{system_code:'HSAG00'}]},{event_id:201,title:'Hearing on H.R. 1'}],
     members:[{bioguide_id:member,name:'Gus Bilirakis'}],
   };
   const reader=createArchiveEntities({
@@ -299,6 +299,9 @@ test('a sitting Member keeps a Member tag in the hearing list, leaves the witnes
   const page=await reader.getMember(member);
   assert.deepEqual(page?.witness_records.map((w:any)=>w.witness_key).sort(),['matched','published']);
   assert.deepEqual(page?.hearings.map((h:any)=>[String(h.event_id),Boolean(h.name_matched)]).sort(),[['200',true],['201',false]]);
+  const matched=page?.hearings.find((h:any)=>String(h.event_id)==='200');
+  assert.equal(matched.meeting_date,'2023-12-14');
+  assert.deepEqual(matched.committee_keys,['hsag00']);
   assert.equal((await reader.getWitness('matched'))?.member_name_matched,true);
 });
 
@@ -479,6 +482,10 @@ test('cat2-pkk1 and P0-3b: dynamic 2027+ date bound, suspect list-row dates, bar
   const feb2027=Date.parse('2027-02-15T00:00:00Z');
   const dec2026=Date.parse('2026-12-15T00:00:00Z');
   const jan2031=Date.parse('2031-01-19T00:00:00Z');
+  const captured=Date.parse('2026-10-15');
+  assert.equal(rankDocumentDateEpoch(feb2027,bound2027,'suspect',new Date(captured)),captured);
+  assert.equal(rankDocumentDateEpoch(feb2027,bound2027,'suspect',null),-Infinity);
+  assert.equal(rankDocumentDateEpoch(feb2027,bound2027,'accepted',captured),feb2027);
   assert.ok(rankDocumentDateEpoch(feb2027,bound2027)>rankDocumentDateEpoch(dec2026,bound2027));
   assert.ok(rankDocumentDateEpoch(dec2026,bound2027)>rankDocumentDateEpoch(jan2031,bound2027));
 
@@ -837,4 +844,30 @@ test('public archive client refuses an old pointer before reading any catalog an
     assert.throws(()=>client.pinRelease('cd'.repeat(32)),{message:'The archive release changed. Reload this page.'});
     assert.equal(client.releaseId,active);
   }finally{client.dispose();globalThis.fetch=previous;}
+});
+
+test('recent committee documents sort by dates across weekdays before limiting the preview, retaining suspect evidence',async()=>{
+  const {recentCommitteeDocuments}=await import('./archive-entities.ts');
+  const docs:Record<string,any>[] = Array.from({length:101},(_,i)=>({list_row:i,document_date:new Date('2021-09-01')}));
+  docs[0].document_date = new Date('2027-01-01');
+  docs[0].document_date_status = 'suspect';
+  docs[0].first_captured = new Date('2020-12-01');
+  docs[100].document_date = new Date('2022-09-30');
+  const rows = docs.map(d=>d.list_row);
+  const preview=recentCommitteeDocuments({row:i=>docs[i],value:(key,i)=>docs[i][key]},rows);
+  assert.equal(preview.length,100);
+  assert.equal(preview[0].list_row,100);
+  assert.equal(rows.at(-1),0);
+  assert.equal(docs[0].document_date.getUTCFullYear(),2027);
+});
+
+test('linked edition titles require one unambiguous public title on the same address',async()=>{
+  const {relatedEditionTitle}=await import('./edition-title.ts');
+  const download={list_row:1,filename:'Download.aspx',title:null,version_keys:['one']};
+  const page={list_row:2,title:'Housing finance',version_keys:['one']};
+  const other={...page,list_row:3,title:'Regional banks'};
+  assert.equal(relatedEditionTitle(download,[page,other]),null);
+  assert.equal(relatedEditionTitle(download,[page,{...other,hidden:true}]),'Housing finance');
+  assert.equal(relatedEditionTitle(download,[{...page,version_keys:['two']}]),null);
+  assert.equal(relatedEditionTitle({...download,title:'Published title'},[page]),null);
 });

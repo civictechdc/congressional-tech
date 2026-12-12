@@ -1,3 +1,5 @@
+import {isGenericTitle} from '../reader/edition-title.ts';
+export {isGenericTitle,isPublisherErrorTitle} from '../reader/edition-title.ts';
 import congressMetadata from '../../../data/congress_metadata.json' with { type: 'json' };
 
 import documentClassifications from '../../../../../../packages/congress_shared/src/congress_shared/data/document-classifications.json' with { type: 'json' };
@@ -519,16 +521,6 @@ const billTypeSlugMap: Record<string, string> = {
   hconres: 'house-concurrent-resolution',
   sconres: 'senate-concurrent-resolution',
 };
-
-const genericAnchorTitles = new Set([
-  'zip', 'pdf', 'html', 'htm', 'xml', 'doc', 'docx', 'txt', 'text', 'json', 'csv',
-  'xls', 'xlsx', 'ppt', 'pptx', 'mp3', 'mp4', 'click here', 'please click here',
-  'here', 'link', 'document', 'file', 'download', 'download file', 'download pdf',
-  'download testimony', 'download witness testimony',
-  'download executive business meeting results', 'view', 'view pdf', 'view testimony',
-  'open', 'read more', 'more', 'email', 'print', 'share', 'website', 'webpage',
-  'untitled', 'attachment',
-]);
 
 export function ordinal(n: number): string {
   const rem10 = n % 10;
@@ -1146,21 +1138,6 @@ export function cleanIdentityNote(note: any): string | null {
   return text;
 }
 
-export function isPublisherErrorTitle(title: unknown): boolean {
-  return /^(?:error|page not found|404 not found)(?:\s*[|–—]\s*.+)?$/i.test(String(title ?? '').trim());
-}
-
-export function isGenericTitle(title: any): boolean {
-  const clean = String(title ?? '').trim().replace(/\s+/g, ' ');
-  if (!clean) return true;
-  const lower = clean.toLowerCase().replace(/[.!:]+$/, '');
-  if (genericAnchorTitles.has(lower)) return true;
-  if (isPublisherErrorTitle(lower)) return true;
-  if (/^(?:please\s+)?click\s+here\b/i.test(lower)) return true;
-  if (/^(?:download|view|open)\s+(?:witness\s+)?(?:testimony|statement|document|pdf|file|results)\b/i.test(lower)) return true;
-  return false;
-}
-
 export function cleanDisplayFilename(filename: any): string {
   const raw = String(filename ?? '').trim();
   if (!raw || !/[0-9a-z]/i.test(raw)) return '';
@@ -1303,7 +1280,8 @@ export function presentDocument(
   recoveries?: any[],
   committeesCatalog?: CommitteeCatalogInput,
 ) {
-  const rawTitle = String(document?.title ?? '')
+  const rawTitle = String(document?.edition_title ?? document?.title ?? '')
+    .replace(/\s*\| Committee Repository \| U\.S\. House of Representatives\s*$/i, '')
     .trim()
     .replace(/^[-–—]+\s+/, '')
     .replace(/\s*[»›]+$/, '')
@@ -1356,7 +1334,16 @@ export function presentDocument(
   const needsFileTitle = !validTitle || validTitle.toLowerCase() === cleanFile.toLowerCase();
   const bill = needsFileTitle ? govInfoBillFile(cleanFile) : null;
   const houseFile = needsFileTitle && /^HHRG-\d{2,3}-[A-Z]{2,4}\d{0,2}-/i.test(cleanFile);
-  const fileTitle = bill ? formatMeasure(bill.billKey)+' · '+bill.versionLabel : houseFile ? kindLabels[0] : '';
+  // These are the publisher's document suffixes, not the position in a search result.
+  const support = houseFile && document.document_kind?.includes('meeting-support')
+    ? /-SD(\d+)(?:-U(\d+))?\.\w+$/i.exec(cleanFile) : null;
+  const amendment = (needsFileTitle || /^amendment$/i.test(validTitle)) && document.document_kind?.includes('committee-amendment')
+    ? /^BILLS-\d+-\d+-[A-Z]\d{6}-Amdt-(\d+[a-z]?)(?:-U(\d+))?\.\w+$/i.exec(cleanFile) : null;
+  const update = support?.[2] ?? amendment?.[2];
+  const numberedTitle = support ? `${kindLabels[0]} ${Number(support[1])}`
+    : amendment ? [`Amendment ${amendment[1]}`, ...measures].join(' · ') : '';
+  const fileTitle = numberedTitle ? numberedTitle + (update ? ` · Update ${update}` : '')
+    : bill ? formatMeasure(bill.billKey)+' · '+bill.versionLabel : houseFile ? kindLabels[0] : '';
   const generatedTitle = Boolean(fileTitle);
   const title = fileTitle || validTitle || (!bareUuidFile ? cleanFile : '') || urlLabel || uuidContextTitle || `${fallbackKind}${fallbackSuffix}`;
   const subtitle = cleanFile && cleanFile !== title ? cleanFile : '';

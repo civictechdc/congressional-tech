@@ -31,7 +31,9 @@ def test_adjacent_congress_ranges_count_boundary_videos_once(tmp_path, basis):
     analyze.main(output_path=output, tinydb_dir=tmp_path, channels_csv_path=channels,
                  nthreads=1, date_basis=basis)
     with output.open() as stream:
-        counts = {row['congress_number']: int(row['total_videos']) for row in csv.DictReader(stream)}
+        rows = list(csv.DictReader(stream))
+    assert {row['system_code'] for row in rows} == {'hsru00'}
+    counts = {row['congress_number']: int(row['total_videos']) for row in rows}
     assert counts['118'] == 1 and counts['119'] == 3
     assert sum(counts.values()) == 4
 
@@ -111,7 +113,9 @@ def test_analysis_cli_passes_explicit_basis(tmp_path):
         '--output-path', str(output), '--nthreads', '1',
     ], check=True, capture_output=True, text=True)
     with output.open() as stream:
-        counts = {row['congress_number']: int(row['total_videos']) for row in csv.DictReader(stream)}
+        rows = list(csv.DictReader(stream))
+    assert {row['system_code'] for row in rows} == {'hsru00'}
+    counts = {row['congress_number']: int(row['total_videos']) for row in rows}
     assert counts['118'] == 1 and counts['119'] == 0
 
 

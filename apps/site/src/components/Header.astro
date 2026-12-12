@@ -30,7 +30,13 @@ const links = [
       <a class="brand-current" href={withBase('/')}>Congressional Tech</a>
     </div>
     <nav class="main-nav" aria-label="Main">
-      <ul class="nav-list">
+      <button class="menu-toggle" type="button" aria-controls="site-links" aria-expanded="false" hidden>
+        Menu
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="m3 6 5 5 5-5" />
+        </svg>
+      </button>
+      <ul class="nav-list" id="site-links">
         {
           links.map((link) => (
             <li>
@@ -68,6 +74,31 @@ const links = [
     </nav>
   </div>
 </header>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const nav = toggle?.closest('nav');
+  if (toggle && nav) {
+    // All links remain available if JavaScript is disabled.
+    toggle.hidden = false;
+    const close = () => toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      toggle.setAttribute('aria-expanded', String(toggle.getAttribute('aria-expanded') !== 'true'));
+    });
+    nav.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        close();
+        toggle.focus();
+      }
+    });
+    document.addEventListener('click', event => {
+      if (!toggle.contains(event.target as Node)) close();
+    });
+    document.addEventListener('focusin', event => {
+      if (!nav.contains(event.target as Node)) close();
+    });
+  }
+</script>
 
 <style>
   /* Opaque midnight backing so page text cannot show through while scrolling.
@@ -173,40 +204,74 @@ const links = [
     flex: none;
   }
 
-  @media (max-width: 640px) {
+  .menu-toggle {
+    display: none;
+  }
+
+  @media (max-width: 1024px) {
+    .site-header:has(.menu-toggle[hidden]) {
+      position: static;
+    }
+
     .header-inner {
+      gap: var(--ctdc-space-2xs);
+    }
+
+    .brand {
+      gap: var(--ctdc-space-2xs);
+    }
+
+    .brand-current {
+      font-size: var(--ctdc-text-base);
+    }
+
+    .menu-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--ctdc-space-2xs);
+      min-height: 2.75rem;
+      padding-inline: var(--ctdc-space-xs);
+      border: 1px solid var(--ctdc-hairline-on-dark);
+      border-radius: var(--ctdc-radius-sm);
+      background: transparent;
+      color: var(--ctdc-on-dark-strong);
+      font: inherit;
+      font-weight: var(--ctdc-weight-semibold);
+      cursor: pointer;
+    }
+
+    .menu-toggle[aria-expanded="true"] svg {
+      transform: rotate(180deg);
+    }
+
+    .menu-toggle:not([hidden])[aria-expanded="false"] + .nav-list {
+      display: none;
+    }
+
+    .menu-toggle[aria-expanded="true"] + .nav-list {
+      position: absolute;
+      top: 100%;
+      inset-inline: 0;
       flex-direction: column;
-      align-items: stretch;
-      gap: var(--ctdc-space-3xs);
-    }
-
-    .site-tagline {
-      display: none;
-    }
-
-    .main-nav {
-      width: 100%;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-
-    .main-nav::-webkit-scrollbar {
-      display: none;
-    }
-
-    .nav-list {
       flex-wrap: nowrap;
-      gap: var(--ctdc-space-xs);
+      gap: 0;
+      max-height: calc(100dvh - 5rem);
+      overflow-y: auto;
+      background: var(--ctdc-midnight);
+      padding: var(--ctdc-space-xs) var(--ctdc-space-md);
     }
 
     .nav-link {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      min-height: 2.5rem;
-      font-size: var(--ctdc-text-xs);
-      padding: 0.35rem 0.5rem;
-      white-space: nowrap;
+      min-height: 2.75rem;
+      font-size: var(--ctdc-text-base);
+      padding-inline: var(--ctdc-space-xs);
+    }
+  }
+  @media (max-width: 350px) {
+    .brand-sep {
+      display: none;
     }
   }
 </style>

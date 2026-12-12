@@ -1,0 +1,36 @@
+spicyengine.45.55.61.191.sslip.io {
+	encode zstd gzip
+
+	# Pages sends JSON, so browsers check permission before the search POST.
+	@preflight {
+		path /v1/search
+		method OPTIONS
+		header Origin https://civictechdc.github.io
+		header Access-Control-Request-Method POST
+	}
+	handle @preflight {
+		header {
+			Access-Control-Allow-Origin https://civictechdc.github.io
+			Access-Control-Allow-Methods POST
+			Access-Control-Allow-Headers Content-Type
+			Access-Control-Max-Age 600
+		}
+		respond 204
+	}
+
+	@search {
+		method POST
+		path /v1/search
+		header Origin https://civictechdc.github.io
+	}
+	@section {
+		method GET
+		path /v1/section
+		header Origin https://civictechdc.github.io
+	}
+	@browserRoutes path /v1/search /v1/section
+	header @browserRoutes +Vary Origin
+	header @search Access-Control-Allow-Origin https://civictechdc.github.io
+	header @section Access-Control-Allow-Origin https://civictechdc.github.io
+	reverse_proxy 172.18.0.1:18090
+}

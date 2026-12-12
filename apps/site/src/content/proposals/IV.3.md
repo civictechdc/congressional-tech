@@ -3,6 +3,9 @@ id: "IV.3"
 title: "Appropriations Notices & Deadlines Tracker"
 theme: "IV"
 status: "idea"
+explorer:
+  tab: committees
+  label: "Find committee hearings and documents"
 ---
 
 Centralized tracker (sheet or site) for appropriations instructions, deadlines, hearing dates, and contacts across committees and subcommittees.

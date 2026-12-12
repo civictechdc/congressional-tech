@@ -3,19 +3,15 @@ id: "I.2"
 title: "Congressional YouTube Dashboard"
 theme: "I"
 status: "built"
-description: "A dashboard for keeping track of congressional YouTube Channels"
+description: "See how often House and Senate committees include official Congress.gov Event IDs in their YouTube video descriptions."
 repo: "https://github.com/civictechdc/congressional-tech/tree/main/apps/committee_youtube"
-live: "/youtube-coverage/"
 liveUrl: "/youtube-coverage/"
-liveLabel: "Open the live dashboard"
+liveLabel: "Open YouTube coverage report"
+explorer:
+  tab: hearings
+  label: "Browse committee hearings"
 ---
 
-A dashboard for keeping track of congressional YouTube Channels.
-
-Tracks every House and Senate committee YouTube channel and measures how
-consistently committees include official Event IDs in their video
-descriptions, so proceedings can be linked back to Congress.gov records.
-
-- **Source:** [`apps/committee_youtube`](https://github.com/civictechdc/congressional-tech/tree/main/apps/committee_youtube)
-- **Live dashboard:** [YouTube Event ID coverage](https://civictechdc.github.io/congressional-tech/youtube-coverage/)
-- **Related records:** [Congress Explorer](https://civictechdc.github.io/congressional-tech/archive/?tab=hearings)
+The report shows how often House and Senate committees include the
+official Congress.gov Event ID in a video description. Use it to see which
+videos can be linked to a congressional proceeding by ID.

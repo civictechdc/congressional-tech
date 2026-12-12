@@ -1,5 +1,6 @@
 import {
   cleanIdentityNote,
+  formatBytes,
   isPublisherErrorTitle,
   presentDocument,
   type CommitteeCatalogInput,
@@ -150,6 +151,7 @@ export function AccountabilityView({
             const removed = changes.find(change=>change.removed_on);
             const review = changes.find(change=>change.review_note);
             const editions = Math.max(...changes.map(change=>Number(change.edition_count)||0));
+            const size = formatBytes(doc.saved_bytes);
             const publisherError = isPublisherErrorTitle(doc.title);
             const context = [...new Set([...labels,...presented.contextParts,...(publisherError ? ['Publisher error page'] : [])])].filter(label=>label!==presented.title);
             return <li key={key}>
@@ -157,6 +159,7 @@ export function AccountabilityView({
                 <span className="archive-row-context">{context.join(' · ')}</span>
                 <button type="button" className="archive-document" onClick={() => onSelect(item.list_row)}>
                   <strong>{presented.title}</strong>
+                  {doc.edition_title && <span className="archive-document-subtitle">Title from linked edition</span>}
                   {presented.generatedTitle && presented.subtitle && <span className="archive-document-subtitle">{presented.subtitle}</span>}
                 </button>
                 {Array.from(sources, ([sourceKey,record]) => <p className="archive-source-meta" key={sourceKey}>
@@ -174,6 +177,7 @@ export function AccountabilityView({
               {!publisherError && presented.format && <span className="archive-row-format">{presented.format}</span>}
               <div className="archive-row-dates">
                 {removed && <span className="archive-row-removed">Removed {day(removed.removed_on)}</span>}
+                {size && <span>{size}</span>}
                 {editions > 0 && <span>{integer(editions)} linked {editions === 1 ? 'edition' : 'editions'}</span>}
                 {doc.document_date ? <span>Document date: {day(doc.document_date)}</span> : doc.first_captured ? <span>Captured {day(doc.first_captured)}</span> : null}
               </div>

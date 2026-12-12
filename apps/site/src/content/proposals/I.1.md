@@ -4,6 +4,9 @@ title: "Unified Congressional Hearing & Markup Data Platform"
 theme: "I"
 status: "idea"
 effort: "3"
+explorer:
+  tab: hearings
+  label: "Browse hearings and markups"
 ---
 
 A centralized, regularly updated platform (sheet → website/wiki) that aggregates and links key committee proceeding data.

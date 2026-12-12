@@ -234,7 +234,7 @@
 
 .dash-board-row {
   display: grid;
-  grid-template-columns: minmax(8rem, 14rem) 1fr auto;
+  grid-template-columns: minmax(8rem, 28%) 1fr auto;
   align-items: center;
   gap: var(--ctdc-space-sm);
 }
@@ -242,13 +242,10 @@
 .dash-board-name {
   font-size: var(--ctdc-text-sm);
   color: var(--ctdc-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
-a.dash-board-name:hover {
+a.dash-board-name {
   color: var(--ctdc-primary);
   text-decoration: underline;
   text-underline-offset: 0.16em;
@@ -404,7 +401,6 @@ a.dash-board-name:hover {
 
   .dash-board-name {
     grid-area: name;
-    white-space: normal;
   }
 
   .dash-board-value {

@@ -3,6 +3,9 @@ id: "IV.1"
 title: "Bills to Committee Referral Prediction"
 theme: "IV"
 status: "idea"
+explorer:
+  tab: subjects
+  label: "Trace committee referrals on bills"
 ---
 
 ML model to predict bill-to-committee referrals based on historical patterns, bill text, sponsor, and subject.

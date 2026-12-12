@@ -155,10 +155,12 @@ db.execute(f"""COPY (
     REPLACE(
       CASE WHEN file_row_number = 0 THEN true ELSE false END AS hidden,
       CASE WHEN file_row_number = 1 THEN 'recovery' ELSE 'original' END AS saved_kind,
-      CASE WHEN file_row_number = 1 THEN ['ed-1', 'ed-2'] ELSE []::VARCHAR[] END AS version_keys
+      CASE WHEN file_row_number = 0 THEN 'Hidden title' WHEN file_row_number = 2 THEN 'Housing hearing' ELSE NULL END AS title,
+      CASE WHEN file_row_number = 1 THEN 'Download.aspx' ELSE filename END AS filename,
+      CASE WHEN file_row_number = 1 THEN ['ed-1', 'ed-2'] ELSE ['ed-1'] END AS version_keys
     )
   FROM read_parquet('{src}/list.parquet', file_row_number=true)
-  WHERE file_row_number < 2
+  WHERE file_row_number < 3
 ) TO '{dst}/list.parquet' (FORMAT PARQUET)""")
 db.execute(f"""COPY (
   SELECT * EXCLUDE(file_row_number)
@@ -166,18 +168,19 @@ db.execute(f"""COPY (
       CASE WHEN file_row_number = 1 THEN DATE '2025-03-10' ELSE NULL::DATE END AS removed_on,
       CASE WHEN file_row_number = 0 THEN 'Superseded complete record' ELSE NULL::VARCHAR END AS review_note,
       CASE WHEN file_row_number = 0 THEN DATE '2025-02-02' ELSE NULL::DATE END AS review_decided_at,
+      823296 AS saved_bytes,
       0 AS src_start, 0 AS src_len,
       0 AS rec_start,
       CASE WHEN file_row_number = 1 THEN 1 ELSE 0 END AS rec_len
     )
   FROM read_parquet('{src}/detail.parquet', file_row_number=true)
-  WHERE file_row_number < 2
+  WHERE file_row_number < 3
 ) TO '{dst}/detail.parquet' (FORMAT PARQUET)""")
 db.execute(f"""COPY (
-  SELECT link_key, list_row FROM read_parquet('{src}/links.parquet') WHERE list_row < 2
+  SELECT link_key, list_row FROM read_parquet('{src}/links.parquet') WHERE list_row < 3
 ) TO '{dst}/links.parquet' (FORMAT PARQUET)""")
 db.execute(f"""COPY (
-  SELECT * FROM read_parquet('{src}/urls.parquet') WHERE list_row < 2
+  SELECT * FROM read_parquet('{src}/urls.parquet') WHERE list_row < 3
 ) TO '{dst}/urls.parquet' (FORMAT PARQUET)""")
 db.execute(f"""COPY (
   SELECT * FROM read_parquet('{src}/sources.parquet') WHERE false
@@ -209,6 +212,12 @@ rel = hashlib.sha256(json.dumps([src_manifest['schema_version'], [[f['name'], f[
     });
     const customAll = await customReader.accountability({kind: 'all', limit: 20});
     assert.equal(customAll.counts.withIdentityNote, 1);
+    const editions=await customReader.accountability({kind:'multi_edition',q:'Housing hearing'});
+    assert.deepEqual(editions.rows.map((r:any)=>r.list_row),[1,2]);
+    assert.equal(editions.rows[0].document.edition_title,'Housing hearing');
+    assert.equal(editions.rows[0].document.title,null);
+    assert.equal(editions.rows[0].document.saved_bytes,823296);
+    assert.equal(editions.rows[1].document.edition_title,undefined);
     const customNotes = await customReader.accountability({kind: 'identity_notes', limit: 20});
     assert.equal(customNotes.total, 1);
     assert.equal(customNotes.rows.length, 1);
