@@ -9,12 +9,14 @@ import {prepareDocumentContext} from './committee-document-context.mjs';
 import {refreshDocumentRelations} from './document-relations.mjs';
 import {prepareOrganizationWitnesses} from './organization-witness-context.mjs';
 import {prepareMemberHearings} from './member-hearing-context.mjs';
+import {readAttribution} from './explorer-attribution.mjs';
 import {openIdentity} from './explorer-identity.mjs';
 import {openDisclosures} from './explorer-disclosures.mjs';
 
-const {values} = parseArgs({options: Object.fromEntries(
-  ['base','base-root','archive','identity','disclosures','output'].map(name => [name, {type:'string'}]))});
-for (const name of ['base','base-root','archive','identity','disclosures','output']) assert(values[name], 'Missing --' + name);
+const required = ['base','base-root','archive','identity','disclosures','output',
+  'attribution','attribution-sha256','disclosures-sha256'];
+const {values} = parseArgs({options:Object.fromEntries(required.map(name => [name,{type:'string'}]))});
+for (const name of required) assert(values[name], 'Missing --' + name);
 const base = resolve(values.base), output = resolve(values.output);
 assert(![base, resolve(values.archive), resolve(values.identity), resolve(values.disclosures)].some(dir =>
   output === dir || output.startsWith(dir + '/')), 'Output overlaps input data');
@@ -33,11 +35,13 @@ assert.equal(selector.scope, 'archive');
 assert.equal(selector.root.sha256, values['base-root'], 'Unexpected base catalog');
 const root = await readBase([selector.root.sha256, selector.root.size]);
 assert(root.schema === 2 && root.release_id === selector.release_id);
+assert(!root.enrichments, 'Use the original full record catalog as the base');
+const attribution = await readAttribution(values.attribution, values['attribution-sha256'], root.release_id, values['disclosures-sha256']);
 const {sortCommittee,refreshRetiredLinks} = await prepareDocumentContext(root, resolve(values.archive));
 const {decorateOrganization,personFor} = await prepareOrganizationWitnesses(root,resolve(values.archive));
 const {decorateMember,meetingFor} = await prepareMemberHearings(root, resolve(values.archive));
-const identity = await openIdentity(resolve(values.identity), wanted => testimonyEvidence(root, readBase, wanted));
-const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge, resolve(values.archive), root.release_id);
+const identity = await openIdentity(resolve(values.identity), wanted => testimonyEvidence(root, readBase, wanted), attribution);
+const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge, resolve(values.archive), root.release_id, attribution);
 await mkdir(dirname(output), {recursive:true});
 const stage = await mkdtemp(join(dirname(output), '.explorer-enrichments-'));
 const written = new Set();
@@ -69,16 +73,17 @@ async function enrichBuckets(kind, buckets) {
         const record = kind === 'person' ? (row.status === 'active' ? row.person : null) : row;
         if (record && !record.retired) {
           tally.profiles++;
+          const scope = attribution.scope(kind,record);
           if (kind === 'organization') decorateOrganization(record);
           if (kind === 'member') decorateMember(record);
           if (kind === 'committee') {
             sortCommittee(record);
           } else {
-            const prepared = await identity.prepare(kind, record, put);
+            const prepared = await identity.prepare(kind, record, put, scope);
             if (prepared != null) { record.preparedIdentity = prepared; tally.identity++; }
           }
           if (kind === 'person' || kind === 'witness') {
-            const data = await disclosures.prepare(kind, record, put);
+            const data = await disclosures.prepare(scope, put);
             if (data != null) { record.preparedDisclosures = data; tally.disclosures++; }
           }
         }
@@ -100,7 +105,6 @@ async function enrichBuckets(kind, buckets) {
 
 try {
   await mkdir(join(stage, 'objects'));
-  assert(!root.enrichments, 'Use the original full record catalog as the base');
   await refreshRetiredLinks(readBase,put);
   await refreshDocumentRelations(root,readBase,put,personFor,meetingFor);
   await enrichBuckets('person', root.people);
@@ -109,7 +113,7 @@ try {
     await enrichBuckets(kind, buckets);
     root.entities[kind] = await put(buckets);
   }
-  root.enrichments = {baseRoot: values['base-root'], identity:identity.provenance, disclosures:disclosures.provenance};
+  root.enrichments = {baseRoot: values['base-root'], attribution:attribution.pins, identity:identity.provenance, disclosures:disclosures.provenance};
   const [sha256, size] = await put(root);
   selector.root = {path:'objects/' + sha256 + '.json', sha256, size};
   await writeFile(join(stage, 'selector.json'), JSON.stringify(selector));

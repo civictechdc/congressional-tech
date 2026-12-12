@@ -173,7 +173,9 @@ export function normalizeWitnessKeys(keys: readonly (string | null | undefined)[
 }
 
 export function disclosureWitnessKeys(kind:'person'|'witness',record:{witness_key?:string;witness_keys?:string[];appearances?:{witness_key?:string}[]}):string[] {
-  const primary=kind==='witness'?[record.witness_key]:record.witness_keys??[];
+  // One occurrence never inherits claims from a linked appearance.
+  if(kind==='witness')return normalizeWitnessKeys([record.witness_key]);
+  const primary=record.witness_keys??[];
   return normalizeWitnessKeys([...primary,...(record.appearances??[]).map(a=>a.witness_key)]);
 }
 

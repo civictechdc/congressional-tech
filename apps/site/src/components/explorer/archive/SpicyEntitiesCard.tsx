@@ -1,11 +1,10 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {TestimonyGroups} from './TestimonyGroups.tsx';
 import {ProfileSources} from './ProfileSources.tsx';
 import {externalEntityIdUrl} from './entity-resolvers.ts';
 import {readEnrichment} from './enrichment-assets.ts';
 import {
   formatRelationshipDates,
-  lookupSpicyEntities,
   relationshipTypeLabel,
   type ResolvedSpicyEntity,
   type ResolvedStandingRelationship,
@@ -149,7 +148,8 @@ function PreparedRelationships({entity}: {
     setStatus('loading');
     try {
       const details = await readEnrichment(ref, controller.signal);
-      if (details?.entityId !== entity.entity_id || !Array.isArray(details.relationships) ||
+      if (!entity.scopeHash || details?.scopeHash !== entity.scopeHash ||
+          details?.entityId !== entity.entity_id || !Array.isArray(details.relationships) ||
           details.relationships.length !== Math.min(total, 60)) throw new Error('Invalid relationship details');
       if (!controller.signal.aborted) setRows(details.relationships);
     } catch {
@@ -165,136 +165,42 @@ function PreparedRelationships({entity}: {
   </div>;
 }
 
-export function SpicyEntitiesCard({
-  identifiers,
-  witnessKeys,
-  entityKind,
-  manifestUrl,
-  publicationUrl,
-  initialResult,
-}: {
+export function SpicyEntitiesCard({identifiers,initialResult:result,nativeSources}: {
+  nativeSources?:boolean;
   identifiers: readonly {readonly scheme: string; readonly value: string}[];
-  witnessKeys?: readonly string[];
-  entityKind?: 'person' | 'organization';
-  manifestUrl?: string;
-  publicationUrl?: string;
   initialResult?: SpicyEntitiesLookupResponse | null;
 }) {
-  const validIds = useMemo(
-    () => identifiers.filter((i) => i.scheme.trim() && i.value.trim()),
-    [identifiers],
-  );
-  const validWitnessKeys = useMemo(
-    () => (witnessKeys ?? []).map((k) => k.trim()).filter(Boolean),
-    [witnessKeys],
-  );
-  const lookupSignature = useMemo(
-    () =>
-      `${entityKind ?? ''}|${validIds.map((i) => `${i.scheme}:${i.value}`).join(',')}|${validWitnessKeys.join(',')}`,
-    [entityKind, validIds, validWitnessKeys],
-  );
-
-  const [liveState, setState] = useState<
-    | {status: 'idle'}
-    | {status: 'loading'}
-    | {status: 'done'; result: SpicyEntitiesLookupResponse}
-    | {status: 'error'; message: string}
-  >(() => (initialResult ? {status: 'done', result: initialResult} : {status: 'idle'}));
-
-  const state = initialResult ? {status: 'done' as const, result: initialResult} : liveState;
-  const abortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    if (initialResult) {
-      setState({status: 'done', result: initialResult});
-    } else {
-      setState({status: 'idle'});
-    }
-    return () => {
-      abortRef.current?.abort();
-      abortRef.current = null;
-    };
-  }, [lookupSignature, initialResult]);
-
-  if (validIds.length === 0 && validWitnessKeys.length === 0 && !initialResult) return null;
-
-  async function handleResolve() {
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setState({status: 'loading'});
-    try {
-      const result = await lookupSpicyEntities(validIds, {
-        witnessKeys: validWitnessKeys,
-        ...(entityKind ? {entityKind} : {}),
-        ...(manifestUrl ? {manifestUrl} : {}),
-        ...(publicationUrl ? {publicationUrl} : {}),
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      setState({status: 'done', result});
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      setState({
-        status: 'error',
-        message: err instanceof Error ? err.message : 'Unable to reach SpicyEntities lookup pack.',
-      });
-    }
-  }
-
-  return (
-    <>
-      <ProfileSources identifiers={validIds}
-        entities={state.status === 'done' ? state.result.entities : []}
-        witnessDecisions={state.status === 'done' ? state.result.witnessDecisions : []}>
-        {state.status === 'done' && state.result.lookupReleaseId && <>
-          <p>SpicyEntities{state.result.asOf && ' · '+state.result.asOf}</p>
-          {!state.result.resolved && <p>No verified registry match for this profile.</p>}
-          {state.result.entities.map(ent=><p key={ent.entity_id}>
-            {ent.canonical_name}{ent.kind_detail && ' · '+ent.kind_detail.replaceAll('_',' ')}
-            {ent.current_successor_entity_ids.length > 0 && ' · Successors: '+ent.current_successor_entity_ids.join(', ')}
-          </p>)}
-        </>}
-        {state.status === 'done' && state.result.witnessDecisions.length > 0 && state.result.witnessDecisions.map((review,i)=>
-          <p key={i}>Lobbyist match review · {review.decision.replaceAll('_',' ')}{review.rule && ' · '+review.rule}</p>)}
-      </ProfileSources>
-      <div className="archive-entity-meta" data-spicyentities-live-lookup="true">
-        {state.status === 'idle' && (
-          <button type="button" className="archive-measure-pill" onClick={handleResolve}>
-            Find related records
-          </button>
-        )}
-        {state.status === 'loading' && (
-          <span>Finding related records…</span>
-        )}
-        {state.status === 'error' && (
-          <span>
-            Lookup unavailable ({state.message}).{' '}
-            <button type="button" className="archive-measure-pill" onClick={handleResolve}>
-              Retry
-            </button>
-          </span>
-        )}
-        {!initialResult && state.status === 'done' && !state.result.resolved && (
-          <span>
-            No related registry records found.
-          </span>
-        )}
-        {state.status === 'done' && state.result.resolved && (
-          <div className="archive-spicyentities-results">
-            {state.result.entities.map((ent) => (
-              <div key={ent.entity_id} style={{marginTop: '0.35rem'}}>
-                {state.result.entities.length > 1 && <strong>{ent.canonical_name}</strong>}
-                {ent.resolution_status && ent.resolution_status !== 'current' && <p>{ent.canonical_name} · {ent.resolution_status.replaceAll('_',' ')}</p>}
-                <PreparedRelationships key={ent.entity_id+String(ent.relationshipsRef?.[0] ?? '')} entity={ent} />
-                {!state.result.relationshipsAvailable && <span className="archive-source-meta">Related records are unavailable.</span>}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </>
-  );
+  // The registry itself cannot establish membership of this archive profile.
+  // Only use the prepared answer selected with this record, even on retry.
+  if (!result?.attribution) return nativeSources ? <ProfileSources identifiers={identifiers}/> : null;
+  if (result.attribution === 'held') return <p className="archive-source-meta">
+    We couldn’t verify this witness’s identity across sources. Hearing records and original documents are still available.
+  </p>;
+  if (result.attribution === 'unmapped') return null;
+  const limited = result.attribution === 'partial';
+  return <>
+    {limited && result.entities.some(entity=>entity.relationshipsSummary.total>0) &&
+      <p className="archive-source-meta">Only testimony linked to these appearances is shown.</p>}
+    {!limited && <ProfileSources identifiers={identifiers} entities={result.entities} witnessDecisions={result.witnessDecisions}>
+      {result.lookupReleaseId && <>
+        <p>SpicyEntities{result.asOf && ' · '+result.asOf}</p>
+        {!result.resolved && <p>No verified registry match for this profile.</p>}
+        {result.entities.map(ent=><p key={ent.entity_id}>
+          {ent.canonical_name}{ent.kind_detail && ' · '+ent.kind_detail.replaceAll('_',' ')}
+          {ent.current_successor_entity_ids.length > 0 && ' · Successors: '+ent.current_successor_entity_ids.join(', ')}
+        </p>)}
+      </>}
+      {result.witnessDecisions.map((review,i)=>
+        <p key={i}>Lobbyist match review · {review.decision.replaceAll('_',' ')}{review.rule && ' · '+review.rule}</p>)}
+    </ProfileSources>}
+    {result.resolved && <div className="archive-entity-meta archive-spicyentities-results">
+      {result.entities.map(ent=><div key={ent.entity_id} style={{marginTop:'0.35rem'}}>
+        {result.entities.length > 1 && <strong>{ent.canonical_name}</strong>}
+        {ent.resolution_status && ent.resolution_status !== 'current' &&
+          <p>{ent.canonical_name} · {ent.resolution_status.replaceAll('_',' ')}</p>}
+        <PreparedRelationships key={ent.entity_id+String(ent.relationshipsRef?.[0] ?? '')} entity={ent} />
+        {!result.relationshipsAvailable && <span className="archive-source-meta">Related records are unavailable.</span>}
+      </div>)}
+    </div>}
+  </>;
 }

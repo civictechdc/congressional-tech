@@ -1,160 +1,50 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useState} from 'react';
 import {preparedDisclosureProfile,type DisclosureProfile,type PreparedDisclosureSummary,type PreparedOrganizationBadge} from './prepared-disclosures.ts';
 import {presentDocument, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {careerBackground} from './career-background.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {OrganizationSourceLinks} from './ProfileSources.tsx';
-import {PublicLink, day} from './ArchiveRows.tsx';
+import {day} from './ArchiveRows.tsx';
 import {RequestMessage,useRequest} from '../view/request-state.tsx';
-import {
-  lookupSpicyEntities,
-  type ResolvedSpicyEntity,
-} from './spicyentities-lookup.ts';
+import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 import {
   claimTypeLabel,
   disclosureTypeLabel,
   formatDisclosureAmount,
   grantOrContractTypeLabel,
-  lookupWitnessProfile,
   normalizeWitnessKeys,
   orgMatchTierLabel,
   type WitnessCareerClaim,
   type WitnessGrantDisclosure,
-  type WitnessProfileData,
 } from './witness-profiles-lookup.ts';
 
-function toHexSha(value: unknown): string | null {
-  if (typeof value === 'string') {
-    const clean = value.trim().toLowerCase();
-    return /^[a-f0-9]{64}$/.test(clean) ? clean : null;
-  }
-  if (value instanceof Uint8Array && value.length === 32) {
-    return Array.from(value, (b) => b.toString(16).padStart(2, '0')).join('');
-  }
-  return null;
-}
-
-function matchSourceDocument(
-  bodySha: string,
-  documents: readonly any[],
-): any | null {
-  if (!bodySha || !documents.length) return null;
-  for (const doc of documents) {
-    const sha =
-      toHexSha(doc?.saved_body_sha256) ??
-      toHexSha(doc?.body_sha) ??
-      toHexSha(doc?.saved_body);
-    if (sha && sha === bodySha) return doc;
-  }
-  return null;
-}
-
-function SpicyEntitiesOrgBadge({
-  orgId,
-  matchTier,
-  prepared,
-  manifestUrl,
-  onSpicyEntityOrg,
-}: {
-  orgId: string | null | undefined;
+function SpicyEntitiesOrgBadge({orgId,matchTier,prepared}: {
+  orgId: string;
   matchTier?: string | null;
-  prepared?:PreparedOrganizationBadge;
-  manifestUrl?: string;
-  onSpicyEntityOrg?: (orgId: string) => void;
+  prepared?: PreparedOrganizationBadge;
 }) {
-  const [lookupState, setLookupState] = useState<
-    | {status: 'idle'}
-    | {status: 'loading'}
-    | {status: 'done'; entity: ResolvedSpicyEntity | null}
-    | {status: 'error'}
-  >({status: 'idle'});
-  const abortRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setLookupState({status: 'idle'});
-    return () => {
-      abortRef.current?.abort();
-      abortRef.current = null;
-    };
-  }, [orgId,prepared]);
-
-  const cleanId = orgId?.trim() || '';
-  if (!cleanId) return null;
-
-  const tierText = orgMatchTierLabel(matchTier);
-
-  async function handleInspect() {
-    if (onSpicyEntityOrg) {
-      onSpicyEntityOrg(cleanId);
-      return;
-    }
-    if (lookupState.status === 'done') {
-      setLookupState({status: 'idle'});
-      return;
-    }
-    if(prepared){
-      setLookupState(prepared.available?{status:'done',entity:prepared.entity}:{status:'error'});
-      return;
-    }
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setLookupState({status: 'loading'});
-    try {
-      const resp = await lookupSpicyEntities([{scheme: 'entity_id', value: cleanId}], {
-        entityKind: 'organization',
-        includeRelationships: false,
-        ...(manifestUrl ? {manifestUrl} : {}),
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      setLookupState({status: 'done', entity: resp.entities[0] ?? null});
-    } catch {
-      if (controller.signal.aborted) return;
-      setLookupState({status: 'error'});
-    }
-  }
-
-  return (
-    <span className="archive-spicyentities-org-badge-wrap">
-      <button
-        type="button"
-        className="archive-measure-pill archive-spicyentities-org-badge"
-        data-spicyentities-org-id={cleanId}
-        data-spicyentities-match-tier={matchTier ?? undefined}
-        title={tierText ? `SpicyEntities canonical org (${tierText})` : 'SpicyEntities canonical org'}
-        onClick={handleInspect}
-      >
-        {onSpicyEntityOrg ? 'View organization' : 'Organization sources'}
-      </button>
-      {lookupState.status === 'loading' && (
-        <span className="archive-source-meta"> Resolving…</span>
-      )}
-      {lookupState.status === 'error' && (
-        <span className="archive-source-meta"> Registry lookup unavailable.</span>
-      )}
-      {lookupState.status==='done' && !lookupState.entity && <span className="archive-source-meta"> No matching organization in the registry.</span>}
-      {lookupState.status === 'done' && lookupState.entity && (
-        <span className="archive-source-meta archive-spicyentities-org-inline">
-          {' '}
-          <strong>{lookupState.entity.canonical_name}</strong>
-          {lookupState.entity.kind_detail ? ` (${lookupState.entity.kind_detail})` : ''}
-          <OrganizationSourceLinks entity={lookupState.entity} />
-        </span>
-      )}
-    </span>
-  );
+  const [expanded,setExpanded] = useState(false);
+  const entity = prepared?.entity;
+  if (!prepared?.available || !entity || entity.entity_id !== orgId) return null;
+  return <span className="archive-spicyentities-org-badge-wrap">
+    <button type="button" aria-expanded={expanded}
+      className="archive-measure-pill archive-spicyentities-org-badge"
+      data-spicyentities-org-id={orgId} data-spicyentities-match-tier={matchTier ?? undefined}
+      title={orgMatchTierLabel(matchTier) || undefined}
+      onClick={()=>setExpanded(value=>!value)}>Organization sources</button>
+    {expanded && <span className="archive-source-meta archive-spicyentities-org-inline">
+      {' '}<strong>{entity.canonical_name}</strong>
+      {entity.kind_detail ? ' ('+entity.kind_detail+')' : ''}
+      <OrganizationSourceLinks entity={entity} />
+    </span>}
+  </span>;
 }
 
 type DisclosureClaim = WitnessCareerClaim | WitnessGrantDisclosure;
 
-function DisclosureEvidence({claims, documents, sources, hearingPageUrl, committeesCatalog, onSelect}: {
+function DisclosureEvidence({claims, sources, committeesCatalog, onSelect}: {
   claims: readonly DisclosureClaim[];
-  documents: readonly any[];
   sources?: DisclosureProfile['sources'];
-  hearingPageUrl?: string | null;
   committeesCatalog?: CommitteeCatalogInput;
   onSelect?: (row: number) => void;
 }) {
@@ -169,15 +59,13 @@ function DisclosureEvidence({claims, documents, sources, hearingPageUrl, committ
     <summary>Source evidence{claims.length > 1 && ' ('+claims.length+' excerpts)'}</summary>
     {[...bySource.entries()].map(([key,excerpts])=>{
       const sha = excerpts[0].body_sha;
-      const doc = matchSourceDocument(sha,documents) ?? sources?.[sha];
+      const doc = sources?.[sha];
+      if (!doc) return null;
       const title = doc && presentDocument(doc,undefined,undefined,undefined,committeesCatalog).title;
       const linkLabel = title && title !== doc?.filename ? 'Open source: '+title : 'Open source document';
       const select = doc && Number.isSafeInteger(doc.list_row) && onSelect ? ()=>onSelect(doc.list_row) : undefined;
       return <div key={key}>
-        {doc?.link_key && typeof doc.link_key === 'string' && /^[0-9a-f]{16}$/i.test(doc.link_key)
-          ? <ExplorerLink tab="documents" field="key" value={doc.link_key} onOpen={select}>{linkLabel}</ExplorerLink>
-          : select ? <button type="button" className="explorer-text-button" onClick={select}>{linkLabel}</button>
-          : hearingPageUrl && <PublicLink url={hearingPageUrl}>Committee hearing page</PublicLink>}
+        <ExplorerLink tab="documents" field="key" value={doc.link_key} onOpen={select}>{linkLabel}</ExplorerLink>
         {excerpts.map((row,i)=><div key={row.claim_id+':'+i}>
           {row.evidence_quote && <blockquote className="archive-evidence-quote">{row.evidence_quote}</blockquote>}
           <span className="archive-source-meta">{[
@@ -191,66 +79,49 @@ function DisclosureEvidence({claims, documents, sources, hearingPageUrl, committ
   </details>;
 }
 
-export function WitnessProfilesSections({
-  witnessKeys,
-  documents = [],
-  hearingPageUrl,
-  committeesCatalog,
-  compact,
-  onSelect,
-  pointerUrl,
-  initialProfile,
-  preparedDisclosures,
-  spicyEntitiesManifestUrl,
-  onSpicyEntityOrg,
-}: {
-  witnessKeys: readonly (string | null | undefined)[];
-  documents?: readonly any[];
-  hearingPageUrl?: string | null;
+type DisclosureOptions = {
   committeesCatalog?: CommitteeCatalogInput;
   compact?: boolean;
   onSelect?: (row: number) => void;
-  pointerUrl?: string;
-  initialProfile?: WitnessProfileData | null;
-  preparedDisclosures?:PreparedDisclosureSummary|null;
-  spicyEntitiesManifestUrl?: string;
-  onSpicyEntityOrg?: (orgId: string) => void;
+};
+
+export function WitnessProfilesSections({witnessKeys,preparedDisclosures:summary,attribution,appearance,...options}: DisclosureOptions & {
+  witnessKeys: readonly (string | null | undefined)[];
+  preparedDisclosures?: PreparedDisclosureSummary | null;
+  attribution?: SpicyEntitiesLookupResponse['attribution'];
+  appearance?: boolean;
 }) {
-  const normalizedKeys = useMemo(() => normalizeWitnessKeys(witnessKeys), [witnessKeys]);
-  const keysSignature = normalizedKeys.join(',');
-  const sourceKey=JSON.stringify([pointerUrl,keysSignature,preparedDisclosures]);
-  const [requested,setRequested]=useState('');
+  const keys = normalizeWitnessKeys(witnessKeys);
+  const sourceKey = JSON.stringify([keys,summary,attribution,appearance]);
+  const [requested,setRequested] = useState('');
+  const available = attribution && summary?.available && (summary.status === 'verified' || summary.status === 'partial') &&
+    (attribution === 'held' ? appearance && summary.appearanceOnly : !summary.appearanceOnly);
+  const [reading,retry] = useRequest<DisclosureProfile>(
+    signal=>preparedDisclosureProfile(summary!,keys,signal),[sourceKey],!!available && requested===sourceKey);
+
+  if (!keys.length) return null;
+  if (attribution === 'held' && !appearance)
+    return <p className="archive-source-meta">Open an appearance to check disclosures for that hearing.</p>;
+  if (!available) return <p className="archive-source-meta">We couldn’t verify disclosures for this record.</p>;
+  if (requested !== sourceKey) return <button type="button" className="explorer-button" onClick={()=>setRequested(sourceKey)}>
+    Show funding disclosures and career background
+  </button>;
+  if (reading.status !== 'ready') return <RequestMessage state={reading} retry={retry} noun="witness disclosures"/>;
+  if (!reading.value.grants.length && !reading.value.careerClaims.length)
+    return <p role="status">The disclosure publication has no funding or career records for these appearances.</p>;
+  return <>
+    {summary.appearanceOnly && <p>These disclosures apply only to this appearance.</p>}
+    {summary.status === 'partial' && <p>Some disclosures could not be verified. Only those with a clear source are shown.</p>}
+    <DisclosureDetails key={sourceKey} profile={reading.value} {...options} />
+  </>;
+}
+
+export function DisclosureDetails({profile,committeesCatalog,compact,onSelect}: DisclosureOptions & {profile: DisclosureProfile}) {
   const [showAllGrants, setShowAllGrants] = useState(false);
   const [showAllCareer, setShowAllCareer] = useState(false);
-  const needsLookup=initialProfile===undefined && Boolean(keysSignature);
-  const [reading,retry]=useRequest<DisclosureProfile>(async signal=>{
-    if(preparedDisclosures)return preparedDisclosureProfile(preparedDisclosures,normalizedKeys,signal);
-    const result=await lookupWitnessProfile(normalizedKeys,{pointerUrl,signal});
-    if(!result.available)throw new Error('The witness disclosure publication is unavailable.');
-    return result;
-  },[sourceKey],needsLookup && requested===sourceKey);
-  useEffect(() => {
-    setShowAllGrants(false);
-    setShowAllCareer(false);
-  }, [keysSignature]);
-
-  if(needsLookup){
-    if(requested!==sourceKey)return <button type="button" className="explorer-button" onClick={()=>setRequested(sourceKey)}>
-      Show funding disclosures and career background
-    </button>;
-    if(reading.status!=='ready')return <RequestMessage state={reading} retry={retry} noun="witness disclosures"/>;
-    if(!reading.value.grants.length && !reading.value.careerClaims.length){
-      return <p role="status">The disclosure publication has no funding or career records for this witness.</p>;
-    }
-  }
-  const profile:DisclosureProfile|null=initialProfile ?? (reading.status==='ready' ? reading.value : null);
-  if (!profile || (!profile.grants.length && !profile.careerClaims.length)) {
-    return null;
-  }
-
   const grants = profile.grants;
   const career = careerBackground(profile.careerClaims);
-  const evidence = {documents,sources:profile.sources,hearingPageUrl,committeesCatalog,onSelect};
+  const evidence = {sources:profile.sources,committeesCatalog,onSelect};
   const grantLimit = compact ? 3 : 10;
   const careerLimit = compact ? 4 : 10;
   const shownGrants = showAllGrants ? grants : grants.slice(0, grantLimit);
@@ -314,8 +185,6 @@ export function WitnessProfilesSections({
                             orgId={grant.spicyentities_org_id}
                             prepared={profile.organizationBadges?.[grant.spicyentities_org_id]}
                             matchTier={grant.spicyentities_org_match_tier}
-                            manifestUrl={spicyEntitiesManifestUrl}
-                            onSpicyEntityOrg={onSpicyEntityOrg}
                           />
                         </>
                       )}
@@ -356,7 +225,7 @@ export function WitnessProfilesSections({
                 <ul>{[...group.roles.entries()].map(([key,role])=>(role.label || role.period) &&
                   <li key={key}>{[role.label,role.period].filter(Boolean).join(' · ')}</li>)}</ul>
                 {id && <SpicyEntitiesOrgBadge orgId={id} prepared={badge}
-                  matchTier={first.spicyentities_org_match_tier} manifestUrl={spicyEntitiesManifestUrl} onSpicyEntityOrg={onSpicyEntityOrg}/>}
+                  matchTier={first.spicyentities_org_match_tier}/>}
                 <DisclosureEvidence claims={group.claims} {...evidence}/>
               </li>;
             })}

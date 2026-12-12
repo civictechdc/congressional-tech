@@ -640,7 +640,7 @@ test('meeting outcomes stay separate from publisher notices and older evidence',
   assert(renderMeeting({}).includes('Outcome: evidence unavailable in this release'));
 });
 
-test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, and name-matched Member links cleanly',()=>{
+test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, and withholds conflicting Member identifiers',()=>{
   const retiredHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
     witness:{
       witness_key:'janes_william',
@@ -657,7 +657,7 @@ test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, 
 
   const matchedMemberHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
     witness:{
-      witness_key:'matched_member',
+      witness_key:'matched_member',preparedIdentity:{attribution:'held'},
       name:'Gus Bilirakis',
       witness_type:'member_appearance',
       bioguide_id:'B00O257',
@@ -667,7 +667,13 @@ test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, 
     },
     onMember:()=>{},
   }));
-  assert(matchedMemberHtml.includes('View member profile') && matchedMemberHtml.includes('Member matched by name.'));
+  assert(!matchedMemberHtml.includes('View member profile') && !matchedMemberHtml.includes('B001257'));
+  assert(matchedMemberHtml.includes('Members Day'));
+  const verified=renderToStaticMarkup(React.createElement(WitnessDetail,{
+    witness:{witness_key:'member',name:'Gus Bilirakis',matched_bioguide_id:'B001257',match_basis:'name_chamber',
+      preparedIdentity:{attribution:'verified',entities:[],witnessDecisions:[]}},onMember:()=>{},
+  }));
+  assert(verified.includes('View member profile') && verified.includes('Member matched by name.'));
   assert(!matchedMemberHtml.includes('B00O257'));
 });
 
@@ -1261,7 +1267,8 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
   }
 });
 
-test('WitnessDetail renders House Rule XI grant disclosures and career background sections cleanly and omits them when absent',()=>{
+const {DisclosureDetails}=await compile('WitnessProfilesSections.tsx');
+test('DisclosureDetails renders House Rule XI grant disclosures and career background sections cleanly and omits them when absent',()=>{
   const tntDoc={
     ...row,
     list_row:42,
@@ -1270,17 +1277,10 @@ test('WitnessDetail renders House Rule XI grant disclosures and career backgroun
     document_kind:['witness-truth-in-testimony'],
     saved_body_sha256:'88'.repeat(32),
   };
-  const html=renderToStaticMarkup(React.createElement(WitnessDetail,{
-    witness:{
-      witness_key:'00be09eb149a8f02',
-      name:'Morgan Reed',
-      organizations:['SentinelOne'],
-      positions:['Vice President for Cybersecurity Strategy'],
-      appearances:[{event_id:118777,witness_key:'00be09eb149a8f02',title:'Federal Cyber Procurement Hearing',meeting_date:'2025-01-22'}],
-      documents:[tntDoc],
-    },
+  const html=renderToStaticMarkup(React.createElement(DisclosureDetails,{
     onSelect:()=>{},
-    witnessProfile:{
+    profile:{
+      sources:{['88'.repeat(32)]:{...tntDoc,link_key:'42'.repeat(8)}},
       available:true,
       releaseId:'c118-plus-3ba-test',
       publishedAt:'2026-12-08T22:52:15Z',
@@ -1455,8 +1455,8 @@ test('WitnessDetail renders House Rule XI grant disclosures and career backgroun
     },
   }));
   assert(!unmatchedHtml.includes('Open source:'));
-  assert(unmatchedHtml.includes('Committee hearing page'));
-  assert(unmatchedHtml.includes('777777777777'));
+  assert(!unmatchedHtml.includes('NSF')&&!unmatchedHtml.includes('777777777777'));
+  assert(!unmatchedHtml.includes('Show funding disclosures'));
 });
 
 test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities standing relationships and clickable canonical org badges',()=>{
@@ -1468,8 +1468,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
       positions:['Deputy Secretary'],
       appearances:[{event_id:118777,witness_key:'00be09eb149a8f02',title:'Energy Grid Hearing',meeting_date:'2025-01-22'}],
       documents:[],
-    },
-    spicyEntities:{
+      preparedIdentity:{attribution:'verified',
       resolved:true,
       asOf:'2026-12-09',
       relationshipsAvailable:true,
@@ -1542,7 +1541,10 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
         ],
       }],
     },
-    witnessProfile:{
+  }})) + renderToStaticMarkup(React.createElement(DisclosureDetails,{
+    profile:{
+      organizationBadges:Object.fromEntries(['org:d96dad9ec8acc521','org:0f82a504e59893b4'].map(entity_id=>
+        [entity_id,{available:true,entity:{entity_id,canonical_name:'Organization',identifiers:[]}}])),
       available:true,
       releaseId:'j03-test',
       publishedAt:'2026-12-09T15:00:00Z',
@@ -1619,9 +1621,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
       organization_ids:[{scheme:'wikidata',value:'Q217810'}],
       appearances:[],
       documents:[],
-    },
-    onWitness:()=>{},
-    spicyEntities:{
+      preparedIdentity:{attribution:'registry',
       resolved:true,
       asOf:'2026-12-09',
       relationshipsAvailable:true,
@@ -1694,7 +1694,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
         ],
       }],
     },
-  }));
+  },onWitness:()=>{}}));
   for(const text of [
     'Witnesses who represented this organization (1)',
     'Morgan Reed',

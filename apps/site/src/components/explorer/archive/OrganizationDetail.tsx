@@ -16,7 +16,6 @@ import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {identityInputs} from './identity-inputs.ts';
-import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 
 const parentLabels = new Map<string, string>(
   (taxonomy.parent_categories ?? []).map((p: any) => [String(p.id), String(p.label)]),
@@ -62,9 +61,6 @@ export function OrganizationDetail({
   onInspect,
   onClose,
   closeLabel,
-  spicyEntities,
-  spicyEntitiesManifestUrl,
-  spicyEntitiesPublicationUrl,
 }: {
   organization: any;
   committeesCatalog?: CommitteeCatalogInput;
@@ -81,9 +77,6 @@ export function OrganizationDetail({
   onInspect?: () => void;
   onClose?: () => void;
   closeLabel?: string;
-  spicyEntities?: SpicyEntitiesLookupResponse | null;
-  spicyEntitiesManifestUrl?: string;
-  spicyEntitiesPublicationUrl?: string;
 }) {
   if (!organization) return null;
   if (organization.retired) {
@@ -152,11 +145,9 @@ export function OrganizationDetail({
         <summary>Find related documents ({docs.size.toLocaleString()})</summary>
         {documentPage([...docs.values()],'organization documents')}
       </details>}
-      <SpicyEntitiesCard
+      <SpicyEntitiesCard nativeSources
         {...identityInputs('organization', organization)}
-        manifestUrl={spicyEntitiesManifestUrl}
-        publicationUrl={spicyEntitiesPublicationUrl}
-        initialResult={spicyEntities ?? organization.preparedIdentity}
+        initialResult={organization.preparedIdentity}
       />
     </header>
 

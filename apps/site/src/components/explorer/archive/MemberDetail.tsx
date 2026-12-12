@@ -71,7 +71,7 @@ export function MemberDetail({
         {member.official_url&&congressGovUrl&&<span aria-hidden="true"> · </span>}
         {congressGovUrl&&<PublicLink url={congressGovUrl}>Congress.gov profile</PublicLink>}
       </p>}
-      {bio&&<SpicyEntitiesCard {...identityInputs('member', member)} initialResult={member.preparedIdentity} />}
+      {bio&&<SpicyEntitiesCard nativeSources {...identityInputs('member', member)} initialResult={member.preparedIdentity} />}
     </header>
 
     <MemberCommitteeAssignments roster={committees} history={member.preparedIdentity?.memberAssignments ?? []}
