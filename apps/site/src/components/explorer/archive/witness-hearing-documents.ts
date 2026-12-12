@@ -1,3 +1,4 @@
+import {eventId,publicationEvents,publicationId} from './hearing-timeline.ts';
 import {publishedHearingPackageId} from '../reader/archive-entities.ts';
 
 type ArchiveKey = string | number | null | undefined;
@@ -51,8 +52,12 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
   const hearings = new Map<string, Hearing>();
   const byWitness = new Map<string, Set<Hearing>>();
   const byHearingKey = new Map<string, Set<Hearing>>();
+  const eventFor=publicationEvents(appearances,documents);
+  const indexed=new Set(appearances.map(eventId));
   for (const appearance of appearances) {
     const keys = hearingKeys(appearance);
+    const event=eventFor(publicationId(appearance));
+    if (event && indexed.has(event) && !eventId(appearance)) keys.unshift(key(event));
     const hearingKey = keys[0] ?? `appearance:${hearings.size}`;
     const hearing = hearings.get(hearingKey) ?? {
       key: hearingKey, keys: new Set(), indexedEvent: false, roles: [], sharedDocuments: [], hearingDocuments: [],

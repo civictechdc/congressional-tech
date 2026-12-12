@@ -157,7 +157,7 @@ export function PersonDetail({
       sectionId={hearingsId}
       appearances={entries}
       documents={documents}
-      heading={hasMemberStatements ? (appearances.length ? 'Hearing Appearances and Member Statements' : 'Member statements') : undefined}
+      heading={hasMemberStatements && !appearances.length ? 'Member statements' : undefined}
       showMemberStatements={hasMemberStatements}
       compact={compact}
       committeesCatalog={committeesCatalog}

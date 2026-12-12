@@ -1,3 +1,4 @@
+import {HearingMaterials} from './HearingMaterials.tsx';
 import {meetingStatusLabel,subjectHeadline} from './hearing-resources.ts';
 import {organizationType} from './organization-type.ts';
 import {
@@ -92,7 +93,7 @@ function DirectoryResult({link, title, context, subtitle, children}: {
         ? <ExplorerLink {...link} className="archive-document"><strong>{title}</strong></ExplorerLink>
         : <strong>{title}</strong>}
       {context && <span className="archive-row-context">{context}</span>}
-      {subtitle && <span className="archive-document-subtitle">{subtitle}</span>}
+      {subtitle && <div className="archive-document-subtitle">{subtitle}</div>}
     </div>
     <div className="archive-row-dates">{children}</div>
   </li>;
@@ -148,7 +149,8 @@ export function ArchiveEntityRows({
       const witnesses = item.witnessCount ?? item.witnesses?.length ?? 0;
       const status = meetingStatusLabel(item);
       return <DirectoryResult key={id || idx} link={{tab,field:'hearing',value:id,onOpen:onInspectHearing}}
-        title={item.title || 'Untitled hearing'} context={context}>
+        title={item.title || 'Untitled hearing'} context={context}
+        subtitle={id && (documents>0 || item.outcome==='held') && <HearingMaterials event={id} listing={item}/>}>
         <span>{item.meeting_date ? day(item.meeting_date) : 'Date unavailable'}</span>
         {status && <span>{status}</span>}
         {documentCount(documents,'hearing',id)}

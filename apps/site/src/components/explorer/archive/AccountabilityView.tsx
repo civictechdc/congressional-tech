@@ -5,7 +5,7 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {PublicLink, day, siteBase} from './ArchiveRows.tsx';
+import {HearingLinks, PublicLink, day, siteBase} from './ArchiveRows.tsx';
 import {recoveryLabel} from '../reader/archive-display.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {integer} from '../view/request-state.tsx';
@@ -171,6 +171,7 @@ export function AccountabilityView({
                   {doc.edition_title && <span className="archive-document-subtitle">Title from linked edition</span>}
                   {presented.generatedTitle && presented.subtitle && <span className="archive-document-subtitle">{presented.subtitle}</span>}
                 </button>
+                <HearingLinks keys={doc.meeting_keys}/>
                 {item.history && <LinkHistory item={item} onNavigateKey={onNavigateKey}/>}
                 {Array.from(sources, ([sourceKey,record]) => <p className="archive-source-meta" key={sourceKey}>
                   {record.recovered_url

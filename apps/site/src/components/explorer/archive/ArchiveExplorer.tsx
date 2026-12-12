@@ -1,3 +1,4 @@
+import {HearingReader} from './HearingMaterials.tsx';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {readSavedCopy} from '../reader/archive-display.ts';
 import {createArchiveClient} from '../reader/archive-client.ts';
@@ -563,7 +564,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     });
   }
 
-  return <div ref={workspaceRef} className="explorer archive-workspace" data-archive-release={info.status==='ready'?info.value.releaseId:undefined} data-archive-ready={info.status==='ready'?'true':undefined}>
+  return <HearingReader.Provider value={{getMeeting:client.getMeeting,select}}><div ref={workspaceRef} className="explorer archive-workspace" data-archive-release={info.status==='ready'?info.value.releaseId:undefined} data-archive-ready={info.status==='ready'?'true':undefined}>
     <label className="archive-tab-picker">Explore
       <select value={nav.tab} onChange={event=>switchTab(normalizeArchiveTab(event.target.value))}>
         {visibleTabs.map(item=><option key={item.key} value={item.key}>{item.label}</option>)}
@@ -866,5 +867,5 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
             </nav>}
           </section>:<RequestMessage state={entityRows.status==='ready'?missingResults:entityRows} retry={retryEntityRows} noun={activeTabMeta.noun}/>
       )}
-  </div>;
+  </div></HearingReader.Provider>;
 }

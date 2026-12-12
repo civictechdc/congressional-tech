@@ -16,12 +16,29 @@ export function recordingUrl(entry:any) {
   return validUrl(entry.url)?.href ?? (id ? 'https://www.youtube.com/watch?v='+id : undefined);
 }
 
+// Compare player identities, retaining the original working URL for navigation.
+// A publisher page without a player is not a recording.
+function playerKey(location:URL | null | undefined) {
+  if (!location) return;
+  const host=location.hostname.replace(/^(?:www|m)\./,'');
+  const id=host==='youtu.be' ? location.pathname.split('/')[1] :
+    ['youtube.com','youtube-nocookie.com'].includes(host)
+      ? location.searchParams.get('v') || /^\/(?:embed|live|shorts)\/([^/]+)/.exec(location.pathname)?.[1] : null;
+  if (id && /^[\w-]{11}$/.test(id)) return 'youtube:'+id;
+  if (host==='senate.gov' && /^\/isvp\/?$/.test(location.pathname)) {
+    const file=location.searchParams.get('filename');
+    const committee=location.searchParams.get('comm');
+    if (file && committee) return 'senate-player:'+committee+':'+file;
+  }
+  return location.href;
+}
+
 // A meeting's publisher video list can include a landing page alongside a
 // player. The same player can also supply archived captions in recordings.
 export function hearingMedia(meeting:any) {
   const pages = new Map<string,any>();
   const players = new Map<string,any>();
-  const urls = new Map<string,string>();
+  const aliases = new Map<string,string>();
   for (const entry of [...(meeting.videos ?? []), ...(meeting.recordings ?? [])]) {
     const location = validUrl(recordingUrl(entry));
     const url = location?.href;
@@ -30,8 +47,9 @@ export function hearingMedia(meeting:any) {
       pages.set(location.pathname.toLowerCase(),{...entry,url,label:'Official meeting page'});
       continue;
     }
-    const key = (url && urls.get(url)) || entry.video_key || url || entry.video_id || 'unlinked-'+players.size;
-    if (url) urls.set(url,key);
+    const ids=[playerKey(location),entry.video_key].filter(Boolean) as string[];
+    const key=ids.map(id=>aliases.get(id)).find(Boolean) ?? ids[0] ?? entry.video_id ?? 'unlinked-'+players.size;
+    for (const id of ids) aliases.set(id,key);
     const prior = players.get(key);
     const tracks = entry.tracks ?? entry.transcripts ?? [];
     if (prior) {

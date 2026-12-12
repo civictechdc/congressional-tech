@@ -1,4 +1,5 @@
-import {ProfileHearingList} from './ProfileHearingList.tsx';
+import {ProfileHearings} from './ProfileHearings.tsx';
+import {hearingTimeline} from './hearing-timeline.ts';
 import {ProfileDocuments} from './ProfileDocuments.tsx';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {RecordPage} from './RecordPage.tsx';
@@ -11,7 +12,7 @@ import {
   formatCommitteeType,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
-import {PublicLink, day} from './ArchiveRows.tsx';
+import {PublicLink} from './ArchiveRows.tsx';
 
 export function CommitteeDetail({
   committee,
@@ -45,10 +46,10 @@ export function CommitteeDetail({
   const displayName=committee.resolved_name||committee.current_name||committee.name||committeeLabel(code,committeesCatalog);
   const subcommittees:any[]=Array.isArray(committee.subcommittees)?committee.subcommittees:[];
   const allRosters:any[]=Array.isArray(committee.all_rosters)?committee.all_rosters:Array.isArray(committee.roster)?committee.roster:[];
-  const hearings:any[]=Array.isArray(committee.hearings)?committee.hearings:[];
+  const listings:any[]=Array.isArray(committee.hearings)?committee.hearings:[];
   const namesHistory:any[]=Array.isArray(committee.names)?committee.names:[];
   const congresses:number[]=Array.isArray(committee.roster_congresses)?committee.roster_congresses:[];
-  const documents:any[]=Array.isArray(committee.documents)?committee.documents:[];
+  const {hearings,otherDocuments:documents}=hearingTimeline(listings,committee.documents??[]);
 
   const hearingSection=useRef<HTMLElement>(null);
   const [expandedCommittee,setExpandedCommittee]=useState('');
@@ -109,19 +110,8 @@ export function CommitteeDetail({
     </div>}
 
     {hearings.length>0&&<section ref={hearingSection} tabIndex={-1} className="archive-entity-section archive-hearings-target" aria-label="Committee hearings">
-      <h3>{previewHearings ? 'Selected hearings' : `Hearings (${hearings.length})`}</h3>
-      <ProfileHearingList key={code} items={previewHearings ? hearings.slice(0,3) : hearings}
-        label="hearings" placeholder="Topic or year" entries={h=>[h]}>{page=><ul className="archive-entity-list">
-        {page.map((h:any)=>{
-          const ev=String(h.event_id??h.meeting_key??'');
-          return <li key={ev}>
-            {ev
-              ?<ExplorerLink tab="hearings" field="hearing" value={ev} onOpen={onHearing}>{h.title||`Hearing ${ev}`}</ExplorerLink>
-              :<span>{h.title||`Hearing ${ev}`}</span>}
-            {h.meeting_date&&<span className="archive-source-meta"> · {day(h.meeting_date)}</span>}
-          </li>;
-        })}
-      </ul>}</ProfileHearingList>
+      <ProfileHearings key={code} hearings={hearings} compact={previewHearings} catalog={committeesCatalog}
+        onHearing={onHearing} onSelect={onSelect} onCommittee={onCommittee}/>
     </section>}
 
     {subcommittees.length>0&&<details className="archive-entity-section">
@@ -161,9 +151,9 @@ export function CommitteeDetail({
     </div>}
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
-      <h3>Recent committee documents ({documents.length.toLocaleString()})</h3>
-      <ProfileDocuments key={code} documents={documents} hearings={hearings}
-        catalog={committeesCatalog} onSelect={onSelect} onHearing={onHearing}/>
+      <h3>Other committee documents ({documents.length.toLocaleString()})</h3>
+      <ProfileDocuments key={code} documents={documents}
+        catalog={committeesCatalog} onSelect={onSelect}/>
     </div>}
     {!compact&&namesHistory.length>1&&<details className="archive-entity-section">
       <summary>Committee name history ({namesHistory.length})</summary>

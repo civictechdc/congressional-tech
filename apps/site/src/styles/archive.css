@@ -1602,3 +1602,32 @@ button.archive-measure-pill.archive-pill-active:hover {
     display: none;
   }
 }
+
+.archive-materials, .archive-publication {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem 1rem;
+  font-size: .9375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.archive-materials:not(:empty) { margin-block: .45rem; }
+.archive-materials :is(a,button,summary), .archive-publication :is(a,button) {
+  padding-block: .25rem;
+  text-align: left;
+}
+.archive-more-materials { min-width: 0; }
+.archive-more-materials[open] { flex-basis: 100%; }
+.archive-more-materials > summary { cursor: pointer; color: var(--color-primary, #154975); }
+.archive-more-materials[open] > summary { font-weight: 600; }
+.archive-more-materials > a { display: inline-block; margin-inline-end: 1rem; }
+.archive-workspace label.archive-hearing-filter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .4rem;
+  margin-block-end: 1rem;
+}
+.archive-workspace label.archive-hearing-filter select { width: min(100%, 22rem); }
+.archive-more-materials > div { margin-block: .65rem; }

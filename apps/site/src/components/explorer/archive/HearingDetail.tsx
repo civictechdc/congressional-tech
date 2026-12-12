@@ -1,3 +1,5 @@
+import {PublicationLinks} from './HearingMaterials.tsx';
+import {publicationId,publications,uniqueDocuments} from './hearing-timeline.ts';
 import {
   committeeLabel,
   congressLabel,
@@ -31,7 +33,7 @@ function savedCaptionUrl(track: any, rawBase?: string) {
   }
 }
 
-function RecordingObservations({observations}:{observations:any[]}){
+function RecordingObservations({observations,linked}:{observations:any[];linked?:Set<string>}){
   return <ul className="archive-entity-list">
     {observations.map((obs:any)=>{
       const url=recordingUrl(obs);
@@ -40,7 +42,7 @@ function RecordingObservations({observations}:{observations:any[]}){
         :scope==='event'?'Recording evidence for this event':'Original recording observation';
       const describe=[obs.status,obs.decision,obs.recording_scope].filter(Boolean).map(v=>String(v).replaceAll('_',' ')).join(' · ');
       return <li key={obs.match_id}>
-        {url?<PublicLink url={url}>{label}</PublicLink>:<strong>{label}</strong>}
+        {url && !linked?.has(url)?<PublicLink url={url}>{label}</PublicLink>:<strong>{label}</strong>}
         {describe&&<span className="archive-source-meta"> · {describe}</span>}
         {obs.package_id&&<p className="archive-source-meta"><PublicLink url={`https://www.govinfo.gov/app/details/${encodeURIComponent(obs.package_id)}`}>{obs.package_id}</PublicLink></p>}
         {obs.note&&<p className="archive-source-meta">{obs.note}</p>}
@@ -113,7 +115,8 @@ export function HearingDetail({
   }
   const {players:recordings,eventPages,unavailable}=hearingMedia(meeting);
   const observations:any[]=meeting.recording_observations??[];
-  const transcripts:any[]=Array.isArray(meeting.transcripts)?meeting.transcripts:[];
+  const allTranscripts:any[]=Array.isArray(meeting.transcripts)?meeting.transcripts:[];
+  const transcripts=uniqueDocuments(allTranscripts.filter(t=>!publicationId(t)));
   const sittings=(meeting.sittings??[]).map((s:any)=>{
     const bldgRoom=[s.building,s.room].filter(Boolean).join(' ');
     const loc=s.place||[bldgRoom,s.location,s.address].filter(Boolean).join(', ');
@@ -121,7 +124,8 @@ export function HearingDetail({
     return {loc,when:String(when)===day(meeting.meeting_date)?null:when};
   }).filter((s:any)=>s.when||s.loc);
   const witnesses:any[]=Array.isArray(meeting.witnesses)?meeting.witnesses:[];
-  const documents:any[]=Array.isArray(meeting.documents)?meeting.documents:[];
+  const documents=uniqueDocuments([...(meeting.documents??[]),...witnesses.flatMap(w=>w.documents??[])]);
+  const prints=publications(documents,allTranscripts);
   const {citations,originals,remaining:publisherDocuments,unmatchedNominations}=hearingDocuments(meeting.document_references??[],subjects,documents);
   const status=meetingStatusLabel(meeting);
   const contextParts=[
@@ -148,11 +152,14 @@ export function HearingDetail({
   const groups=[...roster.values()];
   const witnessCount=groups.filter(([w])=>!witnessRecordEntryLabel(w.witness_type)).length;
   const shownWitnesses=compact?groups.slice(0,6):groups;
-  const linkedDocumentRows = new Set([
-    ...shownWitnesses.flat().flatMap(w => (w.documents ?? []).map((d:any) => d.list_row)),
-    ...transcripts.map(t => t.list_row),
-  ].filter(row => row != null).map(Number));
-  const otherDocuments = documents.filter(doc => doc.list_row == null || !linkedDocumentRows.has(Number(doc.list_row)));
+  const transcriptRows=new Set([...allTranscripts,...prints.flatMap(p=>p.copies)].map(t=>t.list_row).filter(Number.isSafeInteger));
+  const owners=new Map<number,number>();
+  for (const group of shownWitnesses) {
+    for (const file of uniqueDocuments(group.flatMap(w=>w.documents??[]))) {
+      owners.set(file.list_row,(owners.get(file.list_row)??0)+1);
+    }
+  }
+  const otherDocuments=documents.filter(doc=>!transcriptRows.has(doc.list_row) && owners.get(doc.list_row)!==1);
   const coverageNotes = [
     ['Recordings',coverage.recording],['Witnesses',coverage.witnesses],
     ['Hearing documents',coverage.documents],['Transcripts',coverage.transcript],
@@ -194,7 +201,7 @@ export function HearingDetail({
         <RelationNotice label="Recording associations" state={meeting.recording_associations_state}/>
         {observations.length>0&&<div className="archive-entity-section">
           <h3>Recording evidence</h3>
-          <RecordingObservations observations={observations}/>
+          <RecordingObservations observations={observations} linked={new Set(recordings.map(r=>r.url))}/>
         </div>}
 
         {(meeting.original_package_observations??[]).map((group:any)=><details key={group.package_id} className="archive-entity-section">
@@ -285,6 +292,10 @@ export function HearingDetail({
       </ul>
     </div>}
 
+    {prints.length>0 && <section className="archive-entity-section">
+      <h3>Published record{prints.length>1?'s':''}</h3>
+      <PublicationLinks groups={prints} onSelect={onSelect}/>
+    </section>}
     {transcripts.length>0&&<div className="archive-entity-section">
       <h3>Transcripts and captions</h3>
       <ul className="archive-entity-list">
@@ -321,7 +332,7 @@ export function HearingDetail({
             const signature=[listing.panel,profileRole(listing.position),listing.organization,listing.on_behalf_of,
               listing.listing_status,listing.unlisted_since,listing.org_links?.map((l:any)=>l.org_id)];
             roles.set(JSON.stringify(signature),listing);
-            for(const doc of listing.documents??[]) if(doc.list_row!=null)docs.set(doc.list_row,doc);
+            for(const doc of listing.documents??[]) if(owners.get(doc.list_row)===1 && !transcriptRows.has(doc.list_row))docs.set(doc.list_row,doc);
           }
           const files=[...docs.values()];
           return <li key={i} className="archive-witness-item">

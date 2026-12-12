@@ -8,6 +8,7 @@ import {testimonyEvidence} from './testimony-evidence.mjs';
 import {prepareDocumentContext} from './committee-document-context.mjs';
 import {refreshDocumentRelations} from './document-relations.mjs';
 import {prepareOrganizationWitnesses} from './organization-witness-context.mjs';
+import {hearingMaterials} from './hearing-materials.mjs';
 import {memberLinks,prepareMemberHearings} from './member-hearing-context.mjs';
 import {writeObject} from './archive-object.mjs';
 import {readAttribution} from './explorer-attribution.mjs';
@@ -49,6 +50,7 @@ await mkdir(dirname(output), {recursive:true});
 const stage = await mkdtemp(join(dirname(output), '.explorer-enrichments-'));
 const written = new Set();
 const counts = {};
+const materials = hearingMaterials();
 let reused = 0;
 async function put(value) {
   const bytes = Buffer.from(JSON.stringify(value));
@@ -85,12 +87,14 @@ async function enrichBuckets(kind, buckets) {
           }
           if (kind === 'meeting') {
             qualifyRoster(record);
+            materials.index(record);
           } else if (kind === 'committee') {
             sortCommittee(record);
-          } else {
+          } else if (kind!=='bill' && kind!=='nomination') {
             const prepared = await identity.prepare(kind, record, put, scope);
             if (prepared != null) { record.preparedIdentity = prepared; tally.identity++; }
           }
+          materials.attach(record);
           if (kind === 'person' || kind === 'witness') {
             const data = await disclosures.prepare(scope, put);
             if (data != null) { record.preparedDisclosures = data; tally.disclosures++; }
@@ -116,12 +120,12 @@ try {
   await mkdir(join(stage, 'objects'));
   await refreshRetiredLinks(readBase,put);
   await refreshDocumentRelations(root,readBase,put,personFor,meetingFor);
-  await enrichBuckets('person', root.people);
-  for (const kind of ['meeting','committee','member','organization','witness']) {
+  for (const kind of ['meeting','committee','member','organization','witness','bill','nomination']) {
     const buckets = await readBase(root.entities[kind]);
     await enrichBuckets(kind, buckets);
     root.entities[kind] = await put(buckets);
   }
+  await enrichBuckets('person', root.people);
   root.enrichments = {baseRoot: values['base-root'], attribution:attribution.pins, identity:identity.provenance, disclosures:disclosures.provenance};
   const [sha256, size] = await put(root);
   selector.root = {path:'objects/' + sha256 + '.json', sha256, size};
