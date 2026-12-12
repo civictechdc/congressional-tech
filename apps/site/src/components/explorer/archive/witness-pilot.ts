@@ -48,11 +48,12 @@ function restoreDocumentDates(doc:Record<string,any>) {
 }
 
 /** One instance per page. Only verified, immutable lookup metadata is retained. */
-export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, fetcher:typeof fetch=fetch, archiveScope=false) {
+export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, fetcher:typeof fetch=fetch, archiveScope=false, selectorReleaseId?:string) {
   const selector = new URL(selectorUrl);
   check(!selector.username && !selector.password && !selector.search && !selector.hash &&
     (selector.protocol === 'https:' || (selector.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(selector.hostname))),
     'Invalid witness preview URL.');
+  if(selectorReleaseId!==undefined)check(digest.test(selectorReleaseId),'Invalid pinned witness release.');
   let root:Root | undefined;
   let legacy=false;
   let records:ReturnType<typeof openPublishedRecords>|undefined;
@@ -109,10 +110,27 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
     return root!;
   }
 
-  async function lookup(rawKey:string, expected:string|undefined, signal:AbortSignal, pinRelease?:(id:string)=>void):Promise<PilotProfile|null> {
-    const selected = await selectedRoot(expected,signal);
+  async function select(expected:string|undefined,signal:AbortSignal,pinRelease?: (id:string)=>void) {
+    signal.throwIfAborted();
+    if(selectorReleaseId!==undefined){
+      // A document deep link can arrive before the workspace has selected its archive.
+      expected??=root?.release_id??(await json(pointerUrl,signal))?.release_id;
+      signal.throwIfAborted();
+      check(typeof expected==='string'&&digest.test(expected),'Invalid archive release selection.');
+      if(expected!==selectorReleaseId){
+        pinRelease?.(expected);
+        return null;
+      }
+    }
+    const selected=await selectedRoot(expected,signal);
     signal.throwIfAborted();
     pinRelease?.(selected.release_id);
+    return selected;
+  }
+
+  async function lookup(rawKey:string, expected:string|undefined, signal:AbortSignal, pinRelease?:(id:string)=>void):Promise<PilotProfile|null> {
+    const selected=await select(expected,signal,pinRelease);
+    if(!selected)return null;
     const key = canonicalWitnessPilotKey(rawKey);
     if (legacy) return null;
     if (records) return records.person(key,signal);
@@ -168,15 +186,11 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
       }};
   }
   const document=async (args:{key?:string;index?:number},expected:string|undefined,signal:AbortSignal,pinRelease?:(releaseId:string)=>void)=>{
-    const selected=await selectedRoot(expected,signal);
-    signal.throwIfAborted();
-    pinRelease?.(selected.release_id);
+    if(!await select(expected,signal,pinRelease))return null;
     return records ? records.document(args,signal):null;
   };
   const entity=async (operation:string,args:Record<string,any>,expected:string|undefined,signal:AbortSignal,pinRelease?:(id:string)=>void)=>{
-    const selected=await selectedRoot(expected,signal);
-    signal.throwIfAborted();
-    pinRelease?.(selected.release_id);
+    if(!await select(expected,signal,pinRelease))return null;
     return records ? records.entity(operation,args,signal):null;
   };
   return Object.assign(lookup,{document:Object.assign(document,{entity})});

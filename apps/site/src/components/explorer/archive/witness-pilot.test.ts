@@ -10,7 +10,7 @@ const personKey='ea56fc31f49abfb6';
 const alias='017508b294e610f4';
 const day='2026-03-03T00:00:00.000Z';
 
-function setup() {
+function setup(selectorReleaseId?:string) {
   const objects=new Map<string,string>();
   function put(value:unknown) {
     const data=JSON.stringify(value);
@@ -39,7 +39,7 @@ function setup() {
     const url=String(input);
     requests.push(url);
     return new Response(objects.get(url),{status:objects.has(url)?200:404});
-  });
+  },selectorReleaseId!==undefined,selectorReleaseId);
   return {lookup,requests,objects,profile,root};
 }
 
@@ -121,7 +121,7 @@ test('complete publication shares keyed and numbered records, restores dates and
   const url=base+'selector.json';
   blobs.set(url,JSON.stringify({schema:1,release_id:releaseId,scope:'archive',root:{path:'objects/'+root[0]+'.json',sha256:root[0],size:root[1]}}));
   const fetcher=async(input:RequestInfo|URL)=>new Response(blobs.get(String(input)),{status:blobs.has(String(input))?200:404});
-  const reader=createWitnessPilotReader(url,base+'pointer',fetcher), signal=new AbortController().signal;
+  const reader=createWitnessPilotReader(url,base+'pointer',fetcher,true,releaseId), signal=new AbortController().signal;
   assert.deepEqual(witnessPilotScope('*'),['*']);
   const profile=await reader(personKey,releaseId,signal);
   assert.equal(profile?.person.person_key,personKey);
@@ -135,4 +135,40 @@ test('complete publication shares keyed and numbered records, restores dates and
   assert.equal((await reader('ff'.repeat(8),releaseId,signal))?.person,null);
   blobs.set(base+'objects/'+documents[0]+'.json','{}');
   await assert.rejects(reader.document({index:0},releaseId,signal),/failed verification/);
+});
+
+
+test('a fixed publication yields all record operations to the newly selected archive without reading old assets',async()=>{
+  const newer='bb'.repeat(32),pointer='https://data.example/manifest.json',signal=new AbortController().signal;
+  const entries=[
+    (reader:ReturnType<typeof createWitnessPilotReader>,expected:string|undefined,pin:(id:string)=>void)=>reader(personKey,expected,signal,pin),
+    (reader:ReturnType<typeof createWitnessPilotReader>,expected:string|undefined,pin:(id:string)=>void)=>reader.document({key:docKey},expected,signal,pin),
+    (reader:ReturnType<typeof createWitnessPilotReader>,expected:string|undefined,pin:(id:string)=>void)=>reader.document.entity('member',{bioguideId:'D000388'},expected,signal,pin),
+  ];
+  for(const entry of entries) {
+    for(const expected of [undefined,newer]){
+      const {lookup,objects,requests}=setup(release);
+      objects.set(pointer,JSON.stringify({release_id:newer}));
+      const pinned:string[]=[];
+      assert.equal(await entry(lookup,expected,id=>pinned.push(id)),null);
+      assert.equal(await lookup.document({index:0},newer,signal),null);
+      assert.deepEqual(pinned,[newer]);
+      assert.deepEqual(requests,expected?[]:[pointer]);
+      assert.equal((await lookup(personKey,release,signal))?.person.person_key,personKey);
+    }
+  }
+});
+
+test('a fixed publication rejects invalid current selections and damaged data for its own release',async()=>{
+  const signal=new AbortController().signal;
+  const {lookup,objects,profile,requests}=setup(release);
+  objects.set('https://data.example/manifest.json',JSON.stringify({release_id:'invalid'}));
+  await assert.rejects(lookup(personKey,undefined,signal),/Invalid archive release selection/);
+  assert.deepEqual(requests,['https://data.example/manifest.json']);
+  const selector=base+'selector.json',matching=objects.get(selector)!;
+  objects.set(selector,JSON.stringify({...JSON.parse(matching),release_id:'bb'.repeat(32)}));
+  await assert.rejects(lookup.document({key:docKey},release,signal),/does not match/);
+  objects.set(selector,matching);
+  objects.set(base+profile.path,'{}');
+  await assert.rejects(lookup(personKey,release,signal),/unexpected response length|failed verification/);
 });

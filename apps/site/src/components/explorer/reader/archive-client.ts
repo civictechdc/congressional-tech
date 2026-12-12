@@ -31,7 +31,7 @@ export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()
   const catalog=import.meta.env?.EXPLORER_BROWSE_CATALOG;
   const browse=catalog ? createBrowseReader(catalog,new URL(import.meta.env.BASE_URL.replace(/\/$/,'')+'/data/explorer-browse/',location.origin).href,
     selectedRelease) : undefined;
-  const profiles=selectorUrl ? createWitnessPilotReader(selectorUrl,pointerUrl,fetch,allRecords) : undefined;
+  const profiles=selectorUrl ? createWitnessPilotReader(selectorUrl,pointerUrl,fetch,allRecords,allRecords?catalog?.releaseId:undefined) : undefined;
   const records=allRecords ? profiles?.document : undefined;
   const entityOperations=new Set(['meeting','committee','member','organization','subject','bill','nomination','witness']);
   async function request(operation:string,args:any={},signal?:AbortSignal) {
