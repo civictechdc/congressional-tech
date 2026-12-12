@@ -24,9 +24,13 @@ self.onmessage=async({data})=>{
   const {id,url,pointerUrl,rawBase,releaseId,requireCompleteRelations}=data;if(!id||!url||!pointerUrl)return;
   const controller=new AbortController();pending.set(id,controller);
   try{
-    session??=openArchive(pointerUrl,{rawBase,releaseId,requireCompleteRelations,reload:releaseId=>self.postMessage({event:'reload',releaseId})}).catch(error=>{session=undefined;throw error;});
+    session??=openArchive(pointerUrl,{deferDocumentList:true,rawBase,releaseId,requireCompleteRelations,reload:releaseId=>self.postMessage({event:'reload',releaseId})}).catch(error=>{session=undefined;throw error;});
     const reader=await awaitShared(session,controller.signal),request=new URL(url,'https://archive.invalid/');
     const args=data.payload??{};let result;
+    // These operations only read release metadata, independent entity tables, or a bounded detail column.
+    const independent=['/info','/saved','/pageMetadata','/selectedText'].includes(request.pathname)
+      || (request.pathname==='/entities' && ['organizations','rosters','recordings'].includes(args.kind));
+    if(!independent)await awaitShared(reader.loadDocumentList(),controller.signal);
     switch(request.pathname){
       case '/info':{
         const [committees,kindSynonyms]=await Promise.all([requireCompleteRelations?reader.committees():reader.committees().catch(()=>[]),reader.kindSynonyms()]);
@@ -43,7 +47,6 @@ self.onmessage=async({data})=>{
         result=await reader.search(args,controller.signal);
         // Only visible import-day rows need detail reads for the date absent from list.
         await displayedDates(reader,result.rows,controller.signal);
-        if(!args.offset&&!args.text)void reader.meetings().catch(()=>{});
         break;
       }
       case '/facets':result=await reader.facets(args,controller.signal);break;

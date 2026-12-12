@@ -162,20 +162,38 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     })();cache.set(name,pending);pending.catch(()=>{if(cache.get(name)===pending)cache.delete(name);});}
     return cache.get(name);
   }
-  const list=await table('list.parquet',true), columns=new Map<string,any>();
-  const count=Number(list.metadata.num_rows);
+  const columns=new Map<string,any>();
+  const count=files.get('list.parquet').rows;
   if(!count)throw new Error('The archive is empty.');
   if(shards.has('detail')&&shards.get('detail')!.at(-1).row_range[1]!==count)throw new Error('Archive detail shards do not cover the list.');
-  for(const name of ['filename','title','hidden','format','document_date','first_captured','date_kind','saved_kind',...arrayFields])if(!list.names.includes(name))throw new Error(`Archive list is missing ${name}.`);
-  for(const name of list.names){
-    const values=await parquetReadColumn({...list,columns:[name],compressors});
-    if(values.length!==count)throw new Error('Archive column row count failed verification.');
-    const packed=column(values,arrayFields.has(name));
-    metrics.decodedPeak=Math.max(metrics.decodedPeak,metrics.decodedBytes+packed.bytes+retainedBytes(values));
-    if(metrics.decodedPeak>heapBytes)throw new Error('Archive list exceeds the configured heap budget.');
-    metrics.decodedBytes+=packed.bytes;metrics.listColumns++;columns.set(name,packed);
+  let maxPlausibleDateEpoch=computeMaxPlausibleDateEpoch();
+  let pendingList:Promise<void>|undefined;
+  function loadDocumentList(){
+    return pendingList??=decodeList().catch(error=>{pendingList=undefined;throw error;});
   }
-  verifiedTables.delete('list.parquet'); // The compressed list is released after its columns are packed.
+  async function decodeList(){
+    const list=await table('list.parquet',true);
+    const decoded=new Map<string,any>();
+    let bytes=0,peak=0;
+    try{
+      for(const name of ['filename','title','hidden','format','document_date','first_captured','date_kind','saved_kind',...arrayFields])if(!list.names.includes(name))throw new Error(`Archive list is missing ${name}.`);
+      for(const name of list.names){
+        const values=await parquetReadColumn({...list,columns:[name],compressors});
+        if(values.length!==count)throw new Error('Archive column row count failed verification.');
+        const packed=column(values,arrayFields.has(name));
+        peak=Math.max(peak,bytes+packed.bytes+retainedBytes(values));
+        if(peak>heapBytes)throw new Error('Archive list exceeds the configured heap budget.');
+        bytes+=packed.bytes;
+        decoded.set(name,packed);
+      }
+      let maxCapturedEpoch=0;
+      for(const epoch of decoded.get('first_captured')?.packed??[])if(epoch>maxCapturedEpoch)maxCapturedEpoch=epoch;
+      maxPlausibleDateEpoch=computeMaxPlausibleDateEpoch(Date.now(),maxCapturedEpoch);
+      for(const [name,packed] of decoded)columns.set(name,packed);
+      Object.assign(metrics,{decodedBytes:bytes,decodedPeak:peak,listColumns:columns.size});
+    }finally{verifiedTables.delete('list.parquet');}
+  }
+  if(!options.deferDocumentList)await loadDocumentList();
   const value=(name: string,i: number)=>columns.get(name)?.get(i);
   const row=(i: number)=>Object.fromEntries([...columns].map(([name,col])=>[name,col.get(i)]).concat([['list_row',i]]));
   // Newer detail files repeat every list column; the packed list already holds them.
@@ -253,15 +271,6 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     }
     return true;
   };
-  let maxCapturedEpoch=0;
-  const capPacked=columns.get('first_captured')?.packed as Float64Array|undefined;
-  if(capPacked){
-    for(let i=0;i<capPacked.length;i++){
-      const v=capPacked[i];
-      if(v>maxCapturedEpoch)maxCapturedEpoch=v;
-    }
-  }
-  const maxPlausibleDateEpoch=computeMaxPlausibleDateEpoch(Date.now(),maxCapturedEpoch);
   const dateRank=(packed: Float64Array,i: number)=>rankDocumentDateEpoch(packed[i],maxPlausibleDateEpoch);
   const entry=async(index: number,signal?: AbortSignal)=>{
     signal?.throwIfAborted();
@@ -548,7 +557,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     return awaitShared(accountabilityCache!,signal);
   };
 
-  const reader={releaseId,manifest,metrics,count,
+  const reader={releaseId,manifest,metrics,count,loadDocumentList,
     has:(name: string)=>files.has(name+'.parquet')||shards.has(name),
     async search(rawQuery: any={},signal?: AbortSignal){
       signal?.throwIfAborted();const offset=rawQuery.offset??0,limit=rawQuery.limit??100;

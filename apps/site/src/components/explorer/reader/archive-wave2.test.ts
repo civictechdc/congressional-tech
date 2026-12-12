@@ -52,6 +52,29 @@ function fixtureFetcher(root: string) {
   };
 }
 
+test('the release summary can load independently and a failed document list retries once for concurrent callers', async () => {
+  const read=fixtureFetcher(CURRENT_FIXTURE);
+  const urls:string[]=[];
+  let rejectList=true;
+  const reader=await openArchive('https://archive.test/viewer-publications/manifest.json',{
+    deferDocumentList:true,
+    fetcher:async (url:string,init:RequestInit={})=>{
+      urls.push(url);
+      if(url.endsWith('/list.parquet') && rejectList)return new Response('unavailable',{status:503});
+      return read(url,init);
+    },
+  });
+  await Promise.all([reader.kindSynonyms(),reader.committees()]);
+  const listRequests=()=>urls.filter(url=>url.endsWith('/list.parquet')).length;
+  assert.equal(listRequests(),0);
+  assert.ok(reader.count>0);
+  await assert.rejects(reader.loadDocumentList(),/Could not load/);
+  rejectList=false;
+  await Promise.all([reader.loadDocumentList(),reader.loadDocumentList()]);
+  assert.equal(listRequests(),2);
+  assert.ok((await reader.search({limit:1})).rows[0].filename);
+});
+
 test('the directory rejects corrupted meeting bytes when resolving appearance scope', async () => {
   const fetchFixture = fixtureFetcher(CURRENT_FIXTURE);
   let attemptedWhole = false;

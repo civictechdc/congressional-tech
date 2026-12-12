@@ -30,6 +30,7 @@ test('the worker keeps the selected document and sibling rows when optional disp
   globals.self = {postMessage: (message: unknown) => responses.push(message)};
   globals.fixtureReader = {
     releaseId: 'fixture-release',
+    async loadDocumentList() {},
     async locate() { return {index: 0}; },
     async openDocument(index: number) {
       assert.equal(index, 0);

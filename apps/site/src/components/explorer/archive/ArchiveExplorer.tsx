@@ -213,7 +213,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   const [selection,setSelection]=useState<number|null>(null),[savedError,setSavedError]=useState('');
   const [info,retryInfo]=useRequest(signal=>pilot
     ? Promise.resolve({releaseId:pilot.releaseId,count:pilot.entityCounts.list,committees:pilot.committees,entityCounts:pilot.entityCounts})
-    : client.request('info',{},signal),[client,pilot]);
+    : client.request('info',{view:'workspace'},signal),[client,pilot]);
   const allFacets:any[]=info.status==='ready'?info.value.facets??[]:[];
   const committeesCatalog:any[]=info.status==='ready'?info.value.committees??[]:[];
   const kindSets:string[][]=info.status==='ready'?info.value.kindSynonyms??[]:[];
@@ -224,6 +224,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   const effectiveSort=nav.sort||'document_date';
   const activeTab=nav.tab;
   const isDocTab=activeTab==='documents';
+  const isDetail=selection!==null||Boolean(nav.key);
   const isAccountabilityTab=activeTab==='accountability';
   const activeTabMeta=ARCHIVE_TABS.find(item=>item.key===nav.tab)??ARCHIVE_TABS[0];
   const visibleTabs=visibleArchiveTabs(entityCounts);
@@ -272,24 +273,24 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     effectiveSort,
     nav.offset,
     nav.committee?committeeFacets.length:0,
-  ]);
+  ],!isDetail);
 
   const isReady=info.status==='ready';
   const activeReleaseId=isReady?info.value.releaseId:undefined;
   const [passageRows,retryPassageRows]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='passages'||!isReady)return null;
     return searchSpicyPassages(nav.text,{expectedReleaseId:activeReleaseId,limit:10,signal});
-  },[isDocTab,nav.mode,nav.text,isReady,activeReleaseId]);
+  },[isDocTab,nav.mode,nav.text,isReady,activeReleaseId],!isDetail && isReady);
 
   const [topOrgs,retryTopOrgs]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='top_orgs')return null;
     return client.topOrganizations({topic:nav.text,congress:nav.congress||undefined,limit:20},signal);
-  },[client,isDocTab,nav.mode,nav.text,nav.congress]);
+  },[client,isDocTab,nav.mode,nav.text,nav.congress],!isDetail);
 
   const [accountabilityRows,retryAccountability]=useRequest(async signal=>{
     if(!isAccountabilityTab)return null;
     return client.accountability({kind:nav.churn||'all',q:nav.text||undefined,congress:nav.congress||undefined,offset:nav.offset,limit:pageSize},signal);
-  },[client,isAccountabilityTab,nav.churn,nav.text,nav.congress,nav.offset]);
+  },[client,isAccountabilityTab,nav.churn,nav.text,nav.congress,nav.offset],!isDetail);
 
   const entityBrowseKind=nav.tab==='hearings'
     ?'meetings'
@@ -319,6 +320,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   const [entityRows,retryEntityRows]=useRequest(async signal=>{
     if(isDocTab||isAccountabilityTab||isInspectingEntity)return null;
     return client.listEntities(entityBrowseKind,{
+      view:'cards',
       q:nav.text||undefined,
       congress:nav.congress||undefined,
       chamber:nav.chamber||undefined,
@@ -331,19 +333,30 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     isDocTab,
     isAccountabilityTab,
     nav.tab,
-    isInspectingEntity,
     entityBrowseKind,
     nav.text,
     nav.congress,
     nav.chamber,
     nav.committee,
     nav.offset,
-  ]);
+  ],!isDetail && !isInspectingEntity);
 
-  const [detail,retryDetail]=useRequest(signal=>{
-    if (nav.key) return pilot?.loadDocument(nav.key,signal) ?? client.request('entry',{key:nav.key},signal);
-    return selection!==null ? client.request('entry',{index:selection},signal) : Promise.resolve(null);
-  },[client,nav.key,selection,pilot]);
+  // Replacing an index or retired key with its verified canonical URL keeps the already opened document.
+  const openedTarget=useRef<{canonical:string;request:string}|null>(null);
+  const target=nav.key
+    ? openedTarget.current?.canonical===nav.key ? openedTarget.current.request : 'key:'+nav.key
+    : selection===null ? '' : 'row:'+selection;
+  const [detail,retryDetail]=useRequest(async signal=>{
+    if(!target)return null;
+    const key=target.startsWith('key:')?target.slice(4):null;
+    const result=key ? await (pilot?.loadDocument(key,signal) ?? client.request('entry',{key},signal))
+      : await client.request('entry',{index:Number(target.slice(4))},signal);
+    signal.throwIfAborted();
+    const canonical=result?.entry?.detail?.link_key;
+    openedTarget.current=canonical ? {canonical:keyHex(canonical),request:target} : null;
+    return result;
+  },[client,target,pilot]);
+
   const [entityView,retryEntityView]=useRequest(async signal=>{
     const viewing = (tab: string) => isDocTab || nav.tab === tab;
     const witnessRead = nav.witness && viewing('witnesses') && (isDocTab || !nav.person)
@@ -360,7 +373,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       nav.committee&&viewing('committees')?client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal).catch(()=>null):Promise.resolve(null),
     ]);
     return {meeting,subject,witness,person,org,member,committee};
-  },[client,isDocTab,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress,pilot]);
+  },[client,isDocTab,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress,pilot],!isDetail);
 
   const [redirectNote,setRedirectNote]=useState('');
   useEffect(()=>{if(detail.status==='ready'&&detail.value&&detail.value.entry&&detail.value.entry.detail.link_key&&!nav.key){navigate({key:keyHex(detail.value.entry.detail.link_key)},true);setSelection(null);}},[detail]);
@@ -454,7 +467,6 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   const rawHearingTitle=activeEntities?.meeting?.title?String(activeEntities.meeting.title):'';
   const shortHearingTitle=rawHearingTitle.length>60?`${rawHearingTitle.slice(0,60)}…`:rawHearingTitle;
 
-  const isDetail=selection!==null||Boolean(nav.key);
   const showFilterBar=!isDetail&&!isInspectingEntity&&nav.tab!=='organizations'&&(!isDocTab||nav.mode!=='passages');
   const showsCongress=nav.tab!=='organizations'&&(!isDocTab||nav.mode!=='passages');
   const showsChamber=showsCongress&&(nav.tab==='hearings'||nav.tab==='committees'||nav.tab==='members'||nav.tab==='witnesses');
