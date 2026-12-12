@@ -1,3 +1,4 @@
+import {useState,type ReactNode} from 'react';
 import taxonomy from '../../../../../../model/registries/ban-park-you-org-taxonomy.json';
 import {
   committeeLabel,
@@ -34,6 +35,20 @@ function formatTaxonomy(org: any): string | null {
 
 function externalIdUrl(scheme: string, value: string): string | null {
   return externalEntityIdUrl(scheme, value);
+}
+
+function RecordPage({items,limit,label,children}:{items:any[];limit:number;label:string;children:(rows:any[])=>ReactNode}) {
+  const [page,setPage]=useState(0);
+  const last=Math.max(0,Math.ceil(items.length/limit)-1);
+  const current=Math.min(page,last),start=current*limit;
+  return <>
+    {children(items.slice(start,start+limit))}
+    {last>0 && <nav className="explorer-pagination" aria-label={label+' pages'}>
+      <button type="button" className="explorer-button" aria-label={'Previous '+label} disabled={!current} onClick={()=>setPage(current-1)}>Previous</button>
+      <span aria-live="polite">{start+1}–{Math.min(start+limit,items.length)} of {items.length}</span>
+      <button type="button" className="explorer-button" aria-label={'Next '+label} disabled={current===last} onClick={()=>setPage(current+1)}>Next</button>
+    </nav>}
+  </>;
 }
 
 export function OrganizationDetail({
@@ -90,7 +105,7 @@ export function OrganizationDetail({
   const childOrgs: any[] = Array.isArray(organization.child_orgs) ? organization.child_orgs : [];
   const appearances: any[] = Array.isArray(organization.appearances) ? organization.appearances : [];
   const documents: any[] = Array.isArray(organization.documents) ? organization.documents : [];
-  const shownAppearances = compact ? appearances.slice(0, 5) : appearances;
+  const appearanceItems = compact ? appearances.slice(0, 5) : appearances;
   const taxonomyLabel = formatTaxonomy(organization);
 
   return <section className="archive-entity-card" aria-label="Organization details" data-archive-entity="organization">
@@ -129,8 +144,8 @@ export function OrganizationDetail({
       </p>}
       {externalIds.length > 0 && <div className="archive-entity-meta">
         <strong>External identifiers:</strong>{' '}
-        <span className="archive-pill-list">
-          {externalIds.map((id: any, idx: number) => {
+        <RecordPage key={organization.org_id} items={externalIds} limit={20} label="identifiers">{rows=><span className="archive-pill-list">
+          {rows.map((id: any, idx: number) => {
             const scheme = String(id.scheme ?? id.id_scheme ?? '').trim();
             const value = String(id.value ?? id.id_value ?? '').trim();
             const href = externalIdUrl(scheme, value);
@@ -139,7 +154,7 @@ export function OrganizationDetail({
               ? <span key={`${scheme}:${value}:${idx}`} className="archive-measure-pill"><PublicLink url={href}>{text}</PublicLink></span>
               : <span key={`${scheme}:${value}:${idx}`} className="archive-measure-pill">{text}</span>;
           })}
-        </span>
+        </span>}</RecordPage>
       </div>}
       {(() => {
         const crossLinks = buildSpicyGovLinks(
@@ -177,8 +192,8 @@ export function OrganizationDetail({
     <DirectoryEvidence cards={organization.directory_evidence} onWitness={onWitness} />
     {appearances.length > 0 && <div className="archive-entity-section">
       <h3>Witness Appearances ({appearances.length})</h3>
-      <ul className="archive-entity-list">
-        {shownAppearances.map((app: any, i: number) => {
+      <RecordPage key={organization.org_id} items={appearanceItems} limit={20} label="appearances">{rows=><ul className="archive-entity-list" aria-label="Witness appearances">
+        {rows.map((app: any, i: number) => {
           const ev = String(app.event_id ?? '').trim();
           const cleanTitle = String(app.meeting_title || app.title || '').trim().replace(/^[-–—]+\s+/, '').trim();
           const title = cleanTitle || (ev ? `Hearing ${ev}` : 'Recorded Witness Appearance');
@@ -203,13 +218,13 @@ export function OrganizationDetail({
             </div>}
           </li>;
         })}
-      </ul>
+      </ul>}</RecordPage>
     </div>}
 
     {!compact && documents.length > 0 && onSelect && <div className="archive-entity-section">
       <h3>Submitted Documents ({documents.length})</h3>
-      <ul className="archive-entity-list">
-        {documents.slice(0, 20).map((doc: any) => {
+      <RecordPage key={organization.org_id} items={documents} limit={20} label="documents">{rows=><ul className="archive-entity-list">
+        {rows.map((doc: any) => {
           const pres = presentDocument(doc, undefined, undefined, undefined, committeesCatalog);
           return <li key={doc.list_row}>
             <button type="button" className="explorer-text-button" onClick={() => onSelect(doc.list_row)}>{pres.title}</button>
@@ -220,7 +235,7 @@ export function OrganizationDetail({
             </span>
           </li>;
         })}
-      </ul>
+      </ul>}</RecordPage>
     </div>}
   </section>;
 }

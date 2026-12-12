@@ -3,7 +3,7 @@ import {RequestMessage, useRequest} from '../view/request-state.tsx';
 import type {RelationState} from '../reader/archive-entities.ts';
 import {witnessLabel} from '../reader/archive-entities.ts';
 import {RelationNotice} from './ArchiveRows.tsx';
-import {dateLabels, recoveryLabel, savedCopy} from '../reader/archive.ts';
+import {dateLabels, recoveryLabel, savedCopy} from '../reader/archive-display.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
 import {
   cleanIdentityNote,
@@ -86,6 +86,7 @@ const declarationLabels: Record<string, string> = {
 type LoadSelectedText = (index: number, signal: AbortSignal) => Promise<string>;
 
 function SelectedText({
+  expanded,
   index,
   load,
   citations,
@@ -93,6 +94,7 @@ function SelectedText({
   markText,
   markUnit,
 }: {
+  expanded: boolean;
   index: number;
   load: LoadSelectedText;
   citations?: readonly InlineCitationRef[];
@@ -100,7 +102,8 @@ function SelectedText({
   markText?: string | null;
   markUnit?: string | null;
 }) {
-  const [state, retry] = useRequest(signal => load(index, signal), [index]);
+  const [state, retry] = useRequest(signal => load(index, signal), [index], expanded);
+  if (!expanded) return null;
   if (state.status !== 'ready') {
     return <RequestMessage state={state} retry={retry} noun="selected text"/>;
   }
@@ -113,8 +116,9 @@ function SelectedText({
 
 type LoadPageMetadata = (index: number, signal: AbortSignal) => Promise<any[]>;
 
-function PublisherDeclarations({index, load}: {index: number; load: LoadPageMetadata}) {
-  const [state, retry] = useRequest(signal => load(index, signal), [index]);
+function PublisherDeclarations({index, load, expanded}: {index: number; load: LoadPageMetadata; expanded: boolean}) {
+  const [state, retry] = useRequest(signal => load(index, signal), [index], expanded);
+  if (!expanded) return null;
   if (state.status !== 'ready') return <RequestMessage state={state} retry={retry} noun="publisher evidence"/>;
   const declarations = state.value;
   return declarations.length ? <ul>{declarations.map((item: any) => <li key={JSON.stringify([item.path, item.context_url])}>
@@ -218,7 +222,7 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
         <button type="button" className="explorer-button" aria-expanded={expanded} onClick={() => setExpanded(open => !open)}>
           {expanded ? 'Hide selected text' : 'Read selected text'}
         </button>
-        {expanded ? <SelectedText index={document.list_row} load={onSelectedText} citations={fullTextCitations} mark={mark} markText={markText} markUnit={markUnit}/> : null}
+        <SelectedText expanded={expanded} index={document.list_row} load={onSelectedText} citations={fullTextCitations} mark={mark} markText={markText} markUnit={markUnit}/>
       </> : original}
     </section> : null}
     <details className="archive-provenance-details" onToggle={event => setEvidenceOpen(event.currentTarget.open)}>
@@ -238,7 +242,7 @@ function PublisherPage({entry, original, onSelectedText, onPageMetadata, mark, m
         {content.decision_id ? <>Decision <code>{content.decision_id}</code>.</> : null}
       </p> : null}
       {content?.outcome === 'failed' ? <p>The archive could not complete the HTML reading.</p> : null}
-      {evidenceOpen && onPageMetadata ? <PublisherDeclarations index={document.list_row} load={onPageMetadata}/> : null}
+      {onPageMetadata ? <PublisherDeclarations expanded={evidenceOpen} index={document.list_row} load={onPageMetadata}/> : null}
     </details>
   </section>;
 }

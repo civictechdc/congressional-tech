@@ -1,9 +1,10 @@
+import {cardPage,workspaceInfo} from './browse-cards.ts';
 import {openArchive} from './archive.ts';
 import {ArchiveReleaseChangedError,awaitShared} from './cache.ts';
 
 let session:Promise<Awaited<ReturnType<typeof openArchive>>>|undefined;
 const pending=new Map<number,AbortController>();
-async function displayedDates(reader:any,rows:any[],signal:AbortSignal){
+async function displayedDates(reader:any,rows:any[],signal:AbortSignal,requireComplete=false){
   const needsEntry=(row:any)=>row.date_kind==='import_day'||(!row.title&&!row.filename);
   for(let i=0;i<rows.length;i+=4)await Promise.all(rows.slice(i,i+4).filter(needsEntry).map(async row=>{
     try {
@@ -13,7 +14,7 @@ async function displayedDates(reader:any,rows:any[],signal:AbortSignal){
       row.source_url=entry.sources[0]?.url||entry.recoveries[0]?.recovered_url||null;
     } catch (error) {
       signal.throwIfAborted();
-      if (error instanceof ArchiveReleaseChangedError) throw error;
+      if (requireComplete || error instanceof ArchiveReleaseChangedError) throw error;
       // Keep the list row when its optional display details cannot be read.
     }
   }));
@@ -21,15 +22,19 @@ async function displayedDates(reader:any,rows:any[],signal:AbortSignal){
 }
 self.onmessage=async({data})=>{
   if(data.cancel){pending.get(data.cancel)?.abort();return;}
-  const {id,url,pointerUrl,rawBase,releaseId}=data;if(!id||!url||!pointerUrl)return;
+  const {id,url,pointerUrl,rawBase,releaseId,requireCompleteRelations}=data;if(!id||!url||!pointerUrl)return;
   const controller=new AbortController();pending.set(id,controller);
   try{
-    session??=openArchive(pointerUrl,{rawBase,releaseId,reload:releaseId=>self.postMessage({event:'reload',releaseId})}).catch(error=>{session=undefined;throw error;});
+    session??=openArchive(pointerUrl,{deferDocumentList:true,rawBase,releaseId,requireCompleteRelations,reload:releaseId=>self.postMessage({event:'reload',releaseId})}).catch(error=>{session=undefined;throw error;});
     const reader=await awaitShared(session,controller.signal),request=new URL(url,'https://archive.invalid/');
     const args=data.payload??{};let result;
+    // These operations only read release metadata, independent entity tables, or a bounded detail column.
+    const independent=['/info','/saved','/pageMetadata','/selectedText'].includes(request.pathname)
+      || (request.pathname==='/entities' && ['organizations','rosters','recordings'].includes(args.kind));
+    if(!independent)await awaitShared(reader.loadDocumentList(),controller.signal);
     switch(request.pathname){
       case '/info':{
-        const [committees,kindSynonyms]=await Promise.all([reader.committees().catch(()=>[]),reader.kindSynonyms()]);
+        const [committees,kindSynonyms]=await Promise.all([requireCompleteRelations?reader.committees():reader.committees().catch(()=>[]),reader.kindSynonyms()]);
         const entityCounts:Record<string,number>={};
         for(const f of reader.manifest.files??[]){
           if(typeof f?.name==='string'&&f.name.endsWith('.parquet')&&Number.isSafeInteger(f.rows)){
@@ -37,17 +42,17 @@ self.onmessage=async({data})=>{
           }
         }
         result={releaseId:reader.releaseId,count:reader.count,facets:reader.manifest.facet_counts,kindSynonyms,committees,entityCounts,files:reader.manifest.files};
+        if(args.view==='workspace') result=workspaceInfo(result);
         break;
       }
       case '/search':{
         result=await reader.search(args,controller.signal);
         // Only visible import-day rows need detail reads for the date absent from list.
-        await displayedDates(reader,result.rows,controller.signal);
-        if(!args.offset&&!args.text)void reader.meetings().catch(()=>{});
+        await displayedDates(reader,result.rows,controller.signal,requireCompleteRelations);
         break;
       }
       case '/facets':result=await reader.facets(args,controller.signal);break;
-      case '/lookup':result=await reader.lookupRows(args.url,args.query,controller.signal);await displayedDates(reader,result.rows,controller.signal);break;
+      case '/lookup':result=await reader.lookupRows(args.url,args.query,controller.signal);await displayedDates(reader,result.rows,controller.signal,requireCompleteRelations);break;
       case '/entry':
       case '/openDocument':{
         let index=args.index,redirectedFrom:string|null=null;
@@ -59,7 +64,7 @@ self.onmessage=async({data})=>{
         }
         const opened=await reader.openDocument(index,controller.signal);
         const entry={document:opened.document,detail:opened.detail,sources:opened.sources,recoveries:opened.recoveries,detailShard:opened.detailShard,releaseId:reader.releaseId};
-        const versions=await displayedDates(reader,opened.versions,controller.signal);
+        const versions=await displayedDates(reader,opened.versions,controller.signal,requireCompleteRelations);
         result={
           ...opened,
           entry,
@@ -85,7 +90,10 @@ self.onmessage=async({data})=>{
       case '/subject':result=await reader.getSubject(args.subjectKey??args.subject_key??args.key,controller.signal);break;
       case '/bill':result=await reader.getBill(args.subjectKey??args.subject_key??args.bill_id??args.key,controller.signal);break;
       case '/nomination':result=await reader.getNomination(args.subjectKey??args.subject_key??args.nomination_id??args.key,controller.signal);break;
-      case '/entities':result=await reader.listEntities(args.kind,args,controller.signal);break;
+      case '/entities':
+        result=await reader.listEntities(args.kind,args,controller.signal);
+        if(args.view==='cards') result=cardPage(args.kind,result);
+        break;
       case '/accountability':result=await reader.accountability(args,controller.signal);break;
       case '/topOrganizations':result=await reader.topOrganizationsByTopic(args,controller.signal);break;
       case '/pageMetadata':result=await reader.pageMetadata(args.index,controller.signal);break;

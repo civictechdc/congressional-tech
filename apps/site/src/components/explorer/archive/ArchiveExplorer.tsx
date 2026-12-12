@@ -1,5 +1,7 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {readSavedCopy} from '../reader/archive-display.ts';
 import {createArchiveClient} from '../reader/archive-client.ts';
+import {canonicalWitnessPilotKey, createWitnessPilotReader, type PilotProfile} from './witness-pilot.ts';
 import {openSavedBlob} from './saved-tab.ts';
 import {
   ArchiveDetail,
@@ -33,6 +35,7 @@ import {searchSpicyPassages} from './spicy-search.ts';
 import {ArchiveFormatFilter,formatLabel} from './ArchiveFormats.tsx';
 import {
   buildCommitteeGroups,
+  indexCommittees,
   committeeLabel,
   congressLabel,
   congressOptionLabel,
@@ -130,16 +133,17 @@ export const readArchiveNavigation=(search:string=location.search):Navigation=>{
   };
 };
 
-export default function ArchiveExplorer({pointerUrl,rawBase}:{pointerUrl:string;rawBase:string}){
+export default function ArchiveExplorer({pointerUrl,rawBase,pilotUrl,pilotKeys}:{pointerUrl:string;rawBase:string;pilotUrl?:string;pilotKeys?:string[]}){
   const [historyEpoch,setHistoryEpoch]=useState(0);
   const [client,setClient]=useState<ReturnType<typeof createArchiveClient>>();
   const [nav,setNav]=useState<Navigation>(emptyNavigation);
   useEffect(()=>{
-    setNav(readArchiveNavigation());const connection=createArchiveClient(new URL(pointerUrl,location.href).href,new URL(rawBase,location.href).href,()=>location.reload());setClient(connection);
+    setNav(readArchiveNavigation());const connection=createArchiveClient(new URL(pointerUrl,location.href).href,new URL(rawBase,location.href).href,()=>location.reload(),
+      pilotUrl?new URL(pilotUrl,location.href).href:undefined, pilotKeys?.includes('*'));setClient(connection);
     const pop=()=>{setNav(readArchiveNavigation());setHistoryEpoch(value=>value+1);};window.addEventListener('popstate',pop);
     const dispose=()=>connection.dispose();const hide=(event:PageTransitionEvent)=>{if(!event.persisted)dispose();};window.addEventListener('pagehide',hide);
     return ()=>{window.removeEventListener('popstate',pop);window.removeEventListener('pagehide',hide);dispose();};
-  },[pointerUrl,rawBase]);
+  },[pointerUrl,rawBase,pilotUrl,pilotKeys]);
   function navigate(change:Partial<Navigation>,replace=false){
     setNav(previous=>{
       const next={...previous,...change};
@@ -173,15 +177,47 @@ export default function ArchiveExplorer({pointerUrl,rawBase}:{pointerUrl:string;
       return next;
     });
   }
-  return client?<Workspace key={historyEpoch} client={client} nav={nav} navigate={navigate} rawBase={new URL(rawBase,location.href).href}/>:<p role="status">Loading the document archive…</p>;
+  const lookup=client?.profiles;
+  if (!client) return <p role="status">Loading the document archive…</p>;
+  const props = {client,nav,navigate,rawBase:new URL(rawBase,location.href).href};
+  if (lookup && nav.tab==='witnesses' && nav.person && !nav.witness && (pilotKeys?.includes('*') || pilotKeys?.includes(canonicalWitnessPilotKey(nav.person)))) {
+    return <WitnessPilotRoute key={historyEpoch} {...props} lookup={lookup}/>;
+  }
+  return <Workspace key={historyEpoch} {...props}/>;
+
 }
 
-export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeof createArchiveClient>;nav:Navigation;navigate:(change:Partial<Navigation>,replace?:boolean)=>void;rawBase:string}){
+type WorkspaceProps = {
+  client:ReturnType<typeof createArchiveClient>;
+  nav:Navigation;
+  navigate:(change:Partial<Navigation>,replace?:boolean)=>void;
+  rawBase:string;
+};
+function WitnessPilotRoute({lookup,...props}:WorkspaceProps & {lookup:ReturnType<typeof createWitnessPilotReader>}) {
+  // The shared workspace replaces an alias in the URL as soon as it renders.
+  // Keep that same request and its redirect notice during the replacement.
+  const redirect=useRef<{from:string;to:string}|null>(null);
+  const requested=redirect.current?.to===props.nav.person ? redirect.current.from : props.nav.person;
+  const [state,retry]=useRequest(async signal=>{
+    const profile=await lookup(requested,props.client.releaseId,signal,props.client.pinRelease);
+    signal.throwIfAborted();
+    redirect.current=profile?.person?.redirected_from ? {from:requested,to:profile.person.person_key} : null;
+    return profile;
+  },[lookup,props.client,requested]);
+  if (state.status!=='ready') return <RequestMessage state={state} retry={retry} noun="this witness profile"/>;
+  return <Workspace {...props} pilot={state.value ?? undefined}/>;
+}
+
+export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {pilot?:PilotProfile}){
   const workspaceRef=useRef<HTMLDivElement>(null);
+  const tabsRef=useRef<HTMLElement>(null);
   const [selection,setSelection]=useState<number|null>(null),[savedError,setSavedError]=useState('');
-  const [info,retryInfo]=useRequest(signal=>client.request('info',{},signal),[client]);
+  const [info,retryInfo]=useRequest(signal=>pilot
+    ? Promise.resolve({releaseId:pilot.releaseId,count:pilot.entityCounts.list,committees:pilot.committees,entityCounts:pilot.entityCounts})
+    : client.request('info',{view:'workspace'},signal),[client,pilot]);
   const allFacets:any[]=info.status==='ready'?info.value.facets??[]:[];
-  const committeesCatalog:any[]=info.status==='ready'?info.value.committees??[]:[];
+  const committeeRows=info.status==='ready'?info.value.committees:undefined;
+  const committeesCatalog=useMemo(()=>indexCommittees(committeeRows),[committeeRows]);
   const kindSets:string[][]=info.status==='ready'?info.value.kindSynonyms??[]:[];
   const selectedKind=canonicalKind(nav.kind,kindSets);
   const entityCounts:Record<string,number>|undefined=info.status==='ready'?info.value.entityCounts:undefined;
@@ -190,9 +226,30 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
   const effectiveSort=nav.sort||'document_date';
   const activeTab=nav.tab;
   const isDocTab=activeTab==='documents';
+  const isDetail=selection!==null||Boolean(nav.key);
   const isAccountabilityTab=activeTab==='accountability';
   const activeTabMeta=ARCHIVE_TABS.find(item=>item.key===nav.tab)??ARCHIVE_TABS[0];
   const visibleTabs=visibleArchiveTabs(entityCounts);
+  useEffect(()=>{
+    const strip=tabsRef.current;
+    const selected=strip?.querySelector<HTMLElement>('[aria-current="page"]');
+    if(!strip||!selected)return;
+    const reveal=()=>{
+      if(strip.scrollWidth<=strip.clientWidth)return;
+      const left=strip.getBoundingClientRect().left+strip.clientLeft;
+      const right=left+strip.clientWidth;
+      const button=selected.getBoundingClientRect();
+      if(button.left<left)strip.scrollLeft+=button.left-left;
+      else if(button.right>right)strip.scrollLeft+=button.right-right;
+    };
+    reveal();
+    if(typeof ResizeObserver==='undefined')return;
+    // The release's counts and loaded fonts can change the widths of earlier tabs.
+    const observer=new ResizeObserver(reveal);
+    observer.observe(strip);
+    for(const button of strip.querySelectorAll('button'))observer.observe(button);
+    return ()=>observer.disconnect();
+  },[activeTab,entityCounts]);
   const hasOrganizations=typeof entityCounts?.organizations==='number';
 
   const [rows,retryRows]=useRequest(async signal=>{
@@ -238,24 +295,24 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
     effectiveSort,
     nav.offset,
     nav.committee?committeeFacets.length:0,
-  ]);
+  ],!isDetail && (!nav.committee || info.status==='ready'));
 
   const isReady=info.status==='ready';
   const activeReleaseId=isReady?info.value.releaseId:undefined;
   const [passageRows,retryPassageRows]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='passages'||!isReady)return null;
     return searchSpicyPassages(nav.text,{expectedReleaseId:activeReleaseId,limit:10,signal});
-  },[isDocTab,nav.mode,nav.text,isReady,activeReleaseId]);
+  },[isDocTab,nav.mode,nav.text,isReady,activeReleaseId],!isDetail && isReady);
 
   const [topOrgs,retryTopOrgs]=useRequest(async signal=>{
     if(!isDocTab||nav.mode!=='top_orgs')return null;
     return client.topOrganizations({topic:nav.text,congress:nav.congress||undefined,limit:20},signal);
-  },[client,isDocTab,nav.mode,nav.text,nav.congress]);
+  },[client,isDocTab,nav.mode,nav.text,nav.congress],!isDetail);
 
   const [accountabilityRows,retryAccountability]=useRequest(async signal=>{
     if(!isAccountabilityTab)return null;
     return client.accountability({kind:nav.churn||'all',q:nav.text||undefined,congress:nav.congress||undefined,offset:nav.offset,limit:pageSize},signal);
-  },[client,isAccountabilityTab,nav.churn,nav.text,nav.congress,nav.offset]);
+  },[client,isAccountabilityTab,nav.churn,nav.text,nav.congress,nav.offset],!isDetail);
 
   const entityBrowseKind=nav.tab==='hearings'
     ?'meetings'
@@ -285,6 +342,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
   const [entityRows,retryEntityRows]=useRequest(async signal=>{
     if(isDocTab||isAccountabilityTab||isInspectingEntity)return null;
     return client.listEntities(entityBrowseKind,{
+      view:'cards',
       q:nav.text||undefined,
       congress:nav.congress||undefined,
       chamber:nav.chamber||undefined,
@@ -297,32 +355,48 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
     isDocTab,
     isAccountabilityTab,
     nav.tab,
-    isInspectingEntity,
     entityBrowseKind,
     nav.text,
     nav.congress,
     nav.chamber,
     nav.committee,
     nav.offset,
-  ]);
+  ],!isDetail && !isInspectingEntity);
 
-  const [detail,retryDetail]=useRequest(signal=>selection!==null||nav.key?client.request('entry',nav.key?{key:nav.key}:{index:selection},signal):Promise.resolve(null),[client,nav.key,selection]);
+  // Replacing an index or retired key with its verified canonical URL keeps the already opened document.
+  const openedTarget=useRef<{canonical:string;request:string}|null>(null);
+  const target=nav.key
+    ? openedTarget.current?.canonical===nav.key ? openedTarget.current.request : 'key:'+nav.key
+    : selection===null ? '' : 'row:'+selection;
+  const [detail,retryDetail]=useRequest(async signal=>{
+    if(!target)return null;
+    const key=target.startsWith('key:')?target.slice(4):null;
+    const result=key ? await (pilot?.loadDocument(key,signal) ?? client.request('entry',{key},signal))
+      : await client.request('entry',{index:Number(target.slice(4))},signal);
+    signal.throwIfAborted();
+    const canonical=result?.entry?.detail?.link_key;
+    openedTarget.current=canonical ? {canonical:keyHex(canonical),request:target} : null;
+    return result;
+  },[client,target,pilot]);
+
   const [entityView,retryEntityView]=useRequest(async signal=>{
     const viewing = (tab: string) => isDocTab || nav.tab === tab;
+    const inlinePreview = (request:Promise<any>) => isDocTab ? request.catch(()=>null) : request;
     const witnessRead = nav.witness && viewing('witnesses') && (isDocTab || !nav.person)
       ? client.getWitness(nav.witness,signal) : Promise.resolve(null);
-    const personRead = nav.person && viewing('witnesses') ? client.getPerson(nav.person,signal) : Promise.resolve(null);
+    const personRead = pilot ? Promise.resolve(pilot.person)
+      : nav.person && viewing('witnesses') ? client.getPerson(nav.person,signal) : Promise.resolve(null);
     const [meeting,subject,witness,person,org,member,committee]=await Promise.all([
       nav.hearing&&viewing('hearings')?client.getMeeting(nav.hearing,signal):Promise.resolve(null),
-      nav.subject&&viewing('subjects')?client.getSubject(nav.subject,signal).catch(()=>null):Promise.resolve(null),
-      isDocTab ? witnessRead.catch(()=>null) : witnessRead,
-      isDocTab ? personRead.catch(()=>null) : personRead,
-      nav.org&&viewing('organizations')?client.getOrganization(nav.org,signal).catch(()=>null):Promise.resolve(null),
-      nav.member&&viewing('members')?client.getMember(nav.member,signal).catch(()=>null):Promise.resolve(null),
-      nav.committee&&viewing('committees')?client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal).catch(()=>null):Promise.resolve(null),
+      nav.subject&&viewing('subjects')?inlinePreview(client.getSubject(nav.subject,signal)):Promise.resolve(null),
+      inlinePreview(witnessRead),
+      inlinePreview(personRead),
+      nav.org&&viewing('organizations')?inlinePreview(client.getOrganization(nav.org,signal)):Promise.resolve(null),
+      nav.member&&viewing('members')?inlinePreview(client.getMember(nav.member,signal)):Promise.resolve(null),
+      nav.committee&&viewing('committees')?inlinePreview(client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal)):Promise.resolve(null),
     ]);
     return {meeting,subject,witness,person,org,member,committee};
-  },[client,isDocTab,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress]);
+  },[client,isDocTab,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress,pilot],!isDetail);
 
   const [redirectNote,setRedirectNote]=useState('');
   useEffect(()=>{if(detail.status==='ready'&&detail.value&&detail.value.entry&&detail.value.entry.detail.link_key&&!nav.key){navigate({key:keyHex(detail.value.entry.detail.link_key)},true);setSelection(null);}},[detail]);
@@ -359,11 +433,16 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
     }
   },[selection,nav.key,nav.tab,nav.offset,nav.hearing,nav.committee,nav.witness,nav.org,nav.member,nav.subject]);
 
-  const select=(index:number)=>{setSelection(index);navigate({key:'',mark:'',mt:''});setSavedError('');};
+  const select=(index:number)=>{
+    const key=pilot?.person?.documents?.find((doc:any)=>doc.list_row===index)?.link_key;
+    setSelection(key?null:index);
+    navigate({key:key||'',mark:'',mt:''});
+    setSavedError('');
+  };
   const close=()=>{setSelection(null);navigate({key:'',mark:'',mt:''});};
   async function openSaved(record:any){
     const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;
-    try{const result=await client.request('saved',{...record,saved_body:keyHex(record.saved_body)});if(result.blob){if(!tab)throw new Error('Allow a new tab to open this saved file.');await openSavedBlob(tab,result.blob);}else if(tab)tab.location.href=result.url;}
+    try{const result=await readSavedCopy(record,rawBase);if(result.blob){if(!tab)throw new Error('Allow a new tab to open this saved file.');await openSavedBlob(tab,result.blob);}else if(tab)tab.location.href=result.url;}
     catch(error){tab?.close();setSavedError(error instanceof Error?error.message:String(error));}
   }
   const filter=(change:Partial<Navigation>)=>{setSelection(null);navigate({...change,key:'',mark:'',mt:'',offset:0});};
@@ -411,7 +490,6 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
   const rawHearingTitle=activeEntities?.meeting?.title?String(activeEntities.meeting.title):'';
   const shortHearingTitle=rawHearingTitle.length>60?`${rawHearingTitle.slice(0,60)}…`:rawHearingTitle;
 
-  const isDetail=selection!==null||Boolean(nav.key);
   const showFilterBar=!isDetail&&!isInspectingEntity&&nav.tab!=='organizations'&&(!isDocTab||nav.mode!=='passages');
   const showsCongress=nav.tab!=='organizations'&&(!isDocTab||nav.mode!=='passages');
   const showsChamber=showsCongress&&(nav.tab==='hearings'||nav.tab==='committees'||nav.tab==='members'||nav.tab==='witnesses');
@@ -443,7 +521,7 @@ export function Workspace({client,nav,navigate,rawBase}:{client:ReturnType<typeo
     activeEntities.subject;
 
   return <div ref={workspaceRef} className="explorer archive-workspace" data-archive-release={info.status==='ready'?info.value.releaseId:undefined} data-archive-ready={info.status==='ready'?'true':undefined}>
-    <nav className="explorer-tabs" aria-label="Archive workspaces">
+    <nav ref={tabsRef} className="explorer-tabs" aria-label="Archive workspaces">
       {visibleTabs.map(tabItem=>{
         const count=tabTotalCount(tabItem.key,totalDocs,entityCounts);
         const active=nav.tab===tabItem.key;

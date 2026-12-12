@@ -1,10 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import ArchiveExplorer from '../components/explorer/archive/ArchiveExplorer';
+import { witnessPilotScope } from '../components/explorer/archive/witness-pilot';
 import { withBase } from '../lib/paths';
 import '../styles/explorer.css';
 import '../styles/archive.css';
 const pointerUrl=import.meta.env.PUBLIC_ARCHIVE_POINTER_URL||'https://congressional-data.spicygov.ai/viewer-publications/manifest.json';
+const pilotUrl=import.meta.env.PUBLIC_WITNESS_PILOT_URL;
+const pilotKeys=pilotUrl ? witnessPilotScope(import.meta.env.PUBLIC_WITNESS_PILOT_KEYS) : undefined;
 const rawBase=import.meta.env.PUBLIC_ARCHIVE_RAW_BASE_URL||'https://congressional-data.spicygov.ai/';
 ---
 <Base title="Congress Explorer" active="archive" description="Search congressional committee hearings, witness statements, bills, markups, saved copies, and recovered records.">
@@ -21,7 +24,7 @@ const rawBase=import.meta.env.PUBLIC_ARCHIVE_RAW_BASE_URL||'https://congressiona
           <a href={withBase('/mcp/')}>Use this data with your AI assistant</a>
         </div>
       </div>
-      <ArchiveExplorer pointerUrl={pointerUrl} rawBase={rawBase} client:load />
+      <ArchiveExplorer pilotUrl={pilotUrl} pilotKeys={pilotKeys} pointerUrl={pointerUrl} rawBase={rawBase} client:load />
       <noscript><p>JavaScript is required to search Congress Explorer.</p></noscript>
     </div>
   </section>

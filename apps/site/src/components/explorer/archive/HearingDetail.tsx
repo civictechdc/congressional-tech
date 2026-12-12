@@ -11,7 +11,7 @@ import {
 } from './archive-metadata.ts';
 import {PublicLink, RelationNotice, StatementDocuments, day} from './ArchiveRows.tsx';
 import {CitableReceipt} from './CitableReceipt.tsx';
-import {savedCopy} from '../reader/archive.ts';
+import {savedCopy} from '../reader/archive-display.ts';
 import {transcriptSourceLabel, witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 
 function savedCaptionUrl(track: any, rawBase?: string) {

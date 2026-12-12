@@ -568,8 +568,11 @@ function normalizeDateString(value: any): string | null {
   return match ? match[1] : null;
 }
 
+// A workspace passes this normalized index to every card and filter label.
+class CommitteeIndex extends Map<string, any> {}
 export function indexCommittees(committees?: CommitteeCatalogInput): Map<string, any> {
-  const map = new Map<string, any>();
+  if (committees instanceof CommitteeIndex) return committees;
+  const map = new CommitteeIndex();
   if (!committees) return map;
   if (committees instanceof Map) {
     for (const [k, v] of committees.entries()) {

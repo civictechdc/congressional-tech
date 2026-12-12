@@ -3,18 +3,17 @@ import {ArchiveReleaseChangedError} from './cache.ts';
 import {parquetMetadataAsync, parquetReadObjects} from 'hyparquet';
 import {parquetReadColumn} from 'hyparquet/src/read.js';
 import {compressors} from 'hyparquet-compressors';
-import readerLimits from '../../../../../../model/registries/reader-limits.json' with {type:'json'};
+import {archiveDay as date, archiveHex as hex, computeMaxPlausibleDateEpoch, rankDocumentDateEpoch, readSavedCopy} from './archive-display.ts';
+export {computeMaxPlausibleDateEpoch, rankDocumentDateEpoch, dateLabels, readSavedCopy, recoveryLabel, savedCopy} from './archive-display.ts';
 import {awaitShared, byteCache, retainedBytes} from './cache.ts';
-import {withVerifiedBytes} from './startup.ts';
+import {requireArchiveReleaseId,withVerifiedBytes} from './startup.ts';
 import {rangeFile, type ByteRange} from './range-file.ts';
 import {yieldToMessages, scanBatchRows} from './cooperative.ts';
 import {createArchiveEntities} from './archive-entities.ts';
 import {kindSynonymSets,withKindSynonyms} from './kind-synonyms.ts';
 
-const hex = (value: Uint8Array) => [...value].map(v=>v.toString(16).padStart(2,'0')).join('');
 const digest = async (value: Uint8Array<ArrayBuffer>) => hex(new Uint8Array(await crypto.subtle.digest('SHA-256', value)));
 const utf8 = new TextEncoder();
-const date = (value: any) => value instanceof Date ? value.toISOString().slice(0,10) : value == null ? null : String(value).slice(0,10);
 const fields = (metadata: any) => {
   const names: string[] = []; let cursor=1;
   const skip=()=>{const item=metadata.schema[cursor++];for(let i=0;i<(item.num_children??0);i++)skip();};
@@ -67,7 +66,7 @@ function column(values: Awaited<ReturnType<typeof parquetReadColumn>>, isArray: 
   return { get, packed, matches: (i: number, wanted: any[]) => { const v = get(i); return v != null && (wanted.includes(v) || wanted.includes(String(v))); }, bytes: packed.byteLength };
 }
 
-export async function openArchive(pointerUrl: string, options: any = {}) {
+export async function openArchive(pointerUrl: string, options: any = {}, entityFactory = createArchiveEntities) {
   const fetcher=options.fetcher??fetch, heapBytes=options.heapBytes??256*1024*1024;
   options.signal?.throwIfAborted();
   const metrics={rangeRequests:0,rangeBytes:0,decodedBytes:0,decodedPeak:0,listColumns:0,detailColumns:0};
@@ -77,7 +76,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     const response=await fetcher(pointerUrl,{cache:'no-store', signal:options.signal});
     if(!response.ok)throw new Error('Could not read the archive pointer.');
     const value=await response.json();
-    if(!/^[a-f0-9]{64}$/.test(value.release_id))throw new Error('Invalid archive release identity.');
+    requireArchiveReleaseId(value?.release_id);
     return value;
   };
   const selected=options.releaseId ? {release_id:options.releaseId} : await pointer(), releaseId=selected.release_id;
@@ -162,20 +161,38 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     })();cache.set(name,pending);pending.catch(()=>{if(cache.get(name)===pending)cache.delete(name);});}
     return cache.get(name);
   }
-  const list=await table('list.parquet',true), columns=new Map<string,any>();
-  const count=Number(list.metadata.num_rows);
+  const columns=new Map<string,any>();
+  const count=files.get('list.parquet').rows;
   if(!count)throw new Error('The archive is empty.');
   if(shards.has('detail')&&shards.get('detail')!.at(-1).row_range[1]!==count)throw new Error('Archive detail shards do not cover the list.');
-  for(const name of ['filename','title','hidden','format','document_date','first_captured','date_kind','saved_kind',...arrayFields])if(!list.names.includes(name))throw new Error(`Archive list is missing ${name}.`);
-  for(const name of list.names){
-    const values=await parquetReadColumn({...list,columns:[name],compressors});
-    if(values.length!==count)throw new Error('Archive column row count failed verification.');
-    const packed=column(values,arrayFields.has(name));
-    metrics.decodedPeak=Math.max(metrics.decodedPeak,metrics.decodedBytes+packed.bytes+retainedBytes(values));
-    if(metrics.decodedPeak>heapBytes)throw new Error('Archive list exceeds the configured heap budget.');
-    metrics.decodedBytes+=packed.bytes;metrics.listColumns++;columns.set(name,packed);
+  let maxPlausibleDateEpoch=computeMaxPlausibleDateEpoch();
+  let pendingList:Promise<void>|undefined;
+  function loadDocumentList(){
+    return pendingList??=decodeList().catch(error=>{pendingList=undefined;throw error;});
   }
-  verifiedTables.delete('list.parquet'); // The compressed list is released after its columns are packed.
+  async function decodeList(){
+    const list=await table('list.parquet',true);
+    const decoded=new Map<string,any>();
+    let bytes=0,peak=0;
+    try{
+      for(const name of ['filename','title','hidden','format','document_date','first_captured','date_kind','saved_kind',...arrayFields])if(!list.names.includes(name))throw new Error(`Archive list is missing ${name}.`);
+      for(const name of list.names){
+        const values=await parquetReadColumn({...list,columns:[name],compressors});
+        if(values.length!==count)throw new Error('Archive column row count failed verification.');
+        const packed=column(values,arrayFields.has(name));
+        peak=Math.max(peak,bytes+packed.bytes+retainedBytes(values));
+        if(peak>heapBytes)throw new Error('Archive list exceeds the configured heap budget.');
+        bytes+=packed.bytes;
+        decoded.set(name,packed);
+      }
+      let maxCapturedEpoch=0;
+      for(const epoch of decoded.get('first_captured')?.packed??[])if(epoch>maxCapturedEpoch)maxCapturedEpoch=epoch;
+      maxPlausibleDateEpoch=computeMaxPlausibleDateEpoch(Date.now(),maxCapturedEpoch);
+      for(const [name,packed] of decoded)columns.set(name,packed);
+      Object.assign(metrics,{decodedBytes:bytes,decodedPeak:peak,listColumns:columns.size});
+    }finally{verifiedTables.delete('list.parquet');}
+  }
+  if(!options.deferDocumentList)await loadDocumentList();
   const value=(name: string,i: number)=>columns.get(name)?.get(i);
   const row=(i: number)=>Object.fromEntries([...columns].map(([name,col])=>[name,col.get(i)]).concat([['list_row',i]]));
   // Newer detail files repeat every list column; the packed list already holds them.
@@ -253,15 +270,6 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     }
     return true;
   };
-  let maxCapturedEpoch=0;
-  const capPacked=columns.get('first_captured')?.packed as Float64Array|undefined;
-  if(capPacked){
-    for(let i=0;i<capPacked.length;i++){
-      const v=capPacked[i];
-      if(v>maxCapturedEpoch)maxCapturedEpoch=v;
-    }
-  }
-  const maxPlausibleDateEpoch=computeMaxPlausibleDateEpoch(Date.now(),maxCapturedEpoch);
   const dateRank=(packed: Float64Array,i: number)=>rankDocumentDateEpoch(packed[i],maxPlausibleDateEpoch);
   const entry=async(index: number,signal?: AbortSignal)=>{
     signal?.throwIfAborted();
@@ -413,7 +421,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
       return rows.filter(item=>item.video_key!=null).map(item=>({video_key:String(item.video_key),duration_seconds:item.duration_seconds??null}));
     }finally{tables.delete('videos.parquet');verifiedTables.delete('videos.parquet');}
   };
-  const entityStore=createArchiveEntities({count,files,columns,value,row,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
+  const entityStore=entityFactory({requireCompleteRelations:options.requireCompleteRelations,count,files,columns,value,row,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
     entityHasColumn:async(name,column)=>(await table(name+'.parquet',true)).names.includes(column)});
 
   const schema=async()=>JSON.parse(new TextDecoder().decode(await verified('schema.json')));
@@ -548,7 +556,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     return awaitShared(accountabilityCache!,signal);
   };
 
-  const reader={releaseId,manifest,metrics,count,
+  const reader={releaseId,manifest,metrics,count,loadDocumentList,
     has:(name: string)=>files.has(name+'.parquet')||shards.has(name),
     async search(rawQuery: any={},signal?: AbortSignal){
       signal?.throwIfAborted();const offset=rawQuery.offset??0,limit=rawQuery.limit??100;
@@ -729,14 +737,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     locate,
     schema,
     kindSynonyms,
-    async openSaved(detail: any){
-      const saved=savedCopy(detail,options.rawBase??new URL('/',pointerUrl).href);
-      if(saved.compressedDownload||detail.saved_suffix!=='.gz')return saved;
-      const response=await fetcher(saved.url);if(!response.ok)throw new Error('Saved copy not found.');
-      const alreadyDecoded=response.headers.get('Content-Encoding')?.toLowerCase()==='gzip';
-      const stream=detail.saved_suffix==='.gz'&&!alreadyDecoded?response.body!.pipeThrough(new DecompressionStream('gzip')):response.body;
-      return {...saved,blob:await new Response(stream,{headers:{'Content-Type':detail.saved_media_type}}).blob()};
-    }
+    openSaved:(detail:any)=>readSavedCopy(detail,options.rawBase??new URL('/',pointerUrl).href,fetcher)
   };
   return reader;
 }
@@ -744,22 +745,6 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
 export function detailProjection(detailNames: string[],listNames: string[]){
   const held=new Set(listNames);
   return detailNames.filter(name=>name!=='selected_text'&&name!=='page_metadata'&&!held.has(name));
-}
-
-export function savedCopy(detail: any,rawBase: string){
-  const body=typeof detail.saved_body==='string'?detail.saved_body:detail.saved_body instanceof Uint8Array?hex(detail.saved_body):'';
-  if(!/^[a-f0-9]{64}$/.test(body)||!['','.gz','.pdf'].includes(detail.saved_suffix))throw new Error('Invalid saved copy identity.');
-  return {url:new URL(`bodies/sha256/${body.slice(0,2)}/${body}${detail.saved_suffix}`,rawBase).href,
-    compressedDownload:detail.saved_suffix==='.gz'&&detail.saved_bytes>readerLimits.max_unpacked_bytes,mediaType:detail.saved_media_type};
-}
-export function computeMaxPlausibleDateEpoch(nowEpoch: number=Date.now(),maxCapturedEpoch: number=0): number{
-  const anchor=Math.max(Number.isFinite(nowEpoch)?nowEpoch:0,Number.isFinite(maxCapturedEpoch)?maxCapturedEpoch:0);
-  return anchor+180*86_400_000;
-}
-
-export function rankDocumentDateEpoch(v: number,maxPlausibleDateEpoch: number): number{
-  if(Number.isNaN(v))return -Infinity;
-  return v<=maxPlausibleDateEpoch?v:-1e15+v*1e-6;
 }
 
 export function formatRetiredVersions(entries: Array<{key:string;doc?:any}>): Array<{key:string;label:string}>{
@@ -782,58 +767,4 @@ export function formatRetiredVersions(entries: Array<{key:string;doc?:any}>): Ar
     }
     return {key:item.key,label:item.base};
   });
-}
-
-const dateSourceLabels:Record<string,string>={
-  meeting:'hearing date',
-  listed_on:'listing page',
-  url:'URL',
-  content:'document text',
-  publisher:'publisher',
-};
-
-function isSuspectDocumentDate(document: any,detail: any,day: string|null,captured: string|null,rawSource: string): boolean{
-  const explicitStatus=detail?.document_date_status??document?.document_date_status;
-  if(explicitStatus==='suspect')return true;
-  if(explicitStatus==='accepted')return false;
-  if(rawSource&&rawSource!=='filename')return false;
-  if(!day||!/^\d{4}-\d{2}-\d{2}$/.test(day))return false;
-  const dayMs=Date.parse(`${day}T00:00:00Z`);
-  if(!Number.isFinite(dayMs))return false;
-  const capMs=captured&&/^\d{4}-\d{2}-\d{2}$/.test(captured)?Date.parse(`${captured}T00:00:00Z`):0;
-  if(dayMs>computeMaxPlausibleDateEpoch(Date.now(),capMs))return true;
-  const yr=Number(day.slice(0,4));
-  const cong=document?.congress!=null&&Number.isFinite(Number(document.congress))?Number(document.congress):null;
-  if(yr<1789)return true;
-  if(yr<1950&&(cong===null||cong>=95))return true;
-  return false;
-}
-
-export function dateLabels(document: any,detail: any){
-  const captured=date(document.first_captured),imported=date(detail.in_archive_since),day=date(document.document_date);
-  const rawSource=detail.document_date_source?String(detail.document_date_source).trim():'';
-  const suspect=isSuspectDocumentDate(document,detail,day,captured,rawSource);
-  const source=suspect?' (read from the filename; likely misread)':
-    rawSource&&rawSource!=='filename'?` (${dateSourceLabels[rawSource]??rawSource})`:'';
-  return {capture:document.date_kind==='captured'&&captured?`Captured ${captured}`:
-    document.date_kind==='import_day'&&imported?`In our archive since ${imported} (original capture date not recorded)`:'Capture date not recorded',
-    document:day?`${day}${source}`:null,
-    removed:detail.removed_on?`Removed from the hearing page by the committee on ${date(detail.removed_on)}`:null};
-}
-export function recoveryLabel(kind: string){
-  return ({recovered_document:'Recovered document',official_substitute:'Official substitute',
-    requested_content_in_official_hearing:'Requested content in an official hearing',
-    official_updated_revision_available:'Official updated revision available',
-    official_introduced_bill_counterpart:'Official introduced bill counterpart',
-    official_recorded_votes_available:'Official recorded votes available',
-    requested_content_in_official_report:'Requested content in an official report',
-    official_complete_statement_text_available:'Official complete statement text available',
-    official_alternate_amendment_available:'Official alternate amendment available',
-    requested_content_in_official_amendment_packet:'Requested content in an official amendment packet',
-    same_article_publisher_text_available:'Publisher text of the same article available',
-    official_public_statement_counterpart:'Official public statement counterpart',
-    official_report_counterpart_available:'Official report counterpart available',
-    related_final_report_available:'Related final report available',
-    full_recording_recovered:'Full recording recovered',
-    explicit_retained_download_wrapper:'Retained download wrapper'} as Record<string,string>)[kind]??kind;
 }

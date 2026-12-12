@@ -1,5 +1,5 @@
 import {witnessLabel, type RelationState} from '../reader/archive-entities.ts';
-import {dateLabels} from '../reader/archive.ts';
+import {dateLabels} from '../reader/archive-display.ts';
 import {validUrl} from '../browse/provenance.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
 import {

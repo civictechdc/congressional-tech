@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {presentDocument, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
+import {RequestMessage,useRequest} from '../view/request-state.tsx';
 import {
   lookupSpicyEntities,
   type ResolvedSpicyEntity,
@@ -261,36 +262,31 @@ export function WitnessProfilesSections({
 }) {
   const normalizedKeys = useMemo(() => normalizeWitnessKeys(witnessKeys), [witnessKeys]);
   const keysSignature = normalizedKeys.join(',');
-  const [profile, setProfile] = useState<WitnessProfileData | null>(initialProfile ?? null);
+  const sourceKey=JSON.stringify([pointerUrl,keysSignature]);
+  const [requested,setRequested]=useState('');
   const [showAllGrants, setShowAllGrants] = useState(false);
   const [showAllCareer, setShowAllCareer] = useState(false);
-
-  useEffect(() => {
-    if (initialProfile !== undefined) {
-      setProfile(initialProfile);
-      return;
-    }
-    if (!keysSignature) {
-      setProfile(null);
-      return;
-    }
-    let active = true;
-    void lookupWitnessProfile(normalizedKeys, {
-      ...(pointerUrl ? {pointerUrl} : {}),
-    }).then((result) => {
-      if (!active) return;
-      setProfile(result.available ? result : null);
-    });
-    return () => {
-      active = false;
-    };
-  }, [initialProfile, keysSignature, pointerUrl]);
-
+  const needsLookup=initialProfile===undefined && Boolean(keysSignature);
+  const [reading,retry]=useRequest(async signal=>{
+    const result=await lookupWitnessProfile(normalizedKeys,{pointerUrl,signal});
+    if(!result.available)throw new Error('The witness disclosure publication is unavailable.');
+    return result;
+  },[sourceKey],needsLookup && requested===sourceKey);
   useEffect(() => {
     setShowAllGrants(false);
     setShowAllCareer(false);
   }, [keysSignature]);
 
+  if(needsLookup){
+    if(requested!==sourceKey)return <button type="button" className="explorer-button" onClick={()=>setRequested(sourceKey)}>
+      Show funding disclosures and career background
+    </button>;
+    if(reading.status!=='ready')return <RequestMessage state={reading} retry={retry} noun="witness disclosures"/>;
+    if(!reading.value.grants.length && !reading.value.careerClaims.length){
+      return <p role="status">The disclosure publication has no funding or career records for this witness.</p>;
+    }
+  }
+  const profile=initialProfile ?? (reading.status==='ready' ? reading.value : null);
   if (!profile || (!profile.grants.length && !profile.careerClaims.length)) {
     return null;
   }

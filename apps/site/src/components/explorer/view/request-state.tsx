@@ -7,26 +7,30 @@ export const integer = (value: number) => value.toLocaleString('en-US');
 export type RequestState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; value: T };
 
 /** Each request owns cancellation so an older response cannot replace a new selection. */
-export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>, dependencies: DependencyList): [RequestState<T>, () => void] {
+export function useRequest<T>(load: (signal: AbortSignal) => Promise<T>, dependencies: DependencyList, enabled=true): [RequestState<T>, () => void] {
   const [state, setState] = useState<RequestState<T>>({ status: 'loading' });
   const [retry, setRetry] = useState(0);
   const request = [...dependencies, retry];
   const previous = useRef(request);
+  const completed = useRef<DependencyList | null>(null);
   const same = previous.current.length === request.length && previous.current.every((item, index) => Object.is(item, request[index]));
 
   useEffect(() => {
+    if (!enabled) return;
+    if (completed.current?.every((item,index)=>Object.is(item,request[index])) && completed.current.length===request.length) return;
+    completed.current=null;
     previous.current = request;
     const controller = new AbortController();
     setState({ status: 'loading' });
     load(controller.signal).then(value => {
-      if (!controller.signal.aborted) setState({ status: 'ready', value });
+      if (!controller.signal.aborted) { completed.current=request; setState({ status: 'ready', value }); }
     }).catch((error: unknown) => {
       if (!controller.signal.aborted) setState({ status: 'error', message: error instanceof Error ? error.message : String(error) });
     });
     return () => controller.abort();
-  }, [...dependencies, retry]);
+  }, [...dependencies, retry, enabled]);
 
-  return [same ? state : { status: 'loading' }, () => setRetry(value => value + 1)];
+  return [enabled && same ? state : { status: 'loading' }, () => setRetry(value => value + 1)];
 }
 
 export function RequestMessage({ state, retry, noun = 'records' }: { state: { status: 'loading' } | { status: 'error'; message: string }; retry: () => void; noun?: string }) {
