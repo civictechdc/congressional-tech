@@ -44,3 +44,5 @@ node apps/site/scripts/build-archive-records.mjs --release "$release" --output "
 ```
 
 Serve the record output with compression. Keep its immutable `objects/` files while clients can still refer to them. Its `selector.json` names a complete generation. Build the site with `EXPLORER_BROWSE_DIR` set to the page output, `PUBLIC_WITNESS_PILOT_URL` set to that selector URL, and `PUBLIC_WITNESS_PILOT_KEYS='*'` to enable the full record catalog. The build copies verified tab assets into the site. The browser checks the selected archive and content digest before displaying each prepared answer. Other query shapes use the existing worker. Omitting the settings builds a site that uses the worker directly.
+
+The Pages workflow pins the archive release, browse bundle checksum, index checksum, and record root in the **Stage verified Explorer browse pages** step. For a new generation, publish the immutable data first, then update these pins together. Pages checks both catalogs against the same release before building.
