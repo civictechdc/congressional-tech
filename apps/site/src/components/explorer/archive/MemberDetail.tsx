@@ -1,3 +1,4 @@
+import {MemberHearings, memberPublications} from './MemberHearings.tsx';
 import {serviceHistory} from './member-service.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {RecordPage} from './RecordPage.tsx';
@@ -46,7 +47,7 @@ export function MemberDetail({
     :Array.isArray(member.committees)?member.committees:[];
   const hearings:any[]=Array.isArray(member.hearings)?member.hearings:[];
   const sponsoredBills:any[]=Array.isArray(member.sponsored_bills)?member.sponsored_bills:[];
-  const documents:any[]=Array.isArray(member.documents)?member.documents:[];
+  const {publications,otherDocuments:documents}=memberPublications(!compact && Array.isArray(member.documents) ? member.documents : []);
   const congressGovUrl=member.name ? congressGovMemberUrl(bio,member.name) : null;
   const metaParts=[
     member.party,
@@ -92,21 +93,8 @@ export function MemberDetail({
       </ul>}</RecordPage>
     </div>}
 
-    {!compact&&hearings.length>0&&<div className="archive-entity-section">
-      <h3>Hearing Appearances ({hearings.length})</h3>
-      <RecordPage key={bio} items={hearings} limit={25} label="hearings">{page=><ul className="archive-entity-list">
-        {page.map((h:any,i:number)=>{
-          const ev=String(h.event_id??h.meeting_key??'');
-          return <li key={ev||i}>
-            {ev
-              ?<ExplorerLink tab="hearings" field="hearing" value={ev} onOpen={onHearing}>{h.title||`Hearing ${ev}`}</ExplorerLink>
-              :<span>{h.title||`Hearing ${ev}`}</span>}
-            {h.meeting_date&&<span className="archive-source-meta"> · {day(h.meeting_date)}</span>}
-            {h.name_matched&&<span className="archive-source-meta"> · name-matched</span>}
-          </li>;
-        })}
-      </ul>}</RecordPage>
-    </div>}
+    {!compact && <MemberHearings key={bio} hearings={hearings} publications={publications} catalog={committeesCatalog}
+      onCommittee={onCommittee} onSelect={onSelect} onHearing={onHearing}/>}
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
       <h3>Related Documents ({documents.length})</h3>
