@@ -107,3 +107,18 @@ in place. It verifies downloads while writing and releases its own download
 copies after the prepared output commits. Keep the previous and current
 release files while their native indexes reference them. The command changes
 neither public routing nor the upstream publication.
+
+### Browser access for Congress Explorer
+
+The [Caddy site block](Caddyfile) belongs to the public search host. Use it
+alongside the gateway's other sites. Validate the complete configuration with
+`caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile` and use
+`caddy reload` with the same arguments. Retain the previous configuration for
+rollback. No search index or database restart is needed.
+
+The Pages origin can submit JSON searches and read the returned section.
+Check both requests from the deployed Explorer. The search preflight should
+return 204 for that origin and POST. A different origin must receive no
+access-control grant. Verify the release identifier, a result link and its
+passage before accepting a change. Keep the hosted search link available if
+the service is unavailable.

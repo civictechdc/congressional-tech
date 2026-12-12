@@ -5,7 +5,7 @@ import {ExplorerLink} from './ExplorerLink.tsx';
 import {RecordPage} from './RecordPage.tsx';
 import {hearingDateText} from './witness-hearing-presentation.ts';
 
-type Hearing = {event_id?:string|number; meeting_key?:string; title?:string; meeting_date?:string; name_matched?:boolean};
+type Hearing = {event_id?:string|number; meeting_key?:string; title?:string; meeting_date?:string; committee_keys?:string[]; name_matched?:boolean};
 type Document = {list_row:number; filename?:string; meeting_keys?:string[]; document_kind?:string[]; document_date?:string; committee_keys?:string[]};
 type Publication = {id:string; copies:Document[]};
 
@@ -33,6 +33,8 @@ export function MemberHearings({hearings, publications, catalog, onCommittee, on
   hearings:Hearing[]; publications:Publication[]; catalog?:CommitteeCatalogInput;
   onCommittee?:(code:string)=>void; onSelect?:(row:number)=>void; onHearing?:(id:string)=>void;
 }) {
+  const committeeLinks = (codes:string[], date:string) => [...new Set(codes)].map(code =>
+    <ExplorerLink key={code} tab="committees" field="committee" value={code} onOpen={onCommittee}>{committeeLabel(code,catalog,date)}</ExplorerLink>);
   const eventKey = (h:Hearing)=>String(h.event_id||h.meeting_key||'').trim();
   const listings = hearings.filter(h=>eventKey(h) || h.title?.trim() || h.meeting_date);
   const unmatched = hearings.length - listings.length;
@@ -59,8 +61,8 @@ export function MemberHearings({hearings, publications, catalog, onCommittee, on
       <h3>Published hearings ({publications.length})</h3>
       <RecordPage items={publications} limit={10} label="published hearings">{page=><ul className="archive-entity-list">
         {page.map(({id,copies})=>{
-          const doc=copies[0], date=day(doc.document_date);
-          const meeting=linked.get(id);
+          const doc=copies[0], meeting=linked.get(id);
+          const date=day(meeting?.meeting_date ?? doc.document_date);
           const title=meeting?.title?.trim() || presentDocument(doc,undefined,undefined,undefined,catalog).title;
           return <li key={id}>
             {date && <time className="archive-hearing-date" dateTime={date}>{hearingDateText(date)}</time>}
@@ -69,7 +71,7 @@ export function MemberHearings({hearings, publications, catalog, onCommittee, on
               : <PublicLink url={'https://www.govinfo.gov/app/details/'+id}>{title}</PublicLink>}</strong>
             {meeting?.name_matched && <span className="archive-source-meta"> · Possible appearance</span>}
             <div className="archive-hearing-context">
-              {doc.committee_keys?.map(code=><ExplorerLink key={code} tab="committees" field="committee" value={code} onOpen={onCommittee}>{committeeLabel(code,catalog,date)}</ExplorerLink>)}
+              {committeeLinks(meeting?.committee_keys?.length ? meeting.committee_keys : doc.committee_keys ?? [], date)}
               {meeting && <PublicLink url={'https://www.govinfo.gov/app/details/'+id}>GovInfo</PublicLink>}
               {onSelect && copies.map((copy,i)=><button key={copy.list_row} type="button" className="explorer-text-button"
                 onClick={()=>onSelect(copy.list_row)}>Open archived copy{copies.length>1?' '+(i+1):''}</button>)}
@@ -86,9 +88,10 @@ export function MemberHearings({hearings, publications, catalog, onCommittee, on
           const date=day(h.meeting_date);
           const title=h.title?.trim() || (date ? 'Hearing on '+hearingDateText(date) : 'Hearing '+ev);
           return <li key={ev||i}>
+            {date && h.title?.trim() && <time className="archive-hearing-date" dateTime={date}>{hearingDateText(date)}</time>}
             {ev ? <ExplorerLink tab="hearings" field="hearing" value={ev} onOpen={onHearing}>{title}</ExplorerLink> : title}
-            {date && h.title?.trim() && <span className="archive-source-meta"> · {hearingDateText(date)}</span>}
             {h.name_matched && <span className="archive-source-meta"> · Possible appearance</span>}
+            {!!h.committee_keys?.length && <div className="archive-hearing-context">{committeeLinks(h.committee_keys,date)}</div>}
           </li>;
         })}
       </ul>}</RecordPage>

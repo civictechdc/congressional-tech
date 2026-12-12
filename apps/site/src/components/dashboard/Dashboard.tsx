@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { withBase } from '../../lib/paths';
+import { allFilters, filtersFromUrl, matches, urlForFilters, type Filters } from './coverage-filters';
 import congressMetadata from '../../data/congress_metadata.json';
 import { createCsvReportSource, type CoverageReportSource } from './report-source';
 import {
@@ -26,12 +28,6 @@ const METADATA = congressMetadata as Record<string, CongressInfo>;
 const titleCase = (value: string) =>
   value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
 
-interface Filters {
-  congress: string;
-  chamber: string;
-  control: string;
-}
-
 type LoadState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
@@ -40,7 +36,7 @@ type LoadState =
 // Composition stays inside the hydrated island: Astro does not serialize functions.
 // A future Parquet/API source must return the same ReportRow values.
 const defaultReportSource = createCsvReportSource({
-  url: `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/data/youtube/youtube_event_id_report.csv`,
+  url: withBase('/data/youtube/youtube_event_id_report.csv'),
 });
 
 export default function Dashboard() {
@@ -49,19 +45,25 @@ export default function Dashboard() {
 
 export function CoverageDashboard({ source }: { source: CoverageReportSource }) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
-  const [filters, setFilters] = useState<Filters>({
-    congress: 'all',
-    chamber: 'all',
-    control: 'all',
-  });
+  const [filters, setFilters] = useState<Filters>(allFilters);
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
     setState({ status: 'loading' });
+    const restore = (rows: ReportRow[]) => {
+      const url = new URL(window.location.href);
+      const next = filtersFromUrl(url, rows);
+      const canonical = urlForFilters(url, next);
+      if (canonical.href !== url.href) history.replaceState(history.state, '', canonical);
+      setFilters(next);
+    };
     source.load({ signal: controller.signal })
       .then((rows) => {
-        if (!cancelled) setState({ status: 'ready', rows });
+        if (cancelled) return;
+        restore(rows);
+        window.addEventListener('popstate', () => restore(rows), { signal: controller.signal });
+        setState({ status: 'ready', rows });
       })
       .catch((err: unknown) => {
         if (!cancelled)
@@ -88,11 +90,6 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
     }),
     [allRows],
   );
-
-  const matches = (r: ReportRow, f: Filters) =>
-    (f.congress === 'all' || String(r.congress) === f.congress) &&
-    (f.chamber === 'all' || r.chamber === f.chamber) &&
-    (f.control === 'all' || r.control === f.control);
 
   const rows = useMemo(
     () => allRows.filter((r) => matches(r, filters)),
@@ -122,8 +119,12 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
   }
 
   const totals = sumTotals(rows);
-  const set = (patch: Partial<Filters>) =>
-    setFilters((prev) => ({ ...prev, ...patch }));
+  const set = (patch: Partial<Filters>) => {
+    const next = { ...filters, ...patch };
+    const url = urlForFilters(new URL(window.location.href), next);
+    if (url.href !== window.location.href) history.pushState(history.state, '', url);
+    setFilters(next);
+  };
 
   return (
     <div className="dash">
@@ -207,9 +208,7 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
           <button
             type="button"
             className="dash-reset"
-            onClick={() =>
-              setFilters({ congress: 'all', chamber: 'all', control: 'all' })
-            }
+            onClick={() => set(allFilters)}
           >
             Reset filters
           </button>
@@ -240,7 +239,7 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
           <section className="dash-card" aria-label="Committee leaderboard">
             <h2 className="dash-card-title">Committee leaderboard</h2>
             <p className="dash-card-sub">
-              Committees ranked by uploaded videos across the selected slice.
+              Ranked by video uploads. Select a committee to explore its hearings.
             </p>
             <Leaderboard rows={rows} />
           </section>
@@ -363,8 +362,14 @@ function CoverageDonut({ withId, missing }: { withId: number; missing: number })
 
 /** Committee leaderboard: horizontal stacked bars, values always visible. */
 function Leaderboard({ rows }: { rows: ReportRow[] }) {
-  const committees = [...groupBy(rows, (r) => r.committee)]
-    .map(([committee, group]) => ({ committee, ...sumTotals(group) }))
+  const committees = [...groupBy(rows, (r) => r.systemCode || `${r.chamber}:${r.committee}`)]
+    .map(([key, group]) => ({
+      key,
+      committee: group[0].committee,
+      chamber: group[0].chamber,
+      systemCode: group[0].systemCode,
+      ...sumTotals(group),
+    }))
     .filter((entry) => entry.total > 0)
     .sort((a, b) => b.total - a.total)
     .slice(0, 12);
@@ -379,14 +384,22 @@ function Leaderboard({ rows }: { rows: ReportRow[] }) {
       <Legend />
       <ol className="dash-board">
         {committees.map((entry) => {
-          const displayName = entry.committee.replace(/,(?=\S)/g, ', ');
-          const base = (import.meta.env?.BASE_URL ?? '').replace(/\/+$/, '');
-          const explorerHref = `${base}/archive/?tab=committees&q=${encodeURIComponent(displayName)}`;
+          const name = entry.committee.replace(/,(?=\S)/g, ', ');
+          const displayName = entry.chamber === 'house' && !name.startsWith('House ')
+            ? `House ${name}` : name;
           return (
-            <li key={entry.committee} className="dash-board-row">
-              <a className="dash-board-name" href={explorerHref} title={`Explore ${displayName} in the archive`}>
-                {displayName}
-              </a>
+            <li key={entry.key} className="dash-board-row">
+              {entry.systemCode ? (
+                <a
+                  className="dash-board-name"
+                  href={withBase(`/archive/?tab=committees&committee=${encodeURIComponent(entry.systemCode)}`)}
+                  title={`Explore ${displayName} in the archive`}
+                >
+                  {displayName}
+                </a>
+              ) : (
+                <span className="dash-board-name">{displayName}</span>
+              )}
               <span className="dash-board-bar" aria-hidden="true">
                 {entry.withId > 0 && (
                   <span

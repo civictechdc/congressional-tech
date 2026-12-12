@@ -69,6 +69,7 @@ export function CitableReceipt({
   detailRowStart,
   eventId,
   orgId,
+  classification,
 }: {
   kind: 'document' | 'hearing' | 'organization';
   releaseId?: string;
@@ -78,6 +79,7 @@ export function CitableReceipt({
   detailFile?: string;
   detailRowStart?: number;
   eventId?: string | number;
+  classification?: string | null;
   orgId?: string;
 }) {
   const [copied, setCopied] = useState<'' | 'sql' | 'json'>('');
@@ -111,6 +113,7 @@ export function CitableReceipt({
 
   return <details className="archive-source-meta archive-receipt-drawer" data-citable-receipt={kind}>
     <summary>Cite or verify this record</summary>
+    {classification && <p>Research classification · {classification}</p>}
     <div className="archive-receipt-bar">
       <span className="archive-receipt-title">Citable Receipt</span>
       <div className="archive-pill-list">

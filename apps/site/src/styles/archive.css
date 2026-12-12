@@ -1441,7 +1441,7 @@ button.archive-measure-pill.archive-pill-active:hover {
   }
 }
 
-.archive-tab-picker {
+.archive-workspace .archive-tab-picker {
   display: none;
 }
 
@@ -1450,8 +1450,9 @@ button.archive-measure-pill.archive-pill-active:hover {
     display: none;
   }
 
-  .archive-tab-picker {
+  .archive-workspace .archive-tab-picker {
     display: flex;
+    flex-direction: row;
     align-items: center;
     gap: .75rem;
     font-weight: 600;
@@ -1460,13 +1461,6 @@ button.archive-measure-pill.archive-pill-active:hover {
 
   .archive-tab-picker select {
     flex: 1;
-    min-width: 0;
-    padding: .6rem;
-    color: var(--ctdc-ink);
-    background: white;
-    border: 1px solid var(--ctdc-hairline-on-light);
-    border-radius: .25rem;
-    font: inherit;
   }
 }
 

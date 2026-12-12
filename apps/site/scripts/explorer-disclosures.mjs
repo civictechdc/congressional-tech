@@ -1,29 +1,15 @@
 // Release-build input is the selected public pointer and its two named public files.
 // Reuse the same audience checks, normalized fields, claim-ID deduplication and ordering as the live reader.
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {parquetReadObjects} from 'hyparquet';
-import {compressors} from 'hyparquet-compressors';
+import {sha256,verifiedArchiveManifest,verifiedRows} from './explorer-archive-inputs.mjs';
 import {ALLOWED_WITNESS_PROFILES_HOSTS, DEFAULT_WITNESS_PROFILES_URL, indexWitnessProfiles,
   disclosureWitnessKeys, resolvePublicTableUrl, selectWitnessProfile, validateWitnessProfilesPointer} from '../src/components/explorer/archive/witness-profiles-lookup.ts';
 
-const sha256=bytes=>createHash('sha256').update(bytes).digest('hex');
 const hex=bytes=>bytes instanceof Uint8Array?Buffer.from(bytes).toString('hex'):null;
-async function verifiedRows(path,meta,columns) {
-  const bytes=await readFile(path);
-  assert.equal(bytes.length,meta.bytes,'Input length differs from its published descriptor');
-  assert.equal(sha256(bytes),meta.sha256,'Input hash differs from its published descriptor');
-  const rows=await parquetReadObjects({file:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),compressors,columns});
-  assert.equal(rows.length,meta.rows,'Table row count differs from its published descriptor');
-  return rows;
-}
 async function sourceDocuments(dir,expectedRelease,wanted){
-  const manifest=JSON.parse(await readFile(join(dir,'manifest.json'),'utf8'));
-  const identity=JSON.stringify([manifest.schema_version,manifest.files.map(f=>[f.name,f.sha256,f.size,f.rows])]);
-  assert.equal(sha256(identity),manifest.release_id,'Invalid archive release identity');
-  if(expectedRelease)assert.equal(manifest.release_id,expectedRelease,'Disclosure sources target a different archive release');
+  const manifest=await verifiedArchiveManifest(dir,expectedRelease);
   const parts=manifest.files.filter(f=>f.name==='detail.parquet'||f.shard==='detail').sort((a,b)=>(a.row_range?.[0]??0)-(b.row_range?.[0]??0));
   const documents=new Map();let count=0;
   for(const part of parts){

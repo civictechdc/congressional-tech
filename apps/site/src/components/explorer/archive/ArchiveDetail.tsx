@@ -3,6 +3,7 @@ import {RequestMessage, useRequest} from '../view/request-state.tsx';
 import type {RelationState} from '../reader/archive-entities.ts';
 import {witnessLabel} from '../reader/archive-entities.ts';
 import {RelationNotice} from './ArchiveRows.tsx';
+import {relatedEditionTitle} from '../reader/edition-title.ts';
 import {dateLabels, recoveryLabel, savedCopy} from '../reader/archive-display.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
 import {
@@ -302,7 +303,8 @@ export function ArchiveDetail({
 }){
   const {document,detail,sources,recoveries}=entry,labels=dateLabels(document,detail);
   const catalog=committeesCatalog??committees;
-  const presented=presentDocument(document,detail,sources,recoveries,catalog);
+  const editionTitle=relatedEditionTitle(document,versions);
+  const presented=presentDocument(editionTitle?{...document,edition_title:editionTitle}:document,detail,sources,recoveries,catalog);
   const packageId=typeof detail?.package_id==='string'&&/^(?:(?:CHRG|CRPT|CDOC|CPRT)-[0-9a-z-]+|BILLS-\d{3}(?:hr|s|hjres|sjres|hconres|sconres|hres|sres)\d+[a-z0-9]*)$/i.test(detail.package_id.trim())?detail.package_id.trim():'';
   const primaryFormat=effectiveFormat(document,detail);
   const primaryDetail=primaryFormat!==String(document.format??'').toLowerCase()&&mediaTypes[primaryFormat]
@@ -342,6 +344,7 @@ export function ArchiveDetail({
     <header className="archive-detail-header">
       <p className="archive-detail-context">{contextLine||'Archived congressional document'}</p>
       <h2>{presented.title}{namedWitness && ` — ${namedWitness}`}</h2>
+      {editionTitle && <p className="archive-source-meta">Title from linked edition</p>}
       {presented.committeeItems.length>0 && <p className="archive-detail-context">{presented.committeeItems.map((item,i)=><span key={item.code}>
         {i>0 && ' · '}<ExplorerLink tab="committees" field="committee" value={item.code} onOpen={onCommittee}>{item.label}</ExplorerLink>
       </span>)}</p>}

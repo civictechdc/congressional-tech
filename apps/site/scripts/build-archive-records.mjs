@@ -341,7 +341,7 @@ async function build() {
       for(const key of groupKeys.map(r=>r.key).sort()){
         const entity=await load(key);assert(entity,kind+' '+key+' missing from its table');
         if(kind==='committee'||kind==='member'||kind==='bill'||kind==='nomination'){
-          entity.hearings=entity.hearings.map(h=>pick(h,['event_id','meeting_key','title','meeting_date','name_matched']));
+          entity.hearings=entity.hearings.map(h=>pick(h,['event_id','meeting_key','title','meeting_date','name_matched',...(kind==='member'?['committee_keys']:[])]));
         }
         if(kind==='member'){
           // The member page displays linked bill labels and hearing cards.

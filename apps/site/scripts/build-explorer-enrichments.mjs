@@ -5,6 +5,8 @@ import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises'
 import {dirname, join, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {testimonyEvidence} from './testimony-evidence.mjs';
+import {prepareCommitteeDocuments} from './committee-document-context.mjs';
+import {prepareMemberHearings} from './member-hearing-context.mjs';
 import {openIdentity} from './explorer-identity.mjs';
 import {openDisclosures} from './explorer-disclosures.mjs';
 
@@ -29,6 +31,8 @@ assert.equal(selector.scope, 'archive');
 assert.equal(selector.root.sha256, values['base-root'], 'Unexpected base catalog');
 const root = await readBase([selector.root.sha256, selector.root.size]);
 assert(root.schema === 2 && root.release_id === selector.release_id);
+const sortCommittee = await prepareCommitteeDocuments(root, resolve(values.archive));
+const decorateMember = await prepareMemberHearings(root, resolve(values.archive));
 const identity = await openIdentity(resolve(values.identity), wanted => testimonyEvidence(root, readBase, wanted));
 const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge, resolve(values.archive), root.release_id);
 await mkdir(dirname(output), {recursive:true});
@@ -62,8 +66,13 @@ async function enrichBuckets(kind, buckets) {
         const record = kind === 'person' ? (row.status === 'active' ? row.person : null) : row;
         if (record && !record.retired) {
           tally.profiles++;
-          const prepared = await identity.prepare(kind, record, put);
-          if (prepared != null) { record.preparedIdentity = prepared; tally.identity++; }
+          if (kind === 'member') decorateMember(record);
+          if (kind === 'committee') {
+            sortCommittee(record);
+          } else {
+            const prepared = await identity.prepare(kind, record, put);
+            if (prepared != null) { record.preparedIdentity = prepared; tally.identity++; }
+          }
           if (kind === 'person' || kind === 'witness') {
             const data = await disclosures.prepare(kind, record, put);
             if (data != null) { record.preparedDisclosures = data; tally.disclosures++; }
@@ -89,7 +98,7 @@ try {
   await mkdir(join(stage, 'objects'));
   assert(!root.enrichments, 'Use the original full record catalog as the base');
   await enrichBuckets('person', root.people);
-  for (const kind of ['member','organization','witness']) {
+  for (const kind of ['committee','member','organization','witness']) {
     const buckets = await readBase(root.entities[kind]);
     await enrichBuckets(kind, buckets);
     root.entities[kind] = await put(buckets);

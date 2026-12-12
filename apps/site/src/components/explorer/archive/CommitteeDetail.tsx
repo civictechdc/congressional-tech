@@ -1,3 +1,4 @@
+import {ProfileDocuments} from './ProfileDocuments.tsx';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {RecordPage} from './RecordPage.tsx';
 import {ProfileSources} from './ProfileSources.tsx';
@@ -7,7 +8,6 @@ import {
   congressLabel,
   formatChamber,
   formatCommitteeType,
-  presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
@@ -160,19 +160,8 @@ export function CommitteeDetail({
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
       <h3>Recent Committee Documents ({documents.length})</h3>
-      <RecordPage key={code} items={documents} limit={20} label="documents">{page=><ul className="archive-entity-list">
-        {page.map((doc:any)=>{
-          const pres=presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
-          return <li key={doc.list_row}>
-            <button type="button" className="explorer-text-button" onClick={()=>onSelect(doc.list_row)}>{pres.title}</button>
-            <span className="archive-source-meta">
-              {doc.document_date?` · ${day(doc.document_date)}`:''}
-              {pres.kinds[0]?` · ${pres.kinds[0]}`:''}
-              {pres.format?` (${pres.format})`:''}
-            </span>
-          </li>;
-        })}
-      </ul>}</RecordPage>
+      <ProfileDocuments key={code} documents={documents} hearings={hearings}
+        catalog={committeesCatalog} onSelect={onSelect} onHearing={onHearing}/>
     </div>}
     {!compact&&namesHistory.length>1&&<details className="archive-entity-section">
       <summary>Committee name history ({namesHistory.length})</summary>

@@ -990,7 +990,7 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
   }
   const browseOrgsHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'organizations',
-    rows:[orgObj],
+    rows:[orgObj,{org_id:'ffffff1111222233',display_name:'EPA',kind:'government',taxonomy_parent:'bureaucrat',taxonomy_category:'bureaucrat'}],
     onInspectHearing:()=>{},
     onInspectCommittee:()=>{},
     onInspectWitness:()=>{},
@@ -998,6 +998,8 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
     onInspectMember:()=>{},
     onInspectSubject:()=>{},
   }));
+  assert(orgHtml.includes('>Think tank</p>') && orgHtml.indexOf('Research — Think Tank') > orgHtml.indexOf('Cite or verify this record'));
+  assert(browseOrgsHtml.includes('Government') && !browseOrgsHtml.includes('bureaucrat') && !browseOrgsHtml.includes('think_tank'));
   assert(browseOrgsHtml.includes('Transit Lab')&&browseOrgsHtml.includes('e5b88f10d3d5a5ea')&&!browseOrgsHtml.includes('wikidata:Q7834918') && browseOrgsHtml.includes('?tab=organizations&amp;org=e5b88f10d3d5a5ea'),browseOrgsHtml);
 
   const witnessOrgHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
@@ -1796,4 +1798,56 @@ test('member pages use published hearing documents without guessing which unname
   const empty=render({...member,hearings:[{name_matched:true}],documents:[]});
   assert.equal(empty.querySelectorAll('a[href*="hearing="],a[href*="govinfo.gov"]').length,0);
   assert.doesNotMatch(empty.textContent,/Hearing listings \(/);
+});
+
+test('member hearing dates, committee links and document-only events retain their separate meanings',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const member={name:'Sample Member',bioguide_id:'M000001',hearings:[
+    {event_id:'45',title:'Member Day',meeting_date:'2019-12-11',committee_keys:['hsag00'],name_matched:true},
+    {event_id:'46',title:'Member Day',meeting_date:'2021-05-04',committee_keys:['hsap00']},
+  ],document_hearings:[{event_id:'47',title:'Financial services markup',meeting_date:'2015-12-08'}],
+    documents:[2187,2205].map((n,i)=>({list_row:i,title:'Amendment',meeting_keys:['47'],document_date:'2015-12-08',
+      filename:`BILLS-114-${n}-M000001-Amdt-001a.pdf`,document_kind:['committee-amendment'],measure_keys:[`114-hr-${n}`]}))};
+  const page=JSDOM.fragment(renderToStaticMarkup(React.createElement(MemberDetail,{member,onSelect:()=>{}})));
+  const hearing=id=>page.querySelector(`a[href*="hearing=${id}"]`).closest('li');
+  assert.match(hearing('45').textContent,/December 11, 2019/);
+  assert(hearing('45').querySelector('a[href*="committee=hsag00"]'));
+  assert(hearing('46').querySelector('a[href*="committee=hsap00"]'));
+  assert.match(page.textContent,/Hearing listings \(2\)/);
+  assert.equal(page.querySelectorAll('a[href*="hearing=47"]').length,1);
+  assert.match(hearing('47').textContent,/Financial services markup/);
+  assert.deepEqual([...hearing('47').querySelectorAll('button')].map(button=>button.textContent),
+    ['Amendment 001a · H.R. 2187','Amendment 001a · H.R. 2205']);
+});
+
+test('committee groups separate support documents under their linked hearing, keeping publisher numbering',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const committee={committee_key:'hsvr00',hearings:[{event_id:'115166',title:'Suicide prevention',meeting_date:'2022-09-29'}],
+    documents:[13,1,7].map(n=>({list_row:n,meeting_keys:['115166'],document_date:'2022-09-29',
+      filename:`HHRG-117-VR00-20220929-SD${String(n).padStart(3,'0')}.pdf`,document_kind:['meeting-support']}))};
+  const page=JSDOM.fragment(renderToStaticMarkup(React.createElement(CommitteeDetail,{committee,onSelect:()=>{}})));
+  const group=page.querySelector('li.archive-hearing-card');
+  assert.equal(group.querySelector('a[href*="hearing=115166"]').textContent,'Suicide prevention');
+  assert.deepEqual([...group.querySelectorAll('button')].map(button=>button.textContent),
+    ['Meeting Support Document 13','Meeting Support Document 1','Meeting Support Document 7']);
+});
+
+test('archive changes identify a download with its linked edition and size while details preserve the filename',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const {AccountabilityView}=await compile('AccountabilityView.tsx');
+  const document={...row,title:null,filename:'Download.aspx',format:'zip',version_keys:['publication']};
+  const data={counts:{multiEdition:1},total:1,rows:[{churn_kind:'multi_edition',list_row:0,edition_count:1,
+    document:{...document,saved_bytes:823296,edition_title:'Publisher report | Committee Repository | U.S. House of Representatives'}}]};
+  const page=JSDOM.fragment(renderToStaticMarkup(React.createElement(AccountabilityView,{data,kindFilter:'multi_edition',offset:0,pageSize:30})));
+  assert.equal(page.querySelector('.archive-document strong').textContent,'Publisher report');
+  assert.equal(page.querySelector('.archive-row-format').textContent,'ZIP');
+  assert.match(page.querySelector('.archive-row-dates').textContent,/804 KB/);
+  assert.doesNotMatch(page.textContent,/Download.aspx/);
+  const detailPage=JSDOM.fragment(renderToStaticMarkup(React.createElement(ArchiveDetail,{
+    entry:{document,detail,sources:[],recoveries:[]},versions:[{...row,list_row:3,version_keys:['publication']}],
+    rawBase:'https://raw.test/',onSelect:()=>{},onOpenSaved:()=>{},
+  })));
+  assert.equal(detailPage.querySelector('h2').textContent,'Publisher report');
+  assert.match(detailPage.textContent,/Title from linked edition/);
+  assert.match(detailPage.textContent,/Original filenameDownload.aspx/);
 });

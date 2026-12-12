@@ -1,3 +1,4 @@
+import {organizationType} from './organization-type.ts';
 import {
   committeeShortLabel,
   congressLabel,
@@ -176,9 +177,8 @@ export function ArchiveEntityRows({
 
     if (tab === 'organizations') {
       const id = String(item.org_id ?? '');
-      const categories = [...new Set([item.taxonomy_parent,item.taxonomy_category,item.kind].filter(Boolean))];
       return <DirectoryResult key={id || idx} link={{tab,field:'org',value:id,onOpen:onInspectOrganization}}
-        title={item.display_name || 'Unnamed organization'} context={categories.join(' · ').replaceAll('_',' ')}>
+        title={item.display_name || 'Unnamed organization'} context={organizationType(item.kind)}>
         {item.appearance_count > 0 && <span>{resultCount(item.appearance_count,'appearance')}</span>}
       </DirectoryResult>;
     }

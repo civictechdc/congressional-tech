@@ -29,7 +29,7 @@ export async function searchPublishedPerson(args:Record<string,any>,maxCaptured:
     throw new Error('Invalid person document rows.');
   }
   const ceiling=computeMaxPlausibleDateEpoch(Date.now(),maxCaptured);
-  const score=(r:any)=>rankDocumentDateEpoch(r.document_date==null?NaN:Number(r.document_date),ceiling);
+  const score=(r:any)=>rankDocumentDateEpoch(r.document_date==null?NaN:Number(r.document_date),ceiling,r.document_date_status,r.first_captured);
   rows.sort((a:any,b:any)=>score(b)-score(a)||a.list_row-b.list_row);
   const {offset,limit}=args;
   return {value:{total:rows.length,rows:rows.slice(offset,offset+limit),offset,next:offset+limit<rows.length?offset+limit:null}};
