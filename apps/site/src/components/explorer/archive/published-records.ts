@@ -1,4 +1,5 @@
-import {searchPublishedPerson} from '../reader/person-document-search.ts';
+import {normalizePersonKey} from '../reader/witness-labels.ts';
+import {decodePersonDocuments,pagePersonDocuments,supportsPersonSearch} from '../reader/person-document-search.ts';
 
 type Ref = [string,number];
 type Ranges = [string|number,Ref][];
@@ -127,16 +128,23 @@ export function openPublishedRecords(root:Root,releaseId:string,read:(digest:str
       });
     }};
   }
-  // Keep just the current member's reviewed rows for follow-up searches and pagination.
+  // Person search and member cards have different rules. Cache their row numbers separately.
+  let lastPerson: {key:string; rows:number[]} | undefined;
   let lastMember: {key:string; rows:number[]} | undefined;
   async function entity(operation:string,args:Record<string,any>,signal:AbortSignal){
-    if(operation==='search'){
+    if(operation==='search'||operation==='personRows'){
       const index=root.personSearch;
-      if(!index)return null;
-      return searchPublishedPerson(args,index.maxCaptured,root.entityCounts.list,key=>{
-        const ref=index.groups[key.slice(-2)];
-        return ref ? ranged(ref,key,signal) : Promise.resolve(null);
-      });
+      if(!index || (operation==='search' && !supportsPersonSearch(args)))return null;
+      const key=normalizePersonKey(args.person);
+      if(!keyPattern.test(key))return null;
+      if(operation==='personRows' && lastPerson?.key===key)return {value:lastPerson.rows};
+      const ref=index.groups[key.slice(-2)];
+      if(!ref)return null;
+      const encoded=await ranged(ref,key,signal);
+      if(encoded===null)return null;
+      const docs=decodePersonDocuments(encoded,root.entityCounts.list);
+      lastPerson={key,rows:docs.map(doc=>doc.list_row)};
+      return operation==='personRows' ? {value:lastPerson.rows} : pagePersonDocuments(args,index.maxCaptured,docs);
     }
     const memberRows=operation==='memberRows';
     let kind=memberRows?'member':operation;

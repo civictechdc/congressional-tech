@@ -1,4 +1,4 @@
-import {memberFilterKeys, toFilterList} from './entity-filters.ts';
+import {memberFilterKeys, personFilterKeys, toFilterList} from './entity-filters.ts';
 import {computeMaxPlausibleDateEpoch, rankDocumentDateEpoch} from './archive-display.ts';
 import {memberDocumentHearings, memberHearingContext} from './member-hearing.ts';
 import {directorySearchText,publishAllDirectoryRows} from './directory-text.ts';
@@ -839,7 +839,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
   });
 
   const prepareQuery = async (rawQuery: any) => {
-    const query = { ...rawQuery };
+    const { preparedPersonRows, preparedMemberRows, ...query } = rawQuery ?? {};
     const takeWanted = (keys: string[]) => {
       const list = keys.flatMap(k => toFilterList(query[k]));
       for (const k of keys) delete query[k];
@@ -849,7 +849,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const meetingWanted = takeWanted(['meeting_keys', 'event_id', 'hearing', 'meeting']);
     const subjectWanted = takeWanted(['measure_keys', 'subject_keys', 'subject_key', 'subject', 'bill', 'nomination']);
     const witnessWanted = takeWanted(['witness_keys', 'witness_key', 'witness']);
-    const personWanted = takeWanted(['person_keys', 'person_key', 'person']);
+    const personWanted = takeWanted(personFilterKeys);
     const orgWanted = takeWanted(['org_ids', 'org_id', 'org', 'organization_id']);
     const memberWanted = takeWanted(memberFilterKeys);
 
@@ -918,6 +918,12 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       const rowSet = new Set<number>();
       for (const rawKey of personWanted) {
         let norm = normalizePersonKey(rawKey);
+        // The published search includes only reviewed matches, even when that set is empty.
+        const rows = preparedPersonRows?.get(norm);
+        if (rows) {
+          for (const r of rows) rowSet.add(r);
+          continue;
+        }
         let rec: any = null;
         if (ctx.personRecord) {
           rec = await ctx.personRecord(norm);
@@ -999,12 +1005,11 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       const wantedLower = new Set(memberWanted.map(v => v.toLowerCase())), rowSet = new Set<number>();
       // An empty review is authoritative too. Only unresolved IDs use the raw archive.
       for (const key of wantedLower) {
-        const rows = query.preparedMemberRows?.get(key);
+        const rows = preparedMemberRows?.get(key);
         if (!rows) continue;
         for (const r of rows) rowSet.add(r);
         wantedLower.delete(key);
       }
-      delete query.preparedMemberRows;
       for (const key of wantedLower) for (const r of rowsForColumn('bioguide_ids', key)) rowSet.add(r);
       if (wantedLower.size && files.has('members.parquet')) {
         const memIdx = await membersIndex();

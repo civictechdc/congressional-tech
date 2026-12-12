@@ -1,6 +1,5 @@
 import {parse} from 'devalue';
 import {computeMaxPlausibleDateEpoch,rankDocumentDateEpoch} from './archive-display.ts';
-import {normalizePersonKey} from './witness-labels.ts';
 
 const emptyArrayFilters=new Set(['congress','committee_keys','document_kind','meeting_keys','format']);
 const emptyEntityFilters=new Set(['subject','witness','org','member']);
@@ -16,18 +15,18 @@ export function supportsPersonSearch(args:Record<string,any>){
   });
 }
 
-export async function searchPublishedPerson(args:Record<string,any>,maxCaptured:number,count:number,read:(key:string)=>Promise<unknown>){
-  if(!supportsPersonSearch(args))return null;
-  if(!Number.isFinite(maxCaptured)||maxCaptured<0)throw new Error('Invalid archive date range.');
-  const key=normalizePersonKey(args.person);
-  const encoded=await read(key);
-  if(encoded===null)return null;
+export function decodePersonDocuments(encoded:unknown,count:number){
   if(typeof encoded!=='string')throw new Error('Invalid person document index.');
   const rows=parse(encoded);
   if(!Array.isArray(rows)||!rows.every((r:any,i:number)=>r && Number.isSafeInteger(r.list_row)&&r.list_row>=0&&r.list_row<count&&
       !r.hidden && (i===0||rows[i-1].list_row<r.list_row) && (r.document_date==null||r.document_date instanceof Date||typeof r.document_date==='number'))){
     throw new Error('Invalid person document rows.');
   }
+  return rows;
+}
+
+export function pagePersonDocuments(args:Record<string,any>,maxCaptured:number,rows:any[]){
+  if(!Number.isFinite(maxCaptured)||maxCaptured<0)throw new Error('Invalid archive date range.');
   const ceiling=computeMaxPlausibleDateEpoch(Date.now(),maxCaptured);
   const score=(r:any)=>rankDocumentDateEpoch(r.document_date==null?NaN:Number(r.document_date),ceiling,r.document_date_status,r.first_captured);
   rows.sort((a:any,b:any)=>score(b)-score(a)||a.list_row-b.list_row);

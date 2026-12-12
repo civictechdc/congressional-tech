@@ -6,6 +6,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
+import {stringify} from 'devalue';
 import {createRequire} from 'node:module';
 import {openArchive} from './archive.ts';
 import {createArchiveEntities} from './archive-entities.ts';
@@ -52,7 +53,7 @@ function fixtureFetcher(root: string) {
   };
 }
 
-test('member filters use reviewed document rows in the worker, including partial and empty reviews', async t => {
+test('person and member filters use independent reviewed rows in the worker, including empty reviews', async t => {
   const {createArchiveClient} = await import('./archive-client.ts');
   const fixture = fixtureFetcher(CURRENT_FIXTURE);
   const pointer = 'https://archive.test/viewer-publications/manifest.json';
@@ -76,7 +77,16 @@ test('member filters use reviewed document rows in the worker, including partial
     '59': member('A000059', [1]), // unreviewed base record
     '60': member('A000060', [7], 'verified'), // outside this release
   });
-  const [sha256, size] = put({schema: 2, release_id, entities: {member: members},
+  function person(key: string, rows: number[]) {
+    const docs = rows.map(list_row => ({list_row, format: 'pdf', witness_keys: []}));
+    return put([[key, put({[key]: stringify(docs)})]]);
+  }
+  const personSearch = {maxCaptured: 0, groups: {
+    '28': person('V000128', [0, 3]),
+    '58': person('A000058', []), // Held profile even though the member record has a PDF.
+    'ef': person('0123456789abcdef', [1]),
+  }};
+  const [sha256, size] = put({schema: 2, release_id, entities: {member: members}, personSearch,
     people: {}, links: {}, entityCounts: {list: 7}, rowsPerDirectory: 7, rows: [put([])]});
   const requests: string[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
@@ -102,8 +112,25 @@ test('member filters use reviewed document rows in the worker, including partial
   t.after(() => {client.dispose(); delete globals.Worker; delete globals.self;});
   await import('./archive-worker.ts');
   const results = async (query: any) => (await client.request('search', query)).rows.map((r: any) => r.list_row);
-  await results({member: undefined, limit: 1});
+  await results({member: undefined, person: undefined, limit: 1});
   assert(!requests.includes('/selector.json'));
+  const cleared = {person: 'v000128', sort: 'document_date', offset: 0, limit: 1};
+  const pdf = {...cleared, format: ['pdf'], limit: 10};
+  assert.deepEqual(await results(cleared), [0]);
+  const personReads = requests.length;
+  assert.deepEqual(await results(pdf), [0, 3]);
+  assert.deepEqual(await results({...pdf, text: 'record'}), [3]);
+  assert.deepEqual(await results({...pdf, format: ['html']}), []);
+  assert.equal((await client.request('facets', pdf)).format.pdf, 2);
+  assert.equal(requests.length, personReads);
+  const url = 'https://fixture.test/record.pdf';
+  assert.deepEqual((await client.request('lookup', {url, query: pdf})).rows.map((r: any) => r.list_row), [3]);
+  const held = {person_key: 'A000058', format: ['pdf']};
+  assert.deepEqual(await results(held), []);
+  assert.equal((await client.request('facets', held)).format.pdf, undefined);
+  assert.equal((await client.request('lookup', {url, query: held})).total, 0);
+  assert.deepEqual(await results({person_keys: ['V000128', '0123456789ABCDEF']}), [0, 1, 3]);
+  assert.deepEqual(await results({...pdf, member: 'A000058'}), []);
   const query = {member: 'H001056'};
   await client.getMember(query.member);
   const profileReads = requests.filter(path => path.startsWith('/objects/')).length;

@@ -889,5 +889,10 @@ test('person document queries and cards add member-only files solely for a clear
     const expected=authorized?[0,1]:[0];
     assert.deepEqual([...(await reader.prepareQuery({person:key})).allowedRows!].sort(),expected);
     assert.deepEqual((await reader.getPerson(key))?.list_rows,expected);
+    const filtered = {person:key, format:['pdf']};
+    const empty = await reader.prepareQuery({...filtered, preparedPersonRows:new Map([[key, []]])});
+    assert.deepEqual(empty, {query:{format:['pdf']}, allowedRows:new Set()});
+    const missing = await reader.prepareQuery({...filtered, preparedPersonRows:new Map()});
+    assert.deepEqual([...missing.allowedRows!].sort(), expected);
   }
 });
