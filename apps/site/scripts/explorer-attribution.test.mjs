@@ -228,7 +228,8 @@ test('publisher ID confirms only its own member link when the registry ID is sha
   assert.equal(attribution.memberKeys(row.person_key,entityId).size,0);
   assert.deepEqual(verifiedWitnessMember({...row,preparedIdentity}),{bioguide_id:'V000128',name_matched:false});
   function checkLinks(audit,witness,expected) {
-    const {qualifyRoster,qualifyMember}=memberLinks(new Map([[witness.witness_key,witness]]),audit);
+    const {qualifyRoster,qualifyMember,memberDocumentsAllowed}=memberLinks(new Map([[witness.witness_key,witness]]),audit);
+    assert.equal(memberDocumentsAllowed(row.person_key),expected);
     const roster={event_id:row.event_id,witnesses:[{...witness}]};
     qualifyRoster(roster);
     assert.equal(!!verifiedWitnessMember(roster.witnesses[0]),expected);

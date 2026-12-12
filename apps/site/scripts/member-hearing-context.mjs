@@ -49,7 +49,9 @@ export function memberLinks(witnesses, attribution) {
       ? 'partial' : 'verified';
     delete member.document_hearings;
   }
-  return {qualifyRoster,qualifyMember};
+  // A member-only document can join a witness card and its search results
+  // only if the roster supports that same member link in the other direction.
+  return {qualifyRoster,qualifyMember,memberDocumentsAllowed:key=>byMember.has(key)};
 }
 
 // Rejoin compact member records to their own archive release, without fetching a meeting per card.

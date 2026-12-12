@@ -17,6 +17,7 @@ import {openArchive, detailProjection,formatRetiredVersions} from '../src/compon
 import {createArchiveEntities} from '../src/components/explorer/reader/archive-entities.ts';
 import {indexCommittees} from '../src/components/explorer/archive/archive-metadata.ts';
 import {startArchiveServer} from './archive-server.mjs';
+import {memberLinks} from './member-hearing-context.mjs';
 import {readAttribution} from './explorer-attribution.mjs';
 import {writeObject} from './archive-object.mjs';
 import {recordingLinks} from './document-relations.mjs';
@@ -153,7 +154,6 @@ async function build() {
   const audit = values.attribution || values['attribution-sha256'] || values['disclosures-sha256']
     ? await readAttribution(values.attribution, values['attribution-sha256'], releaseId, values['disclosures-sha256'])
     : null;
-  const memberDocumentsAllowed = audit?.memberDocumentsAllowed;
   // A selected complete generation can gain retired-key history without rebuilding its documents.
   // The update carries only its replacement directories and selector. Serve immutable objects from both.
   const searchBase=values['person-search-update-for'];
@@ -182,6 +182,8 @@ async function build() {
   await openArchive(server.pointerUrl,{requireCompleteRelations:true},base=>{
     ctx=base;return createArchiveEntities(base);
   });
+  const memberDocumentsAllowed = audit
+    ? memberLinks(await ctx.entity('witnesses'),audit).memberDocumentsAllowed : undefined;
   async function all(name,columns){
     const rows=[];
     for(const part of logical(name)) {
