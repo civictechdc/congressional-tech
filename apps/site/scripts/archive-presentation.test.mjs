@@ -306,6 +306,25 @@ test('hearing transcript inventory preserves printed, committee and caption sour
     'Both genuine document sources keep their existing document actions.');
 });
 
+test('same-named committees link to their respective chambers in bill profiles and previews', async()=>{
+  const {JSDOM}=await import('jsdom');
+  const name='Committee on the Judiciary';
+  const committeesCatalog=[
+    {system_code:'hsju00',name,chamber:'house'},
+    {system_code:'ssju00',name,chamber:'senate'},
+    {system_code:'hsag00',name:'Committee on Agriculture',chamber:'house'},
+  ];
+  const subject={bill_id:'118-hconres-40',committees:committeesCatalog.map(c=>c.system_code)};
+  for(const compact of [false,true]){
+    const html=renderToStaticMarkup(React.createElement(SubjectDetail,{subject,committeesCatalog,compact}));
+    const doc=JSDOM.fragment(html);
+    const label=code=>doc.querySelector('a[href*="committee='+code+'"]').textContent;
+    assert.equal(label('hsju00'),'House · '+name);
+    assert.equal(label('ssju00'),'Senate · '+name);
+    assert.equal(label('hsag00'),'Committee on Agriculture');
+  }
+});
+
 test('subject committee cards count every published occurrence when action labels and dates coincide', async()=>{
   const {JSDOM}=await import('jsdom');
   const action={system_code:'hspw00',activity:'Discharged from',date:'2023-05-23T00:00:00.000Z'};

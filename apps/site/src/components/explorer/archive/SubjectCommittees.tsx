@@ -1,4 +1,4 @@
-import {committeeLabel, type CommitteeCatalogInput} from './archive-metadata.ts';
+import {committeeLabel, formatChamber, indexCommittees, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 
 type Action = {name: string; date: string; records: number};
@@ -8,6 +8,8 @@ export function SubjectCommittees({subject, catalog, nomination, compact, onComm
   subject: any; catalog?: CommitteeCatalogInput; nomination: boolean; compact?: boolean;
   onCommittee?: (code: string) => void;
 }) {
+  const committees = indexCommittees(catalog);
+  const labelCounts = new Map<string, number>();
   const groups = new Map<string, Group>();
   function groupFor(item: any) {
     const code = String(typeof item === 'string' ? item : item.committee_key ?? item.system_code ?? '').trim().toLowerCase();
@@ -15,8 +17,9 @@ export function SubjectCommittees({subject, catalog, nomination, compact, onComm
     let group = groups.get(key);
     if (!group) {
       const label = typeof item === 'object' && item.name && !item.activity && !item.activities ? item.name : '';
-      group = {code, label: label || (code ? committeeLabel(code,catalog,subject.congress) : 'Committee not stated'), actions: [], notices: new Set()};
+      group = {code, label: label || (code ? committeeLabel(code,committees,subject.congress) : 'Committee not stated'), actions: [], notices: new Set()};
       groups.set(key,group);
+      labelCounts.set(group.label, (labelCounts.get(group.label) ?? 0) + 1);
     }
     return group;
   }
@@ -44,6 +47,12 @@ export function SubjectCommittees({subject, catalog, nomination, compact, onComm
       : activities === null ? 'The source did not supply readable committee activities.' : 'The source lists no committee activity groups.'
     : '';
   if (!groups.size && (!coverage || compact)) return null;
+  // A bill can visit committees with the same name in different chambers.
+  for (const group of groups.values()) {
+    if (labelCounts.get(group.label) === 1) continue;
+    const chamber = formatChamber(committees.get(group.code)?.chamber);
+    if (chamber) group.label = chamber + ' · ' + group.label;
+  }
   return <section className="archive-entity-section">
     <h3>{activities?.length ? 'Committee activities' : 'Committees'}</h3>
     <ul className="archive-entity-list">{[...groups.entries()].map(([key,group])=><li key={key}>
