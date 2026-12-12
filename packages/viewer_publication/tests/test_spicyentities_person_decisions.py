@@ -121,7 +121,7 @@ def test_archive_model_checks_observed_source_and_survivor(tmp_path):
             [
                 dict(
                     name=prior,
-                    sql=f"SELECT witness_key,prior AS person_key FROM {observed}",
+                    sql=f"SELECT witness_key,prior AS person_key, cast(NULL AS VARCHAR) AS superseded_by FROM {observed}",
                 ),
                 dict(
                     name=current,
@@ -240,6 +240,11 @@ def test_v2_refuses_unreviewed_profile_membership(tmp_path):
         "absent": [dict(new, person_key="f" * 16)],
         "extra_target": [*base, new],
         "extra_source": [*base, dict(new, person_key=source["prior_person_key"])],
+        "mixed_prior": [
+            *base[:2],
+            dict(base[2], person_key=source["prior_person_key"]),
+            *base[3:],
+        ],
         "missing_history": base[:-1],
         "wrong_successor": [
             *base[:-1],
@@ -271,7 +276,14 @@ def test_v2_refuses_unreviewed_profile_membership(tmp_path):
             "witnesses_export", f"current_{name}"
         )
         queries.append(dict(name=name, sql=f"SELECT ({sql}) AS violations"))
-    for name in ("before", "exact", "missing_history", "extra_source"):
+    for name in (
+        "before",
+        "exact",
+        "missing_history",
+        "extra_source",
+        "mixed_prior",
+        "wrong_successor",
+    ):
         sql = (
             mismatched_reviewed_sources_sql(True)
             .replace("witnesses_export", "current_exact")

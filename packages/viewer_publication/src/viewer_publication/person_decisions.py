@@ -207,19 +207,22 @@ def _uncleared_roster_sql(with_prior):
                              AND superseded_by {link}) = 1""")
         owner = current[successor or key]["person_key"]
         previous.append(f"""count(*) FILTER (WHERE witness_key='{key}'
-                            AND person_key IN ('{owner}', '{target}')) = 1""")
+                            AND person_key='{owner}' AND superseded_by {link}) = 1""")
 
-    def mismatch(table, predicates, scope):
+    def mismatch(table, *allowed):
+        alternatives = " OR ".join(
+            "(" + " AND ".join(predicates) + ")" for predicates in allowed
+        )
         return f"""EXISTS (
-            SELECT 1 FROM {table} WHERE {scope}
-            HAVING count(*) > 0 AND NOT (count(*) = {len(roster)} AND {' AND '.join(predicates)})
+            SELECT 1 FROM {table} WHERE {scope} OR superseded_by IN ({keys})
+            HAVING count(*) > 0 AND NOT (count(*) = {len(roster)} AND ({alternatives}))
         )"""
 
-    invalid = mismatch(
-        "witnesses_export", matches, f"{scope} OR superseded_by IN ({keys})"
-    )
+    invalid = mismatch("witnesses_export", matches)
     if with_prior:
-        invalid += " OR " + mismatch("prior_witnesses", previous, scope)
+        # First publication has the entire original roster. Later releases have
+        # the entire corrected roster. Never allow a mixture or a new successor.
+        invalid += " OR " + mismatch("prior_witnesses", previous, matches)
     return f"""SELECT d.decision_id FROM person_decisions d
         WHERE d.policy_version='{CLEARED_POLICY}' AND d.action='accepted'
           AND NOT EXISTS (SELECT 1 FROM person_decisions rev WHERE rev.action='revoked' AND rev.target_key=d.decision_id)
