@@ -32,3 +32,15 @@ Pages builds use the workflow's application revision without staging the retired
 `pipeline-data/committee-explorer/public` files. The independent
 `/youtube-coverage/` report still reads `public/data/youtube/youtube_event_id_report.csv`.
 Retained old publications and application revisions remain rollback evidence.
+
+## Prepared Explorer tabs and records
+
+Run both generators against the same verified archive release using the project's pinned Node runtime.
+Choose fresh output directories outside the input release.
+
+```sh
+node apps/site/scripts/build-explorer-browse.mjs --release "$release" --output "$pages"
+node apps/site/scripts/build-archive-records.mjs --release "$release" --output "$records"
+```
+
+Serve the record output with compression. Keep its immutable `objects/` files while clients can still refer to them. Its `selector.json` names a complete generation. Build the site with `EXPLORER_BROWSE_DIR` set to the page output, `PUBLIC_WITNESS_PILOT_URL` set to that selector URL, and `PUBLIC_WITNESS_PILOT_KEYS='*'` to enable the full record catalog. The build copies verified tab assets into the site. The browser checks the selected archive and content digest before displaying each prepared answer. Other query shapes use the existing worker. Omitting the settings builds a site that uses the worker directly.

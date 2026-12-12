@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {guidedTopics} from '../reader/browse-pages.ts';
 import {
   readSpicySection,
   type PassageHit,
@@ -18,7 +19,7 @@ export function normalizeSearchMode(raw: string | null | undefined): SearchMode 
   return 'metadata';
 }
 
-const EXAMPLE_TOPICS = ['artificial intelligence', 'supply chain', 'water infrastructure', 'cybersecurity'];
+
 
 export function GuidedRecipesBar({
   mode,
@@ -86,7 +87,7 @@ export function GuidedRecipesBar({
     </div>
     {mode !== 'metadata' && <div className="archive-recipe-examples">
       <span className="archive-source-meta">Try topic:</span>
-      {EXAMPLE_TOPICS.map(topic => <button
+      {guidedTopics.map(topic => <button
         key={topic}
         type="button"
         className="explorer-text-button"

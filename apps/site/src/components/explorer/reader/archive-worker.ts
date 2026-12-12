@@ -1,3 +1,4 @@
+import {cardPage,workspaceInfo} from './browse-cards.ts';
 import {openArchive} from './archive.ts';
 import {ArchiveReleaseChangedError,awaitShared} from './cache.ts';
 
@@ -41,16 +42,17 @@ self.onmessage=async({data})=>{
           }
         }
         result={releaseId:reader.releaseId,count:reader.count,facets:reader.manifest.facet_counts,kindSynonyms,committees,entityCounts,files:reader.manifest.files};
+        if(args.view==='workspace') result=workspaceInfo(result);
         break;
       }
       case '/search':{
         result=await reader.search(args,controller.signal);
         // Only visible import-day rows need detail reads for the date absent from list.
-        await displayedDates(reader,result.rows,controller.signal);
+        await displayedDates(reader,result.rows,controller.signal,requireCompleteRelations);
         break;
       }
       case '/facets':result=await reader.facets(args,controller.signal);break;
-      case '/lookup':result=await reader.lookupRows(args.url,args.query,controller.signal);await displayedDates(reader,result.rows,controller.signal);break;
+      case '/lookup':result=await reader.lookupRows(args.url,args.query,controller.signal);await displayedDates(reader,result.rows,controller.signal,requireCompleteRelations);break;
       case '/entry':
       case '/openDocument':{
         let index=args.index,redirectedFrom:string|null=null;
@@ -88,7 +90,10 @@ self.onmessage=async({data})=>{
       case '/subject':result=await reader.getSubject(args.subjectKey??args.subject_key??args.key,controller.signal);break;
       case '/bill':result=await reader.getBill(args.subjectKey??args.subject_key??args.bill_id??args.key,controller.signal);break;
       case '/nomination':result=await reader.getNomination(args.subjectKey??args.subject_key??args.nomination_id??args.key,controller.signal);break;
-      case '/entities':result=await reader.listEntities(args.kind,args,controller.signal);break;
+      case '/entities':
+        result=await reader.listEntities(args.kind,args,controller.signal);
+        if(args.view==='cards') result=cardPage(args.kind,result);
+        break;
       case '/accountability':result=await reader.accountability(args,controller.signal);break;
       case '/topOrganizations':result=await reader.topOrganizationsByTopic(args,controller.signal);break;
       case '/pageMetadata':result=await reader.pageMetadata(args.index,controller.signal);break;

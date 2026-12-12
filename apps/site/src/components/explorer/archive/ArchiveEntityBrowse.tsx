@@ -134,8 +134,8 @@ export function ArchiveEntityRows({
         ...committeeNames,
         formatMeetingType(item.meeting_type),
       ].filter(Boolean);
-      const docCount = Array.isArray(item.list_rows) ? item.list_rows.length : 0;
-      const witnessCount = Array.isArray(item.witnesses) ? item.witnesses.length : 0;
+      const docCount = item.documentCount ?? (Array.isArray(item.list_rows) ? item.list_rows.length : 0);
+      const witnessCount = item.witnessCount ?? (Array.isArray(item.witnesses) ? item.witnesses.length : 0);
       return <li key={ev}>
         <div className="archive-row-main">
           {contextParts.length > 0 && <span className="archive-row-context">{contextParts.join(' · ')}</span>}
@@ -201,20 +201,21 @@ export function ArchiveEntityRows({
     if (tab === 'organizations') {
       const orgId = String(item.org_id ?? idx);
       const extIds: any[] = Array.isArray(item.organization_ids) ? item.organization_ids : [];
+      const remainingIds=(item.externalIdCount ?? extIds.length)-Math.min(2,extIds.length);
       const contextParts = [
         item.taxonomy_parent,
         item.taxonomy_category,
         item.kind,
       ].filter(Boolean);
       const appCount = Number(item.appearance_count ?? 0);
-      const nameCount = Array.isArray(item.string_keys) ? item.string_keys.length : 0;
+      const nameCount = item.recordedNameCount ?? (Array.isArray(item.string_keys) ? item.string_keys.length : 0);
       return <li key={orgId}>
         <div className="archive-row-main">
           {contextParts.length > 0 && <span className="archive-row-context">{contextParts.join(' · ')}</span>}
           <button type="button" className="archive-document" onClick={() => onInspectOrganization?.(orgId)}>
             <strong>{item.display_name || orgId}</strong>
             {extIds.length > 0 && <span className="archive-document-subtitle">
-              {extIds.map((id: any) => `${id.scheme ?? id.id_scheme ?? ''}:${id.value ?? id.id_value ?? ''}`).join(' · ')}
+              {extIds.slice(0,2).map((id: any) => `${id.scheme ?? id.id_scheme ?? ''}:${id.value ?? id.id_value ?? ''}`).join(' · ')}{remainingIds>0 && ` · ${integer(remainingIds)} more`}
             </span>}
           </button>
         </div>
@@ -234,8 +235,8 @@ export function ArchiveEntityRows({
         stateLabel,
         formatChamber(item.chamber),
       ].filter(Boolean);
-      const termCount = Array.isArray(item.terms) ? item.terms.length : 0;
-      const docCount = Array.isArray(item.list_rows) ? item.list_rows.length : 0;
+      const termCount = item.termCount ?? (Array.isArray(item.terms) ? item.terms.length : 0);
+      const docCount = item.documentCount ?? (Array.isArray(item.list_rows) ? item.list_rows.length : 0);
       return <li key={bio}>
         <div className="archive-row-main">
           {contextParts.length > 0 && <span className="archive-row-context">{contextParts.join(' · ')}</span>}
@@ -262,7 +263,7 @@ export function ArchiveEntityRows({
       formatBillStage(item.status || item.stage),
       item.policy_area,
     ].filter(Boolean);
-    const docCount = Array.isArray(item.list_rows) ? item.list_rows.length : 0;
+    const docCount = item.documentCount ?? (Array.isArray(item.list_rows) ? item.list_rows.length : 0);
     const actionDate = day(item.latest_action_date || item.introduced_date || item.received_date);
     return <li key={sk}>
       <div className="archive-row-main">

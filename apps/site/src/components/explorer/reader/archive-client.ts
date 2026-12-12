@@ -1,5 +1,8 @@
+import {awaitShared} from './cache.ts';
+import {createBrowseReader} from './browse-reader.ts';
+import {createWitnessPilotReader} from '../archive/witness-pilot.ts';
 import {createWorkerClient} from './client.ts';
-export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()=>void){
+export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()=>void, selectorUrl?:string, allRecords=false){
   let releaseId:string|undefined;
   function pinRelease(id:string) {
     if (!/^[a-f0-9]{64}$/.test(id)) throw new Error('The archive did not identify its release.');
@@ -10,9 +13,50 @@ export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()
     unavailableMessage:'The archive stopped loading. Try again or reload this page.',
     createWorker(){const worker=new Worker(new URL('./archive-worker.ts',import.meta.url),{type:'module'});worker.addEventListener('message',({data})=>{if(data.event==='reload')onReload();});return worker;},
     validate(_url,data){pinRelease(data.releaseId);}});
-  const request=(operation:string,args:any={},signal?:AbortSignal)=>client.request('/'+operation,signal,args);
+  const lifetime=new AbortController();
+  let selecting:Promise<string>|undefined;
+  function selectedRelease(signal?:AbortSignal) {
+    if(releaseId) return Promise.resolve(releaseId);
+    selecting??=fetch(pointerUrl,{cache:'no-store',signal:AbortSignal.any([lifetime.signal,AbortSignal.timeout(30_000)])})
+      .then(async response=>{
+        if(!response.ok) throw Error('Could not read the archive pointer.');
+        const {release_id}=await response.json();
+        lifetime.signal.throwIfAborted();
+        pinRelease(release_id);
+        return release_id as string;
+      }).catch(error=>{selecting=undefined;throw error;});
+    return awaitShared(selecting,signal);
+  }
+  const catalog=import.meta.env?.EXPLORER_BROWSE_CATALOG;
+  const browse=catalog ? createBrowseReader(catalog,new URL(import.meta.env.BASE_URL.replace(/\/$/,'')+'/data/explorer-browse/',location.origin).href,
+    selectedRelease) : undefined;
+  const profiles=selectorUrl ? createWitnessPilotReader(selectorUrl,pointerUrl,fetch,allRecords) : undefined;
+  const records=allRecords ? profiles?.document : undefined;
+  const entityOperations=new Set(['meeting','committee','member','organization','subject','bill','nomination','witness']);
+  async function request(operation:string,args:any={},signal?:AbortSignal) {
+    if(records && profiles && operation==='person') {
+      const stop=signal??lifetime.signal;
+      const profile=await profiles(args.personKey,await selectedRelease(stop),stop,pinRelease);
+      if(profile) return profile.person;
+    }
+    if(records && (operation==='entry'||operation==='openDocument'||entityOperations.has(operation))) {
+      const stop=signal??lifetime.signal;
+      const release=await selectedRelease(stop);
+      const answer=entityOperations.has(operation)
+        ? await records.entity(operation,args,release,stop,pinRelease)
+        : await records(args,release,stop,pinRelease);
+      if(answer) return answer.value;
+    }
+    if(browse) {
+      const answer=await browse.lookup(operation,args,signal);
+      if(answer) return answer.value;
+    }
+    return client.request('/'+operation,signal,args);
+  }
   return {
     ...client,
+    profiles,
+    dispose(){lifetime.abort();browse?.dispose();client.dispose();},
     pinRelease,
     get releaseId(){return releaseId;},
     request,

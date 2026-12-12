@@ -35,6 +35,7 @@ import {searchSpicyPassages} from './spicy-search.ts';
 import {ArchiveFormatFilter,formatLabel} from './ArchiveFormats.tsx';
 import {
   buildCommitteeGroups,
+  indexCommittees,
   committeeLabel,
   congressLabel,
   congressOptionLabel,
@@ -137,11 +138,12 @@ export default function ArchiveExplorer({pointerUrl,rawBase,pilotUrl,pilotKeys}:
   const [client,setClient]=useState<ReturnType<typeof createArchiveClient>>();
   const [nav,setNav]=useState<Navigation>(emptyNavigation);
   useEffect(()=>{
-    setNav(readArchiveNavigation());const connection=createArchiveClient(new URL(pointerUrl,location.href).href,new URL(rawBase,location.href).href,()=>location.reload());setClient(connection);
+    setNav(readArchiveNavigation());const connection=createArchiveClient(new URL(pointerUrl,location.href).href,new URL(rawBase,location.href).href,()=>location.reload(),
+      pilotUrl?new URL(pilotUrl,location.href).href:undefined, pilotKeys?.includes('*'));setClient(connection);
     const pop=()=>{setNav(readArchiveNavigation());setHistoryEpoch(value=>value+1);};window.addEventListener('popstate',pop);
     const dispose=()=>connection.dispose();const hide=(event:PageTransitionEvent)=>{if(!event.persisted)dispose();};window.addEventListener('pagehide',hide);
     return ()=>{window.removeEventListener('popstate',pop);window.removeEventListener('pagehide',hide);dispose();};
-  },[pointerUrl,rawBase]);
+  },[pointerUrl,rawBase,pilotUrl,pilotKeys]);
   function navigate(change:Partial<Navigation>,replace=false){
     setNav(previous=>{
       const next={...previous,...change};
@@ -175,12 +177,10 @@ export default function ArchiveExplorer({pointerUrl,rawBase,pilotUrl,pilotKeys}:
       return next;
     });
   }
-  const lookup = useMemo(() => pilotUrl && client
-    ? createWitnessPilotReader(new URL(pilotUrl,location.href).href,new URL(pointerUrl,location.href).href)
-    : undefined,[client,pilotUrl,pointerUrl]);
+  const lookup=client?.profiles;
   if (!client) return <p role="status">Loading the document archive…</p>;
   const props = {client,nav,navigate,rawBase:new URL(rawBase,location.href).href};
-  if (lookup && nav.tab==='witnesses' && nav.person && !nav.witness && pilotKeys?.includes(canonicalWitnessPilotKey(nav.person))) {
+  if (lookup && nav.tab==='witnesses' && nav.person && !nav.witness && (pilotKeys?.includes('*') || pilotKeys?.includes(canonicalWitnessPilotKey(nav.person)))) {
     return <WitnessPilotRoute key={historyEpoch} {...props} lookup={lookup}/>;
   }
   return <Workspace key={historyEpoch} {...props}/>;
@@ -215,7 +215,8 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     ? Promise.resolve({releaseId:pilot.releaseId,count:pilot.entityCounts.list,committees:pilot.committees,entityCounts:pilot.entityCounts})
     : client.request('info',{view:'workspace'},signal),[client,pilot]);
   const allFacets:any[]=info.status==='ready'?info.value.facets??[]:[];
-  const committeesCatalog:any[]=info.status==='ready'?info.value.committees??[]:[];
+  const committeeRows=info.status==='ready'?info.value.committees:undefined;
+  const committeesCatalog=useMemo(()=>indexCommittees(committeeRows),[committeeRows]);
   const kindSets:string[][]=info.status==='ready'?info.value.kindSynonyms??[]:[];
   const selectedKind=canonicalKind(nav.kind,kindSets);
   const entityCounts:Record<string,number>|undefined=info.status==='ready'?info.value.entityCounts:undefined;
@@ -273,7 +274,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     effectiveSort,
     nav.offset,
     nav.committee?committeeFacets.length:0,
-  ],!isDetail);
+  ],!isDetail && (!nav.committee || info.status==='ready'));
 
   const isReady=info.status==='ready';
   const activeReleaseId=isReady?info.value.releaseId:undefined;
@@ -359,18 +360,19 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
 
   const [entityView,retryEntityView]=useRequest(async signal=>{
     const viewing = (tab: string) => isDocTab || nav.tab === tab;
+    const inlinePreview = (request:Promise<any>) => isDocTab ? request.catch(()=>null) : request;
     const witnessRead = nav.witness && viewing('witnesses') && (isDocTab || !nav.person)
       ? client.getWitness(nav.witness,signal) : Promise.resolve(null);
     const personRead = pilot ? Promise.resolve(pilot.person)
       : nav.person && viewing('witnesses') ? client.getPerson(nav.person,signal) : Promise.resolve(null);
     const [meeting,subject,witness,person,org,member,committee]=await Promise.all([
       nav.hearing&&viewing('hearings')?client.getMeeting(nav.hearing,signal):Promise.resolve(null),
-      nav.subject&&viewing('subjects')?client.getSubject(nav.subject,signal).catch(()=>null):Promise.resolve(null),
-      isDocTab ? witnessRead.catch(()=>null) : witnessRead,
-      isDocTab ? personRead.catch(()=>null) : personRead,
-      nav.org&&viewing('organizations')?client.getOrganization(nav.org,signal).catch(()=>null):Promise.resolve(null),
-      nav.member&&viewing('members')?client.getMember(nav.member,signal).catch(()=>null):Promise.resolve(null),
-      nav.committee&&viewing('committees')?client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal).catch(()=>null):Promise.resolve(null),
+      nav.subject&&viewing('subjects')?inlinePreview(client.getSubject(nav.subject,signal)):Promise.resolve(null),
+      inlinePreview(witnessRead),
+      inlinePreview(personRead),
+      nav.org&&viewing('organizations')?inlinePreview(client.getOrganization(nav.org,signal)):Promise.resolve(null),
+      nav.member&&viewing('members')?inlinePreview(client.getMember(nav.member,signal)):Promise.resolve(null),
+      nav.committee&&viewing('committees')?inlinePreview(client.getCommittee(nav.committee,{congress:nav.congress||undefined},signal)):Promise.resolve(null),
     ]);
     return {meeting,subject,witness,person,org,member,committee};
   },[client,isDocTab,nav.tab,nav.hearing,nav.subject,nav.witness,nav.person,nav.org,nav.member,nav.committee,nav.congress,pilot],!isDetail);
@@ -419,7 +421,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   const close=()=>{setSelection(null);navigate({key:'',mark:'',mt:''});};
   async function openSaved(record:any){
     const tab=window.open('about:blank','_blank');if(tab)tab.opener=null;
-    try{const result=pilot ? await readSavedCopy(record,rawBase) : await client.request('saved',{...record,saved_body:keyHex(record.saved_body)});if(result.blob){if(!tab)throw new Error('Allow a new tab to open this saved file.');await openSavedBlob(tab,result.blob);}else if(tab)tab.location.href=result.url;}
+    try{const result=await readSavedCopy(record,rawBase);if(result.blob){if(!tab)throw new Error('Allow a new tab to open this saved file.');await openSavedBlob(tab,result.blob);}else if(tab)tab.location.href=result.url;}
     catch(error){tab?.close();setSavedError(error instanceof Error?error.message:String(error));}
   }
   const filter=(change:Partial<Navigation>)=>{setSelection(null);navigate({...change,key:'',mark:'',mt:'',offset:0});};
