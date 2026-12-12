@@ -96,3 +96,43 @@ test('uses a build-time scope even when the selector is unavailable',()=>{
   assert.deepEqual(witnessPilotScope(undefined),[]);
   assert.throws(()=>witnessPilotScope('d000388,D000388'),/distinct scoped/);
 });
+
+test('complete publication shares keyed and numbered records, restores dates and defers unsupported views',async()=>{
+  const releaseId='b1'.repeat(32);
+  const header={schema:2,release_id:releaseId};
+  const blobs=new Map<string,string>();
+  function store(value:unknown):[string,number]{
+    const encoded=JSON.stringify(value),sha=createHash('sha256').update(encoded).digest('hex');
+    blobs.set(base+'objects/'+sha+'.json',encoded);return [sha,Buffer.byteLength(encoded)];
+  }
+  const document={entry:{document:{list_row:0,document_date:day},detail:{link_key:docKey},
+    sources:[],recoveries:[],releaseId},meetings:[],versions:[]};
+  const documents=store({'0':document});
+  const load=store,
+    docRanges=load([[0,documents]]),
+    people=load({[personKey]:{status:'active',person:{person_key:personKey,appearances:[],documents:[{list_row:0,link_key:docKey}]},committees:[]}}),
+    peopleRanges=load([[personKey,people]]),
+    member=load({d000388:{bioguide_id:'D000388',documents:[]}}),
+    memberRanges=load([['d000388',member]]);
+  const removedKey='0001bca03ce7309f',redirectKey='06518290c10f000b';
+  const gone={key:removedKey,successor:null,lastRelease:releaseId,lastFilename:'old.pdf',versions:[docKey],versionItems:[{key:docKey,label:'report.pdf'}]};
+  const root=store({...header,includesRetired:true,entityCounts:{list:1},rowsPerDirectory:1024,people:{[personKey.slice(-2)]:peopleRanges},
+    links:{[docKey.slice(-2)]:load({[docKey]:0}),[removedKey.slice(-2)]:load({[removedKey]:{removed:gone}}),[redirectKey.slice(-2)]:load({[redirectKey]:{redirect:0}})},rows:[docRanges],entities:{member:load({'88':memberRanges})}});
+  const url=base+'selector.json';
+  blobs.set(url,JSON.stringify({schema:1,release_id:releaseId,scope:'archive',root:{path:'objects/'+root[0]+'.json',sha256:root[0],size:root[1]}}));
+  const fetcher=async(input:RequestInfo|URL)=>new Response(blobs.get(String(input)),{status:blobs.has(String(input))?200:404});
+  const reader=createWitnessPilotReader(url,base+'pointer',fetcher), signal=new AbortController().signal;
+  assert.deepEqual(witnessPilotScope('*'),['*']);
+  const profile=await reader(personKey,releaseId,signal);
+  assert.equal(profile?.person.person_key,personKey);
+  assert.equal((await profile?.loadDocument(docKey,signal)).entry.document.document_date.toISOString(),day);
+  assert.deepEqual((await reader.document({index:0},releaseId,signal))?.value,(await reader.document({key:docKey},releaseId,signal))?.value);
+  assert.equal((await reader.document.entity('member',{bioguideId:'D000388'},releaseId,signal))?.value.bioguide_id,'D000388');
+  assert.equal(await reader.document.entity('member',{bioguideId:'D000388',congress:119},releaseId,signal),null);
+  await assert.rejects(reader.document({key:'ff'.repeat(8)},releaseId,signal),/not found/);
+  assert.deepEqual((await reader.document({key:removedKey},releaseId,signal))?.value,{removed:gone});
+  assert.equal((await reader.document({key:redirectKey},releaseId,signal))?.value.redirectedFrom,redirectKey);
+  assert.equal((await reader('ff'.repeat(8),releaseId,signal))?.person,null);
+  blobs.set(base+'objects/'+documents[0]+'.json','{}');
+  await assert.rejects(reader.document({index:0},releaseId,signal),/failed verification/);
+});

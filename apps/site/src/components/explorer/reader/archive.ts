@@ -66,7 +66,7 @@ function column(values: Awaited<ReturnType<typeof parquetReadColumn>>, isArray: 
   return { get, packed, matches: (i: number, wanted: any[]) => { const v = get(i); return v != null && (wanted.includes(v) || wanted.includes(String(v))); }, bytes: packed.byteLength };
 }
 
-export async function openArchive(pointerUrl: string, options: any = {}) {
+export async function openArchive(pointerUrl: string, options: any = {}, entityFactory = createArchiveEntities) {
   const fetcher=options.fetcher??fetch, heapBytes=options.heapBytes??256*1024*1024;
   options.signal?.throwIfAborted();
   const metrics={rangeRequests:0,rangeBytes:0,decodedBytes:0,decodedPeak:0,listColumns:0,detailColumns:0};
@@ -421,7 +421,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
       return rows.filter(item=>item.video_key!=null).map(item=>({video_key:String(item.video_key),duration_seconds:item.duration_seconds??null}));
     }finally{tables.delete('videos.parquet');verifiedTables.delete('videos.parquet');}
   };
-  const entityStore=createArchiveEntities({requireCompleteRelations:options.requireCompleteRelations,count,files,columns,value,row,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
+  const entityStore=entityFactory({requireCompleteRelations:options.requireCompleteRelations,count,files,columns,value,row,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
     entityHasColumn:async(name,column)=>(await table(name+'.parquet',true)).names.includes(column)});
 
   const schema=async()=>JSON.parse(new TextDecoder().decode(await verified('schema.json')));

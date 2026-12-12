@@ -1,3 +1,4 @@
+import {openPublishedRecords} from './published-records.ts';
 import {withVerifiedBytes} from '../reader/startup.ts';
 
 type Asset = {path:string; sha256:string; size:number};
@@ -22,6 +23,7 @@ function check(ok:unknown, message:string):asserts ok {
 
 export function witnessPilotScope(raw:string|undefined):string[] {
   if (!raw?.trim()) return [];
+  if (raw.trim()==='*') return ['*'];
   const keys=raw.split(',').map(key=>canonicalWitnessPilotKey(key.trim()));
   check(keys.every(key=>personKey.test(key)) && new Set(keys).size===keys.length,
     'PUBLIC_WITNESS_PILOT_KEYS must contain distinct scoped person keys.');
@@ -46,13 +48,14 @@ function restoreDocumentDates(doc:Record<string,any>) {
 }
 
 /** One instance per page. Only verified, immutable lookup metadata is retained. */
-export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, fetcher:typeof fetch=fetch) {
+export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, fetcher:typeof fetch=fetch, archiveScope=false) {
   const selector = new URL(selectorUrl);
   check(!selector.username && !selector.password && !selector.search && !selector.hash &&
     (selector.protocol === 'https:' || (selector.protocol === 'http:' && ['localhost','127.0.0.1','[::1]'].includes(selector.hostname))),
     'Invalid witness preview URL.');
   let root:Root | undefined;
   let legacy=false;
+  let records:ReturnType<typeof openPublishedRecords>|undefined;
 
   async function json(url:string, signal:AbortSignal) {
     const deadline=AbortSignal.any([signal,AbortSignal.timeout(30_000)]);
@@ -61,11 +64,11 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
     return response.json();
   }
 
-  async function asset(ref:Asset, signal:AbortSignal) {
+  async function asset(ref:Asset, signal:AbortSignal, maxBytes=4*1024*1024) {
     check(isObject(ref) && digest.test(ref.sha256) && ref.path === `objects/${ref.sha256}.json`,
       'Invalid witness asset reference.');
     const url = new URL(ref.path,selector).href;
-    const bytes = await withVerifiedBytes({maxBytes:4*1024*1024, deadlineMs:30_000},'Witness asset',
+    const bytes = await withVerifiedBytes({maxBytes, deadlineMs:30_000},'Witness asset',
       read => read((input:RequestInfo | URL,init:RequestInit)=>fetcher(input,{...init,redirect:'error'}),url,ref.sha256,ref.size,'witness data'),signal);
     return JSON.parse(new TextDecoder().decode(bytes));
   }
@@ -85,6 +88,13 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
         root={release_id:pointer.release_id,entries:{},entityCounts:{}};
         return root;
       }
+      if (choice.scope==='archive') {
+        const published=await asset(choice.root,signal);
+        records=openPublishedRecords(published,pointer.release_id,(sha256,size,signal)=>
+          asset({sha256,size,path:'objects/'+sha256+'.json'},signal,16*1024*1024),restoreDocumentDates);
+        root={release_id:pointer.release_id,entries:{},entityCounts:published.entityCounts};
+        return root;
+      }
       check(choice.scope === 'pilot', 'Invalid witness preview selection.');
       const selected = await asset(choice.root,signal);
       validHeader(selected,pointer.release_id);
@@ -99,12 +109,14 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
     return root!;
   }
 
-  return async function lookup(rawKey:string, expected:string|undefined, signal:AbortSignal, pinRelease?:(id:string)=>void):Promise<PilotProfile|null> {
+  async function lookup(rawKey:string, expected:string|undefined, signal:AbortSignal, pinRelease?:(id:string)=>void):Promise<PilotProfile|null> {
     const selected = await selectedRoot(expected,signal);
     signal.throwIfAborted();
     pinRelease?.(selected.release_id);
     const key = canonicalWitnessPilotKey(rawKey);
     if (legacy) return null;
+    if (records) return records.person(key,signal);
+    if(archiveScope && !Object.hasOwn(selected.entries,key)) return null;
     check(Object.hasOwn(selected.entries,key),'The witness profile index is missing a scoped key.');
     let record = selected.entries[key];
     const releaseId = selected.release_id;
@@ -154,5 +166,22 @@ export function createWitnessPilotReader(selectorUrl:string, pointerUrl:string, 
           return value.detail;
         });
       }};
+  }
+  const document=async (args:{key?:string;index?:number},expected:string|undefined,signal:AbortSignal,pinRelease?:(releaseId:string)=>void)=>{
+    const selected=await selectedRoot(expected,signal);
+    signal.throwIfAborted();
+    pinRelease?.(selected.release_id);
+    return records ? records.document(args,signal):null;
   };
+  const entity=async (operation:string,args:Record<string,any>,expected:string|undefined,signal:AbortSignal,pinRelease?:(id:string)=>void)=>{
+    const selected=await selectedRoot(expected,signal);
+    signal.throwIfAborted();
+    pinRelease?.(selected.release_id);
+    return records ? records.entity(operation,args,signal):null;
+  };
+  return Object.assign(lookup,{document:Object.assign(document,{entity})});
+}
+
+export function createPublishedDocumentReader(selectorUrl:string,pointerUrl:string,fetcher:typeof fetch=fetch){
+  return createWitnessPilotReader(selectorUrl,pointerUrl,fetcher).document;
 }
