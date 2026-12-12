@@ -2,8 +2,9 @@
 id: "II.4"
 title: "Floor Schedule to iCal & Enhanced Congressional Schedule Aggregation"
 theme: "II"
-status: "idea"
+status: "in-progress"
 effort: "1"
+repo: "https://github.com/CameronPeltz/ideas_assembly_line/tree/main/2-prototypes/floor_schedule_to_ical_prototype"
 ---
 
 Transform floor schedules into iCal and integrate with committee schedules for a unified congressional calendar.

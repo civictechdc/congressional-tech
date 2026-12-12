@@ -2,7 +2,8 @@
 id: "IV.2"
 title: "Bill Delay Tracker"
 theme: "IV"
-status: "idea"
+status: "in-progress"
+repo: "https://github.com/CameronPeltz/ideas_assembly_line/tree/main/2-prototypes/prototype-bill-delay-tracker"
 ---
 
 Dashboard that measures the lag between bill text publication and Congress.gov summary availability, with key metrics.
