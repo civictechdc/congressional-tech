@@ -339,19 +339,22 @@ export function SpicyEntitiesCard({
                   : ''}
               </div>
               {ent.identifiers.length > 0 && (
-                <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
-                  {ent.identifiers.slice(0, 12).map((id) => (
-                    <span key={`${id.source_system}:${id.source_identifier}`} className="archive-measure-pill">
-                      {id.externalUrl ? (
-                        <PublicLink url={id.externalUrl}>
-                          {id.source_system}: {id.source_identifier}
-                        </PublicLink>
-                      ) : (
-                        `${id.source_system}: ${id.source_identifier}`
-                      )}
-                    </span>
-                  ))}
-                </div>
+                <details className="archive-registry-identifiers">
+                  <summary>Source identifiers</summary>
+                  <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
+                    {ent.identifiers.slice(0, 12).map((id) => (
+                      <span key={`${id.source_system}:${id.source_identifier}`} className="archive-measure-pill">
+                        {id.externalUrl ? (
+                          <PublicLink url={id.externalUrl}>
+                            {id.source_system}: {id.source_identifier}
+                          </PublicLink>
+                        ) : (
+                          `${id.source_system}: ${id.source_identifier}`
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                </details>
               )}
               {ent.spicyGovLinks.length > 0 && (
                 <div className="archive-pill-list" style={{marginTop: '0.25rem'}}>
