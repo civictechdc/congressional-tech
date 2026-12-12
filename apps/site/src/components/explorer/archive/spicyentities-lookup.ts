@@ -96,7 +96,20 @@ export interface EntityBrief {
   readonly kind_detail: string | null;
 }
 
+export interface TestimonyEvidence {
+  readonly witnessKey: string;
+  readonly personKey?: string;
+  readonly title?: string;
+  readonly date?: string;
+  readonly eventId?: string;
+  readonly packageId?: string;
+  readonly documentKey?: string;
+  readonly hearingUrl?: string;
+  readonly organizations: readonly {id: string; name: string}[];
+}
+
 export interface ResolvedStandingRelationship {
+  readonly testimony?: TestimonyEvidence;
   readonly relationship_key: string;
   readonly relationship_type: string;
   readonly direction: 'outgoing' | 'incoming';

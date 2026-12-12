@@ -38,7 +38,7 @@ async function eachRow(inputDir, name, meta, consume) {
 
 // openIdentity never selects input data by name alone. All bytes have to match the
 // two publishable manifests and both manifests have to describe the same source lock.
-export async function openIdentity(inputDir) {
+export async function openIdentity(inputDir, loadTestimony) {
   const packBytes = await readFile(join(inputDir, 'lookup-manifest.json'));
   const publicationBytes = await readFile(join(inputDir, 'publication.json'));
   const pack = JSON.parse(packBytes);
@@ -57,6 +57,7 @@ export async function openIdentity(inputDir) {
   };
 
   // A private temporary SQLite file keeps the registry out of the archive builder's JS heap.
+  const witnessSources = new Set();
   const db = new DatabaseSync('');
   try {
     db.exec(`
@@ -87,6 +88,9 @@ export async function openIdentity(inputDir) {
     await eachRow(inputDir, 'projected_relationships.parquet', relMeta, raw => {
       assert.equal(raw.audience, 'publishable', 'Non-publishable relationship');
       const row = normalizeProjectedRelationshipRow(raw);
+      if (row?.relationship_type === 'testified_representing' && row.subject_system === 'ct_witness_appearance') {
+        witnessSources.add(row.subject_identifier);
+      }
       if (row) relation.run(row.subject_entity_id, row.object_entity_id, toJSON(row));
     });
     db.exec(`
@@ -138,6 +142,7 @@ export async function openIdentity(inputDir) {
     return sortStandingRelationships(all);
   }
 
+  const testimony = loadTestimony ? await loadTestimony(witnessSources) : new Map();
   const stats = {};
   const relationshipRefs = new Map();
   async function prepare(kind, record, put) {
@@ -182,7 +187,9 @@ export async function openIdentity(inputDir) {
       // The live resolver returns the first 60 sorted relationships and a count of every row.
       const full = items.slice(0,60).map(item => {
         const other = entityRow(item.counterparty_entity_id);
-        return {...item, counterparty_name: other?.canonical_name ?? item.counterparty_entity_id,
+        const source = item.relationship_type === 'testified_representing' && item.subject_system === 'ct_witness_appearance'
+          ? testimony.get(item.subject_identifier) : undefined;
+        return {...item, testimony:source, counterparty_name: other?.canonical_name ?? item.counterparty_entity_id,
           counterparty_kind_detail: other?.kind_detail ?? null};
       });
       const small = Buffer.byteLength(toJSON(full)) <= 2048;

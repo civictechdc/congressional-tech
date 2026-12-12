@@ -143,7 +143,6 @@ export function OrganizationDetail({
         manifestUrl={spicyEntitiesManifestUrl}
         publicationUrl={spicyEntitiesPublicationUrl}
         initialResult={spicyEntities ?? organization.preparedIdentity}
-        onWitness={onWitness}
       />
       <p className="archive-source-meta">
         {Number(organization.appearance_count ?? appearances.length)} linked witness {Number(organization.appearance_count ?? appearances.length) === 1 ? 'appearance' : 'appearances'}

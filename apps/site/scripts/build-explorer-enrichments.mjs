@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
+import {testimonyEvidence} from './testimony-evidence.mjs';
 import {openIdentity} from './explorer-identity.mjs';
 import {openDisclosures} from './explorer-disclosures.mjs';
 
@@ -28,7 +29,7 @@ assert.equal(selector.scope, 'archive');
 assert.equal(selector.root.sha256, values['base-root'], 'Unexpected base catalog');
 const root = await readBase([selector.root.sha256, selector.root.size]);
 assert(root.schema === 2 && root.release_id === selector.release_id);
-const identity = await openIdentity(resolve(values.identity));
+const identity = await openIdentity(resolve(values.identity), wanted => testimonyEvidence(root, readBase, wanted));
 const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge, resolve(values.archive), root.release_id);
 await mkdir(dirname(output), {recursive:true});
 const stage = await mkdtemp(join(dirname(output), '.explorer-enrichments-'));
