@@ -14,22 +14,18 @@ import {
 function RelationshipRow({
   rel,
   entityKind,
-  showTypeBadge,
 }: {
   rel: ResolvedStandingRelationship;
   entityKind: string;
-  showTypeBadge: boolean;
 }) {
   const displayName = rel.counterparty_name || rel.counterparty_entity_id;
   const dateLabel = formatRelationshipDates(rel);
   return (
     <li data-relationship-type={rel.relationship_type} data-relationship-direction={rel.direction}>
       <div className="archive-relationship-row">
-        {showTypeBadge && (
-          <span className="archive-measure-pill archive-relationship-badge">
+        <span className="archive-measure-pill archive-relationship-badge">
             {relationshipTypeLabel(rel.relationship_type, rel.direction, entityKind)}
-          </span>
-        )}
+        </span>
         <strong>{displayName}</strong>
         {dateLabel && <span className="archive-source-meta"> · {dateLabel}</span>}
         {rel.episode_count > 1 && (
@@ -95,7 +91,6 @@ function EntityStandingRelationships({
                 key={`${rel.direction}:${rel.relationship_key}`}
                 rel={rel}
                 entityKind={entity.entity_kind}
-                showTypeBadge={true}
               />
             ))}
           </ul>

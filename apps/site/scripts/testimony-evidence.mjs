@@ -25,12 +25,15 @@ export async function testimonyEvidence(root, readBase, wanted) {
         // candidates labeled and require an exact name match before linking a group.
         const organizations = (witness.org_links ?? []).filter(l => l.org_id && l.display_name)
           .map(l => ({id:l.org_id, name:l.display_name}));
+        const url = URL.parse(appearance?.page_url || witness.page_url || '');
+        const hearingUrl = url?.protocol === 'https:' && /(^|\.)(senate|house|congress|govinfo)\.gov$/.test(url.hostname)
+          ? url.href : undefined;
         evidence.set(key, {
           witnessKey:key, personKey:witness.person_key || undefined,
           title:appearance?.meeting_title || appearance?.title || doc?.title || undefined,
           date:appearance?.meeting_date?.slice(0,10) || undefined,
           eventId:appearance?.event_id ? String(appearance.event_id) : undefined,
-          packageId:pkg || undefined, documentKey:doc ? byRow.get(doc.list_row) : undefined,
+          hearingUrl, packageId:pkg || undefined, documentKey:doc ? byRow.get(doc.list_row) : undefined,
           organizations,
         });
       }

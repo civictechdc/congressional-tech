@@ -11,13 +11,14 @@ function recordKey(row: Row) {
   const source = row.testimony;
   if (source?.eventId) return 'meeting:'+source.eventId;
   if (source?.packageId) return 'package:'+source.packageId;
-  return source?.witnessKey || row.relationship_key;
+  return source?.hearingUrl || source?.witnessKey || row.relationship_key;
 }
 
 function recordLink(row: Row) {
   const source = row.testimony;
   if (source?.eventId) return route('hearings','hearing',source.eventId);
   if (source?.documentKey) return route('documents','key',source.documentKey);
+  if (source?.hearingUrl) return source.hearingUrl;
   if (source?.packageId && /^CHRG-[a-z0-9-]+$/i.test(source.packageId))
     return 'https://www.govinfo.gov/app/details/'+encodeURIComponent(source.packageId);
   if (source?.witnessKey) return route('witnesses','witness',source.witnessKey);
@@ -42,6 +43,22 @@ function profileLink(rows: Row[], isOrg: boolean) {
   return ids.size === 1 ? (isOrg ? route('witnesses','person',id) : route('organizations','org',id)) : null;
 }
 
+function evidenceDate(row: Row) {
+  return row.testimony ? row.testimony.date ?? '' : row.valid_from ?? '';
+}
+
+function evidenceLabel(row: Row) {
+  const source = row.testimony;
+  if (source?.title) return source.title;
+  if (source?.hearingUrl) {
+    const slug = new URL(source.hearingUrl).pathname.match(/\/hearings?\/([a-z][a-z0-9-]*[a-z0-9])\/?$/i)?.[1];
+    return slug?.replaceAll('-', ' ').replace(/^./, c => c.toUpperCase()) || 'Open committee hearing page';
+  }
+  if (source?.eventId || source?.documentKey) return 'Open hearing record';
+  if (source?.packageId) return 'Read published hearing on GovInfo';
+  return 'Witness appearance';
+}
+
 function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
   const records = new Map<string, Row[]>();
   for (const row of rows) {
@@ -50,16 +67,15 @@ function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
     if (existing) existing.push(row);
     else records.set(key,[row]);
   }
-  const ordered = [...records.values()].sort((a,b) =>
-    (b[0].testimony?.date ?? b[0].valid_from ?? '').localeCompare(a[0].testimony?.date ?? a[0].valid_from ?? ''));
+  const ordered = [...records.values()].sort((a,b) => evidenceDate(b[0]).localeCompare(evidenceDate(a[0])));
   const name = rows[0].counterparty_name;
   const title = name && name !== rows[0].counterparty_entity_id ? name : isOrg ? 'Unnamed witness' : 'Unnamed organization';
   const href = profileLink(rows,isOrg);
   const linkedName = !isOrg && href && rows.flatMap(r=>r.testimony?.organizations ?? [])
     .find(org=>route('organizations','org',org.id) === href)?.name;
   const roles = profileRoles(rows.map(row=>row.role_detail));
-  const years = [...new Set(rows.map(row=>row.testimony?.date?.slice(0,4) || formatRelationshipDates(row)).filter(Boolean))].sort();
-  const noun = ordered.every(([r])=>r.testimony?.eventId || r.testimony?.packageId) ? 'hearing' : 'record';
+  const years = [...new Set(rows.map(row=>row.testimony ? row.testimony.date?.slice(0,4) : formatRelationshipDates(row)).filter(Boolean))].sort();
+  const noun = ordered.every(([r])=>r.testimony?.eventId || r.testimony?.packageId || r.testimony?.hearingUrl) ? 'hearing' : 'record';
   return <li className="archive-testimony-group">
     <strong>{href ? <a href={href}>{linkedName || title}</a> : title}</strong>
     {(roles.length > 0 || years.length > 0) && <p className="archive-source-meta">{[roles.join(', '),years.join(', ')].filter(Boolean).join(' · ')}</p>}
@@ -68,9 +84,8 @@ function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
       <ul>{ordered.map(records => {
         const row = records.find(r=>r.testimony?.title) ?? records[0];
         const source = row.testimony, url = recordLink(row);
-        const label = source?.title || (url?.startsWith('https://www.govinfo.gov/') ? 'Read published hearing on GovInfo' :
-          source?.eventId || source?.documentKey ? 'Open hearing record' : 'Witness appearance');
-        const details = [source?.date ? hearingDateText(source.date) : formatRelationshipDates(row), ...profileRoles(records.map(r=>r.role_detail))].filter(Boolean);
+        const label = evidenceLabel(row);
+        const details = [source ? (source.date ? hearingDateText(source.date) : 'Date unavailable') : formatRelationshipDates(row), ...profileRoles(records.map(r=>r.role_detail))].filter(Boolean);
         return <li key={recordKey(row)}>
           {url ? <a href={url}>{label}</a> : label}
           {details.length > 0 && <span className="archive-source-meta">{details.join(' · ')}</span>}

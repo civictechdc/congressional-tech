@@ -1720,4 +1720,10 @@ test('testimony groups use canonical parties and distinct hearing identities, re
     'View 1 record','?tab=organizations&amp;org=agency','?tab=hearings&amp;hearing=301','?tab=documents&amp;key=document',
     '?tab=witnesses&amp;witness=wa','?tab=witnesses&amp;witness=wb'])assert.ok(html.includes(text),text);
   assert.equal((html.match(/hearing=301/g)??[]).length,1);
+  const page='https://www.banking.senate.gov/hearings/housing-finance';
+  const undated = {...row,valid_from:'1995-01-01',valid_through:'1995-01-01',testimony:{...source,
+    title:undefined,date:undefined,eventId:undefined,hearingUrl:page}};
+  const sourceHtml=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows:[undated],total:1,isOrg:false}));
+  for(const text of [page,'Housing finance','Date unavailable','View 1 hearing'])assert(sourceHtml.includes(text));
+  assert(!sourceHtml.includes('1995'));
 });

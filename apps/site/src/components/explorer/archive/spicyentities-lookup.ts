@@ -104,6 +104,7 @@ export interface TestimonyEvidence {
   readonly eventId?: string;
   readonly packageId?: string;
   readonly documentKey?: string;
+  readonly hearingUrl?: string;
   readonly organizations: readonly {id: string; name: string}[];
 }
 
