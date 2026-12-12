@@ -9,13 +9,14 @@ import {prepareDocumentContext} from './committee-document-context.mjs';
 import {refreshDocumentRelations} from './document-relations.mjs';
 import {prepareOrganizationWitnesses} from './organization-witness-context.mjs';
 import {prepareMemberHearings} from './member-hearing-context.mjs';
+import {writeObject} from './archive-object.mjs';
 import {readAttribution} from './explorer-attribution.mjs';
 import {openIdentity} from './explorer-identity.mjs';
 import {openDisclosures} from './explorer-disclosures.mjs';
 
 const required = ['base','base-root','archive','identity','disclosures','output',
   'attribution','attribution-sha256','disclosures-sha256'];
-const {values} = parseArgs({options:Object.fromEntries(required.map(name => [name,{type:'string'}]))});
+const {values} = parseArgs({options:Object.fromEntries([...required,'reuse-objects'].map(name => [name,{type:'string'}]))});
 for (const name of required) assert(values[name], 'Missing --' + name);
 const base = resolve(values.base), output = resolve(values.output);
 assert(![base, resolve(values.archive), resolve(values.identity), resolve(values.disclosures)].some(dir =>
@@ -46,12 +47,13 @@ await mkdir(dirname(output), {recursive:true});
 const stage = await mkdtemp(join(dirname(output), '.explorer-enrichments-'));
 const written = new Set();
 const counts = {};
+let reused = 0;
 async function put(value) {
   const bytes = Buffer.from(JSON.stringify(value));
   assert(bytes.length > 0 && bytes.length <= maxBytes, 'Prepared object exceeds reader limit');
   const sha = hash(bytes);
   if (!written.has(sha)) {
-    await writeFile(join(stage, 'objects', sha + '.json'), bytes);
+    if (await writeObject(join(stage,'objects'),sha+'.json',bytes,values['reuse-objects'])) reused++;
     written.add(sha);
   }
   return [sha, bytes.length];
@@ -118,7 +120,7 @@ try {
   selector.root = {path:'objects/' + sha256 + '.json', sha256, size};
   await writeFile(join(stage, 'selector.json'), JSON.stringify(selector));
   await writeFile(join(stage, 'receipt.json'), JSON.stringify({release:root.release_id, root:sha256,
-    ...root.enrichments, counts, identityOutcomes:identity.stats, stagedObjects:written.size}, null, 2));
+    ...root.enrichments, counts, identityOutcomes:identity.stats, reused, stagedObjects:written.size}, null, 2));
   await rename(stage, output);
   console.log('Prepared catalog', sha256, 'in', output);
 } finally {
