@@ -413,7 +413,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
       return rows.filter(item=>item.video_key!=null).map(item=>({video_key:String(item.video_key),duration_seconds:item.duration_seconds??null}));
     }finally{tables.delete('videos.parquet');verifiedTables.delete('videos.parquet');}
   };
-  const entityStore=createArchiveEntities({count,files,columns,value,row,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
+  const entityStore=createArchiveEntities({requireCompleteRelations:options.requireCompleteRelations,count,files,columns,value,row,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
     entityHasColumn:async(name,column)=>(await table(name+'.parquet',true)).names.includes(column)});
 
   const schema=async()=>JSON.parse(new TextDecoder().decode(await verified('schema.json')));
