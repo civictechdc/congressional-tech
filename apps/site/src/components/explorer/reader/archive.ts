@@ -729,14 +729,7 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
     locate,
     schema,
     kindSynonyms,
-    async openSaved(detail: any){
-      const saved=savedCopy(detail,options.rawBase??new URL('/',pointerUrl).href);
-      if(saved.compressedDownload||detail.saved_suffix!=='.gz')return saved;
-      const response=await fetcher(saved.url);if(!response.ok)throw new Error('Saved copy not found.');
-      const alreadyDecoded=response.headers.get('Content-Encoding')?.toLowerCase()==='gzip';
-      const stream=detail.saved_suffix==='.gz'&&!alreadyDecoded?response.body!.pipeThrough(new DecompressionStream('gzip')):response.body;
-      return {...saved,blob:await new Response(stream,{headers:{'Content-Type':detail.saved_media_type}}).blob()};
-    }
+    openSaved:(detail:any)=>readSavedCopy(detail,options.rawBase??new URL('/',pointerUrl).href,fetcher)
   };
   return reader;
 }
@@ -744,6 +737,17 @@ export async function openArchive(pointerUrl: string, options: any = {}) {
 export function detailProjection(detailNames: string[],listNames: string[]){
   const held=new Set(listNames);
   return detailNames.filter(name=>name!=='selected_text'&&name!=='page_metadata'&&!held.has(name));
+}
+
+/** A content-addressed saved file can be opened independently of the archive indexes. */
+export async function readSavedCopy(detail:any,rawBase:string,fetcher:typeof fetch=fetch) {
+  const saved=savedCopy(detail,rawBase);
+  if(saved.compressedDownload||detail.saved_suffix!=='.gz')return {...saved,blob:undefined};
+  const response=await fetcher(saved.url);
+  if(!response.ok||!response.body)throw new Error('Saved copy not found.');
+  const alreadyDecoded=response.headers.get('Content-Encoding')?.toLowerCase()==='gzip';
+  const stream=alreadyDecoded?response.body:response.body.pipeThrough(new DecompressionStream('gzip'));
+  return {...saved,blob:await new Response(stream,{headers:{'Content-Type':detail.saved_media_type}}).blob()};
 }
 
 export function savedCopy(detail: any,rawBase: string){

@@ -21,7 +21,7 @@ const rawBase=import.meta.env.PUBLIC_ARCHIVE_RAW_BASE_URL||'https://congressiona
           <a href={withBase('/mcp/')}>Use this data with your AI assistant</a>
         </div>
       </div>
-      <ArchiveExplorer pointerUrl={pointerUrl} rawBase={rawBase} client:load />
+      <ArchiveExplorer pilotUrl={import.meta.env.PUBLIC_WITNESS_PILOT_URL} pointerUrl={pointerUrl} rawBase={rawBase} client:load />
       <noscript><p>JavaScript is required to search Congress Explorer.</p></noscript>
     </div>
   </section>

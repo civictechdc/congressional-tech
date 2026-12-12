@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import test from 'node:test';
+import {createWitnessPilotReader} from './witness-pilot.ts';
+
+const base='https://data.example/preview/';
+const release='aa'.repeat(32);
+const docKey='42253b492a152f74';
+const personKey='ea56fc31f49abfb6';
+const alias='017508b294e610f4';
+const day='2026-03-03T00:00:00.000Z';
+
+function setup() {
+  const objects=new Map<string,string>();
+  function put(value:unknown) {
+    const data=JSON.stringify(value);
+    const sha256=createHash('sha256').update(data).digest('hex');
+    const path='objects/'+sha256+'.json';
+    objects.set(base+path,data);
+    return {path,sha256,size:Buffer.byteLength(data)};
+  }
+  const header={schema:1,release_id:release};
+  const row={list_row:26627,link_key:docKey,document_date:day,first_captured:null};
+  const detail={entry:{document:row,detail:{link_key:docKey},sources:[],recoveries:[],releaseId:release}};
+  const document=put({...header,key:docKey,detail});
+  const profile=put({...header,person:{person_key:personKey,appearances:[],documents:[row]},committees:[],
+    document_assets:{[docKey]:document}});
+  const root=put({...header,entries:{
+    [personKey]:{status:'active',asset:profile},[alias]:{status:'redirected',target:personKey},
+    ffffffffffffffff:{status:'unknown'},'00015c26c4c85002':{status:'unresolved'},
+    '18c298bd7ed4325c':{status:'ambiguous',candidates:[personKey,alias]},
+  },entityCounts:{list:9}});
+  const pointer='https://data.example/manifest.json';
+  const selector=base+'selector.json';
+  objects.set(pointer,JSON.stringify({release_id:release}));
+  objects.set(selector,JSON.stringify({...header,scope:'pilot',root}));
+  const requests:string[]=[];
+  const lookup=createWitnessPilotReader(selector,pointer,async input=>{
+    const url=String(input);
+    requests.push(url);
+    return new Response(objects.get(url),{status:objects.has(url)?200:404});
+  });
+  return {lookup,requests,objects,profile,root};
+}
+
+test('opens a stable-key document, preserves native list dates and uses its verified release',async()=>{
+  const {lookup,requests}=setup();
+  const signal=new AbortController().signal;
+  const loaded=await lookup(alias,undefined,signal);
+  assert.ok(loaded);
+  assert.equal(loaded.person.redirected_from,alias);
+  assert.equal(loaded.person.person_key,personKey);
+  assert.deepEqual(loaded.person.documents[0].document_date,new Date(day));
+  assert.equal(loaded.person.documents[0].first_captured,null);
+  assert.equal(requests.length,4);
+  const entry=await loaded.loadDocument(docKey,signal);
+  assert.equal(entry.entry.detail.link_key,docKey);
+  assert.deepEqual(entry.entry.document.document_date,new Date(day));
+  assert.equal(requests.length,5);
+  await assert.rejects(lookup(personKey,'bb'.repeat(32),signal),/release changed/);
+});
+
+test('separates absent, unresolved, ambiguous and outside-pilot keys',async()=>{
+  const {lookup}=setup();
+  const signal=new AbortController().signal;
+  assert.equal((await lookup('ffffffffffffffff',release,signal))?.person,null);
+  assert.equal((await lookup('00015c26c4c85002',release,signal))?.person.retired.status,'unresolved');
+  assert.deepEqual((await lookup('18c298bd7ed4325c',release,signal))?.person.retired.candidates,[personKey,alias]);
+  assert.equal(await lookup('0999999999999999',release,signal),null);
+});
+
+test('refuses missing or corrupted declared bytes before substituting legacy data',async()=>{
+  const {lookup,objects,profile,root}=setup();
+  const signal=new AbortController().signal;
+  const content=objects.get(base+root.path)!;
+  objects.set(base+root.path,content.replace('"list":9','"list":8'));
+  await assert.rejects(lookup(personKey,release,signal),/failed verification/);
+  objects.set(base+root.path,content);
+  objects.delete(base+profile.path);
+  await assert.rejects(lookup(personKey,release,signal),/Could not load/);
+});
+
+test('a release-matched explicit legacy selection rolls back new visits and pins the old reader',async()=>{
+  const {lookup,objects,requests}=setup();
+  objects.set(base+'selector.json',JSON.stringify({schema:1,scope:'legacy',release_id:release}));
+  let pinned:string|undefined;
+  assert.equal(await lookup(personKey,undefined,new AbortController().signal,id=>{pinned=id;}),null);
+  assert.equal(pinned,release);
+  assert.deepEqual(requests,['https://data.example/manifest.json',base+'selector.json']);
+});

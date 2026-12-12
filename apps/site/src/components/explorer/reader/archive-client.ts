@@ -1,13 +1,20 @@
 import {createWorkerClient} from './client.ts';
 export function createArchiveClient(pointerUrl:string,rawBase:string,onReload:()=>void){
   let releaseId:string|undefined;
+  function pinRelease(id:string) {
+    if (!/^[a-f0-9]{64}$/.test(id)) throw new Error('The archive did not identify its release.');
+    if (releaseId && id !== releaseId) throw new Error('The archive release changed. Reload this page.');
+    releaseId = id;
+  }
   const client=createWorkerClient({context:()=>({pointerUrl,rawBase,releaseId}),
     unavailableMessage:'The archive stopped loading. Try again or reload this page.',
     createWorker(){const worker=new Worker(new URL('./archive-worker.ts',import.meta.url),{type:'module'});worker.addEventListener('message',({data})=>{if(data.event==='reload')onReload();});return worker;},
-    validate(_url,data){if(!/^[a-f0-9]{64}$/.test(data.releaseId))throw new Error('The archive did not identify its release.');if(releaseId&&data.releaseId!==releaseId)throw new Error('The archive release changed. Reload this page.');releaseId=data.releaseId;}});
+    validate(_url,data){pinRelease(data.releaseId);}});
   const request=(operation:string,args:any={},signal?:AbortSignal)=>client.request('/'+operation,signal,args);
   return {
     ...client,
+    pinRelease,
+    get releaseId(){return releaseId;},
     request,
     openDocument:(indexOrKey:number|string,signal?:AbortSignal)=>
       request('openDocument',typeof indexOrKey==='string'&&!/^\d+$/.test(indexOrKey)?{key:indexOrKey}:{index:Number(indexOrKey)},signal),
