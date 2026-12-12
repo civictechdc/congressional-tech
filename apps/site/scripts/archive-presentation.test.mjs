@@ -104,7 +104,8 @@ test('blank and generic scrape titles fall back to clean congressional context a
     {...row,list_row:10,filename:'',title:null,format:'pdf',saved_kind:'recovery',congress:118,committee_keys:['hsju01'],document_kind:['witness-statement']}
   ],onSelect:()=>{}}));
   assert(blankRowsHtml.includes('Witness Statement — House Judiciary'));
-  assert(blankRowsHtml.includes('118th Congress · House Judiciary · Witness Statement'));
+  assert(blankRowsHtml.includes('118th Congress') && blankRowsHtml.includes('>House Judiciary</a>') && blankRowsHtml.includes('Witness Statement'));
+  assert(blankRowsHtml.includes('?tab=committees&amp;committee=hsju01'));
 });
 
 
@@ -1132,7 +1133,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     onInspectOrganization:()=>{},
     onSwitchToMetadata:()=>{},
   }));
-  assert(topOrgsHtml.includes('AI Policy Lab')&&topOrgsHtml.includes('4 matching appearances'));
+  assert(topOrgsHtml.includes('AI Policy Lab')&&topOrgsHtml.includes('4 matching witness listings'));
 });
 
 test('Wave 2 ArchiveExplorer triggers subjects load after switching from accountability tab, gates passageRows on info.status ready, and hides unsupported activeFilters pills',async()=>{
@@ -1850,4 +1851,23 @@ test('archive changes identify a download with its linked edition and size while
   assert.equal(detailPage.querySelector('h2').textContent,'Publisher report');
   assert.match(detailPage.textContent,/Title from linked edition/);
   assert.match(detailPage.textContent,/Original filenameDownload.aspx/);
+});
+
+test('document cards lead to a person and the related records without repeating listings',()=>{
+  const card={...row,meeting_keys:['118001'],committee_keys:['hsju00'],measure_keys:['118-hr-475'],
+    witness_keys:['listing-1'],witnessLink:{label:'Jamie Example',person:'person-1'}};
+  const html=renderToStaticMarkup(React.createElement(ArchiveRows,{rows:[card],onSelect:()=>{}}));
+  for(const target of ['witnesses&amp;person=person-1','hearings&amp;hearing=118001','committees&amp;committee=hsju00','subjects&amp;subject=118-hr-475']){
+    assert.equal(html.split('href="?tab='+target+'"').length,2,html);
+  }
+  assert.equal(html.split('Jamie Example').length,2);
+  assert(!html.includes('listing-1'));
+});
+
+test('a repeated statement URL appears once and keeps its evidence',async()=>{
+  const {StatementDocuments}=await compile('ArchiveRows.tsx');
+  const url='https://publisher.test/statement.pdf';
+  const html=renderToStaticMarkup(React.createElement(StatementDocuments,{urls:[url,url],reviews:[{url,status:'corroborated'}]}));
+  assert.equal(html.split(url).length,2);
+  assert.match(html,/Publisher statement/);
 });

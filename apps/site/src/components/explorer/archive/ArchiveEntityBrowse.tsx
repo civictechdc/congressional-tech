@@ -1,3 +1,4 @@
+import {meetingStatusLabel,subjectHeadline} from './hearing-resources.ts';
 import {organizationType} from './organization-type.ts';
 import {
   committeeShortLabel,
@@ -83,7 +84,7 @@ function resultCount(value: number, singular: string) {
 
 type ResultLink = Pick<ComponentProps<typeof ExplorerLink>, 'tab' | 'field' | 'value' | 'onOpen'>;
 function DirectoryResult({link, title, context, subtitle, children}: {
-  link: ResultLink; title: string; context?: string; subtitle?: string; children: ReactNode;
+  link: ResultLink; title: string; context?: ReactNode; subtitle?: ReactNode; children: ReactNode;
 }) {
   return <li>
     <div className="archive-row-main">
@@ -133,19 +134,25 @@ export function ArchiveEntityRows({
   return <ul className="archive-rows" data-archive-entity-list={tab}>{rows.map((item, idx) => {
     if (tab === 'hearings') {
       const id = String(item.event_id ?? item.meeting_key ?? '');
-      const committees = (item.committee_keys ?? []).slice(0,2).map((key: string) =>
-        committeeShortLabel(key, committeesCatalog, item.meeting_date || item.congress));
-      const context = [formatChamber(item.chamber), ...committees, formatMeetingType(item.meeting_type)].filter(Boolean).join(' · ');
+      const committees = [...new Set<string>(item.committee_keys ?? [])];
+      const context = <>
+        {[formatChamber(item.chamber),formatMeetingType(item.meeting_type)].filter(Boolean).join(' · ')}
+        {committees.map((key,index)=><span key={key}>
+          {(index>0 || item.chamber || item.meeting_type) && ' · '}
+          <ExplorerLink tab="committees" field="committee" value={key} onOpen={onInspectCommittee}>
+            {committeeShortLabel(key,committeesCatalog,item.meeting_date || item.congress)}
+          </ExplorerLink>
+        </span>)}
+      </>;
       const documents = item.documentCount ?? item.list_rows?.length ?? 0;
       const witnesses = item.witnessCount ?? item.witnesses?.length ?? 0;
-      const observed = item.outcome && item.outcome !== 'unknown' ? item.outcome : '';
-      const status = item.publisher_status || item.status;
+      const status = meetingStatusLabel(item);
       return <DirectoryResult key={id || idx} link={{tab,field:'hearing',value:id,onOpen:onInspectHearing}}
         title={item.title || 'Untitled hearing'} context={context}>
         <span>{item.meeting_date ? day(item.meeting_date) : 'Date unavailable'}</span>
-        {observed ? <span>Outcome: {observed}</span> : status && <span>Publisher status: {status}</span>}
+        {status && <span>{status}</span>}
         {documentCount(documents,'hearing',id)}
-        {witnesses > 0 && <span>{integer(witnesses)+' '+(witnesses === 1 ? 'witness' : 'witnesses')}</span>}
+        {witnesses > 0 && <span>{resultCount(witnesses,'witness listing')}</span>}
       </DirectoryResult>;
     }
 
@@ -179,7 +186,7 @@ export function ArchiveEntityRows({
       const id = String(item.org_id ?? '');
       return <DirectoryResult key={id || idx} link={{tab,field:'org',value:id,onOpen:onInspectOrganization}}
         title={item.display_name || 'Unnamed organization'} context={organizationType(item.kind)}>
-        {item.appearance_count > 0 && <span>{resultCount(item.appearance_count,'appearance')}</span>}
+        {item.appearance_count > 0 && <span>{resultCount(item.appearance_count,'witness listing')}</span>}
       </DirectoryResult>;
     }
 
@@ -197,13 +204,15 @@ export function ArchiveEntityRows({
     const id = String(item.subject_key ?? item.bill_id ?? item.nomination_id ?? '');
     const isNom = item.kind === 'nomination' || Boolean(item.nomination_id) || /^(?:\d+-)?pn-/i.test(id);
     const label = formatSubject(id,item);
-    const heading = item.short_title || item.title || item.description;
+    const heading = subjectHeadline(item);
     const context = [congressLabel(item.congress), isNom ? 'Presidential nomination' : 'Legislation',
       formatBillStage(item.status || item.stage),item.policy_area].filter(Boolean).join(' · ');
     const date = item.latest_action_date || item.introduced_date || item.received_date;
     return <DirectoryResult key={id || idx} link={{tab,field:'subject',value:id,onOpen:onInspectSubject}}
       title={heading && heading !== label ? label+' — '+heading : label} context={context}
-      subtitle={item.sponsor_name ? 'Sponsor: '+item.sponsor_name : undefined}>
+      subtitle={item.sponsor_name && <>Sponsor · {item.sponsor_member_key
+        ? <ExplorerLink tab="members" field="member" value={item.sponsor_member_key} onOpen={onInspectMember}>{item.sponsor_name}</ExplorerLink>
+        : item.sponsor_name}</>}>
       {date && <span>{item.latest_action_date ? 'Latest action' : item.introduced_date ? 'Introduced' : 'Received'} {day(date)}</span>}
       {documentCount(item.documentCount ?? item.list_rows?.length,'subject',id)}
     </DirectoryResult>;

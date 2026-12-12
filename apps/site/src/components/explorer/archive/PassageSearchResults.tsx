@@ -120,7 +120,7 @@ function PassageHitCard({
   return <li>
     <div className="archive-row-main">
       <span className="archive-row-context">
-        {[hit.crumb, hit.citationSource ? hit.citationSource.field : hit.kind === 'text' ? 'Indexed passage' : hit.kind]
+        {[hit.crumb, hit.citationSource ? 'Source passage' : hit.kind === 'text' ? 'Indexed passage' : hit.kind]
           .filter(Boolean).join(' · ')}
       </span>
       {!grouped && (hit.linkKey ? (
@@ -128,7 +128,7 @@ function PassageHitCard({
           <strong>{hit.title}</strong>
         </ExplorerLink>
       ) : <strong className="archive-passage-title">{hit.title}</strong>)}
-      {hit.snippet && <p className="archive-passage-snippet">{hit.snippet}</p>}
+      {hit.snippet && hit.snippet.trim()!==hit.title?.trim() && <p className="archive-passage-snippet">{hit.snippet}</p>}
       <div className="archive-pill-list">
         {hit.occurrences && hit.occurrences.length > 1 && <label>
           Citation occurrence{' '}
@@ -284,7 +284,7 @@ export function TopOrganizationsResults({
       </span>
     </div>
     <p className="archive-source-meta">
-      Ranked by witness appearances linked to an organization in the matching records.
+      Ranked by matching witness listings. Multiple sources may list the same person.
     </p>
     {rows.length === 0 ? (
       <div className="archive-zero-boundary" role="status">
@@ -307,7 +307,7 @@ export function TopOrganizationsResults({
               : org.sample_hearings?.length > 0 && <span>Find hearing · <a href={'?'+new URLSearchParams({tab:'hearings',q:org.sample_hearings[0]})}>{org.sample_hearings[0]}</a></span>}
           </div>
           <div className="archive-row-dates">
-            <span>{integer(org.matching_appearances)} matching {org.matching_appearances === 1 ? 'appearance' : 'appearances'}</span>
+            <span>{integer(org.matching_appearances)} matching witness {org.matching_appearances === 1 ? 'listing' : 'listings'}</span>
             <span>{integer(org.matching_hearings)} {org.matching_hearings === 1 ? 'hearing' : 'hearings'}</span>
           </div>
         </li>)}

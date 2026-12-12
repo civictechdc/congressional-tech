@@ -5,7 +5,9 @@ import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises'
 import {dirname, join, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {testimonyEvidence} from './testimony-evidence.mjs';
-import {prepareCommitteeDocuments} from './committee-document-context.mjs';
+import {prepareDocumentContext} from './committee-document-context.mjs';
+import {refreshDocumentRelations} from './document-relations.mjs';
+import {prepareOrganizationWitnesses} from './organization-witness-context.mjs';
 import {prepareMemberHearings} from './member-hearing-context.mjs';
 import {openIdentity} from './explorer-identity.mjs';
 import {openDisclosures} from './explorer-disclosures.mjs';
@@ -31,8 +33,9 @@ assert.equal(selector.scope, 'archive');
 assert.equal(selector.root.sha256, values['base-root'], 'Unexpected base catalog');
 const root = await readBase([selector.root.sha256, selector.root.size]);
 assert(root.schema === 2 && root.release_id === selector.release_id);
-const sortCommittee = await prepareCommitteeDocuments(root, resolve(values.archive));
-const decorateMember = await prepareMemberHearings(root, resolve(values.archive));
+const {sortCommittee,refreshRetiredLinks} = await prepareDocumentContext(root, resolve(values.archive));
+const {decorateOrganization,personFor} = await prepareOrganizationWitnesses(root,resolve(values.archive));
+const {decorateMember,meetingFor} = await prepareMemberHearings(root, resolve(values.archive));
 const identity = await openIdentity(resolve(values.identity), wanted => testimonyEvidence(root, readBase, wanted));
 const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge, resolve(values.archive), root.release_id);
 await mkdir(dirname(output), {recursive:true});
@@ -66,6 +69,7 @@ async function enrichBuckets(kind, buckets) {
         const record = kind === 'person' ? (row.status === 'active' ? row.person : null) : row;
         if (record && !record.retired) {
           tally.profiles++;
+          if (kind === 'organization') decorateOrganization(record);
           if (kind === 'member') decorateMember(record);
           if (kind === 'committee') {
             sortCommittee(record);
@@ -97,6 +101,8 @@ async function enrichBuckets(kind, buckets) {
 try {
   await mkdir(join(stage, 'objects'));
   assert(!root.enrichments, 'Use the original full record catalog as the base');
+  await refreshRetiredLinks(readBase,put);
+  await refreshDocumentRelations(root,readBase,put,personFor,meetingFor);
   await enrichBuckets('person', root.people);
   for (const kind of ['committee','member','organization','witness']) {
     const buckets = await readBase(root.entities[kind]);

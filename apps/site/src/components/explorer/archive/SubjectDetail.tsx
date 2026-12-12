@@ -14,6 +14,9 @@ import {
 } from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
 import {govInfoBillFile} from './govinfo-bill-file.ts';
+import {subjectHeadline,isNomination} from './hearing-resources.ts';
+import {RecordPage} from './RecordPage.tsx';
+import {ProfileHearingList} from './ProfileHearingList.tsx';
 import {SubjectCommittees} from './SubjectCommittees.tsx';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {BillRedlinePreview} from './BillRedlinePreview.tsx';
@@ -46,10 +49,11 @@ export function SubjectDetail({
   closeLabel?:string;
 }){
   if(!subject)return null;
-  const isNom=subject.kind==='nomination'||Boolean(subject.nomination_id)||/^(?:\d+-)?pn-/i.test(String(subject.subject_key??''));
+  const isNom=isNomination(subject);
   const key=String(subject.subject_key??subject.bill_id??subject.nomination_id??'');
   const label=formatSubject(key,subject);
-  const heading=subject.short_title||subject.title||subject.description||label;
+  const heading=subjectHeadline(subject)||label;
+  const official=isNom?subject.description:subject.title;
   const congressUrl=isNom?congressGovNominationUrl(subject):congressGovBillUrl(subject);
   const gpoUrl=isNom?null:gpoBillUrl(subject);
   const regsUrl=isNom?null:spicyRegsUrl(label);
@@ -82,7 +86,9 @@ export function SubjectDetail({
     <header className="archive-entity-header">
       <p className="archive-detail-context">{contextParts.join(' · ')}</p>
       <h2>{label}{heading&&heading!==label?` — ${heading}`:''}</h2>
-      {subject.short_title&&subject.title&&subject.title!==subject.short_title&&<p className="archive-source-meta">{subject.title}</p>}
+      {official&&official!==heading&&<details className="archive-source-meta">
+        <summary>{isNom?'Full nomination text':'Full bill title'}</summary><p>{official}</p>
+      </details>}
       <p className="archive-entity-meta">
         {(subject.introduced_date||subject.received_date)&&<span>
           <strong>{isNom?'Received:':'Introduced:'}</strong> {day(subject.introduced_date||subject.received_date)}
@@ -171,8 +177,8 @@ export function SubjectDetail({
 
     {!compact&&(subject.amendment_count>0||amendments.length>0)&&<div className="archive-entity-section">
       <h3>Amendments ({subject.amendment_count||amendments.length})</h3>
-      {amendments.length>0&&<ul className="archive-entity-list">
-        {amendments.slice(0,15).map((amdt:any,i:number)=>{
+      {amendments.length>0&&<RecordPage items={amendments} limit={15} label="amendments">{page=><ul className="archive-entity-list">
+        {page.map((amdt:any,i:number)=>{
           const amdtLabel=amdt.amendment_id
             ?formatAmendmentId(amdt.amendment_id)
             :`${amdt.type||amdt.amendment_type||'Amdt.'} ${amdt.number||amdt.amendment_number||i+1}`;
@@ -181,15 +187,15 @@ export function SubjectDetail({
             <strong>{amdtLabel}</strong>
             {amdtSponsor&&<span className="archive-source-meta">
               {' ('}
-              {amdt.sponsor_bioguide_id&&onMember
-                ?<button type="button" className="explorer-text-button" onClick={()=>onMember(String(amdt.sponsor_bioguide_id))}>{amdtSponsor}</button>
+              {amdt.sponsor_bioguide_id
+                ?<ExplorerLink tab="members" field="member" value={String(amdt.sponsor_bioguide_id)} onOpen={onMember}>{amdtSponsor}</ExplorerLink>
                 :amdtSponsor}
               {')'}
             </span>}
             {(amdt.purpose||amdt.description)&&<span className="archive-source-meta"> — {amdt.purpose||amdt.description}</span>}
           </li>;
         })}
-      </ul>}
+      </ul>}</RecordPage>}
     </div>}
 
     {/* Additive optional producer boundary: current bill SQL emits legislative metadata + amendments;
@@ -215,8 +221,8 @@ export function SubjectDetail({
 
     {!compact&&hearings.length>0&&<div className="archive-entity-section">
       <h3>Related Hearings ({hearings.length})</h3>
-      <ul className="archive-entity-list">
-        {hearings.map((h:any)=>{
+      <ProfileHearingList items={hearings} entries={h=>[h]} catalog={committeesCatalog}>{page=><ul className="archive-entity-list">
+        {page.map((h:any)=>{
           const ev=String(h.event_id??h.meeting_key??'');
           const title = h.title || `Hearing ${ev}`;
           const longTitle = title.length > 200;
@@ -229,13 +235,13 @@ export function SubjectDetail({
             {longTitle && <details className="archive-source-meta"><summary>Full hearing title</summary>{title}</details>}
           </li>;
         })}
-      </ul>
+      </ul>}</ProfileHearingList>
     </div>}
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
-      <h3>Archived Documents ({documents.length})</h3>
-      <ul className="archive-entity-list">
-        {[...documentGroups.entries()].slice(0,20).map(([groupKey,copies])=>{
+      <h3>Archived Documents ({documentGroups.size})</h3>
+      <RecordPage items={[...documentGroups.entries()]} limit={20} label="archived documents">{page=><ul className="archive-entity-list">
+        {page.map(([groupKey,copies])=>{
           const doc = copies[0];
           const pres = presentDocument(doc,undefined,undefined,undefined,committeesCatalog);
           return <li key={groupKey}>
@@ -252,7 +258,7 @@ export function SubjectDetail({
             </>}
           </li>;
         })}
-      </ul>
+      </ul>}</RecordPage>
     </div>}
   </section>;
 }

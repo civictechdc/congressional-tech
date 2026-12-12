@@ -248,7 +248,18 @@ export function SpicyEntitiesCard({
     <>
       <ProfileSources identifiers={validIds}
         entities={state.status === 'done' ? state.result.entities : []}
-        witnessDecisions={state.status === 'done' ? state.result.witnessDecisions : []} />
+        witnessDecisions={state.status === 'done' ? state.result.witnessDecisions : []}>
+        {state.status === 'done' && state.result.lookupReleaseId && <>
+          <p>SpicyEntities{state.result.asOf && ' · '+state.result.asOf}</p>
+          {!state.result.resolved && <p>No verified registry match for this profile.</p>}
+          {state.result.entities.map(ent=><p key={ent.entity_id}>
+            {ent.canonical_name}{ent.kind_detail && ' · '+ent.kind_detail.replaceAll('_',' ')}
+            {ent.current_successor_entity_ids.length > 0 && ' · Successors: '+ent.current_successor_entity_ids.join(', ')}
+          </p>)}
+        </>}
+        {state.status === 'done' && state.result.witnessDecisions.length > 0 && state.result.witnessDecisions.map((review,i)=>
+          <p key={i}>Lobbyist match review · {review.decision.replaceAll('_',' ')}{review.rule && ' · '+review.rule}</p>)}
+      </ProfileSources>
       <div className="archive-entity-meta" data-spicyentities-live-lookup="true">
         {state.status === 'idle' && (
           <button type="button" className="archive-measure-pill" onClick={handleResolve}>
@@ -256,7 +267,7 @@ export function SpicyEntitiesCard({
           </button>
         )}
         {state.status === 'loading' && (
-          <span>Resolving identity &amp; standing relationships from published SpicyEntities pack…</span>
+          <span>Finding related records…</span>
         )}
         {state.status === 'error' && (
           <span>
@@ -266,9 +277,9 @@ export function SpicyEntitiesCard({
             </button>
           </span>
         )}
-        {state.status === 'done' && !state.result.resolved && (
+        {!initialResult && state.status === 'done' && !state.result.resolved && (
           <span>
-            No publishable match found in the SpicyEntities release ({state.result.asOf ?? 'latest'}).
+            No related registry records found.
           </span>
         )}
         {state.status === 'done' && state.result.resolved && (
@@ -276,25 +287,11 @@ export function SpicyEntitiesCard({
             {state.result.entities.map((ent) => (
               <div key={ent.entity_id} style={{marginTop: '0.35rem'}}>
                 {state.result.entities.length > 1 && <strong>{ent.canonical_name}</strong>}
-                {ent.resolution_status && ent.resolution_status !== 'current' && <p>{ent.canonical_name} · {ent.resolution_status}</p>}
+                {ent.resolution_status && ent.resolution_status !== 'current' && <p>{ent.canonical_name} · {ent.resolution_status.replaceAll('_',' ')}</p>}
                 <PreparedRelationships key={ent.entity_id+String(ent.relationshipsRef?.[0] ?? '')} entity={ent} />
-                {!state.result.relationshipsAvailable && <span className="archive-source-meta">Standing relationships unavailable.</span>}
+                {!state.result.relationshipsAvailable && <span className="archive-source-meta">Related records are unavailable.</span>}
               </div>
             ))}
-            {state.result.lookupReleaseId && <details className="archive-source-meta archive-match-source">
-              <summary>About the registry match</summary>
-              <p>SpicyEntities · {state.result.asOf}</p>
-              {state.result.entities.map(ent=><p key={ent.entity_id}>{ent.canonical_name}{ent.kind_detail && ' · '+ent.kind_detail.replaceAll('_',' ')}
-                {ent.current_successor_entity_ids.length > 0 && ' · Successors: '+ent.current_successor_entity_ids.join(', ')}</p>)}
-            </details>}
-            {state.result.witnessDecisions.length > 0 && (
-              <div style={{marginTop: '0.35rem'}}>
-                <strong>Reviewed witness–lobbyist links:</strong>{' '}
-                {state.result.witnessDecisions.map((decision, i) => (
-                  <span key={i} className="archive-measure-pill" title={decision.rule ?? undefined}>{decision.decision}</span>
-                ))}
-              </div>
-            )}
           </div>
         )}
       </div>

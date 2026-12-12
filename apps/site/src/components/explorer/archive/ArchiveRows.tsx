@@ -34,21 +34,39 @@ export function ArchiveRows({
   return <ul className="archive-rows">{rows.map(row=>{
     const labels=dateLabels(row,row);
     const presented=presentDocument(row,undefined,undefined,undefined,committeesCatalog);
-    const showCapturedFirst=sort==='first_captured'&&Boolean(row.first_captured);
+    const showCapturedFirst=(sort==='first_captured'||row.document_date_status==='suspect')&&Boolean(row.first_captured)&&row.date_kind==='captured';
     const rawFormat=String(row.format??'').trim().toLowerCase();
     const effFormat=effectiveFormat(row);
     const rowFormatLabel=rawFormat==='other'&&effFormat&&effFormat!=='other'
       ?`${formatLabel('other')} (${formatLabel(effFormat)})`
       :formatLabel(effFormat);
+    const witness=row.witnessLink;
+    const context=[...new Set(presented.contextParts)].filter(part=>part!==presented.title &&
+      !(presented.generatedTitle && presented.title.startsWith(part+' ')));
     const hasMultipleVersions=Array.isArray(row.version_keys)&&row.version_keys.length>0;
     return <li key={row.list_row}>
       <div className="archive-row-main">
-        {presented.contextParts.length>0&&<span className="archive-row-context">{presented.contextParts.filter(part=>part!==presented.title).join(' · ')}</span>}
         <button type="button" className="archive-document" onClick={()=>onSelect(row.list_row)}>
           <strong>{presented.title}</strong>
         </button>
-        {presented.generatedTitle && presented.subtitle && <span className="archive-document-subtitle">{presented.subtitle}</span>}
-        {row.meeting_keys?.length === 1 && <ExplorerLink tab="hearings" field="hearing" value={String(row.meeting_keys[0])}>View hearing</ExplorerLink>}
+        {witness?.label && <ExplorerLink tab="witnesses" field={witness.person?'person':'witness'}
+          value={witness.person || row.witness_keys[0]}>{witness.label}</ExplorerLink>}
+        {context.length>0 && <span className="archive-row-context">{context.map((part,i)=>{
+          // A shared short label cannot identify which profile to open.
+          const committees=presented.committeeItems.filter(c=>c.shortLabel===part);
+          const committee=committees.length===1 && committees[0];
+          const subjects=presented.measures.filter((m:{label:string})=>m.label===part);
+          const subject=subjects.length===1 && subjects[0];
+          return <span key={part}>{i>0 && ' · '}{committee
+            ? <ExplorerLink tab="committees" field="committee" value={committee.code}>{part}</ExplorerLink>
+            : subject ? <ExplorerLink tab="subjects" field="subject" value={subject.key}>{part}</ExplorerLink> : part}</span>;
+        })}</span>}
+        {presented.generatedTitle && !witness && presented.subtitle && !/^(?:BILLS-|HHRG-.*-SD[0-9]+)/i.test(presented.subtitle) &&
+          <span className="archive-document-subtitle">{presented.subtitle}</span>}
+        <div className="archive-record-links">
+          {row.meeting_keys?.length === 1 && <ExplorerLink tab="hearings" field="hearing" value={String(row.meeting_keys[0])}>View hearing</ExplorerLink>}
+          {!witness && row.witness_keys?.length===1 && <ExplorerLink tab="witnesses" field="witness" value={row.witness_keys[0]}>View witness listing</ExplorerLink>}
+        </div>
       </div>
       <span className="archive-row-format">{rowFormatLabel}</span>
       <div className="archive-row-dates">

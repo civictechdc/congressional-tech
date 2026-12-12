@@ -1,14 +1,18 @@
+import {ProfileHearingList} from './ProfileHearingList.tsx';
+import {profileRole} from './profile-roles.ts';
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {committeeLabel, congressLabel, formatBytes, presentDocument, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
 import {formatRankedName} from '../reader/archive-entities.ts';
 import {groupWitnessHearingDocuments} from './witness-hearing-documents.ts';
-import {hearingDateText, hearingDocumentLabels, hearingRoleGroups, hearingStatementRoles, orderHearingRoles} from './witness-hearing-presentation.ts';
+import {committeePageLabel, hearingDateText, hearingDocumentLabels, hearingRoleGroups, hearingStatementRoles, orderHearingRoles} from './witness-hearing-presentation.ts';
 
 type EntityHandlers = {
   onSelect?: (row: number) => void;
   onHearing?: (key: string) => void;
   onWitness?: (key: string) => void;
   onCommittee?: (key: string) => void;
+  onOrganization?: (key: string) => void;
 };
 
 export function appearanceListingNote(item: any): string | null {
@@ -18,7 +22,7 @@ export function appearanceListingNote(item: any): string | null {
     : 'No longer listed by Congress.gov';
 }
 
-function WitnessDocumentList({documents, label, context, hearingDay, statementRole, committeesCatalog, onSelect}: {
+export function WitnessDocumentList({documents, label, context, hearingDay, statementRole, committeesCatalog, onSelect}: {
   documents: any[];
   label: string;
   context?: string;
@@ -30,7 +34,7 @@ function WitnessDocumentList({documents, label, context, hearingDay, statementRo
   if (!documents.length) return null;
   const presentations = documents.map(doc => presentDocument(doc, undefined, undefined, undefined, committeesCatalog));
   const labels = hearingDocumentLabels(documents.map((doc, index) => ({
-    title: presentations[index].title, filename: doc.filename, kinds: doc.document_kind,
+    title: presentations[index].title, kindLabel:presentations[index].kinds[0], filename: doc.filename, kinds: doc.document_kind,
   })), statementRole?.qualifier, statementRole?.preserveTitle);
   const entries = (start: number, end: number) => <ul className="archive-hearing-documents" aria-label={label}>
     {documents.slice(start, end).map((doc, offset) => {
@@ -39,7 +43,7 @@ function WitnessDocumentList({documents, label, context, hearingDay, statementRo
       const text = labels[index];
       const kind = pres.kinds[0];
       const originalTitle = text === pres.title || text.startsWith(`${pres.title} · file `);
-      const type = [originalTitle ? kind : '', pres.format, formatBytes(doc.saved_bytes)].filter(Boolean).join(', ');
+      const type = [originalTitle && kind !== pres.title ? kind : '', pres.format, formatBytes(doc.saved_bytes)].filter(Boolean).join(', ');
       const documentDay = day(doc.document_date);
       const documentDate = documentDay && documentDay !== hearingDay ? hearingDateText(documentDay) : '';
       const metadata = [documentDate, type].filter(Boolean).join(' · ');
@@ -80,6 +84,7 @@ export function WitnessHearingSections({
   onHearing,
   onWitness,
   onCommittee,
+  onOrganization,
 }: EntityHandlers & {
   appearances: any[];
   documents: any[];
@@ -94,7 +99,15 @@ export function WitnessHearingSections({
   recordLabel?: string | null;
   otherHeading?: string;
 }){
-  const {hearings, otherDocuments} = groupWitnessHearingDocuments(appearances, documents, witnessKey);
+  const {hearings, otherDocuments} = groupWitnessHearingDocuments(appearances.map(entry=>({
+    ...entry, position:profileRole(entry.position),
+  })), documents, witnessKey);
+  const affiliation = (entry:any,field:'organization'|'on_behalf_of')=>{
+    const label = entry[field];
+    const links = (entry.org_links ?? []).filter((link:any)=>link.field===field && link.org_id && link.raw_text===label);
+    const ids = [...new Set<string>(links.map((link:any)=>link.org_id))];
+    return ids.length===1 ? <ExplorerLink tab="organizations" field="org" value={ids[0]} onOpen={onOrganization}>{label}</ExplorerLink> : label;
+  };
   const isMemberStatement = (appearance: any) => showMemberStatements && appearance.witness_type === 'member_statement';
   let shown = hearings;
   if (compact) {
@@ -109,9 +122,11 @@ export function WitnessHearingSections({
 
   return <>
     {hearings.length > 0 && <section id={sectionId} tabIndex={sectionId ? -1 : undefined} className="archive-entity-section archive-hearings-target" aria-label={heading}>
-      <h3>{heading} ({appearances.length})</h3>
-      <ul className="archive-entity-list archive-hearing-cards">
-        {shown.map(hearing => {
+      <h3>{heading} ({hearings.length.toLocaleString('en-US')})</h3>
+      <ProfileHearingList key={sectionId || witnessKey} items={shown} catalog={committeesCatalog} compact={compact}
+        entries={hearing=>hearing.roles.map(role=>role.appearance)}>
+      {page=><ul className="archive-entity-list archive-hearing-cards">
+        {page.map(hearing => {
           const lead = hearing.roles[0].appearance;
           const orderedRoles = orderHearingRoles(hearing.roles);
           const roleData = orderedRoles.map(role => role.appearance);
@@ -123,7 +138,7 @@ export function WitnessHearingSections({
           const cleanTitle = String(lead.meeting_title || lead.title || '').trim().replace(/^[-–—]+\s+/, '').trim();
           const title = cleanTitle || (lead.package_id ? `Hearing Print ${lead.package_id}` :
             event ? `Hearing ${event}` : leadIsStatement ? '' :
-            lead.page_url ? 'Committee hearing page' : lead.occasion || 'Recorded Hearing Appearance');
+            lead.page_url ? committeePageLabel(lead.page_url) : 'Recorded hearing appearance');
           const hearingDay = day(lead.meeting_date);
           const hearingDate = hearingDay ? hearingDateText(hearingDay) : '';
           const congress = congressLabel(lead.congress);
@@ -169,8 +184,8 @@ export function WitnessHearingSections({
                   <div className="archive-hearing-role">
                     {rosterName && <span className="archive-source-meta">Listed as {rosterName}</span>}
                     {appearance.position && <strong>{appearance.position}</strong>}
-                    {appearance.organization && <span>{appearance.organization}</span>}
-                    {appearance.on_behalf_of && <span>On behalf of {appearance.on_behalf_of}</span>}
+                    {appearance.organization && <span>{affiliation(appearance,'organization')}</span>}
+                    {appearance.on_behalf_of && appearance.on_behalf_of!==appearance.organization && <span>On behalf of {affiliation(appearance,'on_behalf_of')}</span>}
                     {(notes.length > 0 || (source && onWitness) || isStatement) && <div className="archive-hearing-role-links">
                       {notes.length > 0 && <span className="archive-source-meta">{notes.join(' · ')}</span>}
                       {source && onWitness
@@ -199,7 +214,8 @@ export function WitnessHearingSections({
             </div>}
           </li>;
         })}
-      </ul>
+      </ul>}
+      </ProfileHearingList>
     </section>}
     {!compact && onSelect && otherDocuments.length > 0 && <section className="archive-entity-section" aria-label={otherHeading}>
       <h3>{otherHeading} ({otherDocuments.length})</h3>

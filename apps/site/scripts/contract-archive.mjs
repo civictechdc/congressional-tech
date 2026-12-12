@@ -86,6 +86,8 @@ async function checkRecordingAssociations(eventId){
       const hearing=page.getByRole('region',{name:'Hearing details'});
       await hearing.getByRole('heading',{name:'Video Recordings'}).waitFor();
       const evidence=hearing.getByRole('heading',{name:'Recording evidence'});
+      assert.equal(await evidence.isVisible(),false,'Recording observations stay inside Sources.');
+      await hearing.locator('details.archive-profile-sources > summary').click();
       await evidence.waitFor();
       const link=(name)=>hearing.getByRole('link',{name,exact:true}).filter({hasText:name});
       if(scoped){
@@ -97,7 +99,7 @@ async function checkRecordingAssociations(eventId){
       }else{
         await hearing.getByText('Recording associations · This release does not include this information.').waitFor();
         await link('Original recording observation').first().waitFor();
-        const packageEvidence=hearing.locator('details').filter({hasText:'Original package observations for CHRG-118hhrg55555'});
+        const packageEvidence=hearing.locator('details.archive-profile-sources details').filter({hasText:'Original package observations for CHRG-118hhrg55555'});
         await packageEvidence.locator('summary').click();
         assert.equal(await packageEvidence.getByRole('link',{name:'Original recording observation',exact:true}).getAttribute('href'),
           'https://example.test/watch');

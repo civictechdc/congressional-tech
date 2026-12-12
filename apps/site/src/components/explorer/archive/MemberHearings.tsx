@@ -2,7 +2,7 @@ import {publishedHearingPackageId} from '../reader/archive-entities.ts';
 import {day, PublicLink} from './ArchiveRows.tsx';
 import {committeeLabel, presentDocument, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
-import {RecordPage} from './RecordPage.tsx';
+import {ProfileHearingList} from './ProfileHearingList.tsx';
 import {hearingDateText} from './witness-hearing-presentation.ts';
 
 type Hearing = {event_id?:string|number; meeting_key?:string; title?:string; meeting_date?:string; committee_keys?:string[]; name_matched?:boolean};
@@ -59,7 +59,9 @@ export function MemberHearings({hearings, publications, catalog, onCommittee, on
     </details>}
     {publications.length>0 && <section className="archive-entity-section">
       <h3>Published hearings ({publications.length})</h3>
-      <RecordPage items={publications} limit={10} label="published hearings">{page=><ul className="archive-entity-list">
+      <ProfileHearingList items={publications} label="published hearings" catalog={catalog} placeholder="Topic, committee or year"
+        entries={({id,copies})=>[linked.get(id) ?? {title:presentDocument(copies[0],undefined,undefined,undefined,catalog).title,
+          meeting_date:day(copies[0].document_date),committee_keys:copies[0].committee_keys}]}>{page=><ul className="archive-entity-list">
         {page.map(({id,copies})=>{
           const doc=copies[0], meeting=linked.get(id);
           const date=day(meeting?.meeting_date ?? doc.document_date);
@@ -78,11 +80,12 @@ export function MemberHearings({hearings, publications, catalog, onCommittee, on
             </div>
           </li>;
         })}
-      </ul>}</RecordPage>
+      </ul>}</ProfileHearingList>
     </section>}
     {events.length>0 && <section className="archive-entity-section">
       <h3>Hearing listings ({events.length})</h3>
-      <RecordPage items={events} limit={25} label="hearings">{page=><ul className="archive-entity-list">
+      <ProfileHearingList items={events} pageSize={25} label="hearings" catalog={catalog}
+        entries={h=>[h]} placeholder="Topic, committee or year">{page=><ul className="archive-entity-list">
         {page.map((h,i)=>{
           const ev=eventKey(h);
           const date=day(h.meeting_date);
@@ -94,7 +97,7 @@ export function MemberHearings({hearings, publications, catalog, onCommittee, on
             {!!h.committee_keys?.length && <div className="archive-hearing-context">{committeeLinks(h.committee_keys,date)}</div>}
           </li>;
         })}
-      </ul>}</RecordPage>
+      </ul>}</ProfileHearingList>
     </section>}
   </>;
 }

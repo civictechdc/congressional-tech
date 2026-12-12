@@ -22,7 +22,7 @@ import {
   visibleArchiveTabs,
   type ArchiveTab,
 } from './ArchiveEntityBrowse.tsx';
-import {AccountabilityView, type AccountabilityKind} from './AccountabilityView.tsx';
+import {AccountabilityView, ChangeFilter, type AccountabilityKind} from './AccountabilityView.tsx';
 import {
   GuidedRecipesBar,
   PassageResults,
@@ -48,19 +48,30 @@ import {formatRankedName} from '../reader/archive-entities.ts';
 
 import {ExplorerLink} from './ExplorerLink.tsx';
 
+// Older notice labels disambiguate equal titles with a shortened link key.
+// Readers can identify each edition by its order and capture date instead.
+function editionLabel({label,key}:{label:string;key:string},index:number) {
+  if (!label || label===key) return 'Edition '+(index+1);
+  const short=key.slice(0,8);
+  if (label.endsWith(', '+short+')')) return label.slice(0,-(short.length+3))+')';
+  if (label.endsWith(' ('+short+')')) return label.slice(0,-(short.length+3));
+  return label;
+}
+
 export function RemovedDocumentNotice({removed,onNavigate}:{removed:any;onNavigate?:(key:string)=>void}){
   if(!removed)return null;
-  const items:Array<{key:string;label:string}>=Array.isArray(removed.versionItems)&&removed.versionItems.length
-    ?removed.versionItems
-    :(Array.isArray(removed.versions)?removed.versions.map((key:string)=>({key,label:key})):[]);
-  return <section className="archive-removed-notice" aria-label="Document removal">
-    <h2>{removed.lastFilename || 'Removed document'}</h2>
-    <p>This version is no longer available in the archive.</p>
-    {items.length > 0 && <><h3>Other versions at this address</h3>
-      <ul>{items.map((item,i)=><li key={item.key}><ExplorerLink tab="documents" field="key" value={item.key} onOpen={onNavigate}>
-        {item.label && item.label !== item.key ? item.label : 'Version '+(i+1)}
-      </ExplorerLink></li>)}</ul></>}
-    {removed.lastRelease && <details><summary>Archive source</summary><p>Last published in release <code>{removed.lastRelease}</code></p></details>}
+  const items:Array<{key:string;label:string}>=removed.versionItems??[];
+  return <section className="archive-removed-notice" aria-label="Retired archive link">
+    <h2>This archive link has been retired</h2>
+    <p>The archive has no designated replacement for this link.</p>
+    {items.length > 0 ? <><h3>Other editions at this address</h3>
+      <ol>{items.map((item,i)=><li key={item.key}><ExplorerLink tab="documents" field="key" value={item.key} onOpen={onNavigate}>
+        {editionLabel(item,i)}
+      </ExplorerLink></li>)}</ol></> : <p>No other public edition was found at this address.</p>}
+    {(removed.lastFilename||removed.lastRelease) && <details><summary>Link history</summary>
+      {removed.lastFilename && <p>Former filename · {removed.lastFilename}</p>}
+      {removed.lastRelease && <p>Last archive release · <code>{removed.lastRelease}</code></p>}
+    </details>}
   </section>;
 }
 
@@ -220,6 +231,7 @@ function WitnessPilotRoute({lookup,...props}:WorkspaceProps & {lookup:ReturnType
 export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {pilot?:PilotProfile}){
   const workspaceRef=useRef<HTMLDivElement>(null);
   const tabsRef=useRef<HTMLElement>(null);
+  const [filtersOpen,setFiltersOpen]=useState(false);
   const [selection,setSelection]=useState<number|null>(null),[savedError,setSavedError]=useState('');
   const [info,retryInfo]=useRequest(signal=>pilot
     ? Promise.resolve({releaseId:pilot.releaseId,count:pilot.entityCounts.list,committees:pilot.committees,entityCounts:pilot.entityCounts})
@@ -534,6 +546,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     activeEntities.subject;
 
   function switchTab(tab: ArchiveTab) {
+    setFiltersOpen(false);
     setSelection(null);
     navigate({
       tab,
@@ -560,7 +573,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       {visibleTabs.map(item=><button key={item.key} type="button" aria-current={nav.tab===item.key?'page':undefined}
         data-archive-tab={item.key} onClick={()=>switchTab(item.key)}>{item.label}</button>)}
     </nav>
-    <form className="archive-search" onSubmit={event=>{
+    {!isDetail && !isInspectingEntity && <form className="archive-search" onSubmit={event=>{
       event.preventDefault();
       const data=new FormData(event.currentTarget);
       filter({
@@ -576,17 +589,17 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       });
     }}>
       <label>
-        <span>{isDocTab?(nav.mode==='passages'?'Search extracted document text (full-text & hybrid)':nav.mode==='top_orgs'?'Find top testifying organizations by topic':'Search documents, legislation, or paste a URL'):isAccountabilityTab?'Filter removed, retired, recovered, or multi-edition records':`Search ${activeTabMeta.noun}`}</span>
+        <span>{isDocTab?(nav.mode==='passages'?'Search inside documents':nav.mode==='top_orgs'?'Find top testifying organizations by topic':'Search documents, legislation, or paste a URL'):isAccountabilityTab?'Search archive changes':`Search ${activeTabMeta.noun}`}</span>
         <input
           type="search"
           name="q"
           defaultValue={nav.text}
           key={`${nav.tab}:${nav.mode}:${nav.text}`}
-          placeholder={isDocTab?(nav.mode==='passages'?'Keywords or quoted phrase in testimony & hearings (e.g. "supply chain")':nav.mode==='top_orgs'?'Topic or policy area (e.g. artificial intelligence, water infrastructure)':'Title, bill (e.g. H.R. 475), filename, or https:// address'):isAccountabilityTab?'Filter by filename, link_key, release ID, or identity note':`Filter ${activeTabMeta.noun} by name, title, or identifier`}
+          placeholder={isDocTab?(nav.mode==='passages'?'Keywords or exact phrase':nav.mode==='top_orgs'?'Topic or policy area':'Title, bill, filename or URL'):isAccountabilityTab?'Title, filename or recovery note':`Filter ${activeTabMeta.noun} by name, title, or identifier`}
         />
       </label>
       <button className="explorer-button archive-search-button" type="submit">Search</button>
-    </form>
+    </form>}
     {!isDetail&&isDocTab&&<GuidedRecipesBar
       mode={nav.mode}
       currentQuery={nav.text}
@@ -594,8 +607,14 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
       onRunRecipe={(mode,topic)=>filter({mode,text:topic})}
       onOpenAccountability={()=>filter({tab:'accountability',mode:'metadata',churn:'all'})}
     />}
-    {showFilterBar&&<div className="archive-filters">
-      <label><span>Congress</span><select value={nav.congress} onChange={event=>filter({congress:event.target.value})}><option value="">All congresses</option>{congresses.map((item:any)=><option key={item.value} value={item.value}>{congressOptionLabel(item.value)}{nav.tab!=='witnesses'&&` (${integer(Number(item.count))})`}</option>)}</select></label>
+    {showFilterBar && !isAccountabilityTab && <button type="button" className="archive-filter-toggle explorer-text-button"
+      aria-expanded={filtersOpen} aria-controls="archive-filter-fields" onClick={()=>setFiltersOpen(!filtersOpen)}>
+      {filtersOpen?'Hide filters':showsDocMetadataFilters?'Filters and sorting':'Show filters'}
+    </button>}
+    {showFilterBar&&<div id="archive-filter-fields" className={isAccountabilityTab?'archive-filters archive-change-filters':'archive-filters'}>
+      {isAccountabilityTab&&<ChangeFilter kind={nav.churn} onChange={churn=>filter({churn})}
+        counts={accountabilityRows.status==='ready'?accountabilityRows.value?.counts:undefined}/>}
+      <label><span>Congress</span><select value={nav.congress} onChange={event=>filter({congress:event.target.value})}><option value="">All congresses</option>{congresses.map((item:any)=><option key={item.value} value={item.value}>{congressOptionLabel(item.value)}{!isAccountabilityTab&&nav.tab!=='witnesses'&&` (${integer(Number(item.count))})`}</option>)}</select></label>
       {showsChamber&&<label><span>Chamber</span><select value={nav.chamber} onChange={event=>filter({chamber:event.target.value})}><option value="">All chambers</option><option value="house">House</option><option value="senate">Senate</option><option value="joint">Joint</option></select></label>}
       {nav.tab==='subjects'&&<label><span>Subject type</span><select value={nav.subjectKind} onChange={event=>filter({subjectKind:event.target.value})}><option value="">Bills &amp; nominations</option><option value="bills">Bills &amp; resolutions</option><option value="nominations">Presidential nominations</option></select></label>}
       {showsCommittee&&<label><span>Committee</span><select value={nav.committee} onChange={event=>filter({committee:event.target.value})}><option value="">All committees</option>
@@ -677,6 +696,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
         compact
         onSelect={select}
         onHearing={inspectHearing}
+        onPerson={inspectPerson}
         onWitness={inspectWitness}
         onCommittee={inspectCommittee}
         onOrganization={inspectOrganization}
@@ -707,19 +727,18 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
         onClose={()=>filter({committee:''})}
       />}
     </>}
-    {isDetail?<div className="archive-detail-view"><button type="button" className="explorer-button archive-back-button" onClick={close}>← Back to {isDocTab?'documents':activeTabMeta.noun}</button>{detail.status==='ready'&&detail.value?.removed?<RemovedDocumentNotice removed={detail.value.removed} onNavigate={key=>navigate({...emptyNavigation,key})}/>:detail.status==='ready'?detail.value&&<>{redirectNote&&<p role="status" className="archive-redirect-note">{redirectNote}</p>}<ArchiveDetail entry={detail.value.entry} versions={detail.value.versions} meetings={detail.value.meetings} meetingDetails={detail.value.meetingDetails} relationStates={detail.value.relation_states} committees={detail.value.committees} subjects={detail.value.subjects} witnesses={detail.value.witnesses} members={detail.value.members} committeesCatalog={committeesCatalog} rawBase={rawBase} mark={nav.mark||null} markText={nav.mt||null} markUnit={nav.mu||null} onSelectedText={(index,signal)=>client.request('selectedText',{index},signal)} onPageMetadata={(index,signal)=>client.request('pageMetadata',{index},signal)} onSelect={select} onHearing={inspectHearing} onMeasure={inspectSubject} onSubject={inspectSubject} onCommittee={inspectCommittee} onWitness={inspectWitness} onMember={inspectMember} onOpenSaved={openSaved}/></>:<RequestMessage state={detail} retry={retryDetail} noun="this document"/>}</div>:
+    {isDetail?<div className="archive-detail-view"><button type="button" className="explorer-button archive-back-button" onClick={close}>← Back to {isDocTab?'documents':activeTabMeta.noun}</button>{detail.status==='ready'&&detail.value?.removed?<RemovedDocumentNotice removed={detail.value.removed} onNavigate={key=>navigate({...emptyNavigation,key})}/>:detail.status==='ready'?detail.value&&<>{redirectNote&&<p role="status" className="archive-redirect-note">{redirectNote}</p>}<ArchiveDetail entry={detail.value.entry} versions={detail.value.versions} meetings={detail.value.meetings} meetingDetails={detail.value.meetingDetails} relationStates={detail.value.relation_states} committees={detail.value.committees} subjects={detail.value.subjects} witnesses={detail.value.witnesses} members={detail.value.members} committeesCatalog={committeesCatalog} rawBase={rawBase} mark={nav.mark||null} markText={nav.mt||null} markUnit={nav.mu||null} onSelectedText={(index,signal)=>client.request('selectedText',{index},signal)} onPageMetadata={(index,signal)=>client.request('pageMetadata',{index},signal)} onSelect={select} onHearing={inspectHearing} onMeasure={inspectSubject} onSubject={inspectSubject} onCommittee={inspectCommittee} onWitness={inspectWitness} onPerson={inspectPerson} onMember={inspectMember} onOpenSaved={openSaved}/></>:<RequestMessage state={detail} retry={retryDetail} noun="this document"/>}</div>:
       isAccountabilityTab?(
         accountabilityRows.status==='ready'&&accountabilityRows.value?<AccountabilityView
           data={accountabilityRows.value}
           committeesCatalog={committeesCatalog}
           kindFilter={nav.churn||'all'}
-          onKindFilter={churn=>filter({churn})}
           onSelect={select}
           onNavigateKey={key=>navigate({key})}
           offset={nav.offset}
           pageSize={pageSize}
           onOffsetChange={offset=>navigate({offset})}
-        />:<RequestMessage state={accountabilityRows.status==='ready'?missingResults:accountabilityRows} retry={retryAccountability} noun="accountability records"/>
+        />:<RequestMessage state={accountabilityRows.status==='ready'?missingResults:accountabilityRows} retry={retryAccountability} noun="archive changes"/>
       ):isDocTab&&nav.mode==='passages'?(
         passageRows.status==='ready'&&passageRows.value?<PassageResults
           data={passageRows.value}
@@ -801,6 +820,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
                 releaseId={activeReleaseId}
                 onSelect={select}
                 onHearing={inspectHearing}
+                onPerson={inspectPerson}
                 onWitness={inspectWitness}
                 onCommittee={inspectCommittee}
                 onOrganization={inspectOrganization}

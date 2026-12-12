@@ -24,6 +24,9 @@ test('renders the date in plain English and follows roster order without changin
 
 test('uses plain submission labels while retaining names and same-kind variants', () => {
   assert.deepEqual(hearingDocumentLabels([
+    {title:'Witness Statement',kindLabel:'Witness Statement',filename:'HHRG-119-AP23-Wstate-JonesS-20260915.pdf',kinds:['witness-statement']},
+  ]), ['Read statement']);
+  assert.deepEqual(hearingDocumentLabels([
     {title: 'Wstate.pdf', filename: 'Wstate.pdf', kinds: ['witness-statement']},
     {title: 'Bio.pdf', filename: 'Bio.pdf', kinds: ['witness-biography']},
     {title: 'TTF.pdf', filename: 'TTF.pdf', kinds: ['testimony-disclosure']},

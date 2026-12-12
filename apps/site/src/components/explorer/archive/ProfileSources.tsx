@@ -1,3 +1,4 @@
+import {Children, type ReactNode} from 'react';
 import {PublicLink} from './ArchiveRows.tsx';
 import {buildSpicyGovLinks, ENTITY_SCHEMES, externalEntityIdUrl, normalizeEntityScheme} from './entity-resolvers.ts';
 import type {ResolvedSpicyEntity} from './spicyentities-lookup.ts';
@@ -45,7 +46,8 @@ export function OrganizationSourceLinks({entity}: {entity: Pick<ResolvedSpicyEnt
   )}</>;
 }
 
-export function ProfileSources({identifiers = [], entities = [], witnessDecisions = []}: {
+export function ProfileSources({identifiers = [], entities = [], witnessDecisions = [], children}: {
+  children?: ReactNode;
   identifiers?: readonly Identifier[];
   entities?: readonly Pick<ResolvedSpicyEntity, 'canonical_name' | 'identifiers'>[];
   witnessDecisions?: readonly {decision: string; lda_lobbyist_id: string | null}[];
@@ -68,7 +70,7 @@ export function ProfileSources({identifiers = [], entities = [], witnessDecision
     }
   }
   const populated = sections.filter(section => section.records.length);
-  if (!populated.length) return null;
+  if (!populated.length && !Children.toArray(children).length) return null;
   const biographies = sections[0].records.filter(record => record.biography);
   const biography = biographies.length === 1 ? biographies[0] : undefined;
   return <>
@@ -82,6 +84,7 @@ export function ProfileSources({identifiers = [], entities = [], witnessDecision
           {record.label !== record.value && <> · {record.value}</>}
         </li>)}</ul>
       </div>)}
+      {children}
     </details>
   </>;
 }
