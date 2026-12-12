@@ -45,9 +45,10 @@ export function OrganizationSourceLinks({entity}: {entity: Pick<ResolvedSpicyEnt
   )}</>;
 }
 
-export function ProfileSources({identifiers = [], entities = []}: {
+export function ProfileSources({identifiers = [], entities = [], witnessDecisions = []}: {
   identifiers?: readonly Identifier[];
   entities?: readonly Pick<ResolvedSpicyEntity, 'canonical_name' | 'identifiers'>[];
+  witnessDecisions?: readonly {decision: string; lda_lobbyist_id: string | null}[];
 }) {
   const groups = entities.map(entity => ({
     name: entity.canonical_name,
@@ -57,6 +58,15 @@ export function ProfileSources({identifiers = [], entities = []}: {
   const sections = groups.length <= 1
     ? [{name: '', records: sourceRecords([...identifiers, ...(groups[0]?.ids ?? [])])}]
     : [{name: '', records: sourceRecords(identifiers)}, ...groups.map(g => ({name: g.name, records: sourceRecords(g.ids)}))];
+  const listed = new Set(sections.flatMap(s => s.records.map(r => r.href)));
+  for (const review of witnessDecisions) {
+    if (!review.lda_lobbyist_id) continue;
+    const [record] = sourceRecords([{scheme:'lda_lobbyist', value:review.lda_lobbyist_id}]);
+    if (record && !listed.has(record.href)) {
+      sections.push({name: `Reviewed lobbyist match (${review.decision})`, records: [record]});
+      listed.add(record.href);
+    }
+  }
   const populated = sections.filter(section => section.records.length);
   if (!populated.length) return null;
   const biographies = sections[0].records.filter(record => record.biography);

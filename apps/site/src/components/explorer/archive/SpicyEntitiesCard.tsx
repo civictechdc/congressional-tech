@@ -1,6 +1,4 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {PublicLink} from './ArchiveRows.tsx';
-import {buildSpicyGovLinks} from './entity-resolvers.ts';
 import {ProfileSources} from './ProfileSources.tsx';
 import {readEnrichment} from './enrichment-assets.ts';
 import {
@@ -300,7 +298,9 @@ export function SpicyEntitiesCard({
 
   return (
     <>
-      <ProfileSources identifiers={validIds} entities={state.status === 'done' ? state.result.entities : []} />
+      <ProfileSources identifiers={validIds}
+        entities={state.status === 'done' ? state.result.entities : []}
+        witnessDecisions={state.status === 'done' ? state.result.witnessDecisions : []} />
       <div className="archive-entity-meta" data-spicyentities-live-lookup="true">
         <strong>SpicyEntities registry:</strong>{' '}
         {state.status === 'idle' && (
@@ -348,12 +348,9 @@ export function SpicyEntitiesCard({
             {state.result.witnessDecisions.length > 0 && (
               <div style={{marginTop: '0.35rem'}}>
                 <strong>Reviewed witness–lobbyist links:</strong>{' '}
-                {state.result.witnessDecisions.map((decision, i) => {
-                  const link = decision.lda_lobbyist_id && buildSpicyGovLinks([{scheme:'lda_lobbyist', value:decision.lda_lobbyist_id}])[0];
-                  return <span key={i} className="archive-measure-pill">
-                    {decision.decision}{link && <> · <PublicLink url={link.href}>Lobbying filings</PublicLink></>}
-                  </span>;
-                })}
+                {state.result.witnessDecisions.map((decision, i) => (
+                  <span key={i} className="archive-measure-pill" title={decision.rule ?? undefined}>{decision.decision}</span>
+                ))}
               </div>
             )}
           </div>
