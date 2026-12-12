@@ -1759,6 +1759,10 @@ test('testimony groups use canonical parties and distinct hearing identities, re
     'View 1 record','?tab=organizations&amp;org=agency','?tab=hearings&amp;hearing=301','?tab=documents&amp;key=document',
     '?tab=witnesses&amp;witness=wa','?tab=witnesses&amp;witness=wb'])assert.ok(html.includes(text),text);
   assert.equal((html.match(/hearing=301/g)??[]).length,1);
+  const incoming = ['alice','alicia'].map(personKey=>({...row,direction:'incoming',counterparty_entity_id:'person:shared',
+    counterparty_name:personKey,testimony:{...source,witnessKey:personKey+'1',personKey}}));
+  const reverse=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows:incoming,total:2,isOrg:true}));
+  for(const text of ['Witnesses who represented this organization (2)','person=alice','person=alicia'])assert(reverse.includes(text));
   const prints = ['one','two'].map(key=>({...row,relationship_key:key,testimony:{...source,
     eventId:undefined,packageId:'CHRG-'+key,documentKey:key}}));
   const copies=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows:prints,total:2,isOrg:false}));
