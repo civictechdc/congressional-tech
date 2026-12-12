@@ -1,0 +1,115 @@
+"""Add verified JSON objects to an immutable Explorer catalog and publish its new selector last."""
+import argparse
+import base64
+import gzip
+import hashlib
+import json
+import re
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import boto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
+
+SHA = re.compile(r'[0-9a-f]{64}')
+PUBLIC = 'https://congressional-data.spicygov.ai/viewer-publications/'
+AGENT = 'congressional-tech-explorer-publication/1.0 (+https://github.com/civictechdc/congressional-tech)'
+
+
+def public_bytes(url):
+    req = urllib.request.Request(url, headers={'User-Agent': AGENT, 'Accept-Encoding': 'gzip'})
+    with urllib.request.urlopen(req, timeout=30) as response:
+        body = response.read()
+        return gzip.decompress(body) if response.headers.get('Content-Encoding') == 'gzip' else body
+
+
+def run(data, endpoint, bucket, workers):
+    receipt = json.loads((data / 'receipt.json').read_bytes())
+    selector = (data / 'selector.json').read_bytes()
+    selection = json.loads(selector)
+    base, root = receipt['baseRoot'], selection['root']['sha256']
+    if not SHA.fullmatch(base) or not SHA.fullmatch(root) or root != receipt['root']:
+        raise ValueError('Unexpected catalog identity')
+    prefix = f'viewer-publications/catalogs/{base}/'
+    public_pool = PUBLIC + f'catalogs/{base}/'
+    def check_selection():
+        live = json.loads(public_bytes(PUBLIC + 'manifest.json'))
+        previous = json.loads(public_bytes(public_pool + 'selector.json'))
+        if live['release_id'] != selection['release_id'] or previous['release_id'] != live['release_id'] or previous['root']['sha256'] != base:
+            raise ValueError('The production archive or base catalog differs from the build')
+    check_selection()
+    objects = data / 'objects'
+    paths = list(objects.iterdir())
+    if len(paths) != receipt['stagedObjects'] or (objects / (root + '.json')).stat().st_size != selection['root']['size']:
+        raise ValueError('Incomplete staged object inventory')
+    config = Config(max_pool_connections=workers, retries={'mode':'standard','max_attempts':8},
+                    request_checksum_calculation='when_required')
+    client = boto3.client('s3', endpoint_url=endpoint, region_name='auto', config=config)
+
+    def inventory():
+        return {o['Key']: (o['Size'], o['ETag'].strip('"'))
+                for page in client.get_paginator('list_objects_v2').paginate(Bucket=bucket, Prefix=prefix)
+                for o in page.get('Contents', [])}
+
+    existing = inventory()
+    def put(key, raw, sha):
+        encoded = gzip.compress(raw, compresslevel=4, mtime=0)
+        md5 = hashlib.md5(encoded, usedforsecurity=False)
+        identity = (len(encoded), md5.hexdigest())
+        if key in existing:
+            if existing[key] != identity:
+                raise ValueError(f'Existing object differs: {key}')
+        else:
+            try:
+                result = client.put_object(Bucket=bucket, Key=key, Body=encoded, IfNoneMatch='*',
+                    ContentMD5=base64.b64encode(md5.digest()).decode(), ContentType='application/json',
+                    ContentEncoding='gzip', CacheControl='public,max-age=31536000,immutable',
+                    Metadata={'sha256':sha, 'decoded-bytes':str(len(raw))})
+                if result['ETag'].strip('"') != identity[1]:
+                    raise ValueError(f'Upload checksum mismatch: {key}')
+            except ClientError as error:
+                if error.response['ResponseMetadata']['HTTPStatusCode'] not in {409,412}:
+                    raise
+                head = client.head_object(Bucket=bucket, Key=key)
+                if (head['ContentLength'], head['ETag'].strip('"')) != identity:
+                    raise ValueError(f'Concurrent upload differs: {key}') from error
+        return key, identity
+
+    def upload(path):
+        raw = path.read_bytes()
+        sha = hashlib.sha256(raw).hexdigest()
+        if path.name != sha + '.json':
+            raise ValueError(f'Object failed verification: {path}')
+        return put(prefix + 'objects/' + path.name, raw, sha)
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        expected = {}
+        for key, identity in pool.map(upload, paths):
+            expected[key] = identity
+            if len(expected) % 10000 == 0:
+                print(f'Verified {len(expected)} of {len(paths)} prepared objects', flush=True)
+    remote = inventory()
+    if any(remote.get(k) != identity for k, identity in expected.items()):
+        raise ValueError('Uploaded object inventory mismatch')
+    if hashlib.sha256(public_bytes(public_pool + selection['root']['path'])).hexdigest() != root:
+        raise ValueError('Public root failed verification')
+    check_selection()
+    name = f'selector-{root}.json'
+    put(prefix + name, selector, hashlib.sha256(selector).hexdigest())
+    if public_bytes(public_pool + name) != selector:
+        raise ValueError('Public selector failed verification')
+    new = {k:v for k,v in expected.items() if k not in existing}
+    return {'selector':public_pool + name, 'root':root, 'verifiedObjects':len(expected),
+            'addedObjects':len(new), 'addedGzipBytes':sum(v[0] for v in new.values())}
+
+
+if __name__ == '__main__':
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument('--data', type=Path, required=True)
+    args.add_argument('--endpoint', required=True)
+    args.add_argument('--bucket', default='congressional-tech-raw')
+    args.add_argument('--workers', type=int, default=48, choices=range(1, 129), metavar='1..128')
+    options = args.parse_args()
+    print(json.dumps(run(options.data, options.endpoint, options.bucket, options.workers)))
