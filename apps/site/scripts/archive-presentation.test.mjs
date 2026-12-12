@@ -306,6 +306,25 @@ test('hearing transcript inventory preserves printed, committee and caption sour
     'Both genuine document sources keep their existing document actions.');
 });
 
+test('same-named committees link to their respective chambers in bill profiles and previews', async()=>{
+  const {JSDOM}=await import('jsdom');
+  const name='Committee on the Judiciary';
+  const committeesCatalog=[
+    {system_code:'hsju00',name,chamber:'house'},
+    {system_code:'ssju00',name,chamber:'senate'},
+    {system_code:'hsag00',name:'Committee on Agriculture',chamber:'house'},
+  ];
+  const subject={bill_id:'118-hconres-40',committees:committeesCatalog.map(c=>c.system_code)};
+  for(const compact of [false,true]){
+    const html=renderToStaticMarkup(React.createElement(SubjectDetail,{subject,committeesCatalog,compact}));
+    const doc=JSDOM.fragment(html);
+    const label=code=>doc.querySelector('a[href*="committee='+code+'"]').textContent;
+    assert.equal(label('hsju00'),'House · '+name);
+    assert.equal(label('ssju00'),'Senate · '+name);
+    assert.equal(label('hsag00'),'Committee on Agriculture');
+  }
+});
+
 test('subject committee cards count every published occurrence when action labels and dates coincide', async()=>{
   const {JSDOM}=await import('jsdom');
   const action={system_code:'hspw00',activity:'Discharged from',date:'2023-05-23T00:00:00.000Z'};
@@ -1050,7 +1069,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
       counts:{removedOn:1,hidden:0,retiredRedirected:1,retiredRemoved:1,recoveredOnly:1,withIdentityNote:1,multiEdition:1},
       total:4,
       rows:[
-        {churn_kind:'removed_on',list_row:0,document:row,removed_on:'2025-03-01',recoveries:[],edition_count:0},
+        {churn_kind:'removed_on',list_row:0,document:{...row,title:'Page not found'},removed_on:'2025-03-01',recoveries:[],edition_count:0},
         {churn_kind:'retired_redirected',link_key:'aaaa1111bbbb2222',successor_key:'cccc3333dddd4444',last_release_id:'0'.repeat(64),last_filename:'Old.pdf',address_versions:[]},
         {churn_kind:'recovered_only',list_row:1,document:{...row,list_row:1,saved_kind:'recovery'},recoveries:[{kind:'recovered_document',identity_note:'Authored provenance note'}],has_identity_note:true,edition_count:0},
         {churn_kind:'multi_edition',list_row:2,document:{...row,list_row:2},version_keys:['ed-1','ed-2'],edition_count:2,recoveries:[]},
@@ -1064,6 +1083,8 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     pageSize:30,
     onOffsetChange:()=>{},
   }));
+  assert.match(accHtml,/class="archive-row-context">[^<]*Publisher error page<\/span>/);
+  assert(!accHtml.includes('class="archive-row-format">Publisher error page'));
   for(const expected of ['Removed from hearing page','Archive address replaced','Open replacement document','?tab=documents&amp;key=cccc3333dddd4444','Recovered document','Authored provenance note','2 linked editions','Subscribe to changes']){
     assert(accHtml.includes(expected),`Missing in AccountabilityView: ${expected}`);
   }
