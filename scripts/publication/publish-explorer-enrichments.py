@@ -25,7 +25,21 @@ def public_bytes(url):
         return gzip.decompress(body) if response.headers.get('Content-Encoding') == 'gzip' else body
 
 
-def run(data, endpoint, bucket, workers):
+def check_archive(release, live, *, staged_after=None, staged=None):
+    """Prepare against either the selected generation or its exact staged successor."""
+    if not isinstance(release, str) or not SHA.fullmatch(release):
+        raise ValueError('Invalid archive ID')
+    if staged_after is None:
+        if live.get('release_id') != release:
+            raise ValueError('The production archive differs from the build')
+    elif (not SHA.fullmatch(staged_after) or release == staged_after
+          or live.get('release_id') != staged_after or not staged
+          or staged.get('previous_release_id') != staged_after
+          or staged.get('release_id') != release):
+        raise ValueError('The staged archive and its predecessor differ from the build')
+
+
+def run(data, endpoint, bucket, workers, *, staged_after=None):
     receipt = json.loads((data / 'receipt.json').read_bytes())
     selector = (data / 'selector.json').read_bytes()
     selection = json.loads(selector)
@@ -36,10 +50,17 @@ def run(data, endpoint, bucket, workers):
         raise ValueError('Unexpected record selector')
     prefix = f'viewer-publications/catalogs/{base}/'
     public_pool = PUBLIC + f'catalogs/{base}/'
+    if staged_after is not None:
+        from viewer_publication.archive_publish import read_staged_pointer
+        reader = boto3.client('s3', endpoint_url=endpoint, region_name='auto',
+                              config=Config(retries={'total_max_attempts': 1}))
+
     def check_selection():
         live = json.loads(public_bytes(PUBLIC + 'manifest.json'))
+        staged = read_staged_pointer(reader, bucket=bucket) if staged_after is not None else None
+        check_archive(selection['release_id'], live, staged_after=staged_after, staged=staged)
         previous = json.loads(public_bytes(public_pool + 'selector.json'))
-        if live['release_id'] != selection['release_id'] or previous['release_id'] != live['release_id'] or previous['root']['sha256'] != base:
+        if previous['release_id'] != selection['release_id'] or previous['root']['sha256'] != base:
             raise ValueError('The production archive or base catalog differs from the build')
     check_selection()
     objects = data / 'objects'
@@ -113,5 +134,6 @@ if __name__ == '__main__':
     args.add_argument('--endpoint', required=True)
     args.add_argument('--bucket', default='congressional-tech-raw')
     args.add_argument('--workers', type=int, default=48, choices=range(1, 129), metavar='1..128')
+    args.add_argument('--staged-after', help='Prepare an immutable selector for the staged successor of this live ID')
     options = args.parse_args()
-    print(json.dumps(run(options.data, options.endpoint, options.bucket, options.workers)))
+    print(json.dumps(run(options.data, options.endpoint, options.bucket, options.workers, staged_after=options.staged_after)))
