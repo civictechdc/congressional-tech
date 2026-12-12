@@ -189,6 +189,11 @@ const links = [
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
+      /* Right-edge fade cues that the nav scrolls, since the scrollbar is
+         hidden. shortcut: the fade stays visible at scroll-end; upgrade to a
+         scroll-driven mask once animation-timeline has Safari/Firefox support. */
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
+      mask-image: linear-gradient(to right, #000 calc(100% - 1.75rem), transparent);
     }
 
     .main-nav::-webkit-scrollbar {
