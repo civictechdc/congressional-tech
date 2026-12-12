@@ -1,3 +1,4 @@
+import {ProfileHearingList} from './ProfileHearingList.tsx';
 import {ProfileDocuments} from './ProfileDocuments.tsx';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {RecordPage} from './RecordPage.tsx';
@@ -109,7 +110,8 @@ export function CommitteeDetail({
 
     {hearings.length>0&&<section ref={hearingSection} tabIndex={-1} className="archive-entity-section archive-hearings-target" aria-label="Committee hearings">
       <h3>{previewHearings ? 'Selected hearings' : `Hearings (${hearings.length})`}</h3>
-      <RecordPage key={code} items={previewHearings ? hearings.slice(0,3) : hearings} limit={10} label="hearings">{page=><ul className="archive-entity-list">
+      <ProfileHearingList key={code} items={previewHearings ? hearings.slice(0,3) : hearings}
+        label="hearings" placeholder="Topic or year" entries={h=>[h]}>{page=><ul className="archive-entity-list">
         {page.map((h:any)=>{
           const ev=String(h.event_id??h.meeting_key??'');
           return <li key={ev}>
@@ -119,7 +121,7 @@ export function CommitteeDetail({
             {h.meeting_date&&<span className="archive-source-meta"> · {day(h.meeting_date)}</span>}
           </li>;
         })}
-      </ul>}</RecordPage>
+      </ul>}</ProfileHearingList>
     </section>}
 
     {subcommittees.length>0&&<details className="archive-entity-section">
@@ -159,7 +161,7 @@ export function CommitteeDetail({
     </div>}
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
-      <h3>Recent Committee Documents ({documents.length})</h3>
+      <h3>Recent committee documents ({documents.length.toLocaleString()})</h3>
       <ProfileDocuments key={code} documents={documents} hearings={hearings}
         catalog={committeesCatalog} onSelect={onSelect} onHearing={onHearing}/>
     </div>}

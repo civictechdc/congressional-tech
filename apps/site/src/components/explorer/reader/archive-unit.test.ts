@@ -584,8 +584,8 @@ test('cat2-pkk1 and P0-3b: dynamic 2027+ date bound, suspect list-row dates, bar
     {key:'58cc6f3f89fac200',doc:{filename:'CHRG-115hhrg24725.pdf',format:'pdf',first_captured:'2024-01-02'}},
     {key:'a7b7aa76c6268c40',doc:{filename:'CHRG-115hhrg24725.pdf',format:'pdf',first_captured:'2024-06-01'}},
   ]);
-  assert.equal(sameFilenameParts[0].label,'CHRG-115hhrg24725.pdf (captured 2024-01-02, PDF, 58cc6f3f)');
-  assert.equal(sameFilenameParts[1].label,'CHRG-115hhrg24725.pdf (captured 2024-06-01, PDF, a7b7aa76)');
+  assert.equal(sameFilenameParts[0].label,'CHRG-115hhrg24725.pdf (captured 2024-01-02, PDF, edition 1)');
+  assert.equal(sameFilenameParts[1].label,'CHRG-115hhrg24725.pdf (captured 2024-06-01, PDF, edition 2)');
 });
 
 for(const scenario of ['ready','missing','unavailable','changed'] as const)test(`recording duration uses the selected release's video data: ${scenario} (ct-aq4w)`,async()=>{

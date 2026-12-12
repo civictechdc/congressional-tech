@@ -1,5 +1,5 @@
 import {formatRelationshipDates, type ResolvedStandingRelationship} from './spicyentities-lookup.ts';
-import {hearingDateText} from './witness-hearing-presentation.ts';
+import {committeePageLabel, hearingDateText} from './witness-hearing-presentation.ts';
 import {profileRoles} from './profile-roles.ts';
 
 type Row = ResolvedStandingRelationship;
@@ -50,10 +50,7 @@ function evidenceDate(row: Row) {
 function evidenceLabel(row: Row) {
   const source = row.testimony;
   if (source?.title) return source.title;
-  if (source?.hearingUrl) {
-    const slug = new URL(source.hearingUrl).pathname.match(/\/hearings?\/([a-z][a-z0-9-]*[a-z0-9])\/?$/i)?.[1];
-    return slug?.replaceAll('-', ' ').replace(/^./, c => c.toUpperCase()) || 'Open committee hearing page';
-  }
+  if (source?.hearingUrl) return committeePageLabel(source.hearingUrl);
   if (source?.eventId || source?.documentKey) return 'Open hearing record';
   if (source?.packageId) return 'Read published hearing on GovInfo';
   return 'Witness appearance';

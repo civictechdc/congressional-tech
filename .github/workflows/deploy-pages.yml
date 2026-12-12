@@ -59,10 +59,10 @@ jobs:
         env:
           CATALOG_BASE: https://congressional-data.spicygov.ai/viewer-publications/catalogs
           RELEASE_ID: 70837f792cbea5e18c45639502ba3d4b6cc951427fea87f0b1d1888c25c0059d
-          INDEX_SHA: b1c6ddcd2dc77f41c978eb0afc59eed8b6597aa98c1c66f88f6f31d17827cdf9
-          BUNDLE_SHA: c9e76e13695043c6ee029c18621c38492e0f18bcc0784d696cdfada8426d0387
+          INDEX_SHA: 1873739096d107831f4e2cc0aebf1b90ced6300c158b09e02ff9f67c1660d364
+          BUNDLE_SHA: 87a7b273f6c2f4b165447778172fceef8a7e1b5e5e1692e784679932eb7b393d
           RECORD_POOL: 39fc3b52199057f6a5021877e383b482a0b1f015ac4ae02f7e4859ff4b40d498
-          RECORD_ROOT: a2d6fa26dcdc5c71565362dbc8760ea653b81f52b9c80a43bca666de428e6dc4
+          RECORD_ROOT: 873ab75ac458e4c060ed1e0499c0afe19047c245af1e51ae85706c2401bf3496
         working-directory: ${{ runner.temp }}
         run: |
           curl --fail --silent --show-error --location --retry 3 --output browse.tar.gz \

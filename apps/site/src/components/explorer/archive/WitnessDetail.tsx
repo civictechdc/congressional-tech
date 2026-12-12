@@ -77,7 +77,7 @@ export function WitnessDetail({
       <h2>{witnessLabel(witness)}</h2>
       {witness.retirement_status==='retired'&&<p className="archive-source-meta">Retired</p>}
       {witnessUnlisted&&<p className="archive-source-meta">{witnessUnlisted}</p>}
-      {witness.credentials&&<p className="archive-entity-meta"><strong>Credentials:</strong> {witness.credentials}</p>}
+      {witness.credentials && !witness.name && <p className="archive-entity-meta"><strong>Credentials:</strong> {witness.credentials}</p>}
       {(uniqueOrgLinks.length>0||organizations.length>0)&&<p className="archive-entity-meta">
         <strong>Organizations:</strong>{' '}
         {uniqueOrgLinks.length>0&&onOrganization
@@ -89,6 +89,9 @@ export function WitnessDetail({
           :organizations.join(' · ')}
       </p>}
       {positions.length>0&&<p className="archive-entity-meta"><strong>{positions.length === 1 ? 'Role' : 'Roles'}:</strong> {positions.join(' · ')}</p>}
+      {witness.position && !positions.includes(witness.position) && <details className="archive-source-meta">
+        <summary>Original role</summary>{witness.position}
+      </details>}
       {named && onMember && <p className="archive-entity-meta">
         <button type="button" className="archive-measure-pill" onClick={()=>onMember(named.bioguide_id)}>View member profile</button>
       </p>}
@@ -113,6 +116,7 @@ export function WitnessDetail({
       committeesCatalog={committeesCatalog}
       onSelect={onSelect}
       onHearing={onHearing}
+      onOrganization={onOrganization}
       onCommittee={onCommittee}
       otherHeading={witness.witness_type === 'member_statement' ? 'Other archived member statements' : 'Other documents'}
     />

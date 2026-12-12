@@ -811,6 +811,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       });
       return {
         ...b,
+        sponsor_member_key: mem?.bioguide_id ?? null,
         sponsor_name: b.sponsor_name ?? mem?.name ?? null,
         sponsor_party: b.sponsor_party ?? mem?.party ?? null,
         sponsor_state: b.sponsor_state ?? mem?.state ?? null,
@@ -1526,6 +1527,10 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       return {
         witness_key: link.witness_key,
         witness_name: w?.name ?? null,
+        person_key: w?.person_key ?? null,
+        source: wIdx?.byKey.get(wkLower)?.source ?? null,
+        ...(!effectiveEvKey && !pkgKey && w?.page_url ? {page_url:w.page_url} : {}),
+        package_id: app?.package_id ?? w?.package_id ?? null,
         event_id: link.event_id ?? app?.event_id ?? app?.meeting_key ?? w?.event_id ?? m?.event_id ?? null,
         field: link.field ?? null,
         raw_text: link.raw_text ?? null,

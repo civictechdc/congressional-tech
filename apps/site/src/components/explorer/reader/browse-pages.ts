@@ -2,7 +2,7 @@
 // filter must go to the query reader to preserve its full search semantics.
 export const browseKinds = ['meetings','committees','witness_directory','organizations','members','subjects','bills','nominations'] as const;
 export const guidedTopics = ['artificial intelligence','supply chain','water infrastructure','cybersecurity'];
-export const churnKinds = ['all','removed','retired','recovered','identity_notes','multi_edition'] as const;
+export const churnKinds = ['all','removed','review','retired','recovered','identity_notes','multi_edition'] as const;
 export const documentSorts = ['document_date','first_captured','filename'] as const;
 
 export function browseKey(operation:string, args:Record<string,any> = {}):string | null {

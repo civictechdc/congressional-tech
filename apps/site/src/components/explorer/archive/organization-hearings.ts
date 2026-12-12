@@ -1,13 +1,14 @@
+import {validUrl} from '../browse/provenance.ts';
 import {publishedHearingPackageId} from '../reader/archive-entities.ts';
 
 type Appearance = {
-  witness_key?: string; witness_name?: string; person_key?: string; field?: string; raw_text?: string;
+  page_url?: string; witness_key?: string; witness_name?: string; person_key?: string; field?: string; raw_text?: string;
   position?: string; organization?: string; meeting_title?: string; title?: string; meeting_date?: string;
   committee_keys?: string[]; congress?: number; package_id?: string; event_id?: string | number;
   list_rows?: number[];
 };
 type Doc = {list_row: number; filename?: string; document_kind?: string[]};
-type Hearing<A extends Appearance> = {key: string; event: string; appearances: A[]; documents: Set<number>};
+type Hearing<A extends Appearance> = {key: string; event: string; packageId: string; appearances: A[]; documents: Set<number>};
 
 export function organizationHearings<A extends Appearance, D extends Doc>(appearances: A[], documents: D[]) {
   const docs = new Map(documents.map(doc => [doc.list_row, doc]));
@@ -23,9 +24,10 @@ export function organizationHearings<A extends Appearance, D extends Doc>(appear
       return pkg ? [pkg] : [];
     }));
     const pkg = appearance.package_id || (packages.size === 1 ? [...packages][0] : null);
-    const key = event ? 'event:'+event : pkg ? 'package:'+pkg :
+    const page = validUrl(appearance.page_url);
+    const key = event ? 'event:'+event : pkg ? 'package:'+pkg : page ? 'page:'+page.href :
       appearance.witness_key ? 'appearance:'+appearance.witness_key : 'row:'+index;
-    const hearing = hearings.get(key) ?? {key,event,appearances:[],documents:new Set<number>()};
+    const hearing = hearings.get(key) ?? {key,event,packageId:pkg || '',appearances:[],documents:new Set<number>()};
     hearing.appearances.push(appearance);
     for (const row of rows) {
       hearing.documents.add(row);
@@ -36,13 +38,13 @@ export function organizationHearings<A extends Appearance, D extends Doc>(appear
   return {hearings:[...hearings.values()], docs, otherDocuments:[...docs.values()].filter(doc=>!associated.has(doc.list_row))};
 }
 
-// Identical displayed evidence can share one line within a hearing. The source
-// occurrence keys stay separate even when the witness labels are identical.
+// One person within an event can have several sources and roles. Preserve
+// every listing, and never infer a shared person from similar names alone.
 export function appearanceListings<A extends Appearance>(appearances: A[]) {
   const listings = new Map<string,A[]>();
   for (const [index,a] of appearances.entries()) {
-    const key = JSON.stringify([a.person_key || '', a.witness_name || a.witness_key || index,
-      a.position, a.field, a.raw_text, a.organization]);
+    const key = a.person_key ? 'person:'+a.person_key :
+      a.witness_key ? 'witness:'+a.witness_key : 'row:'+index;
     const group = listings.get(key) ?? [];
     group.push(a);
     listings.set(key,group);

@@ -1,3 +1,5 @@
+import {hearingMedia,meetingStatusLabel} from './hearing-resources.ts';
+import {normalizePersonKey} from '../reader/witness-labels.ts';
 import {useEffect, useState} from 'react';
 import {RequestMessage, useRequest} from '../view/request-state.tsx';
 import type {RelationState} from '../reader/archive-entities.ts';
@@ -268,6 +270,7 @@ export function ArchiveDetail({
   onSubject,
   onCommittee,
   onWitness,
+  onPerson,
   onMember,
   onOpenSaved,
   onSelectedText,
@@ -293,6 +296,7 @@ export function ArchiveDetail({
   onSubject?:(key:string)=>void;
   onCommittee?:(key:string)=>void;
   onWitness?:(key:string)=>void;
+  onPerson?:(key:string)=>void;
   onMember?:(bioguideId:string)=>void;
   onOpenSaved:(detail:any)=>void;
   onSelectedText?:LoadSelectedText;
@@ -325,9 +329,18 @@ export function ArchiveDetail({
   }
   const allMeasures=[...subjectMap.values()];
 
-  const witnessItems:any[]=witnesses.length||relationStates.witnesses==='ready'
+  const witnessRows:any[]=witnesses.length||relationStates.witnesses==='ready'
     ?witnesses
-    :(document.witness_keys??[]).map((wk:string)=>({witness_key:wk,name:wk}));
+    :(document.witness_keys??[]).map((wk:string)=>({witness_key:wk}));
+  // Two publisher listings can point to one person. Do not collapse namesakes.
+  const witnessGroups = new Map<string,any[]>();
+  for (const [i,w] of witnessRows.entries()) {
+    const person=normalizePersonKey(w.person_key);
+    const key=person ? 'person:'+person : 'listing:'+(w.witness_key || w.name_key || i);
+    if (!witnessGroups.has(key)) witnessGroups.set(key,[]);
+    witnessGroups.get(key)!.push(w);
+  }
+  const witnessItems=[...witnessGroups.values()];
   const memberItems:any[]=members.length
     ?members
     :(document.bioguide_ids??[]).map((bio:string)=>({bioguide_id:bio,name:bio}));
@@ -336,9 +349,9 @@ export function ArchiveDetail({
     ...meetingDetails.map((m:any)=>String(m.event_id)),
   ].filter(Boolean))];
 
-  const namedWitness = presented.generatedTitle && witnesses.length === 1 && witnesses[0].name
+  const namedWitness = presented.generatedTitle && witnessItems.length === 1 && witnessItems[0][0].name
     && document.document_kind?.some((kind:string)=>['testimony-disclosure','witness-truth-in-testimony','biography','witness-biography','testimony','witness-statement'].includes(kind))
-    ? witnessLabel(witnesses[0]) : '';
+    ? witnessLabel(witnessItems[0][0]) : '';
   return <article className="archive-detail" data-archive-detail>
     {document.hidden&&<aside role="note" className="archive-notice"><h2>Removed by review</h2><p>{detail.review_note||'This document was removed from the public list.'}</p>{detail.review_decided_at&&<p>Review decided {day(detail.review_decided_at)}</p>}</aside>}
     <header className="archive-detail-header">
@@ -367,12 +380,16 @@ export function ArchiveDetail({
       {witnessItems.length>0&&<p className="archive-dates-measures">
         <strong>Witnesses:</strong>{' '}
         <span className="archive-measure-list">
-          {witnessItems.map((w:any)=>{
-            const wk=String(w.witness_key??w.name_key??'');
-            const label=w.name&&w.organization?`${witnessLabel(w)} (${w.organization})`:(witnessLabel(w)||wk);
-            return wk
-              ?<ExplorerLink key={wk} className="archive-measure-pill" tab="witnesses" field="witness" value={wk} onOpen={onWitness}>{label}</ExplorerLink>
-              :<span key={wk} className="archive-measure-pill">{label}</span>;
+          {witnessItems.map((group,i)=>{
+            const w=group[0];
+            const person=normalizePersonKey(w.person_key);
+            const key=person || w.witness_key || w.name_key;
+            const name=w.name ? witnessLabel(w) : w.organization || 'Witness listing '+(i+1);
+            const orgs=[...new Set(group.map(row=>row.organization).filter(org=>org && org!==name))];
+            const label=orgs.length ? name+' ('+orgs.join(' · ')+')' : name;
+            return key
+              ?<ExplorerLink key={key} className="archive-measure-pill" tab="witnesses" field={person?'person':'witness'} value={key} onOpen={person?onPerson:onWitness}>{label}</ExplorerLink>
+              :<span key={i} className="archive-measure-pill">{label}</span>;
           })}
         </span>
       </p>}
@@ -418,12 +435,13 @@ export function ArchiveDetail({
     </section>
     {hearingKeys.length>0&&<section><h3>Hearings</h3><ul>{hearingKeys.map((key:string)=>{
       const m=meetingMap.get(String(key));
-      const recs:any[]=Array.isArray(m?.recordings)&&m.recordings.length?m.recordings:Array.isArray(m?.videos)?m.videos:[];
+      const media=hearingMedia(m ?? {});
+      const status=m && meetingStatusLabel(m);
       return <li key={key} className="archive-hearing-row">
         <ExplorerLink tab="hearings" field="hearing" value={key} onOpen={onHearing}>{meetingLabels.get(String(key))||'Hearing '+key}</ExplorerLink>
         {m?.meeting_date&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{day(m.meeting_date)}</span>}
-        {m?.status&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{m.status}</span>}
-        {recs.length>0&&recs[0]?.url&&<span className="archive-source-meta"><span aria-hidden="true"> · </span><PublicLink url={recs[0].url}>Watch recording</PublicLink></span>}
+        {status&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{status}</span>}
+        {media.players.filter(r=>r.url).map(r=><span key={r.url} className="archive-source-meta"> · <PublicLink url={r.url}>{r.label}</PublicLink></span>)}
       </li>;
     })}</ul></section>}
     {recoveries.length>0&&<section><h3>Recovered and related files</h3><ul>{recoveries.map((recovery:any,i:number)=>{
@@ -437,11 +455,18 @@ export function ArchiveDetail({
         {(recovery.imported_at||recovery.recovered_url)&&<p className="archive-source-meta">{recovery.imported_at&&<>Added to the archive {day(recovery.imported_at)}{recovery.recovered_url&&' · '}</>}{recovery.recovered_url&&<PublicLink url={recovery.recovered_url}>Recovery source</PublicLink>}</p>}
       </li>;
     })}</ul></section>}
+    {witnessItems.some(group=>group.length>1) && <details className="archive-source-meta">
+      <summary>Original witness listings</summary>
+      <ul>{witnessItems.filter(group=>group.length>1).flatMap(group=>group.map((w,i)=>
+        <li key={w.witness_key}><ExplorerLink tab="witnesses" field="witness" value={w.witness_key} onOpen={onWitness}>
+          {witnessLabel(w)} · Listing {i+1}
+        </ExplorerLink></li>))}</ul>
+    </details>}
     {(sources.length>0||recoveries.length===0)&&<section><h3>Sources</h3>{sources.length?<ul>{sources.map((source:any,i:number)=><li key={i}>
       <PublicLink url={source.url}>{source.link_text && !/^(?:https?:|pdf$)/i.test(source.link_text)
         ? source.link_text : 'Source file on '+(validUrl(source.url)?.hostname ?? 'publisher website')}</PublicLink>{source.is_saved&&<span className="archive-saved-tag"> · Saved file</span>}
       {source.member_path&&source.member_path!==document.filename&&<p className="archive-source-meta">File in archive: {source.member_path}</p>}
-      {source.listed_on&&source.listed_on!==source.url&&<p className="archive-source-meta">Listed on <PublicLink url={source.listed_on}/></p>}
+      {source.listed_on&&source.listed_on!==source.url&&<p className="archive-source-meta">Listed on <PublicLink url={source.listed_on}>{validUrl(source.listed_on)?.hostname || 'publisher website'}</PublicLink></p>}
       {source.posted&&<p className="archive-source-meta">Posted {day(source.posted)}</p>}
       {source.first_seen&&day(source.first_seen)!==day(source.posted)&&<p className="archive-source-meta">First seen {day(source.first_seen)}</p>}
     </li>)}</ul>:<p>No source address is recorded.</p>}</section>}

@@ -1,3 +1,10 @@
+import {validUrl} from '../browse/provenance.ts';
+
+export function committeePageLabel(url: unknown) {
+  const slug = validUrl(url)?.pathname.match(/\/hearings?\/([a-z][a-z0-9-]*[a-z0-9])\/?$/i)?.[1];
+  return slug?.replaceAll('-', ' ').replace(/^./, c => c.toUpperCase()) || 'Open committee hearing page';
+}
+
 const dateFormat = new Intl.DateTimeFormat('en-US', {
   month: 'long',
   day: 'numeric',
@@ -86,13 +93,14 @@ export function statementRoleQualifiers(positions: readonly (string | null | und
 
 interface DocumentLabel {
   title: string;
+  kindLabel?: string;
   filename?: string | null;
   kinds?: readonly string[] | null;
 }
 
 export function hearingDocumentLabels(documents: readonly DocumentLabel[], statementRole?: string, preserveStatementTitle?: boolean) {
-  const candidates = documents.map(({title, filename, kinds}) =>
-    title === filename?.trim() && kinds?.length === 1
+  const candidates = documents.map(({title, filename, kinds, kindLabel}) =>
+    (title === filename?.trim() || title === kindLabel) && kinds?.length === 1
       ? submissionActions.get(kinds[0]) ?? title
       : title);
   const counts = new Map<string, number>();

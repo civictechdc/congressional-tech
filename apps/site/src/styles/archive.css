@@ -589,16 +589,19 @@ span.archive-measure-pill {
 .archive-hearing-date {
   display: block;
   margin-bottom: 0.2rem;
-  font: 600 1.4rem/1.25 var(--hearing-serif);
+  font-size: .94rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #46505e;
 }
 
 .archive-hearing-card .archive-hearing-title {
   margin: 0 0 0.45rem;
-  font: 400 1.2rem/1.35 var(--hearing-serif);
+  font: 600 1.2rem/1.35 var(--hearing-serif);
 }
 
 .archive-hearing-title strong {
-  font-weight: 400;
+  font-weight: inherit;
 }
 
 .archive-hearing-context {
@@ -903,7 +906,7 @@ span.archive-measure-pill {
   }
 
   .archive-row-context {
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     line-height: 1.25;
   }
 
@@ -917,14 +920,14 @@ span.archive-measure-pill {
   }
 
   .archive-document-subtitle {
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     margin-top: 0.05rem;
   }
 
   .archive-row-dates {
     grid-column: 1 / -1;
     text-align: left;
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     line-height: 1.25;
   }
 
@@ -1038,25 +1041,6 @@ button.archive-measure-pill.archive-pill-active:hover {
   background: var(--ctdc-surface);
   border: 1px solid var(--explorer-border, #d5dbe2);
   border-radius: var(--ctdc-radius-xs);
-}
-
-.archive-accountability-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--ctdc-space-sm);
-  margin: var(--ctdc-space-sm) 0;
-}
-
-.archive-accountability-header h2 {
-  margin: 0 0 var(--ctdc-space-3xs);
-  font-size: var(--ctdc-text-xl);
-  color: var(--ctdc-primary);
-}
-
-.archive-accountability-filters {
-  margin-bottom: var(--ctdc-space-xs);
 }
 
 .archive-accountability-note {
@@ -1475,4 +1459,146 @@ button.archive-measure-pill.archive-pill-active:hover {
 .archive-accountability-rows details,
 .archive-removed-notice code {
   overflow-wrap: anywhere;
+}
+
+.archive-profile-filter {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: .25rem 1rem;
+  margin-bottom: .4rem;
+}
+
+.archive-profile-filter label {
+  flex: 1 1 20rem;
+  max-width: 36rem;
+  font-size: .94rem;
+  font-weight: 600;
+}
+
+.archive-profile-filter input {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: .25rem;
+  padding: .5rem .65rem;
+  border: 1px solid #8091a5;
+  border-radius: var(--ctdc-radius-xs);
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.archive-profile-filter [role="status"]:not(:empty) {
+  flex: 1 0 100%;
+  font-size: .94rem;
+}
+
+.archive-org-witness > a {
+  font-weight: 600;
+}
+
+[data-archive-entity="organization"] .archive-hearing-documents {
+  display: flex;
+  gap: .25rem 1.25rem;
+  flex-wrap: wrap;
+}
+
+[data-archive-entity="organization"] .archive-hearing-documents > li {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .archive-hearing-cards > .archive-hearing-card {
+    padding: .8rem 0;
+  }
+}
+
+.archive-filters.archive-change-filters {
+  grid-template-columns: minmax(0, 20rem) minmax(0, 15rem);
+}
+
+.archive-change-filters label:last-child {
+  grid-column: auto;
+}
+
+.archive-accountability-rows > .archive-retired-record {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.archive-retired-record .archive-document {
+  display: inline-block;
+}
+
+.archive-link-history {
+  font-size: var(--ctdc-text-xs);
+}
+
+.archive-link-history > div {
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.35rem;
+}
+
+@media (max-width: 640px) {
+  .archive-filters.archive-change-filters {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    padding-bottom: var(--ctdc-space-xs);
+  }
+}
+
+@media (max-width: 360px) {
+  .archive-filters.archive-change-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+.archive-record-links:not(:empty) {
+  display: flex;
+  gap: .25rem 1rem;
+  flex-wrap: wrap;
+  font-size: .9rem;
+}
+
+.archive-row-main .archive-document-subtitle {
+  font-family: var(--ctdc-font-sans);
+  overflow-wrap: anywhere;
+}
+
+.archive-row-main > a,
+.archive-record-links a,
+.archive-row-context a {
+  text-underline-offset: .15em;
+}
+
+.archive-workspace .archive-filter-toggle.explorer-text-button {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .archive-workspace .archive-filter-toggle.explorer-text-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .45rem;
+    font-weight: 600;
+  }
+
+  .archive-filter-toggle::after {
+    content: "";
+    height: .4rem;
+    width: .4rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+
+  .archive-filter-toggle[aria-expanded="true"]::after {
+    transform: translateY(2px) rotate(225deg);
+  }
+
+  .archive-filter-toggle[aria-expanded="false"] + .archive-filters {
+    display: none;
+  }
 }

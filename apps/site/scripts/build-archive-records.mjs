@@ -17,6 +17,7 @@ import {openArchive, detailProjection,formatRetiredVersions} from '../src/compon
 import {createArchiveEntities} from '../src/components/explorer/reader/archive-entities.ts';
 import {indexCommittees} from '../src/components/explorer/archive/archive-metadata.ts';
 import {startArchiveServer} from './archive-server.mjs';
+import {recordingLinks} from './document-relations.mjs';
 import {publishPersonDocuments} from './archive-person-documents.mjs';
 
 const {values} = parseArgs({options:{release:{type:'string'},output:{type:'string'},'key-update-for':{type:'string'},'person-search-update-for':{type:'string'}}});
@@ -74,11 +75,11 @@ const pick=(record,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(record
 function compactDocument(opened,releaseId,versions) {
   const {document,detail,sources,recoveries,detailShard,relation_states}=opened;
   const meetings=opened.meetings.map(m=>({...pick(m,['event_id','title','meeting_date','status']),
-    recordings:(m.recordings?.length?m.recordings:m.videos??[]).slice(0,1).map(r=>pick(r,['url']))}));
+    recordings:recordingLinks(m)}));
   return {entry:{document,detail,sources,recoveries,detailShard,releaseId},meetings,versions,relation_states,
     committees:opened.committees.map(c=>pick(c,['committee_key','system_code','current_name','name','thomas_id','parent_key','resolved_name','short_name','names','histories','display_name'])),
     subjects:opened.subjects.map(s=>pick(s,['subject_key','bill_id','nomination_id','citation','bill_type','bill_number','short_title','title'])),
-    witnesses:opened.witnesses.map(w=>pick(w,['witness_key','name_key','name','display_name','rank','credentials','witness_type','organization'])),
+    witnesses:opened.witnesses.map(w=>pick(w,['witness_key','person_key','name_key','name','display_name','rank','credentials','witness_type','organization'])),
     members:opened.members.map(m=>pick(m,['bioguide_id','name','party','state']))};
 }
 async function localTable(name,only) {
@@ -162,7 +163,7 @@ async function build() {
     for(const [suffix,ref] of Object.entries(root.links)) keyed[parseInt(suffix,16)]=await readPrior(source,ref);
     const found=manifest.files.some(f=>f.name==='retired_links.parquet');
     const retired=found?await localTable('retired_links.parquet'):[];
-    const labels=await localTable('list.parquet',()=>['title','filename','format','first_captured']);
+    const labels=await localTable('list.parquet',()=>['title','filename','format','first_captured','hidden','print_number']);
     Object.assign(stats,addRetired(keyed,retired,index=>labels[index]));
     for(let i=0;i<keyed.length;i++) if(Object.keys(keyed[i]).length)root.links[i.toString(16).padStart(2,'0')]=await object(keyed[i]);
     root.includesRetired=true;

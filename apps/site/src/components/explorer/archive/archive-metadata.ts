@@ -1205,6 +1205,7 @@ export function formatMeetingType(type?: string | null): string | null {
   const lower = clean.toLowerCase();
   const map: Record<string, string> = {
     hearing: 'Hearing',
+    hhrg: "Hearing", hmkp: "Markup", hmtg: "Business Meeting",
     markup: 'Markup',
     meeting: 'Business Meeting',
     business_meeting: 'Business Meeting',

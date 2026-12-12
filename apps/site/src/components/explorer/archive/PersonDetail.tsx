@@ -1,3 +1,4 @@
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {profileRoles} from './profile-roles.ts';
 import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
 import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
@@ -112,15 +113,15 @@ export function PersonDetail({
       {ranks.length>1&&<p className="archive-entity-meta"><strong>Recorded ranks:</strong> {ranks.join(' · ')}</p>}
       {person.credentials&&<p className="archive-entity-meta"><strong>Credentials:</strong> {person.credentials}</p>}
       {singleAffiliation && <p className="archive-entity-meta">Listed as {positions[0]} at{' '}
-        <a href={'?tab=organizations&org='+encodeURIComponent(orgLinks[0].org_id)}>{orgLinks[0].display_name || orgLinks[0].raw_text}</a>
+        <ExplorerLink tab="organizations" field="org" value={String(orgLinks[0].org_id)} onOpen={onOrganization}>{orgLinks[0].display_name || orgLinks[0].raw_text}</ExplorerLink>
       </p>}
       {!singleAffiliation && (orgLinks.length>0||organizations.length>0)&&<p className="archive-entity-meta">
         <strong>Organizations:</strong>{' '}
-        {orgLinks.length>0&&onOrganization
+        {orgLinks.length>0
           ?<span className="archive-pill-list">
-              {orgLinks.map((link:any)=><button key={link.org_id} type="button" className="archive-measure-pill" onClick={()=>onOrganization(String(link.org_id))}>
-                {link.display_name||link.raw_text||link.org_id}
-              </button>)}
+              {orgLinks.map((link:any)=><ExplorerLink key={link.org_id} tab="organizations" field="org" className="archive-measure-pill" value={String(link.org_id)} onOpen={onOrganization}>
+                {link.display_name||link.raw_text||'Organization profile'}
+              </ExplorerLink>)}
             </span>
           :organizations.join(' · ')}
       </p>}
@@ -129,7 +130,7 @@ export function PersonDetail({
         <strong>Appearances recorded:</strong>{' '}
         {person.first_seen_date&&person.last_seen_date&&day(person.first_seen_date)!==day(person.last_seen_date)
           ?`${day(person.first_seen_date)} to ${day(person.last_seen_date)}`
-          :day(person.first_seen_date||person.last_seen_date)}
+          :day(person.first_seen_date||person.last_seen_date)} in this profile
       </p>}
       {person.bioguide_id && onMember && <p className="archive-entity-meta">
         <button type="button" className="archive-measure-pill" onClick={()=>onMember(String(person.bioguide_id))}>View member profile</button>
@@ -145,6 +146,8 @@ export function PersonDetail({
       />
       <details className="archive-source-meta"><summary>About these appearances</summary>
         <p>{groupingExplanation(person)}</p>
+        <p>Dates cover the witness records grouped here. Linked organizations can include earlier testimony from other records.</p>
+        {person.positions?.length > positions.length && <p>Roles as recorded: {person.positions.join(' · ')}</p>}
         {alternateNames.length > 0 && <p>Recorded names: {alternateNames.join(' · ')}</p>}
       </details>
     </header>
@@ -162,6 +165,7 @@ export function PersonDetail({
       displayName={displayName}
       onSelect={onSelect}
       onHearing={onHearing}
+      onOrganization={onOrganization}
       onWitness={onWitness}
       onCommittee={onCommittee}
     />

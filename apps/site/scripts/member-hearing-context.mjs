@@ -10,14 +10,14 @@ export async function prepareMemberHearings(root,dir) {
   const part = manifest.files.find(f => f.name === 'meetings.parquet');
   assert(part, 'Missing meetings table');
   const rows = await verifiedRows(join(dir,part.name),{...part,bytes:part.size},
-    ['event_id','meeting_date','title','committees']);
+    ['event_id','meeting_date','title','committees','videos']);
   const meetings = new Map();
   for (const meeting of rows) {
     const event = String(meeting.event_id ?? '').toLowerCase();
     assert(event && !meetings.has(event), 'Expected one meeting per event ID');
     meetings.set(event,meeting);
   }
-  return member => {
+  function decorateMember(member) {
     for (const hearing of member.hearings ?? []) {
       const meeting = meetings.get(String(hearing.event_id ?? hearing.meeting_key ?? '').toLowerCase());
       if (meeting) Object.assign(hearing,memberHearingContext(hearing,meeting));
@@ -25,5 +25,6 @@ export async function prepareMemberHearings(root,dir) {
     const linked = memberDocumentHearings(member, key => meetings.get(key));
     if (linked.length) member.document_hearings = linked;
     return member;
-  };
+  }
+  return {decorateMember,meetingFor:id=>meetings.get(String(id))};
 }

@@ -224,7 +224,16 @@ rel = hashlib.sha256(json.dumps([src_manifest['schema_version'], [[f['name'], f[
     assert.equal(customNotes.rows[0].list_row, 1);
 
     const customRemoved = await customReader.accountability({kind: 'removed', limit: 20});
-    const reviewRemoved = customRemoved.rows.find((r: any) => r.churn_kind === 'review_removed');
+    assert.deepEqual(customRemoved.rows.map((r:any)=>r.list_row),[1]);
+    assert.equal(customAll.total,3);
+    assert.equal(customAll.counts.all,3);
+    const matching=await customReader.accountability({kind:'all',q:'Housing hearing',limit:1});
+    assert.equal(matching.counts.hidden,0);
+    assert.equal(matching.counts.multiEdition,2);
+    assert.equal(matching.total,2);
+    assert.equal(matching.next,1);
+    const customReview=await customReader.accountability({kind:'review'});
+    const reviewRemoved = customReview.rows.find((r: any) => r.churn_kind === 'review_removed');
     assert(reviewRemoved, 'Expected review_removed row');
     assert.equal(reviewRemoved.review_note, 'Superseded complete record');
     assert.equal(reviewRemoved.review_decided_at, '2025-02-02');
