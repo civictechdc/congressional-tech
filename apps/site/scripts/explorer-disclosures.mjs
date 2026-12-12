@@ -28,15 +28,40 @@ async function sourceDocuments(dir,expectedRelease,wanted){
   return {documents,releaseId:manifest.release_id};
 }
 
-// A body match alone cannot identify the speaker. The selected public tables
-// carry no page/subject proof for shared documents, so keep those on hold.
-export function disclosureSource(row,documents) {
+// Public claim tables do not identify the subject page on a shared form.
+// Review the exact public generation and bind each exception to its own claim.
+export function reviewedClaims(review, pointerSha256) {
+  const claims = new Map();
+  if (review.disclosurePointerSha256 !== pointerSha256) return claims;
+  for (const item of review.reviews) {
+    assert(item.subject && item.rationale && item.sourceWitnessKeys.includes(item.witnessKey));
+    assert(item.subjectPages.length && item.subjectPages.every(n=>Number.isSafeInteger(n) && n>0));
+    for (const [page, ids] of Object.entries(item.claimsByPage)) {
+      assert(Number.isSafeInteger(+page) && +page>0);
+      for (const id of ids) {
+        assert(id && !claims.has(id), 'Duplicate reviewed disclosure');
+        claims.set(id, {item,page:+page});
+      }
+    }
+  }
+  return claims;
+}
+
+export function disclosureSource(row,documents,claims) {
   if (!row.claim_id || !row.witness_key || !row.evidence_quote ||
       row.attachment_status !== 'accepted_at_appearance' || !/^[0-9a-f]{64}$/.test(row.body_sha)) return null;
   const matches = documents.get(row.body_sha);
   if (matches?.length !== 1) return null;
   const [source] = matches;
-  return source.witnessKeys.length === 1 && source.witnessKeys[0] === row.witness_key ? source : null;
+  const review = claims?.get(row.claim_id);
+  if (!review) return source.witnessKeys.length === 1 && source.witnessKeys[0] === row.witness_key ? source : null;
+  const {item,page} = review;
+  if (item.bodySha256 !== row.body_sha || item.witnessKey !== row.witness_key ||
+      item.linkKey !== source.link_key || source.witnessKeys.length !== item.sourceWitnessKeys.length ||
+      !item.sourceWitnessKeys.every(key=>source.witnessKeys.includes(key))) return null;
+  // Preserve the source in the archive. Only its named subject belongs on this card.
+  return {...source,witnessKeys:[item.witnessKey],review:{subject:item.subject,
+    subjectPages:item.subjectPages,claimPages:{[row.claim_id]:page}}};
 }
 
 export async function openDisclosures(inputDir,forOrgBadge,releaseDir,expectedReleaseId,attribution){
@@ -56,21 +81,30 @@ export async function openDisclosures(inputDir,forOrgBadge,releaseDir,expectedRe
   }));
   const bodies=new Set(tables.flatMap(rows=>rows.map(row=>row.body_sha)));
   const archive=await sourceDocuments(releaseDir,expectedReleaseId,bodies);
+  const proof = await readFile(new URL('./fixtures/reviewed-disclosure-pages.json',import.meta.url));
+  const reviews = reviewedClaims(JSON.parse(proof),sha256(pointerBytes));
   const held = new Set(), claimIds = new Set(), sources = new Map();
   const eligible = tables.map(rows=>rows.filter(row=>{
     assert(/^[0-9a-f]{16}$/.test(row.witness_key),'Disclosure has no witness key');
     assert(!claimIds.has(row.claim_id),'Duplicate disclosure claim');
     claimIds.add(row.claim_id);
-    const source = disclosureSource(row,archive.documents);
+    const source = disclosureSource(row,archive.documents,reviews);
     if (!source) {
       held.add(row.witness_key);
       return false;
     }
+    const prior = sources.get(row.body_sha);
+    if (source.review && prior) {
+      assert.equal(source.witnessKeys[0],prior.witnessKeys[0]);
+      Object.assign(source.review.claimPages,prior.review.claimPages);
+    }
     sources.set(row.body_sha,source);
     return true;
   }));
+  for (const [id,{item}] of reviews)
+    assert(sources.get(item.bodySha256)?.review?.claimPages[id], 'Reviewed disclosure lost its source: '+id);
   const index=indexWitnessProfiles(pointer,eligible[0],eligible[1]);
-  const provenance={dataset:pointer.dataset,releaseId:pointer.release_id,publishedAt:pointer.published_at_utc,
+  const provenance={reviewSha256:sha256(proof),dataset:pointer.dataset,releaseId:pointer.release_id,publishedAt:pointer.published_at_utc,
     audience:pointer.audience,piiAudit:pointer.pii_audit,pointer:DEFAULT_WITNESS_PROFILES_URL,pointerSha256:sha256(pointerBytes),
     files:Object.fromEntries(filenames.map(name=>[name,pointer.files[name]])),archiveReleaseId:archive.releaseId};
   return {provenance,async prepare(scope,put){

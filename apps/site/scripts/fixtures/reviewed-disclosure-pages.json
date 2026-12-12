@@ -1,0 +1,199 @@
+{
+  "disclosurePointerSha256": "26ade11dae59943ca80321cbf5ddd8868ea5b7465b071bec771afe2d5e769b26",
+  "reviews": [
+    {
+      "witnessKey": "8ece7ae5e67db7f5",
+      "bodySha256": "62bddf30f7135fe91ffd5c3a3f5f489ff889408b0ecf48c33bc62f33e70b73ab",
+      "linkKey": "62bddf30f7135fe9",
+      "sourceWitnessKeys": [
+        "1ebee23e41c4cbdb",
+        "8ece7ae5e67db7f5"
+      ],
+      "subject": "Dr. Mary Alice McCarthy",
+      "subjectPages": [
+        1
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_4dae2e86c4fa5cc467df4e94",
+          "wcc_65ae82b9d22c89088208f9d4"
+        ],
+        "2": [
+          "wgd_e89d962c38955a993168c8b6"
+        ]
+      },
+      "rationale": "The February 12, 2025 form identifies McCarthy and New America on page 1. The page 2 subcontract with RTI supports Department of Labor work. The form states no amount."
+    },
+    {
+      "witnessKey": "7a8df60a3d330240",
+      "bodySha256": "64221f2ea665608155e71a95e09063bbfc90f3c292833bde250fa1b6d5c166d1",
+      "linkKey": "64221f2ea6656081",
+      "sourceWitnessKeys": [
+        "7a8df60a3d330240",
+        "81489c1d7833c881"
+      ],
+      "subject": "Justin Draeger",
+      "subjectPages": [
+        1
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_3cc115fe8f8125f7745f0dd6",
+          "wcc_ab159c95fa8b2117fd886b2b"
+        ],
+        "3": [
+          "wgd_d2d77fb665b3ff77634b7eaa",
+          "wgd_45edd735b6739835dc680739",
+          "wgd_645618a6604280664e6a0586",
+          "wgd_50f4f0e173fa33b88a0d1b9f"
+        ]
+      },
+      "rationale": "The September 16, 2025 form identifies Draeger and Strada on page 1 and directs the reader to the attachment. Page 3 names Draeger again and identifies a subsidiary as recipient of three grants and one subaward."
+    },
+    {
+      "witnessKey": "7d3ab13ca580f572",
+      "bodySha256": "90ed52fbe40c487d9a4f794e3bcef703c6fd779cc934ccbc4bb978f408362284",
+      "linkKey": "90ed52fbe40c487d",
+      "sourceWitnessKeys": [
+        "43d8291835812cb8",
+        "7d3ab13ca580f572"
+      ],
+      "subject": "Robert Morris",
+      "subjectPages": [
+        1
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_c4252d22966b6d71c67e7588",
+          "wcc_7a7123e0180865a9a58a4af1",
+          "wcc_f32cd391141d3d63210de7dc"
+        ]
+      },
+      "rationale": "The March 18, 2024 form names Morris as president, lists the National Association of Freestanding Emergency Centers as represented, and lists Complete Care under fiduciary interests."
+    },
+    {
+      "witnessKey": "8a78707ee65934ac",
+      "bodySha256": "95d809c28939cfdfbe14f3670f5bdda0e58145b2bfce623acc7bb6d946c5cbd3",
+      "linkKey": "95d809c28939cfdf",
+      "sourceWitnessKeys": [
+        "083e79038b722eaf",
+        "8a78707ee65934ac"
+      ],
+      "subject": "The Honorable Paul M. Dabbar",
+      "subjectPages": [
+        1
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_1b4432125bf110a26fedd78b",
+          "wcc_e2c9359e4a6e5f695b4c0a3b",
+          "wcc_f2049dff029dfdc8587c1114",
+          "wcc_a849106cd6ad7dd1d14d02a4"
+        ]
+      },
+      "rationale": "The June 7, 2023 form names Dabbar, describes his former Energy Department position and lists three interests in the fiduciary field."
+    },
+    {
+      "witnessKey": "6859cec588cca6e3",
+      "bodySha256": "bc40cd4ca0d37545df3db514890076d86559e0eade5917a3102033ce9ecd8978",
+      "linkKey": "bc40cd4ca0d37545",
+      "sourceWitnessKeys": [
+        "6859cec588cca6e3",
+        "68a06b05e062e73b"
+      ],
+      "subject": "Denise Bowden",
+      "subjectPages": [
+        1
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_fa760618c25078401179c3a4",
+          "wcc_fa8b3cd8993852ad4769e1a3"
+        ]
+      },
+      "rationale": "The December 2, 2025 form names Bowden as mayor and lists the Town of Chincoteague in the representation field."
+    },
+    {
+      "witnessKey": "bd937619317ac65b",
+      "bodySha256": "cbef992ee080145afbacc0f5080948de4417937b142c3f61b9afca801caf4e13",
+      "linkKey": "cbef992ee080145a",
+      "sourceWitnessKeys": [
+        "713dcddb2c588c94",
+        "bd937619317ac65b"
+      ],
+      "subject": "Terry M. Wilbur",
+      "subjectPages": [
+        1
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_d9d9200f62727ce21e6b9f26",
+          "wcc_35cb9e6759d913198c61451d"
+        ]
+      },
+      "rationale": "The May 7, 2025 form names Wilbur as Oswego County Clerk and identifies the National Association of Counties as represented."
+    },
+    {
+      "witnessKey": "7ac390cb8249809c",
+      "bodySha256": "d47a6e0835633c8651ca1a0f3a001022c6d5b113af6b9c9ca8c34ea4047da62d",
+      "linkKey": "d47a6e0835633c86",
+      "sourceWitnessKeys": [
+        "7ac390cb8249809c",
+        "e63bc6071b907a38"
+      ],
+      "subject": "Thomas Emmendorfer",
+      "subjectPages": [
+        1,
+        3
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_f168bfea7fd95ef7cf0a5ce6",
+          "wcc_62f767fedcbdee37819b9558",
+          "wcc_d63a9b6d25e24f46a65e1e10",
+          "wcc_8611928cde94a406bdd40f7f"
+        ]
+      },
+      "rationale": "The March 11, 2025 form prints Thomas Emmendorder, PharmD on page 1 with the specific pharmacy benefits role and VA units. The printed signatory name on page 3 spells Thomas Emmendorfer, matching the roster. Preserve the page 1 spelling in the excerpt."
+    },
+    {
+      "witnessKey": "5d04ef2cbd9b011d",
+      "bodySha256": "e5c5359e7c6be8e81c76a0f72debabf834740da800a7bcb5758a3a1ecd5626bb",
+      "linkKey": "e5c5359e7c6be8e8",
+      "sourceWitnessKeys": [
+        "5d04ef2cbd9b011d",
+        "8066bca1ceb69614"
+      ],
+      "subject": "Paul King",
+      "subjectPages": [
+        1
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_4cd184622e988a0719778447"
+        ]
+      },
+      "rationale": "The June 13, 2024 form names King in the section for witnesses representing organizations and identifies the Belle Harbor Property Owners Association."
+    },
+    {
+      "witnessKey": "ea2f663d62767084",
+      "bodySha256": "fafde92e896ce21d09e97e9bf95b639e7c46b63ba35d601a7d734ef6b713f8e9",
+      "linkKey": "fafde92e896ce21d",
+      "sourceWitnessKeys": [
+        "9d0477292f7f5cf0",
+        "ea2f663d62767084"
+      ],
+      "subject": "Matthew J. Mitten",
+      "subjectPages": [
+        1
+      ],
+      "claimsByPage": {
+        "1": [
+          "wcc_4d846d0f4a6b662cbf039dcd",
+          "wcc_e63d296778e98aeabeb1a2bf"
+        ]
+      },
+      "rationale": "The March 12, 2024 form names Mitten and gives his law professor and institute director roles at Marquette. The self box is checked. No representation is inferred."
+    }
+  ]
+}

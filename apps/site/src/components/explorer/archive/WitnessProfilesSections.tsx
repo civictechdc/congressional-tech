@@ -62,14 +62,14 @@ function DisclosureEvidence({claims, sources, committeesCatalog, onSelect}: {
       const doc = sources?.[sha];
       if (!doc) return null;
       const title = doc && presentDocument(doc,undefined,undefined,undefined,committeesCatalog).title;
-      const linkLabel = title && title !== doc?.filename ? 'Open source: '+title : 'Open source document';
+      const linkLabel = doc.review ? 'Open disclosure for '+doc.review.subject : title && title !== doc?.filename ? 'Open source: '+title : 'Open source document';
       const select = doc && Number.isSafeInteger(doc.list_row) && onSelect ? ()=>onSelect(doc.list_row) : undefined;
       return <div key={key}>
         <ExplorerLink tab="documents" field="key" value={doc.link_key} onOpen={select}>{linkLabel}</ExplorerLink>
         {excerpts.map((row,i)=><div key={row.claim_id+':'+i}>
           {row.evidence_quote && <blockquote className="archive-evidence-quote">{row.evidence_quote}</blockquote>}
           <span className="archive-source-meta">{[
-            row.byte_start != null && row.byte_end != null && row.byte_end > row.byte_start && 'Bytes '+row.byte_start+'–'+row.byte_end,
+            doc.review && 'Page '+doc.review.claimPages[row.claim_id],
             row.on_ocr_page && (row.ocr_repaired ? 'OCR (repaired)' : 'OCR page'),
           ].filter(Boolean).join(' · ')}</span>
         </div>)}

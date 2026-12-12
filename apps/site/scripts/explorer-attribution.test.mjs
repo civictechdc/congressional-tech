@@ -161,3 +161,26 @@ test('held profile never aggregates claims, verified direct appearance survives,
   assert.equal(empty.status,'verified');
   assert(!empty.ref);
 });
+
+test('shared filings require a matching subject, claim, page, publication and complete source membership',async()=>{
+  const {reviewedClaims,disclosureSource}=await import('./explorer-disclosures.mjs');
+  const fixture=JSON.parse(await readFile(new URL('./fixtures/reviewed-disclosure-pages.json',import.meta.url)));
+  const claims=reviewedClaims(fixture,fixture.disclosurePointerSha256);
+  assert.equal(claims.size,27);
+  assert.equal(reviewedClaims(fixture,'0'.repeat(64)).size,0);
+  for (const [claim_id,{item,page}] of claims) {
+    const row={claim_id,body_sha:item.bodySha256,witness_key:item.witnessKey,
+      evidence_quote:'Source text',attachment_status:'accepted_at_appearance'};
+    const source={link_key:item.linkKey,witnessKeys:item.sourceWitnessKeys};
+    const documents=new Map([[row.body_sha,[source]]]);
+    assert.equal(disclosureSource(row,documents),null);
+    const accepted=disclosureSource(row,documents,claims);
+    assert.deepEqual(accepted.witnessKeys,[item.witnessKey]);
+    assert.equal(accepted.review.claimPages[claim_id],page);
+    assert.equal(disclosureSource({...row,claim_id:'unreviewed'},documents,claims),null);
+    const other=source.witnessKeys.find(k=>k!==row.witness_key);
+    assert.equal(disclosureSource({...row,witness_key:other},documents,claims),null);
+    documents.set(row.body_sha,[{...source,witnessKeys:[row.witness_key]}]);
+    assert.equal(disclosureSource(row,documents,claims),null);
+  }
+});

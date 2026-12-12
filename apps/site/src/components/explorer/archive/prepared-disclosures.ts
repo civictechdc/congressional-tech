@@ -8,7 +8,7 @@ export type PreparedDisclosureSummary={
 };
 export type PreparedOrganizationBadge={available:boolean;entity:ResolvedSpicyEntity|null};
 export type DisclosureProfile=WitnessProfileData & {
-  sources?:Record<string,{witnessKeys:string[];list_row:number;link_key:string;filename:string|null;title:string|null}|null>;
+  sources?:Record<string,{witnessKeys:string[];review?:{subject:string;subjectPages:number[];claimPages:Record<string,number>};list_row:number;link_key:string;filename:string|null;title:string|null}|null>;
   organizationBadges?:Record<string,PreparedOrganizationBadge>;
 };
 
@@ -38,6 +38,11 @@ export async function preparedDisclosureProfile(summary:PreparedDisclosureSummar
         source.witnessKeys[0] !== row.witness_key || !/^[a-f0-9]{16}$/.test(source.link_key) ||
         !Number.isSafeInteger(source.list_row) || source.list_row < 0)
       throw new Error('A disclosure source could not be verified.');
+    const review = source.review;
+    if (review && (!review.subject || !Array.isArray(review.subjectPages) || !review.subjectPages.length ||
+        !review.subjectPages.every((n:number)=>Number.isSafeInteger(n) && n>0) ||
+        !Number.isSafeInteger(review.claimPages?.[row.claim_id]) || review.claimPages[row.claim_id]<1))
+      throw new Error('A shared disclosure has no verified page.');
     seen.add(row.claim_id);
   }
   return value;
