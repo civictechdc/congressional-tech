@@ -152,13 +152,10 @@ export function HearingDetail({
       {meeting.outcome_basis&&<p className="archive-entity-meta">Outcome evidence: {meeting.outcome_basis.replaceAll('_',' ')}{meeting.outcome_source_reference?` · ${meeting.outcome_source_reference}`:''}</p>}
       {publisherStatuses.length>0&&<details><summary>Publisher status observations ({publisherStatuses.length})</summary><ul>{publisherStatuses.map((obs:any,i:number)=><li key={i}>{obs.source}: {obs.status} · {day(obs.meeting_date)}{obs.record_sha?` · source ${obs.record_sha}`:''}</li>)}</ul></details>}
       <h2>{meeting.title||`Hearing ${eventId}`}</h2>
-      <p className="archive-entity-meta">
-        {meeting.meeting_date&&<span><strong>Date:</strong> {day(meeting.meeting_date)}</span>}
-        {eventId&&<>
-          {meeting.meeting_date&&<span aria-hidden="true"> · </span>}
-          <span>Event ID: {eventId}</span>
-        </>}
-      </p>
+      {meeting.meeting_date && <p className="archive-entity-meta"><strong>Date:</strong> {day(meeting.meeting_date)}</p>}
+      {eventId && <details className="archive-profile-sources"><summary>Sources</summary>
+        <p>Hearing event ID · {eventId}</p>
+      </details>}
       {!compact&&eventId&&<CitableReceipt kind="hearing" releaseId={releaseId} rawBase={rawBase} eventId={eventId}/>}
     </header>
 
@@ -326,7 +323,7 @@ export function HearingDetail({
               {named&&onMember&&<>
                 <span aria-hidden="true"> · </span>
                 <button type="button" className="archive-measure-pill" onClick={()=>onMember(named.bioguide_id)}>
-                  {named.name_matched?`Member (${named.bioguide_id}, name-matched)`:`Member (${named.bioguide_id})`}</button>
+                  {named.name_matched?'View member profile (matched by name)':'View member profile'}</button>
               </>}
               {wUnlisted&&<span className="archive-source-meta"> · {wUnlisted}</span>}
             </div>

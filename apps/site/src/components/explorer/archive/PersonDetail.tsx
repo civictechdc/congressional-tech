@@ -3,8 +3,7 @@ import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
 import release from '../../../../../explorer_mcp/server.json';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
 import {WitnessHearingSections} from './WitnessHearingSections.tsx';
-import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
-import {buildSpicyGovLinks} from './entity-resolvers.ts';
+import {DirectoryEvidence, day} from './ArchiveRows.tsx';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {identityInputs} from './identity-inputs.ts';
 import {formatRankedName} from '../reader/archive-entities.ts';
@@ -126,17 +125,8 @@ export function PersonDetail({
           ?`${day(person.first_seen_date)} to ${day(person.last_seen_date)}`
           :day(person.first_seen_date||person.last_seen_date)}
       </p>}
-      {person.bioguide_id&&<p className="archive-entity-meta">
-        <strong>Member of Congress:</strong>{' '}
-        {onMember
-          ?<button type="button" className="archive-measure-pill" onClick={()=>onMember(String(person.bioguide_id))}>
-              View Member Profile ({person.bioguide_id})
-            </button>
-          :<span>{person.bioguide_id}</span>}
-        {(() => {
-          const crossLinks = buildSpicyGovLinks([{scheme: 'bioguide', value: String(person.bioguide_id)}]);
-          return crossLinks.length > 0 ? <>{' '}<span className="archive-measure-pill"><PublicLink url={crossLinks[0].href}>{crossLinks[0].label}</PublicLink></span></> : null;
-        })()}
+      {person.bioguide_id && onMember && <p className="archive-entity-meta">
+        <button type="button" className="archive-measure-pill" onClick={()=>onMember(String(person.bioguide_id))}>View member profile</button>
       </p>}
       <SpicyEntitiesCard
         {...identityInputs('person', person)}
