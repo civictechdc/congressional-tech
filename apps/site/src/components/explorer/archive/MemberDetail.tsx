@@ -1,5 +1,6 @@
+import {ProfileHearings} from './ProfileHearings.tsx';
+import {hearingTimeline} from './hearing-timeline.ts';
 import {ProfileDocuments} from './ProfileDocuments.tsx';
-import {MemberHearings, memberPublications} from './MemberHearings.tsx';
 import {serviceHistory} from './member-service.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {RecordPage} from './RecordPage.tsx';
@@ -46,12 +47,12 @@ export function MemberDetail({
     ?member.roster_entries
     :Array.isArray(member.committees)?member.committees:[];
   const reviewed=member.preparedHearings==='verified'||member.preparedHearings==='partial';
-  const hearings:any[]=reviewed && Array.isArray(member.hearings)?member.hearings:[];
-  const sourceDocuments:any[]=!compact && Array.isArray(member.documents) ? member.documents : [];
+  const listings:any[]=reviewed && Array.isArray(member.hearings)?member.hearings:[];
+  const sourceDocuments:any[]= Array.isArray(member.documents) ? member.documents : [];
   const visibleDocuments=reviewed ? sourceDocuments : sourceDocuments.filter(doc=>!doc.witness_keys?.length || doc.bioguide_ids?.includes(bio));
   const limited=member.preparedHearings==='partial'||(!reviewed && (member.hearings?.length>0 || visibleDocuments.length<sourceDocuments.length));
   const sponsoredBills:any[]=Array.isArray(member.sponsored_bills)?member.sponsored_bills:[];
-  const {publications,otherDocuments:documents}=memberPublications(visibleDocuments);
+  const {hearings,unlinked,otherDocuments:documents}=hearingTimeline(listings,visibleDocuments,reviewed ? member.document_hearings : []);
   const congressGovUrl=member.name ? congressGovMemberUrl(bio,member.name) : null;
   const metaParts=[
     member.party,
@@ -98,13 +99,18 @@ export function MemberDetail({
     </div>}
 
     {!compact && limited && <p className="archive-source-meta">Some witness listings could not be verified for this member.</p>}
-    {!compact && <MemberHearings key={bio} hearings={hearings} publications={publications} catalog={committeesCatalog}
-      onCommittee={onCommittee} onSelect={onSelect} onHearing={onHearing}/>}
-
+    {(hearings.length>0 || unlinked>0) && <section className="archive-entity-section">
+      {hearings.length>0 && <ProfileHearings key={bio} hearings={hearings} catalog={committeesCatalog} member compact={compact}
+        onCommittee={onCommittee} onSelect={onSelect} onHearing={onHearing}/>}
+      {!compact && (unlinked>0 || listings.some(h=>h.name_matched)) && <details className="archive-source-meta">
+        <summary>How these hearing records were matched</summary>
+        {listings.some(h=>h.name_matched) && <p>A name match suggests a possible appearance. It does not confirm that the member testified.</p>}
+        {unlinked>0 && <p>{unlinked} source listings lacked a title, date or link to a specific hearing.</p>}
+      </details>}
+    </section>}
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
-      <h3>Related Documents ({documents.length})</h3>
-      <ProfileDocuments key={bio} documents={documents} hearings={[...hearings,...(member.document_hearings ?? [])]}
-        catalog={committeesCatalog} onSelect={onSelect} onHearing={onHearing}/>
+      <h3>Other documents ({documents.length})</h3>
+      <ProfileDocuments key={bio} documents={documents} catalog={committeesCatalog} onSelect={onSelect}/>
     </div>}
     {!compact&&terms.length>0&&<details className="archive-entity-section">
       <summary>Congressional service · {terms.length} {terms.length===1?'term':'terms'}</summary>

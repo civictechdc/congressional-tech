@@ -9,6 +9,17 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 
+export function HearingLinks({keys=[]}:{keys?:readonly (string|number)[]|null}) {
+  const events=[...new Set((keys??[]).map(k=>String(k??'').trim()).filter(Boolean))];
+  if (!events.length) return null;
+  const links=events.map(id=><ExplorerLink key={id} tab="hearings" field="hearing" value={id}>
+    {events.length===1?'View hearing':'Hearing '+id}
+  </ExplorerLink>);
+  return events.length===1 ? links[0] : <details><summary>Hearings ({events.length})</summary>
+    <ul>{links.map(link=><li key={link.key}>{link}</li>)}</ul>
+  </details>;
+}
+
 export const day=(value:any)=>value instanceof Date?value.toISOString().slice(0,10):value?String(value).slice(0,10):'';
 
 export const siteBase = () => {
@@ -64,7 +75,7 @@ export function ArchiveRows({
         {presented.generatedTitle && !witness && presented.subtitle && !/^(?:BILLS-|HHRG-.*-SD[0-9]+)/i.test(presented.subtitle) &&
           <span className="archive-document-subtitle">{presented.subtitle}</span>}
         <div className="archive-record-links">
-          {row.meeting_keys?.length === 1 && <ExplorerLink tab="hearings" field="hearing" value={String(row.meeting_keys[0])}>View hearing</ExplorerLink>}
+          <HearingLinks keys={row.meeting_keys}/>
           {!witness && row.witness_keys?.length===1 && <ExplorerLink tab="witnesses" field="witness" value={row.witness_keys[0]}>View witness listing</ExplorerLink>}
         </div>
       </div>

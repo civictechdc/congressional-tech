@@ -1,4 +1,5 @@
-import {hearingMedia,meetingStatusLabel} from './hearing-resources.ts';
+import {HearingMaterials} from './HearingMaterials.tsx';
+import {meetingStatusLabel} from './hearing-resources.ts';
 import {normalizePersonKey} from '../reader/witness-labels.ts';
 import {useEffect, useState} from 'react';
 import {RequestMessage, useRequest} from '../view/request-state.tsx';
@@ -346,7 +347,7 @@ export function ArchiveDetail({
     :(document.bioguide_ids??[]).map((bio:string)=>({bioguide_id:bio,name:bio}));
   const hearingKeys:string[]=[...new Set([
     ...(document.meeting_keys??[]).map(String),
-    ...meetingDetails.map((m:any)=>String(m.event_id)),
+    ...meetingMap.keys(),
   ].filter(Boolean))];
 
   const namedWitness = presented.generatedTitle && witnessItems.length === 1 && witnessItems[0][0].name
@@ -435,13 +436,12 @@ export function ArchiveDetail({
     </section>
     {hearingKeys.length>0&&<section><h3>Hearings</h3><ul>{hearingKeys.map((key:string)=>{
       const m=meetingMap.get(String(key));
-      const media=hearingMedia(m ?? {});
       const status=m && meetingStatusLabel(m);
       return <li key={key} className="archive-hearing-row">
         <ExplorerLink tab="hearings" field="hearing" value={key} onOpen={onHearing}>{meetingLabels.get(String(key))||'Hearing '+key}</ExplorerLink>
         {m?.meeting_date&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{day(m.meeting_date)}</span>}
         {status&&<span className="archive-source-meta"><span aria-hidden="true"> · </span>{status}</span>}
-        {media.players.filter(r=>r.url).map(r=><span key={r.url} className="archive-source-meta"> · <PublicLink url={r.url}>{r.label}</PublicLink></span>)}
+        <HearingMaterials listing={m} event={key} onSelect={onSelect} documents={[document]} currentRow={document.list_row} linkedPackage={packageId}/>
       </li>;
     })}</ul></section>}
     {recoveries.length>0&&<section><h3>Recovered and related files</h3><ul>{recoveries.map((recovery:any,i:number)=>{

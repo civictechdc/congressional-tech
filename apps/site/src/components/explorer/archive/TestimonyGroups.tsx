@@ -59,10 +59,7 @@ function evidenceLabel(row: Row) {
 function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
   const records = new Map<string, Row[]>();
   for (const row of rows) {
-    const source = row.testimony;
-    // One dated title can have several published transcripts. Keep every source link.
-    const key = source?.packageId && source.documentKey && source.date && source.title && !source.eventId
-      ? JSON.stringify([source.date, source.title.trim().toLowerCase()]) : recordKey(row);
+    const key=recordKey(row);
     const existing = records.get(key);
     if (existing) existing.push(row);
     else records.set(key,[row]);
@@ -75,8 +72,8 @@ function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
     .find(org=>route('organizations','org',org.id) === href)?.name;
   const roles = profileRoles(rows.map(row=>row.role_detail));
   const years = [...new Set(rows.map(row=>row.testimony ? row.testimony.date?.slice(0,4) : formatRelationshipDates(row)).filter(Boolean))].sort();
-  const recordCount = new Set(rows.map(recordKey)).size;
-  const noun = ordered.every(([r])=>r.testimony?.eventId || r.testimony?.packageId || r.testimony?.hearingUrl) ? (recordCount === ordered.length ? 'hearing' : 'hearing record') : 'record';
+  const recordCount = records.size;
+  const noun = ordered.every(([r])=>r.testimony?.eventId || r.testimony?.packageId || r.testimony?.hearingUrl) ? 'hearing' : 'record';
   return <li className="archive-testimony-group">
     <strong>{href ? <a href={href}>{linkedName || title}</a> : title}</strong>
     {(roles.length > 0 || years.length > 0) && <p className="archive-source-meta">{[roles.join(', '),years.join(', ')].filter(Boolean).join(' · ')}</p>}
@@ -90,10 +87,10 @@ function EvidenceGroup({rows, isOrg}: {rows: Row[]; isOrg: boolean}) {
           .map(r=>[r.testimony!.documentKey!,r])).values()];
         const details = [source ? (source.date ? hearingDateText(source.date) : 'Date unavailable') : formatRelationshipDates(row), ...profileRoles(records.map(r=>r.role_detail))].filter(Boolean);
         return <li key={recordKey(row)}>
-          {url && copies.length < 2 ? <a href={url}>{label}</a> : label}
+          {url && (source?.eventId || copies.length < 2) ? <a href={url}>{label}</a> : label}
           {details.length > 0 && <span className="archive-source-meta">{details.join(' · ')}</span>}
-          {copies.length > 1 && <span className="archive-testimony-copies">{copies.map((r,i)=><a
-            key={r.testimony!.documentKey} href={recordLink(r)!} title={r.testimony!.packageId}>Published copy {i+1}</a>)}</span>}
+          {(copies.length > 1 || (source?.eventId && copies.length > 0)) && <span className="archive-testimony-copies">{copies.map((r,i)=><a
+            key={r.testimony!.documentKey} href={route('documents','key',r.testimony!.documentKey!)} title={r.testimony!.packageId}>Published copy {i+1}</a>)}</span>}
           {records.map(r => r.episode_count > 1 && <span key={r.relationship_key} className="archive-source-meta">{r.episode_count} appearances recorded by the registry</span>)}
           {records.length > 1 && copies.length < 2 && records.filter(r=>r.testimony?.witnessKey).map(r=><a key={r.relationship_key}
             href={route('witnesses','witness',r.testimony!.witnessKey)}>View appearance{r.role_detail ? ' · '+r.role_detail : ''}</a>)}

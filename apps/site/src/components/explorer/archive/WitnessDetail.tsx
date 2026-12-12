@@ -94,7 +94,6 @@ export function WitnessDetail({
     <WitnessHearingSections
       appearances={appearances}
       documents={documents}
-      heading={recordLabel ? 'Related Hearings' : 'Hearing Appearances'}
       witnessKey={witness.witness_key}
       recordLabel={recordLabel}
       compact={compact}

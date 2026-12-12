@@ -1,3 +1,5 @@
+import {HearingMaterials} from './HearingMaterials.tsx';
+import {publicationId} from './hearing-timeline.ts';
 import {organizationType} from './organization-type.ts';
 import {ProfileHearingList} from './ProfileHearingList.tsx';
 import {WitnessDocumentList} from './WitnessHearingSections.tsx';
@@ -153,18 +155,19 @@ export function OrganizationDetail({
 
     <DirectoryEvidence cards={organization.directory_evidence} onWitness={onWitness} />
     {hearings.length > 0 && <section className="archive-entity-section">
-      <h3>Hearing records ({total})</h3>
+      <h3>Hearings ({total})</h3>
       {compact && hearings.length>hearingItems.length && <p className="archive-source-meta">Showing the first {hearingItems.length}.</p>}
       <ProfileHearingList key={organization.org_id} items={hearingItems} compact={compact} organization
         entries={hearing=>hearing.appearances} catalog={committeesCatalog}>
         {page=><ul className="archive-entity-list archive-hearing-cards" aria-label="Witness appearances">
           {page.map(hearing=>{
-            const lead = hearing.appearances[0];
+            const lead = hearing.appearances.find(a=>a.event_id) ?? hearing.appearances[0];
             const pageUrl = hearing.key.startsWith('page:') ? lead.page_url : null;
             const title = String(lead.meeting_title || lead.title || '').replace(/^[-–—]+\s+/, '').trim()
               || (pageUrl ? committeePageLabel(pageUrl) : hearing.packageId ? 'Published hearing' : hearing.event ? 'Open hearing' : 'Witness listing');
             const committees = [...new Set<string>(hearing.appearances.flatMap(a=>a.committee_keys ?? []))];
             const related = [...hearing.documents].map(row=>docs.get(row)!);
+            const files = related.filter(doc=>!publicationId(doc));
             const date = day(lead.meeting_date);
             const groups = appearanceListings(hearing.appearances);
             const govInfo = /^CHRG-[a-z0-9-]+$/i.test(hearing.packageId)
@@ -191,8 +194,10 @@ export function OrganizationDetail({
                   {context && <span className="archive-source-meta"> · {context}</span>}
                 </div>;
               })}
-              {related.length>0 && onSelect && <WitnessDocumentList documents={related} label="Hearing documents"
+              {files.length>0 && onSelect && <WitnessDocumentList documents={files} label="Hearing documents"
                 context={title} hearingDay={date} committeesCatalog={committeesCatalog} onSelect={onSelect}/>}
+              <HearingMaterials event={hearing.event} listing={lead} documents={related} onSelect={onSelect}
+                linkedPackage={!hearing.event ? publicationId({package_id:hearing.packageId}) : undefined}/>
               <details className="archive-source-meta">
                 <summary>Witness sources</summary>
                 <ul>{hearing.appearances.map((a,i)=>{

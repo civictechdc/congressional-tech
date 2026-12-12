@@ -236,7 +236,7 @@ test('hearing evidence distinguishes the roster, record entries and publisher li
     appearances:[{event_id:100031,title:'A hearing'}],
   }}));
   assert(biography.includes('Record material'));
-  assert(biography.includes('Related Hearings (1)'));
+  assert(biography.includes('Hearings (1)'));
   assert(!biography.includes('Congressional Witness'));
   for(const value of ['Printed Hearing Record','Support Document','Publisher format PDF','https://www.congress.gov/example.pdf']){
     assert(html.includes(value));
@@ -298,7 +298,7 @@ test('hearing transcript inventory preserves printed, committee and caption sour
       {source:'captions',video_key:'senate:source-control',formats:['m3u8'],language:'en',production:'live'},
     ]},
   }));
-  for(const text of ['Transcripts and captions','Printed hearing','Committee transcript',
+  for(const text of ['Transcripts and captions','Read published record','Committee transcript',
     'CHRG-118hhrg12345','Committee verbatim record','senate:source-control',
     'Captions or subtitles · en · m3u8 · live',`https://raw.test/bodies/sha256/cc/${body}.gz`,
     'Download saved HLS playlist'])assert(html.includes(text),text);
@@ -1780,8 +1780,8 @@ test('testimony groups use canonical parties and distinct hearing identities, re
   const prints = ['one','two'].map(key=>({...row,relationship_key:key,testimony:{...source,
     eventId:undefined,packageId:'CHRG-'+key,documentKey:key}}));
   const copies=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows:prints,total:2,isOrg:false}));
-  assert.equal(copies.split('Budget outlook').length-1,1);
-  for(const text of ['View 2 hearing records','Published copy 1','Published copy 2','key=one','key=two'])assert(copies.includes(text));
+  assert.equal(copies.split('Budget outlook').length-1,2);
+  for(const text of ['View 2 hearings','key=one','key=two'])assert(copies.includes(text));
   const page='https://www.banking.senate.gov/hearings/housing-finance';
   const undated = {...row,valid_from:'1995-01-01',valid_through:'1995-01-01',testimony:{...source,
     title:undefined,date:undefined,eventId:undefined,hearingUrl:page}};
@@ -1802,11 +1802,11 @@ test('member pages use published hearing documents without guessing which unname
   const page=render(member);
   assert.equal(page.querySelectorAll('a[href="https://www.govinfo.gov/app/details/CHRG-112shrg25115"]').length,1);
   assert.match(page.textContent,/November 29, 2012/);
-  assert.match(page.textContent,/Published hearings \(1\)/);
+  assert.match(page.textContent,/Hearings \(2\)/);
   assert.equal(page.querySelector('a[href*="hearing=45"]').textContent,'Member Day');
   assert.match(page.textContent,/Possible appearance/);
-  assert.match(page.textContent,/Hearing listings \(1\)/);
-  assert.match(page.textContent,/Related Documents \(1\)/);
+  assert.doesNotMatch(page.textContent,/Published hearings|Hearing listings/);
+  assert.match(page.textContent,/Other documents \(1\)/);
   assert.match(page.textContent,/Written statement/);
   assert.equal([...page.querySelectorAll('button')].filter(b=>b.textContent.startsWith('Open archived copy')).length,2);
   assert.doesNotMatch(page.textContent,/name-matched/);
@@ -1832,7 +1832,8 @@ test('member hearing dates, committee links and document-only events retain thei
   assert.match(hearing('45').textContent,/December 11, 2019/);
   assert(hearing('45').querySelector('a[href*="committee=hsag00"]'));
   assert(hearing('46').querySelector('a[href*="committee=hsap00"]'));
-  assert.match(page.textContent,/Hearing listings \(2\)/);
+  assert.match(page.textContent,/Hearings \(3\)/);
+  assert.match(hearing('47').textContent,/Linked by document only/);
   assert.equal(page.querySelectorAll('a[href*="hearing=47"]').length,1);
   assert.match(hearing('47').textContent,/Financial services markup/);
   assert.deepEqual([...hearing('47').querySelectorAll('button')].map(button=>button.textContent),
@@ -1917,5 +1918,28 @@ test('unqualified member pages keep independent publications and hide reverse ap
     documents:[{filename:'CHRG-112shrg25115.pdf',document_kind:['published-hearing'],list_row:1}]};
   const html=renderToStaticMarkup(React.createElement(MemberDetail,{member,onSelect:()=>{}}));
   assert.doesNotMatch(html,/Held attribution|hearing=110820|Possible appearance/);
-  assert.match(html,/Published hearings/);
+  assert.match(html,/Read published record/);
+});
+
+test('prepared hearing actions use the exact event and give one link per player and publication',async()=>{
+  const {hearingMaterials}=await import('./hearing-materials.mjs');
+  const {JSDOM}=await import('jsdom');
+  const index=hearingMaterials();
+  const pkg='CHRG-118hhrg12345';
+  const print={list_row:0,filename:pkg+'.pdf',document_kind:['published-hearing'],meeting_keys:['42']};
+  const statement={list_row:1,document_kind:['witness-statement'],meeting_keys:['42']};
+  index.index({event_id:42,videos:[{url:'https://youtu.be/DvtXkDWxjrQ'},{url:'https://www.youtube.com/watch?v=DvtXkDWxjrQ'}],
+    transcripts:[{package_id:pkg,list_row:0}],documents:[print,statement],witnesses:[{documents:[statement,print]}]});
+  const record={hearings:[{event_id:'42',title:'Budget'},{event_id:'43',title:'Budget'}],documents:[print,statement]};
+  index.attach(record);
+  assert.equal(record.hearings[0].materials.files,1);
+  assert.equal(record.hearings[1].materials,undefined);
+  const page=JSDOM.fragment(renderToStaticMarkup(React.createElement(MemberDetail,{
+    member:{...record,name:'Sample member',bioguide_id:'A000001',preparedHearings:'verified'},onSelect:()=>{},
+  })));
+  const card=page.querySelector('[data-hearing-card="event:42"]');
+  assert.equal(card.querySelectorAll('a[href*="DvtXkDWxjrQ"]').length,1);
+  assert.equal(card.querySelectorAll('a[href*="govinfo.gov"]').length,1);
+  assert.equal(card.querySelectorAll('button[aria-label*="archived copy"]').length,1);
+  assert.equal(page.querySelectorAll('[data-hearing-materials="43"]').length,0);
 });

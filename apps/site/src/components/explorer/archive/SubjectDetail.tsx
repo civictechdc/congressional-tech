@@ -1,3 +1,5 @@
+import {ProfileHearings} from './ProfileHearings.tsx';
+import {hearingTimeline} from './hearing-timeline.ts';
 import {
   congressGovBillUrl,
   congressGovNominationUrl,
@@ -16,7 +18,6 @@ import {PublicLink, day} from './ArchiveRows.tsx';
 import {govInfoBillFile} from './govinfo-bill-file.ts';
 import {subjectHeadline,isNomination} from './hearing-resources.ts';
 import {RecordPage} from './RecordPage.tsx';
-import {ProfileHearingList} from './ProfileHearingList.tsx';
 import {SubjectCommittees} from './SubjectCommittees.tsx';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {BillRedlinePreview} from './BillRedlinePreview.tsx';
@@ -63,8 +64,7 @@ export function SubjectDetail({
   const amendments:any[]=Array.isArray(subject.amendments)?subject.amendments:[];
   const relatedBills:any[]=Array.isArray(subject.related_bills)?subject.related_bills:[];
   const nominees:any[]=Array.isArray(subject.nominees)?subject.nominees:[];
-  const hearings:any[]=Array.isArray(subject.hearings)?subject.hearings:[];
-  const documents:any[]=Array.isArray(subject.documents)?subject.documents:[];
+  const {hearings,otherDocuments:documents}=hearingTimeline(subject.hearings??[],subject.documents??[]);
   const sponsorDisplay=subject.sponsor_name||subject.sponsor_bioguide_id||'';
 
   const contextParts=[
@@ -219,24 +219,10 @@ export function SubjectDetail({
       </div>
     </div>}
 
-    {!compact&&hearings.length>0&&<div className="archive-entity-section">
-      <h3>Related Hearings ({hearings.length})</h3>
-      <ProfileHearingList items={hearings} entries={h=>[h]} catalog={committeesCatalog}>{page=><ul className="archive-entity-list">
-        {page.map((h:any)=>{
-          const ev=String(h.event_id??h.meeting_key??'');
-          const title = h.title || `Hearing ${ev}`;
-          const longTitle = title.length > 200;
-          const linkLabel = longTitle ? title.slice(0,160).replace(/\s+\S*$/,'')+'…' : title;
-          return <li key={ev}>
-            {ev
-              ?<ExplorerLink tab="hearings" field="hearing" value={ev} onOpen={onHearing}>{linkLabel}</ExplorerLink>
-              :<span>{h.title||`Hearing ${ev}`}</span>}
-            {h.meeting_date&&<span className="archive-source-meta"> · {day(h.meeting_date)}</span>}
-            {longTitle && <details className="archive-source-meta"><summary>Full hearing title</summary>{title}</details>}
-          </li>;
-        })}
-      </ul>}</ProfileHearingList>
-    </div>}
+    {hearings.length>0&&<section className="archive-entity-section">
+      <ProfileHearings key={key} hearings={hearings} compact={compact} catalog={committeesCatalog}
+        onSelect={onSelect} onHearing={onHearing} onCommittee={onCommittee}/>
+    </section>}
 
     {!compact&&documents.length>0&&onSelect&&<div className="archive-entity-section">
       <h3>Archived Documents ({documentGroups.size})</h3>
