@@ -1,5 +1,6 @@
+import {directorySearchText,publishAllDirectoryRows} from './directory-text.ts';
 import {createWitnessDirectory, directoryColumns} from './witness-directory.ts';
-import {formatRankedName, normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
+import {normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
 export {formatRankedName, normalizePersonKey, witnessLabel, witnessMember, witnessRecordEntryLabel} from './witness-labels.ts';
 import {ArchiveReleaseChangedError, awaitShared} from './cache.ts';
 
@@ -1667,7 +1668,8 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
 
   async function listEntities(kind: string, options: any = {}, signal?: AbortSignal) {
     signal?.throwIfAborted();
-    const offset = Math.max(0, Number(options.offset) || 0), limit = Math.min(1000, Math.max(1, Number(options.limit) || 100));
+    const offset = Math.max(0, Number(options.offset) || 0);
+    const limit = options[publishAllDirectoryRows] ? Number.MAX_SAFE_INTEGER : Math.min(1000, Math.max(1, Number(options.limit) || 100));
     const text = String(options.q ?? options.text ?? '').trim().toLowerCase();
     const rawCong = options.congress, congressFilter = rawCong != null && rawCong !== '' && rawCong !== 'all' ? Number(rawCong) : null;
     const chamberFilter = options.chamber && options.chamber !== 'all' ? String(options.chamber).toLowerCase() : null;
@@ -1752,19 +1754,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         if (!keys.includes(committeeFilter)) return false;
       }
       if (text) {
-        const hay = [
-          item.title, item.short_title, item.description, item.name, item.display_name, formatRankedName(item.name, item.rank),
-          item.rank, ...(Array.isArray(item.ranks) ? item.ranks : []), item.credentials, item.on_behalf_of,
-          kind === 'witnesses' ? witnessLabel(item) : null, item.current_name, item.organization,
-          ...(Array.isArray(item.name_variants) ? item.name_variants : []),
-          ...(Array.isArray(item.organizations) ? item.organizations : []), item.position, ...(Array.isArray(item.positions) ? item.positions : []),
-          item.subject_key, item.bill_id, item.public_law_number, item.nomination_id, item.citation, item.bioguide_id, item.matched_bioguide_id, item.person_key, item.org_id, item.kind, item.taxonomy_parent, item.taxonomy_category,
-          ...(Array.isArray(item.bag_keys) ? item.bag_keys : []),
-          ...(Array.isArray(item.string_keys) ? item.string_keys : []),
-          ...(Array.isArray(item.organization_ids) ? item.organization_ids.map((id: any) => `${id?.scheme ?? ''} ${id?.value ?? ''}`) : []),
-          item.committee_key, item.event_id,
-          item.sponsor_name, item.policy_area, item.state, item.party,
-        ].filter(Boolean).join(' ').toLowerCase();
+        const hay = directorySearchText(kind,item);
         if (!hay.includes(text)) return false;
       }
       return true;
