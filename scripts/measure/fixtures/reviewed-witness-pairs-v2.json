@@ -39,6 +39,9 @@
     "8b187f2770262b41": "879d4b377e749f1e",
     "b49b1f60ab1746e3": "879d4b377e749f1e"
   },
+  "destination_superseded": {
+    "bc7bebb489041cc8": "a34cb41e125c63fa"
+  },
   "clearance": {
     "releaseId": "70837f792cbea5e18c45639502ba3d4b6cc951427fea87f0b1d1888c25c0059d",
     "sourceLockSha256": "e94d2b00ed884d066507e91f2801f1c047c2b10c0cdfd281b252ee5af500ed4a",
