@@ -32,6 +32,8 @@ def run(data, endpoint, bucket, workers):
     base, root = receipt['baseRoot'], selection['root']['sha256']
     if not SHA.fullmatch(base) or not SHA.fullmatch(root) or root != receipt['root']:
         raise ValueError('Unexpected catalog identity')
+    if selection.get('scope') != 'archive' or selection['root']['path'] != f'objects/{root}.json' or selection['release_id'] != receipt['release']:
+        raise ValueError('Unexpected record selector')
     prefix = f'viewer-publications/catalogs/{base}/'
     public_pool = PUBLIC + f'catalogs/{base}/'
     def check_selection():
