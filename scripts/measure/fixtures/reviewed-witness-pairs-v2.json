@@ -1,0 +1,57 @@
+{
+  "ct_release": "70837f792cbea5e18c45639502ba3d4b6cc951427fea87f0b1d1888c25c0059d",
+  "policy_version": "person-reviewed-witness-pairs-v2",
+  "reviews": [
+    {
+      "subject": "Theresa Whelan",
+      "external_owner": "person:28a61f428f40d72e",
+      "destination": "d30cbe757025afdf",
+      "destination_witness": "a34cb41e125c63fa",
+      "biographies": [
+        {
+          "body_sha": "e20fd19659621881bb90afd29d695a356be069e603c35def9d92c967208a2a4b",
+          "link_key": "e20fd19659621881",
+          "pages": "1",
+          "finding": "Both House rosters attach this biography to Theresa Whelan by name. Its heading gives the Principal Deputy role in Special Operations and Low-Intensity Conflict from the March roster. The June roster lists her as Acting Assistant Secretary in that same office. The biography identifies her previous role as national intelligence officer for Africa and her three deputy assistant secretary positions. Retain each roster's own title.",
+          "appearances": {
+            "879d4b377e749f1e": {
+              "person_key": "b28dff39e2bb7aa7",
+              "event_id": 104552,
+              "source_locator": "house_xml:panel[1]/witness[1]",
+              "record_sha": "b109f4e2575e7d14ada9fa3d2a77a739bb562e2c9f7591489090ee24a0026777",
+              "organization": null,
+              "position": "Principal Deputy Assistant Secretary of Defense for Special Operations/Low-Intensity Conflict (ASD/SOLIC)"
+            },
+            "a34cb41e125c63fa": {
+              "person_key": "d30cbe757025afdf",
+              "event_id": 105030,
+              "source_locator": "house_xml:panel[1]/witness[3]",
+              "record_sha": "20284f7ec704441737aa544806a240b64e004dde668406982c71a0da47294fef",
+              "organization": "Office of the Secretary of Defense",
+              "position": "Acting Assistant Secretary of Defense for Special Operations and Low Intensity Conflict"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "superseded": {
+    "8b187f2770262b41": "879d4b377e749f1e",
+    "b49b1f60ab1746e3": "879d4b377e749f1e"
+  },
+  "destination_superseded": {
+    "bc7bebb489041cc8": "a34cb41e125c63fa"
+  },
+  "clearance": {
+    "releaseId": "70837f792cbea5e18c45639502ba3d4b6cc951427fea87f0b1d1888c25c0059d",
+    "sourceLockSha256": "e94d2b00ed884d066507e91f2801f1c047c2b10c0cdfd281b252ee5af500ed4a",
+    "asOf": "2026-11-22",
+    "publicationManifestSha256": "0cf5f4a928de32dd4fae692adf887a1b2162e6bd916a655fdea89d0b23571a7d",
+    "lookupManifestSha256": "4eca6007cb2958b6942fffae0cbb213761f4cd16a93d83c23315b59d37cee8da",
+    "vetoSha256": "678ed801b131b8a59fa5659c26cb7ed5cd8db70edc71076ee9c4e9efab2c7ab0",
+    "policySha256": "cae132c5a391778a5ccdc0107fb80b6326bc64b33fc96113be4612421806c2e0",
+    "ownersSha256": "338c0feb578663433e6313895808693fc3ee67d3dc5e4e776c6ff3dd000fbaef",
+    "attributionSha256": "9e209475cc619d1d44605dfb1b7d43a78e02fafc4c56d41a55601e7102a227b3",
+    "disclosurePointerSha256": "26ade11dae59943ca80321cbf5ddd8868ea5b7465b071bec771afe2d5e769b26"
+  }
+}

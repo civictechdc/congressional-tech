@@ -18771,5 +18771,38 @@
       }
     ],
     "candidate_digest": "b3e9d9a5150c59dff3223a5e176c30677fad06e073c279e7d8cdc856dea298b4"
+  },
+  {
+    "decision_id": "ct-reviewed-witness-v2-879d4b377e749f1e",
+    "policy_version": "person-reviewed-witness-pairs-v2",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "879d4b377e749f1e",
+    "target_key": "d30cbe757025afdf",
+    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:28a61f428f40d72e for both cited appearances. House biography e20fd19659621881bb90afd29d695a356be069e603c35def9d92c967208a2a4b (pages 1). Both House rosters attach this biography to Theresa Whelan by name. Its heading gives the Principal Deputy role in Special Operations and Low-Intensity Conflict from the March roster. The June roster lists her as Acting Assistant Secretary in that same office. The biography identifies her previous role as national intelligence officer for Africa and her three deputy assistant secretary positions. Retain each roster's own title. This appearance: house_xml:panel[1]/witness[1] on b109f4e2575e7d14ada9fa3d2a77a739bb562e2c9f7591489090ee24a0026777. Destination appearance: house_xml:panel[1]/witness[3] on 20284f7ec704441737aa544806a240b64e004dde668406982c71a0da47294fef. Ownership and source clearance SHA-256 00ee1a4a3be94c0d899b7a6d6609f39443dca21a18a2109c75917dd67c65469d.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "879d4b377e749f1e",
+        "prior_person_key": "b28dff39e2bb7aa7",
+        "record_sha": "b109f4e2575e7d14ada9fa3d2a77a739bb562e2c9f7591489090ee24a0026777",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "879d4b377e749f1e",
+        "prior_person_key": "b28dff39e2bb7aa7",
+        "record_sha": "b109f4e2575e7d14ada9fa3d2a77a739bb562e2c9f7591489090ee24a0026777",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "a34cb41e125c63fa",
+        "prior_person_key": "d30cbe757025afdf",
+        "record_sha": "20284f7ec704441737aa544806a240b64e004dde668406982c71a0da47294fef",
+        "source_locator": "house_xml:panel[1]/witness[3]"
+      }
+    ],
+    "candidate_digest": "1c85a79caa1277dd4c4e07111eec9c93167f0045b1fb0244c1d8d88dea153067"
   }
 ]

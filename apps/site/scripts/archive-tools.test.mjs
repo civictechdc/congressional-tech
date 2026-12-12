@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {writeObject} from "./archive-object.mjs";
+import {readFile,mkdtemp,rm,writeFile,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -249,4 +250,18 @@ test('routeWhileOpen ignores worker fulfill disposal during context or browser c
     await page.close();
     await assert.rejects(context.routes[0](workerRoute),/real second-tab failure/);
   }
+});
+
+test('reuse copies only identical objects and leaves the previous archive independent',async t=>{
+  const dir=await mkdtemp(join(tmpdir(),'archive-reuse-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  const previous=join(dir,'prior'), bytes=Buffer.from('{"id":1}');
+  await mkdir(previous);
+  await writeFile(join(previous,'a.json'),bytes);
+  assert.equal(await writeObject(dir,'a.json',bytes,previous),true);
+  await writeFile(join(dir,'a.json'),'new');
+  assert.deepEqual(await readFile(join(previous,'a.json')),bytes);
+  assert.equal(await writeObject(dir,'b.json',bytes,previous),false);
+  assert.deepEqual(await readFile(join(dir,'b.json')),bytes);
+  await assert.rejects(writeObject(dir,'a.json',Buffer.from('corrupt'),previous),/differs/);
 });

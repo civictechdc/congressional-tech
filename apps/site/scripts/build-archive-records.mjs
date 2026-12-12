@@ -17,10 +17,11 @@ import {openArchive, detailProjection,formatRetiredVersions} from '../src/compon
 import {createArchiveEntities} from '../src/components/explorer/reader/archive-entities.ts';
 import {indexCommittees} from '../src/components/explorer/archive/archive-metadata.ts';
 import {startArchiveServer} from './archive-server.mjs';
+import {writeObject} from './archive-object.mjs';
 import {recordingLinks} from './document-relations.mjs';
 import {publishPersonDocuments} from './archive-person-documents.mjs';
 
-const {values} = parseArgs({options:{release:{type:'string'},output:{type:'string'},'key-update-for':{type:'string'},'person-search-update-for':{type:'string'}}});
+const {values} = parseArgs({options:{'reuse-objects':{type:'string'},release:{type:'string'},output:{type:'string'},'key-update-for':{type:'string'},'person-search-update-for':{type:'string'}}});
 assert(values.release && values.output, 'Supply --release DIR and --output NEW_DIR');
 const directory=resolve(values.release), output=resolve(values.output);
 assert(output!==directory && !output.startsWith(directory+'/'), 'Output overlaps the release');
@@ -40,14 +41,14 @@ const indexRows=(rows,key)=>{
   return map;
 };
 const bucket=key=>key.slice(-2);
-const stats={documents:0,sources:0,recoveries:0,people:0,aliases:0,links:0,objects:0,bytes:0,maxBytes:0};
+const stats={documents:0,sources:0,recoveries:0,people:0,aliases:0,links:0,objects:0,reused:0,bytes:0,maxBytes:0};
 const maximumBytes=16*1024*1024;
 const blockTarget=64*1024;
 const rowsPerDirectory=1024;
 async function bytesObject(bytes) {
   assert(bytes.length>0 && bytes.length<=maximumBytes,'Oversized archive record block ('+bytes.length+' bytes)');
   const sha=hash(bytes);
-  await writeFile(join(stage,'objects',sha+'.json'),bytes);
+  if (await writeObject(join(stage,'objects'),sha+'.json',bytes,values['reuse-objects'])) stats.reused++;
   stats.objects++;stats.bytes+=bytes.length;stats.maxBytes=Math.max(stats.maxBytes,bytes.length);
   return [sha,bytes.length];
 }

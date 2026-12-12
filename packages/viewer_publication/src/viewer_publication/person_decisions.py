@@ -3,12 +3,18 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 
 
 PREFIX = "ct-spicyentities-v41-"
 POLICY = "person-spicyentities-v41"
 PAIRS_PREFIX = "ct-reviewed-witness-pairs-"
 PAIRS_POLICY = "person-reviewed-witness-pairs-v1"
+CLEARED_POLICY = "person-reviewed-witness-pairs-v2"
+MEASURE = Path(__file__).resolve().parents[4] / "scripts/measure"
+CLEARANCE_FILE_SHA256 = (
+    "ab29a04920d8b436445b657dea424420bf9ed0edb6f9ef4886b8996273c561d0"
+)
 # Independently reproduced from the pinned hearings, SpicyEntities v41 and reviewed originals
 # by scripts/measure/witness_directory_identity.py. Historical decisions use their own policies.
 QUALIFIED_V41_SHA256 = (
@@ -20,6 +26,12 @@ QUALIFIED_PAIRS_SHA256 = (
 QUALIFIED_BATCHES = {
     POLICY: (PREFIX, QUALIFIED_V41_SHA256, 276),
     PAIRS_POLICY: (PAIRS_PREFIX, QUALIFIED_PAIRS_SHA256, 5),
+    # Independent clearance and original evidence for the Whelan roster entries.
+    CLEARED_POLICY: (
+        "ct-reviewed-witness-v2-",
+        "519a623be3dee2d0999484f1672ecdf9601ffb778b327b7a2016ac26b7e93fda",
+        1,
+    ),
 }
 QUALIFIED_FIELDS = ("decision_id", "witness_key", "target_key", "candidate_digest")
 REFERENCE_ROLES = {"appearance", "source", "target"}
@@ -33,7 +45,43 @@ def decision_digest(row):
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
+def _clearance():
+    """Verify the tracked receipt without exposing private audit inputs on the publisher."""
+    try:
+        data = (MEASURE / "fixtures/reviewed-witness-pairs-v2.json").read_bytes()
+        # Match witness_ownership_audit.policy_digest without importing scripts under -I.
+        policy = hashlib.sha256()
+        for module in ("witness_ownership_audit.py", "witness_directory_identity.py"):
+            policy.update(
+                hashlib.sha256((MEASURE / module).read_bytes()).hexdigest().encode()
+            )
+    except OSError as exc:
+        raise ValueError("Missing witness clearance receipt or policy") from exc
+    if hashlib.sha256(data).hexdigest() != CLEARANCE_FILE_SHA256:
+        raise ValueError("Unqualified witness clearance receipt")
+    review = json.loads(data)
+    pins = review["clearance"]
+    if (
+        review["policy_version"] != CLEARED_POLICY
+        or pins["policySha256"] != policy.hexdigest()
+        or pins["releaseId"] != review["ct_release"]
+    ):
+        raise ValueError("Stale witness clearance policy or release")
+    digest = hashlib.sha256(
+        json.dumps(pins, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    return review, f" Ownership and source clearance SHA-256 {digest}."
+
+
 def validate_qualified_batch(rows):
+    _, suffix = _clearance()
+    for row in rows:
+        if (
+            row.get("policy_version") == CLEARED_POLICY
+            and row.get("action") == "accepted"
+            and not row.get("evidence", "").endswith(suffix)
+        ):
+            raise ValueError("Missing witness clearance binding")
     # Pin the originally accepted evidence. A later explicit revocation can retire an assignment.
     for policy, (_, expected, _) in QUALIFIED_BATCHES.items():
         if qualified_batch_digest(rows, policy) != expected:
@@ -68,6 +116,7 @@ def requires_bound_decision(row):
 
 
 def unqualified_batch_sql():
+    _, suffix = _clearance()
     fields = "||'|'||".join(QUALIFIED_FIELDS)
     roles = ("appearance", "source", "target")
     refs = " AND ".join(
@@ -82,6 +131,8 @@ def unqualified_batch_sql():
             chr(10) ORDER BY decision_id), '')), 'hex') = '{expected}'"""
         for policy, (_, expected, size) in QUALIFIED_BATCHES.items()
     ]
+    checks.append(f"""count(*) FILTER (WHERE policy_version='{CLEARED_POLICY}'
+        AND (kind IS DISTINCT FROM 'merge' OR right(evidence,{len(suffix)}) IS DISTINCT FROM '{suffix}')) = 0""")
     return f"""SELECT CASE WHEN {' AND '.join(checks)}
         THEN 0 ELSE 1 END FROM person_decisions WHERE action='accepted'"""
 
@@ -136,6 +187,48 @@ def validate_bound_decision(row):
         )
 
 
+def _uncleared_roster_sql(with_prior):
+    """The v2 approval covers both entire profiles, including their inherited rows."""
+    review, _ = _clearance()
+    (pair,) = review["reviews"]
+    (bio,) = pair["biographies"]
+    current = bio["appearances"]
+    inherited = review["superseded"] | review["destination_superseded"]
+    roster = dict.fromkeys(current) | inherited
+    target = pair["destination"]
+    keys = ", ".join(f"'{key}'" for key in roster)
+    profiles = ", ".join(f"'{row['person_key']}'" for row in current.values())
+    scope = f"witness_key IN ({keys}) OR person_key IN ({profiles})"
+    # A count alone misses a duplicate replacing a previously reviewed appearance.
+    matches, previous = [], []
+    for key, successor in roster.items():
+        link = f"= '{successor}'" if successor else "IS NULL"
+        matches.append(f"""count(*) FILTER (WHERE witness_key='{key}' AND person_key='{target}'
+                             AND superseded_by {link}) = 1""")
+        owner = current[successor or key]["person_key"]
+        previous.append(f"""count(*) FILTER (WHERE witness_key='{key}'
+                            AND person_key='{owner}' AND superseded_by {link}) = 1""")
+
+    def mismatch(table, *allowed):
+        alternatives = " OR ".join(
+            "(" + " AND ".join(predicates) + ")" for predicates in allowed
+        )
+        return f"""EXISTS (
+            SELECT 1 FROM {table} WHERE {scope} OR superseded_by IN ({keys})
+            HAVING count(*) > 0 AND NOT (count(*) = {len(roster)} AND ({alternatives}))
+        )"""
+
+    invalid = mismatch("witnesses_export", matches)
+    if with_prior:
+        # First publication has the entire original roster. Later releases have
+        # the entire corrected roster. Never allow a mixture or a new successor.
+        invalid += " OR " + mismatch("prior_witnesses", previous, matches)
+    return f"""SELECT d.decision_id FROM person_decisions d
+        WHERE d.policy_version='{CLEARED_POLICY}' AND d.action='accepted'
+          AND NOT EXISTS (SELECT 1 FROM person_decisions rev WHERE rev.action='revoked' AND rev.target_key=d.decision_id)
+          AND ({invalid})"""
+
+
 def mismatched_reviewed_sources_sql(with_prior):
     # A partial archive can omit an entire reviewed group. If any reference occurs in this
     # archive or its prior release, every source citation and its resulting assignment must agree.
@@ -164,4 +257,6 @@ def mismatched_reviewed_sources_sql(with_prior):
             w.witness_key IS NULL OR w.person_key IS DISTINCT FROM r.target_key OR w.superseded_by IS NOT NULL
             OR encode(w.record_sha,'hex') IS DISTINCT FROM r.ref['record_sha']
             OR w.source_locator IS DISTINCT FROM r.ref['source_locator']{prior_mismatch})
+        UNION ALL
+        {_uncleared_roster_sql(with_prior)}
     ) invalid_reviews"""
