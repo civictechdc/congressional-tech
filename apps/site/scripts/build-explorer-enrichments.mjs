@@ -8,10 +8,10 @@ import {openIdentity} from './explorer-identity.mjs';
 import {openDisclosures} from './explorer-disclosures.mjs';
 
 const {values} = parseArgs({options: Object.fromEntries(
-  ['base','base-root','identity','disclosures','output'].map(name => [name, {type:'string'}]))});
-for (const name of ['base','base-root','identity','disclosures','output']) assert(values[name], 'Missing --' + name);
+  ['base','base-root','archive','identity','disclosures','output'].map(name => [name, {type:'string'}]))});
+for (const name of ['base','base-root','archive','identity','disclosures','output']) assert(values[name], 'Missing --' + name);
 const base = resolve(values.base), output = resolve(values.output);
-assert(![base, resolve(values.identity), resolve(values.disclosures)].some(dir =>
+assert(![base, resolve(values.archive), resolve(values.identity), resolve(values.disclosures)].some(dir =>
   output === dir || output.startsWith(dir + '/')), 'Output overlaps input data');
 const maxBytes = 16 * 1024 * 1024;
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -29,7 +29,7 @@ assert.equal(selector.root.sha256, values['base-root'], 'Unexpected base catalog
 const root = await readBase([selector.root.sha256, selector.root.size]);
 assert(root.schema === 2 && root.release_id === selector.release_id);
 const identity = await openIdentity(resolve(values.identity));
-const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge);
+const disclosures = await openDisclosures(resolve(values.disclosures), identity.forOrgBadge, resolve(values.archive), root.release_id);
 await mkdir(dirname(output), {recursive:true});
 const stage = await mkdtemp(join(dirname(output), '.explorer-enrichments-'));
 const written = new Set();
