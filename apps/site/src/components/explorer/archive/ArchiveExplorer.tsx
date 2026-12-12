@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {readSavedCopy} from '../reader/archive.ts';
+import {readSavedCopy} from '../reader/archive-display.ts';
 import {createArchiveClient} from '../reader/archive-client.ts';
 import {canonicalWitnessPilotKey, createWitnessPilotReader, type PilotProfile} from './witness-pilot.ts';
 import {openSavedBlob} from './saved-tab.ts';

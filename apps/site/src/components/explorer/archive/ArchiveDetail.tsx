@@ -3,7 +3,7 @@ import {RequestMessage, useRequest} from '../view/request-state.tsx';
 import type {RelationState} from '../reader/archive-entities.ts';
 import {witnessLabel} from '../reader/archive-entities.ts';
 import {RelationNotice} from './ArchiveRows.tsx';
-import {dateLabels, recoveryLabel, savedCopy} from '../reader/archive.ts';
+import {dateLabels, recoveryLabel, savedCopy} from '../reader/archive-display.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
 import {
   cleanIdentityNote,

@@ -4,7 +4,7 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, day, siteBase} from './ArchiveRows.tsx';
-import {recoveryLabel} from '../reader/archive.ts';
+import {recoveryLabel} from '../reader/archive-display.ts';
 import {integer} from '../view/request-state.tsx';
 
 export type AccountabilityKind = 'all' | 'removed' | 'retired' | 'recovered' | 'identity_notes' | 'multi_edition';
