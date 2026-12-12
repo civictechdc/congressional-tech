@@ -7,7 +7,7 @@ import '../styles/explorer.css';
 import '../styles/archive.css';
 const pointerUrl=import.meta.env.PUBLIC_ARCHIVE_POINTER_URL||'https://congressional-data.spicygov.ai/viewer-publications/manifest.json';
 const pilotUrl=import.meta.env.PUBLIC_WITNESS_PILOT_URL;
-const pilotKeys=pilotUrl ? witnessPilotScope(process.env.WITNESS_PILOT_KEYS) : undefined;
+const pilotKeys=pilotUrl ? witnessPilotScope(import.meta.env.PUBLIC_WITNESS_PILOT_KEYS) : undefined;
 const rawBase=import.meta.env.PUBLIC_ARCHIVE_RAW_BASE_URL||'https://congressional-data.spicygov.ai/';
 ---
 <Base title="Congress Explorer" active="archive" description="Search congressional committee hearings, witness statements, bills, markups, saved copies, and recovered records.">
