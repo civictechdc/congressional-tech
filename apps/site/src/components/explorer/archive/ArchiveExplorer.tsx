@@ -210,6 +210,7 @@ function WitnessPilotRoute({lookup,...props}:WorkspaceProps & {lookup:ReturnType
 
 export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {pilot?:PilotProfile}){
   const workspaceRef=useRef<HTMLDivElement>(null);
+  const tabsRef=useRef<HTMLElement>(null);
   const [selection,setSelection]=useState<number|null>(null),[savedError,setSavedError]=useState('');
   const [info,retryInfo]=useRequest(signal=>pilot
     ? Promise.resolve({releaseId:pilot.releaseId,count:pilot.entityCounts.list,committees:pilot.committees,entityCounts:pilot.entityCounts})
@@ -229,6 +230,26 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
   const isAccountabilityTab=activeTab==='accountability';
   const activeTabMeta=ARCHIVE_TABS.find(item=>item.key===nav.tab)??ARCHIVE_TABS[0];
   const visibleTabs=visibleArchiveTabs(entityCounts);
+  useEffect(()=>{
+    const strip=tabsRef.current;
+    const selected=strip?.querySelector<HTMLElement>('[aria-current="page"]');
+    if(!strip||!selected)return;
+    const reveal=()=>{
+      if(strip.scrollWidth<=strip.clientWidth)return;
+      const left=strip.getBoundingClientRect().left+strip.clientLeft;
+      const right=left+strip.clientWidth;
+      const button=selected.getBoundingClientRect();
+      if(button.left<left)strip.scrollLeft+=button.left-left;
+      else if(button.right>right)strip.scrollLeft+=button.right-right;
+    };
+    reveal();
+    if(typeof ResizeObserver==='undefined')return;
+    // The release's counts and loaded fonts can change the widths of earlier tabs.
+    const observer=new ResizeObserver(reveal);
+    observer.observe(strip);
+    for(const button of strip.querySelectorAll('button'))observer.observe(button);
+    return ()=>observer.disconnect();
+  },[activeTab,entityCounts]);
   const hasOrganizations=typeof entityCounts?.organizations==='number';
 
   const [rows,retryRows]=useRequest(async signal=>{
@@ -500,7 +521,7 @@ export function Workspace({client,nav,navigate,rawBase,pilot}:WorkspaceProps & {
     activeEntities.subject;
 
   return <div ref={workspaceRef} className="explorer archive-workspace" data-archive-release={info.status==='ready'?info.value.releaseId:undefined} data-archive-ready={info.status==='ready'?'true':undefined}>
-    <nav className="explorer-tabs" aria-label="Archive workspaces">
+    <nav ref={tabsRef} className="explorer-tabs" aria-label="Archive workspaces">
       {visibleTabs.map(tabItem=>{
         const count=tabTotalCount(tabItem.key,totalDocs,entityCounts);
         const active=nav.tab===tabItem.key;
