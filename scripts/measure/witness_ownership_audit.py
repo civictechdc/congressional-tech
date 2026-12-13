@@ -33,6 +33,16 @@ from scripts.measure.witness_directory_identity import (
 PUBLICATION_SHA = "0cf5f4a928de32dd4fae692adf887a1b2162e6bd916a655fdea89d0b23571a7d"
 LOOKUP_SHA = "4eca6007cb2958b6942fffae0cbb213761f4cd16a93d83c23315b59d37cee8da"
 
+# Replaying the original Whelan decision requires v41. Each later generation
+# must qualify its own public export and independent lookup pack together.
+REGISTRY_PINS = {
+    LOCK: (PUBLICATION_SHA, LOOKUP_SHA),
+    "39c25a2dd5402148738ea9c870983695e0c54e0269aef3d6ecd780755758d4b2": (
+        "95b83c1f752d3e9b812b74582dcee1afe829b59515f40c3ab0a68e0918a91517",
+        "4506fbf87d40e4d38b2240fb01b35998575f1b049206440948f2bb15993a22a0",
+    ),
+}
+
 
 def digest(path):
     with path.open("rb") as source:
@@ -99,14 +109,18 @@ def inputs(ct, entities, lookup, veto_path, expected):
     checked(veto_path, expected)
     veto = json.loads(veto_path.read_text())
     publication = entities.parent.parent / "publication.v1.json"
-    checked(publication, PUBLICATION_SHA)
-    checked(lookup / "lookup-manifest.json", LOOKUP_SHA)
+    lock = veto["source_lock_sha256"]
+    if lock not in REGISTRY_PINS:
+        raise ValueError("Unqualified registry generation")
+    publication_sha, lookup_sha = REGISTRY_PINS[lock]
+    checked(publication, publication_sha)
+    checked(lookup / "lookup-manifest.json", lookup_sha)
     pub = json.loads(publication.read_text())
     pack = json.loads((lookup / "lookup-manifest.json").read_text())
     if not (
         veto["schema"] == "ct-witness-veto/1"
         and veto["source_lock_sha256"]
-        == LOCK
+        == lock
         == pub["lockSha256"]
         == pack["sourceLockSha256"]
         and pack["audience"] == "publishable"
@@ -418,10 +432,10 @@ def audit(ct, entities, lookup, veto_path, veto_sha, out, review_file=None):
     pins = dict(
         schema="ct-witness-attribution/1",
         releaseId=veto["ct_release"],
-        sourceLockSha256=LOCK,
+        sourceLockSha256=veto["source_lock_sha256"],
         asOf=veto["as_of"],
-        lookupManifestSha256=LOOKUP_SHA,
-        publicationManifestSha256=PUBLICATION_SHA,
+        lookupManifestSha256=REGISTRY_PINS[veto["source_lock_sha256"]][1],
+        publicationManifestSha256=REGISTRY_PINS[veto["source_lock_sha256"]][0],
         vetoSha256=veto_sha,
         policySha256=policy_digest(),
         ownersSha256=hashlib.sha256(
