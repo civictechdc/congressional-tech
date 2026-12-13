@@ -33,6 +33,7 @@ from urllib.parse import urljoin
 
 import lxml.html as lhtml
 import pyarrow as pa
+from spicy_docs_persons.witnesses import agency_witness, witness_label
 
 from ..models.congress import CommitteeMeeting
 from ..parsers.gpo import ModsDocument, parse_mods_document
@@ -476,6 +477,12 @@ def preserve_appearances(
         if raw_links is None:
             raw_links = item.get("document_urls")
         doc_links = _clean_links(raw_links)
+        kind = _opt_str(item.get("witness_type"))
+        # The House and Congress.gov repeat unfilled slots as witness names. GovInfo
+        # also prints headings as people. Retain each occurrence and its evidence,
+        # but keep the same exclusion from person resolution as other record material.
+        if witness_label(name_val):
+            kind = "record_material"
         preserved.append(
             {
                 "source_locator": loc,
@@ -493,7 +500,7 @@ def preserve_appearances(
                 "panel": _opt_str(item.get("panel")),
                 "panel_order": _opt_int(item.get("panel_order")),
                 "display_order": _opt_int(item.get("display_order")) or pos,
-                "witness_type": _opt_str(item.get("witness_type")),
+                "witness_type": kind,
                 "testified": _opt_bool(item.get("testified")),
                 "bioguide_id": _opt_str(item.get("bioguide_id")),
                 "document_links": doc_links,
@@ -1628,7 +1635,13 @@ def _mods_witness_fields(
     line: str, *, package_id: str | None = None, source_index: int | None = None,
 ) -> dict[str, Any]:
     parsed = parse_gpo_witness(line)
-    reading = _mods_organization_first(line, parsed)
+    if agency := agency_witness(line):
+        # Preserve portfolio commas in the position and the agency as employer.
+        parsed = parse_gpo_witness(agency.person)
+        parsed.update(position=agency.position, organization=agency.organization)
+        reading = None
+    else:
+        reading = _mods_organization_first(line, parsed)
     parsed, organization_first = reading or (_mods_surname_first(line, parsed) or parsed, None)
     position, organization = parsed["position"], parsed["organization"]
     affiliation = ", ".join(part for part in (position, organization) if part)
