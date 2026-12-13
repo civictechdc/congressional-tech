@@ -8,64 +8,64 @@
  * never hardcode partial URL maps or invent unverified cross-stack links.
  */
 
+import {SPICYGOV_ORIGIN} from './search-config.ts';
+
 export interface EntitySchemeInfo {
   readonly label: string;
   readonly concept: string;
   readonly multiplicity: 'once_per_entity' | 'multiple';
   readonly resolver?: string;
-  readonly spicygovDataset?: string;
-  readonly spicygovColumn?: string;
+  readonly dashboard?: {table: string; column: string; label: string; format: RegExp; collection?: boolean};
 }
 
-export const SPICYGOV_EXPLORER_ORIGIN = 'https://spicygov.ai';
+// SpicyGov's collection routes accept a single grouping key. Every other
+// dashboard needs the complete record identity in declared column order.
+export function spicyGovProfileUrl(
+  table: string, key: Record<string, string>, view: 'profile' | 'collection' = 'profile',
+): string {
+  const where = Object.entries(key).map(([column, value]) => ({column, value}));
+  return `${SPICYGOV_ORIGIN}/?${new URLSearchParams({table, where: JSON.stringify(where), view})}`;
+}
 
 export const ENTITY_SCHEMES: Readonly<Record<string, EntitySchemeInfo>> = {
   bioguide: {
+    dashboard: {table: 'members', column: 'bioguide_id', label: 'Member profile', format: /^[A-Z][0-9]{6}$/},
     label: 'Bioguide ID',
     concept: 'urn:ddk:legislative:concept:bioguide-id',
     multiplicity: 'once_per_entity',
     resolver: 'https://bioguide.congress.gov/search/bio/$1',
-    spicygovDataset: 'members',
-    spicygovColumn: 'bioguide_id',
   },
   fec_candidate: {
+    dashboard: {table: 'fec_candidate_history', column: 'candidate_id', label: 'Election history', format: /^[A-Z][A-Z0-9]{8}$/, collection: true},
     label: 'FEC Candidate ID',
     concept: 'urn:ddk:fec:concept:candidate-id',
     multiplicity: 'multiple',
     resolver: 'https://www.fec.gov/data/candidate/$1/',
-    spicygovDataset: 'fec_candidate_history',
-    spicygovColumn: 'candidate_id',
   },
   fec_committee: {
+    dashboard: {table: 'fec_committees', column: 'committee_id', label: 'Campaign committee', format: /^C[0-9]{8}$/},
     label: 'FEC Committee ID',
     concept: 'urn:ddk:fec:concept:committee-id',
     multiplicity: 'once_per_entity',
     resolver: 'https://www.fec.gov/data/committee/$1/',
-    spicygovDataset: 'fec_committees',
-    spicygovColumn: 'committee_id',
   },
   sam: {
+    dashboard: {table: 'sam_entities', column: 'uei', label: 'Federal registrations', format: /^[A-Z0-9]{12}$/, collection: true},
     label: 'SAM.gov UEI',
     concept: 'urn:ddk:entity:concept:uei',
     multiplicity: 'once_per_entity',
     resolver: 'https://sam.gov/search/?index=ei&q=$1',
-    spicygovDataset: 'sam_entities',
-    spicygovColumn: 'uei',
   },
   sec: {
     label: 'SEC CIK',
     concept: 'urn:ddk:corporate:concept:sec-cik',
     multiplicity: 'once_per_entity',
     resolver: 'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=$1',
-    spicygovDataset: 'sec_companies',
-    spicygovColumn: 'cik',
   },
   ein: {
     label: 'IRS EIN',
     concept: 'urn:ddk:entity:concept:ein',
     multiplicity: 'multiple',
-    spicygovDataset: 'irs_990_filings',
-    spicygovColumn: 'ein',
   },
   lei: {
     label: 'GLEIF LEI',
@@ -89,45 +89,37 @@ export const ENTITY_SCHEMES: Readonly<Record<string, EntitySchemeInfo>> = {
     label: 'LDA Lobbyist ID',
     concept: 'urn:ddk:lobbying:concept:lda-lobbyist-id',
     multiplicity: 'multiple',
-    spicygovDataset: 'lobbying_filings',
-    spicygovColumn: 'lobbyist_id',
   },
   lda_registrant: {
+    dashboard: {table: 'lobbying_registrants', column: 'registrant_id', label: 'Lobbying registrant', format: /^[0-9]+$/},
     label: 'LDA Registrant ID',
     concept: 'urn:ddk:lobbying:concept:lda-registrant-id',
     multiplicity: 'multiple',
-    spicygovDataset: 'lobbying_filings',
-    spicygovColumn: 'registrant_id',
   },
   lda_client: {
+    dashboard: {table: 'lobbying_clients', column: 'client_id', label: 'Lobbying client', format: /^[0-9]+$/},
     label: 'LDA Client ID',
     concept: 'urn:ddk:lobbying:concept:lda-client-id',
     multiplicity: 'multiple',
-    spicygovDataset: 'lobbying_filings',
-    spicygovColumn: 'client_id',
   },
   federal_register_agency: {
     label: 'Federal Register Agency',
     concept: 'urn:ddk:regulatory:concept:federal-register-agency-id',
     multiplicity: 'once_per_entity',
     resolver: 'https://www.federalregister.gov/agencies/$1',
-    spicygovDataset: 'federal_register',
-    spicygovColumn: 'agency_ids',
   },
   regulations_gov_agency: {
+    dashboard: {table: 'agency_stats', column: 'agency_code', label: 'Agency rulemaking', format: /^[A-Z0-9-]+$/},
     label: 'Regulations.gov Agency',
     concept: 'urn:ddk:regulatory:concept:agency-code',
     multiplicity: 'multiple',
     resolver: 'https://www.regulations.gov/search?filter=$1',
-    spicygovDataset: 'dockets',
-    spicygovColumn: 'agency_id',
   },
   house_committee: {
+    dashboard: {table: 'committees', column: 'system_code', label: 'Committee profile', format: /^[a-z]{4}[a-z0-9]{2}$/},
     label: 'Committee Code',
     concept: 'urn:ddk:legislative:concept:committee-code',
     multiplicity: 'once_per_entity',
-    spicygovDataset: 'committee_rosters',
-    spicygovColumn: 'committee_code',
   },
   wikidata: {
     label: 'Wikidata',
@@ -199,8 +191,6 @@ export const ENTITY_SCHEMES: Readonly<Record<string, EntitySchemeInfo>> = {
     label: 'FJC Judge NID',
     concept: 'urn:ddk:judicial:concept:fjc-nid',
     multiplicity: 'once_per_entity',
-    spicygovDataset: 'fjc_judges',
-    spicygovColumn: 'nid',
   },
 };
 
@@ -257,28 +247,17 @@ export interface SpicyGovDeepLink {
 
 export function buildSpicyGovLinks(
   identifiers: ReadonlyArray<{ scheme: string; value: string }>,
-  origin: string = SPICYGOV_EXPLORER_ORIGIN,
 ): SpicyGovDeepLink[] {
-  const seen = new Set<string>();
-  const out: SpicyGovDeepLink[] = [];
-  const base = origin.replace(/\/+$/, '');
+  const links = new Map<string, SpicyGovDeepLink>();
   for (const item of identifiers) {
-    const norm = normalizeEntityScheme(item.scheme);
-    const val = item.value.trim();
-    const info = ENTITY_SCHEMES[norm];
-    if (!val || !info?.spicygovDataset || !info.spicygovColumn) continue;
-    const dedup = `${info.spicygovDataset}:${info.spicygovColumn}:${val}`;
-    if (seen.has(dedup)) continue;
-    seen.add(dedup);
-    const filter = `${info.spicygovColumn}:${val}`;
-    const href = `${base}/?dataset=${encodeURIComponent(info.spicygovDataset)}&filter=${encodeURIComponent(filter)}`;
-    out.push({
-      label: `${info.label} in SpicyGov (${info.spicygovDataset})`,
-      dataset: info.spicygovDataset,
-      column: info.spicygovColumn,
-      value: val,
-      href,
-    });
+    const scheme = normalizeEntityScheme(item.scheme);
+    const route = ENTITY_SCHEMES[scheme]?.dashboard;
+    if (!route) continue;
+    const value = scheme === 'house_committee' ? item.value.trim().toLowerCase() : item.value.trim();
+    if (!route.format.test(value)) continue;
+    const {table, column, label, collection} = route;
+    const href = spicyGovProfileUrl(table, {[column]: value}, collection ? 'collection' : 'profile');
+    links.set(href, {label: `${label} on SpicyGov`, dataset: table, column, value, href});
   }
-  return out;
+  return [...links.values()];
 }

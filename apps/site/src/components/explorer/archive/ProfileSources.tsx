@@ -29,9 +29,12 @@ function sourceRecords(ids: readonly Identifier[]) {
     const value = id.value.trim();
     const info = ENTITY_SCHEMES[scheme];
     if (!value || !info) continue;
-    const href = externalEntityIdUrl(scheme, value) ?? buildSpicyGovLinks([{scheme, value}])[0]?.href;
+    const href = externalEntityIdUrl(scheme, value);
     if (!href || records.has(href)) continue;
     records.set(href, {label: recordLabels[scheme] ?? info.label, value, href, biography: scheme === 'bioguide'});
+  }
+  for (const {href, value, label} of buildSpicyGovLinks(ids)) {
+    records.set(href, {href, value, label, biography: false});
   }
   return [...records.values()];
 }

@@ -497,8 +497,8 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
       latest_action_text:'Ordered to be Reported.',
       public_law_number:'118-42',
       committees:['hspw00'],
-      cbo_estimates:[{title:'CBO Estimate for H.R. 1234',pub_date:'2024-05-10',url:'https://www.cbo.gov/publication/59999'}],
-      votes:[{chamber:'house',roll_number:210,date:'2024-05-15',question:'On Passage',result:'Passed',yea:310,nay:110,url:'https://clerk.house.gov/evs/2024/roll210.xml'}],
+      cbo_estimates:[{publication_id:'59999',title:'CBO Estimate for H.R. 1234',pub_date:'2024-05-10',url:'https://www.cbo.gov/publication/59999'}],
+      votes:[{vote_id:'118-house-2-210',chamber:'house',roll_number:210,date:'2024-05-15',question:'On Passage',result:'Passed',yea:310,nay:110,url:'https://clerk.house.gov/evs/2024/roll210.xml'}],
       amendment_count:1,
       amendments:[{type:'HAMDT',number:99,sponsor_name:'Rep. Smith',purpose:'Bridge inspection funding'}],
       related_bills:[{subject_key:'118-s-567',relationship:'Companion bill'}],
@@ -516,6 +516,7 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
     '118-42',
     'CBO Estimate for H.R. 1234',
     'Roll #210',
+    'Vote on SpicyGov', 'Estimate on SpicyGov', 'table=roll_call_votes', 'table=cbo_cost_estimates',
     '310–110',
     'Bridge inspection funding',
     'S. 567 (Companion bill)',
@@ -1755,6 +1756,9 @@ test('profile sources keep a single biography, deduplicate record links and omit
   assert.equal((html.match(/bioguide\.congress\.gov/g) ?? []).length,1);
   assert.match(html, /Congressional biography<\/a>.*<summary>Sources<\/summary>.*Bioguide ID.*P000034/s);
   assert.match(html, /www\.fec\.gov\/data\/candidate\/H8NJ03073\/.*Candidate campaign finances/s);
+  assert.equal((html.match(/Member profile on SpicyGov/g) ?? []).length, 1);
+  assert.match(html, /table=members.*view=profile.*Member profile on SpicyGov/s);
+  assert.match(html, /table=fec_candidate_history.*view=collection.*Election history on SpicyGov/s);
   assert(!html.includes('internal-key'));
   assert.equal(renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:[native[1]]})), '');
 });

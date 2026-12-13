@@ -4,7 +4,7 @@ import congressMetadata from '../../../data/congress_metadata.json' with { type:
 
 import documentClassifications from '../../../../../../packages/congress_shared/src/congress_shared/data/document-classifications.json' with { type: 'json' };
 import {govInfoBillFile} from './govinfo-bill-file.ts';
-import {SPICYGOV_ORIGIN} from './search-config.ts';
+import {spicyGovProfileUrl} from './entity-resolvers.ts';
 
 const documentKindLabels: Readonly<Record<string, { label: string } | undefined>> = documentClassifications.kinds;
 
@@ -1085,27 +1085,21 @@ export function spicyRegsUrl(queryOrBill: string): string | null {
 
 export function spicyGovHearingUrl(meeting: any): string | null {
   if (!meeting) return null;
-  const eventId = String(meeting.event_id ?? meeting.meeting_key ?? '').trim();
-  if (!eventId) return null;
-  const params = new URLSearchParams({
-    table: 'committee_meetings',
-    where: JSON.stringify([{column: 'event_id', value: eventId}]),
-  });
-  return `${SPICYGOV_ORIGIN}/?${params.toString()}`;
+  const event_id = String(meeting.event_id ?? '').trim();
+  const congress = String(meeting.congress ?? '').trim();
+  const chamber = String(meeting.chamber ?? '').trim().toLowerCase();
+  if (!/^[1-9][0-9]*$/.test(event_id) || !/^[1-9][0-9]{0,2}$/.test(congress)
+    || !['house', 'senate', 'nochamber'].includes(chamber)
+    || meeting.chamber_basis === 'meeting_detail_missing') return null;
+  return spicyGovProfileUrl('committee_meetings', {congress, chamber, event_id});
 }
 
 export function spicyGovBillUrl(billOrKey: any): string | null {
-  if (!billOrKey) return null;
-  if (typeof billOrKey === 'object' && billOrKey.kind === 'nomination') return null;
-  const key = (typeof billOrKey === 'object'
-    ? String(billOrKey.bill_id ?? billOrKey.subject_key ?? billOrKey.nomination_id ?? '')
-    : String(billOrKey)).trim().toLowerCase();
-  if (!key || /^(?:\d+-)?pn-/.test(key)) return null;
-  const params = new URLSearchParams({
-    table: 'congress_bills',
-    where: JSON.stringify([{column: 'bill_id', value: key}]),
-  });
-  return `${SPICYGOV_ORIGIN}/?${params.toString()}`;
+  if (!billOrKey || billOrKey.kind === 'nomination') return null;
+  const bill_id = String(typeof billOrKey === 'object'
+    ? billOrKey.bill_id ?? billOrKey.subject_key ?? '' : billOrKey).trim().toLowerCase();
+  if (!/^[1-9][0-9]{0,2}-(?:hr|s|[hs](?:j|con)?res)-[1-9][0-9]*$/.test(bill_id)) return null;
+  return spicyGovProfileUrl('congress_bills', {bill_id});
 }
 
 export function formatDuration(seconds: number | null | undefined): string | null {

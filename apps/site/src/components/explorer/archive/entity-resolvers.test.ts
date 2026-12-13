@@ -24,16 +24,26 @@ test('externalEntityIdUrl resolves Wikidata, ROR, SEC, LEI, Bioguide, FR Agency,
   assert.equal(externalEntityIdUrl('lcnaf', 'n79079597'), 'https://id.loc.gov/authorities/names/n79079597.html');
 });
 
-test('buildSpicyGovLinks produces deduplicated cross-stack Explorer links', () => {
+test('SpicyGov dashboards use exact keys, including supported collections, and dedupe aliases', () => {
   const links = buildSpicyGovLinks([
-    { scheme: 'bioguide', value: 'S000148' },
-    { scheme: 'bioguide_id', value: 'S000148' },
-    { scheme: 'regulations_gov_agency', value: 'EPA' },
-    { scheme: 'uei', value: 'ZQGGHJH74DW7' },
-    { scheme: 'wikidata', value: 'Q48340' },
+    {scheme:'bioguide',value:'P000034'}, {scheme:'bioguide_id',value:'P000034'},
+    {scheme:'house_committee',value:'HSAG00'}, {scheme:'sam',value:'ZQGGHJH74DW7'},
+    {scheme:'fec_candidate',value:'H8NJ03073'}, {scheme:'fec_committee',value:'C00000001'},
+    {scheme:'house_committee',value:'n2005025889'}, {scheme:'sec',value:'123'},
+    {scheme:'bioguide',value:'P000O34'}, {scheme:'lda_lobbyist',value:'100'},
+    {scheme:'ein',value:'000000000'}, {scheme:'sam',value:''},
   ]);
-  assert.equal(links.length, 3);
-  assert.equal(links[0]?.href, 'https://spicygov.ai/?dataset=members&filter=bioguide_id%3AS000148');
-  assert.equal(links[1]?.href, 'https://spicygov.ai/?dataset=dockets&filter=agency_id%3AEPA');
-  assert.equal(links[2]?.href, 'https://spicygov.ai/?dataset=sam_entities&filter=uei%3AZQGGHJH74DW7');
+  assert.deepEqual(links.map(link => {
+    const url = new URL(link.href);
+    assert.equal(url.origin, 'https://spicygov.ai');
+    const params = url.searchParams;
+    assert.deepEqual(JSON.parse(params.get('where')!), [{column:link.column, value:link.value}]);
+    return [params.get('table'), link.column, link.value, params.get('view')];
+  }), [
+    ['members','bioguide_id','P000034','profile'],
+    ['committees','system_code','hsag00','profile'],
+    ['sam_entities','uei','ZQGGHJH74DW7','collection'],
+    ['fec_candidate_history','candidate_id','H8NJ03073','collection'],
+    ['fec_committees','committee_id','C00000001','profile'],
+  ]);
 });
