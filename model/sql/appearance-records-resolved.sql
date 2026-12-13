@@ -119,16 +119,18 @@ WITH prior_norm AS (
  GROUP BY p.package_id,h.event_id,m.meeting_date,p.name_t
  HAVING min(p.occ_id)=max(p.occ_id)
 ), panel_bounds AS (
- SELECT *,
-  min(name_t) OVER by_event AS first_name,max(name_t) OVER by_event AS last_name
+ -- Aggregate one panel at a time. Keep singletons in the date and
+ -- ambiguity checks even though they cannot qualify an occurrence.
+ SELECT package_id,event_id,meeting_date,unnest(array_agg(occ_id)) AS occ_id,
+  min(name_t)<>max(name_t) AS corroborated
  FROM panel_names
- WINDOW by_event AS (PARTITION BY package_id,event_id)
+ GROUP BY package_id,event_id,meeting_date
 ), print_occurrences AS (
  -- When two cohosts file the same joint print, use the lowest matching
  -- event key for precedence only. Retain every linked event on the print.
  SELECT occ_id,min(event_id) AS event_id FROM panel_bounds
  GROUP BY occ_id,package_id
- HAVING min(meeting_date)=max(meeting_date) AND bool_and(first_name<>last_name)
+ HAVING min(meeting_date)=max(meeting_date) AND bool_and(corroborated)
   AND (min(event_id)=max(event_id) OR regexp_like(package_id,'^CHRG-[0-9]+jhrg[0-9]+$'))
 ), reviewed_roles AS (
  -- A speaker can deliver a statement prepared by a different listed person.
