@@ -1,4 +1,4 @@
-import {eventId,publicationEvents,publicationId} from './hearing-timeline.ts';
+import {eventId,hearingSessions,publicationEvents,publicationId} from './hearing-timeline.ts';
 import {publishedHearingPackageId} from '../reader/archive-entities.ts';
 
 type ArchiveKey = string | number | null | undefined;
@@ -52,10 +52,12 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
   const hearings = new Map<string, Hearing>();
   const byWitness = new Map<string, Set<Hearing>>();
   const byHearingKey = new Map<string, Set<Hearing>>();
-  const eventFor=publicationEvents(appearances,documents);
+  const session=hearingSessions(appearances);
+  const eventFor=publicationEvents(appearances,documents,session);
   const indexed=new Set(appearances.map(eventId));
   for (const appearance of appearances) {
     const keys = hearingKeys(appearance);
+    if (eventId(appearance)) keys.unshift(session(eventId(appearance)));
     const event=eventFor(publicationId(appearance));
     if (event && indexed.has(event) && !eventId(appearance)) keys.unshift(key(event));
     const hearingKey = keys[0] ?? `appearance:${hearings.size}`;
@@ -83,7 +85,7 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
     if (seen.has(document.list_row)) continue;
     seen.add(document.list_row);
     const sources = new Set((document.witness_keys ?? []).map(key).filter(Boolean));
-    const meetingKeys = (document.meeting_keys ?? []).map(key).filter(Boolean);
+    const meetingKeys = (document.meeting_keys ?? []).map(key).filter(Boolean).map(session);
     const hearingPrint = document.document_kind?.includes('published-hearing');
     const meetingMatches = new Set(meetingKeys.flatMap(id => [...(byHearingKey.get(id) ?? [])]));
     if (hearingPrint) {

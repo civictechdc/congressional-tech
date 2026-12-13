@@ -348,6 +348,7 @@ export function HearingDetail({
               </>}
             </div>
             {recordLabel&&w.name&&<p className="archive-source-meta">{recordLabel}</p>}
+            {!recordLabel && w.testified===true && <p className="archive-source-meta">Testified</p>}
             {[...roles.values()].map((role,j)=>{
               const orgs:any[]=[...new Map((role.org_links??[]).filter((l:any)=>l.org_id).map((l:any)=>[l.org_id,l])).values()];
               const linked=(value:string)=>orgs.some(org=>[org.raw_text,org.display_name].includes(value));

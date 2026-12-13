@@ -33,3 +33,20 @@ test('witness and organization views join an unambiguous print without assigning
     assert.equal(group([...appearances,{...meeting,event_id:'8'}],[multi]).hearings.length,3);
   }
 });
+
+test('joint appearances share one session across profiles, keeping both sets of documents',()=>{
+  const materials={cohosts:['7','8']};
+  const appearances=[{...meeting,materials,witness_key:'a'},{...meeting,materials,event_id:'8',witness_key:'b'}];
+  const files=[{...print,meeting_keys:['7','8']},{list_row:2,meeting_keys:['7'],witness_keys:['a']},
+    {list_row:3,meeting_keys:['8'],witness_keys:['b']}];
+  const timeline=hearingTimeline(appearances,files);
+  assert.equal(timeline.hearings.length,1);
+  assert.deepEqual(timeline.hearings[0].documents.map(d=>d.list_row),[0,2,3]);
+  const witnesses=groupWitnessHearingDocuments(appearances,files);
+  assert.equal(witnesses.hearings.length,1);
+  assert.deepEqual(witnesses.hearings[0].roles.map(r=>r.documents.map(d=>d.list_row)),[[2],[3]]);
+  assert.equal(witnesses.hearings[0].hearingDocuments.length,1);
+  const organizations=organizationHearings(appearances,files);
+  assert.equal(organizations.hearings.length,1);
+  assert.deepEqual([...organizations.hearings[0].documents],[0,2,3]);
+});

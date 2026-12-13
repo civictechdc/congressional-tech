@@ -123,6 +123,7 @@ try {
   for (const kind of ['meeting','committee','member','organization','witness','bill','nomination']) {
     const buckets = await readBase(root.entities[kind]);
     await enrichBuckets(kind, buckets);
+    if (kind==='meeting') materials.finish();
     root.entities[kind] = await put(buckets);
   }
   await enrichBuckets('person', root.people);

@@ -20,7 +20,8 @@ type EntityHandlers = {
 };
 
 export function appearanceListingNote(item: any): string | null {
-  if (item?.listing_status !== 'no_longer_listed') return null;
+  if (item?.witness_type==='written_statement') return 'Written statement only';
+  if (item?.listing_status !== 'no_longer_listed') return item?.testified===true ? 'Testified' : null;
   return item.unlisted_since
     ? `No longer listed by Congress.gov since ${day(item.unlisted_since)}`
     : 'No longer listed by Congress.gov';
@@ -150,7 +151,7 @@ export function WitnessHearingSections({
                     {(notes.length > 0 || (source && onWitness) || isStatement) && <div className="archive-hearing-role-links">
                       {notes.length > 0 && <span className="archive-source-meta">{notes.join(' · ')}</span>}
                       {source && onWitness
-                        ? <button type="button" className="explorer-text-button archive-hearing-appearance-link" onClick={() => onWitness(source)}>{isStatement ? 'Member statement' : 'Appearance'}</button>
+                        ? <button type="button" className="explorer-text-button archive-hearing-appearance-link" onClick={() => onWitness(source)}>{isStatement ? 'Member statement' : appearance.witness_type==='written_statement' ? 'Statement listing' : 'Appearance'}</button>
                         : isStatement && <strong>Member statement</strong>}
                     </div>}
                     {isStatement && <>

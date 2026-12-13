@@ -52,10 +52,10 @@ function EventFiles({meeting,docs,select}:{meeting:any;docs:any[];select:Reader[
   </div>)}</>;
 }
 
-// Read one existing prepared event only on demand. A hearing's other files
+// Read each linked event only on demand. A hearing's other files
 // belong to the event, not to the individual whose profile is open.
-function MoreMaterials({event,reader,exclude,known,showVideos,shownPrints}:{
-  event:string;reader:Reader;exclude:Set<number>;known:boolean;showVideos:boolean;shownPrints:Set<string>;
+function MoreMaterials({event,peer,reader,exclude,known,showVideos,shownPrints}:{
+  event:string;peer?:string;reader:Reader;exclude:Set<number>;known:boolean;showVideos:boolean;shownPrints:Set<string>;
 }) {
   const [expanded,setExpanded]=useState(false);
   const [meeting,setMeeting]=useState<any>();
@@ -64,13 +64,15 @@ function MoreMaterials({event,reader,exclude,known,showVideos,shownPrints}:{
   useEffect(()=>{
     if (!expanded || meeting || failed) return;
     const controller=new AbortController();
-    read(event,controller.signal).then(value=>{
+    const ids=peer ? [event,peer] : [event];
+    Promise.all(ids.map(id=>read(id,controller.signal))).then(values=>{
       if (controller.signal.aborted) return;
-      if (!value || eventId(value)!==event) setFailed(true);
-      else setMeeting(value);
+      if (values.some((v,i)=>!v || eventId(v)!==ids[i])) setFailed(true);
+      else setMeeting(peer ? {...values[0],documents:values.flatMap(v=>v.documents??[]),
+        witnesses:values.flatMap(v=>v.witnesses??[]),transcripts:values.flatMap(v=>v.transcripts??[])} : values[0]);
     },()=>{if (!controller.signal.aborted) setFailed(true);});
     return ()=>controller.abort();
-  },[event,expanded,read,meeting,failed]);
+  },[event,peer,expanded,read,meeting,failed]);
   const files=uniqueDocuments([...(meeting?.documents??[]),...(meeting?.witnesses??[]).flatMap((w:any)=>w.documents??[])])
     .filter(doc=>Number.isSafeInteger(doc.list_row)&&!exclude.has(doc.list_row));
   const docs=files.filter(doc=>!publicationId(doc));
@@ -100,11 +102,13 @@ export function HearingMaterials({listing,event,documents=[],onSelect,linkedPack
     .filter(group=>group.id!==linkedPackage || group.copies.length);
   const rows=new Set<number>(documents.filter(d=>Number.isSafeInteger(d.list_row)&&!publicationId(d)).map(d=>d.list_row));
   const more=reader && event && (!materials || materials.files>rows.size);
-  if (!more && !players.length && !groups.length) return null;
+  const peer=materials?.cohosts?.find((id:string)=>id!==event);
+  if (!more && !players.length && !groups.length && !peer) return null;
   return <div className="archive-materials" data-hearing-materials={event}>
     <PublicationLinks groups={groups} onSelect={onSelect??reader?.select} linkedPackage={linkedPackage}/>
     {players.map(p=><PublicLink key={p.url} url={p.url}>{p.label}</PublicLink>)}
-    {more && <MoreMaterials key={event} reader={reader} event={event} known={Boolean(materials)}
+    {peer && <ExplorerLink tab="hearings" field="hearing" value={peer}>Joint hearing · other committee’s listing</ExplorerLink>}
+    {more && <MoreMaterials key={event} reader={reader} event={event} peer={peer} known={Boolean(materials)}
       exclude={new Set(documents.map(d=>d.list_row))} showVideos={!players.length} shownPrints={new Set([linkedPackage??'',...groups.map(group=>group.id)])}/>}
   </div>;
 }
