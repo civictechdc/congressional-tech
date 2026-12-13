@@ -13,6 +13,7 @@ from fastmcp.exceptions import ToolError
 from pydantic import StrictInt, StrictStr
 
 from . import __version__
+from .archive_data_search import register_data_search
 from .archive_search import backend_origin, register_tools
 from .models import (DocumentSearch, DocumentQuery, DocumentBatch, EntitySearch, EntityQuery,
                      SqlQuery, ExplorerError, MAX_BYTES, BillActions, RollCalls, MemberBallots,
@@ -27,7 +28,7 @@ from .hearing_models import HearingBundleQuery, TranscriptQuery
 
 
 def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir=None, publication=PUBLICATION,
-                  warm_on_start=False, search_origin=None):
+                  warm_on_start=False, search_origin=None, data_search_origin=None):
     if selection is None and data_dir is None:
         raise ValueError('A selected release or data directory is required')
     if (isinstance(search_timeout, bool) or not isinstance(search_timeout, (int, float))
@@ -36,6 +37,7 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
     worker = Worker(selection, timeout=timeout)
     setup_lock = anyio.Lock()
     origin = backend_origin(search_origin) if search_origin else None
+    data_origin = backend_origin(data_search_origin) if data_search_origin else None
     profiles_cache_dir = (Path(data_dir) / 'witness_profiles_cache') if data_dir is not None else None
     spicyentities_cache_dir = (Path(data_dir) / 'spicyentities_cache') if data_dir is not None else None
 
@@ -62,6 +64,9 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
                 if origin:
                     clients['archive_search'] = await stack.enter_async_context(
                         httpx.AsyncClient(base_url=origin, timeout=search_timeout, follow_redirects=False, trust_env=False))
+                if data_origin:
+                    clients['archive_data_search'] = await stack.enter_async_context(
+                        httpx.AsyncClient(base_url=data_origin, timeout=search_timeout, follow_redirects=False, trust_env=False))
                 yield clients
         finally:
             await worker.close()
@@ -74,13 +79,13 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
     )
     register_prompts(mcp, include_archive_search=bool(origin))
 
-    prepared_page_link = None
-    if origin:
-        async def selected_release():
-            await ensure_selection()
-            return worker.selection['release_id']
+    async def selected_release():
+        await ensure_selection()
+        return worker.selection['release_id']
 
-        prepared_page_link = register_tools(mcp, origin, selected_release, search_timeout)
+    prepared_page_link = register_tools(mcp, origin, selected_release, search_timeout) if origin else None
+    if data_origin:
+        register_data_search(mcp, selected_release, search_timeout)
 
     @mcp.custom_route('/ready', methods=['GET'])
     async def ready(request):
@@ -322,6 +327,9 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         if origin:
             overview['capabilities'].append('archive_document_search')
             overview['discovery']['archive_search'] = 'docs_health()'
+        if data_origin:
+            overview['capabilities'].append('archive_data_search')
+            overview['discovery']['data_search'] = 'search_data(query)'
         return overview
 
     @mcp.tool(annotations=annotations)
@@ -334,6 +342,8 @@ def create_server(selection=None, *, timeout=10.0, search_timeout=35.0, data_dir
         status = await call('dataset_status', {})
         if origin:
             status['archive_document_search'] = dict(search='search_docs', read='read_section', coverage='docs_health')
+        if data_origin:
+            status['archive_data_search'] = dict(search='search_data', exact='query_sql', catalog='get_dataset_info')
         return status
 
     @mcp.tool(annotations=annotations)

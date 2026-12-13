@@ -56,7 +56,8 @@ def serve(args, selection=None):
             search_timeout = 35.0
     create_server(selection, data_dir=args.data_dir, publication=args.publication,
                   timeout=args.query_timeout, search_timeout=search_timeout, warm_on_start=warm_on_start,
-                  search_origin=os.environ.get('CONGRESS_MCP_SEARCH_ORIGIN')).run(
+                  search_origin=os.environ.get('CONGRESS_MCP_SEARCH_ORIGIN'),
+                  data_search_origin=os.environ.get('CONGRESS_MCP_DATA_SEARCH_ORIGIN')).run(
         transport=args.transport, show_banner=False, **options)
 
 

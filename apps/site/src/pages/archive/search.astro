@@ -1,0 +1,26 @@
+---
+import Base from '../../layouts/Base.astro';
+import ArchiveDataSearch from '../../components/explorer/archive/ArchiveDataSearch';
+import {withBase} from '../../lib/paths';
+import '../../styles/explorer.css';
+import '../../styles/archive.css';
+
+const origin = import.meta.env.PUBLIC_ARCHIVE_VPACK_ORIGIN;
+const browserOrigin = import.meta.env.PUBLIC_ARCHIVE_VPACK_BROWSER_ORIGIN;
+const pointerUrl = import.meta.env.PUBLIC_ARCHIVE_POINTER_URL || 'https://congressional-data.spicygov.ai/viewer-publications/manifest.json';
+---
+<Base title="Search all congressional records" active="archive" description="Find congressional datasets, records, and document passages.">
+  <section class="explorer-page explorer-archive-page">
+    <div class="container">
+      <div class="explorer-page-heading">
+        <h1>Search all congressional records</h1>
+        <div class="explorer-page-links">
+          <a href={withBase('/archive/')}>Browse the archive</a>
+          {browserOrigin && <a href={browserOrigin}>Search datasets on this device</a>}
+        </div>
+      </div>
+      {origin ? <ArchiveDataSearch origin={origin} pointerUrl={pointerUrl} client:load />
+        : <p>Archive data search is unavailable on this site.</p>}
+    </div>
+  </section>
+</Base>
