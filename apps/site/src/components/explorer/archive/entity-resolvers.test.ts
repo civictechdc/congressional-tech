@@ -47,3 +47,17 @@ test('SpicyGov dashboards use exact keys, including supported collections, and d
     ['fec_committees','committee_id','C00000001','profile'],
   ]);
 });
+
+test('nomination profiles require the matching Congress.gov revision', async () => {
+  const {spicyGovNominationKey} = await import('./spicygov-nomination-keys.ts');
+  const id = '119-pn-1272-3';
+  const updated = '2026-11-21T12:00:41Z';
+  const revision = spicyGovNominationKey(id, updated);
+  assert(revision);
+  assert.equal(revision.congress, '119');
+  assert.equal(revision.citation, 'PN1272-3');
+  assert.equal(revision.update_date, updated);
+  assert.match(revision.source_revision_sha256, /^sha256:[a-f0-9]{64}$/);
+  assert.equal(spicyGovNominationKey(id, '2026-11-21T12:00:40Z'), null);
+  assert.equal(spicyGovNominationKey('119-pn-1272', updated), null);
+});
