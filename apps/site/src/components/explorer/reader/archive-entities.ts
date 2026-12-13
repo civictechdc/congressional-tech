@@ -12,6 +12,12 @@ export type RelationState = 'ready' | 'missing' | 'unavailable';
 const hex = (value: Uint8Array) => [...value].map(v => v.toString(16).padStart(2, '0')).join('');
 const date = (value: any) => value instanceof Date ? value.toISOString().slice(0, 10) : value == null ? null : String(value).slice(0, 10);
 
+// Keep the evidence available without creating a hearing from a directory
+// reference or from an invitation to a postponed session.
+export function isWitnessReference(row?: {witness_type?: string | null} | null) {
+  return row?.witness_type === 'directory_evidence' || row?.witness_type === 'postponed_listing';
+}
+
 export const normalizeOrgId = (key: any): string => String(key ?? '').trim().toLowerCase();
 
 export interface ArchiveEntityContext {
@@ -290,7 +296,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const unlistedSince = date(w.unlisted_since);
     const rank = w.rank ? String(w.rank) : null;
     const credentials = w.credentials ? String(w.credentials) : null;
-    const rawAppearances = w.witness_type === 'directory_evidence' ? [] : Array.isArray(w.appearances) ? w.appearances : (inferredEventId || w.occasion || w.package_id || w.page_url) ? [{
+    const rawAppearances = isWitnessReference(w) ? [] : Array.isArray(w.appearances) ? w.appearances : (inferredEventId || w.occasion || w.package_id || w.page_url) ? [{
       event_id: inferredEventId, occasion: w.occasion ?? null, package_id: w.package_id ?? null, page_url: w.page_url ?? null,
       rank, credentials,
       position: w.position ?? null, organization: w.organization ?? null, on_behalf_of: w.on_behalf_of ?? null, location: w.location ?? null,
@@ -1381,9 +1387,9 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     for (const w of wIdx?.byPersonKey.get(base.person_key.toLowerCase()) ?? []) addWitnessRow(w);
     const personOrgLinks = await loadWitnessOrgLinksMap(witnessRows.map(w => String(w.witness_key ?? '')), signal);
 
-    const directoryEvidence = witnessRows.filter(w => w.witness_type === 'directory_evidence');
+    const directoryEvidence = witnessRows.filter(w => isWitnessReference(w));
     const appearances = witnessRows.flatMap((w: any) => {
-      if (w.witness_type === 'directory_evidence') return [];
+      if (isWitnessReference(w)) return [];
       const apps = w.appearances.length ? w.appearances : [{
         event_id: w.event_id, occasion: w.occasion, package_id: w.package_id,
         rank: w.rank, credentials: w.credentials,
@@ -1507,9 +1513,9 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ? ((await awaitShared(ctx.witnessOrgsByOrg(base.org_id), signal)) ?? [])
       : (woIdx?.byOrgId.get(base.org_id) ?? []);
     const directoryEvidence = links.map((link: any) => wIdx?.byKey.get(String(link.witness_key).toLowerCase()))
-      .filter((w: any) => w?.witness_type === 'directory_evidence');
+      .filter((w: any) => isWitnessReference(w));
     const appearances = links.filter((link: any) =>
-      wIdx?.byKey.get(String(link.witness_key).toLowerCase())?.witness_type !== 'directory_evidence'
+      !isWitnessReference(wIdx?.byKey.get(String(link.witness_key).toLowerCase()))
     ).map((link: any) => {
       const wkLower = String(link.witness_key ?? '').toLowerCase();
       let w = wIdx?.byKey.get(wkLower) ?? null;

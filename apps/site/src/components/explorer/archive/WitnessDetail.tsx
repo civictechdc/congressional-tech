@@ -1,3 +1,4 @@
+import {isWitnessReference} from '../reader/archive-entities.ts';
 import {profileRoles} from './profile-roles.ts';
 import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
@@ -89,7 +90,7 @@ export function WitnessDetail({
       />
     </header>
 
-    {witness.witness_type==='directory_evidence'&&<DirectoryEvidence cards={[witness]} onWitness={onWitness} />}
+    {isWitnessReference(witness)&&<DirectoryEvidence cards={[witness]} onWitness={onWitness} />}
     <StatementDocuments urls={witness.statement_document_urls} reviews={witness.statement_document_reviews} />
     <WitnessHearingSections
       appearances={appearances}

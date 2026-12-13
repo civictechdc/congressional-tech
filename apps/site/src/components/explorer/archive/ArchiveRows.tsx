@@ -134,18 +134,44 @@ export function StatementDocuments({urls,reviews}: {
 
 export function DirectoryEvidence({cards,onWitness}: {cards?: any[];onWitness?:(key:string)=>void}) {
   if (!cards?.length) return null;
-  return <details className="archive-entity-section">
-    <summary>Senate Banking directory evidence</summary>
-    <ul>{cards.map(card => <li key={card.witness_key}>
-      <PublicLink url={card.page_url}>{witnessLabel(card)}</PublicLink>
-      {card.retirement_status==='retired'&&<span> · Retired</span>}
-      {card.source_locator && <span> · {card.source_locator}</span>}
-      {card.directory_hearings?.map((hearing: any) => <span key={hearing.url}>
-        {' · '}<PublicLink url={hearing.url}>{hearing.witness_key ? 'Matched hearing' : 'Listed hearing'}</PublicLink>
-        {hearing.statement_witness_key&&onWitness&&<>
-          {' · '}<button type="button" className="explorer-text-button" onClick={()=>onWitness(hearing.statement_witness_key)}>Member statement</button>
-        </>}
-      </span>)}
-    </li>)}</ul>
-  </details>;
+  const notices=new Map<string,any>();
+  const sources=new Map<string,any>();
+  const references=new Map<string,any>();
+  for (const card of cards) {
+    if (card.witness_type==='postponed_listing') {
+      notices.set(card.page_url || card.witness_key,card);
+      continue;
+    }
+    if (card.page_url) sources.set(card.page_url,card);
+    for (const item of card.directory_hearings ?? []) {
+      // An already linked hearing has its own card. Retain statement links.
+      if (item.url && (!item.witness_key || item.statement_witness_key)) {
+        references.set(JSON.stringify([item.url,item.statement_witness_key]),item);
+      }
+    }
+  }
+  return <>
+    {notices.size>0 && <section className="archive-entity-section">
+      <h3>Postponed hearings</h3>
+      <ul>{[...notices].map(([key,card])=><li key={key}>
+        <PublicLink url={card.page_url}>{card.meeting_title || 'View postponement notice'}</PublicLink>
+        {card.meeting_date && <> · {day(card.meeting_date)}</>}
+      </li>)}</ul>
+    </section>}
+    {(sources.size>0 || references.size>0) && <details className="archive-entity-section">
+      <summary>Senate Banking sources</summary>
+      <ul>
+        {[...sources].map(([url,card])=><li key={url}>
+          <PublicLink url={url}>{witnessLabel(card)} · Committee directory</PublicLink>
+          {card.retirement_status==='retired' && ' · Retired'}
+        </li>)}
+        {[...references].map(([key,hearing])=><li key={key}>
+          <PublicLink url={hearing.url}>{hearing.title || 'Committee hearing page'}</PublicLink>
+          {hearing.statement_witness_key && onWitness && <>
+            {' · '}<button type="button" className="explorer-text-button" onClick={()=>onWitness(hearing.statement_witness_key)}>Member statement</button>
+          </>}
+        </li>)}
+      </ul>
+    </details>}
+  </>;
 }

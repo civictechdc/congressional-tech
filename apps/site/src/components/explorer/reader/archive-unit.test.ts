@@ -402,6 +402,7 @@ test('person pages resolve direct keys, 1-hop aliases, ambiguous splits, variant
     witnesses:[
       {witness_key:'w1',person_key:'pk_jane',superseded_by:null,event_id:300,name:'Jane Doe',organization:'Energy Institute',listing_status:'listed'},
       {witness_key:'w2',person_key:'pk_jane',superseded_by:null,event_id:301,name:'Dr. Jane Doe',organization:'Energy Institute',listing_status:'no_longer_listed',unlisted_since:'2025-02-01'},
+      {witness_key:'notice',person_key:'pk_jane',name:'Jane Doe',witness_type:'postponed_listing',page_url:'https://example.gov/postponed'},
       {witness_key:'card',person_key:'pk_jane',name:'Jane Doe',witness_type:'directory_evidence',page_url:'https://example.gov/witness-list',directory_hearings:[{url:'https://example.gov/hearing',witness_key:'w1'}]},
       {witness_key:'w3',person_key:'pk_jane',superseded_by:null,event_id:null,package_id:'CHRG-119shrg99999',name:'Jane Doe',organization:'Energy Institute',listing_status:'listed'},
     ],
@@ -441,7 +442,8 @@ test('person pages resolve direct keys, 1-hop aliases, ambiguous splits, variant
   assert.equal(direct?.person_key,'pk_jane');
   assert.equal(direct?.redirected_from,null);
   assert.equal(direct?.appearances.length,3);
-  assert.deepEqual(direct?.directory_evidence.map((w:any)=>w.witness_key),['card']);
+  assert.deepEqual(direct?.directory_evidence.map((w:any)=>w.witness_key).sort(),['card','notice']);
+  assert.deepEqual((await reader.getWitness('notice'))?.appearances,[]);
   assert.deepEqual((await reader.getWitness('card'))?.appearances,[]);
   const pkgApp=direct?.appearances.find((a:any)=>a.witness_key==='w3');
   assert.equal(pkgApp?.meeting_title,'Clean Power');
