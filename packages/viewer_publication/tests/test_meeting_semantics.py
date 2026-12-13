@@ -1941,6 +1941,7 @@ def test_compilation_recovers_missing_panel_but_not_ambiguous_or_undated_people(
                      meetings=[(100101, days[0], TITLE), (100102, days[1], 'Retailer perspective')],
                      jackets={}, print_links=True, details=True)
     assert [row['event_id'] for row in result['print_links']] == [100101, 100102]
+    assert [row['event_id'] for row in result['transcript_links']] == [100101]
     assert {r['name']: (r['event_id'], r['superseded_by']) for r in result['rows'] if r['source'] == 'mods'} == {
         'Abby Leibman': (100101, 'Abby Leibman'), 'Eric Schneidewind': (100101, 'Eric Schneidewind'),
         'Carl Martincich': (100102, 'Carl Martincich'), 'Jimmy Wright': (100102, 'Jimmy Wright'),
@@ -1968,3 +1969,34 @@ def test_statement_author_and_substitute_speaker_require_both_records(tmp_path, 
     participants = {row['name']: (row['testified'], row['witness_type']) for row in got['resolved']}
     assert participants['Gary Frazer'] == ((None, None) if changed else (False, 'written_statement'))
     assert participants['Stephen Guertin'] == ((None, None) if changed else (True, None))
+
+
+def test_compilation_panel_links_do_not_date_every_part_or_add_its_subcommittee(tmp_path):
+    engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
+    # The committee identifies only the second event as a source of the file.
+    # The first panel also appears in the volume and is linked by witness key.
+    fixtures = {
+        'package_meeting_links': "SELECT 'volume' AS package_id,unnest(make_array(1,2)) AS event_id",
+        'meeting_transcript_links': "SELECT 'volume' AS package_id,2 AS event_id",
+        'package_mods_facts': "SELECT 'volume' AS package_id",
+        'saved_files': "SELECT 10 AS source_id, 'part' AS component",
+        'source_annotations': "SELECT 10 AS source_id,'volume' AS package_id,arrow_cast(NULL,'List(Utf8)') AS meeting_keys",
+        'document_packages': "SELECT 'part' AS component,'volume' AS package_id",
+        'saved_recoveries': "SELECT '' AS component,'' AS id,'' AS original_url WHERE false",
+        'effective_filenames': "SELECT '' AS input_id,'' AS filename WHERE false",
+        'source_files': "SELECT '' AS body_sha,'' AS source_url,'' AS filename,0 AS source_id WHERE false",
+        'document_metadata': "SELECT '' AS component,make_array('1') AS meeting_keys WHERE false",
+        'document_witness_keys': "SELECT unnest(make_array('part','testimony')) AS component,make_array('a') AS witness_keys",
+        'appearance_records_resolved': "SELECT 'a' AS witness_key,1 AS event_id",
+        'meetings_resolved': """SELECT 1 AS event_id,date '2023-01-01' AS meeting_date,'house' AS chamber,118 AS congress,
+            make_array(named_struct('system_code','hsag03')) AS committees
+            UNION ALL SELECT 2,date '2023-05-02','house',118,make_array(named_struct('system_code','hsag15'))""",
+    }
+    steps = [dict(name=k, sql=v, materialize=True) for k,v in fixtures.items()]
+    steps.append(dict(name='component_meeting_links',sql=sql('component-meeting-links'),materialize=True))
+    result=run_job(tmp_path,engine,inputs=[],steps=steps,outputs=[],queries=[
+        dict(name='links',sql='SELECT component,meeting_keys,cast(meeting_date AS VARCHAR) AS day,committee_keys FROM component_meeting_links ORDER BY component')])
+    assert result['links'] == [
+        dict(component='part',meeting_keys=['1','2'],day='2023-05-02',committee_keys=['hsag15']),
+        dict(component='testimony',meeting_keys=['1'],day='2023-01-01',committee_keys=['hsag03']),
+    ]
