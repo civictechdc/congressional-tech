@@ -1,0 +1,20 @@
+{
+  "filename": "spicy_docs_persons-0.1.1-py3-none-any.whl",
+  "version": "0.1.1",
+  "sha256": "900d4b675049389076791ab51a4dbc55ecbd9dc5be5e8b22bb63ddfdc7fc705d",
+  "byte_size": 42783,
+  "source_commit": "f3d37cb3f0bf41e1b3ecd6b24d7d1f1a0c6a009b",
+  "source_tree": "3ca93ad87fc135bf92ed9aab5718bd8cb5af6c2b",
+  "source_subdirectory": "persons",
+  "build": "uv build --wheel",
+  "wheel_record_hashes_verified": true,
+  "source_package_files": {
+    "spicy_docs_persons/__init__.py": "54b5c2dec5555ad27ad31ed9709a4b2c04407d222a2c3da4aa46690545f657c6",
+    "spicy_docs_persons/_fold.py": "0e3a7c09ad325ed4e627c35a26eb0a21a42e8893f2b602d3d27dc9c62b199241",
+    "spicy_docs_persons/nicknames.py": "472a18fcca43ed388124fc99e32ffbd463ee203285f7063ff48403a3fc3a7eae",
+    "spicy_docs_persons/normalize.py": "ca31e244043a7d8397fbe446e027630e11c94b8eac238b70115f752257f2435d",
+    "spicy_docs_persons/person_nicknames.csv": "df959ccb7aac112d063d93c234fc7649f4c2e12e63097fd2d97e76e26a543e77",
+    "spicy_docs_persons/roster.py": "b27da6ee70b55663d8baecaea124fd50ea8cba7b6826bda69422f3d03db19ffa",
+    "spicy_docs_persons/witnesses.py": "70357ef12bdc0893fbf803e32e325f0a09a63d13862efd6afe1a0ea998b09b54"
+  }
+}

@@ -2031,6 +2031,7 @@ def test_ct_30fp_congress_gov_invalid_witness_items_and_sql_per_context_freshnes
                {"name": "base_witness_key_map", "sql": "SELECT cast(NULL AS VARCHAR) AS old_key WHERE false", "materialize": True},
                {"name": "historical_witness_keys", "sql": "SELECT cast(NULL AS VARCHAR) AS old_key WHERE false", "materialize": True},
                {"name": "banking_source_statements", "sql": "SELECT cast(NULL AS VARCHAR) AS record_sha,cast(NULL AS VARCHAR) AS page_url,cast(NULL AS VARCHAR) AS source_locator,cast(NULL AS VARCHAR) AS label,cast(NULL AS VARCHAR) AS heading,cast(NULL AS VARCHAR) AS document_url WHERE false", "materialize": True},
+               {"name": "document_witness_attributions", "sql": "SELECT cast(NULL AS BIGINT) AS event_id,cast(NULL AS VARCHAR) AS source,cast(NULL AS VARCHAR) AS record_sha,cast(NULL AS VARCHAR) AS source_locator,cast(NULL AS VARCHAR) AS speaker_record_sha,cast(NULL AS VARCHAR) AS speaker_locator WHERE false", "materialize": True},
                {"name": "postponed_hearing_pages", "sql": "SELECT cast(NULL AS VARCHAR) AS record_sha,cast(NULL AS VARCHAR) AS page_url WHERE false", "materialize": True},
                {"name": "witness_affiliation_corrections", "sql": "SELECT cast(NULL AS VARCHAR) AS source,cast(NULL AS VARCHAR) AS name,cast(NULL AS VARCHAR) AS original_position,cast(NULL AS VARCHAR) AS original_organization,cast(NULL AS VARCHAR) AS original_on_behalf_of,cast(NULL AS VARCHAR) AS position,cast(NULL AS VARCHAR) AS organization,cast(NULL AS VARCHAR) AS on_behalf_of WHERE false", "materialize": True},
                {"name": "person_nicknames", "sql": (ROOT / "model/sql/person-nicknames.sql").read_text(encoding="utf-8"), "materialize": True},
@@ -3136,3 +3137,47 @@ def test_every_source_version_covers_the_table_write():
         missing = {"_EXTRA_COLS", "_normalize_row_for_table", "table", "build_appearance_record_row"} - set(symbols)
         assert not missing, (source, missing)
         assert all(hasattr(appearance_records, name) for name in symbols), source
+
+
+def test_hearing_labels_keep_the_occurrence_without_assigning_a_person():
+    doc = _mods_lines(
+        "Discussion, Panel I",
+        "Hearing Continuation held on September 22, 2016",
+        "Subcommittee on Nutrition--Thursday, February 26,",
+        "Thursday Williams, Director, Example Foundation",
+    )
+    rows = appearance_records.extract_mods_appearances(doc)
+    assert [r["source_locator"] for r in rows] == [f"mods:witness[{i}]" for i in range(1, 5)]
+    assert [r["witness_type"] for r in rows] == ["record_material"] * 3 + [None]
+    assert rows[-1]["name"] == "Thursday Williams"
+    slot = "FBI Witness To Be Announced"
+    house = appearance_records.extract_house_xml_appearances(
+        b'<witness-list meeting-id="119175"><panel><witness><witness-name>'
+        b'<firstname>FBI Witness</firstname><lastname>To Be Announced</lastname>'
+        b'</witness-name></witness></panel></witness-list>'
+    )
+    congress = appearance_records.extract_congress_gov_appearances(
+        {"eventId": "119175", "witnesses": [{"name": slot, "document_urls": ["slot.pdf"]}]}
+    )
+    for listings in (house, congress):
+        assert [(a["name"], a["witness_type"]) for a in listings] == [(slot, "record_material")]
+    assert congress[0]["document_links"] == ["slot.pdf"]
+
+
+def test_govinfo_agency_first_witnesses_preserve_the_directors_portfolio():
+    lines = [
+        ("U.S. Government Accountability Office", "Daniel Bertoni", "Director, Education Workforce, and Income Security"),
+        ("U.S. government Accountability Office", "Barbara D. Bovbjerg", "Director, Education, Workforce, and Income Security"),
+    ]
+    rows = appearance_records.extract_mods_appearances(_mods_lines(*(", ".join(line) for line in lines)))
+    assert [(r["organization"], r["name"], r["position"]) for r in rows] == lines
+
+
+def test_mods_surname_first_quoted_nickname_keeps_member_statement():
+    # https://www.govinfo.gov/metadata/pkg/CHRG-110hhrg34823/mods.xml, witness 16
+    line = ("Scott, Hon. Robert C. ``Bobby,'' a U.S. Representative in Congress from the State of Virginia, "
+            "Statement submitted for the record on H.R. 1294")
+    rows = appearance_records.extract_mods_appearances(_mods_lines(line))
+    assert [(r["name"], r["position"], r["witness_type"]) for r in rows] == [
+        ('Robert C. "Bobby" Scott', "a U.S. Representative in Congress from the State of Virginia", "member_statement")
+    ]

@@ -121,11 +121,11 @@ def test_archive_model_checks_observed_source_and_survivor(tmp_path):
             [
                 dict(
                     name=prior,
-                    sql=f"SELECT witness_key,prior AS person_key FROM {observed}",
+                    sql=f"SELECT witness_key,prior AS person_key, cast(NULL AS VARCHAR) AS superseded_by FROM {observed}",
                 ),
                 dict(
                     name=current,
-                    sql=f"""SELECT witness_key,person_key,decode(digest,'hex') AS record_sha,
+                    sql=f"""SELECT witness_key,person_key,cast(NULL AS BIGINT) AS event_id,decode(digest,'hex') AS record_sha,
                           source_locator,cast(NULL AS VARCHAR) AS superseded_by FROM {observed}""",
                 ),
             ]
@@ -148,6 +148,197 @@ def test_archive_model_checks_observed_source_and_survivor(tmp_path):
     assert all(
         actual[name][0]["violations"] > 0 for name in mutations if name != "correct"
     )
+
+
+@pytest.mark.parametrize("change", ["missing", "policy", "receipt"])
+def test_v2_requires_frozen_clearance_at_registry_and_native_admission(
+    tmp_path, monkeypatch, change
+):
+    from viewer_publication import person_decisions
+
+    measure = Path(__file__).resolve().parents[3] / "scripts/measure"
+    receipt = "fixtures/reviewed-witness-pairs-v2.json"
+    for path in (
+        receipt,
+        "fixtures/reviewed-witness-successors.json",
+        "witness_ownership_audit.py",
+        "witness_directory_identity.py",
+    ):
+        (tmp_path / path).parent.mkdir(exist_ok=True)
+        (tmp_path / path).write_bytes((measure / path).read_bytes())
+    monkeypatch.setattr(person_decisions, "MEASURE", tmp_path)
+    if change == "missing":
+        (tmp_path / receipt).unlink()
+    elif change == "policy":
+        (tmp_path / "witness_ownership_audit.py").write_text("# edited policy")
+    else:
+        review = json.loads((tmp_path / receipt).read_text())
+        review["clearance"]["vetoSha256"] = "0" * 64
+        (tmp_path / receipt).write_text(json.dumps(review))
+    with pytest.raises(ValueError, match="clearance"):
+        REVIEWED_REGISTRIES["person_decisions"](registry())
+    with pytest.raises(ValueError, match="clearance"):
+        unqualified_batch_sql()
+    with pytest.raises(ValueError, match="clearance"):
+        mismatched_reviewed_sources_sql(False)
+
+
+def test_v2_refuses_unreviewed_profile_membership(tmp_path):
+    row = next(
+        r
+        for r in registry()
+        if r["policy_version"] == "person-reviewed-witness-pairs-v2"
+    )
+    source, _, target = row["review_refs"]
+    base = [
+        dict(
+            witness_key=ref["witness_key"],
+            person_key=row["target_key"],
+            digest=ref["record_sha"],
+            source_locator=ref["source_locator"],
+            superseded_by=None,
+        )
+        for ref in (source, target)
+    ]
+    for key, successor in (
+        ("8b187f2770262b41", source),
+        ("b49b1f60ab1746e3", source),
+        ("bc7bebb489041cc8", target),
+    ):
+        base.append(
+            dict(base[0], witness_key=key, superseded_by=successor["witness_key"])
+        )
+
+    inputs = [
+        json_input(
+            tmp_path, "person_decisions", [row], **REGISTRIES["person_decisions"]
+        )
+    ]
+    revocation = dict(
+        decision_id="withdraw-v2",
+        policy_version="person-v1",
+        action="revoked",
+        kind="merge",
+        target_key=row["decision_id"],
+        evidence="withdrawn",
+    )
+    inputs.append(
+        json_input(
+            tmp_path, "withdrawn", [row, revocation], **REGISTRIES["person_decisions"]
+        )
+    )
+    steps, queries = [], []
+    new = dict(base[0], witness_key="e" * 16)
+    for name, records in {
+        "exact": base,
+        "before": [
+            dict(record, person_key=source["prior_person_key"])
+            if record["witness_key"] == source["witness_key"]
+            or record["superseded_by"] == source["witness_key"]
+            else record
+            for record in base
+        ],
+        "absent": [dict(new, person_key="f" * 16)],
+        "extra_target": [*base, new],
+        "extra_source": [*base, dict(new, person_key=source["prior_person_key"])],
+        "mixed_prior": [
+            *base[:2],
+            dict(base[2], person_key=source["prior_person_key"]),
+            *base[3:],
+        ],
+        "missing_history": base[:-1],
+        "wrong_successor": [
+            *base[:-1],
+            dict(base[-1], superseded_by=source["witness_key"]),
+        ],
+        "duplicate": [*base[:-1], base[-2]],
+    }.items():
+        inputs.append(
+            json_input(
+                tmp_path,
+                f"rows_{name}",
+                records,
+                witness_key="Utf8",
+                person_key="Utf8",
+                digest="Utf8",
+                source_locator="Utf8",
+                superseded_by="Utf8",
+            )
+        )
+        steps.append(
+            dict(
+                name=f"current_{name}",
+                sql=f"""
+            SELECT witness_key,person_key,cast(NULL AS BIGINT) AS event_id,decode(digest,'hex') AS record_sha,
+                   source_locator,superseded_by FROM rows_{name}""",
+            )
+        )
+        sql = mismatched_reviewed_sources_sql(False).replace(
+            "witnesses_export", f"current_{name}"
+        )
+        queries.append(dict(name=name, sql=f"SELECT ({sql}) AS violations"))
+    for name in (
+        "before",
+        "exact",
+        "missing_history",
+        "extra_source",
+        "mixed_prior",
+        "wrong_successor",
+    ):
+        sql = (
+            mismatched_reviewed_sources_sql(True)
+            .replace("witnesses_export", "current_exact")
+            .replace("prior_witnesses", f"current_{name}")
+        )
+        queries.append(dict(name="prior_" + name, sql=f"SELECT ({sql}) AS violations"))
+    sql = (
+        mismatched_reviewed_sources_sql(False)
+        .replace("witnesses_export", "current_before")
+        .replace("person_decisions", "withdrawn")
+    )
+    queries.append(dict(name="revocation", sql=f"SELECT ({sql}) AS violations"))
+    actual = run_job(
+        tmp_path / "job",
+        NativeDatasets.from_config(os.environ["DOCSPEC_JOB_CONFIG"]),
+        inputs=inputs,
+        steps=steps,
+        outputs=[],
+        queries=queries,
+    )
+    assert {name for name, result in actual.items() if not result[0]["violations"]} == {
+        "exact",
+        "absent",
+        "prior_before",
+        "prior_exact",
+        "revocation",
+    }
+
+
+def test_v2_requires_the_receipt_on_the_actual_decision(tmp_path):
+    rows = registry()
+    reviewed_row = next(
+        r for r in rows if r["policy_version"] == "person-reviewed-witness-pairs-v2"
+    )
+    reviewed_row["evidence"] = "missing clearance"
+    # Even if the batch digest column has not changed, native admission checks the evidence.
+    result = run_job(
+        tmp_path / "job",
+        NativeDatasets.from_config(os.environ["DOCSPEC_JOB_CONFIG"]),
+        inputs=[
+            json_input(
+                tmp_path, "person_decisions", rows, **REGISTRIES["person_decisions"]
+            )
+        ],
+        steps=[],
+        outputs=[],
+        queries=[
+            dict(name="batch", sql=f"SELECT ({unqualified_batch_sql()}) AS violations")
+        ],
+    )
+    assert result["batch"][0]["violations"] == 1
+    reviewed_row["candidate_digest"] = decision_digest(reviewed_row)
+    with pytest.raises(ValueError, match="clearance"):
+        REVIEWED_REGISTRIES["person_decisions"](rows)
 
 
 def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
@@ -254,4 +445,83 @@ def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
         "extra_null_result": 1,
         "missing_refs_result": 1,
         "wrong_roles_result": 1,
+    }
+
+
+def test_superseded_print_requires_exact_active_roster_citation(tmp_path):
+    review = next(
+        r
+        for r in registry()
+        if r["decision_id"] == "ct-spicyentities-v41-fc025aa47045c6e6"
+    )
+    receipt = (
+        Path(__file__).resolve().parents[3]
+        / "scripts/measure/fixtures/reviewed-witness-successors.json"
+    )
+    roster = next(
+        r
+        for r in json.loads(receipt.read_bytes())
+        if r["original"] == review["witness_key"]
+    )
+    refs = {ref["witness_key"]: ref for ref in review["review_refs"]}
+    refs[roster["successor"]] = roster
+    rows = [
+        dict(
+            witness_key=key,
+            event_id=roster["event_id"],
+            person_key=review["target_key"],
+            source_locator=ref["source_locator"],
+            digest=ref["record_sha"],
+            superseded_by=roster["successor"] if key == roster["original"] else None,
+        )
+        for key, ref in refs.items()
+    ]
+    inputs = [
+        json_input(
+            tmp_path, "person_decisions", [review], **REGISTRIES["person_decisions"]
+        )
+    ]
+    steps, queries = [], []
+    for name, change in {
+        "qualified": {},
+        "missing": {"witness_key": "d" * 16},
+        "different_session": {"event_id": 1},
+        "different_owner": {"person_key": "f" * 16},
+        "changed_bytes": {"digest": "0" * 64},
+        "changed_locator": {"source_locator": "different"},
+        "chain": {"superseded_by": "f" * 16},
+    }.items():
+        inputs.append(
+            json_input(
+                tmp_path,
+                "rows_" + name,
+                [*rows[:-1], rows[-1] | change],
+                witness_key="Utf8",
+                event_id="Int64",
+                person_key="Utf8",
+                digest="Utf8",
+                source_locator="Utf8",
+                superseded_by="Utf8",
+            )
+        )
+        steps.append(
+            dict(
+                name="current_" + name,
+                sql=f"SELECT *,decode(digest,'hex') AS record_sha FROM rows_{name}",
+            )
+        )
+        sql = mismatched_reviewed_sources_sql(False).replace(
+            "witnesses_export", "current_" + name
+        )
+        queries.append(dict(name=name, sql=f"SELECT ({sql}) AS violations"))
+    result = run_job(
+        tmp_path / "job",
+        NativeDatasets.from_config(os.environ["DOCSPEC_JOB_CONFIG"]),
+        inputs=inputs,
+        steps=steps,
+        outputs=[],
+        queries=queries,
+    )
+    assert {k for k, rows in result.items() if not rows[0]["violations"]} == {
+        "qualified"
     }

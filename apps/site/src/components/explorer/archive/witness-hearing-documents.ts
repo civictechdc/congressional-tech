@@ -1,3 +1,4 @@
+import {eventId,hearingSessions,publicationEvents,publicationId} from './hearing-timeline.ts';
 import {publishedHearingPackageId} from '../reader/archive-entities.ts';
 
 type ArchiveKey = string | number | null | undefined;
@@ -51,8 +52,14 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
   const hearings = new Map<string, Hearing>();
   const byWitness = new Map<string, Set<Hearing>>();
   const byHearingKey = new Map<string, Set<Hearing>>();
+  const session=hearingSessions(appearances);
+  const eventFor=publicationEvents(appearances,documents,session);
+  const indexed=new Set(appearances.map(eventId));
   for (const appearance of appearances) {
     const keys = hearingKeys(appearance);
+    if (eventId(appearance)) keys.unshift(session(eventId(appearance)));
+    const event=eventFor(publicationId(appearance));
+    if (event && indexed.has(event) && !eventId(appearance) && !key(appearance.occasion).startsWith('package:')) keys.unshift(key(event));
     const hearingKey = keys[0] ?? `appearance:${hearings.size}`;
     const hearing = hearings.get(hearingKey) ?? {
       key: hearingKey, keys: new Set(), indexedEvent: false, roles: [], sharedDocuments: [], hearingDocuments: [],
@@ -78,15 +85,18 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
     if (seen.has(document.list_row)) continue;
     seen.add(document.list_row);
     const sources = new Set((document.witness_keys ?? []).map(key).filter(Boolean));
-    const meetingKeys = (document.meeting_keys ?? []).map(key).filter(Boolean);
+    const meetingKeys = (document.meeting_keys ?? []).map(key).filter(Boolean).map(session);
     const hearingPrint = document.document_kind?.includes('published-hearing');
     const meetingMatches = new Set(meetingKeys.flatMap(id => [...(byHearingKey.get(id) ?? [])]));
     if (hearingPrint) {
       // Printed hearings cite the committee's proceedings. Participant keys do
       // not make the whole printed hearing an individual witness submission.
-      if (!meetingKeys.length) {
-        const packageMatches = byHearingKey.get(key(publishedHearingPackageId(document.filename)));
-        if (packageMatches?.size === 1) meetingMatches.add([...packageMatches][0]);
+      const packageMatches = byHearingKey.get(key(publishedHearingPackageId(document.filename)));
+      for (const hearing of packageMatches ?? []) {
+        const volume = !hearing.indexedEvent && hearing.roles.some(
+          role => key(role.appearance.occasion).startsWith('package:'),
+        );
+        if (volume || (!meetingKeys.length && packageMatches?.size === 1)) meetingMatches.add(hearing);
       }
       if (meetingMatches.size) {
         for (const hearing of meetingMatches) hearing.hearingDocuments.push(document);

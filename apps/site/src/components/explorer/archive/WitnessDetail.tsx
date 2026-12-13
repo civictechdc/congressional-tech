@@ -1,14 +1,13 @@
+import {isWitnessReference} from '../reader/archive-entities.ts';
+import {profileRoles} from './profile-roles.ts';
 import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
 import {appearanceListingNote, WitnessHearingSections} from './WitnessHearingSections.tsx';
-import {DirectoryEvidence, PublicLink, StatementDocuments} from './ArchiveRows.tsx';
-import {buildSpicyGovLinks} from './entity-resolvers.ts';
+import {DirectoryEvidence, StatementDocuments} from './ArchiveRows.tsx';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {identityInputs} from './identity-inputs.ts';
-import type {SpicyEntitiesLookupResponse} from './spicyentities-lookup.ts';
 import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
-import type {WitnessProfileData} from './witness-profiles-lookup.ts';
-import {witnessLabel, witnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
+import {witnessLabel, verifiedWitnessMember, witnessRecordEntryLabel} from '../reader/archive-entities.ts';
 
 export function WitnessDetail({
   witness,
@@ -25,11 +24,6 @@ export function WitnessDetail({
   onInspect,
   onClose,
   closeLabel,
-  witnessProfile,
-  witnessProfilesUrl,
-  spicyEntities,
-  spicyEntitiesManifestUrl,
-  spicyEntitiesPublicationUrl,
 }:{
   witness:any;
   committeesCatalog?:CommitteeCatalogInput;
@@ -45,23 +39,17 @@ export function WitnessDetail({
   onInspect?:()=>void;
   onClose?:()=>void;
   closeLabel?:string;
-  witnessProfile?:WitnessProfileData|null;
-  witnessProfilesUrl?:string;
-  spicyEntities?:SpicyEntitiesLookupResponse|null;
-  spicyEntitiesManifestUrl?:string;
-  spicyEntitiesPublicationUrl?:string;
 }){
   if(!witness)return null;
   const organizations:string[]=Array.isArray(witness.organizations)?witness.organizations:witness.organization?[witness.organization]:[];
   const orgLinks:any[]=Array.isArray(witness.org_links)?witness.org_links:[];
   const uniqueOrgLinks=[...new Map(orgLinks.filter(l=>l?.org_id).map(l=>[String(l.org_id),l])).values()];
-  const positions:string[]=Array.isArray(witness.positions)?witness.positions:witness.position?[witness.position]:[];
+  const positions:string[]=profileRoles(Array.isArray(witness.positions)?witness.positions:witness.position?[witness.position]:[]);
   const appearances:any[]=Array.isArray(witness.appearances)?witness.appearances:[];
   const documents:any[]=Array.isArray(witness.documents)?witness.documents:[];
   const recordLabel=witnessRecordEntryLabel(witness.witness_type);
-  const named=witnessMember(witness);
+  const named=verifiedWitnessMember(witness);
   const witnessUnlisted=appearanceListingNote(witness);
-  const hearingPageUrl=appearances.find((a:any)=>a?.page_url)?.page_url??witness.page_url??null;
 
   return <section className="archive-entity-card" aria-label={recordLabel||'Witness details'} data-archive-entity="witness">
     <header className="archive-entity-header">
@@ -70,14 +58,14 @@ export function WitnessDetail({
         <div className="archive-pill-list">
           {witness.person_key&&onPerson&&<button type="button" className="archive-measure-pill" onClick={()=>onPerson(String(witness.person_key))}>Person page →</button>}
           {onInspect&&<button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
-          {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Filter documents in Document Search</button>}
+          {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Find related documents</button>}
           {onClose&&<button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel||'Clear witness filter'}</button>}
         </div>
       </div>
       <h2>{witnessLabel(witness)}</h2>
       {witness.retirement_status==='retired'&&<p className="archive-source-meta">Retired</p>}
       {witnessUnlisted&&<p className="archive-source-meta">{witnessUnlisted}</p>}
-      {witness.credentials&&<p className="archive-entity-meta"><strong>Credentials:</strong> {witness.credentials}</p>}
+      {witness.credentials && !witness.name && <p className="archive-entity-meta"><strong>Credentials:</strong> {witness.credentials}</p>}
       {(uniqueOrgLinks.length>0||organizations.length>0)&&<p className="archive-entity-meta">
         <strong>Organizations:</strong>{' '}
         {uniqueOrgLinks.length>0&&onOrganization
@@ -88,40 +76,32 @@ export function WitnessDetail({
             </span>
           :organizations.join(' · ')}
       </p>}
-      {positions.length>0&&<p className="archive-entity-meta"><strong>Positions:</strong> {positions.join(' · ')}</p>}
-      {named&&<p className="archive-entity-meta">
-        <strong>Member of Congress:</strong>{' '}
-        {onMember
-          ?<button type="button" className="archive-measure-pill" onClick={()=>onMember(named.bioguide_id)}>
-              View Member Profile ({named.name_matched?`${named.bioguide_id}, name-matched`:named.bioguide_id})
-            </button>
-          :<span>{named.name_matched?`${named.bioguide_id} (name-matched)`:named.bioguide_id}</span>}
-        {(() => {
-          const crossLinks = buildSpicyGovLinks([{scheme: 'bioguide', value: named.bioguide_id}]);
-          return crossLinks.length > 0 ? <>{' '}<span className="archive-measure-pill"><PublicLink url={crossLinks[0].href}>{crossLinks[0].label}</PublicLink></span></> : null;
-        })()}
+      {positions.length>0&&<p className="archive-entity-meta"><strong>{positions.length === 1 ? 'Role' : 'Roles'}:</strong> {positions.join(' · ')}</p>}
+      {witness.position && !positions.includes(witness.position) && <details className="archive-source-meta">
+        <summary>Original role</summary>{witness.position}
+      </details>}
+      {named && onMember && <p className="archive-entity-meta">
+        <button type="button" className="archive-measure-pill" onClick={()=>onMember(named.bioguide_id)}>View member profile</button>
       </p>}
+      {named?.name_matched && <p className="archive-source-meta">Member matched by name.</p>}
       <SpicyEntitiesCard
         {...identityInputs('witness', witness)}
-        manifestUrl={spicyEntitiesManifestUrl}
-        publicationUrl={spicyEntitiesPublicationUrl}
-        initialResult={spicyEntities ?? witness.preparedIdentity}
-        onWitness={onWitness}
+        initialResult={witness.preparedIdentity}
       />
     </header>
 
-    {witness.witness_type==='directory_evidence'&&<DirectoryEvidence cards={[witness]} onWitness={onWitness} />}
+    {isWitnessReference(witness)&&<DirectoryEvidence cards={[witness]} onWitness={onWitness} />}
     <StatementDocuments urls={witness.statement_document_urls} reviews={witness.statement_document_reviews} />
     <WitnessHearingSections
       appearances={appearances}
       documents={documents}
-      heading={recordLabel ? 'Related Hearings' : 'Hearing Appearances'}
       witnessKey={witness.witness_key}
       recordLabel={recordLabel}
       compact={compact}
       committeesCatalog={committeesCatalog}
       onSelect={onSelect}
       onHearing={onHearing}
+      onOrganization={onOrganization}
       onCommittee={onCommittee}
       otherHeading={witness.witness_type === 'member_statement' ? 'Other archived member statements' : 'Other documents'}
     />
@@ -129,14 +109,10 @@ export function WitnessDetail({
     <WitnessProfilesSections
       witnessKeys={disclosureWitnessKeys('witness', witness)}
       preparedDisclosures={witness.preparedDisclosures}
-      documents={documents}
-      hearingPageUrl={hearingPageUrl}
+      attribution={witness.preparedIdentity?.attribution} appearance
       committeesCatalog={committeesCatalog}
       compact={compact}
       onSelect={onSelect}
-      pointerUrl={witnessProfilesUrl}
-      initialProfile={witnessProfile}
-      spicyEntitiesManifestUrl={spicyEntitiesManifestUrl}
     />
 
   </section>;

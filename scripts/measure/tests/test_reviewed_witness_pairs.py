@@ -189,3 +189,80 @@ def test_multi_person_kennedy_breyer_pdf_cannot_be_an_identity_bridge():
     )
     with pytest.raises(ValueError, match=f"occurrence evidence changed for {breyer}"):
         assignments([review], witnesses, biographies, owners, set())
+
+
+def test_clearance_requires_live_matching_evidence(tmp_path):
+    import hashlib
+    from scripts.measure.reviewed_witness_pairs import verify_clearance
+    from scripts.measure.witness_ownership_audit import (
+        LOCK,
+        LOOKUP_SHA,
+        PUBLICATION_SHA,
+        policy_digest,
+    )
+
+    def save(name, content):
+        data = json.dumps(content).encode()
+        (tmp_path / name).write_bytes(data)
+        return hashlib.sha256(data).hexdigest()
+
+    files = {
+        name: {"sha256": save(name, [])}
+        for name in (
+            "witness_career_claims.parquet",
+            "witness_grant_disclosures.parquet",
+        )
+    }
+    pins = dict(
+        policySha256=policy_digest(),
+        releaseId="r",
+        asOf="2026-11-22",
+        lookupManifestSha256=LOOKUP_SHA,
+        sourceLockSha256=LOCK,
+        publicationManifestSha256=PUBLICATION_SHA,
+        ownersSha256="o",
+        vetoSha256=save("veto", {}),
+    )
+    profile = dict(status="verified", entityId="id", witnessKeys=["key"])
+    row = dict(status="verified", entityId="id", personKey="p")
+    audit = dict(
+        **pins,
+        schema="ct-witness-attribution/1",
+        profiles={"p": profile},
+        witnesses={"key": row},
+    )
+    pins.update(
+        attributionSha256=save("audit", audit),
+        disclosurePointerSha256=save("pointer.json", dict(files=files)),
+    )
+    item = dict(
+        external_owner="id",
+        biographies=[dict(appearances={"key": dict(person_key="p")})],
+    )
+    review = dict(clearance=pins, ct_release="r", reviews=[item])
+    args = (tmp_path / "audit", tmp_path / "veto", tmp_path)
+    assert len(verify_clearance(review, *args)) == 64
+    with pytest.raises(ValueError, match="requires"):
+        verify_clearance(review, None, None, None)
+    for field in (
+        "publicationManifestSha256",
+        "policySha256",
+        "lookupManifestSha256",
+        "ownersSha256",
+        "vetoSha256",
+        "attributionSha256",
+        "disclosurePointerSha256",
+    ):
+        changed = copy.deepcopy(review)
+        changed["clearance"][field] = "f" * 64
+        with pytest.raises(ValueError):
+            verify_clearance(changed, *args)
+    for target in (profile, row):
+        target["status"] = "held"
+        pins["attributionSha256"] = save("audit", audit)
+        with pytest.raises(ValueError, match="lacks positive"):
+            verify_clearance(review, *args)
+        target["status"] = "verified"
+    save("witness_career_claims.parquet", [1])
+    with pytest.raises(ValueError, match="differs"):
+        verify_clearance(review, *args)

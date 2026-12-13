@@ -4,6 +4,9 @@ title: "Witness Database with Proceeding Links & Testimony Summarization"
 theme: "III"
 status: "idea"
 effort: "5"
+explorer:
+  tab: witnesses
+  label: "Find witnesses and their testimony"
 ---
 
 Database that tracks witnesses across proceedings with links, transcripts, summaries, QFRs, and search by name and role.

@@ -1,10 +1,11 @@
+import {ExplorerLink} from './ExplorerLink.tsx';
+import {profileRoles} from './profile-roles.ts';
 import {WitnessProfilesSections} from './WitnessProfilesSections.tsx';
 import {disclosureWitnessKeys} from './witness-profiles-lookup.ts';
 import release from '../../../../../explorer_mcp/server.json';
 import type {CommitteeCatalogInput} from './archive-metadata.ts';
 import {WitnessHearingSections} from './WitnessHearingSections.tsx';
-import {DirectoryEvidence, PublicLink, day} from './ArchiveRows.tsx';
-import {buildSpicyGovLinks} from './entity-resolvers.ts';
+import {DirectoryEvidence, day} from './ArchiveRows.tsx';
 import {SpicyEntitiesCard} from './SpicyEntitiesCard.tsx';
 import {identityInputs} from './identity-inputs.ts';
 import {formatRankedName} from '../reader/archive-entities.ts';
@@ -85,7 +86,9 @@ export function PersonDetail({
     ?person.organizations
     :person.organization?[String(person.organization)]:[];
   const orgLinks:any[]=Array.isArray(person.org_links)?[...new Map(person.org_links.filter((l:any)=>l?.org_id).map((l:any)=>[String(l.org_id),l])).values()]:[];
-  const positions:string[]=Array.isArray(person.positions)?person.positions:[];
+  const positions:string[]=profileRoles(Array.isArray(person.positions)?person.positions:[]);
+  const singleAffiliation = positions.length === 1 && orgLinks.length === 1 && organizations.length <= 1;
+  const hearingsId = 'person-hearings-'+person.person_key;
   const entries:any[]=Array.isArray(person.appearances)?person.appearances:[];
   const appearances=entries.filter(entry=>entry.witness_type!=='member_statement');
   const hasMemberStatements=entries.length>appearances.length;
@@ -98,59 +101,63 @@ export function PersonDetail({
     </p>}
     <header className="archive-entity-header">
       <div className="archive-entity-header-top">
-        <p className="archive-detail-context">Witness Person Profile</p>
+        <p className="archive-detail-context">Congressional witness</p>
         <div className="archive-pill-list">
           {onInspect&&<button type="button" className="archive-measure-pill" onClick={onInspect}>Open full profile →</button>}
-          {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Filter documents in Document Search</button>}
+          {onFilterDocuments&&<button type="button" className="archive-measure-pill" onClick={onFilterDocuments}>Find related documents</button>}
           {onClose&&<button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel||'Close person profile'}</button>}
         </div>
       </div>
       <h2>{displayName}</h2>
-      {alternateNames.length>0&&<p className="archive-entity-meta"><strong>Recorded names:</strong> {alternateNames.join(' · ')}</p>}
+
       {ranks.length>1&&<p className="archive-entity-meta"><strong>Recorded ranks:</strong> {ranks.join(' · ')}</p>}
       {person.credentials&&<p className="archive-entity-meta"><strong>Credentials:</strong> {person.credentials}</p>}
-      {(orgLinks.length>0||organizations.length>0)&&<p className="archive-entity-meta">
+      {singleAffiliation && <p className="archive-entity-meta">Listed as {positions[0]} at{' '}
+        <ExplorerLink tab="organizations" field="org" value={String(orgLinks[0].org_id)} onOpen={onOrganization}>{orgLinks[0].display_name || orgLinks[0].raw_text}</ExplorerLink>
+      </p>}
+      {!singleAffiliation && (orgLinks.length>0||organizations.length>0)&&<p className="archive-entity-meta">
         <strong>Organizations:</strong>{' '}
-        {orgLinks.length>0&&onOrganization
+        {orgLinks.length>0
           ?<span className="archive-pill-list">
-              {orgLinks.map((link:any)=><button key={link.org_id} type="button" className="archive-measure-pill" onClick={()=>onOrganization(String(link.org_id))}>
-                {link.display_name||link.raw_text||link.org_id}
-              </button>)}
+              {orgLinks.map((link:any)=><ExplorerLink key={link.org_id} tab="organizations" field="org" className="archive-measure-pill" value={String(link.org_id)} onOpen={onOrganization}>
+                {link.display_name||link.raw_text||'Organization profile'}
+              </ExplorerLink>)}
             </span>
           :organizations.join(' · ')}
       </p>}
-      {positions.length>0&&<p className="archive-entity-meta"><strong>Positions:</strong> {positions.join(' · ')}</p>}
+      {!singleAffiliation && positions.length>0&&<p className="archive-entity-meta"><strong>{positions.length === 1 ? 'Role' : 'Roles'}:</strong> {positions.join(' · ')}</p>}
       {(person.first_seen_date||person.last_seen_date)&&<p className="archive-entity-meta">
         <strong>Appearances recorded:</strong>{' '}
         {person.first_seen_date&&person.last_seen_date&&day(person.first_seen_date)!==day(person.last_seen_date)
           ?`${day(person.first_seen_date)} to ${day(person.last_seen_date)}`
-          :day(person.first_seen_date||person.last_seen_date)}
+          :day(person.first_seen_date||person.last_seen_date)} in this profile
       </p>}
-      {person.bioguide_id&&<p className="archive-entity-meta">
-        <strong>Member of Congress:</strong>{' '}
-        {onMember
-          ?<button type="button" className="archive-measure-pill" onClick={()=>onMember(String(person.bioguide_id))}>
-              View Member Profile ({person.bioguide_id})
-            </button>
-          :<span>{person.bioguide_id}</span>}
-        {(() => {
-          const crossLinks = buildSpicyGovLinks([{scheme: 'bioguide', value: String(person.bioguide_id)}]);
-          return crossLinks.length > 0 ? <>{' '}<span className="archive-measure-pill"><PublicLink url={crossLinks[0].href}>{crossLinks[0].label}</PublicLink></span></> : null;
-        })()}
+      {person.preparedIdentity?.attribution === 'verified' && person.bioguide_id && onMember && <p className="archive-entity-meta">
+        <button type="button" className="archive-measure-pill" onClick={()=>onMember(String(person.bioguide_id))}>View member profile</button>
       </p>}
+      {entries.length > 0 && <button type="button" className="explorer-text-button" onClick={event => {
+        const section = event.currentTarget.closest('[data-archive-entity="person"]')?.querySelector<HTMLElement>('.archive-hearings-target');
+        section?.focus({preventScroll:true});
+        section?.scrollIntoView({block:'start'});
+      }}>Browse hearing records</button>}
       <SpicyEntitiesCard
         {...identityInputs('person', person)}
         initialResult={person.preparedIdentity}
-        onWitness={onWitness}
       />
-      <p className="archive-source-meta">{groupingExplanation(person)}</p>
+      <details className="archive-source-meta"><summary>About these hearing records</summary>
+        <p>{groupingExplanation(person)}</p>
+        <p>Dates cover the witness records grouped here.</p>
+        {person.positions?.length > positions.length && <p>Roles as recorded: {person.positions.join(' · ')}</p>}
+        {alternateNames.length > 0 && <p>Recorded names: {alternateNames.join(' · ')}</p>}
+      </details>
     </header>
 
     <DirectoryEvidence cards={person.directory_evidence} onWitness={onWitness} />
     <WitnessHearingSections
+      sectionId={hearingsId}
       appearances={entries}
       documents={documents}
-      heading={hasMemberStatements ? (appearances.length ? 'Hearing Appearances and Member Statements' : 'Member statements') : undefined}
+      heading={hasMemberStatements && !appearances.length ? 'Member statements' : undefined}
       showMemberStatements={hasMemberStatements}
       compact={compact}
       committeesCatalog={committeesCatalog}
@@ -158,6 +165,7 @@ export function PersonDetail({
       displayName={displayName}
       onSelect={onSelect}
       onHearing={onHearing}
+      onOrganization={onOrganization}
       onWitness={onWitness}
       onCommittee={onCommittee}
     />
@@ -165,8 +173,7 @@ export function PersonDetail({
     <WitnessProfilesSections
       witnessKeys={disclosureWitnessKeys('person', person)}
       preparedDisclosures={person.preparedDisclosures}
-      documents={documents}
-      hearingPageUrl={entries.find(entry => entry?.page_url)?.page_url}
+      attribution={person.preparedIdentity?.attribution}
       committeesCatalog={committeesCatalog} compact={compact} onSelect={onSelect}
     />
 

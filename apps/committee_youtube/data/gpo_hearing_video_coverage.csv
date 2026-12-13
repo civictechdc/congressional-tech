@@ -821,7 +821,7 @@ congress,committee_code,committee_name,status,hearings
 118,hsag00,Agriculture,full_recording,27
 118,hsap00,Appropriations,full_recording,33
 118,hsap00,Appropriations,not_public,1
-118,hsas00,Armed Services,full_recording,80
+118,hsas00,Armed Services,full_recording,83
 118,hsba00,Financial Services,full_recording,115
 118,hsbu00,Budget,full_recording,14
 118,hsed00,Education & Workforce,full_recording,57
@@ -853,7 +853,7 @@ congress,committee_code,committee_name,status,hearings
 118,ssap00,Senate Appropriations,no_video_found,9
 118,ssas00,,committee_not_tracked,1
 118,ssas00,,full_recording_offsite,43
-118,ssbk00,"Senate Banking, Housing, and Urban Affairs",full_recording,43
+118,ssbk00,"Senate Banking, Housing, and Urban Affairs",full_recording,44
 118,ssbk00,"Senate Banking, Housing, and Urban Affairs",full_recording_offsite,20
 118,ssbk00,"Senate Banking, Housing, and Urban Affairs",no_video_found,1
 118,ssbu00,Senate Budget,full_recording,9
@@ -866,7 +866,7 @@ congress,committee_code,committee_name,status,hearings
 118,ssev00,Senate Environment and Public Works,full_recording,53
 118,ssev00,Senate Environment and Public Works,full_recording_offsite,16
 118,ssfi00,Senate Finance,full_recording_offsite,48
-118,ssfi00,Senate Finance,no_video_found,2
+118,ssfi00,Senate Finance,no_video_found,3
 118,ssfr00,Senate Foreign Relations,before_channel,1
 118,ssfr00,Senate Foreign Relations,full_recording_offsite,53
 118,ssga00,Senate Homeland Security and Governmental Affairs,full_recording_offsite,63
@@ -879,7 +879,7 @@ congress,committee_code,committee_name,status,hearings
 118,ssva00,Senate Veterans' Affairs,full_recording_offsite,24
 118,ssva00,Senate Veterans' Affairs,no_video_found,1
 119,hsag00,Agriculture,full_recording,19
-119,hsap00,Appropriations,full_recording,29
+119,hsap00,Appropriations,full_recording,30
 119,hsap00,Appropriations,no_video_found,1
 119,hsap00,Appropriations,not_public,2
 119,hsas00,Armed Services,full_recording,22
@@ -887,22 +887,22 @@ congress,committee_code,committee_name,status,hearings
 119,hsed00,Education & Workforce,full_recording,44
 119,hsfa00,Foreign Affairs,full_recording,41
 119,hsgo00,Oversight and Government Reform,full_recording,84
-119,hsha00,House Administration,full_recording,27
+119,hsha00,House Administration,full_recording,28
 119,hshm00,Homeland Security,full_recording,48
 119,hsif00,Energy & Commerce,full_recording,52
-119,hsii00,Natural Resources,full_recording,32
-119,hsju00,Judiciary,full_recording,79
-119,hspw00,Transportation and Infrastructure,full_recording,37
+119,hsii00,Natural Resources,full_recording,33
+119,hsju00,Judiciary,full_recording,82
+119,hspw00,Transportation and Infrastructure,full_recording,38
 119,hsru00,Rules,full_recording,2
-119,hssm00,Small Business,full_recording,40
+119,hssm00,Small Business,full_recording,41
 119,hssy00,"Science,Space,and Technology",full_recording,8
 119,hsvr00,Veterans' Affairs,full_recording,61
 119,hswm00,Ways and Means,full_recording,4
 119,jcpk00,Congressional-Executive Commission on China,full_recording,6
 119,jcse00,Helsinki Commission,full_recording,18
-119,jsec00,Joint Economic Committee,full_recording,5
+119,jsec00,Joint Economic Committee,full_recording,6
 119,scnc00,Senate Caucus on International Narcotics Control,full_recording,1
-119,slia00,Senate Indian Affairs,full_recording_offsite,10
+119,slia00,Senate Indian Affairs,full_recording_offsite,11
 119,slin00,,full_recording_offsite,9
 119,spag00,Senate Aging,full_recording,17
 119,spag00,Senate Aging,full_recording_offsite,18
@@ -934,5 +934,5 @@ congress,committee_code,committee_name,status,hearings
 119,sssb00,Senate Small Business and Entrepreneurship,full_recording_offsite,19
 119,sssb00,Senate Small Business and Entrepreneurship,no_video_found,1
 119,sssb00,Senate Small Business and Entrepreneurship,not_public,1
-119,ssva00,Senate Veterans' Affairs,full_recording_offsite,28
+119,ssva00,Senate Veterans' Affairs,full_recording_offsite,30
 119,ssva00,Senate Veterans' Affairs,no_video_found,2

@@ -86,6 +86,8 @@ async function checkRecordingAssociations(eventId){
       const hearing=page.getByRole('region',{name:'Hearing details'});
       await hearing.getByRole('heading',{name:'Video Recordings'}).waitFor();
       const evidence=hearing.getByRole('heading',{name:'Recording evidence'});
+      assert.equal(await evidence.isVisible(),false,'Recording observations stay inside Sources.');
+      await hearing.locator('details.archive-profile-sources > summary').click();
       await evidence.waitFor();
       const link=(name)=>hearing.getByRole('link',{name,exact:true}).filter({hasText:name});
       if(scoped){
@@ -97,7 +99,7 @@ async function checkRecordingAssociations(eventId){
       }else{
         await hearing.getByText('Recording associations · This release does not include this information.').waitFor();
         await link('Original recording observation').first().waitFor();
-        const packageEvidence=hearing.locator('details').filter({hasText:'Original package observations for CHRG-118hhrg55555'});
+        const packageEvidence=hearing.locator('details.archive-profile-sources details').filter({hasText:'Original package observations for CHRG-118hhrg55555'});
         await packageEvidence.locator('summary').click();
         assert.equal(await packageEvidence.getByRole('link',{name:'Original recording observation',exact:true}).getAttribute('href'),
           'https://example.test/watch');
@@ -188,7 +190,9 @@ try{
       assert((await page.locator('[data-archive-detail]').innerText()).includes('Saved copies'));
       if(args.hand==='true'){
         await page.getByRole('link',{name:'Open saved PDF',exact:true}).click();await page.getByRole('alert').filter({hasText:'Saved copy not found'}).waitFor();
-        await page.getByRole('button',{name:'Transportation infrastructure hearing',exact:true}).click();await page.locator('[data-archive-total]').waitFor();assert.equal(await page.locator('[data-archive-total]').innerText(),'1 document');
+        await page.getByRole('link',{name:'Transportation infrastructure hearing',exact:true}).click();
+        await page.locator('[data-archive-entity="hearing"]').getByRole('button',{name:'Find related documents'}).click();
+        await page.locator('[data-archive-total]').waitFor();assert.equal(await page.locator('[data-archive-total]').innerText(),'1 document');
         for(const [key,label] of [[hex(fixtureEntries[0].detail.link_key),'Requested content in an official hearing'],[hex(fixtureEntries[2].detail.link_key),'Recovered document'],[hex(fixtureEntries[3].detail.link_key),'Official substitute']]){
           await page.goto(server.pageUrl+'?key='+key);await page.locator('[data-archive-detail]').waitFor();assert((await page.locator('[data-archive-detail]').innerText()).includes(label));
         }

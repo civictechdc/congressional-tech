@@ -80,3 +80,39 @@ The Kennedy/Breyer control has two biographies in one PDF. Page 1 belongs to
 Anthony Kennedy and page 2 belongs to Stephen Breyer. The hearing roster
 lists them as separate witnesses. A planted shared owner still cannot turn
 that PDF into a merge. [Kennedy and Breyer PDF](https://civictechdc.github.io/congressional-tech/archive/?key=37856394035008ea)
+
+## Whelan review and current ownership checks
+
+The House linked the same [biography](https://civictechdc.github.io/congressional-tech/archive/?key=e20fd19659621881)
+to Theresa Whelan in two named roster entries. The March listing at event
+104552 joins her existing profile at event 105030. Each roster keeps its
+original title. A meeting reference to 105045 on the same file has no direct
+witness link there and supplies no basis for another move.
+
+Use the historical command above for the first policy. For the second policy,
+start with the archive named in
+`scripts/measure/fixtures/reviewed-witness-pairs-v2.json`. Obtain the reviewed
+private veto report for that precise archive and dated registry lock. Its
+expected SHA-256 comes from the reviewed fixture. Keep the report, audit rows
+and case files outside Git and public objects.
+
+```sh
+review=scripts/measure/fixtures/reviewed-witness-pairs-v2.json
+.venv/bin/python -m scripts.measure.witness_ownership_audit \
+  --ct "$CT_RELEASE_DIR" --entities "$SPICYENTITIES_RELEASE_DIR" \
+  --lookup "$LOOKUP" --veto "$VETO" \
+  --veto-sha256 "$(jq -er .clearance.vetoSha256 "$review")" --out "$AUDIT"
+.venv/bin/python -m scripts.measure.reviewed_witness_pairs \
+  --ct "$CT_RELEASE_DIR" --entities "$SPICYENTITIES_RELEASE_DIR" \
+  --review-file "$review" --attribution "$AUDIT/attribution.json" \
+  --veto "$VETO" --disclosures "$DISCLOSURES" \
+  --out "$REVIEW_OUTPUT" --verify-registry
+```
+
+Repeat the private replay before staging and selection. A changed policy or
+source requires a fresh review. The publisher checks the tracked receipt,
+policy digests, decision binding and complete reviewed roster. The private
+audit also covers conflicts outside that roster. For a new archive, generate
+a separate veto report and ownership audit bound to its own release. Verify
+that only approved memberships changed before preparing Explorer records.
+Never point the new catalog at a prior audit.

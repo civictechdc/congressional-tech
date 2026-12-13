@@ -4,6 +4,9 @@ title: "Floor Schedule to iCal & Enhanced Congressional Schedule Aggregation"
 theme: "II"
 status: "idea"
 effort: "1"
+explorer:
+  tab: hearings
+  label: "Browse committee meeting dates"
 ---
 
 Transform floor schedules into iCal and integrate with committee schedules for a unified congressional calendar.

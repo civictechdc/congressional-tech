@@ -25,8 +25,12 @@ from viewer_publication.person_decisions import (
 
 CT_RELEASE = "30c1526a96928bee31e93e9e6d4039efa466589e1ec64c32e88d971f82898e7c"
 LOCK = "e94d2b00ed884d066507e91f2801f1c047c2b10c0cdfd281b252ee5af500ed4a"
-EXCLUDED = {
+# Notices and directory links can corroborate a person but cannot establish
+# that they appeared. Keep them in the evidence and conflict checks.
+REFERENCES = {"directory_evidence", "postponed_listing"}
+EXCLUDED = REFERENCES | {
     "statement_for_record",
+    "written_statement",
     "member_statement",
     "record_material",
     "member_appearance",

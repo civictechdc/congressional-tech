@@ -276,7 +276,7 @@ test('a sitting Member keeps a Member tag in the hearing list, leaves the witnes
       {witness_key:'published',superseded_by:null,event_id:201,name:'The Honorable Gus M. Bilirakis',bioguide_id:member,
         witness_type:'member_appearance',matched_bioguide_id:member,match_basis:'publisher_id'},
     ],
-    meetings:[{event_id:200,title:'Members Day'},{event_id:201,title:'Hearing on H.R. 1'}],
+    meetings:[{event_id:200,title:'Members Day',meeting_date:new Date('2023-12-14'),committees:[{system_code:'HSAG00'}]},{event_id:201,title:'Hearing on H.R. 1'}],
     members:[{bioguide_id:member,name:'Gus Bilirakis'}],
   };
   const reader=createArchiveEntities({
@@ -299,6 +299,9 @@ test('a sitting Member keeps a Member tag in the hearing list, leaves the witnes
   const page=await reader.getMember(member);
   assert.deepEqual(page?.witness_records.map((w:any)=>w.witness_key).sort(),['matched','published']);
   assert.deepEqual(page?.hearings.map((h:any)=>[String(h.event_id),Boolean(h.name_matched)]).sort(),[['200',true],['201',false]]);
+  const matched=page?.hearings.find((h:any)=>String(h.event_id)==='200');
+  assert.equal(matched.meeting_date,'2023-12-14');
+  assert.deepEqual(matched.committee_keys,['hsag00']);
   assert.equal((await reader.getWitness('matched'))?.member_name_matched,true);
 });
 
@@ -346,17 +349,19 @@ test('a witness row with no name is labelled by its organization, never by its k
   assert.equal(witnessLabel({witness_key:'k',name:null,organization:null}),'k');
 });
 
-test('witnessLabel, witness search, and member document filter preserve rank, parenthetical credentials, on_behalf_of, and name-matched Members (ct-17op, ct-eofd)',async()=>{
+test('witnessLabel, witness search, and member document filter preserve rank, parenthetical credentials, on_behalf_of, and only verified member links (ct-17op, ct-eofd)',async()=>{
   const {witnessLabel, createArchiveEntities}=await import('./archive-entities.ts');
   assert.equal(witnessLabel({witness_key:'k',name:'Michael E. Conley',rank:'Lt. Gen.',credentials:'USAF'}),'Lt. Gen. Michael E. Conley, USAF');
   assert.equal(witnessLabel({witness_key:'k',name:'Rochelle Walensky',rank:null,credentials:'MD, MPH'}),'Rochelle Walensky, MD, MPH');
   assert.equal(witnessLabel({witness_key:'k',name:'William H. Janes',rank:'Colonel',credentials:'(U.S. Army, Ret.)'}),'Colonel William H. Janes (U.S. Army, Ret.)');
   assert.equal(witnessLabel({witness_key:'k',name:'Nancy Knight',rank:'Rear Admiral',credentials:'M.D., USPHS (Ret.)'}),'Rear Admiral Nancy Knight, M.D., USPHS (Ret.)');
   const entities=createArchiveEntities({
-    count:2,files:new Map([['witnesses.parquet',{}],['members.parquet',{}]]),columns:new Map(),value:()=>null,row:(i:number)=>({list_row:i}),
+    count:4,files:new Map([['witnesses.parquet',{}],['members.parquet',{}]]),columns:new Map(),value:()=>null,row:(i:number)=>({list_row:i}),
     entity:async(name:string)=>name==='witnesses'?[
       {witness_key:'w1',occasion:'meeting:1001',name:'Michael E. Conley',rank:'Lt. Gen.',credentials:'USAF',position:'Commander',organization:'U.S. Air Force',on_behalf_of:'Air Mobility Coalition',list_rows:[0]},
-      {witness_key:'w2',occasion:'meeting:1002',name:'Gus Bilirakis',witness_type:'member_appearance',matched_bioguide_id:'B001257',match_basis:'member_day',list_rows:[1]},
+      {witness_key:'w2',occasion:'meeting:1002',name:'Gus Bilirakis',witness_type:'member_appearance',matched_bioguide_id:'B001257',match_basis:'member_day',list_rows:[1],preparedIdentity:{attribution:'verified'}},
+      {witness_key:'w3',name:'Sample member',matched_bioguide_id:'B001257',list_rows:[2],preparedIdentity:{attribution:'held'}},
+      {witness_key:'w4',name:'Sample member',bioguide_id:'B001257',list_rows:[3]},
     ]:[{bioguide_id:'B001257',name:'Gus M. Bilirakis'}],
     resolve:async()=>null,entry:async()=>null,versions:async()=>[],
   });
@@ -397,6 +402,7 @@ test('person pages resolve direct keys, 1-hop aliases, ambiguous splits, variant
     witnesses:[
       {witness_key:'w1',person_key:'pk_jane',superseded_by:null,event_id:300,name:'Jane Doe',organization:'Energy Institute',listing_status:'listed'},
       {witness_key:'w2',person_key:'pk_jane',superseded_by:null,event_id:301,name:'Dr. Jane Doe',organization:'Energy Institute',listing_status:'no_longer_listed',unlisted_since:'2025-02-01'},
+      {witness_key:'notice',person_key:'pk_jane',name:'Jane Doe',witness_type:'postponed_listing',page_url:'https://example.gov/postponed'},
       {witness_key:'card',person_key:'pk_jane',name:'Jane Doe',witness_type:'directory_evidence',page_url:'https://example.gov/witness-list',directory_hearings:[{url:'https://example.gov/hearing',witness_key:'w1'}]},
       {witness_key:'w3',person_key:'pk_jane',superseded_by:null,event_id:null,package_id:'CHRG-119shrg99999',name:'Jane Doe',organization:'Energy Institute',listing_status:'listed'},
     ],
@@ -436,7 +442,8 @@ test('person pages resolve direct keys, 1-hop aliases, ambiguous splits, variant
   assert.equal(direct?.person_key,'pk_jane');
   assert.equal(direct?.redirected_from,null);
   assert.equal(direct?.appearances.length,3);
-  assert.deepEqual(direct?.directory_evidence.map((w:any)=>w.witness_key),['card']);
+  assert.deepEqual(direct?.directory_evidence.map((w:any)=>w.witness_key).sort(),['card','notice']);
+  assert.deepEqual((await reader.getWitness('notice'))?.appearances,[]);
   assert.deepEqual((await reader.getWitness('card'))?.appearances,[]);
   const pkgApp=direct?.appearances.find((a:any)=>a.witness_key==='w3');
   assert.equal(pkgApp?.meeting_title,'Clean Power');
@@ -479,6 +486,10 @@ test('cat2-pkk1 and P0-3b: dynamic 2027+ date bound, suspect list-row dates, bar
   const feb2027=Date.parse('2027-02-15T00:00:00Z');
   const dec2026=Date.parse('2026-12-15T00:00:00Z');
   const jan2031=Date.parse('2031-01-19T00:00:00Z');
+  const captured=Date.parse('2026-10-15');
+  assert.equal(rankDocumentDateEpoch(feb2027,bound2027,'suspect',new Date(captured)),captured);
+  assert.equal(rankDocumentDateEpoch(feb2027,bound2027,'suspect',null),-Infinity);
+  assert.equal(rankDocumentDateEpoch(feb2027,bound2027,'accepted',captured),feb2027);
   assert.ok(rankDocumentDateEpoch(feb2027,bound2027)>rankDocumentDateEpoch(dec2026,bound2027));
   assert.ok(rankDocumentDateEpoch(dec2026,bound2027)>rankDocumentDateEpoch(jan2031,bound2027));
 
@@ -577,8 +588,8 @@ test('cat2-pkk1 and P0-3b: dynamic 2027+ date bound, suspect list-row dates, bar
     {key:'58cc6f3f89fac200',doc:{filename:'CHRG-115hhrg24725.pdf',format:'pdf',first_captured:'2024-01-02'}},
     {key:'a7b7aa76c6268c40',doc:{filename:'CHRG-115hhrg24725.pdf',format:'pdf',first_captured:'2024-06-01'}},
   ]);
-  assert.equal(sameFilenameParts[0].label,'CHRG-115hhrg24725.pdf (captured 2024-01-02, PDF, 58cc6f3f)');
-  assert.equal(sameFilenameParts[1].label,'CHRG-115hhrg24725.pdf (captured 2024-06-01, PDF, a7b7aa76)');
+  assert.equal(sameFilenameParts[0].label,'CHRG-115hhrg24725.pdf (captured 2024-01-02, PDF, edition 1)');
+  assert.equal(sameFilenameParts[1].label,'CHRG-115hhrg24725.pdf (captured 2024-06-01, PDF, edition 2)');
 });
 
 for(const scenario of ['ready','missing','unavailable','changed'] as const)test(`recording duration uses the selected release's video data: ${scenario} (ct-aq4w)`,async()=>{
@@ -837,4 +848,75 @@ test('public archive client refuses an old pointer before reading any catalog an
     assert.throws(()=>client.pinRelease('cd'.repeat(32)),{message:'The archive release changed. Reload this page.'});
     assert.equal(client.releaseId,active);
   }finally{client.dispose();globalThis.fetch=previous;}
+});
+
+test('recent committee documents sort by dates across weekdays before limiting the preview, retaining suspect evidence',async()=>{
+  const {recentCommitteeDocuments}=await import('./archive-entities.ts');
+  const docs:Record<string,any>[] = Array.from({length:101},(_,i)=>({list_row:i,document_date:new Date('2021-09-01')}));
+  docs[0].document_date = new Date('2027-01-01');
+  docs[0].document_date_status = 'suspect';
+  docs[0].first_captured = new Date('2020-12-01');
+  docs[100].document_date = new Date('2022-09-30');
+  const rows = docs.map(d=>d.list_row);
+  const preview=recentCommitteeDocuments({row:i=>docs[i],value:(key,i)=>docs[i][key]},rows);
+  assert.equal(preview.length,100);
+  assert.equal(preview[0].list_row,100);
+  assert.equal(rows.at(-1),0);
+  assert.equal(docs[0].document_date.getUTCFullYear(),2027);
+});
+
+test('linked edition titles require one unambiguous public title on the same address',async()=>{
+  const {relatedEditionTitle}=await import('./edition-title.ts');
+  const download={list_row:1,filename:'Download.aspx',title:null,version_keys:['one']};
+  const page={list_row:2,title:'Housing finance',version_keys:['one']};
+  const other={...page,list_row:3,title:'Regional banks'};
+  assert.equal(relatedEditionTitle(download,[page,other]),null);
+  assert.equal(relatedEditionTitle(download,[page,{...other,hidden:true}]),'Housing finance');
+  assert.equal(relatedEditionTitle(download,[{...page,version_keys:['two']}]),null);
+  assert.equal(relatedEditionTitle({...download,title:'Published title'},[page]),null);
+});
+
+test('person document queries and cards add member-only files solely for a cleared profile',async()=>{
+  const {createArchiveEntities}=await import('./archive-entities.ts');
+  const key='K000395';
+  const docs=[{witness_keys:['w1'],bioguide_ids:[]},{witness_keys:[],bioguide_ids:[key]}];
+  for(const authorized of [false,true]) {
+    const reader=createArchiveEntities({
+      count:2,files:new Map(),columns:new Map([['witness_keys',[]],['bioguide_ids',[]]]),
+      row:i=>({...docs[i],list_row:i}),value:(column,i)=>(docs[i] as Record<string,string[]>)[column],
+      personRecord:async()=>({name:'Witness',person_key:key,bioguide_id:key,witness_keys:['w1']}),
+      memberDocumentsAllowed: authorized ? (person:string)=>person===key : undefined,
+      entity:async()=>[],resolve:async()=>0,entry:async()=>({}),versions:async()=>[],
+    });
+    const expected=authorized?[0,1]:[0];
+    assert.deepEqual([...(await reader.prepareQuery({person:key})).allowedRows!].sort(),expected);
+    assert.deepEqual((await reader.getPerson(key))?.list_rows,expected);
+    const filtered = {person:key, format:['pdf']};
+    const empty = await reader.prepareQuery({...filtered, preparedPersonRows:new Map([[key, []]])});
+    assert.deepEqual(empty, {query:{format:['pdf']}, allowedRows:new Set()});
+    const missing = await reader.prepareQuery({...filtered, preparedPersonRows:new Map()});
+    assert.deepEqual([...missing.allowedRows!].sort(), expected);
+  }
+});
+
+test('a published volume does not place an unmatched witness at the first sitting',async()=>{
+  const {createArchiveEntities}=await import('./archive-entities.ts');
+  const package_id='CHRG-114hhrg98359';
+  const table:Record<string,any[]>={
+    witnesses:[{witness_key:'w_print',name:'Jane Witness',package_id,occasion:'package:'+package_id}],
+    meetings:[501,502].map((event_id,i)=>({event_id,package_id,title:'Day '+(i+1),meeting_date:'2016-01-0'+(i+1)})),
+  };
+  const doc={list_row:0,filename:package_id+'.pdf',title:'Combined record',document_date:'2016-01-01',meeting_keys:[501,502]};
+  const reader=createArchiveEntities({
+    count:1,files:new Map(Object.keys(table).map(n=>[n+'.parquet',{}])),
+    columns:new Map(Object.keys(doc).map(c=>[c,{}])),
+    row:()=>doc,value:col=>(doc as any)[col]??null,
+    entity:async name=>table[name]??[],
+    resolve:async()=>null,entry:async()=>null,versions:async()=>[],
+  });
+  const witness=await reader.getWitness('w_print');
+  assert.equal(witness?.appearances[0].event_id,null);
+  assert.equal(witness?.appearances[0].meeting_date,null);
+  assert.equal(witness?.appearances[0].meeting_title,'Combined record');
+  assert.equal(witness?.documents.length,1);
 });

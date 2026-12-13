@@ -1,4 +1,5 @@
 import {witnessLabel, type RelationState} from '../reader/archive-entities.ts';
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {dateLabels} from '../reader/archive-display.ts';
 import {validUrl} from '../browse/provenance.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
@@ -7,6 +8,17 @@ import {
   presentDocument,
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
+
+export function HearingLinks({keys=[]}:{keys?:readonly (string|number)[]|null}) {
+  const events=[...new Set((keys??[]).map(k=>String(k??'').trim()).filter(Boolean))];
+  if (!events.length) return null;
+  const links=events.map(id=><ExplorerLink key={id} tab="hearings" field="hearing" value={id}>
+    {events.length===1?'View hearing':'Hearing '+id}
+  </ExplorerLink>);
+  return events.length===1 ? links[0] : <details><summary>Hearings ({events.length})</summary>
+    <ul>{links.map(link=><li key={link.key}>{link}</li>)}</ul>
+  </details>;
+}
 
 export const day=(value:any)=>value instanceof Date?value.toISOString().slice(0,10):value?String(value).slice(0,10):'';
 
@@ -33,20 +45,39 @@ export function ArchiveRows({
   return <ul className="archive-rows">{rows.map(row=>{
     const labels=dateLabels(row,row);
     const presented=presentDocument(row,undefined,undefined,undefined,committeesCatalog);
-    const showCapturedFirst=sort==='first_captured'&&Boolean(row.first_captured);
+    const showCapturedFirst=(sort==='first_captured'||row.document_date_status==='suspect')&&Boolean(row.first_captured)&&row.date_kind==='captured';
     const rawFormat=String(row.format??'').trim().toLowerCase();
     const effFormat=effectiveFormat(row);
     const rowFormatLabel=rawFormat==='other'&&effFormat&&effFormat!=='other'
       ?`${formatLabel('other')} (${formatLabel(effFormat)})`
       :formatLabel(effFormat);
+    const witness=row.witnessLink;
+    const context=[...new Set(presented.contextParts)].filter(part=>part!==presented.title &&
+      !(presented.generatedTitle && presented.title.startsWith(part+' ')));
     const hasMultipleVersions=Array.isArray(row.version_keys)&&row.version_keys.length>0;
     return <li key={row.list_row}>
       <div className="archive-row-main">
-        {presented.contextParts.length>0&&<span className="archive-row-context">{presented.contextParts.join(' · ')}</span>}
         <button type="button" className="archive-document" onClick={()=>onSelect(row.list_row)}>
           <strong>{presented.title}</strong>
-          {presented.subtitle&&<span className="archive-document-subtitle">{presented.subtitle}</span>}
         </button>
+        {witness?.label && <ExplorerLink tab="witnesses" field={witness.person?'person':'witness'}
+          value={witness.person || row.witness_keys[0]}>{witness.label}</ExplorerLink>}
+        {context.length>0 && <span className="archive-row-context">{context.map((part,i)=>{
+          // A shared short label cannot identify which profile to open.
+          const committees=presented.committeeItems.filter(c=>c.shortLabel===part);
+          const committee=committees.length===1 && committees[0];
+          const subjects=presented.measures.filter((m:{label:string})=>m.label===part);
+          const subject=subjects.length===1 && subjects[0];
+          return <span key={part}>{i>0 && ' · '}{committee
+            ? <ExplorerLink tab="committees" field="committee" value={committee.code}>{part}</ExplorerLink>
+            : subject ? <ExplorerLink tab="subjects" field="subject" value={subject.key}>{part}</ExplorerLink> : part}</span>;
+        })}</span>}
+        {presented.generatedTitle && !witness && presented.subtitle && !/^(?:BILLS-|HHRG-.*-SD[0-9]+)/i.test(presented.subtitle) &&
+          <span className="archive-document-subtitle">{presented.subtitle}</span>}
+        <div className="archive-record-links">
+          <HearingLinks keys={row.meeting_keys}/>
+          {!witness && row.witness_keys?.length===1 && <ExplorerLink tab="witnesses" field="witness" value={row.witness_keys[0]}>View witness listing</ExplorerLink>}
+        </div>
       </div>
       <span className="archive-row-format">{rowFormatLabel}</span>
       <div className="archive-row-dates">
@@ -103,18 +134,44 @@ export function StatementDocuments({urls,reviews}: {
 
 export function DirectoryEvidence({cards,onWitness}: {cards?: any[];onWitness?:(key:string)=>void}) {
   if (!cards?.length) return null;
-  return <details className="archive-entity-section">
-    <summary>Senate Banking directory evidence</summary>
-    <ul>{cards.map(card => <li key={card.witness_key}>
-      <PublicLink url={card.page_url}>{witnessLabel(card)}</PublicLink>
-      {card.retirement_status==='retired'&&<span> · Retired</span>}
-      {card.source_locator && <span> · {card.source_locator}</span>}
-      {card.directory_hearings?.map((hearing: any) => <span key={hearing.url}>
-        {' · '}<PublicLink url={hearing.url}>{hearing.witness_key ? 'Matched hearing' : 'Listed hearing'}</PublicLink>
-        {hearing.statement_witness_key&&onWitness&&<>
-          {' · '}<button type="button" className="explorer-text-button" onClick={()=>onWitness(hearing.statement_witness_key)}>Member statement</button>
-        </>}
-      </span>)}
-    </li>)}</ul>
-  </details>;
+  const notices=new Map<string,any>();
+  const sources=new Map<string,any>();
+  const references=new Map<string,any>();
+  for (const card of cards) {
+    if (card.witness_type==='postponed_listing') {
+      notices.set(card.page_url || card.witness_key,card);
+      continue;
+    }
+    if (card.page_url) sources.set(card.page_url,card);
+    for (const item of card.directory_hearings ?? []) {
+      // An already linked hearing has its own card. Retain statement links.
+      if (item.url && (!item.witness_key || item.statement_witness_key)) {
+        references.set(JSON.stringify([item.url,item.statement_witness_key]),item);
+      }
+    }
+  }
+  return <>
+    {notices.size>0 && <section className="archive-entity-section">
+      <h3>Postponed hearings</h3>
+      <ul>{[...notices].map(([key,card])=><li key={key}>
+        <PublicLink url={card.page_url}>{card.meeting_title || 'View postponement notice'}</PublicLink>
+        {card.meeting_date && <> · {day(card.meeting_date)}</>}
+      </li>)}</ul>
+    </section>}
+    {(sources.size>0 || references.size>0) && <details className="archive-entity-section">
+      <summary>Senate Banking sources</summary>
+      <ul>
+        {[...sources].map(([url,card])=><li key={url}>
+          <PublicLink url={url}>{witnessLabel(card)} · Committee directory</PublicLink>
+          {card.retirement_status==='retired' && ' · Retired'}
+        </li>)}
+        {[...references].map(([key,hearing])=><li key={key}>
+          <PublicLink url={hearing.url}>{hearing.title || 'Committee hearing page'}</PublicLink>
+          {hearing.statement_witness_key && onWitness && <>
+            {' · '}<button type="button" className="explorer-text-button" onClick={()=>onWitness(hearing.statement_witness_key)}>Member statement</button>
+          </>}
+        </li>)}
+      </ul>
+    </details>}
+  </>;
 }

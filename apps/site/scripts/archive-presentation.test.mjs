@@ -104,7 +104,8 @@ test('blank and generic scrape titles fall back to clean congressional context a
     {...row,list_row:10,filename:'',title:null,format:'pdf',saved_kind:'recovery',congress:118,committee_keys:['hsju01'],document_kind:['witness-statement']}
   ],onSelect:()=>{}}));
   assert(blankRowsHtml.includes('Witness Statement — House Judiciary'));
-  assert(blankRowsHtml.includes('118th Congress · House Judiciary · Witness Statement'));
+  assert(blankRowsHtml.includes('118th Congress') && blankRowsHtml.includes('>House Judiciary</a>') && blankRowsHtml.includes('Witness Statement'));
+  assert(blankRowsHtml.includes('?tab=committees&amp;committee=hsju01'));
 });
 
 
@@ -198,7 +199,7 @@ test('detail view derives committees from facts and URLs, renders GovInfo packag
     assert(html.includes('House Energy &amp; Commerce'));
     assert(!html.includes('/dashboard/'));
     assert(html.includes('href="https://www.govinfo.gov/app/details/CHRG-118hhrg55469"'));
-    assert(html.includes('>Transportation infrastructure hearing</button>'));
+    assert(html.includes('>Transportation infrastructure hearing</a>'));
 
     const selectSubHtml=render({
       document:{...row,congress:118,committee_keys:['hlfd00','hlvc00','hsap10','hsfa16','hsvr10']},
@@ -235,7 +236,7 @@ test('hearing evidence distinguishes the roster, record entries and publisher li
     appearances:[{event_id:100031,title:'A hearing'}],
   }}));
   assert(biography.includes('Record material'));
-  assert(biography.includes('Related Hearings (1)'));
+  assert(biography.includes('Hearings (1)'));
   assert(!biography.includes('Congressional Witness'));
   for(const value of ['Printed Hearing Record','Support Document','Publisher format PDF','https://www.congress.gov/example.pdf']){
     assert(html.includes(value));
@@ -297,13 +298,52 @@ test('hearing transcript inventory preserves printed, committee and caption sour
       {source:'captions',video_key:'senate:source-control',formats:['m3u8'],language:'en',production:'live'},
     ]},
   }));
-  for(const text of ['Transcripts and captions','Printed hearing','Committee transcript',
+  for(const text of ['Transcripts and captions','Read published record','Committee transcript',
     'CHRG-118hhrg12345','Committee verbatim record','senate:source-control',
     'Captions or subtitles · en · m3u8 · live',`https://raw.test/bodies/sha256/cc/${body}.gz`,
     'Download saved HLS playlist'])assert(html.includes(text),text);
   assert(!html.includes('<h3>Official Transcripts</h3>'));
   assert.equal((html.match(/class="explorer-text-button"/g)||[]).length,2,
     'Both genuine document sources keep their existing document actions.');
+});
+
+test('same-named committees link to their respective chambers in bill profiles and previews', async()=>{
+  const {JSDOM}=await import('jsdom');
+  const name='Committee on the Judiciary';
+  const committeesCatalog=[
+    {system_code:'hsju00',name,chamber:'house'},
+    {system_code:'ssju00',name,chamber:'senate'},
+    {system_code:'hsag00',name:'Committee on Agriculture',chamber:'house'},
+  ];
+  const subject={bill_id:'118-hconres-40',committees:committeesCatalog.map(c=>c.system_code)};
+  for(const compact of [false,true]){
+    const html=renderToStaticMarkup(React.createElement(SubjectDetail,{subject,committeesCatalog,compact}));
+    const doc=JSDOM.fragment(html);
+    const label=code=>doc.querySelector('a[href*="committee='+code+'"]').textContent;
+    assert.equal(label('hsju00'),'House · '+name);
+    assert.equal(label('ssju00'),'Senate · '+name);
+    assert.equal(label('hsag00'),'Committee on Agriculture');
+  }
+});
+
+test('subject committee cards count every published occurrence when action labels and dates coincide', async()=>{
+  const {JSDOM}=await import('jsdom');
+  const action={system_code:'hspw00',activity:'Discharged from',date:'2023-05-23T00:00:00.000Z'};
+  const subject={bill_id:'118-hr-3316',committee_activities:[
+    action,action,action,{...action,system_code:'hspw05'}, {...action,date:'2023-05-24'},
+  ]};
+  for(const compact of [false,true]){
+    const html=renderToStaticMarkup(React.createElement(SubjectDetail,{subject,compact}));
+    const dom=new JSDOM(html);
+    try{
+      const main=dom.window.document.querySelector('a[href*="committee=hspw00"]').closest('li');
+      const sub=dom.window.document.querySelector('a[href*="committee=hspw05"]').closest('li');
+      assert.deepEqual([...main.querySelectorAll('li')].map(row=>row.textContent),[
+        'Discharged from · 2023-05-23 · 3 recorded actions','Discharged from · 2023-05-24',
+      ]);
+      assert.equal(sub.querySelector('li').textContent,'Discharged from · 2023-05-23');
+    }finally{dom.window.close();}
+  }
 });
 
 test('nomination committee actions retain publisher precision and stay separate from floor votes',()=>{
@@ -438,7 +478,7 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
     onHearing:()=>{},
     onSubject:()=>{},
   }));
-  for(const text of ['Adam Smith','WA-9','Bioguide: S000510','Ranking Member','H.R. 1234','Surface Transportation Modernization Act'])assert(memberHtml.includes(text),`Missing in MemberDetail: ${text}`);
+  for(const text of ['Adam Smith','WA-9','Congressional biography','Bioguide ID','S000510','Ranking Member','H.R. 1234','Surface Transportation Modernization Act'])assert(memberHtml.includes(text),`Missing in MemberDetail: ${text}`);
 
   const billHtml=renderToStaticMarkup(React.createElement(SubjectDetail,{
     subject:{
@@ -457,8 +497,8 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
       latest_action_text:'Ordered to be Reported.',
       public_law_number:'118-42',
       committees:['hspw00'],
-      cbo_estimates:[{title:'CBO Estimate for H.R. 1234',pub_date:'2024-05-10',url:'https://www.cbo.gov/publication/59999'}],
-      votes:[{chamber:'house',roll_number:210,date:'2024-05-15',question:'On Passage',result:'Passed',yea:310,nay:110,url:'https://clerk.house.gov/evs/2024/roll210.xml'}],
+      cbo_estimates:[{publication_id:'59999',title:'CBO Estimate for H.R. 1234',pub_date:'2024-05-10',url:'https://www.cbo.gov/publication/59999'}],
+      votes:[{vote_id:'118-house-2-210',chamber:'house',roll_number:210,date:'2024-05-15',question:'On Passage',result:'Passed',yea:310,nay:110,url:'https://clerk.house.gov/evs/2024/roll210.xml'}],
       amendment_count:1,
       amendments:[{type:'HAMDT',number:99,sponsor_name:'Rep. Smith',purpose:'Bridge inspection funding'}],
       related_bills:[{subject_key:'118-s-567',relationship:'Companion bill'}],
@@ -483,6 +523,15 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
     'GPO GovInfo',
     'spicy-regs',
   ])assert(billHtml.includes(text),`Missing in SubjectDetail: ${text}`);
+  const dashboardHtml = renderToStaticMarkup(React.createElement(SubjectDetail,{subject:{
+    subject_key:'119-hr-1',kind:'bill',
+    cbo_estimates:[{publication_id:'61570'},{publication_id:'111111111'}],
+    floor_votes:[{vote_id:'119-senate-1-337'},{vote_id:'119-senate-1-999999'}],
+  }}));
+  assert.equal((dashboardHtml.match(/table=roll_call_votes/g) ?? []).length,1);
+  assert.equal((dashboardHtml.match(/table=cbo_cost_estimates/g) ?? []).length,1);
+  assert.match(dashboardHtml,/61570.*Estimate on SpicyGov/);
+  assert.match(dashboardHtml,/119-senate-1-337.*Vote on SpicyGov/);
   assert(!billHtml.includes('Individual nominee details are unavailable in this release.'));
   const pendingBillHtml=renderToStaticMarkup(React.createElement(SubjectDetail,{
     subject:{kind:'bill',subject_key:'118-hr-9999',congress:118,title:'Pending bill',public_law_number:null},
@@ -491,7 +540,7 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
 });
 
 test('Phase-2 entity browse tabs, navigation parser, and inspector document-filter actions render cleanly',async()=>{
-  const {ArchiveEntityRows,normalizeArchiveTab,tabTotalCount}=await compile('ArchiveEntityBrowse.tsx');
+  const {ArchiveEntityRows,normalizeArchiveTab}=await compile('ArchiveEntityBrowse.tsx');
   const {readArchiveNavigation}=await compile('ArchiveExplorer.tsx');
 
   assert.equal(normalizeArchiveTab(null),'documents');
@@ -504,12 +553,6 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
   assert.equal(normalizeArchiveTab('bills'),'subjects');
 
   const counts={meetings:12,committees:8,witnesses:34,members:535,bills:100,nominations:25};
-  assert.equal(tabTotalCount('documents',6,counts),6);
-  assert.equal(tabTotalCount('hearings',6,counts),12);
-  assert.equal(tabTotalCount('committees',6,counts),8);
-  assert.equal(tabTotalCount('witnesses',6,counts),null);
-  assert.equal(tabTotalCount('members',6,counts),535);
-  assert.equal(tabTotalCount('subjects',6,counts),125);
 
   const parsed=readArchiveNavigation('?tab=hearings&chamber=house&hearing=118001&subject_kind=bills');
   assert.equal(parsed.tab,'hearings');
@@ -530,7 +573,8 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
     ...commonCallbacks,
   }));
   assert(hearingsListHtml.includes('Transportation infrastructure hearing'));
-  assert(hearingsListHtml.includes('1 document · 1 witness'));
+  assert(hearingsListHtml.includes('>1 document</a>') && hearingsListHtml.includes('1 witness'));
+  assert(hearingsListHtml.includes('?tab=hearings&amp;hearing=118001'));
 
   const committeesListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'committees',
@@ -538,7 +582,7 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
     ...commonCallbacks,
   }));
   assert(committeesListHtml.includes('House Committee on Transportation and Infrastructure'));
-  assert(committeesListHtml.includes('42 documents'));
+  assert(committeesListHtml.includes('?tab=documents&amp;committee=hspw00') && committeesListHtml.includes('Find documents'));
 
   const witnessesListHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'witnesses',
@@ -573,7 +617,7 @@ test('Phase-2 entity browse tabs, navigation parser, and inspector document-filt
     onMember:()=>{},
     onFilterDocuments:()=>{},
   }));
-  assert(inspectorHtml.includes('Filter documents in Document Search'));
+  assert(inspectorHtml.includes('Find related documents'));
 
   const multiVersionRowsHtml=renderToStaticMarkup(React.createElement(ArchiveRows,{
     rows:[{...row,format:'other',version_keys:['vk1']}],
@@ -605,7 +649,7 @@ test('meeting outcomes stay separate from publisher notices and older evidence',
   assert(renderMeeting({}).includes('Outcome: evidence unavailable in this release'));
 });
 
-test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, and name-matched Member links cleanly',()=>{
+test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, and withholds conflicting Member identifiers',()=>{
   const retiredHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
     witness:{
       witness_key:'janes_william',
@@ -622,7 +666,7 @@ test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, 
 
   const matchedMemberHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
     witness:{
-      witness_key:'matched_member',
+      witness_key:'matched_member',preparedIdentity:{attribution:'held'},
       name:'Gus Bilirakis',
       witness_type:'member_appearance',
       bioguide_id:'B00O257',
@@ -632,8 +676,28 @@ test('WitnessDetail renders parenthetical retirement credentials, on_behalf_of, 
     },
     onMember:()=>{},
   }));
-  assert(matchedMemberHtml.includes('View Member Profile (B001257, name-matched)'));
+  assert(!matchedMemberHtml.includes('View member profile') && !matchedMemberHtml.includes('B001257'));
+  assert(matchedMemberHtml.includes('Members Day'));
+  const verified=renderToStaticMarkup(React.createElement(WitnessDetail,{
+    witness:{witness_key:'member',name:'Gus Bilirakis',matched_bioguide_id:'B001257',match_basis:'name_chamber',
+      preparedIdentity:{attribution:'verified',entities:[],witnessDecisions:[]}},onMember:()=>{},
+  }));
+  assert(verified.includes('View member profile') && verified.includes('Member matched by name.'));
   assert(!matchedMemberHtml.includes('B00O257'));
+});
+
+test('WitnessDetail keeps an approved publisher link separate from shared registry claims',()=>{
+  const witness={witness_key:'f57b641b50cef503',name:'Chris Van Hollen',person_key:'V000128',
+    bioguide_id:'V000128',matched_bioguide_id:'V000128',match_basis:'publisher_id'};
+  const render=(attribution,publisherMember)=>renderToStaticMarkup(React.createElement(WitnessDetail,{
+    witness:{...witness,preparedIdentity:{attribution,publisherMember,entities:[],witnessDecisions:[]}},
+    onMember:()=>{},
+  }));
+  const approved=render('partial','V000128');
+  assert.match(approved,/View member profile/);
+  assert.doesNotMatch(approved,/Member matched by name/);
+  for(const html of [render('partial'),render('partial','V000129'),render('held','V000128')])
+    assert.doesNotMatch(html,/View member profile/);
 });
 
 test('ct-960v and ct-ha10: retained Congress.gov no_longer_listed badges, person links, and PersonDetail render cleanly',async()=>{
@@ -870,7 +934,7 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
   assert(suspectAndUuidRowsHtml.includes('2031-01-19 (read from the filename; likely misread)'),suspectAndUuidRowsHtml);
   assert(suspectAndUuidRowsHtml.includes('1901-09-26 (read from the filename; likely misread)'),suspectAndUuidRowsHtml);
   assert(!suspectAndUuidRowsHtml.includes('<strong>B9D24D45-9CB8-4A1C-AF4B-0429CF06BB2C</strong>'),suspectAndUuidRowsHtml);
-  assert(suspectAndUuidRowsHtml.includes('archive-document-subtitle">B9D24D45-9CB8-4A1C-AF4B-0429CF06BB2C</span>'),suspectAndUuidRowsHtml);
+  assert(!suspectAndUuidRowsHtml.includes('B9D24D45-9CB8-4A1C-AF4B-0429CF06BB2C'),suspectAndUuidRowsHtml);
 
   // F5 UI: RemovedDocumentNotice renders human-readable part filenames rather than raw 16-hex keys.
   const removedHtml=renderToStaticMarkup(React.createElement(RemovedDocumentNotice,{
@@ -885,8 +949,8 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
       ],
     },
   }));
-  assert(removedHtml.includes('href="?key=58cc6f3f89fac200">CHRG-115hhrg24725-pt1.pdf</a>'),removedHtml);
-  assert(removedHtml.includes('href="?key=a7b7aa76c6268c40">CHRG-115hhrg24725-pt2.pdf</a>'),removedHtml);
+  assert(removedHtml.includes('href="?tab=documents&amp;key=58cc6f3f89fac200">CHRG-115hhrg24725-pt1.pdf</a>'),removedHtml);
+  assert(removedHtml.includes('href="?tab=documents&amp;key=a7b7aa76c6268c40">CHRG-115hhrg24725-pt2.pdf</a>'),removedHtml);
 
   // NIT 1: HearingDetail publisherDocuments gives distinct keys to listed vs retained no_longer_listed ordinal-1 refs.
   const consoleErrors=[];
@@ -951,12 +1015,12 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
     onOrganization:()=>{},
     onFilterDocuments:()=>{},
   }));
-  for(const text of ['Transit Lab','0000aaaa1111bbbb','Research — Think Tank','wikidata: Q7834918','National Policy Institute','Transit Lab West','Alice Smith','The Transit Lab, Inc.','Transit Hearing','Filter documents in Document Search']){
+  for(const text of ['Transit Lab','0000aaaa1111bbbb','Research — Think Tank','Wikidata','Q7834918','National Policy Institute','Transit Lab West','Alice Smith','The Transit Lab, Inc.','Transit Hearing','Find related documents']){
     assert(orgHtml.includes(text),`Missing in OrganizationDetail: ${text}`);
   }
   const browseOrgsHtml=renderToStaticMarkup(React.createElement(ArchiveEntityRows,{
     tab:'organizations',
-    rows:[orgObj],
+    rows:[orgObj,{org_id:'ffffff1111222233',display_name:'EPA',kind:'government',taxonomy_parent:'bureaucrat',taxonomy_category:'bureaucrat'}],
     onInspectHearing:()=>{},
     onInspectCommittee:()=>{},
     onInspectWitness:()=>{},
@@ -964,7 +1028,9 @@ test('cat2-pkk1 and P0-3b UI: military rank/credentials, MODS witness stubs, par
     onInspectMember:()=>{},
     onInspectSubject:()=>{},
   }));
-  assert(browseOrgsHtml.includes('Transit Lab')&&browseOrgsHtml.includes('e5b88f10d3d5a5ea')&&browseOrgsHtml.includes('wikidata:Q7834918'),browseOrgsHtml);
+  assert(orgHtml.includes('>Think tank</p>') && orgHtml.indexOf('Research — Think Tank') > orgHtml.indexOf('Cite or verify this record'));
+  assert(browseOrgsHtml.includes('Government') && !browseOrgsHtml.includes('bureaucrat') && !browseOrgsHtml.includes('think_tank'));
+  assert(browseOrgsHtml.includes('Transit Lab')&&browseOrgsHtml.includes('e5b88f10d3d5a5ea')&&!browseOrgsHtml.includes('wikidata:Q7834918') && browseOrgsHtml.includes('?tab=organizations&amp;org=e5b88f10d3d5a5ea'),browseOrgsHtml);
 
   const witnessOrgHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
     witness:{witness_key:'wk-alice',name:'Alice Smith',organization:'Transit Lab',org_links:[{org_id:'e5b88f10d3d5a5ea',display_name:'Transit Lab',raw_text:'Transit Lab'}],appearances:[]},
@@ -1005,14 +1071,14 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     assert(docHtml.includes(expected),`Missing in ArchiveDetail: ${expected}`);
   }
   assert(!docHtml.includes('Diff in DeltaTrack'),'DeltaTrack static diff URL must not be emitted without a verified diff route');
-  assert(!docHtml.includes('119-pn-730-2'),'Nominations must not emit SpicyGov bill links');
+  assert(!/href="https:[^"]*spicygov[^"]*119-pn-730-2/.test(docHtml),'Nominations must not emit SpicyGov bill links');
 
   const hearingHtml=renderToStaticMarkup(React.createElement(HearingDetail,{
     releaseId:relId,
     rawBase:'https://congressional-data.spicygov.ai/',
-    meeting:{event_id:'118001',congress:118,chamber:'house',title:'Oversight Hearing',committees:[],sittings:[],coverage:[],witnesses:[],subjects:[{subject_key:'119-hr-475',bill_id:'119-hr-475'}],transcripts:[],videos:[],documents:[]},
+    meeting:{event_id:'115538',congress:118,chamber:'house',title:'Oversight Hearing',committees:[],sittings:[],coverage:[],witnesses:[],subjects:[{subject_key:'119-hr-475',bill_id:'119-hr-475'}],transcripts:[],videos:[],documents:[]},
   }));
-  for(const expected of ['Citable Receipt',relId,'118001','meetings.parquet','Explore on SpicyGov →','committee_meetings']){
+  for(const expected of ['Citable Receipt',relId,'115538','meetings.parquet','Explore on SpicyGov →','committee_meetings']){
     assert(hearingHtml.includes(expected),`Missing in HearingDetail: ${expected}`);
   }
   assert(!hearingHtml.includes('Diff in DeltaTrack'));
@@ -1035,7 +1101,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
       counts:{removedOn:1,hidden:0,retiredRedirected:1,retiredRemoved:1,recoveredOnly:1,withIdentityNote:1,multiEdition:1},
       total:4,
       rows:[
-        {churn_kind:'removed_on',list_row:0,document:row,removed_on:'2025-03-01',recoveries:[],edition_count:0},
+        {churn_kind:'removed_on',list_row:0,document:{...row,title:'Page not found'},removed_on:'2025-03-01',recoveries:[],edition_count:0},
         {churn_kind:'retired_redirected',link_key:'aaaa1111bbbb2222',successor_key:'cccc3333dddd4444',last_release_id:'0'.repeat(64),last_filename:'Old.pdf',address_versions:[]},
         {churn_kind:'recovered_only',list_row:1,document:{...row,list_row:1,saved_kind:'recovery'},recoveries:[{kind:'recovered_document',identity_note:'Authored provenance note'}],has_identity_note:true,edition_count:0},
         {churn_kind:'multi_edition',list_row:2,document:{...row,list_row:2},version_keys:['ed-1','ed-2'],edition_count:2,recoveries:[]},
@@ -1049,7 +1115,9 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     pageSize:30,
     onOffsetChange:()=>{},
   }));
-  for(const expected of ['Removed from hearing page','Retired key (redirected to successor)','Has successor_key','Open successor (cccc3333dddd4444) →','Recovered-only document','Authored provenance note','2 linked editions','Atom churn feed']){
+  assert.match(accHtml,/class="archive-row-context">[^<]*Publisher error page<\/span>/);
+  assert(!accHtml.includes('class="archive-row-format">Publisher error page'));
+  for(const expected of ['Removed from hearing page','Archive address replaced','Open replacement document','?tab=documents&amp;key=cccc3333dddd4444','Recovered document','Authored provenance note','2 linked editions','Subscribe to changes']){
     assert(accHtml.includes(expected),`Missing in AccountabilityView: ${expected}`);
   }
 
@@ -1059,13 +1127,13 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
   assert.equal(normalizeSearchMode('passages'),'passages');
 
   const recipesHtml=renderToStaticMarkup(React.createElement(GuidedRecipesBar,{
-    mode:'passages',
+    mode:'metadata',
     currentQuery:'',
     onSelectMode:()=>{},
     onRunRecipe:()=>{},
     onOpenAccountability:()=>{},
   }));
-  for(const expected of ['Testimony mentioning…','Top testifying organizations on…','Removed or recovered committee documents']){
+  for(const expected of ['Find passages about artificial intelligence','Who testified about energy?','Find a removed or recovered document']){
     assert(recipesHtml.includes(expected),`Missing recipe: ${expected}`);
   }
 
@@ -1077,7 +1145,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     onSwitchToMetadata:()=>{},
   }));
   assert(zeroPassagesHtml.includes('No indexed passages matched'));
-  assert(zeroPassagesHtml.includes('Metadata &amp; URLs search'));
+  assert(zeroPassagesHtml.includes('Search titles and filenames'));
 
   const unreachableHtml=renderToStaticMarkup(React.createElement(PassageResults,{
     data:{state:'unavailable',origin:'https://spicyengine.45.55.61.191.sslip.io',query:'appropriations',mode:'hybrid',releaseId:null,releaseMismatch:false,total:0,hasMore:false,tookMs:null,results:[],reason:'Failed to fetch'},
@@ -1086,15 +1154,15 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     onRetry:()=>{},
     onSwitchToMetadata:()=>{},
   }));
-  assert(unreachableHtml.includes('currently unreachable from this browser'));
-  assert(unreachableHtml.includes('search_docs'));
+  assert(unreachableHtml.includes('Full-text results couldn’t load in Explorer') && unreachableHtml.includes('Open full-text results on SpicyEngine'));
+  assert(unreachableHtml.includes('Retry text search'));
 
   const topOrgsHtml=renderToStaticMarkup(React.createElement(TopOrganizationsResults,{
     data:{state:'ready',topic:'artificial intelligence',matchedDocuments:3,matchedHearings:2,totalOrgs:1,rows:[{org_id:'org-ai',display_name:'AI Policy Lab',taxonomy_parent:'research',taxonomy_category:'think_tank',matching_appearances:4,matching_hearings:2,sample_hearings:['AI Oversight Hearing']}]},
     onInspectOrganization:()=>{},
     onSwitchToMetadata:()=>{},
   }));
-  assert(topOrgsHtml.includes('AI Policy Lab')&&topOrgsHtml.includes('4 matching appearances'));
+  assert(topOrgsHtml.includes('AI Policy Lab')&&topOrgsHtml.includes('4 matching witness listings'));
 });
 
 test('Wave 2 ArchiveExplorer triggers subjects load after switching from accountability tab, gates passageRows on info.status ready, and hides unsupported activeFilters pills',async()=>{
@@ -1170,8 +1238,8 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
     });
     assert.equal(fetchCalls.length,1,'Must POST /v1/search exactly once after info resolves');
 
-    // 2. Switch to Accountability & Churn, then click Bills & Nominations (subjects) -> must call listEntities('subjects')
-    const accBtn=[...container.querySelectorAll('.explorer-tabs button')].find(b=>b.textContent?.includes('Accountability & Churn'));
+    // 2. Switch to Archive changes, then click Bills & Nominations (subjects) -> must call listEntities('subjects')
+    const accBtn=[...container.querySelectorAll('.explorer-tabs button')].find(b=>b.textContent?.includes('Archive changes'));
     assert(accBtn,'Accountability tab button should render');
     await act(async()=>{accBtn.click();});
     assert.equal(listEntitiesCalls.length,0);
@@ -1222,7 +1290,8 @@ test('Wave 2 ArchiveExplorer triggers subjects load after switching from account
   }
 });
 
-test('WitnessDetail renders House Rule XI grant disclosures and career background sections cleanly and omits them when absent',()=>{
+const {DisclosureDetails}=await compile('WitnessProfilesSections.tsx');
+test('DisclosureDetails renders House Rule XI grant disclosures and career background sections cleanly and omits them when absent',()=>{
   const tntDoc={
     ...row,
     list_row:42,
@@ -1231,17 +1300,10 @@ test('WitnessDetail renders House Rule XI grant disclosures and career backgroun
     document_kind:['witness-truth-in-testimony'],
     saved_body_sha256:'88'.repeat(32),
   };
-  const html=renderToStaticMarkup(React.createElement(WitnessDetail,{
-    witness:{
-      witness_key:'00be09eb149a8f02',
-      name:'Morgan Reed',
-      organizations:['SentinelOne'],
-      positions:['Vice President for Cybersecurity Strategy'],
-      appearances:[{event_id:118777,witness_key:'00be09eb149a8f02',title:'Federal Cyber Procurement Hearing',meeting_date:'2025-01-22'}],
-      documents:[tntDoc],
-    },
+  const html=renderToStaticMarkup(React.createElement(DisclosureDetails,{
     onSelect:()=>{},
-    witnessProfile:{
+    profile:{
+      sources:{['88'.repeat(32)]:{...tntDoc,link_key:'42'.repeat(8)}},
       available:true,
       releaseId:'c118-plus-3ba-test',
       publishedAt:'2026-12-08T22:52:15Z',
@@ -1359,7 +1421,7 @@ test('WitnessDetail renders House Rule XI grant disclosures and career backgroun
     'Face the Fight — Scientific Advisory Committee',
     'Co-Chair',
     '2020–2025',
-    '2023–present',
+    'From 2023 (reported 2025-01-22)',
   ])assert(html.includes(text),`Missing in WitnessDetail profiles output: ${text}`);
 
   const emptyHtml=renderToStaticMarkup(React.createElement(WitnessDetail,{
@@ -1416,8 +1478,8 @@ test('WitnessDetail renders House Rule XI grant disclosures and career backgroun
     },
   }));
   assert(!unmatchedHtml.includes('Open source:'));
-  assert(unmatchedHtml.includes('Committee hearing page'));
-  assert(unmatchedHtml.includes('777777777777'));
+  assert(!unmatchedHtml.includes('NSF')&&!unmatchedHtml.includes('777777777777'));
+  assert(!unmatchedHtml.includes('Show funding disclosures'));
 });
 
 test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities standing relationships and clickable canonical org badges',()=>{
@@ -1429,8 +1491,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
       positions:['Deputy Secretary'],
       appearances:[{event_id:118777,witness_key:'00be09eb149a8f02',title:'Energy Grid Hearing',meeting_date:'2025-01-22'}],
       documents:[],
-    },
-    spicyEntities:{
+      preparedIdentity:{attribution:'verified',
       resolved:true,
       asOf:'2026-12-09',
       relationshipsAvailable:true,
@@ -1503,7 +1564,10 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
         ],
       }],
     },
-    witnessProfile:{
+  }})) + renderToStaticMarkup(React.createElement(DisclosureDetails,{
+    profile:{
+      organizationBadges:Object.fromEntries(['org:d96dad9ec8acc521','org:0f82a504e59893b4'].map(entity_id=>
+        [entity_id,{available:true,entity:{entity_id,canonical_name:'Organization',identifiers:[]}}])),
       available:true,
       releaseId:'j03-test',
       publishedAt:'2026-12-09T15:00:00Z',
@@ -1560,18 +1624,16 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
   }));
   for(const text of [
     'data-spicyentities-relationships="true"',
-    'Canonical organizations testified representing (1)',
+    'Organizations represented in testimony (1)',
     'Energy Department',
-    'org:0f82a504e59893b4',
     '2 appearances',
-    'Government, revolving-door &amp; campaign relationships (1)',
+    'Related people and organizations (1)',
     'Former Official Of',
     'Defense Department',
-    'org:fbcb63e2b6a3ce11',
     '2018–2021',
     'data-spicyentities-org-id="org:d96dad9ec8acc521"',
     'data-spicyentities-org-id="org:0f82a504e59893b4"',
-    'SpicyEntities:',
+    'Organization sources',
   ])assert(witnessHtml.includes(text),`Missing in WitnessDetail J1-1/J0-3 output: ${text}`);
 
   const orgHtml=renderToStaticMarkup(React.createElement(OrganizationDetail,{
@@ -1582,9 +1644,7 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
       organization_ids:[{scheme:'wikidata',value:'Q217810'}],
       appearances:[],
       documents:[],
-    },
-    onWitness:()=>{},
-    spicyEntities:{
+      preparedIdentity:{attribution:'registry',
       resolved:true,
       asOf:'2026-12-09',
       relationshipsAvailable:true,
@@ -1657,15 +1717,13 @@ test('J1-1 and J0-3: WitnessDetail and OrganizationDetail render SpicyEntities s
         ],
       }],
     },
-  }));
+  },onWitness:()=>{}}));
   for(const text of [
-    'Witnesses who testified representing this organization (1)',
+    'Witnesses who represented this organization (1)',
     'Morgan Reed',
-    'person:1111111111111111',
-    'Institutional &amp; revolving-door relationships (1)',
+    'Related people and organizations (1)',
     'Subsidiary',
     'Grid Modernization Lab',
-    'org:4444444444444444',
   ])assert(orgHtml.includes(text),`Missing in OrganizationDetail J1-1 output: ${text}`);
 });
 
@@ -1693,4 +1751,251 @@ test('member assignments keep dated archive roles and independent registry histo
   }
   const registryOnly=renderToStaticMarkup(React.createElement(MemberDetail,{member:{name:'Registry-only member',preparedIdentity:member.preparedIdentity}}));
   assert.ok(registryOnly.includes('Committee Assignments (3)') && registryOnly.includes('Registry history'));
+});
+
+test('profile sources keep a single biography, deduplicate record links and omit internal-only keys', async () => {
+  const {ProfileSources} = await compile('ProfileSources.tsx');
+  const native = [{scheme:'bioguide',value:'P000034'}, {scheme:'bag',value:'internal-key'}];
+  const {parseEmbeddedIdentifiersTsv, resolvedIdentity, summarizeStandingRelationships} =
+    await import('../src/components/explorer/archive/spicyentities-lookup.ts');
+  const {hasSpicyGovCandidate,hasSpicyGovAgency} = await import('./spicygov-identifiers.mjs');
+  const coverage = {fec_candidate:hasSpicyGovCandidate,regulations_gov_agency:hasSpicyGovAgency};
+  const agencies = resolvedIdentity({canonical_name:'Agencies'},parseEmbeddedIdentifiersTsv('agency_code\tEPA\nagency_code\tNNCO'),
+    [],summarizeStandingRelationships([]),coverage);
+  assert.deepEqual(agencies.spicyGovLinks.map(link=>link.value),['EPA']);
+  const ids = parseEmbeddedIdentifiersTsv([
+    ...Array.from({length:40}, (_,i) => 'ct_witness_appearance\t'+i+'\t1'),
+    'bioguide_id\tP000034', 'fec_candidate\tH8NJ03073', 'fec_candidate\tS6NJ00263',
+  ].join('\n'));
+  const entities = [resolvedIdentity({canonical_name:'Frank Pallone'},ids,[],summarizeStandingRelationships([]),coverage)];
+  const missing = resolvedIdentity({canonical_name:'Fred Keller'},parseEmbeddedIdentifiersTsv('fec_candidate\tH9PA12018'),
+    [],summarizeStandingRelationships([]),coverage);
+  const single = renderToStaticMarkup(React.createElement(ProfileSources,{entities:[missing]}));
+  assert.match(single,/www\.fec\.gov\/data\/candidate\/H9PA12018/);
+  assert(!single.includes('fec_candidate_history'));
+  const html = renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:native,entities}));
+  assert.equal((html.match(/bioguide\.congress\.gov/g) ?? []).length,1);
+  assert.match(html, /Congressional biography<\/a>.*<summary>Sources<\/summary>.*Bioguide ID.*P000034/s);
+  assert.match(html, /www\.fec\.gov\/data\/candidate\/H8NJ03073\/.*Candidate campaign finances/s);
+  assert.equal((html.match(/Member profile on SpicyGov/g) ?? []).length, 1);
+  assert.match(html, /table=members.*view=profile.*Member profile on SpicyGov/s);
+  assert.equal((html.match(/Election history on SpicyGov/g) ?? []).length,2);
+  assert.match(html, /table=fec_candidate_history.*view=collection.*Election history on SpicyGov/s);
+  assert(!html.includes('internal-key'));
+  assert.equal(renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:[native[1]]})), '');
+});
+
+test('testimony groups use canonical parties and distinct hearing identities, retaining the record behind each link', async () => {
+  const {TestimonyGroups} = await compile('TestimonyGroups.tsx');
+  const source={eventId:'301',witnessKey:'wa',title:'Budget outlook',date:'2005-01-20',
+    organizations:[{id:'agency',name:'Budget Office'}]};
+  const row={relationship_key:'a',role_detail:'Director',direction:'outgoing',counterparty_name:'Budget Office',
+    counterparty_entity_id:'org:a',testimony:source};
+  const rows=[row,{...row,relationship_key:'b',role_detail:'director',testimony:{...source,witnessKey:'wb'}},
+    {...row,relationship_key:'c',testimony:{...source,eventId:undefined,packageId:'CHRG-xx',documentKey:'document',witnessKey:'wc'}},
+    {...row,relationship_key:'d',counterparty_entity_id:'org:other',testimony:undefined}];
+  const html=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows,total:5,isOrg:false}));
+  for(const text of ['Organizations represented in testimony (2)','Based on 4 of 5 testimony records','View 2 hearings',
+    'View 1 record','?tab=organizations&amp;org=agency','?tab=hearings&amp;hearing=301','?tab=documents&amp;key=document',
+    '?tab=witnesses&amp;witness=wa','?tab=witnesses&amp;witness=wb'])assert.ok(html.includes(text),text);
+  assert.equal((html.match(/hearing=301/g)??[]).length,1);
+  const incoming = ['alice','alicia'].map(personKey=>({...row,direction:'incoming',counterparty_entity_id:'person:shared',
+    counterparty_name:personKey,testimony:{...source,witnessKey:personKey+'1',personKey}}));
+  const reverse=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows:incoming,total:2,isOrg:true}));
+  for(const text of ['Witnesses who represented this organization (2)','person=alice','person=alicia'])assert(reverse.includes(text));
+  const prints = ['one','two'].map(key=>({...row,relationship_key:key,testimony:{...source,
+    eventId:undefined,packageId:'CHRG-'+key,documentKey:key}}));
+  const copies=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows:prints,total:2,isOrg:false}));
+  assert.equal(copies.split('Budget outlook').length-1,2);
+  for(const text of ['View 2 hearings','key=one','key=two'])assert(copies.includes(text));
+  const page='https://www.banking.senate.gov/hearings/housing-finance';
+  const undated = {...row,valid_from:'1995-01-01',valid_through:'1995-01-01',testimony:{...source,
+    title:undefined,date:undefined,eventId:undefined,hearingUrl:page}};
+  const sourceHtml=renderToStaticMarkup(React.createElement(TestimonyGroups,{rows:[undated],total:1,isOrg:false}));
+  for(const text of [page,'Housing finance','Date unavailable','View 1 hearing'])assert(sourceHtml.includes(text));
+  assert(!sourceHtml.includes('1995'));
+});
+
+test('member pages use published hearing documents without guessing which unnamed appearance belongs to each',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const doc={filename:'CHRG-112shrg25115.pdf',document_kind:['published-hearing'],document_date:'2012-11-29',title:'Sandy and its impacts',list_row:1};
+  const member={name:'Sample Member',bioguide_id:'M000001',preparedHearings:'verified',hearings:[
+    {event_id:null,title:null,name_matched:true},{event_id:null,title:null,name_matched:true},
+    {event_id:'45',title:'Member Day',name_matched:true},
+  ],documents:[doc,{...doc,filename:'chrg-112shrg25115.pdf',list_row:2},doc,
+    {...doc,list_row:3,filename:'statement.pdf',document_kind:['statement'],title:'Written statement'}]};
+  const render=member=>JSDOM.fragment(renderToStaticMarkup(React.createElement(MemberDetail,{member,onSelect:()=>{}})));
+  const page=render(member);
+  assert.equal(page.querySelectorAll('a[href="https://www.govinfo.gov/app/details/CHRG-112shrg25115"]').length,1);
+  assert.match(page.textContent,/November 29, 2012/);
+  assert.match(page.textContent,/Hearings \(2\)/);
+  assert.equal(page.querySelector('a[href*="hearing=45"]').textContent,'Member Day');
+  assert.match(page.textContent,/Possible appearance/);
+  assert.doesNotMatch(page.textContent,/Published hearings|Hearing listings/);
+  assert.match(page.textContent,/Other documents \(1\)/);
+  assert.match(page.textContent,/Written statement/);
+  assert.equal([...page.querySelectorAll('button')].filter(b=>b.textContent.startsWith('Open archived copy')).length,2);
+  assert.doesNotMatch(page.textContent,/name-matched/);
+  const joined=render({...member,documents:[{...doc,meeting_keys:['45']}]});
+  assert.equal(joined.querySelectorAll('a[href*="hearing=45"]').length,1);
+  assert.equal(joined.querySelector('a[href*="hearing=45"]').closest('li').querySelectorAll('a[href*="govinfo.gov"]').length,1);
+  assert.doesNotMatch(joined.textContent,/Hearing listings/);
+  const empty=render({...member,hearings:[{name_matched:true}],documents:[]});
+  assert.equal(empty.querySelectorAll('a[href*="hearing="],a[href*="govinfo.gov"]').length,0);
+  assert.doesNotMatch(empty.textContent,/Hearing listings \(/);
+});
+
+test('member hearing dates, committee links and document-only events retain their separate meanings',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const member={name:'Sample Member',bioguide_id:'M000001',preparedHearings:'verified',hearings:[
+    {event_id:'45',title:'Member Day',meeting_date:'2019-12-11',committee_keys:['hsag00'],name_matched:true},
+    {event_id:'46',title:'Member Day',meeting_date:'2021-05-04',committee_keys:['hsap00']},
+  ],document_hearings:[{event_id:'47',title:'Financial services markup',meeting_date:'2015-12-08'}],
+    documents:[2187,2205].map((n,i)=>({list_row:i,title:'Amendment',meeting_keys:['47'],document_date:'2015-12-08',
+      filename:`BILLS-114-${n}-M000001-Amdt-001a.pdf`,document_kind:['committee-amendment'],measure_keys:[`114-hr-${n}`]}))};
+  const page=JSDOM.fragment(renderToStaticMarkup(React.createElement(MemberDetail,{member,onSelect:()=>{}})));
+  const hearing=id=>page.querySelector(`a[href*="hearing=${id}"]`).closest('li');
+  assert.match(hearing('45').textContent,/December 11, 2019/);
+  assert(hearing('45').querySelector('a[href*="committee=hsag00"]'));
+  assert(hearing('46').querySelector('a[href*="committee=hsap00"]'));
+  assert.match(page.textContent,/Hearings \(3\)/);
+  assert.match(hearing('47').textContent,/Linked by document only/);
+  assert.equal(page.querySelectorAll('a[href*="hearing=47"]').length,1);
+  assert.match(hearing('47').textContent,/Financial services markup/);
+  assert.deepEqual([...hearing('47').querySelectorAll('button')].map(button=>button.textContent),
+    ['Amendment 001a · H.R. 2187','Amendment 001a · H.R. 2205']);
+});
+
+test('committee groups separate support documents under their linked hearing, keeping publisher numbering',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const committee={committee_key:'hsvr00',hearings:[{event_id:'115166',title:'Suicide prevention',meeting_date:'2022-09-29'}],
+    documents:[13,1,7].map(n=>({list_row:n,meeting_keys:['115166'],document_date:'2022-09-29',
+      filename:`HHRG-117-VR00-20220929-SD${String(n).padStart(3,'0')}.pdf`,document_kind:['meeting-support']}))};
+  const page=JSDOM.fragment(renderToStaticMarkup(React.createElement(CommitteeDetail,{committee,onSelect:()=>{}})));
+  const group=page.querySelector('li.archive-hearing-card');
+  assert.equal(group.querySelector('a[href*="hearing=115166"]').textContent,'Suicide prevention');
+  assert.deepEqual([...group.querySelectorAll('button')].map(button=>button.textContent),
+    ['Meeting Support Document 13','Meeting Support Document 1','Meeting Support Document 7']);
+});
+
+test('archive changes identify a download with its linked edition and size while details preserve the filename',async()=>{
+  const {JSDOM}=await import('jsdom');
+  const {AccountabilityView}=await compile('AccountabilityView.tsx');
+  const document={...row,title:null,filename:'Download.aspx',format:'zip',version_keys:['publication']};
+  const data={counts:{multiEdition:1},total:1,rows:[{churn_kind:'multi_edition',list_row:0,edition_count:1,
+    document:{...document,saved_bytes:823296,edition_title:'Publisher report | Committee Repository | U.S. House of Representatives'}}]};
+  const page=JSDOM.fragment(renderToStaticMarkup(React.createElement(AccountabilityView,{data,kindFilter:'multi_edition',offset:0,pageSize:30})));
+  assert.equal(page.querySelector('.archive-document strong').textContent,'Publisher report');
+  assert.equal(page.querySelector('.archive-row-format').textContent,'ZIP');
+  assert.match(page.querySelector('.archive-row-dates').textContent,/804 KB/);
+  assert.doesNotMatch(page.textContent,/Download.aspx/);
+  const detailPage=JSDOM.fragment(renderToStaticMarkup(React.createElement(ArchiveDetail,{
+    entry:{document,detail,sources:[],recoveries:[]},versions:[{...row,list_row:3,version_keys:['publication']}],
+    rawBase:'https://raw.test/',onSelect:()=>{},onOpenSaved:()=>{},
+  })));
+  assert.equal(detailPage.querySelector('h2').textContent,'Publisher report');
+  assert.match(detailPage.textContent,/Title from linked edition/);
+  assert.match(detailPage.textContent,/Original filenameDownload.aspx/);
+});
+
+test('document cards lead to a person and the related records without repeating listings',()=>{
+  const card={...row,meeting_keys:['118001'],committee_keys:['hsju00'],measure_keys:['118-hr-475'],
+    witness_keys:['listing-1'],witnessLink:{label:'Jamie Example',person:'person-1'}};
+  const html=renderToStaticMarkup(React.createElement(ArchiveRows,{rows:[card],onSelect:()=>{}}));
+  for(const target of ['witnesses&amp;person=person-1','hearings&amp;hearing=118001','committees&amp;committee=hsju00','subjects&amp;subject=118-hr-475']){
+    assert.equal(html.split('href="?tab='+target+'"').length,2,html);
+  }
+  assert.equal(html.split('Jamie Example').length,2);
+  assert(!html.includes('listing-1'));
+});
+
+test('a repeated statement URL appears once and keeps its evidence',async()=>{
+  const {StatementDocuments}=await compile('ArchiveRows.tsx');
+  const url='https://publisher.test/statement.pdf';
+  const html=renderToStaticMarkup(React.createElement(StatementDocuments,{urls:[url,url],reviews:[{url,status:'corroborated'}]}));
+  assert.equal(html.split(url).length,2);
+  assert.match(html,/Publisher statement/);
+});
+
+test('hearing rosters gate member links without hiding the witness, role or original record',()=>{
+  const witness={witness_key:'740d538829a209a8',person_key:'K000395',name:'Sample witness',
+    bioguide_id:'KOOO395',matched_bioguide_id:'K000395',match_basis:'name_chamber',
+    position:'Chair',documents:[{list_row:1,title:'Original statement'}]};
+  const render=rows=>renderToStaticMarkup(React.createElement(HearingDetail,{
+    meeting:{event_id:110820,title:'Public hearing',witnesses:rows},onMember:()=>{},onSelect:()=>{},
+  }));
+  for(const attribution of ['held',undefined,'partial','unmapped']){
+    const html=render([{...witness,preparedIdentity:attribution && {attribution}}]);
+    assert.doesNotMatch(html,/member=K000395|Possible member match|View member profile/);
+    assert.match(html,/Sample witness/);
+    assert.match(html,/Chair/);
+    assert.match(html,/Original statement/);
+    assert.match(html,/person=K000395/);
+  }
+  const verified={...witness,bioguide_id:null,preparedIdentity:{attribution:'verified'}};
+  assert.match(render([verified]),/member=K000395/);
+  assert.match(render([verified]),/Possible member match/);
+  assert.match(render([{...verified,match_basis:'publisher_id'}]),/View member profile/);
+});
+
+test('unqualified member pages keep independent publications and hide reverse appearance claims',()=>{
+  const member={name:'Sample member',bioguide_id:'K000395',hearings:[
+    {event_id:110820,name_matched:true,title:'Held attribution'}],
+    documents:[{filename:'CHRG-112shrg25115.pdf',document_kind:['published-hearing'],list_row:1}]};
+  const html=renderToStaticMarkup(React.createElement(MemberDetail,{member,onSelect:()=>{}}));
+  assert.doesNotMatch(html,/Held attribution|hearing=110820|Possible appearance/);
+  assert.match(html,/Read published record/);
+});
+
+test('prepared hearing actions use the exact event and give one link per player and publication',async()=>{
+  const {hearingMaterials}=await import('./hearing-materials.mjs');
+  const {JSDOM}=await import('jsdom');
+  const index=hearingMaterials();
+  const pkg='CHRG-118hhrg12345';
+  const print={list_row:0,filename:pkg+'.pdf',document_kind:['published-hearing'],meeting_keys:['42']};
+  const statement={list_row:1,document_kind:['witness-statement'],meeting_keys:['42']};
+  index.index({event_id:42,videos:[{url:'https://youtu.be/DvtXkDWxjrQ'},{url:'https://www.youtube.com/watch?v=DvtXkDWxjrQ'}],
+    transcripts:[{package_id:pkg,list_row:0}],documents:[print,statement],witnesses:[{documents:[statement,print]}]});
+  const record={hearings:[{event_id:'42',title:'Budget'},{event_id:'43',title:'Budget'}],documents:[print,statement]};
+  index.attach(record);
+  assert.equal(record.hearings[0].materials.files,1);
+  assert.equal(record.hearings[1].materials,undefined);
+  const page=JSDOM.fragment(renderToStaticMarkup(React.createElement(MemberDetail,{
+    member:{...record,name:'Sample member',bioguide_id:'A000001',preparedHearings:'verified'},onSelect:()=>{},
+  })));
+  const card=page.querySelector('[data-hearing-card="event:42"]');
+  assert.equal(card.querySelectorAll('a[href*="DvtXkDWxjrQ"]').length,1);
+  assert.equal(card.querySelectorAll('a[href*="govinfo.gov"]').length,1);
+  assert.equal(card.querySelectorAll('button[aria-label*="archived copy"]').length,1);
+  assert.equal(page.querySelectorAll('[data-hearing-materials="43"]').length,0);
+});
+
+test('only cohosts of the same joint print on the same day combine materials',async()=>{
+  const {hearingMaterials}=await import('./hearing-materials.mjs');
+  const index=hearingMaterials();
+  const transcripts=[{source:'printed_hearing',package_id:'CHRG-118jhrg51895',list_row:1}];
+  const rows=[
+    {event_id:1,meeting_date:'2023-04-19',committee_keys:['hsha06'],documents:[{list_row:2}],transcripts},
+    {event_id:2,meeting_date:'2023-04-19',committee_keys:['hsgo12'],documents:[{list_row:3}],transcripts},
+    {event_id:3,meeting_date:'2023-04-20',transcripts},
+    {event_id:4,meeting_date:'2023-04-19',not_held:true,transcripts},
+    {event_id:5,meeting_date:'2023-04-19',transcripts:[{...transcripts[0],source:'committee_transcript'}]},
+  ];
+  for (const row of rows) index.index(row);
+  index.finish();
+  const appearances=rows.map(({event_id})=>({event_id}));
+  index.attach({appearances});
+  assert.deepEqual(appearances.map(row=>row.materials.cohosts),[['1','2'],['1','2'],undefined,undefined,undefined]);
+  assert.deepEqual(appearances[0].committee_keys,['hsha06','hsgo12']);
+  assert.equal(appearances[1].materials.files,2);
+});
+
+test('postponed notices link to their source without crediting testimony',()=>{
+  const notice=renderToStaticMarkup(React.createElement(WitnessDetail,{witness:{
+    witness_key:'notice',name:'Named invitee',witness_type:'postponed_listing',
+    page_url:'https://www.banking.senate.gov/hearings/example',appearances:[],
+  }}));
+  assert.match(notice,/Postponed hearings/);
+  assert.match(notice,/href="https:\/\/www.banking.senate.gov\/hearings\/example"/);
+  assert.doesNotMatch(notice,/Hearings \(1\)/);
 });

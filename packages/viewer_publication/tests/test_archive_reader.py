@@ -73,9 +73,11 @@ def test_reader_redirects_retired_keys_and_shows_removal_notices(tmp_path):
     manifest = build_fixture_release(ROOT / 'model/fixtures/hand-release.json', output=release,
         scratch=tmp_path / 'job', engine=NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']))
     links = pq.read_table(release / 'links.parquet').to_pylist()
-    list_rows = pq.read_table(release / 'list.parquet', columns=['filename']).to_pylist()
-    live = links[0]
-    live_label = list_rows[live['list_row']]['filename']
+    list_rows = pq.read_table(release / 'list.parquet', columns=['filename', 'title']).to_pylist()
+    live = next(link for link in links if list_rows[link['list_row']]['filename'] == 'Agenda.pdf')
+    # The other edition should be identified by its published title.
+    live_label = 'Transportation agenda'
+    assert list_rows[live['list_row']]['title'] == live_label
     rows = [dict(link_key=b'\xaa' * 8, successor_key=live['link_key'], last_release_id='d' * 64, last_filename='old.pdf'),
             dict(link_key=b'\xbb' * 8, successor_key=None, last_release_id='e' * 64, last_filename='gone.pdf',
                  address_versions=[live['link_key']])]

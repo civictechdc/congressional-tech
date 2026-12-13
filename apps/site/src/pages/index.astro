@@ -1,5 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
+import ProjectLink from '../components/ProjectLink.astro';
 import Base from '../layouts/Base.astro';
 import CapitolArt from '../components/CapitolArt.astro';
 import { withBase } from '../lib/paths';
@@ -71,15 +72,9 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
   <!-- Live Congressional Data Explorers -->
   <section class="section section--tint" id="explorers">
     <div class="container">
-      <div class="section-head">
-        <h2 class="section-heading">Congressional Data Explorers</h2>
-        <a class="slide-link" href={withBase('/archive/')}>
-          Open Congress Explorer
-        </a>
-      </div>
+      <h2 class="section-heading">Congressional Data Explorers</h2>
       <p class="section-intro">
-        Browse congressional records, use the same archive with an AI
-        assistant, or check the separate YouTube Event ID report.
+        Explore hearings and legislation here or use the same records with your AI assistant.
       </p>
       <div class="explorer-cards-grid">
         <article class="card card--gold project-card">
@@ -101,21 +96,20 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
             <a class="slide-link" href={withBase('/archive/?tab=hearings')}>
               Browse hearings
             </a>
-            <a class="slide-link" href={withBase('/archive/')}>
-              Browse documents
+            <a class="slide-link" href={withBase('/archive/?tab=witnesses')}>
+              Find witnesses
             </a>
           </div>
         </article>
         <article class="card card--gold project-card">
-          <h3 class="card-title">Committee YouTube Coverage</h3>
+          <h3 class="card-title">Bills and nominations</h3>
           <p>
-            Track how consistently House and Senate committees tag their
-            YouTube hearing videos with official Congress.gov Event IDs, broken
-            down by Congress, chamber, and party control.
+            Look up a bill or a nomination to see its status, the committees
+            involved and related hearings.
           </p>
           <div class="project-links">
-            <a class="slide-link" href={withBase('/youtube-coverage/')}>
-              Open YouTube coverage report
+            <a class="slide-link" href={withBase('/archive/?tab=subjects')}>
+              Find a bill or nomination
             </a>
           </div>
         </article>
@@ -171,43 +165,17 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
       </p>
       <div class="project-grid">
         {
-          projects.map((project) => {
-            const rawLive = project.data.liveUrl ?? project.data.live;
-            const liveHref = rawLive
-              ? rawLive.startsWith('/')
-                ? withBase(rawLive)
-                : rawLive
-              : project.data.id === 'I.2'
-                ? withBase('/youtube-coverage/')
-                : undefined;
-            const liveLabel =
-              project.data.liveLabel ??
-              (project.data.id === 'I.2'
-                ? 'Open the dashboard'
-                : 'Open template in Google Sheets');
-            return (
-              <article class="card card--gold project-card">
-                <p class="eyebrow project-eyebrow">Project {project.data.id}</p>
-                <h3 class="card-title">{project.data.title}</h3>
-                <p>{project.data.description}</p>
-                <div class="project-links">
-                  {liveHref && (
-                    <a class="slide-link" href={liveHref}>
-                      {liveLabel}
-                    </a>
-                  )}
-                  {project.data.id === 'I.2' && (
-                    <a class="slide-link" href={withBase('/archive/?tab=hearings')}>
-                      Explore committee records
-                    </a>
-                  )}
-                  <a class="slide-link" href={project.data.repo}>
-                    Source on GitHub
-                  </a>
-                </div>
-              </article>
-            );
-          })
+          projects.map((project) => (
+            <article class="card card--gold project-card">
+              <p class="eyebrow project-eyebrow">Project {project.data.id}</p>
+              <h3 class="card-title">{project.data.title}</h3>
+              <p>{project.data.description}</p>
+              <div class="project-links">
+                <ProjectLink class="slide-link" project={project} />
+                <a class="slide-link" href={project.data.repo}>Source on GitHub</a>
+              </div>
+            </article>
+          ))
         }
       </div>
     </div>

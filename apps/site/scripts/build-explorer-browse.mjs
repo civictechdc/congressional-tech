@@ -5,6 +5,7 @@ import {mkdir,mkdtemp,rename,rm,writeFile} from 'node:fs/promises';
 import {dirname,join,resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 import {stringify,parse} from 'devalue';
+import {documentCardWitnesses} from './document-card-witnesses.mjs';
 import {startArchiveServer} from './archive-server.mjs';
 import {browseKey,browseKinds,churnKinds,documentSorts,guidedTopics} from '../src/components/explorer/reader/browse-pages.ts';
 
@@ -19,7 +20,7 @@ try {
   origin=await startArchiveServer({release:input});
   const releaseId=origin.manifest.release_id;
   const entries={};
-  let seq=0, reply;
+  let seq=0, reply, witnesses;
   globalThis.self={postMessage(value){reply=value;}};
   await import('../src/components/explorer/reader/archive-worker.ts');
   async function publish(operation,args){
@@ -30,6 +31,14 @@ try {
     if(reply?.error) throw new Error(key+': '+reply.error);
     assert.equal(reply.id,id);
     assert.equal(reply.releaseId,releaseId);
+    if(operation==='search') {
+      for(const row of reply.result.rows) {
+        if(row.witness_keys?.length!==1) continue;
+        witnesses ??= await documentCardWitnesses(input,origin.manifest);
+        const link=witnesses.get(row.witness_keys[0]);
+        if(link) row.witnessLink=link;
+      }
+    }
     const bytes=Buffer.from(stringify(reply.result));
     assert.deepEqual(parse(bytes.toString()),reply.result);
     assert(bytes.length <= 4*1024*1024,'Oversize browse page: '+key);
@@ -45,6 +54,7 @@ try {
     if(page.next===30) await publish(operation,{...args,limit:30,offset:30});
   };
   for(const sort of documentSorts) await publishPages('search',{sort});
+  witnesses=undefined;
   const {publishDirectory,publishAllDirectoryRows}=await import('./explorer-directory-pages.mjs');
   for(const kind of browseKinds) {
     if(kind==='organizations' && info.entityCounts.organizations===undefined) continue;

@@ -86,11 +86,11 @@ youtube-analyze --output-path youtube_event_id_report.csv --nthreads 4
 
 The default output is `congress_shared`'s `data/youtube_event_id_report.csv`. `--nthreads` defaults to the CPU count (`None` in argparse, then `multiprocessing.cpu_count()`). The work runs in a process pool. The command requires an existing `youtube_{index:02d}.json` for each committee (`assert_exists=True`).
 
-CSV columns, from `EventIdReport`: `committee_name`, `handle`, `total_videos`, `missing_event_id`, `congress_number`, `control`, `chamber`, `with_captions`.
+CSV columns, from `EventIdReport`: `committee_name`, `handle`, `total_videos`, `missing_event_id`, `congress_number`, `control`, `chamber`, `with_captions`, `system_code`. The last field carries the registry’s `systemCode` so the report can group channels and link to the right committee in Explorer.
 
 The date basis is explicit: `--date-basis playlist_added` is the historical default and reads `publishedAt`, the timestamp from `playlistItems.snippet` for addition to the uploads playlist. `--date-basis video_publication` reads only `videoPublishedAt`, retained from `videos.list.snippet.publishedAt`; it never substitutes a playlist timestamp. Dates are interpreted in UTC; ranges in `congress_metadata.json` include the start and exclude the end so adjacent Congresses never count a video twice. An end date of `present` is open. Missing, invalid, or timezone-free timestamps remain unknown and are excluded from date counts. An event id is present when the title or description matches `.*(\d{6}|eventid).*`, case insensitive. `missing_event_id` is the videos in range that fail that test. `with_captions` counts stored records whose `caption` field is `True` (YouTube's `contentDetails.caption` at fetch time). `chamber` comes from the first character of the `systemCode` (`h` house, `j` joint, `s` senate). `control` is the chamber's control string from the congress metadata.
 
-This command calls `get_all_committee_handless` with member channels off, so personal chair channels are in the TinyDB after `youtube-fetch` and stay out of this report. Videos missing a usable timestamp for the chosen basis or falling outside every congress range are left out of the counts. The CSV is still written when some committees fail or when videos fall outside the ranges. The process then exits 1.
+The report includes primary and secondary committee channels. Personal chair channels remain in TinyDB after `youtube-fetch` and stay out of this report. Videos missing a usable timestamp for the chosen basis or falling outside every congress range are left out of the counts. The CSV is still written when some committees fail or when videos fall outside the ranges. The process then exits 1.
 
 ### Caption text
 

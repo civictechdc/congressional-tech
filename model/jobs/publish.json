@@ -3,7 +3,7 @@
   "model_spec": {
     "path": "publish-model.json",
     "size": 6833,
-    "sha256": "2755259312de2577903584d507c379cdabfb6c10f5405f7eafa753190b56b658"
+    "sha256": "17843b25b024aee1e147c69efb98e07e17bcb5168777f527dbec1875ec2cc70f"
   },
   "daily": {
     "path": "publish-daily.json",
@@ -73,8 +73,8 @@
     }
   },
   "release_causes": {
-    "path": "release-causes/30c1526a9692-878968e32f5c.json",
-    "sha256": "3b5d9d158c52897e2c5ef4e9b92fbdc6c918390cd19f4d65bd589d25ea1fb0a8",
-    "size": 11959
+    "path": "release-causes/0e457cad6223-8170b55d4716.json",
+    "sha256": "08f7e55451e3055327285887277e3d08b7edb80d65114cae8eb3166f02ba6e09",
+    "size": 60566
   }
 }

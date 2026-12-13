@@ -2,6 +2,7 @@
 
 export interface ReportRow {
   committee: string;
+  systemCode: string;
   handle: string;
   totalVideos: number;
   missing: number;
@@ -62,6 +63,7 @@ export function toReportRows(csv: string): ReportRow[] {
   if (!header) return [];
   const col = (name: string) => header.indexOf(name);
   const committee = col('committee_name');
+  const systemCode = col('system_code');
   const handle = col('handle');
   const total = col('total_videos');
   const missing = col('missing_event_id');
@@ -72,6 +74,7 @@ export function toReportRows(csv: string): ReportRow[] {
     .filter((cells) => cells.length >= header.length)
     .map((cells) => ({
       committee: cells[committee] ?? '',
+      systemCode: cells[systemCode] ?? '',
       handle: cells[handle] ?? '',
       totalVideos: Number(cells[total] ?? 0),
       missing: Number(cells[missing] ?? 0),

@@ -1,3 +1,5 @@
+import {attachAddressHistory,changePage,retiredChanges} from './archive-changes.ts';
+import {isGenericTitle,relatedEditionTitle} from './edition-title.ts';
 import {ArchiveReleaseChangedError} from './cache.ts';
 /** The release reader is shared by the worker, site and publish canary. */
 import {parquetMetadataAsync, parquetReadObjects} from 'hyparquet';
@@ -270,7 +272,8 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
     }
     return true;
   };
-  const dateRank=(packed: Float64Array,i: number)=>rankDocumentDateEpoch(packed[i],maxPlausibleDateEpoch);
+  const documentRank=(i:number)=>rankDocumentDateEpoch(columns.get('document_date').packed[i],maxPlausibleDateEpoch,
+    value('document_date_status',i),columns.get('first_captured').packed[i]);
   const entry=async(index: number,signal?: AbortSignal)=>{
     signal?.throwIfAborted();
     if(!Number.isSafeInteger(index)||index<0||index>=count)throw new Error('Archive document not found.');
@@ -308,7 +311,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
     // Other editions at the old addresses are listed with a notice, never swapped in silently.
     const versions:string[]=Array.isArray(item.address_versions)?item.address_versions.map(hex).filter((v:string|null):v is string=>Boolean(v)):[];
     const resolvedEntries=await Promise.all(versions.map(async(vKey:string)=>{
-      const idx=vKey?await resolve(vKey).catch(()=>null):null;
+      const idx=await resolve(vKey);
       return {key:vKey,doc:idx!==null?row(idx):null};
     }));
     const versionItems=formatRetiredVersions(resolvedEntries);
@@ -421,7 +424,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       return rows.filter(item=>item.video_key!=null).map(item=>({video_key:String(item.video_key),duration_seconds:item.duration_seconds??null}));
     }finally{tables.delete('videos.parquet');verifiedTables.delete('videos.parquet');}
   };
-  const entityStore=entityFactory({requireCompleteRelations:options.requireCompleteRelations,count,files,columns,value,row,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
+  const entityStore=entityFactory({requireCompleteRelations:options.requireCompleteRelations,count,files,columns,value,row,documentRank,entity,resolve,entry,versions,witnessKeyMap,personRecord,personAlias,orgRecord,orgRedirect,orgChildren,orgExternalIds,witnessOrgsByWitness,witnessOrgsByOrg,meetingCoverage,videoDurations,
     entityHasColumn:async(name,column)=>(await table(name+'.parquet',true)).names.includes(column)});
 
   const schema=async()=>JSON.parse(new TextDecoder().decode(await verified('schema.json')));
@@ -446,7 +449,6 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
   let accountabilityCache:Promise<{
     availability:{retiredLinks:'ready'|'missing';removedOn:'ready'|'missing';recoveries:'ready'|'missing'};
     items:any[];
-    counts:{removedOn:number;hidden:number;retiredRedirected:number;retiredRemoved:number;recoveredOnly:number;withIdentityNote:number;multiEdition:number};
   }>|undefined;
   const loadAccountability=(signal?: AbortSignal)=>{
     signal?.throwIfAborted();
@@ -472,9 +474,11 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
         }
         const hasReviewNote=detailInput.names.includes('review_note');
         const hasReviewDecided=detailInput.names.includes('review_decided_at');
-        const detailMetaMap=new Map<number,{removed_on:string|null;review_note:string|null;review_decided_at:string|null}>();
-        if(hasRemovedOn||hasReviewNote||hasReviewDecided){
+        const hasSavedBytes=detailInput.names.includes('saved_bytes');
+        const detailMetaMap=new Map<number,{saved_bytes:number|null;removed_on:string|null;review_note:string|null;review_decided_at:string|null}>();
+        if(hasRemovedOn||hasReviewNote||hasReviewDecided||hasSavedBytes){
           const cols:string[]=[];
+          if(hasSavedBytes)cols.push('saved_bytes');
           if(hasRemovedOn)cols.push('removed_on');
           if(hasReviewNote)cols.push('review_note');
           if(hasReviewDecided)cols.push('review_decided_at');
@@ -486,8 +490,9 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
             for(let j=0;j<chunk.length;j++){
               const idx=start+j;
               const d=chunk[j];
-              if(d?.removed_on!=null||Boolean(value('hidden',idx))){
+              if(d?.removed_on!=null||Boolean(value('hidden',idx))||(d?.saved_bytes!=null&&value('version_keys',idx)?.length)){
                 detailMetaMap.set(idx,{
+                  saved_bytes:d?.saved_bytes!=null?Number(d.saved_bytes):null,
                   removed_on:d?.removed_on!=null?(date(d.removed_on)??String(d.removed_on)):null,
                   review_note:d?.review_note??null,
                   review_decided_at:d?.review_decided_at?date(d.review_decided_at):null,
@@ -497,7 +502,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
           }
         }
         const items:any[]=[];
-        const counts={removedOn:0,hidden:0,retiredRedirected:0,retiredRemoved:0,recoveredOnly:0,withIdentityNote:0,multiEdition:0};
+        const editions=new Map<string,any[]>();
         for(let i=0;i<count;i++){
           if(i%scanBatchRows===0)await yieldToMessages(signal);
           const isHidden=Boolean(value('hidden',i));
@@ -510,37 +515,59 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
           const isMulti=!isHidden&&vKeys.length>0;
           if(!isHidden&&!rem&&!isRecovered&&!isMulti&&!hasNote)continue;
           const doc=row(i);
-          if(rem){
-            counts.removedOn++;
-            items.push({churn_kind:'removed_on',list_row:i,document:doc,removed_on:rem.removed_on,review_note:rem.review_note,review_decided_at:rem.review_decided_at,recoveries:recs,edition_count:vKeys.length});
-          }else if(isHidden){
-            counts.hidden++;
-            items.push({churn_kind:'review_removed',list_row:i,document:doc,review_note:meta?.review_note??null,review_decided_at:meta?.review_decided_at??null,recoveries:recs,edition_count:vKeys.length});
-          }
-          if(isRecovered){
-            counts.recoveredOnly++;
-            if(hasNote)counts.withIdentityNote++;
-            items.push({churn_kind:'recovered_only',list_row:i,document:doc,recoveries:recs,has_identity_note:hasNote,edition_count:vKeys.length});
-          }else if(hasNote){
-            counts.withIdentityNote++;
-            items.push({churn_kind:'identity_note',list_row:i,document:doc,recoveries:recs,has_identity_note:true,edition_count:vKeys.length});
-          }
+          const kinds:string[]=[];
+          if(rem) kinds.push('removed_on');
+          if(isHidden) kinds.push('review_removed');
+          if(isRecovered) kinds.push('recovered_only');
+          else if(hasNote) kinds.push('identity_note');
           if(isMulti){
-            counts.multiEdition++;
-            items.push({churn_kind:'multi_edition',list_row:i,document:doc,version_keys:vKeys,edition_count:vKeys.length,recoveries:recs});
+            kinds.push('multi_edition');
+            if(meta?.saved_bytes!=null)doc.saved_bytes=meta.saved_bytes;
+            for(const key of vKeys){
+              if(!editions.has(key))editions.set(key,[]);
+              editions.get(key)!.push(doc);
+            }
           }
+          items.push({churn_kind:kinds[0],churn_kinds:kinds,list_row:i,document:doc,
+            removed_on:rem?.removed_on,review_note:meta?.review_note,review_decided_at:meta?.review_decided_at,
+            recoveries:recs,has_identity_note:hasNote,edition_count:isMulti?vKeys.length:0});
         }
-        for(const r of retiredRows){
-          const lk=hex(r.link_key);
-          const succ=hex(r.successor_key);
-          const versions:string[]=Array.isArray(r.address_versions)?r.address_versions.map(hex).filter((v:string|null):v is string=>Boolean(v)):[];
-          if(succ){
-            counts.retiredRedirected++;
-            items.push({churn_kind:'retired_redirected',link_key:lk,successor_key:succ,last_release_id:r.last_release_id??null,last_filename:r.last_filename??null,address_versions:versions});
-          }else{
-            counts.retiredRemoved++;
-            items.push({churn_kind:'retired_removed',link_key:lk,successor_key:null,last_release_id:r.last_release_id??null,last_filename:r.last_filename??null,address_versions:versions});
-          }
+        for(const item of items){
+          if(!item.edition_count)continue;
+          const title=relatedEditionTitle(item.document,item.document.version_keys.flatMap((key:string)=>editions.get(key)!));
+          if(title)item.document.edition_title=title;
+        }
+
+        const wanted=new Set<string>();
+        const history=retiredRows.map(r=>{
+          const link_key=hex(r.link_key)!;
+          const successor_key=hex(r.successor_key);
+          const address_versions:string[]=(r.address_versions??[]).map(hex).filter(Boolean);
+          if(successor_key)wanted.add(successor_key);
+          for(const key of address_versions)wanted.add(key);
+          return {link_key,successor_key,address_versions,last_filename:r.last_filename??null,last_release_id:r.last_release_id??null};
+        });
+        // One bounded pass over the authoritative link directory, including aliases.
+        // Keep only matching, publicly displayed indices. Hydrate just the current page.
+        const resolved=new Map<string,number>();
+        if(wanted.size){
+          const name='links.parquet';
+          const input=await table(name,true);
+          try {
+            let start=0;
+            for(const group of input.metadata.row_groups){
+              await yieldToMessages(signal);
+              const end=start+Number(group.num_rows);
+              for(const link of await read(name,start,end)){
+                const key=hex(link.link_key);
+                if(!key||!wanted.has(key))continue;
+                const idx=link.list_row;
+                if(!Number.isSafeInteger(idx)||idx<0||idx>=count||resolved.has(key))throw new Error('Invalid retired address reference.');
+                if(!value('hidden',idx))resolved.set(key,idx);
+              }
+              start=end;
+            }
+          } finally {verifiedTables.delete(name);}
         }
         return {
           availability:{
@@ -548,8 +575,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
             removedOn:hasRemovedOn?'ready' as const:'missing' as const,
             recoveries:hasRecoveries?'ready' as const:'missing' as const,
           },
-          items,
-          counts,
+          items:attachAddressHistory(items,retiredChanges(history,resolved)),
         };
       })().catch(err=>{accountabilityCache=undefined;throw err;});
     }
@@ -565,7 +591,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       const selected:number[]=[];let total=0;
       const dateSorted=query.sort==='document_date'||query.sort==='first_captured';
       const filenameSorted=query.sort==='filename';
-      const datePacked:Float64Array|undefined=dateSorted?columns.get(query.sort)?.packed:undefined;
+      const dateRank=query.sort==='document_date'?documentRank:(i:number)=>rankDocumentDateEpoch(columns.get('first_captured').packed[i],maxPlausibleDateEpoch);
       const targetCount=offset+limit;
       const alphaRows:Array<{i:number;key:string}>=[],punctRows:Array<{i:number;key:string}>=[],fallbackBlank:number[]=[];
       const parsed=parseSearchText(query.text);
@@ -573,11 +599,11 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
         if(i%scanBatchRows===0)await yieldToMessages(signal);
         if(!matches(i,query,parsed,allowedRows))continue;
         total++;
-        if(datePacked){
-          const s=dateRank(datePacked,i);
-          if(selected.length<targetCount||s>dateRank(datePacked,selected[selected.length-1])){
+        if(dateSorted){
+          const s=dateRank(i);
+          if(selected.length<targetCount||s>dateRank(selected[selected.length-1])){
             let lo=0,hi=selected.length;
-            while(lo<hi){const mid=(lo+hi)>>1;if(s>dateRank(datePacked,selected[mid]))hi=mid;else lo=mid+1;}
+            while(lo<hi){const mid=(lo+hi)>>1;if(s>dateRank(selected[mid]))hi=mid;else lo=mid+1;}
             selected.splice(lo,0,i);
             if(selected.length>targetCount)selected.pop();
           }
@@ -659,7 +685,7 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
       const {query,allowedRows}=await prepareQuery(rawQuery);
       const emptyText=parseSearchText('');
       const found=(await reader.lookup(url)).filter(item=>matches(item.list_row,query,emptyText,allowedRows));
-      if(query.sort==='document_date')found.sort((a,b)=>(date(b.document_date)??'').localeCompare(date(a.document_date)??'')||captures(a,b));else found.sort(captures);
+      if(query.sort==='document_date')found.sort((a,b)=>documentRank(b.list_row)-documentRank(a.list_row)||captures(a,b));else found.sort(captures);
       return {total:found.length,rows:found.slice(offset,offset+limit),offset,next:offset+limit<found.length?offset+limit:null};
     },
     async sourceRange(start: number,length: number,signal?: AbortSignal){if(!Number.isSafeInteger(start)||start<0||!Number.isSafeInteger(length)||length<0)throw new Error('Invalid source row range.');return awaitShared(read('sources.parquet',start,start+length),signal);},
@@ -690,46 +716,8 @@ export async function openArchive(pointerUrl: string, options: any = {}, entityF
     topOrganizationsByTopic:entityStore.topOrganizationsByTopic,
     async accountability(options: any={},signal?: AbortSignal){
       signal?.throwIfAborted();
-      const kind=String(options.kind||'all');
-      const offset=Math.max(0,Number(options.offset)||0);
-      const limit=Math.min(200,Math.max(1,Number(options.limit)||30));
-      const q=String(options.q??'').trim().toLowerCase();
-      const rawCong=options.congress;
-      const congressFilter=rawCong!=null&&rawCong!==''&&rawCong!=='all'?Number(rawCong):null;
       const loaded=await loadAccountability(signal);
-      const matchesKind=(item: any)=>{
-        switch(kind){
-          case 'removed': return item.churn_kind==='removed_on'||item.churn_kind==='review_removed'||item.churn_kind==='retired_removed';
-          case 'retired': return item.churn_kind==='retired_redirected'||item.churn_kind==='retired_removed';
-          case 'recovered': return item.churn_kind==='recovered_only';
-          case 'identity_notes': return item.churn_kind==='identity_note'||(item.churn_kind==='recovered_only'&&Boolean(item.has_identity_note));
-          case 'multi_edition': return item.churn_kind==='multi_edition';
-          default: return true;
-        }
-      };
-      const filtered=loaded.items.filter(item=>{
-        if(!matchesKind(item))return false;
-        if(congressFilter!=null){
-          if(!item.document||Number(item.document.congress)!==congressFilter)return false;
-        }
-        if(q){
-          const doc=item.document;
-          const notes=(item.recoveries??[]).map((r:any)=>r.identity_note).filter(Boolean).join(' ');
-          const hay=[doc?.title,doc?.filename,item.last_filename,item.link_key,item.successor_key,item.last_release_id,notes].filter(Boolean).join(' ').toLowerCase();
-          if(!hay.includes(q))return false;
-        }
-        return true;
-      });
-      const page=filtered.slice(offset,offset+limit);
-      return {
-        releaseId,
-        availability:loaded.availability,
-        counts:loaded.counts,
-        total:filtered.length,
-        rows:page,
-        offset,
-        next:offset+limit<filtered.length?offset+limit:null,
-      };
+      return {releaseId,availability:loaded.availability,...changePage(loaded.items,options,value,row)};
     },
     retired,
     witnessKeyMap,
@@ -748,21 +736,21 @@ export function detailProjection(detailNames: string[],listNames: string[]){
 }
 
 export function formatRetiredVersions(entries: Array<{key:string;doc?:any}>): Array<{key:string;label:string}>{
-  const normalized=entries.map(entry=>{
+  const normalized=entries.filter(entry=>entry.doc && !entry.doc.hidden).map(entry=>{
     const doc=entry.doc;
     const rawFile=String(doc?.filename??'').trim().replace(/^[0-9a-f]{64}\./i,'');
     const rawTitle=String(doc?.title??'').trim().replace(/^[-–—]+\s+/,'');
     const captured=doc?.first_captured?date(doc.first_captured):null;
     const fmt=String(doc?.format??'').trim().toUpperCase();
-    const base=rawFile||rawTitle||'';
-    return {key:entry.key,base,captured,fmt};
+    const base=!isGenericTitle(rawTitle) ? rawTitle : rawFile;
+    return {key:entry.key,base,captured,fmt,file:rawFile,print:doc.print_number};
   });
   const counts=new Map<string,number>();
   for(const item of normalized)if(item.base)counts.set(item.base,(counts.get(item.base)??0)+1);
-  return normalized.map(item=>{
-    if(!item.base)return {key:item.key,label:item.key};
+  return normalized.map((item,index)=>{
+    if(!item.base)return {key:item.key,label:'Edition '+(index+1)};
     if((counts.get(item.base)??0)>1){
-      const qual=[item.captured?`captured ${item.captured}`:null,item.fmt||null,item.key.slice(0,8)].filter(Boolean).join(', ');
+      const qual=[item.print || (item.file!==item.base ? item.file : null),item.captured?`captured ${item.captured}`:null,item.fmt||null,'edition '+(index+1)].filter(Boolean).join(', ');
       return {key:item.key,label:`${item.base} (${qual})`};
     }
     return {key:item.key,label:item.base};

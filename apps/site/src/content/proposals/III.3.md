@@ -4,6 +4,9 @@ title: "Automated Committee Hearing Transcripts & Summaries"
 theme: "III"
 status: "idea"
 effort: "2.5"
+explorer:
+  tab: hearings
+  label: "Find recordings and transcripts in hearing records"
 ---
 
 AI pipeline for near real-time hearing transcripts, concise summaries, and EPUBs, integrated with the unified hearing/markup data project.

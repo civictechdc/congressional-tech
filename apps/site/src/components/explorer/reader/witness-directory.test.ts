@@ -477,3 +477,22 @@ test('normalized name matching respects word boundaries, personal name fields an
   assert.deepEqual(keys('cafe agora'), []);
   assert.deepEqual(keys('王 明'), []);
 });
+
+test('counts both committee rosters once per joint sitting without losing their evidence',()=>{
+  const rows=createWitnessDirectory([
+    {witness_key:'a',person_key:'sample',event_id:1,list_rows:[1]},
+    {witness_key:'b',person_key:'sample',event_id:2,list_rows:[2]},
+    {witness_key:'c',person_key:'sample',event_id:3,list_rows:[3]},
+    {witness_key:'d',person_key:'sample',event_id:4,witness_type:'written_statement'},
+  ],[{person_key:'sample',name:'A Witness',hearing_count:2}],undefined,{
+    mode:'people',documentRows:()=>[],packageSummary:()=>undefined,
+  });
+  const query={text:'',committee:null,chamber:null,congress:null};
+  assert.equal(rows.needsMeetings(query),true);
+  rows.applyMeetingScopes([1,2,3].map(event_id=>({event_id,committee_keys:['c'+event_id],
+    meeting_date:event_id===3?'2024-03-11':'2024-03-10',transcripts:[{source:'printed_hearing',package_id:'CHRG-118jhrg1'}]})));
+  const [result]=rows.page(query,0,10).rows;
+  assert.equal(result.hearing_count,2);
+  assert.equal(result.document_count,3);
+  assert.equal(rows.page({...query,committee:'c2'},0,10).rows[0].hearing_count,1);
+});

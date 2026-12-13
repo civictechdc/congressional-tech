@@ -1,3 +1,4 @@
+import {jointHearings} from './joint-hearings.ts';
 import {normalizePersonKey, witnessLabel, witnessRecordEntryLabel} from './witness-labels.ts';
 
 export const directoryColumns = {
@@ -25,12 +26,14 @@ export const directoryColumns = {
     'chamber',
     'committee_keys',
   ],
-  people: ['person_key', 'name', 'display_name', 'rank', 'credentials', 'name_variants'],
+  people: ['person_key', 'name', 'display_name', 'rank', 'credentials', 'name_variants', 'hearing_count'],
   meetings: [
     'event_id',
     'meeting_key',
     'package_id',
     'transcripts',
+    'meeting_date',
+    'not_held',
     'congress',
     'chamber',
     'committee_keys',
@@ -278,7 +281,7 @@ export function createWitnessDirectory(
       };
       const type = app.witness_type ?? witness.witness_type;
       // Match entity-people.sql: its public hearing_count counts distinct listed occasions.
-      // Meeting/package joins supply filters; they cannot collapse two publisher occasions.
+      // Confirmed cohosts of a joint session share one counting key below.
       const listedOccasion = occasion ?? (event ? 'meeting:' + event : pkgKey ? 'package:' + pkgKey : null);
       const hearing =
         type === 'directory_evidence' || type === 'postponed_listing' || witnessRecordEntryLabel(type)
@@ -334,10 +337,22 @@ export function createWitnessDirectory(
     }
   }
   let scopesReady = false;
+  // The people table already records how many sessions a person attended.
+  // Only join event metadata for a count when that number could indicate
+  // cohosts. Keep the witness occurrences for scoped searches and documents.
+  for (const group of groups.values()) {
+    if (requiresMeetingForCount) break;
+    const count=group.kind==='person' ? peopleByKey.get(group.key)?.hearing_count : null;
+    if (count!=null && count<group.occurrences.length &&
+        new Set(group.occurrences.filter(row=>row.event && row.hearing).map(row=>row.event)).size>count)
+      requiresMeetingForCount=true;
+  }
   function applyMeetingScopes(meetings: any[]) {
+    const joint=jointHearings();
     const eventScopes = new Map<string, Scope>(),
       packageEvents = new Map<string, Set<string>>();
     for (const meeting of meetings) {
+      joint.index(meeting);
       const event = String(meeting.event_id ?? meeting.meeting_key ?? '');
       if (!event) continue;
       const committees = meeting.committee_keys?.length
@@ -361,6 +376,7 @@ export function createWitnessDirectory(
       }
     }
 
+    const sessions=new Map(joint.pairs().map(([a,b])=>[b,a]));
     for (const group of groups.values())
       for (const item of group.occurrences) {
         const docScopes = sources.documentScope ? item.docs.map(sources.documentScope) : [];
@@ -419,7 +435,8 @@ export function createWitnessDirectory(
             ...sameEventCommittees,
           ]),
         };
-        if (item.inferHearing && event) item.hearing = 'meeting:' + event;
+        if (event && (item.inferHearing || item.hearing==='meeting:'+event))
+          item.hearing = 'meeting:' + (sessions.get(event)??event);
       }
     scopesReady = true;
   }

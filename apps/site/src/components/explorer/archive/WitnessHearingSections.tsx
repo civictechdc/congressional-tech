@@ -1,72 +1,37 @@
-import {committeeLabel, congressLabel, formatBytes, presentDocument, type CommitteeCatalogInput} from './archive-metadata.ts';
+import {HearingMaterials} from './HearingMaterials.tsx';
+import {publicationId} from './hearing-timeline.ts';
+import {WitnessDocumentList} from './HearingDocuments.tsx';
+export {WitnessDocumentList} from './HearingDocuments.tsx';
+import {ProfileHearingList} from './ProfileHearingList.tsx';
+import {profileRole} from './profile-roles.ts';
+import {ExplorerLink} from './ExplorerLink.tsx';
+import {committeeLabel, congressLabel, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {PublicLink, StatementDocuments, day} from './ArchiveRows.tsx';
 import {formatRankedName} from '../reader/archive-entities.ts';
 import {groupWitnessHearingDocuments} from './witness-hearing-documents.ts';
-import {hearingDateText, hearingDocumentLabels, hearingRoleGroups, hearingStatementRoles, orderHearingRoles} from './witness-hearing-presentation.ts';
+import {committeePageLabel, hearingDateText, hearingRoleGroups, hearingStatementRoles, orderHearingRoles} from './witness-hearing-presentation.ts';
 
 type EntityHandlers = {
   onSelect?: (row: number) => void;
   onHearing?: (key: string) => void;
   onWitness?: (key: string) => void;
   onCommittee?: (key: string) => void;
+  onOrganization?: (key: string) => void;
 };
 
 export function appearanceListingNote(item: any): string | null {
-  if (item?.listing_status !== 'no_longer_listed') return null;
+  if (item?.witness_type==='written_statement') return 'Written statement only';
+  if (item?.listing_status !== 'no_longer_listed') return item?.testified===true ? 'Testified' : null;
   return item.unlisted_since
     ? `No longer listed by Congress.gov since ${day(item.unlisted_since)}`
     : 'No longer listed by Congress.gov';
 }
 
-function WitnessDocumentList({documents, label, context, hearingDay, statementRole, committeesCatalog, onSelect}: {
-  documents: any[];
-  label: string;
-  context?: string;
-  hearingDay?: string;
-  statementRole?: ReturnType<typeof hearingStatementRoles>[number];
-  committeesCatalog?: CommitteeCatalogInput;
-  onSelect: (row: number) => void;
-}){
-  if (!documents.length) return null;
-  const presentations = documents.map(doc => presentDocument(doc, undefined, undefined, undefined, committeesCatalog));
-  const labels = hearingDocumentLabels(documents.map((doc, index) => ({
-    title: presentations[index].title, filename: doc.filename, kinds: doc.document_kind,
-  })), statementRole?.qualifier, statementRole?.preserveTitle);
-  const entries = (start: number, end: number) => <ul className="archive-hearing-documents" aria-label={label}>
-    {documents.slice(start, end).map((doc, offset) => {
-      const index = start + offset;
-      const pres = presentations[index];
-      const text = labels[index];
-      const kind = pres.kinds[0];
-      const originalTitle = text === pres.title || text.startsWith(`${pres.title} · file `);
-      const type = [originalTitle ? kind : '', pres.format, formatBytes(doc.saved_bytes)].filter(Boolean).join(', ');
-      const documentDay = day(doc.document_date);
-      const documentDate = documentDay && documentDay !== hearingDay ? hearingDateText(documentDay) : '';
-      const metadata = [documentDate, type].filter(Boolean).join(' · ');
-      const name = [text, context, documentDate].filter(Boolean).join(', ');
-      return <li key={doc.list_row}>
-        <button type="button" className="explorer-text-button archive-hearing-document-link"
-          data-witness-document={doc.list_row} data-witness-document-title={pres.title}
-          aria-label={name} title={originalTitle ? undefined : pres.title}
-          onClick={() => onSelect(doc.list_row)}>{text}</button>
-        {metadata && <span className="archive-source-meta">{metadata}</span>}
-      </li>;
-    })}
-  </ul>;
-  const pageSize = 20;
-  return <>
-    {entries(0, pageSize)}
-    {documents.length > pageSize && <details className="archive-hearing-documents-more">
-      <summary>Show {documents.length - pageSize} more documents</summary>
-      {entries(pageSize, documents.length)}
-    </details>}
-  </>;
-}
-
 export function WitnessHearingSections({
   appearances,
   documents,
-  heading = 'Hearing Appearances',
+  heading = 'Hearings',
+  sectionId,
   showMemberStatements = false,
   compact,
   committeesCatalog,
@@ -79,10 +44,12 @@ export function WitnessHearingSections({
   onHearing,
   onWitness,
   onCommittee,
+  onOrganization,
 }: EntityHandlers & {
   appearances: any[];
   documents: any[];
   heading?: string;
+  sectionId?: string;
   showMemberStatements?: boolean;
   compact?: boolean;
   committeesCatalog?: CommitteeCatalogInput;
@@ -92,7 +59,15 @@ export function WitnessHearingSections({
   recordLabel?: string | null;
   otherHeading?: string;
 }){
-  const {hearings, otherDocuments} = groupWitnessHearingDocuments(appearances, documents, witnessKey);
+  const {hearings, otherDocuments} = groupWitnessHearingDocuments(appearances.map(entry=>({
+    ...entry, position:profileRole(entry.position),
+  })), documents, witnessKey);
+  const affiliation = (entry:any,field:'organization'|'on_behalf_of')=>{
+    const label = entry[field];
+    const links = (entry.org_links ?? []).filter((link:any)=>link.field===field && link.org_id && link.raw_text===label);
+    const ids = [...new Set<string>(links.map((link:any)=>link.org_id))];
+    return ids.length===1 ? <ExplorerLink tab="organizations" field="org" value={ids[0]} onOpen={onOrganization}>{label}</ExplorerLink> : label;
+  };
   const isMemberStatement = (appearance: any) => showMemberStatements && appearance.witness_type === 'member_statement';
   let shown = hearings;
   if (compact) {
@@ -106,22 +81,26 @@ export function WitnessHearingSections({
       statementRole={statementRole} committeesCatalog={committeesCatalog} onSelect={onSelect}/>;
 
   return <>
-    {hearings.length > 0 && <section className="archive-entity-section" aria-label={heading}>
-      <h3>{heading} ({appearances.length})</h3>
-      <ul className="archive-entity-list archive-hearing-cards">
-        {shown.map(hearing => {
-          const lead = hearing.roles[0].appearance;
+    {hearings.length > 0 && <section id={sectionId} tabIndex={sectionId ? -1 : undefined} className="archive-entity-section archive-hearings-target" aria-label={heading}>
+      <h3>{heading} ({hearings.length.toLocaleString('en-US')})</h3>
+      <ProfileHearingList key={sectionId || witnessKey} items={shown} catalog={committeesCatalog} compact={compact}
+        entries={hearing=>hearing.roles.map(role=>role.appearance)}>
+      {page=><ul className="archive-entity-list archive-hearing-cards">
+        {page.map(hearing => {
+          const lead = (hearing.roles.find(r=>r.appearance.event_id || r.appearance.meeting_key) ?? hearing.roles[0]).appearance;
           const orderedRoles = orderHearingRoles(hearing.roles);
           const roleData = orderedRoles.map(role => role.appearance);
           const {identities, distinctCount, colors} = hearingRoleGroups(roleData);
           const statementRoles = hearingStatementRoles(roleData, identities, orderedRoles.map(role =>
             role.documents.some(doc => doc.document_kind?.includes('witness-statement'))));
           const event = String(lead.event_id ?? lead.meeting_key ?? '').trim();
+          const files=hearing.hearingDocuments.filter(doc=>!publicationId(doc));
+          const attached=[...hearing.hearingDocuments,...hearing.sharedDocuments,...hearing.roles.flatMap(role=>role.documents)];
           const leadIsStatement = isMemberStatement(lead);
           const cleanTitle = String(lead.meeting_title || lead.title || '').trim().replace(/^[-–—]+\s+/, '').trim();
           const title = cleanTitle || (lead.package_id ? `Hearing Print ${lead.package_id}` :
             event ? `Hearing ${event}` : leadIsStatement ? '' :
-            lead.page_url ? 'Committee hearing page' : lead.occasion || 'Recorded Hearing Appearance');
+            lead.page_url ? committeePageLabel(lead.page_url) : 'Recorded hearing appearance');
           const hearingDay = day(lead.meeting_date);
           const hearingDate = hearingDay ? hearingDateText(hearingDay) : '';
           const congress = congressLabel(lead.congress);
@@ -131,8 +110,8 @@ export function WitnessHearingSections({
           return <li key={hearing.key} className="archive-hearing-card" data-witness-hearing={hearing.key}>
             {(hearingDate || title) && <h4 className="archive-hearing-title">
               {hearingDate && <time className="archive-hearing-date" dateTime={hearingDay}>{hearingDate}</time>}
-              {title && (event && onHearing
-                ? <button type="button" className="explorer-text-button" onClick={() => onHearing(event)}><strong>{title}</strong></button>
+              {title && (event
+                ? <ExplorerLink tab="hearings" field="hearing" value={event} onOpen={onHearing}><strong>{title}</strong></ExplorerLink>
                 : lead.package_id
                   ? <PublicLink url={`https://www.govinfo.gov/app/details/${encodeURIComponent(String(lead.package_id))}`}><strong>{title}</strong></PublicLink>
                   : lead.page_url && !leadIsStatement
@@ -167,12 +146,12 @@ export function WitnessHearingSections({
                   <div className="archive-hearing-role">
                     {rosterName && <span className="archive-source-meta">Listed as {rosterName}</span>}
                     {appearance.position && <strong>{appearance.position}</strong>}
-                    {appearance.organization && <span>{appearance.organization}</span>}
-                    {appearance.on_behalf_of && <span>On behalf of {appearance.on_behalf_of}</span>}
+                    {appearance.organization && <span>{affiliation(appearance,'organization')}</span>}
+                    {appearance.on_behalf_of && appearance.on_behalf_of!==appearance.organization && <span>On behalf of {affiliation(appearance,'on_behalf_of')}</span>}
                     {(notes.length > 0 || (source && onWitness) || isStatement) && <div className="archive-hearing-role-links">
                       {notes.length > 0 && <span className="archive-source-meta">{notes.join(' · ')}</span>}
                       {source && onWitness
-                        ? <button type="button" className="explorer-text-button archive-hearing-appearance-link" onClick={() => onWitness(source)}>{isStatement ? 'Member statement' : 'Appearance'}</button>
+                        ? <button type="button" className="explorer-text-button archive-hearing-appearance-link" onClick={() => onWitness(source)}>{isStatement ? 'Member statement' : appearance.witness_type==='written_statement' ? 'Statement listing' : 'Appearance'}</button>
                         : isStatement && <strong>Member statement</strong>}
                     </div>}
                     {isStatement && <>
@@ -191,13 +170,16 @@ export function WitnessHearingSections({
               </div>
               {documentList(hearing.sharedDocuments, 'Shared appearance documents', hearingDate, hearingDay)}
             </div>}
-            {onSelect && hearing.hearingDocuments.length > 0 && <div className="archive-hearing-pair archive-hearing-material">
+            {onSelect && files.length > 0 && <div className="archive-hearing-pair archive-hearing-material">
               <h5>Hearing documents</h5>
-              {documentList(hearing.hearingDocuments, 'Hearing documents', hearingDate, hearingDay)}
+              {documentList(files, 'Hearing documents', hearingDate, hearingDay)}
             </div>}
+            <HearingMaterials event={event} listing={lead} documents={attached} onSelect={onSelect}
+              linkedPackage={!event ? publicationId(lead) : undefined}/>
           </li>;
         })}
-      </ul>
+      </ul>}
+      </ProfileHearingList>
     </section>}
     {!compact && onSelect && otherDocuments.length > 0 && <section className="archive-entity-section" aria-label={otherHeading}>
       <h3>{otherHeading} ({otherDocuments.length})</h3>

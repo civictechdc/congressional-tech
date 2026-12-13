@@ -1,5 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
+import ProjectLink from '../components/ProjectLink.astro';
 import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/paths';
 
@@ -17,6 +18,9 @@ const rendered = await Promise.all(
 // there is no duplicated data. This page shows a pointer to their section.
 const subprojects = (await getCollection('subprojects')).sort(
   (a, b) => a.data.order - b.data.order,
+);
+const proposals = await getCollection('proposals', ({ data }) =>
+  subprojects.some((sp) => sp.data.proposal === data.id),
 );
 const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
 ---
@@ -43,21 +47,9 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
       <div class="project-list">
         {
           rendered.map(({ project, Content }) => {
-            const rawLive = project.data.liveUrl ?? project.data.live;
-            const liveHref = rawLive
-              ? rawLive.startsWith('/')
-                ? withBase(rawLive)
-                : rawLive
-              : project.data.id === 'I.2'
-                ? withBase('/youtube-coverage/')
-                : undefined;
-            const liveLabel =
-              project.data.liveLabel ??
-              (project.data.id === 'I.2'
-                ? 'Open the live dashboard'
-                : 'Open template in Google Sheets');
+            const { explorer } = project.data;
             return (
-              <article class="card card--gold project-entry">
+              <article class="card card--gold project-entry" id={`project-${project.data.id}`}>
                 <div class="project-head">
                   <p class="eyebrow project-eyebrow">
                     Project {project.data.id} · Theme {project.data.theme}
@@ -68,12 +60,13 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
                   <Content />
                 </div>
                 <div class="project-actions">
+                  <ProjectLink class="btn btn--gold" project={project} />
                   <a class="btn btn--primary" href={project.data.repo}>
                     Source on GitHub
                   </a>
-                  {liveHref && (
-                    <a class="btn btn--gold" href={liveHref}>
-                      {liveLabel}
+                  {explorer && (
+                    <a class="slide-link" href={withBase(`/archive/?tab=${explorer.tab}`)}>
+                      {explorer.label}
                     </a>
                   )}
                 </div>
@@ -93,16 +86,12 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
           All sub-projects →
         </a>
       </div>
-      <p class="section-intro">
-        Congressional Tech tools that live in their own repositories instead of
-        this monorepo — some are forks kept in sync with an upstream daily,
-        others built here directly. The two so far are deliberate complements:
-        DeltaTrack is the local, zero-dependency diff engine for Hill
-        staffers; BillTrax is the server-backed public platform layering AI,
-        tracking, and cross-bill analysis on top of the same structured-bill
-        approach. Each has its own{' '}
-        <a href={withBase('/subprojects/')}>sub-project page</a>.
-      </p>
+      {proposals.map(({ data }) => (
+        <p class="section-intro">
+          Related proposal{' '}
+          <a href={withBase(`/proposals/${data.id}/`)}>{data.id} · {data.title}</a>
+        </p>
+      ))}
       <div class="repo-grid">
         {
           subprojects.map((sp) => (
@@ -117,14 +106,6 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
                     href={withBase(`/subprojects/${sp.data.id}/`)}
                   >
                     View sub-project →
-                  </a>
-                </li>
-                <li>
-                  <a
-                    class="slide-link"
-                    href={withBase(`/proposals/${sp.data.proposal}/`)}
-                  >
-                    Advances proposal {sp.data.proposal} →
                   </a>
                 </li>
                 <li>
@@ -182,6 +163,7 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
   }
 
   .project-entry {
+    scroll-margin-top: 7rem;
     padding: var(--ctdc-space-xl);
   }
 
@@ -202,6 +184,7 @@ const summary = (body?: string) => body?.trim().split('\n')[0] ?? '';
 
   .project-actions {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: var(--ctdc-space-sm);
     margin-top: var(--ctdc-space-md);

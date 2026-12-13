@@ -6,6 +6,7 @@ import {mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve} from 'node:path';
 import {build} from 'esbuild';
+import {stringify} from 'devalue';
 import {createRequire} from 'node:module';
 import {openArchive} from './archive.ts';
 import {createArchiveEntities} from './archive-entities.ts';
@@ -51,6 +52,101 @@ function fixtureFetcher(root: string) {
     return new Response(data, {status: 200});
   };
 }
+
+test('person and member filters use independent reviewed rows in the worker, including empty reviews', async t => {
+  const {createArchiveClient} = await import('./archive-client.ts');
+  const fixture = fixtureFetcher(CURRENT_FIXTURE);
+  const pointer = 'https://archive.test/viewer-publications/manifest.json';
+  const {release_id} = await (await fixture(pointer)).json();
+  const assets = new Map<string, string>();
+  function put(value: unknown) {
+    const bytes = JSON.stringify(value);
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    assets.set('/objects/' + hash + '.json', bytes);
+    return [hash, Buffer.byteLength(bytes)];
+  }
+  function member(bioguide_id: string, list_rows: number[], preparedHearings?: string) {
+    const key = bioguide_id.toLowerCase();
+    const documents = list_rows.map(list_row => ({list_row}));
+    return put([[key, put({[key]: {bioguide_id, list_rows, documents, preparedHearings}})]]);
+  }
+  const members = put({
+    '56': member('H001056', [0, 2, 3], 'partial'), // row 2 is hidden
+    '57': member('B001257', [], 'partial'),
+    '58': member('A000058', [1], 'verified'),
+    '59': member('A000059', [1]), // unreviewed base record
+    '60': member('A000060', [7], 'verified'), // outside this release
+  });
+  function person(key: string, rows: number[]) {
+    const docs = rows.map(list_row => ({list_row, format: 'pdf', witness_keys: []}));
+    return put([[key, put({[key]: stringify(docs)})]]);
+  }
+  const personSearch = {maxCaptured: 0, groups: {
+    '28': person('V000128', [0, 3]),
+    '58': person('A000058', []), // Held profile even though the member record has a PDF.
+    'ef': person('0123456789abcdef', [1]),
+  }};
+  const [sha256, size] = put({schema: 2, release_id, entities: {member: members}, personSearch,
+    people: {}, links: {}, entityCounts: {list: 7}, rowsPerDirectory: 7, rows: [put([])]});
+  const requests: string[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, init?: RequestInit) => {
+    const path = new URL(url).pathname;
+    requests.push(path);
+    if (path === '/selector.json') return Response.json({schema: 1, scope: 'archive', release_id,
+      root: {sha256, size, path: 'objects/' + sha256 + '.json'}});
+    if (assets.has(path)) return new Response(assets.get(path));
+    return fixture(url, init);
+  });
+
+  // Only bridge the worker transport. Both the archive worker and its Parquet reader run here.
+  const globals = globalThis as any;
+  globals.self = {};
+  globals.Worker = class {
+    onmessage!: (event: any) => void;
+    constructor() { globals.self.postMessage = (data: any) => this.onmessage({data: structuredClone(data)}); }
+    addEventListener() {}
+    postMessage(data: any) { void globals.self.onmessage({data: structuredClone(data)}); }
+    terminate() {}
+  };
+  const client = createArchiveClient(pointer, 'https://archive.test/', () => {}, 'https://archive.test/selector.json', true);
+  t.after(() => {client.dispose(); delete globals.Worker; delete globals.self;});
+  await import('./archive-worker.ts');
+  const results = async (query: any) => (await client.request('search', query)).rows.map((r: any) => r.list_row);
+  await results({member: undefined, person: undefined, limit: 1});
+  assert(!requests.includes('/selector.json'));
+  const cleared = {person: 'v000128', sort: 'document_date', offset: 0, limit: 1};
+  const pdf = {...cleared, format: ['pdf'], limit: 10};
+  assert.deepEqual(await results(cleared), [0]);
+  const personReads = requests.length;
+  assert.deepEqual(await results(pdf), [0, 3]);
+  assert.deepEqual(await results({...pdf, text: 'record'}), [3]);
+  assert.deepEqual(await results({...pdf, format: ['html']}), []);
+  assert.equal((await client.request('facets', pdf)).format.pdf, 2);
+  assert.equal(requests.length, personReads);
+  const url = 'https://fixture.test/record.pdf';
+  assert.deepEqual((await client.request('lookup', {url, query: pdf})).rows.map((r: any) => r.list_row), [3]);
+  const held = {person_key: 'A000058', format: ['pdf']};
+  assert.deepEqual(await results(held), []);
+  assert.equal((await client.request('facets', held)).format.pdf, undefined);
+  assert.equal((await client.request('lookup', {url, query: held})).total, 0);
+  assert.deepEqual(await results({person_keys: ['V000128', '0123456789ABCDEF']}), [0, 1, 3]);
+  assert.deepEqual(await results({...pdf, member: 'A000058'}), []);
+  const query = {member: 'H001056'};
+  await client.getMember(query.member);
+  const profileReads = requests.filter(path => path.startsWith('/objects/')).length;
+  assert.deepEqual(await results(query), [0, 3]);
+  assert.deepEqual(await results({...query, text: 'record'}), [3]);
+  assert.deepEqual(await results({...query, meeting_keys: ['118001']}), [0]);
+  assert.equal(requests.filter(path => path.startsWith('/objects/')).length, profileReads);
+  await assert.rejects(results({member: 'A000060'}), /Invalid reviewed member documents/);
+  assert.deepEqual(await results({member: 'B001257'}), []);
+  assert.deepEqual(await results({bioguide_ids: ['h001056', 'A000058']}), [0, 1, 3]);
+  assert.equal((await client.request('facets', query)).meeting_keys['118001'], 1);
+  const lookup = await client.request('lookup', {url: 'https://fixture.test/record.pdf', query});
+  assert.deepEqual(lookup.rows.map((r: any) => r.list_row), [3]);
+  assert(!requests.some(path => /\/(members|witnesses)\.parquet$/.test(path)));
+  assert.deepEqual(await results({member: 'A000059'}), []);
+});
 
 test('the release summary can load independently and a failed document list retries once for concurrent callers', async () => {
   const read=fixtureFetcher(CURRENT_FIXTURE);
@@ -155,10 +251,12 @@ db.execute(f"""COPY (
     REPLACE(
       CASE WHEN file_row_number = 0 THEN true ELSE false END AS hidden,
       CASE WHEN file_row_number = 1 THEN 'recovery' ELSE 'original' END AS saved_kind,
-      CASE WHEN file_row_number = 1 THEN ['ed-1', 'ed-2'] ELSE []::VARCHAR[] END AS version_keys
+      CASE WHEN file_row_number = 0 THEN 'Hidden title' WHEN file_row_number = 2 THEN 'Housing hearing' ELSE NULL END AS title,
+      CASE WHEN file_row_number = 1 THEN 'Download.aspx' ELSE filename END AS filename,
+      CASE WHEN file_row_number = 1 THEN ['ed-1', 'ed-2'] ELSE ['ed-1'] END AS version_keys
     )
   FROM read_parquet('{src}/list.parquet', file_row_number=true)
-  WHERE file_row_number < 2
+  WHERE file_row_number < 3
 ) TO '{dst}/list.parquet' (FORMAT PARQUET)""")
 db.execute(f"""COPY (
   SELECT * EXCLUDE(file_row_number)
@@ -166,18 +264,19 @@ db.execute(f"""COPY (
       CASE WHEN file_row_number = 1 THEN DATE '2025-03-10' ELSE NULL::DATE END AS removed_on,
       CASE WHEN file_row_number = 0 THEN 'Superseded complete record' ELSE NULL::VARCHAR END AS review_note,
       CASE WHEN file_row_number = 0 THEN DATE '2025-02-02' ELSE NULL::DATE END AS review_decided_at,
+      823296 AS saved_bytes,
       0 AS src_start, 0 AS src_len,
       0 AS rec_start,
       CASE WHEN file_row_number = 1 THEN 1 ELSE 0 END AS rec_len
     )
   FROM read_parquet('{src}/detail.parquet', file_row_number=true)
-  WHERE file_row_number < 2
+  WHERE file_row_number < 3
 ) TO '{dst}/detail.parquet' (FORMAT PARQUET)""")
 db.execute(f"""COPY (
-  SELECT link_key, list_row FROM read_parquet('{src}/links.parquet') WHERE list_row < 2
+  SELECT link_key, list_row FROM read_parquet('{src}/links.parquet') WHERE list_row < 3
 ) TO '{dst}/links.parquet' (FORMAT PARQUET)""")
 db.execute(f"""COPY (
-  SELECT * FROM read_parquet('{src}/urls.parquet') WHERE list_row < 2
+  SELECT * FROM read_parquet('{src}/urls.parquet') WHERE list_row < 3
 ) TO '{dst}/urls.parquet' (FORMAT PARQUET)""")
 db.execute(f"""COPY (
   SELECT * FROM read_parquet('{src}/sources.parquet') WHERE false
@@ -209,13 +308,28 @@ rel = hashlib.sha256(json.dumps([src_manifest['schema_version'], [[f['name'], f[
     });
     const customAll = await customReader.accountability({kind: 'all', limit: 20});
     assert.equal(customAll.counts.withIdentityNote, 1);
+    const editions=await customReader.accountability({kind:'multi_edition',q:'Housing hearing'});
+    assert.deepEqual(editions.rows.map((r:any)=>r.list_row),[1,2]);
+    assert.equal(editions.rows[0].document.edition_title,'Housing hearing');
+    assert.equal(editions.rows[0].document.title,null);
+    assert.equal(editions.rows[0].document.saved_bytes,823296);
+    assert.equal(editions.rows[1].document.edition_title,undefined);
     const customNotes = await customReader.accountability({kind: 'identity_notes', limit: 20});
     assert.equal(customNotes.total, 1);
     assert.equal(customNotes.rows.length, 1);
     assert.equal(customNotes.rows[0].list_row, 1);
 
     const customRemoved = await customReader.accountability({kind: 'removed', limit: 20});
-    const reviewRemoved = customRemoved.rows.find((r: any) => r.churn_kind === 'review_removed');
+    assert.deepEqual(customRemoved.rows.map((r:any)=>r.list_row),[1]);
+    assert.equal(customAll.total,3);
+    assert.equal(customAll.counts.all,3);
+    const matching=await customReader.accountability({kind:'all',q:'Housing hearing',limit:1});
+    assert.equal(matching.counts.hidden,0);
+    assert.equal(matching.counts.multiEdition,2);
+    assert.equal(matching.total,2);
+    assert.equal(matching.next,1);
+    const customReview=await customReader.accountability({kind:'review'});
+    const reviewRemoved = customReview.rows.find((r: any) => r.churn_kind === 'review_removed');
     assert(reviewRemoved, 'Expected review_removed row');
     assert.equal(reviewRemoved.review_note, 'Superseded complete record');
     assert.equal(reviewRemoved.review_decided_at, '2025-02-02');
@@ -338,18 +452,26 @@ test('Wave 2 topOrganizationsByTopic ranks linked testifying organizations and r
       {event_id: 119002, title: 'Farm Bill Markup', congress: 119, witness_keys: ['wk-2'], list_rows: [1]},
     ],
   };
+  const accessed: string[] = [];
   const entityStore = createArchiveEntities({
     count: docs.length,
     files: new Map(Object.keys(tables).map(n => [n + '.parquet', {}])),
     columns: new Map(['meeting_keys', 'witness_keys', 'congress', 'committee_keys'].map(c => [c, {}])),
     row: i => docs[i],
     value: (col, i) => (docs[i] as any)?.[col] ?? null,
-    entity: async name => tables[name] ?? [],
+    entity: async name => {accessed.push(name);return tables[name] ?? [];},
     resolve: async () => null,
     entry: async () => null,
     versions: async () => [],
   });
-  const top = await entityStore.topOrganizationsByTopic({topic: 'artificial intelligence'});
+  const topic='artificial intelligence';
+  const forCards=await entityStore.topOrganizationsByTopic({topic,includeIdentifiers:false});
+  assert(!accessed.includes('organization_ids'));
+  assert.deepEqual(forCards.rows[0].hearing_examples,[{id:'119001',title:'Artificial Intelligence Oversight'}]);
+  const top = await entityStore.topOrganizationsByTopic({topic});
+  assert(accessed.includes('organization_ids'));
+  assert.deepEqual(top.rows.map(row=>({...row,organization_ids:[]})),forCards.rows);
+  assert.equal(top.rows[0].organization_ids.length,1);
   assert.equal(top.state, 'ready');
   assert.equal(top.rows.length, 1);
   assert.equal(top.rows[0].org_id, 'org-ai');
@@ -438,17 +560,28 @@ test('Wave 2 cross-branch deep links use verified SpicyGov table+where params an
   assert.equal('spicyGovOrganizationUrl' in archiveMeta, false);
   assert.equal('deltaTrackBillUrl' in archiveMeta, false);
 
-  const hearingHref = archiveMeta.spicyGovHearingUrl({event_id: 118001});
+  const hearingHref = archiveMeta.spicyGovHearingUrl({congress:118,chamber:'House',event_id:115538});
   assert(hearingHref);
   const hearingUrl = new URL(hearingHref);
   assert.equal(hearingUrl.origin, 'https://spicygov.ai');
   assert.equal(hearingUrl.searchParams.get('table'), 'committee_meetings');
-  assert.deepEqual(JSON.parse(hearingUrl.searchParams.get('where') ?? '[]'), [{column: 'event_id', value: '118001'}]);
+  assert.deepEqual(JSON.parse(hearingUrl.searchParams.get('where') ?? '[]'), [
+    {column:'congress',value:'118'}, {column:'chamber',value:'house'}, {column:'event_id',value:'115538'},
+  ]);
+  assert.equal(hearingUrl.searchParams.get('view'), 'profile');
+  assert.equal(archiveMeta.spicyGovHearingUrl({event_id:115538}), null);
+  assert.equal(archiveMeta.spicyGovHearingUrl({event_id:115538,congress:118,chamber:'joint'}), null);
   assert.equal(archiveMeta.spicyGovHearingUrl({title: 'Missing ID'}), null);
+
+  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,chamber:'senate',event_id:115538}),null);
+  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,chamber:'house',event_id:999999}),null);
+  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,event_id:333708}),null);
+  assert.match(archiveMeta.spicyGovHearingUrl({congress:118,event_id:333708,chamber_basis:'source_chamber_unknown'})!,/nochamber/);
 
   const billHref = archiveMeta.spicyGovBillUrl('119-hr-475');
   assert(billHref);
   const billUrl = new URL(billHref);
+  assert.equal(billUrl.searchParams.get('view'), 'profile');
   assert.equal(billUrl.origin, 'https://spicygov.ai');
   assert.equal(billUrl.searchParams.get('table'), 'congress_bills');
   assert.deepEqual(JSON.parse(billUrl.searchParams.get('where') ?? '[]'), [{column: 'bill_id', value: '119-hr-475'}]);

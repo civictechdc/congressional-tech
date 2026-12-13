@@ -79,7 +79,9 @@ export function recoveryLabel(kind: string){
     explicit_retained_download_wrapper:'Retained download wrapper'} as Record<string,string>)[kind]??kind;
 }
 
-export function rankDocumentDateEpoch(v: number,maxPlausibleDateEpoch: number): number{
-  if(Number.isNaN(v))return -Infinity;
+// An explicit rejection of a filename date takes precedence over the rolling date window.
+export function rankDocumentDateEpoch(v: number,maxPlausibleDateEpoch: number,status?: string|null,captured?: Date|number|string|null): number{
+  if(status==='suspect')v=captured==null?NaN:typeof captured==='string'?Date.parse(captured):Number(captured);
+  if(!Number.isFinite(v))return -Infinity;
   return v<=maxPlausibleDateEpoch?v:-1e15+v*1e-6;
 }

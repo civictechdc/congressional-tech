@@ -1,4 +1,5 @@
-import {searchPublishedPerson} from '../reader/person-document-search.ts';
+import {normalizePersonKey} from '../reader/witness-labels.ts';
+import {decodePersonDocuments,pagePersonDocuments,supportsPersonSearch} from '../reader/person-document-search.ts';
 
 type Ref = [string,number];
 type Ranges = [string|number,Ref][];
@@ -127,20 +128,31 @@ export function openPublishedRecords(root:Root,releaseId:string,read:(digest:str
       });
     }};
   }
+  // Person search and member cards have different rules. Cache their row numbers separately.
+  let lastPerson: {key:string; rows:number[]} | undefined;
+  let lastMember: {key:string; rows:number[]} | undefined;
   async function entity(operation:string,args:Record<string,any>,signal:AbortSignal){
-    if(operation==='search'){
+    if(operation==='search'||operation==='personRows'){
       const index=root.personSearch;
-      if(!index)return null;
-      return searchPublishedPerson(args,index.maxCaptured,root.entityCounts.list,key=>{
-        const ref=index.groups[key.slice(-2)];
-        return ref ? ranged(ref,key,signal) : Promise.resolve(null);
-      });
+      if(!index || (operation==='search' && !supportsPersonSearch(args)))return null;
+      const key=normalizePersonKey(args.person);
+      if(!keyPattern.test(key))return null;
+      if(operation==='personRows' && lastPerson?.key===key)return {value:lastPerson.rows};
+      const ref=index.groups[key.slice(-2)];
+      if(!ref)return null;
+      const encoded=await ranged(ref,key,signal);
+      if(encoded===null)return null;
+      const docs=decodePersonDocuments(encoded,root.entityCounts.list);
+      lastPerson={key,rows:docs.map(doc=>doc.list_row)};
+      return operation==='personRows' ? {value:lastPerson.rows} : pagePersonDocuments(args,index.maxCaptured,docs);
     }
-    let kind=operation;
+    const memberRows=operation==='memberRows';
+    let kind=memberRows?'member':operation;
     const key=String(args.eventId??args.event_id??args.committeeKey??args.committee_key??
       args.bioguideId??args.bioguide_id??args.orgId??args.org_id??args.subjectKey??args.subject_key??
       args.bill_id??args.nomination_id??args.witnessKey??args.witness_key??args.key??'').trim().toLowerCase();
     if(!key || !root.entities || args.date || args.congress) return null;
+    if(memberRows && lastMember?.key===key)return {value:lastMember.rows};
     if(kind==='subject')kind=/^(?:\d+-)?pn[- ]?\d/i.test(key)?'nomination':'bill';
     if(!Object.hasOwn(root.entities,kind))return null;
     const directories=await fetchRef(root.entities[kind],signal,true);
@@ -157,6 +169,13 @@ export function openPublishedRecords(root:Root,releaseId:string,read:(digest:str
     if(kind==='organization')value.hearings=value.appearances;
     const restore=(rows:any[])=>{for(const doc of rows??[])restoreDates(doc);};
     restore(value.documents);
+    if(kind==='member' && (value.preparedHearings==='verified'||value.preparedHearings==='partial')){
+      check(Array.isArray(value.documents) && Array.isArray(value.list_rows) && value.list_rows.length===value.documents.length &&
+        value.list_rows.every((row:number,i:number)=>Number.isSafeInteger(row) && row>=0 &&
+          row<root.entityCounts.list && row===value.documents[i]?.list_row),'Invalid reviewed member documents.');
+      lastMember={key,rows:value.list_rows.slice()};
+      if(memberRows)return {value:lastMember.rows};
+    }else if(memberRows)return null;
     if(kind==='meeting')for(const witness of value.witnesses??[])restore(witness.documents);
     return {value};
   }

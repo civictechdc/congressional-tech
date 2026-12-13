@@ -47,7 +47,7 @@ const statusLabel = {
 
   <section class="section">
     <div class="container">
-      <form class="filters" aria-label="Filter proposals" data-filter-form>
+      <form class="filters" aria-label="Filter proposals" data-filter-form autocomplete="off">
         <fieldset class="filter-group">
           <legend class="filter-legend eyebrow">Theme</legend>
           <div class="chip-row">
@@ -99,7 +99,7 @@ const statusLabel = {
             data-theme-section={theme.data.id}
           >
             <h2 class="section-heading">
-              <span class="theme-roman">{theme.data.id}.</span>
+              <span class="theme-roman">{theme.data.id}.</span>{' '}
               {theme.data.title}
             </h2>
             {theme.data.focus && (
@@ -147,7 +147,7 @@ const statusLabel = {
             <div class="proposal-grid">
               <a
                 class="card card--gold proposal-card"
-                href={withBase('/projects/')}
+                href={withBase(`/projects/#project-${inflation.data.id}`)}
                 data-proposal
                 data-theme="V"
                 data-status="built"
@@ -169,7 +169,7 @@ const statusLabel = {
 </Base>
 
 <script>
-  // Tiny vanilla filter: two radio groups toggle card visibility.
+  // The URL owns the filters on initial load, refresh and history navigation.
   const form = document.querySelector<HTMLFormElement>('[data-filter-form]');
   const cards = [...document.querySelectorAll<HTMLElement>('[data-proposal]')];
   const sections = [
@@ -177,17 +177,19 @@ const statusLabel = {
   ];
   const empty = document.querySelector<HTMLElement>('[data-filter-empty]');
 
-  function applyFilters() {
+  const radios = form?.querySelectorAll<HTMLInputElement>('input[type=radio]') ?? [];
+  const names = ['theme', 'status'] as const;
+
+  function restoreFilters() {
     if (!form) return;
-    const data = new FormData(form);
-    const theme = String(data.get('theme') ?? 'all');
-    const status = String(data.get('status') ?? 'all');
-    for (const chip of form.querySelectorAll<HTMLElement>('.chip')) {
-      const input = chip.querySelector<HTMLInputElement>('input');
-      if (input) {
-        chip.dataset.active = String(input.checked);
-      }
+    const params = new URLSearchParams(location.search);
+    form.reset();
+    for (const radio of radios) {
+      if (radio.value === params.get(radio.name)) radio.checked = true;
     }
+    const data = new FormData(form);
+    const theme = data.get('theme');
+    const status = data.get('status');
     let visible = 0;
     for (const card of cards) {
       const show =
@@ -205,8 +207,22 @@ const statusLabel = {
     if (empty) empty.hidden = visible > 0;
   }
 
-  form?.addEventListener('change', applyFilters);
-  applyFilters();
+  form?.addEventListener('change', () => {
+    const url = new URL(location.href);
+    const data = new FormData(form);
+    for (const name of names) {
+      const value = String(data.get(name));
+      if (value === 'all') url.searchParams.delete(name);
+      else url.searchParams.set(name, value);
+    }
+    // A theme link from Home may now point to a hidden section.
+    if (url.hash.startsWith('#theme-')) url.hash = '';
+    history.pushState(null, '', url);
+    restoreFilters();
+  });
+  window.addEventListener('popstate', restoreFilters);
+  window.addEventListener('pageshow', restoreFilters);
+  restoreFilters();
 </script>
 
 <style>
@@ -293,16 +309,12 @@ const statusLabel = {
     box-shadow: var(--ctdc-shadow-sm);
   }
 
-  .chip[data-active="true"] span,
-  .chip:has(input:checked) span,
   .chip input:checked + span {
     background: var(--ctdc-primary);
     border-color: var(--ctdc-primary);
     color: #fff;
   }
 
-  .chip[data-active="true"]:hover span,
-  .chip:has(input:checked):hover span,
   .chip:hover input:checked + span {
     color: #fff;
   }

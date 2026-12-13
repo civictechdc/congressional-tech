@@ -1,3 +1,5 @@
+import {recordedCongresses} from './member-service.ts';
+import {ExplorerLink} from './ExplorerLink.tsx';
 import {committeeLabel, congressLabel, indexCommittees, type CommitteeCatalogInput} from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
 import type {MemberAssignmentHistory} from './spicyentities-lookup.ts';
@@ -40,11 +42,11 @@ export function MemberCommitteeAssignments({roster, history, catalog, compact, o
     const rows = [...roster].sort((a,b) => Number(b.congress || 0) - Number(a.congress || 0));
     const name = rows.find(row => row.name)?.name || history.find(row => row.name)?.name ||
       committeeLabel(code, indexed, rows[0]?.congress) || history[0]?.entityId || 'Committee name unavailable';
-    const congresses = [...new Set(rows.map(row => congressLabel(row.congress)).filter(Boolean))].join(', ');
+    const congresses = recordedCongresses(rows.map(row => row.congress));
     const navigable = code && (rows.length || indexed.has(code));
     return <li key={id} data-member-committee={id}>
-      {navigable && onCommittee
-        ? <button type="button" className="explorer-text-button" onClick={()=>onCommittee(code)}><strong>{name}</strong></button>
+      {navigable
+        ? <ExplorerLink tab="committees" field="committee" value={code} onOpen={onCommittee}><strong>{name}</strong></ExplorerLink>
         : <strong>{name}</strong>}
       {congresses && <div className="archive-source-meta">{congresses}</div>}
       <details data-member-committee-history>

@@ -17,8 +17,6 @@ from congress_shared.cli import add_global_args, add_youtube_args, configure_log
 from congress_shared.resources import CONGRESS_METADATA, DEFAULT_CHANNELS_CSV
 
 from youtube_api.tables import (
-    get_all_committee_names,
-    get_all_committee_handles,
     map_system_code_committee_handles,
     open_tinydb_for_committee,
 )
@@ -47,6 +45,7 @@ class EventIdReport:
     chamber: str = "house"
     ## videos with captions published (YouTube's contentDetails.caption flag)
     with_captions: int = 0
+    system_code: str = ""
 
 
 def main(
@@ -67,15 +66,11 @@ def main(
     if nthreads is None:
         nthreads = multiprocessing.cpu_count()
 
-    ## load all the names & their indices
-    committee_names = get_all_committee_names(
-        csv_path=channels_csv_path
-    )
-
-    ## load all the corresponding handles and system codes
-    committee_handles = get_all_committee_handles(channels_csv_path)
-    committee_codes = list(map_system_code_committee_handles(channels_csv_path))
-    for committee_index, committee_name in enumerate(committee_names):
+    # Registry order selects the TinyDB file. Keep each committee's identity
+    # alongside its channels throughout aggregation and publication.
+    committees = map_system_code_committee_handles(channels_csv_path)
+    for committee_index, (system_code, committee) in enumerate(committees.items()):
+        committee_name = committee["name"]
         try:
             ## define args required for opening the correct tinydb
             tinydb_args = dict(
@@ -86,10 +81,9 @@ def main(
             )
             committee_db = open_tinydb_for_committee(**tinydb_args)
 
-            chamber = CHAMBER_BY_CODE_PREFIX[committee_codes[committee_index][0]]
+            chamber = CHAMBER_BY_CODE_PREFIX[system_code[0]]
 
-            handles = committee_handles[committee_index]
-            for handle in handles:
+            for handle in committee["handles"]:
                 if handle == "":
                     ## skip when we're in a row that has fewer
                     ##  handles than the max # (-> empty column)
@@ -98,23 +92,15 @@ def main(
                 ## load the tinydb table
                 all_videos = committee_db.table(f"youtube_videos_{handle}")
 
-                ## keep track of # of videos for validation at the end
                 total_count = len(all_videos)
-                running_count = 0
-
-                ## loop through each congress to split metrics by congress #
-                ##  define the args for generating each row of the report
-                argss = [
-                    (committee_name, handle, int(congress_num), congress_meta, chamber, date_basis, committee_db)
+                reports = [
+                    generate_report_for_congress_number(
+                        committee_name, handle, int(congress_num), congress_meta, chamber,
+                        date_basis=date_basis, db=committee_db, system_code=system_code,
+                    )
                     for congress_num, congress_meta in CONGRESS_METADATA.items()
                 ]
-
-                reports = [
-                    generate_report_for_congress_number(*args) for args in argss
-                ]
-
-                ## concatenate the rows
-                running_count = sum([report.total_videos for report in reports])
+                running_count = sum(report.total_videos for report in reports)
 
                 ## validate that we didn't accidentally exclude any videos
                 if total_count != running_count:
@@ -147,6 +133,7 @@ def generate_report_for_congress_number(
     chamber: str,
     date_basis: DateBasis = "playlist_added",
     db: TinyDB | None = None,
+    system_code: str = "",
 ):
     if date_basis not in DATE_FIELDS:
         raise ValueError(f"Unknown YouTube date basis: {date_basis}")
@@ -196,6 +183,7 @@ def generate_report_for_congress_number(
         meta.get(chamber, ""),  ## party in control of this chamber (none for joint)
         chamber,
         with_captions_count,
+        system_code,
     )
     logging.info(f"Reporting {row}")
     return row
@@ -206,7 +194,7 @@ def write_to_csv(report: list[EventIdReport], output_path: Path):
         return
     field_names = list(report[0].__annotations__.keys())
     with open(output_path, mode="w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=field_names)
+        writer = csv.DictWriter(file, fieldnames=field_names, lineterminator="\n")
 
         writer.writeheader()
         for row in report:

@@ -112,3 +112,11 @@ test('uses the printed package for errata only when it identifies one hearing', 
   assert.deepEqual(hearings.map(h => h.hearingDocuments.map(d => d.list_row)), [[67758, 67759], [], []]);
   assert.deepEqual(otherDocuments.map(d => d.list_row), [67760, 67761, 67762]);
 });
+
+test('an explicit volume listing keeps the print without assigning the first sitting', () => {
+  const {hearings} = groupWitnessHearingDocuments([
+    {package_id:'CHRG-114hhrg98359',occasion:'package:CHRG-114hhrg98359',witness_key:'print'},
+  ], [{list_row:1,filename:'CHRG-114hhrg98359.pdf',document_kind:['published-hearing'],meeting_keys:['104319']}]);
+  assert.equal(hearings[0].indexedEvent,false);
+  assert.deepEqual(hearings[0].hearingDocuments.map(d=>d.list_row),[1]);
+});

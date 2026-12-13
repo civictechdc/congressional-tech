@@ -14,6 +14,7 @@ import {
   buildSpicyGovLinks,
   externalEntityIdUrl,
   normalizeEntityScheme,
+  type DashboardCoverage,
   type SpicyGovDeepLink,
 } from './entity-resolvers.ts';
 
@@ -96,7 +97,20 @@ export interface EntityBrief {
   readonly kind_detail: string | null;
 }
 
+export interface TestimonyEvidence {
+  readonly witnessKey: string;
+  readonly personKey?: string;
+  readonly title?: string;
+  readonly date?: string;
+  readonly eventId?: string;
+  readonly packageId?: string;
+  readonly documentKey?: string;
+  readonly hearingUrl?: string;
+  readonly organizations: readonly {id: string; name: string}[];
+}
+
 export interface ResolvedStandingRelationship {
+  readonly testimony?: TestimonyEvidence;
   readonly relationship_key: string;
   readonly relationship_type: string;
   readonly direction: 'outgoing' | 'incoming';
@@ -142,6 +156,7 @@ export interface ResolvedSpicyEntity {
   readonly identifiers: readonly ResolvedCrossIdentifier[];
   readonly spicyGovLinks: readonly SpicyGovDeepLink[];
   readonly relationships: readonly ResolvedStandingRelationship[];
+  readonly scopeHash?: string;
   readonly relationshipsRef?: readonly [string, number];
   readonly relationshipsSummary: StandingRelationshipsSummary;
 }
@@ -172,6 +187,8 @@ export interface MemberAssignmentHistory {
 }
 
 export interface SpicyEntitiesLookupResponse {
+  readonly attribution?: 'held' | 'partial' | 'verified' | 'unmapped' | 'registry';
+  readonly publisherMember?: string;
   readonly memberAssignments?: readonly MemberAssignmentHistory[];
   readonly lookupReleaseId?: string;
   readonly resolved: boolean;
@@ -452,8 +469,7 @@ export function parseEmbeddedIdentifiersTsv(raw: unknown): ResolvedCrossIdentifi
         Number(b.is_primary) - Number(a.is_primary) ||
         a.source_system.localeCompare(b.source_system) ||
         a.source_identifier.localeCompare(b.source_identifier),
-    )
-    .slice(0, 25);
+    );
 }
 
 export function parseEmbeddedIdentifiers(raw: unknown): ResolvedCrossIdentifier[] {
@@ -462,7 +478,6 @@ export function parseEmbeddedIdentifiers(raw: unknown): ResolvedCrossIdentifier[
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .slice(0, 25)
       .map((entry) => {
         const source_system = String((entry as Record<string, unknown>)?.s ?? '');
         const source_identifier = String((entry as Record<string, unknown>)?.v ?? '');
@@ -985,7 +1000,11 @@ export function resolvedIdentity(
   crossIds: ResolvedCrossIdentifier[],
   enrichedRels: ResolvedStandingRelationship[],
   summary: StandingRelationshipsSummary,
+  coverage?: DashboardCoverage,
 ): ResolvedSpicyEntity {
+  // Apply the preview limit after attribution. Internal appearance references
+  // must never crowd a public source out of the profile.
+  const identifiers = crossIds.filter(id => id.source_system !== 'ct_witness_appearance').slice(0, 25);
   return {
     entity_id: String(row.entity_id),
     entity_kind: String(row.entity_kind ?? ''),
@@ -996,9 +1015,10 @@ export function resolvedIdentity(
     current_entity_id: row.current_entity_id != null ? String(row.current_entity_id) : null,
     current_successor_entity_ids: parseSuccessorIds(row.current_successor_entity_ids),
     identifier_count: Number(row.identifier_count ?? crossIds.length),
-    identifiers: crossIds,
+    identifiers,
     spicyGovLinks: buildSpicyGovLinks(
-      crossIds.map((c) => ({scheme: c.source_system, value: c.source_identifier})),
+      identifiers.map((c) => ({scheme: c.source_system, value: c.source_identifier})),
+      coverage,
     ),
     relationships: enrichedRels,
     relationshipsSummary: summary,
@@ -1181,7 +1201,6 @@ export async function lookupSpicyEntities(
           filter: {entity_id: {$eq: eid}},
         })) as Record<string, unknown>[];
         crossIds = peerRows
-          .slice(0, 25)
           .map((p) => {
             const source_system = String(p.source_system ?? '');
             const source_identifier = String(p.source_identifier ?? '');

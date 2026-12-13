@@ -3,6 +3,9 @@ id: "IV.2"
 title: "Bill Delay Tracker"
 theme: "IV"
 status: "idea"
+explorer:
+  tab: subjects
+  label: "Review bill actions and dates"
 ---
 
 Dashboard that measures the lag between bill text publication and Congress.gov summary availability, with key metrics.

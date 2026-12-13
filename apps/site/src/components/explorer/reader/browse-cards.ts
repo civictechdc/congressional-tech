@@ -5,7 +5,7 @@ const fields:Record<string,string[]> = {
   members: ['bioguide_id','name','state','district','party','chamber'],
   organizations: ['org_id','taxonomy_parent','taxonomy_category','kind','appearance_count','display_name'],
 };
-const subjectFields = ['subject_key','bill_id','nomination_id','kind','citation','bill_type','bill_number','short_title','title','description','congress','status','stage','policy_area','latest_action_date','introduced_date','received_date','sponsor_name'];
+const subjectFields = ['subject_key','bill_id','nomination_id','kind','citation','bill_type','bill_number','short_title','title','description','congress','status','stage','policy_area','latest_action_date','introduced_date','received_date','sponsor_name','sponsor_member_key'];
 for(const kind of ['subjects','bills','nominations']) fields[kind]=subjectFields;
 
 export function cardPage(kind:string, page:any) {

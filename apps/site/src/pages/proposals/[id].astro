@@ -1,5 +1,6 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content';
+import ProjectLink from '../../components/ProjectLink.astro';
 import Base from '../../layouts/Base.astro';
 import { withBase } from '../../lib/paths';
 
@@ -26,7 +27,11 @@ const statusLabel = {
   'in-progress': 'In progress',
   idea: 'Idea',
 } as const;
-const status = proposal.data.status;
+const { status, explorer } = proposal.data;
+const project = status === 'built' ? await getEntry('projects', id) : undefined;
+const issue = new URL('https://github.com/civictechdc/congressional-tech/issues/new');
+issue.searchParams.set('title', `Proposal ${id} — ${proposal.data.title}`);
+issue.searchParams.set('body', `[Proposal ${id}](${new URL(Astro.url.pathname, Astro.site)})\n\n`);
 ---
 
 <Base
@@ -62,6 +67,14 @@ const status = proposal.data.status;
 
   <section class="section">
     <div class="container">
+      {explorer && (
+        <div class="related-work">
+          <span class="eyebrow">Available in Congress Explorer</span>
+          <a class="slide-link" href={withBase(`/archive/?tab=${explorer.tab}`)}>
+            {explorer.label} →
+          </a>
+        </div>
+      )}
       <article class="prose">
         <Content />
       </article>
@@ -89,28 +102,12 @@ const status = proposal.data.status;
           </aside>
         )
       }
-      {
-        proposal.data.repo && (
-          <p class="repo-cta">
-            <a class="btn btn--primary" href={proposal.data.repo}>
-              View the code on GitHub
-            </a>
-          </p>
-        )
-      }
-      {
-        status === 'built' && (
-          <p class="built-note">
-            This proposal is built — see it on the{' '}
-            <a href={withBase('/projects/')}>projects page</a>{proposal.data.id === 'I.2' ? (
-              <>
-                {' '}or open the{' '}
-                <a href={withBase('/youtube-coverage/')}>live dashboard</a>.
-              </>
-            ) : '.'}
-          </p>
-        )
-      }
+      <div class="proposal-actions">
+        {project && <ProjectLink class="btn btn--primary" project={project} />}
+        {proposal.data.repo && <a class="slide-link" href={proposal.data.repo}>View source code</a>}
+        <a class="slide-link" href={issue.href}>Suggest a change to proposal {id} on GitHub →</a>
+        <a class="slide-link" href={withBase('/contribute/')}>How to contribute</a>
+      </div>
     </div>
   </section>
 </Base>
@@ -204,13 +201,22 @@ const status = proposal.data.status;
     color: var(--ctdc-ink-muted);
   }
 
-  .repo-cta {
-    margin-top: var(--ctdc-space-xl);
+  .related-work,
+  .proposal-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ctdc-space-xs) var(--ctdc-space-md);
+    max-width: 46rem;
   }
 
-  .built-note {
-    margin-top: var(--ctdc-space-lg);
-    color: var(--ctdc-ink-muted);
-    font-size: var(--ctdc-text-sm);
+  .related-work {
+    margin-bottom: var(--ctdc-space-lg);
+  }
+
+  .proposal-actions {
+    margin-top: var(--ctdc-space-xl);
+    padding-top: var(--ctdc-space-md);
+    border-top: 1px solid var(--ctdc-hairline-on-light);
   }
 </style>
