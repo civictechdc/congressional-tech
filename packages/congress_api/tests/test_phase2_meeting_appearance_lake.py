@@ -3171,3 +3171,13 @@ def test_govinfo_agency_first_witnesses_preserve_the_directors_portfolio():
     ]
     rows = appearance_records.extract_mods_appearances(_mods_lines(*(", ".join(line) for line in lines)))
     assert [(r["organization"], r["name"], r["position"]) for r in rows] == lines
+
+
+def test_mods_surname_first_quoted_nickname_keeps_member_statement():
+    # https://www.govinfo.gov/metadata/pkg/CHRG-110hhrg34823/mods.xml, witness 16
+    line = ("Scott, Hon. Robert C. ``Bobby,'' a U.S. Representative in Congress from the State of Virginia, "
+            "Statement submitted for the record on H.R. 1294")
+    rows = appearance_records.extract_mods_appearances(_mods_lines(line))
+    assert [(r["name"], r["position"], r["witness_type"]) for r in rows] == [
+        ('Robert C. "Bobby" Scott', "a U.S. Representative in Congress from the State of Virginia", "member_statement")
+    ]
