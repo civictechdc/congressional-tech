@@ -125,7 +125,7 @@ def test_archive_model_checks_observed_source_and_survivor(tmp_path):
                 ),
                 dict(
                     name=current,
-                    sql=f"""SELECT witness_key,person_key,decode(digest,'hex') AS record_sha,
+                    sql=f"""SELECT witness_key,person_key,cast(NULL AS BIGINT) AS event_id,decode(digest,'hex') AS record_sha,
                           source_locator,cast(NULL AS VARCHAR) AS superseded_by FROM {observed}""",
                 ),
             ]
@@ -268,7 +268,7 @@ def test_v2_refuses_unreviewed_profile_membership(tmp_path):
             dict(
                 name=f"current_{name}",
                 sql=f"""
-            SELECT witness_key,person_key,decode(digest,'hex') AS record_sha,
+            SELECT witness_key,person_key,cast(NULL AS BIGINT) AS event_id,decode(digest,'hex') AS record_sha,
                    source_locator,superseded_by FROM rows_{name}""",
             )
         )

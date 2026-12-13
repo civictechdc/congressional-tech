@@ -235,6 +235,20 @@ def _uncleared_roster_sql(with_prior):
           AND ({invalid})"""
 
 
+def _reviewed_successors():
+    """Only admit independently reviewed roster citations for superseded print rows."""
+    data = (MEASURE / "fixtures/reviewed-witness-successors.json").read_bytes()
+    if hashlib.sha256(data).hexdigest() != "36dde72f4b94a271172e530e2af9dc662f017bc9835f4a569ce76f508c6d71f1":
+        raise ValueError("Unqualified hearing roster succession")
+    # The original citation is checked separately against the pinned decision.
+    return " OR ".join(
+        f"""(w.witness_key='{row["original"]}' AND w.event_id={row["event_id"]}
+          AND s.witness_key='{row["successor"]}' AND s.source_locator='{row["source_locator"]}'
+          AND encode(s.record_sha,'hex')='{row["record_sha"]}')"""
+        for row in json.loads(data)
+    )
+
+
 def mismatched_reviewed_sources_sql(with_prior):
     # A partial archive can omit an entire reviewed group. If any reference occurs in this
     # archive or its prior release, every source citation and its resulting assignment must agree.
@@ -258,9 +272,12 @@ def mismatched_reviewed_sources_sql(with_prior):
             WHERE d.policy_version IN ({policies}) AND d.action='accepted'
               AND NOT EXISTS (SELECT 1 FROM person_decisions rev WHERE rev.action='revoked' AND rev.target_key=d.decision_id)
         ) r LEFT JOIN witnesses_export w ON w.witness_key=r.ref['witness_key'] {prior_join}
+        LEFT JOIN witnesses_export s ON s.witness_key=w.superseded_by
+          AND s.event_id=w.event_id AND s.person_key=w.person_key AND s.superseded_by IS NULL
         GROUP BY r.decision_id
         HAVING bool_or(w.witness_key IS NOT NULL{observed}) AND bool_or(
-            w.witness_key IS NULL OR w.person_key IS DISTINCT FROM r.target_key OR w.superseded_by IS NOT NULL
+            w.witness_key IS NULL OR w.person_key IS DISTINCT FROM r.target_key
+            OR (w.superseded_by IS NOT NULL AND NOT coalesce(({_reviewed_successors()}),false))
             OR encode(w.record_sha,'hex') IS DISTINCT FROM r.ref['record_sha']
             OR w.source_locator IS DISTINCT FROM r.ref['source_locator']{prior_mismatch})
         UNION ALL

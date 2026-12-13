@@ -1,0 +1,26 @@
+[
+  {
+    "original": "74324abe0f4ba256",
+    "name": "Laura Batcha",
+    "event_id": 114534,
+    "successor": "2926e1efdb118e47",
+    "source_locator": "congress_gov:witness[2]",
+    "record_sha": "0c4cb73f1cc88b1958f2b586bf3c6640221b7861f6024892fb758f1173005d7a"
+  },
+  {
+    "original": "c743fe253903fd7c",
+    "name": "Robert Johansson",
+    "event_id": 114443,
+    "successor": "b17e485f9a3969c4",
+    "source_locator": "congress_gov:witness[9]",
+    "record_sha": "0f4ebdf0cb7cf809a4c09cac494f61e9f90c7ed24c00a23eeb9c0c3bc9edafa1"
+  },
+  {
+    "original": "fc025aa47045c6e6",
+    "name": "Davy G. Leghorn",
+    "event_id": 108558,
+    "successor": "fa7bfa8910f53950",
+    "source_locator": "house_xml:panel[2]/witness[1]",
+    "record_sha": "90288304d0fa142798facf9f64146023dde335c5429218314c3219bc8a716bd4"
+  }
+]
