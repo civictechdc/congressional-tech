@@ -7,6 +7,17 @@ import {
   type InlineCitationRef,
 } from './inline-citations.ts';
 
+function documentFetch(origin: string): typeof fetch {
+  if (!import.meta.env?.PUBLIC_ARCHIVE_DOCS_PROXY) return fetch;
+  const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+  return (input, init) => {
+    if (typeof input === 'string' && input.startsWith(origin + '/v1/')) {
+      return fetch(base + '/_document-search' + input.slice(origin.length), init);
+    }
+    return fetch(input, init);
+  };
+}
+
 export interface CitationSource {
   table: string;
   record: string;
@@ -112,7 +123,7 @@ export async function searchSpicyPassages(
   const trimmed = String(query ?? '').trim();
   const origin = (options.origin || SPICYENGINE_SEARCH_ORIGIN).replace(/\/+$/, '');
   const limit = Math.min(10, Math.max(1, Number(options.limit) || 10));
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? documentFetch(origin);
   const typedReference = /^cited_reference:\s*([a-z][a-z_0-9]*:.+)$/i.exec(trimmed)?.[1];
   const citedReference = options.citedReference ?? typedReference;
   const mode = citedReference ? 'fulltext' : options.mode ?? 'hybrid';
@@ -268,7 +279,7 @@ export async function readSpicySection(
   reason?: string;
 }> {
   const origin = (options.origin || SPICYENGINE_SEARCH_ORIGIN).replace(/\/+$/, '');
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = options.fetcher ?? documentFetch(origin);
   let path = sectionUrl;
   if (sectionUrl.startsWith(origin + '/')) {
     path = '/' + sectionUrl.slice(origin.length + 1);

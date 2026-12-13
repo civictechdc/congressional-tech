@@ -21,6 +21,7 @@ const rawBase=import.meta.env.PUBLIC_ARCHIVE_RAW_BASE_URL||'https://congressiona
           <p class="explorer-note">Browse hearings, committees, witnesses, members, bills, nominations, and preserved documents.</p>
         </div>
         <div class="explorer-page-links">
+          {import.meta.env.PUBLIC_ARCHIVE_VPACK_ORIGIN && <a href={withBase('/archive/search/')}>Search all records</a>}
           <a href={withBase('/mcp/')}>Use this data with your AI assistant</a>
         </div>
       </div>

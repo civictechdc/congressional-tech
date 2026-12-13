@@ -2,7 +2,7 @@
 from hashlib import sha256
 import time
 
-from . import ARCHIVE_SEARCH_TOOLS, TOOL_NAMES, __version__
+from . import ARCHIVE_SEARCH_TOOLS, DATA_SEARCH_TOOLS, TOOL_NAMES, __version__
 from .citations import TEXT_READER_VERSION
 
 
@@ -16,6 +16,8 @@ async def check_client(client, release_id=None, *, plan=None, require_research=F
     tools = await client.list_tools()
     listed = {tool.name for tool in tools}
     expected = TOOL_NAMES | ARCHIVE_SEARCH_TOOLS if require_archive_search or listed & ARCHIVE_SEARCH_TOOLS else TOOL_NAMES
+    if listed & DATA_SEARCH_TOOLS:
+        expected |= DATA_SEARCH_TOOLS
     assert listed == expected, (listed - expected, expected - listed)
     assert all(tool.annotations.read_only_hint for tool in tools)
     assert client.server_info is not None and client.server_info.version == __version__
@@ -48,6 +50,11 @@ async def check_client(client, release_id=None, *, plan=None, require_research=F
     overview = await call('get_overview')
     status = await call('get_dataset_status')
     assert overview['release_id'] == status['release_id'] == release_id
+    if DATA_SEARCH_TOOLS <= expected:
+        discovery = await call('search_data', {'query': 'votes by individual members', 'limit': 5})
+        assert 'archive_data_search' in overview['capabilities']
+        assert discovery['release_id'] == release_id and discovery['datasets']
+        record('search_data', datasets=len(discovery['datasets']))
     archive_search_read = False
     if ARCHIVE_SEARCH_TOOLS <= expected:
         health = await call('docs_health')

@@ -302,3 +302,67 @@ Congress.gov meeting JSON and GovInfo hearing HTML also give the retained
 `youtube_webvtt`. The writer verifies the source shape and records holds
 alongside successful reads. It retains source-version identity separately from
 the selected archive records.
+
+## Build and run archive data search
+
+Archive data search derives a BGE Small VPack catalog from the selected archive
+manifest and schema. It includes every published table, its row count, declared
+keys, related tables, and query recipes. A second index covers the descriptive
+tables listed as `record_search` in the output manifest. Use `get_dataset_info`
+and `query_sql` for exact keys, joins, and counts across all tables. The existing
+SpicyEngine connection supplies document passages and citations.
+
+Use the Full Silicon environment with `fast-bge-small`, `fast-shared`, and the
+BGE Small weights installed. Run the build from the Congressional Tech checkout.
+Set `archive_source` to the directory with the retained release manifest and
+files, `archive_release` to the published ID, and `search_index` to a new output
+directory for that release. Use Full Silicon's `fast-worker` to schedule the
+embedding job when sharing the host.
+
+```sh
+export PYTHONPATH="$PWD/packages/viewer_publication/src"
+"$fast_python" -m viewer_publication.archive_vpack \
+  --source "$archive_source" --release "$archive_release" --out "$search_index" --mode ane
+"$fast_python" scripts/measure/verify_archive_vpack.py \
+  --source "$archive_source" --index "$search_index"
+"$fast_python" -m viewer_publication.archive_vpack_service \
+  --index "$search_index" --allow-origin http://127.0.0.1:4328
+```
+
+Use `PUBLIC_ARCHIVE_VPACK_ORIGIN` when building the site to show **Search all
+records**. Set `CONGRESS_MCP_DATA_SEARCH_ORIGIN` when running Congress Explorer
+MCP to enable `search_data`. Each request binds to the client's selected
+archive release. A mismatched release returns HTTP 409. Keyword and semantic ranks are combined by default.
+
+The browser demo in Full Silicon accepts the generated `catalog.vpack` and
+`catalog-labels.json` with `serve.py --bge --pack … --labels …`. Set
+`PUBLIC_ARCHIVE_VPACK_BROWSER_ORIGIN` to show the on-device catalog link in
+the site. The browser catalog uses the one-bit vectors and the BGE Small
+WebAssembly model. The server uses the record packs and their FP16 reranking
+files to compare results from different packs in the same embedding space.
+
+`scripts/measure/benchmark_archive_vpack.py` retains live `ct_metadata` keyword
+results with `--baseline`, measures the pinned local index with `--index`,
+and writes timings and ranked results with `--out`. Run timed CPU search
+under Full Silicon's benchmark profile.
+
+For local site preview, build with `PUBLIC_ARCHIVE_DOCS_PROXY=1` and start
+Astro with `ARCHIVE_DOCS_PROXY_ORIGIN` set to the configured SpicyEngine origin.
+The preview forwards the existing document-search and section-read requests
+and leaves their citation links on the source origin.
+
+When building the next archive release, pass `--reuse-index "$previous_index"`
+to retain vectors for tables whose schema, data and context files match. For a
+changed input, the builder also reuses a pack when its projected texts and row
+keys match exactly. It writes new release-bound pack headers and row lookups.
+
+To prepare a transfer archive, run this from the Congressional Tech worktree
+environment. The command checks the round trip for each member and prints the
+raw and compressed byte counts and archive checksum.
+
+```sh
+.venv/bin/python scripts/measure/package_archive_vpack.py \
+  --index "$search_index" --output "$search_index.tar.zst"
+```
+
+Unpack the archive into the serving directory before starting the native reader.
