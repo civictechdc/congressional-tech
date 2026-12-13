@@ -13,7 +13,7 @@ PAIRS_POLICY = "person-reviewed-witness-pairs-v1"
 CLEARED_POLICY = "person-reviewed-witness-pairs-v2"
 MEASURE = Path(__file__).resolve().parents[4] / "scripts/measure"
 CLEARANCE_FILE_SHA256 = (
-    "ab29a04920d8b436445b657dea424420bf9ed0edb6f9ef4886b8996273c561d0"
+    "64851c3dfb9142339742a52f45d81fdf7dc3585f5313457dfad0caf8f4cfb2fe"
 )
 # Independently reproduced from the pinned hearings, SpicyEntities v41 and reviewed originals
 # by scripts/measure/witness_directory_identity.py. Historical decisions use their own policies.
@@ -26,10 +26,16 @@ QUALIFIED_PAIRS_SHA256 = (
 QUALIFIED_BATCHES = {
     POLICY: (PREFIX, QUALIFIED_V41_SHA256, 276),
     PAIRS_POLICY: (PAIRS_PREFIX, QUALIFIED_PAIRS_SHA256, 5),
+    # Individual source, roster and destination references for contextual reviews.
+    "person-reviewed-context-v1": (
+        "ct-reviewed-context-",
+        "a650f16bb153d54fc3dd63910ff9323a3a6eec10a2769952aa3036c2fb3c0231",
+        27,
+    ),
     # Independent clearance and original evidence for the Whelan roster entries.
     CLEARED_POLICY: (
         "ct-reviewed-witness-v2-",
-        "519a623be3dee2d0999484f1672ecdf9601ffb778b327b7a2016ac26b7e93fda",
+        "308eb93d3bdba02d622755a5ec4549b9a3c6e27bba1517e9904c3e28b6df6e28",
         1,
     ),
 }

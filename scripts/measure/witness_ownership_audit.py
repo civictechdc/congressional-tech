@@ -19,6 +19,7 @@ import duckdb
 from scripts.measure.reviewed_witness_pairs import checked_release_manifest
 from scripts.measure.witness_directory_identity import (
     EXCLUDED,
+    REFERENCES,
     LOCK,
     REGISTRY,
     checked,
@@ -155,6 +156,23 @@ def routes(witnesses, history):
     return aliases
 
 
+def register_member_ids(db):
+    """Compare normalized House identifiers while preserving the published field.
+
+    House XML sometimes substitutes a letter O in a numeric position. Require
+    independent roster resolution to the same identifier. Never reinterpret
+    another valid member ID, infer an initial, or rewrite the source URL.
+    """
+    db.execute("""
+        CREATE TEMP MACRO reviewed_member_id(source_kind, published, matched) AS
+        CASE WHEN source_kind='house_xml'
+              AND regexp_full_match(published, '[A-Z][0-9O]{6}')
+              AND regexp_full_match(matched, '[A-Z][0-9]{6}')
+              AND substr(published,1,1) || replace(substr(published,2),'O','0') = matched
+             THEN matched ELSE published END
+    """)
+
+
 def distribution(groups, owners, *, directory=False):
     counts = Counter()
     all_mapped = Counter()
@@ -217,6 +235,14 @@ def attribution(witnesses, history, claims, members, veto):
     population = {k: v for k, v in groups.items() if k not in standalone}
     stats = {
         "current": distribution(population, owners),
+        "references": {
+            kind: dict(Counter(
+                "assigned" if owners.get(key) else "unassigned"
+                for group in population.values()
+                for key, row in group.items() if row["witness_type"] == kind
+            ))
+            for kind in sorted(REFERENCES)
+        },
         "directory": distribution(population, owners, directory=True),
         "standalone": sum(
             next(iter(groups[k].values()))["witness_type"] not in EXCLUDED
@@ -264,7 +290,10 @@ def attribution(witnesses, history, claims, members, veto):
         if holds.get(person):
             disputed.update(ids)
         owner = next(iter(ids)) if len(ids) == 1 else None
-        complete = all(owners.get(k) for k in group)
+        # Resolve every conflicting owner above, including notice-only claims.
+        # Do not let references create verification by vacuous completeness.
+        roster = [k for k, row in group.items() if row["witness_type"] not in REFERENCES]
+        complete = bool(roster) and all(owners.get(k) for k in roster)
         status = (
             "unmapped"
             if not owner
@@ -330,10 +359,13 @@ def read_keys(db, ct):
 
     for name in ("witnesses", "people", "witness_key_map", "detail"):
         db.read_parquet(str(ct / (name + ".parquet"))).create_view(name)
+    register_member_ids(db)
     witnesses = indexed(
         """
         SELECT w.witness_key, w.person_key, w.superseded_by, w.witness_type,
-               w.bioguide_id, w.matched_bioguide_id, p.bioguide_id AS profile_bioguide,
+               w.bioguide_id AS published_bioguide_id,
+               reviewed_member_id(w.source,w.bioguide_id,w.matched_bioguide_id) AS bioguide_id,
+               w.matched_bioguide_id, p.bioguide_id AS profile_bioguide,
                lower(hex(w.record_sha)) AS record_sha, w.source_locator, w.event_id
         FROM witnesses w LEFT JOIN people p USING(person_key)
         """,
