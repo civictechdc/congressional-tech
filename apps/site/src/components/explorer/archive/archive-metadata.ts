@@ -4,6 +4,7 @@ import congressMetadata from '../../../data/congress_metadata.json' with { type:
 
 import documentClassifications from '../../../../../../packages/congress_shared/src/congress_shared/data/document-classifications.json' with { type: 'json' };
 import {govInfoBillFile} from './govinfo-bill-file.ts';
+import {spicyGovMeetingKey} from './spicygov-coverage.ts';
 import {spicyGovProfileUrl} from './entity-resolvers.ts';
 
 const documentKindLabels: Readonly<Record<string, { label: string } | undefined>> = documentClassifications.kinds;
@@ -1088,10 +1089,10 @@ export function spicyGovHearingUrl(meeting: any): string | null {
   const event_id = String(meeting.event_id ?? '').trim();
   const congress = String(meeting.congress ?? '').trim();
   const chamber = String(meeting.chamber ?? '').trim().toLowerCase();
-  if (!/^[1-9][0-9]*$/.test(event_id) || !/^[1-9][0-9]{0,2}$/.test(congress)
-    || !['house', 'senate', 'nochamber'].includes(chamber)
-    || meeting.chamber_basis === 'meeting_detail_missing') return null;
-  return spicyGovProfileUrl('committee_meetings', {congress, chamber, event_id});
+  if ((!chamber && meeting.chamber_basis !== 'source_chamber_unknown')
+      || meeting.chamber_basis === 'meeting_detail_missing') return null;
+  const key = spicyGovMeetingKey(congress, chamber, event_id);
+  return key && spicyGovProfileUrl('committee_meetings', key);
 }
 
 export function spicyGovBillUrl(billOrKey: any): string | null {

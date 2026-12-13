@@ -560,18 +560,23 @@ test('Wave 2 cross-branch deep links use verified SpicyGov table+where params an
   assert.equal('spicyGovOrganizationUrl' in archiveMeta, false);
   assert.equal('deltaTrackBillUrl' in archiveMeta, false);
 
-  const hearingHref = archiveMeta.spicyGovHearingUrl({congress:118,chamber:'House',event_id:118001});
+  const hearingHref = archiveMeta.spicyGovHearingUrl({congress:118,chamber:'House',event_id:115538});
   assert(hearingHref);
   const hearingUrl = new URL(hearingHref);
   assert.equal(hearingUrl.origin, 'https://spicygov.ai');
   assert.equal(hearingUrl.searchParams.get('table'), 'committee_meetings');
   assert.deepEqual(JSON.parse(hearingUrl.searchParams.get('where') ?? '[]'), [
-    {column:'congress',value:'118'}, {column:'chamber',value:'house'}, {column:'event_id',value:'118001'},
+    {column:'congress',value:'118'}, {column:'chamber',value:'house'}, {column:'event_id',value:'115538'},
   ]);
   assert.equal(hearingUrl.searchParams.get('view'), 'profile');
-  assert.equal(archiveMeta.spicyGovHearingUrl({event_id:118001}), null);
-  assert.equal(archiveMeta.spicyGovHearingUrl({event_id:118001,congress:118,chamber:'joint'}), null);
+  assert.equal(archiveMeta.spicyGovHearingUrl({event_id:115538}), null);
+  assert.equal(archiveMeta.spicyGovHearingUrl({event_id:115538,congress:118,chamber:'joint'}), null);
   assert.equal(archiveMeta.spicyGovHearingUrl({title: 'Missing ID'}), null);
+
+  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,chamber:'senate',event_id:115538}),null);
+  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,chamber:'house',event_id:999999}),null);
+  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,event_id:333708}),null);
+  assert.match(archiveMeta.spicyGovHearingUrl({congress:118,event_id:333708,chamber_basis:'source_chamber_unknown'})!,/nochamber/);
 
   const billHref = archiveMeta.spicyGovBillUrl('119-hr-475');
   assert(billHref);

@@ -516,7 +516,6 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
     '118-42',
     'CBO Estimate for H.R. 1234',
     'Roll #210',
-    'Vote on SpicyGov', 'Estimate on SpicyGov', 'table=roll_call_votes', 'table=cbo_cost_estimates',
     '310–110',
     'Bridge inspection funding',
     'S. 567 (Companion bill)',
@@ -524,6 +523,15 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
     'GPO GovInfo',
     'spicy-regs',
   ])assert(billHtml.includes(text),`Missing in SubjectDetail: ${text}`);
+  const dashboardHtml = renderToStaticMarkup(React.createElement(SubjectDetail,{subject:{
+    subject_key:'119-hr-1',kind:'bill',
+    cbo_estimates:[{publication_id:'61570'},{publication_id:'111111111'}],
+    floor_votes:[{vote_id:'119-senate-1-337'},{vote_id:'119-senate-1-999999'}],
+  }}));
+  assert.equal((dashboardHtml.match(/table=roll_call_votes/g) ?? []).length,1);
+  assert.equal((dashboardHtml.match(/table=cbo_cost_estimates/g) ?? []).length,1);
+  assert.match(dashboardHtml,/61570.*Estimate on SpicyGov/);
+  assert.match(dashboardHtml,/119-senate-1-337.*Vote on SpicyGov/);
   assert(!billHtml.includes('Individual nominee details are unavailable in this release.'));
   const pendingBillHtml=renderToStaticMarkup(React.createElement(SubjectDetail,{
     subject:{kind:'bill',subject_key:'118-hr-9999',congress:118,title:'Pending bill',public_law_number:null},
@@ -1068,9 +1076,9 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
   const hearingHtml=renderToStaticMarkup(React.createElement(HearingDetail,{
     releaseId:relId,
     rawBase:'https://congressional-data.spicygov.ai/',
-    meeting:{event_id:'118001',congress:118,chamber:'house',title:'Oversight Hearing',committees:[],sittings:[],coverage:[],witnesses:[],subjects:[{subject_key:'119-hr-475',bill_id:'119-hr-475'}],transcripts:[],videos:[],documents:[]},
+    meeting:{event_id:'115538',congress:118,chamber:'house',title:'Oversight Hearing',committees:[],sittings:[],coverage:[],witnesses:[],subjects:[{subject_key:'119-hr-475',bill_id:'119-hr-475'}],transcripts:[],videos:[],documents:[]},
   }));
-  for(const expected of ['Citable Receipt',relId,'118001','meetings.parquet','Explore on SpicyGov →','committee_meetings']){
+  for(const expected of ['Citable Receipt',relId,'115538','meetings.parquet','Explore on SpicyGov →','committee_meetings']){
     assert(hearingHtml.includes(expected),`Missing in HearingDetail: ${expected}`);
   }
   assert(!hearingHtml.includes('Diff in DeltaTrack'));

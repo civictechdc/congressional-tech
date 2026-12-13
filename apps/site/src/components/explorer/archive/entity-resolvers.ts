@@ -8,6 +8,7 @@
  * never hardcode partial URL maps or invent unverified cross-stack links.
  */
 
+import {hasSpicyGovCommittee} from './spicygov-coverage.ts';
 import {SPICYGOV_ORIGIN} from './search-config.ts';
 
 export interface EntitySchemeInfo {
@@ -254,7 +255,7 @@ export function buildSpicyGovLinks(
     const route = ENTITY_SCHEMES[scheme]?.dashboard;
     if (!route) continue;
     const value = scheme === 'house_committee' ? item.value.trim().toLowerCase() : item.value.trim();
-    if (!route.format.test(value)) continue;
+    if (!route.format.test(value) || (scheme === 'house_committee' && !hasSpicyGovCommittee(value))) continue;
     const {table, column, label, collection} = route;
     const href = spicyGovProfileUrl(table, {[column]: value}, collection ? 'collection' : 'profile');
     links.set(href, {label: `${label} on SpicyGov`, dataset: table, column, value, href});

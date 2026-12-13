@@ -15,6 +15,7 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
+import {hasSpicyGovEstimate,hasSpicyGovVote} from './spicygov-coverage.ts';
 import {spicyGovProfileUrl} from './entity-resolvers.ts';
 import {govInfoBillFile} from './govinfo-bill-file.ts';
 import {subjectHeadline,isNomination} from './hearing-resources.ts';
@@ -60,7 +61,9 @@ export function SubjectDetail({
   const gpoUrl=isNom?null:gpoBillUrl(subject);
   const regsUrl=isNom?null:spicyRegsUrl(label);
   const billId=isNom?'':String(subject.bill_id??key).trim().toLowerCase();
-  const spicyGovUrl=spicyGovBillUrl(billId);
+  const spicyGovUrl=isNom && subject.spicyGovRevision
+    ? spicyGovProfileUrl('nominations',subject.spicyGovRevision)
+    : spicyGovBillUrl(billId);
   const cboEstimates:any[]=Array.isArray(subject.cbo_estimates)?subject.cbo_estimates:[];
   const votes:any[]=Array.isArray(subject.votes)?subject.votes:Array.isArray(subject.floor_votes)?subject.floor_votes:[];
   const amendments:any[]=Array.isArray(subject.amendments)?subject.amendments:[];
@@ -154,7 +157,7 @@ export function SubjectDetail({
           const cboLabel=cbo.description||cbo.title||`CBO Estimate ${i+1}`;
           const cboDate=day(cbo.pub_date||cbo.date||cbo.published_date);
           const publicationId=String(cbo.publication_id??'').trim();
-          const estimateUrl=spicyGovUrl&&/^[0-9]+$/.test(publicationId)
+          const estimateUrl=hasSpicyGovEstimate(billId,publicationId)
             ?spicyGovProfileUrl('cbo_cost_estimates',{bill_id:billId,publication_id:publicationId})
             :null;
           return <li key={i}>
@@ -171,7 +174,7 @@ export function SubjectDetail({
       <ul className="archive-entity-list">
         {votes.map((v:any,i:number)=>{
           const voteId=String(v.vote_id??'').trim();
-          const voteUrl=/^[0-9]+-(?:house|senate)-[0-9]+-[0-9]+$/.test(voteId)
+          const voteUrl=hasSpicyGovVote(voteId)
             ?spicyGovProfileUrl('roll_call_votes',{vote_id:voteId}):null;
           return <li key={voteId||i}>
             <strong>{[formatChamber(v.chamber)||v.chamber,v.roll_number!=null?`Roll #${v.roll_number}`:null,v.result].filter(Boolean).join(' · ')||`Vote ${i+1}`}</strong>
