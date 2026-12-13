@@ -20,7 +20,7 @@ const eligibleSQL = `
     FROM 'witnesses.parquet'
     WHERE superseded_by IS NULL
       AND coalesce(witness_type, '') NOT IN
-        ('statement_for_record','record_material','member_statement','member_appearance')
+        ('statement_for_record','written_statement','record_material','member_statement','member_appearance')
 `;
 const populationSQL = `
 WITH eligible AS (${eligibleSQL}), memberships AS (
@@ -34,15 +34,32 @@ ORDER BY e.witness_key
 // occasions without a linked meeting. Directory cards and postponed listings carry no hearing.
 const countsSQL = `
 WITH eligible AS (${eligibleSQL}),
+prints AS (
+  SELECT DISTINCT m.event_id, m.meeting_date, t.package_id
+  FROM 'meetings.parquet' m, unnest(m.transcripts) AS rows(t)
+  WHERE t.source='printed_hearing' AND regexp_full_match(t.package_id,'CHRG-[0-9]+jhrg[0-9]+')
+    AND m.meeting_date IS NOT NULL AND m.not_held IS NOT TRUE
+),
+pairs AS (
+  SELECT min(event_id) AS lead, max(event_id) AS peer
+  FROM prints GROUP BY package_id,meeting_date HAVING count(*)=2
+),
+conflicts AS (
+  SELECT event FROM (SELECT unnest([lead,peer]) AS event FROM pairs) GROUP BY event HAVING count(*)>1
+),
+sessions AS (
+  SELECT lead,peer FROM pairs
+  WHERE lead NOT IN (SELECT event FROM conflicts) AND peer NOT IN (SELECT event FROM conflicts)
+),
 docs AS (
   SELECT file_row_number AS doc, unnest(witness_keys) AS witness_key
   FROM read_parquet('list.parquet', file_row_number = true)
 )
 SELECT CASE WHEN e.person_key IS NULL THEN 'witness/' || e.witness_key ELSE 'person/' || e.person_key END AS key,
        count(DISTINCT docs.doc) AS document_count,
-       count(DISTINCT e.occasion) FILTER (WHERE coalesce(e.witness_type,'') NOT IN
+       count(DISTINCT coalesce('meeting:' || s.lead,e.occasion)) FILTER (WHERE coalesce(e.witness_type,'') NOT IN
          ('directory_evidence','postponed_listing')) AS hearing_count
-FROM eligible e LEFT JOIN docs USING(witness_key)
+FROM eligible e LEFT JOIN docs USING(witness_key) LEFT JOIN sessions s ON e.occasion='meeting:' || s.peer
 GROUP BY key
 `;
 function query(path, sql) {
