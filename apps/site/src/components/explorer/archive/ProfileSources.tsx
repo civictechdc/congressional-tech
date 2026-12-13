@@ -22,7 +22,10 @@ const recordLabels: Record<string, string> = {
   lda_client: 'Lobbying filings',
 };
 
-function sourceRecords(ids: readonly Identifier[]) {
+type SourceEntity = Pick<ResolvedSpicyEntity, 'identifiers' | 'spicyGovLinks'>;
+
+function sourceRecords(native: readonly Identifier[], entity?: SourceEntity) {
+  const ids = entity ? [...native, ...entityIds(entity)] : native;
   const records = new Map<string, Source>();
   for (const id of ids) {
     const scheme = normalizeEntityScheme(id.scheme);
@@ -33,18 +36,18 @@ function sourceRecords(ids: readonly Identifier[]) {
     if (!href || records.has(href)) continue;
     records.set(href, {label: recordLabels[scheme] ?? info.label, value, href, biography: scheme === 'bioguide'});
   }
-  for (const {href, value, label} of buildSpicyGovLinks(ids)) {
+  for (const {href, value, label} of [...buildSpicyGovLinks(native), ...(entity?.spicyGovLinks ?? [])]) {
     records.set(href, {href, value, label, biography: false});
   }
   return [...records.values()];
 }
 
-function entityIds(entity: Pick<ResolvedSpicyEntity, 'identifiers'>) {
+function entityIds(entity: SourceEntity) {
   return entity.identifiers.map(id => ({scheme: id.source_system, value: id.source_identifier}));
 }
 
-export function OrganizationSourceLinks({entity}: {entity: Pick<ResolvedSpicyEntity, 'identifiers'>}) {
-  return <>{sourceRecords(entityIds(entity)).map(record =>
+export function OrganizationSourceLinks({entity}: {entity: SourceEntity}) {
+  return <>{sourceRecords([], entity).map(record =>
     <span key={record.href}> · <PublicLink url={record.href}>{record.label}</PublicLink> ({record.value})</span>
   )}</>;
 }
@@ -52,17 +55,15 @@ export function OrganizationSourceLinks({entity}: {entity: Pick<ResolvedSpicyEnt
 export function ProfileSources({identifiers = [], entities = [], witnessDecisions = [], children}: {
   children?: ReactNode;
   identifiers?: readonly Identifier[];
-  entities?: readonly Pick<ResolvedSpicyEntity, 'canonical_name' | 'identifiers'>[];
+  entities?: readonly (SourceEntity & {canonical_name: string})[];
   witnessDecisions?: readonly {decision: string; lda_lobbyist_id: string | null}[];
 }) {
-  const groups = entities.map(entity => ({
-    name: entity.canonical_name,
-    ids: entityIds(entity),
-  }));
   // Multiple matches must keep their records attributed to the right entity.
-  const sections = groups.length <= 1
-    ? [{name: '', records: sourceRecords([...identifiers, ...(groups[0]?.ids ?? [])])}]
-    : [{name: '', records: sourceRecords(identifiers)}, ...groups.map(g => ({name: g.name, records: sourceRecords(g.ids)}))];
+  const sections = entities.length <= 1
+    ? [{name: '', records: sourceRecords(identifiers, entities[0])}]
+    : [{name: '', records: sourceRecords(identifiers)}, ...entities.map(entity => ({
+      name: entity.canonical_name, records: sourceRecords([], entity),
+    }))];
   const listed = new Set(sections.flatMap(s => s.records.map(r => r.href)));
   for (const review of witnessDecisions) {
     if (!review.lda_lobbyist_id) continue;

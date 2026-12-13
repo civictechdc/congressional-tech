@@ -62,7 +62,7 @@ jobs:
           INDEX_SHA: d9ebf6eb9c6fb94ea0c13dfb1f7680c0c6ba80913871e84a967a30b48233236a
           BUNDLE_SHA: ade9564c6ce48c1ceac140aa2cb47bdadc36f7f881fddcc1d7b09b24ae5a4b6a
           RECORD_POOL: 482ca0bca01ff1d669acf957dd76241d0af0e3aeb5d1b22950c11ff01ab5cee2
-          RECORD_ROOT: 806dcd18c861367df938bb9fbd4565786ee596736be72e32d83973f800853a33
+          RECORD_ROOT: cfcffed428c263315db26c1323f97fc08266b52003a3a9097c6d310eb5aca325
         working-directory: ${{ runner.temp }}
         run: |
           curl --fail --silent --show-error --location --retry 3 --output browse.tar.gz \

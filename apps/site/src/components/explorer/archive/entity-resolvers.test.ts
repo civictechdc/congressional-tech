@@ -32,7 +32,9 @@ test('SpicyGov dashboards use exact keys, including supported collections, and d
     {scheme:'house_committee',value:'n2005025889'}, {scheme:'sec',value:'123'},
     {scheme:'bioguide',value:'P000O34'}, {scheme:'lda_lobbyist',value:'100'},
     {scheme:'ein',value:'000000000'}, {scheme:'sam',value:''},
-  ]);
+    {scheme:'fec_candidate',value:'H9PA12018'},
+    {scheme:'agency_code',value:'EPA'}, {scheme:'agency_code',value:'NNCO'},
+  ], {fec_candidate: id => id === 'H8NJ03073', regulations_gov_agency: code => code === 'EPA'});
   assert.deepEqual(links.map(link => {
     const url = new URL(link.href);
     assert.equal(url.origin, 'https://spicygov.ai');
@@ -45,6 +47,7 @@ test('SpicyGov dashboards use exact keys, including supported collections, and d
     ['sam_entities','uei','ZQGGHJH74DW7','collection'],
     ['fec_candidate_history','candidate_id','H8NJ03073','collection'],
     ['fec_committees','committee_id','C00000001','profile'],
+    ['agency_stats','agency_code','EPA','profile'],
   ]);
 });
 

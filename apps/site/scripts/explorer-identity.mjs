@@ -12,10 +12,12 @@ import {
   parseEmbeddedIdentifiersTsv, resolvedIdentity, sortStandingRelationships,
   summarizeStandingRelationships, validatePublicationManifest,
 } from '../src/components/explorer/archive/spicyentities-lookup.ts';
+import {hasSpicyGovCandidate, hasSpicyGovAgency} from './spicygov-identifiers.mjs';
 import {externalEntityIdUrl} from '../src/components/explorer/archive/entity-resolvers.ts';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const toJSON = row => JSON.stringify(row, (_, value) => typeof value === 'bigint' ? Number(value) : value);
+const coverage = {fec_candidate: hasSpicyGovCandidate, regulations_gov_agency: hasSpicyGovAgency};
 const emptySummary = summarizeStandingRelationships([]);
 
 async function eachRow(inputDir, name, meta, consume) {
@@ -112,7 +114,7 @@ export async function openIdentity(inputDir, loadTestimony, attribution) {
   }
   const entity = db.prepare('SELECT data FROM entities WHERE id=?');
   const lookup = db.prepare('SELECT id FROM identifiers WHERE system=? AND value=? ORDER BY rowid');
-  const ids = db.prepare('SELECT system,value,is_primary FROM identifiers WHERE id=? ORDER BY rowid LIMIT 25');
+  const ids = db.prepare('SELECT system,value,is_primary FROM identifiers WHERE id=? ORDER BY rowid');
   const committeeIds = db.prepare("SELECT value FROM identifiers WHERE id=? AND system='house_committee'");
   const decision = db.prepare('SELECT data FROM decisions WHERE witness=? ORDER BY rowid');
   const outgoing = db.prepare('SELECT data FROM relationships WHERE subject=? ORDER BY rowid');
@@ -218,7 +220,7 @@ export async function openIdentity(inputDir, loadTestimony, attribution) {
         item.source_system !== 'ct_witness_appearance' ||
         (allowed && allowed.has(attribution.current(item.source_identifier))));
       const owner = limited ? {entity_id:id,entity_kind:'person',canonical_name:record.name} : row;
-      const result = resolvedIdentity(owner, visibleIds, small ? full : [], summary);
+      const result = resolvedIdentity(owner, visibleIds, small ? full : [], summary, coverage);
       if (allowed) result.identifier_count = visibleIds.length;
       if (!small) {
         result.scopeHash = attribution.scopeHash(kind,id,scope ?? (allowed && {allowed}),record.bioguide_id);
@@ -236,7 +238,7 @@ export async function openIdentity(inputDir, loadTestimony, attribution) {
   }
   function forOrgBadge(id) {
     const row = entityRow(id);
-    return {available:true, entity: row?.entity_kind === 'organization' ? resolvedIdentity(row, crossIds(row), [], emptySummary) : null};
+    return {available:true, entity: row?.entity_kind === 'organization' ? resolvedIdentity(row, crossIds(row), [], emptySummary, coverage) : null};
   }
   return {provenance, prepare, forOrgBadge, stats, close: () => db.close()};
 }

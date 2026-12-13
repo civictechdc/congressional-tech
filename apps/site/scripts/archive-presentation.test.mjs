@@ -1756,16 +1756,30 @@ test('member assignments keep dated archive roles and independent registry histo
 test('profile sources keep a single biography, deduplicate record links and omit internal-only keys', async () => {
   const {ProfileSources} = await compile('ProfileSources.tsx');
   const native = [{scheme:'bioguide',value:'P000034'}, {scheme:'bag',value:'internal-key'}];
-  const entities = [{canonical_name:'Frank Pallone',identifiers:[
-    {source_system:'bioguide_id',source_identifier:'P000034'},
-    {source_system:'fec_candidate',source_identifier:'H8NJ03073'},
-  ]}];
+  const {parseEmbeddedIdentifiersTsv, resolvedIdentity, summarizeStandingRelationships} =
+    await import('../src/components/explorer/archive/spicyentities-lookup.ts');
+  const {hasSpicyGovCandidate,hasSpicyGovAgency} = await import('./spicygov-identifiers.mjs');
+  const coverage = {fec_candidate:hasSpicyGovCandidate,regulations_gov_agency:hasSpicyGovAgency};
+  const agencies = resolvedIdentity({canonical_name:'Agencies'},parseEmbeddedIdentifiersTsv('agency_code\tEPA\nagency_code\tNNCO'),
+    [],summarizeStandingRelationships([]),coverage);
+  assert.deepEqual(agencies.spicyGovLinks.map(link=>link.value),['EPA']);
+  const ids = parseEmbeddedIdentifiersTsv([
+    ...Array.from({length:40}, (_,i) => 'ct_witness_appearance\t'+i+'\t1'),
+    'bioguide_id\tP000034', 'fec_candidate\tH8NJ03073', 'fec_candidate\tS6NJ00263',
+  ].join('\n'));
+  const entities = [resolvedIdentity({canonical_name:'Frank Pallone'},ids,[],summarizeStandingRelationships([]),coverage)];
+  const missing = resolvedIdentity({canonical_name:'Fred Keller'},parseEmbeddedIdentifiersTsv('fec_candidate\tH9PA12018'),
+    [],summarizeStandingRelationships([]),coverage);
+  const single = renderToStaticMarkup(React.createElement(ProfileSources,{entities:[missing]}));
+  assert.match(single,/www\.fec\.gov\/data\/candidate\/H9PA12018/);
+  assert(!single.includes('fec_candidate_history'));
   const html = renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:native,entities}));
   assert.equal((html.match(/bioguide\.congress\.gov/g) ?? []).length,1);
   assert.match(html, /Congressional biography<\/a>.*<summary>Sources<\/summary>.*Bioguide ID.*P000034/s);
   assert.match(html, /www\.fec\.gov\/data\/candidate\/H8NJ03073\/.*Candidate campaign finances/s);
   assert.equal((html.match(/Member profile on SpicyGov/g) ?? []).length, 1);
   assert.match(html, /table=members.*view=profile.*Member profile on SpicyGov/s);
+  assert.equal((html.match(/Election history on SpicyGov/g) ?? []).length,2);
   assert.match(html, /table=fec_candidate_history.*view=collection.*Election history on SpicyGov/s);
   assert(!html.includes('internal-key'));
   assert.equal(renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:[native[1]]})), '');

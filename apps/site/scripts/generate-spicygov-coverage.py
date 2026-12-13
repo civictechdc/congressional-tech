@@ -2,7 +2,7 @@
 
 Run with the repository .venv, --archive pointing to a CT archive release and
 --inputs to a retained SpicyGov publication.v2.json, explorer-metadata.v1.json
-and the five Parquets named in KEYS. Use --check for a read-only release gate.
+and the Parquets named in KEYS. Use --check for a read-only release gate.
 No network or mutable "latest" data participates in the build.
 """
 
@@ -22,6 +22,8 @@ KEYS = {
     "committees": ["system_code"],
     "committee_meetings": ["congress", "chamber", "event_id"],
     "roll_call_votes": ["vote_id"],
+    "agency_stats": ["agency_code"],
+    "fec_candidate_history": ["candidate_id", "cycle"],
     "cbo_cost_estimates": ["bill_id", "publication_id"],
     "nominations": ["congress", "citation", "update_date", "source_revision_sha256"],
 }
@@ -96,7 +98,38 @@ def bitmaps(rows):
 
 
 def build(db, pinned):
-    coverage = {"sources": pinned}
+    # Campaign pages group all published cycles. The complete membership index
+    # is build-only, separate from the small browser-side coverage data.
+    build_only = ("fec_candidate_history", "agency_stats")
+    suffixes = defaultdict(list)
+    for (candidate,) in db.sql(
+        "select distinct candidate_id from fec_candidate_history order by candidate_id"
+    ).fetchall():
+        if not candidate or not re.fullmatch("[A-Z][A-Z0-9]{8}", candidate):
+            raise ValueError(f"Invalid FEC candidate key {candidate!r}")
+        suffixes[candidate[:4]].append(candidate[4:])
+    if not suffixes:
+        raise ValueError("Empty FEC candidate history")
+    agencies = [
+        r[0]
+        for r in db.sql(
+            "select agency_code from agency_stats order by agency_code"
+        ).fetchall()
+    ]
+    if not agencies or not all(
+        code and re.fullmatch("[A-Z0-9-]+", code) for code in agencies
+    ):
+        raise ValueError("Empty or invalid SpicyGov agency codes")
+    identifiers = {
+        "sources": {name: pinned[name] for name in build_only},
+        "agencies": agencies,
+        "candidateSuffixes": {
+            prefix: " ".join(values) for prefix, values in suffixes.items()
+        },
+    }
+    coverage = {
+        "sources": {name: pin for name, pin in pinned.items() if name not in build_only}
+    }
     coverage["committees"] = [
         r[0]
         for r in db.sql("""
@@ -152,7 +185,11 @@ def build(db, pinned):
         if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
             raise ValueError(f"Invalid nomination revision {key}")
         nominations[f"{key}|{date}"] = digest[7:]
-    return {"spicygov-coverage": coverage, "spicygov-nomination-keys": nominations}
+    return {
+        OUTPUT / "spicygov-coverage.json": coverage,
+        OUTPUT / "spicygov-nomination-keys.json": nominations,
+        Path(__file__).with_name("spicygov-identifiers.json"): identifiers,
+    }
 
 
 def main():
@@ -164,15 +201,14 @@ def main():
     with duckdb.connect(config={"threads": 2, "memory_limit": "384MB"}) as db:
         pinned = inputs(db, options.archive, options.inputs)
         data = build(db, pinned)
-    for name, index in data.items():
-        path = OUTPUT / (name + ".json")
+    for path, index in data.items():
         text = json.dumps(index, sort_keys=True, indent=2) + "\n"
         if options.check:
             if not path.exists() or text != path.read_text():
                 raise SystemExit(
                     f"Stale SpicyGov coverage in {path}. Regenerate without --check."
                 )
-        else:
+        elif not path.exists() or text != path.read_text():
             path.write_text(text)
         print(path.name, len(text), "bytes")
 

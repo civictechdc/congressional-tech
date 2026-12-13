@@ -246,8 +246,14 @@ export interface SpicyGovDeepLink {
   readonly href: string;
 }
 
+export type DashboardCoverage = {
+  fec_candidate: (id: string) => boolean;
+  regulations_gov_agency: (code: string) => boolean;
+};
+
 export function buildSpicyGovLinks(
   identifiers: ReadonlyArray<{ scheme: string; value: string }>,
+  coverage?: DashboardCoverage,
 ): SpicyGovDeepLink[] {
   const links = new Map<string, SpicyGovDeepLink>();
   for (const item of identifiers) {
@@ -256,6 +262,8 @@ export function buildSpicyGovLinks(
     if (!route) continue;
     const value = scheme === 'house_committee' ? item.value.trim().toLowerCase() : item.value.trim();
     if (!route.format.test(value) || (scheme === 'house_committee' && !hasSpicyGovCommittee(value))) continue;
+    // An issuer can assign an ID even when SpicyGov has no corresponding rows.
+    if ((scheme === 'fec_candidate' || scheme === 'regulations_gov_agency') && !coverage?.[scheme](value)) continue;
     const {table, column, label, collection} = route;
     const href = spicyGovProfileUrl(table, {[column]: value}, collection ? 'collection' : 'profile');
     links.set(href, {label: `${label} on SpicyGov`, dataset: table, column, value, href});
