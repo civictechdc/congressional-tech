@@ -1,0 +1,545 @@
+{
+ "version": 1,
+ "base_release_id": "0e457cad6223fa36bc0ba56ea7de5d3dc58ffbcf76c75f1a60e7b468aabe57ee",
+ "candidate_release_id": "8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067",
+ "stopped_for": [
+  "comparison: no recorded cause for detail.parquet|changed committee_keys|value differs on matched key (1)",
+  "comparison: no recorded cause for detail.parquet|changed document_date_source|value differs on matched key (1)",
+  "comparison: no recorded cause for detail.parquet|changed meeting_keys|value differs on matched key (28)",
+  "comparison: no recorded cause for detail.parquet|changed witness_keys|value differs on matched key (82)",
+  "comparison: no recorded cause for list.parquet|changed committee_keys|value differs on matched key (1)",
+  "comparison: no recorded cause for list.parquet|changed meeting_keys|value differs on matched key (28)",
+  "comparison: no recorded cause for list.parquet|changed witness_keys|value differs on matched key (82)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed basis|value differs on matched key (4)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed count|value differs on matched key (116)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed reason|value differs on matched key (61)",
+  "comparison: no recorded cause for meeting_coverage.parquet|changed state|value differs on matched key (60)",
+  "comparison: no recorded cause for meetings.parquet|changed congress_gov_detail_observation|value differs on matched key (18085)",
+  "comparison: no recorded cause for meetings.parquet|changed outcome_basis|value differs on matched key (57)",
+  "comparison: no recorded cause for meetings.parquet|changed outcome_reason|value differs on matched key (57)",
+  "comparison: no recorded cause for meetings.parquet|changed outcome_source_reference|value differs on matched key (57)",
+  "comparison: no recorded cause for meetings.parquet|changed outcome|value differs on matched key (54)",
+  "comparison: no recorded cause for meetings.parquet|changed transcripts|value differs on matched key (57)",
+  "comparison: no recorded cause for organization_ids.parquet|removed keys|no evidence given (-59)",
+  "comparison: no recorded cause for organizations.parquet|changed appearance_count|value differs on matched key (11)",
+  "comparison: no recorded cause for organizations.parquet|changed bag_keys|value differs on matched key (7)",
+  "comparison: no recorded cause for organizations.parquet|changed display_name|value differs on matched key (1)",
+  "comparison: no recorded cause for organizations.parquet|changed string_keys|value differs on matched key (8)",
+  "comparison: no recorded cause for organizations.parquet|removed keys|no evidence given (-14)",
+  "comparison: no recorded cause for people.parquet|added keys|no evidence given (8)",
+  "comparison: no recorded cause for people.parquet|changed appearance_count|value differs on matched key (232)",
+  "comparison: no recorded cause for people.parquet|changed credentials|value differs on matched key (4)",
+  "comparison: no recorded cause for people.parquet|changed first_seen_date|value differs on matched key (59)",
+  "comparison: no recorded cause for people.parquet|changed grouping_basis|value differs on matched key (14)",
+  "comparison: no recorded cause for people.parquet|changed hearing_count|value differs on matched key (232)",
+  "comparison: no recorded cause for people.parquet|changed last_seen_date|value differs on matched key (37)",
+  "comparison: no recorded cause for people.parquet|changed name_variants|value differs on matched key (6)",
+  "comparison: no recorded cause for people.parquet|changed name|value differs on matched key (4)",
+  "comparison: no recorded cause for people.parquet|changed organizations|value differs on matched key (33)",
+  "comparison: no recorded cause for people.parquet|changed organization|value differs on matched key (8)",
+  "comparison: no recorded cause for people.parquet|changed positions|value differs on matched key (59)",
+  "comparison: no recorded cause for people.parquet|changed witness_keys|value differs on matched key (218)",
+  "comparison: no recorded cause for people.parquet|removed keys|person_aliases states the key ambiguous (-3)",
+  "comparison: no recorded cause for people.parquet|removed keys|person_aliases states the key unresolved (-29)",
+  "comparison: no recorded cause for person_aliases.parquet|changed decision_id|value differs on matched key (1)",
+  "comparison: no recorded cause for recording_matches.parquet|changed meeting_links|value differs on matched key (63)",
+  "comparison: no recorded cause for schema.json|changed file without a comparison|unexplained (0)",
+  "comparison: no recorded cause for url_state.parquet|changed next_attempt_at|value differs on matched key (2)",
+  "comparison: no recorded cause for url_state.parquet|changed recheck_meeting_date|value differs on matched key (2)",
+  "comparison: no recorded cause for witness_organizations.parquet|added keys|no evidence given (2)",
+  "comparison: no recorded cause for witness_organizations.parquet|changed bag_key|value differs on matched key (121)",
+  "comparison: no recorded cause for witness_organizations.parquet|changed evidence|value differs on matched key (21)",
+  "comparison: no recorded cause for witness_organizations.parquet|changed method|value differs on matched key (17)",
+  "comparison: no recorded cause for witness_organizations.parquet|changed org_id|value differs on matched key (20)",
+  "comparison: no recorded cause for witness_organizations.parquet|changed raw_text|value differs on matched key (121)",
+  "comparison: no recorded cause for witness_organizations.parquet|changed string_key|value differs on matched key (121)",
+  "comparison: no recorded cause for witnesses.parquet|changed directory_hearings|value differs on matched key (4)",
+  "comparison: no recorded cause for witnesses.parquet|changed event_id|value differs on matched key (395)",
+  "comparison: no recorded cause for witnesses.parquet|changed name|value differs on matched key (18)",
+  "comparison: no recorded cause for witnesses.parquet|changed occasion|value differs on matched key (395)",
+  "comparison: no recorded cause for witnesses.parquet|changed organization|value differs on matched key (123)",
+  "comparison: no recorded cause for witnesses.parquet|changed person_key|value differs on matched key (111)",
+  "comparison: no recorded cause for witnesses.parquet|changed position|value differs on matched key (113)",
+  "comparison: no recorded cause for witnesses.parquet|changed superseded_by|value differs on matched key (394)",
+  "comparison: no recorded cause for witnesses.parquet|changed testified|value differs on matched key (2)",
+  "comparison: no recorded cause for witnesses.parquet|changed witness_type|value differs on matched key (33)"
+ ],
+ "failing_groups": [
+  {
+   "id": "detail.parquet|changed committee_keys|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed document_date_source|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed meeting_keys|value differs on matched key",
+   "count": 28,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed witness_keys|value differs on matched key",
+   "count": 82,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed committee_keys|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed meeting_keys|value differs on matched key",
+   "count": 28,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed witness_keys|value differs on matched key",
+   "count": 82,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 116,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 61,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 60,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_detail_observation|value differs on matched key",
+   "count": 18085,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 54,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 57,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 57,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 57,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed transcripts|value differs on matched key",
+   "count": 57,
+   "status": "unverified"
+  },
+  {
+   "id": "organization_ids.parquet|removed keys|no evidence given",
+   "count": -59,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|removed keys|no evidence given",
+   "count": -14,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 11,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed bag_keys|value differs on matched key",
+   "count": 7,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed display_name|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed string_keys|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|removed keys|person_aliases states the key ambiguous",
+   "count": -3,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|removed keys|person_aliases states the key unresolved",
+   "count": -29,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|added keys|no evidence given",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 232,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed credentials|value differs on matched key",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 59,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed grouping_basis|value differs on matched key",
+   "count": 14,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 232,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 37,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed name|value differs on matched key",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 6,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed organization|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 33,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 59,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 218,
+   "status": "unverified"
+  },
+  {
+   "id": "person_aliases.parquet|changed decision_id|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "recording_matches.parquet|changed meeting_links|value differs on matched key",
+   "count": 63,
+   "status": "unverified"
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed bag_key|value differs on matched key",
+   "count": 121,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed evidence|value differs on matched key",
+   "count": 21,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed method|value differs on matched key",
+   "count": 17,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed org_id|value differs on matched key",
+   "count": 20,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed raw_text|value differs on matched key",
+   "count": 121,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed string_key|value differs on matched key",
+   "count": 121,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed directory_hearings|value differs on matched key",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed event_id|value differs on matched key",
+   "count": 395,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed name|value differs on matched key",
+   "count": 18,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed occasion|value differs on matched key",
+   "count": 395,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed organization|value differs on matched key",
+   "count": 123,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed person_key|value differs on matched key",
+   "count": 111,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed position|value differs on matched key",
+   "count": 113,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed superseded_by|value differs on matched key",
+   "count": 394,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed testified|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed witness_type|value differs on matched key",
+   "count": 33,
+   "status": "unverified"
+  }
+ ],
+ "link_rule": {
+  "missing": 0,
+  "missing_keys": [],
+  "dangling": 0,
+  "dangling_keys": [],
+  "published_and_retired": 0,
+  "published_and_retired_keys": [],
+  "changed": 0,
+  "changed_keys": [],
+  "changed_answers": [],
+  "lookup_changed": 0,
+  "lookup_changed_keys": [],
+  "lookup_changed_answers": [],
+  "address_changed": 0,
+  "address_changed_keys": [],
+  "address_changed_answers": [],
+  "demoted": 0,
+  "demoted_keys": [],
+  "unchecked": [],
+  "demoted_answers": [],
+  "ok": true
+ },
+ "observations": {
+  "detail": {
+   "document_date_source": 1,
+   "committee_keys": 1,
+   "meeting_keys": 28,
+   "witness_keys": 82
+  },
+  "meetings": {
+   "outcome": 54,
+   "outcome_basis": 57,
+   "outcome_source_reference": 57,
+   "outcome_reason": 57,
+   "transcripts": 57,
+   "congress_gov_detail_observation": 18085
+  },
+  "witnesses": {
+   "occasion": 395,
+   "event_id": 395,
+   "name": 18,
+   "position": 113,
+   "organization": 123,
+   "witness_type": 33,
+   "testified": 2,
+   "superseded_by": 394,
+   "person_key": 482,
+   "directory_hearings": 4
+  },
+  "people": {
+   "name": 4,
+   "credentials": 4,
+   "name_variants": 6,
+   "organization": 8,
+   "organizations": 33,
+   "positions": 59,
+   "grouping_basis": 14,
+   "appearance_count": 232,
+   "hearing_count": 232,
+   "first_seen_date": 59,
+   "last_seen_date": 37,
+   "witness_keys": 218,
+   "retired": 361,
+   "new": 36
+  },
+  "person_aliases": {
+   "person_key": 1,
+   "decision_id": 1,
+   "new": 361
+  },
+  "person_alias_status": {
+   "unambiguous": 329,
+   "ambiguous": 3,
+   "unresolved": 29
+  },
+  "new_sessions": {
+   "mods": 395
+  },
+  "retired_people": {
+   "unambiguous": 329,
+   "ambiguous": 3,
+   "unresolved": 29
+  },
+  "document_changes": {
+   "volume": 83,
+   "authorship": 1
+  },
+  "classification": {
+   "record_material": 30,
+   "written_statement": 1,
+   "postponed_listing": 2
+  },
+  "person_key_changes": {
+   "no profile": 30,
+   "session-precedence": 264,
+   "active": 147,
+   "inherited": 23,
+   "parsed name": 18
+  },
+  "published_context": [
+   [
+    "56c508500c0f5bba",
+    "CHRG-116hhrg39570",
+    "content",
+    "meeting",
+    [
+     "hssy00"
+    ],
+    [
+     "hssy00",
+     "hssy21"
+    ],
+    [],
+    [
+     "110430"
+    ]
+   ]
+  ],
+  "release": "8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067"
+ },
+ "reviewed_appearance_keys": [
+  "0ecc4195b03f0595",
+  "1f0d4511f6003eda",
+  "2248daf16bcc177c",
+  "2911c262c796896c",
+  "36e47bc8a8347592",
+  "48dc7d96a9ff61ab",
+  "499240a67e8495a3",
+  "4a636b368421e425",
+  "4aadeeeed472aa63",
+  "6200a5cc9594240f",
+  "63835b736773e020",
+  "66553ebb522c809a",
+  "7170202fb4693808",
+  "78a6915ad840a962",
+  "85d2f5eb42591395",
+  "863bc30d2690aa40",
+  "8dabf9b493dfd7d6",
+  "96f844f1a0b3a605",
+  "9b7fb302248c143c",
+  "bde3980e569f1265",
+  "bea8bfa093a63ac5",
+  "bfb76fd76fc88ab5",
+  "d8ea416409a7918b",
+  "d8f9f823e865ae4e",
+  "f5209c1fe7a62873",
+  "f56a1170083bc548",
+  "fbfafe641e6895c4"
+ ],
+ "reviewed_successors": [
+  {
+   "original": "74324abe0f4ba256",
+   "name": "Laura Batcha",
+   "event_id": 114534,
+   "successor": "2926e1efdb118e47",
+   "source_locator": "congress_gov:witness[2]",
+   "record_sha": "0c4cb73f1cc88b1958f2b586bf3c6640221b7861f6024892fb758f1173005d7a"
+  },
+  {
+   "original": "c743fe253903fd7c",
+   "name": "Robert Johansson",
+   "event_id": 114443,
+   "successor": "b17e485f9a3969c4",
+   "source_locator": "congress_gov:witness[9]",
+   "record_sha": "0f4ebdf0cb7cf809a4c09cac494f61e9f90c7ed24c00a23eeb9c0c3bc9edafa1"
+  },
+  {
+   "original": "fc025aa47045c6e6",
+   "name": "Davy G. Leghorn",
+   "event_id": 108558,
+   "successor": "fa7bfa8910f53950",
+   "source_locator": "house_xml:panel[2]/witness[1]",
+   "record_sha": "90288304d0fa142798facf9f64146023dde335c5429218314c3219bc8a716bd4"
+  }
+ ],
+ "source_check": "Compared event identifiers and collection states in both directions. Checked 69 source locators against 64 original GovInfo records for affected organization aliases. No external identifiers were removed."
+}
