@@ -898,3 +898,25 @@ test('person document queries and cards add member-only files solely for a clear
     assert.deepEqual([...missing.allowedRows!].sort(), expected);
   }
 });
+
+test('a published volume does not place an unmatched witness at the first sitting',async()=>{
+  const {createArchiveEntities}=await import('./archive-entities.ts');
+  const package_id='CHRG-114hhrg98359';
+  const table:Record<string,any[]>={
+    witnesses:[{witness_key:'w_print',name:'Jane Witness',package_id,occasion:'package:'+package_id}],
+    meetings:[501,502].map((event_id,i)=>({event_id,package_id,title:'Day '+(i+1),meeting_date:'2016-01-0'+(i+1)})),
+  };
+  const doc={list_row:0,filename:package_id+'.pdf',title:'Combined record',document_date:'2016-01-01',meeting_keys:[501,502]};
+  const reader=createArchiveEntities({
+    count:1,files:new Map(Object.keys(table).map(n=>[n+'.parquet',{}])),
+    columns:new Map(Object.keys(doc).map(c=>[c,{}])),
+    row:()=>doc,value:col=>(doc as any)[col]??null,
+    entity:async name=>table[name]??[],
+    resolve:async()=>null,entry:async()=>null,versions:async()=>[],
+  });
+  const witness=await reader.getWitness('w_print');
+  assert.equal(witness?.appearances[0].event_id,null);
+  assert.equal(witness?.appearances[0].meeting_date,null);
+  assert.equal(witness?.appearances[0].meeting_title,'Combined record');
+  assert.equal(witness?.documents.length,1);
+});

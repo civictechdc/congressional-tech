@@ -59,7 +59,7 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
     const keys = hearingKeys(appearance);
     if (eventId(appearance)) keys.unshift(session(eventId(appearance)));
     const event=eventFor(publicationId(appearance));
-    if (event && indexed.has(event) && !eventId(appearance)) keys.unshift(key(event));
+    if (event && indexed.has(event) && !eventId(appearance) && !key(appearance.occasion).startsWith('package:')) keys.unshift(key(event));
     const hearingKey = keys[0] ?? `appearance:${hearings.size}`;
     const hearing = hearings.get(hearingKey) ?? {
       key: hearingKey, keys: new Set(), indexedEvent: false, roles: [], sharedDocuments: [], hearingDocuments: [],
@@ -91,9 +91,9 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
     if (hearingPrint) {
       // Printed hearings cite the committee's proceedings. Participant keys do
       // not make the whole printed hearing an individual witness submission.
-      if (!meetingKeys.length) {
-        const packageMatches = byHearingKey.get(key(publishedHearingPackageId(document.filename)));
-        if (packageMatches?.size === 1) meetingMatches.add([...packageMatches][0]);
+      const packageMatches = byHearingKey.get(key(publishedHearingPackageId(document.filename)));
+      for (const hearing of packageMatches ?? []) {
+        if (!hearing.indexedEvent || (!meetingKeys.length && packageMatches?.size === 1)) meetingMatches.add(hearing);
       }
       if (meetingMatches.size) {
         for (const hearing of meetingMatches) hearing.hearingDocuments.push(document);

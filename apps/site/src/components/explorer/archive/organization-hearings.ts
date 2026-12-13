@@ -3,7 +3,7 @@ import {eventId,hearingSessions,publicationEvents,publicationId} from './hearing
 import {publishedHearingPackageId} from '../reader/archive-entities.ts';
 
 type Appearance = {
-  page_url?: string; witness_key?: string; witness_name?: string; person_key?: string; field?: string; raw_text?: string;
+  occasion?: string; witness_type?: string; page_url?: string; witness_key?: string; witness_name?: string; person_key?: string; field?: string; raw_text?: string;
   position?: string; organization?: string; meeting_title?: string; title?: string; meeting_date?: string;
   committee_keys?: string[]; congress?: number; package_id?: string; event_id?: string | number;
   list_rows?: number[];
@@ -28,7 +28,7 @@ export function organizationHearings<A extends Appearance, D extends Doc>(appear
     }));
     const pkg = appearance.package_id || (packages.size === 1 ? [...packages][0] : null);
     const joined=eventFor(publicationId({package_id:pkg}));
-    const event=session(eventId(appearance)) || (indexed.has(joined) ? joined : '');
+    const event=session(eventId(appearance)) || (!appearance.occasion?.startsWith('package:') && indexed.has(joined) ? joined : '');
     const page = validUrl(appearance.page_url);
     const key = event ? 'event:'+event : pkg ? 'package:'+pkg.toLowerCase() : page ? 'page:'+page.href :
       appearance.witness_key ? 'appearance:'+appearance.witness_key : 'row:'+index;

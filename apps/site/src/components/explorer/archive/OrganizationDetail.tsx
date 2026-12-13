@@ -186,7 +186,8 @@ export function OrganizationDetail({
                 const name = app.witness_name || 'Witness record';
                 const roles = profileRoles(group.map(a=>a.position));
                 const employers = group.filter(a=>a.field==='on_behalf_of' && a.organization!==a.raw_text).map(a=>a.organization);
-                const context = [...new Set([...roles,...employers].filter(Boolean))].join(' · ');
+                const statement = group.every(a=>a.witness_type==='written_statement') && 'Written statement only';
+                const context = [...new Set([statement,...roles,...employers].filter(Boolean))].join(' · ');
                 return <div key={i} className="archive-org-witness">
                   {app.person_key ? <ExplorerLink tab="witnesses" field="person" value={app.person_key} onOpen={onPerson}>{name}</ExplorerLink>
                     : app.witness_key ? <ExplorerLink tab="witnesses" field="witness" value={app.witness_key} onOpen={onWitness}>{name}</ExplorerLink>

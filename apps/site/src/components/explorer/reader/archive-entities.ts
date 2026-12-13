@@ -212,7 +212,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         pkgDocsMap.set(pKey, {
           package_id: pKey.toUpperCase(),
           title,
-          meeting_date: meetingDate,
+          meeting_date: evSet.size > 1 ? null : meetingDate,
           chamber,
           congress,
           committee_keys: [...commSet],
@@ -238,6 +238,20 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     }
     return undefined;
   };
+
+  // A printed volume can cover many dates. Respect package-only attribution
+  // from the archive. Older rows can use a single unambiguous meeting link.
+  function appearanceContext(index: any, event: string, pkgKey: string, occasion?: string) {
+    const pkg = pkgKey ? packageSummary(pkgKey) : undefined;
+    if (event || !pkgKey) return {pkg, m: event ? index?.byEventId.get(event)?.[0] : undefined};
+    const candidates = index?.byPackageId.get(pkgKey) ?? [];
+    const events = new Set<string>(candidates.map((m: any) => String(m.event_id)));
+    if (pkg?.event_id) events.add(pkg.event_id);
+    if (events.size > 1 || (events.size && occasion?.startsWith('package:'))) {
+      return {pkg: pkg && {...pkg, meeting_date: null, event_id: null}, m: undefined};
+    }
+    return {pkg, m: events.size ? index?.byEventId.get([...events][0])?.[0] : undefined};
+  }
 
   const normalizeMeeting = (m: any) => {
     const eventKey = String(m.event_id ?? m.meeting_key ?? '');
@@ -1303,10 +1317,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const enrichedAppearances = found.appearances.map((a: any) => {
       const evKey = String(a.event_id ?? a.meeting_key ?? '').toLowerCase();
       const pkgKey = String(a.package_id ?? '').toLowerCase();
-      const pkg = pkgKey ? packageSummary(pkgKey) : undefined;
-      const m = (evKey ? mIdx.byEventId.get(evKey)?.[0] : undefined)
-        ?? (pkgKey ? mIdx.byPackageId.get(pkgKey)?.[0] : undefined)
-        ?? (pkg?.event_id ? mIdx.byEventId.get(pkg.event_id.toLowerCase())?.[0] : undefined);
+      const {pkg,m} = appearanceContext(mIdx, evKey, pkgKey, a.occasion);
       if (found.person_key) {
         for (const index of m?.list_rows ?? []) {
           if (value('document_kind', index)?.includes('witness-biography')) biographyCandidates.add(index);
@@ -1399,10 +1410,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       return apps.map((a: any) => {
         const evKey = String(a.event_id ?? a.meeting_key ?? '').toLowerCase();
         const pkgKey = String(a.package_id ?? '').toLowerCase();
-        const pkg = pkgKey ? packageSummary(pkgKey) : undefined;
-        const m = (evKey ? mIdx?.byEventId.get(evKey)?.[0] : undefined)
-          ?? (pkgKey ? mIdx?.byPackageId.get(pkgKey)?.[0] : undefined)
-          ?? (pkg?.event_id ? mIdx?.byEventId.get(pkg.event_id.toLowerCase())?.[0] : undefined);
+        const {pkg,m} = appearanceContext(mIdx, evKey, pkgKey, a.occasion);
         const committeeKeys = (Array.isArray(a.committee_keys) && a.committee_keys.length)
           ? a.committee_keys
           : (m?.committee_keys?.length ? m.committee_keys : (pkg?.committee_keys ?? []));
@@ -1532,9 +1540,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         : undefined) ?? w?.appearances?.[0];
       const effectiveEvKey = String(link.event_id ?? app?.event_id ?? app?.meeting_key ?? w?.event_id ?? '').toLowerCase();
       const pkgKey = String(app?.package_id ?? w?.package_id ?? '').toLowerCase();
-      const pkg = pkgKey ? packageSummary(pkgKey) : undefined;
-      const m = (effectiveEvKey ? mIdx?.byEventId.get(effectiveEvKey)?.[0] : undefined)
-        ?? (pkgKey ? mIdx?.byPackageId.get(pkgKey)?.[0] : undefined);
+      const {pkg,m} = appearanceContext(mIdx, effectiveEvKey, pkgKey, app?.occasion ?? w?.occasion);
       const committeeKeys = (Array.isArray(app?.committee_keys) && app.committee_keys.length)
         ? app.committee_keys
         : (m?.committee_keys?.length ? m.committee_keys : (pkg?.committee_keys ?? []));
@@ -1547,6 +1553,8 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ]);
       return {
         witness_key: link.witness_key,
+        witness_type: w?.witness_type ?? null,
+        occasion: app?.occasion ?? w?.occasion ?? null,
         witness_name: w?.name ?? null,
         person_key: w?.person_key ?? null,
         source: wIdx?.byKey.get(wkLower)?.source ?? null,
