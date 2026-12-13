@@ -2,6 +2,7 @@
 // witness count. member_appearance is a sitting Member of Congress acting officially (ct-kw85).
 const RECORD_ENTRY_LABELS = new Map([
   ['statement_for_record', 'Statement for the record'],
+  ['written_statement', 'Written statement only'],
   ['member_statement', 'Member statement'],
   ['record_material', 'Record material'],
   ['member_appearance', 'Member'],

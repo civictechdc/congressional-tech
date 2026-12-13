@@ -1943,3 +1943,33 @@ test('prepared hearing actions use the exact event and give one link per player 
   assert.equal(card.querySelectorAll('button[aria-label*="archived copy"]').length,1);
   assert.equal(page.querySelectorAll('[data-hearing-materials="43"]').length,0);
 });
+
+test('only cohosts of the same joint print on the same day combine materials',async()=>{
+  const {hearingMaterials}=await import('./hearing-materials.mjs');
+  const index=hearingMaterials();
+  const transcripts=[{source:'printed_hearing',package_id:'CHRG-118jhrg51895',list_row:1}];
+  const rows=[
+    {event_id:1,meeting_date:'2023-04-19',committee_keys:['hsha06'],documents:[{list_row:2}],transcripts},
+    {event_id:2,meeting_date:'2023-04-19',committee_keys:['hsgo12'],documents:[{list_row:3}],transcripts},
+    {event_id:3,meeting_date:'2023-04-20',transcripts},
+    {event_id:4,meeting_date:'2023-04-19',not_held:true,transcripts},
+    {event_id:5,meeting_date:'2023-04-19',transcripts:[{...transcripts[0],source:'committee_transcript'}]},
+  ];
+  for (const row of rows) index.index(row);
+  index.finish();
+  const appearances=rows.map(({event_id})=>({event_id}));
+  index.attach({appearances});
+  assert.deepEqual(appearances.map(row=>row.materials.cohosts),[['1','2'],['1','2'],undefined,undefined,undefined]);
+  assert.deepEqual(appearances[0].committee_keys,['hsha06','hsgo12']);
+  assert.equal(appearances[1].materials.files,2);
+});
+
+test('postponed notices link to their source without crediting testimony',()=>{
+  const notice=renderToStaticMarkup(React.createElement(WitnessDetail,{witness:{
+    witness_key:'notice',name:'Named invitee',witness_type:'postponed_listing',
+    page_url:'https://www.banking.senate.gov/hearings/example',appearances:[],
+  }}));
+  assert.match(notice,/Postponed hearings/);
+  assert.match(notice,/href="https:\/\/www.banking.senate.gov\/hearings\/example"/);
+  assert.doesNotMatch(notice,/Hearings \(1\)/);
+});

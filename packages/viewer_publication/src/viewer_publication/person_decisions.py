@@ -13,7 +13,7 @@ PAIRS_POLICY = "person-reviewed-witness-pairs-v1"
 CLEARED_POLICY = "person-reviewed-witness-pairs-v2"
 MEASURE = Path(__file__).resolve().parents[4] / "scripts/measure"
 CLEARANCE_FILE_SHA256 = (
-    "ab29a04920d8b436445b657dea424420bf9ed0edb6f9ef4886b8996273c561d0"
+    "a638bbc3194b0eff4b02778215b85245842853c804a82990bb8c43bb426ee2ac"
 )
 # Independently reproduced from the pinned hearings, SpicyEntities v41 and reviewed originals
 # by scripts/measure/witness_directory_identity.py. Historical decisions use their own policies.
@@ -26,10 +26,16 @@ QUALIFIED_PAIRS_SHA256 = (
 QUALIFIED_BATCHES = {
     POLICY: (PREFIX, QUALIFIED_V41_SHA256, 276),
     PAIRS_POLICY: (PAIRS_PREFIX, QUALIFIED_PAIRS_SHA256, 5),
+    # Individual source, roster and destination references for contextual reviews.
+    "person-reviewed-context-v1": (
+        "ct-reviewed-context-",
+        "66e3c48c38537f00936e1d464f713fd7a97235fade91b73f4f31951ea957216c",
+        27,
+    ),
     # Independent clearance and original evidence for the Whelan roster entries.
     CLEARED_POLICY: (
         "ct-reviewed-witness-v2-",
-        "519a623be3dee2d0999484f1672ecdf9601ffb778b327b7a2016ac26b7e93fda",
+        "e857e4e88b4467f76bb448b0b90eb356866bcca541fb7be6bd42ef718c43045c",
         1,
     ),
 }
@@ -229,6 +235,20 @@ def _uncleared_roster_sql(with_prior):
           AND ({invalid})"""
 
 
+def _reviewed_successors():
+    """Only admit independently reviewed roster citations for superseded print rows."""
+    data = (MEASURE / "fixtures/reviewed-witness-successors.json").read_bytes()
+    if hashlib.sha256(data).hexdigest() != "36dde72f4b94a271172e530e2af9dc662f017bc9835f4a569ce76f508c6d71f1":
+        raise ValueError("Unqualified hearing roster succession")
+    # The original citation is checked separately against the pinned decision.
+    return " OR ".join(
+        f"""(w.witness_key='{row["original"]}' AND w.event_id={row["event_id"]}
+          AND s.witness_key='{row["successor"]}' AND s.source_locator='{row["source_locator"]}'
+          AND encode(s.record_sha,'hex')='{row["record_sha"]}')"""
+        for row in json.loads(data)
+    )
+
+
 def mismatched_reviewed_sources_sql(with_prior):
     # A partial archive can omit an entire reviewed group. If any reference occurs in this
     # archive or its prior release, every source citation and its resulting assignment must agree.
@@ -252,9 +272,12 @@ def mismatched_reviewed_sources_sql(with_prior):
             WHERE d.policy_version IN ({policies}) AND d.action='accepted'
               AND NOT EXISTS (SELECT 1 FROM person_decisions rev WHERE rev.action='revoked' AND rev.target_key=d.decision_id)
         ) r LEFT JOIN witnesses_export w ON w.witness_key=r.ref['witness_key'] {prior_join}
+        LEFT JOIN witnesses_export s ON s.witness_key=w.superseded_by
+          AND s.event_id=w.event_id AND s.person_key=w.person_key AND s.superseded_by IS NULL
         GROUP BY r.decision_id
         HAVING bool_or(w.witness_key IS NOT NULL{observed}) AND bool_or(
-            w.witness_key IS NULL OR w.person_key IS DISTINCT FROM r.target_key OR w.superseded_by IS NOT NULL
+            w.witness_key IS NULL OR w.person_key IS DISTINCT FROM r.target_key
+            OR (w.superseded_by IS NOT NULL AND NOT coalesce(({_reviewed_successors()}),false))
             OR encode(w.record_sha,'hex') IS DISTINCT FROM r.ref['record_sha']
             OR w.source_locator IS DISTINCT FROM r.ref['source_locator']{prior_mismatch})
         UNION ALL

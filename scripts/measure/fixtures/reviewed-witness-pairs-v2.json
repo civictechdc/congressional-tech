@@ -48,10 +48,10 @@
     "asOf": "2026-11-22",
     "publicationManifestSha256": "0cf5f4a928de32dd4fae692adf887a1b2162e6bd916a655fdea89d0b23571a7d",
     "lookupManifestSha256": "4eca6007cb2958b6942fffae0cbb213761f4cd16a93d83c23315b59d37cee8da",
-    "vetoSha256": "678ed801b131b8a59fa5659c26cb7ed5cd8db70edc71076ee9c4e9efab2c7ab0",
-    "policySha256": "cae132c5a391778a5ccdc0107fb80b6326bc64b33fc96113be4612421806c2e0",
+    "vetoSha256": "9ba76ddbfe9841c336c5f7ba8c64213501775cecd7ab04b00b89f2f768305c4c",
+    "policySha256": "0f861e17bcdb47dc5b8f460a79512fdef420f18c7d84a55e8afb1d89ba9f9e37",
     "ownersSha256": "338c0feb578663433e6313895808693fc3ee67d3dc5e4e776c6ff3dd000fbaef",
-    "attributionSha256": "9e209475cc619d1d44605dfb1b7d43a78e02fafc4c56d41a55601e7102a227b3",
+    "attributionSha256": "b27d647c4d03946d3f2af2044563fe9b023249d85537a7ba4e79d7051bf65253",
     "disclosurePointerSha256": "26ade11dae59943ca80321cbf5ddd8868ea5b7465b071bec771afe2d5e769b26"
   }
 }

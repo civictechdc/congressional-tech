@@ -19,6 +19,7 @@ import duckdb
 from scripts.measure.reviewed_witness_pairs import checked_release_manifest
 from scripts.measure.witness_directory_identity import (
     EXCLUDED,
+    REFERENCES,
     LOCK,
     REGISTRY,
     checked,
@@ -31,6 +32,16 @@ from scripts.measure.witness_directory_identity import (
 # their dated identifier sets. A new release needs independent requalification.
 PUBLICATION_SHA = "0cf5f4a928de32dd4fae692adf887a1b2162e6bd916a655fdea89d0b23571a7d"
 LOOKUP_SHA = "4eca6007cb2958b6942fffae0cbb213761f4cd16a93d83c23315b59d37cee8da"
+
+# Replaying the original Whelan decision requires v41. Each later generation
+# must qualify its own public export and independent lookup pack together.
+REGISTRY_PINS = {
+    LOCK: (PUBLICATION_SHA, LOOKUP_SHA),
+    "39c25a2dd5402148738ea9c870983695e0c54e0269aef3d6ecd780755758d4b2": (
+        "95b83c1f752d3e9b812b74582dcee1afe829b59515f40c3ab0a68e0918a91517",
+        "4506fbf87d40e4d38b2240fb01b35998575f1b049206440948f2bb15993a22a0",
+    ),
+}
 
 
 def digest(path):
@@ -98,14 +109,18 @@ def inputs(ct, entities, lookup, veto_path, expected):
     checked(veto_path, expected)
     veto = json.loads(veto_path.read_text())
     publication = entities.parent.parent / "publication.v1.json"
-    checked(publication, PUBLICATION_SHA)
-    checked(lookup / "lookup-manifest.json", LOOKUP_SHA)
+    lock = veto["source_lock_sha256"]
+    if lock not in REGISTRY_PINS:
+        raise ValueError("Unqualified registry generation")
+    publication_sha, lookup_sha = REGISTRY_PINS[lock]
+    checked(publication, publication_sha)
+    checked(lookup / "lookup-manifest.json", lookup_sha)
     pub = json.loads(publication.read_text())
     pack = json.loads((lookup / "lookup-manifest.json").read_text())
     if not (
         veto["schema"] == "ct-witness-veto/1"
         and veto["source_lock_sha256"]
-        == LOCK
+        == lock
         == pub["lockSha256"]
         == pack["sourceLockSha256"]
         and pack["audience"] == "publishable"
@@ -153,6 +168,23 @@ def routes(witnesses, history):
         elif row["status"] not in ("ambiguous", "unresolved"):
             raise ValueError(f"Unknown key status at {key}")
     return aliases
+
+
+def register_member_ids(db):
+    """Compare normalized House identifiers while preserving the published field.
+
+    House XML sometimes substitutes a letter O in a numeric position. Require
+    independent roster resolution to the same identifier. Never reinterpret
+    another valid member ID, infer an initial, or rewrite the source URL.
+    """
+    db.execute("""
+        CREATE TEMP MACRO reviewed_member_id(source_kind, published, matched) AS
+        CASE WHEN source_kind='house_xml'
+              AND regexp_full_match(published, '[A-Z][0-9O]{6}')
+              AND regexp_full_match(matched, '[A-Z][0-9]{6}')
+              AND substr(published,1,1) || replace(substr(published,2),'O','0') = matched
+             THEN matched ELSE published END
+    """)
 
 
 def distribution(groups, owners, *, directory=False):
@@ -217,6 +249,14 @@ def attribution(witnesses, history, claims, members, veto):
     population = {k: v for k, v in groups.items() if k not in standalone}
     stats = {
         "current": distribution(population, owners),
+        "references": {
+            kind: dict(Counter(
+                "assigned" if owners.get(key) else "unassigned"
+                for group in population.values()
+                for key, row in group.items() if row["witness_type"] == kind
+            ))
+            for kind in sorted(REFERENCES)
+        },
         "directory": distribution(population, owners, directory=True),
         "standalone": sum(
             next(iter(groups[k].values()))["witness_type"] not in EXCLUDED
@@ -264,7 +304,10 @@ def attribution(witnesses, history, claims, members, veto):
         if holds.get(person):
             disputed.update(ids)
         owner = next(iter(ids)) if len(ids) == 1 else None
-        complete = all(owners.get(k) for k in group)
+        # Resolve every conflicting owner above, including notice-only claims.
+        # Do not let references create verification by vacuous completeness.
+        roster = [k for k, row in group.items() if row["witness_type"] not in REFERENCES]
+        complete = bool(roster) and all(owners.get(k) for k in roster)
         status = (
             "unmapped"
             if not owner
@@ -330,10 +373,13 @@ def read_keys(db, ct):
 
     for name in ("witnesses", "people", "witness_key_map", "detail"):
         db.read_parquet(str(ct / (name + ".parquet"))).create_view(name)
+    register_member_ids(db)
     witnesses = indexed(
         """
         SELECT w.witness_key, w.person_key, w.superseded_by, w.witness_type,
-               w.bioguide_id, w.matched_bioguide_id, p.bioguide_id AS profile_bioguide,
+               w.bioguide_id AS published_bioguide_id,
+               reviewed_member_id(w.source,w.bioguide_id,w.matched_bioguide_id) AS bioguide_id,
+               w.matched_bioguide_id, p.bioguide_id AS profile_bioguide,
                lower(hex(w.record_sha)) AS record_sha, w.source_locator, w.event_id
         FROM witnesses w LEFT JOIN people p USING(person_key)
         """,
@@ -386,10 +432,10 @@ def audit(ct, entities, lookup, veto_path, veto_sha, out, review_file=None):
     pins = dict(
         schema="ct-witness-attribution/1",
         releaseId=veto["ct_release"],
-        sourceLockSha256=LOCK,
+        sourceLockSha256=veto["source_lock_sha256"],
         asOf=veto["as_of"],
-        lookupManifestSha256=LOOKUP_SHA,
-        publicationManifestSha256=PUBLICATION_SHA,
+        lookupManifestSha256=REGISTRY_PINS[veto["source_lock_sha256"]][1],
+        publicationManifestSha256=REGISTRY_PINS[veto["source_lock_sha256"]][0],
         vetoSha256=veto_sha,
         policySha256=policy_digest(),
         ownersSha256=hashlib.sha256(

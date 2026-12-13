@@ -294,6 +294,13 @@ _PAGE_TOC_PREFIX = re.compile(r"^\s*Page\s+")
 _GPO_BROKEN_NICKNAME_COMMA = re.compile(
     r"``([A-Za-z][A-Za-z.'-]{0,20})\s+([A-Z][A-Za-z.'-]+),\s*''\s*"
 )
+# A surname-first entry can put the field delimiter inside the nickname.
+# Only move that comma after a printed surname and given names. A quoted
+# document title later in the entry must keep its punctuation.
+_GPO_SURNAME_NICKNAME = re.compile(
+    r"^([A-Z][\w’'. -]{0,50},\s+(?:(?:Jr|Sr)\.,\s+)?(?:[A-Z][\w’'.-]*\s+){1,5})"
+    r"``([A-Za-z][A-Za-z.'-]{0,20}),\s*''(?=\s+\S)"
+)
 _GPO_PAIR_NICKNAME = re.compile(r"``([^`'\"\r\n]{1,30})''")
 _QUOTED_SPAN = re.compile(r'"[^"\r\n]{1,40}"')
 _HTML_ENTITY_RE = re.compile(r"&(?:[A-Za-z]{2,12}|#\d{2,5}|#x[0-9A-Fa-f]{2,5});")
@@ -319,6 +326,7 @@ def _normalize_gpo_nicknames(text: str) -> str:
     if "``" not in text and "''" not in text:
         return text
     text = _GPO_BROKEN_NICKNAME_COMMA.sub(r'"\1" \2, ', text)
+    text = _GPO_SURNAME_NICKNAME.sub(r'\1"\2",', text)
     return _GPO_PAIR_NICKNAME.sub(r'"\1"', text)
 
 

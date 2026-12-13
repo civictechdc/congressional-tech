@@ -2,6 +2,21 @@ import {publishedHearingPackageId} from '../reader/archive-entities.ts';
 
 export const eventId = (entry:any) => String(entry.event_id ?? entry.meeting_key ?? '').trim();
 
+// Keep the first listed event as the destination. Documents from the
+// other cohost still belong to this sitting. The prepare step verifies
+// the joint print, both dates and the absence of competing records.
+export function hearingSessions(listings:readonly any[]) {
+  const sessions=new Map<string,string>();
+  for (const listing of listings) {
+    const event=eventId(listing);
+    const peers=listing.materials?.cohosts;
+    if (event && peers?.length===2 && peers.includes(event) && !sessions.has(event)) {
+      for (const id of peers) sessions.set(id,event);
+    }
+  }
+  return (event:string)=>sessions.get(event)??event;
+}
+
 export function publicationId(entry:any):string {
   const value = entry.package_id || (entry.document_kind?.includes('published-hearing') && publishedHearingPackageId(entry.filename));
   return /^CHRG-[a-z0-9-]+$/i.test(value || '') ? 'CHRG-'+value.slice(5).toLowerCase() : '';
@@ -32,12 +47,12 @@ export function publications(documents:any[],transcripts:any[]=[]) {
 
 // A print may span several days. Never pick a day for a package-only
 // appearance unless all its links identify the same event.
-export function publicationEvents(listings:readonly any[],documents:readonly any[]) {
+export function publicationEvents(listings:readonly any[],documents:readonly any[],session=hearingSessions(listings)) {
   const byPackage=new Map<string,Set<string>>();
   function link(id:string,event:string) {
     if (!id || !event) return;
     const events=byPackage.get(id) ?? new Set<string>();
-    events.add(event);
+    events.add(session(event));
     byPackage.set(id,events);
   }
   for (const listing of listings) {
@@ -58,8 +73,10 @@ export type HearingCard = {key:string;event:string;listing:any;documents:any[];v
 // document proves that the member appeared. Group before filtering or pagination.
 export function hearingTimeline(listings:any[], documents:any[], documentEvents:any[]=[]) {
   const cards=new Map<string,HearingCard>();
-  const eventFor=publicationEvents([...listings,...documentEvents],documents);
-  function add(event:string,listing:any,viaDocument:boolean,key='event:'+event) {
+  const entries=[...listings,...documentEvents];
+  const session=hearingSessions(entries);
+  const eventFor=publicationEvents(entries,documents,session);
+  function add(event:string,listing:any,viaDocument:boolean,key='event:'+session(event)) {
     let card=cards.get(key);
     if (!card) {
       card={key,event,listing:{...listing},documents:[],viaDocument};
@@ -99,7 +116,7 @@ export function hearingTimeline(listings:any[], documents:any[], documentEvents:
   const otherDocuments:any[]=[];
   for (const doc of docs) {
     const pkg=publicationId(doc);
-    const ids=[...new Set<string>((doc.meeting_keys??[]).map((key:any)=>String(key??'').trim()).filter(Boolean))];
+    const ids=[...new Set<string>((doc.meeting_keys??[]).map((key:any)=>session(String(key??'').trim())).filter(Boolean))];
     if (ids.length) {
       for (const id of ids) {
         const card=add(id,{event_id:id},true);

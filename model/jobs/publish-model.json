@@ -61,10 +61,10 @@
   },
   "parser_versions": {
     "appearance_records": {
-      "house_xml": "3d3b8accb6c6c4d2ab481518b40bc48258dc7aff05f7c124a9bf660f2fae65aa",
-      "congress_gov": "9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3",
-      "senate_page": "73741aa3c3c6006c683ce266e1b4b356fb47d3628b8c9bb728dd37e42fa7e659",
-      "mods": "a5e59866bed188685991e70fd14aafa9bcf585189288a82cbba425de8a02ba1b"
+      "house_xml": "6368a56dd6d9fc6605871723eee5ec51d433e3c0a31c5769856d44fe4f5592c1",
+      "congress_gov": "619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a",
+      "senate_page": "d644b537b2a781b4c3ad4463c22249e1611e725a1dfcc9e07ef870df0348a567",
+      "mods": "4ff04a4f67c9bb93df2c4b4075044d603b3e178e22e1b40127a619c91984d3c3"
     },
     "committee_records": {
       "house_xml": "363820a4dd6795fc4bdfad7e341e9070d4f8cc4bc92d22bdb89ee3474438fecc"

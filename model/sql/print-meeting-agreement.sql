@@ -98,7 +98,7 @@ WITH reviewed_print_occurrences(package_id,event_id,day,reviewed) AS (
  FROM matched_print_people GROUP BY package_id,event_id
 ), comparing AS (
  SELECT c.package_id,c.event_id,c.chamber,c.day,c.not_held,c.named_meetings,
-  c.title_agrees,c.title_score,
+  c.title_agrees,c.title_score,mc.mc_official_n,
   CASE WHEN pc.pc_n IS NOT NULL AND mc.mc_official_n IS NOT NULL
    THEN least(pc.pc_n,mc.mc_official_n) END AS official_n,
   CASE WHEN pc.pc_n IS NOT NULL AND mc.mc_senate_n IS NOT NULL
@@ -132,6 +132,7 @@ WITH reviewed_print_occurrences(package_id,event_id,day,reviewed) AS (
 ), agreeing AS (
  -- Ordered windows (first_value), not unbounded aggregates over the partition (join audit).
  SELECT package_id,event_id,chamber,day,not_held,named_meetings,basis_rank,title_agrees,
+  mc_official_n>=2 AND shared_official_n=mc_official_n AS panel_agrees,
   CASE WHEN basis_rank>0 THEN 'witnesses' ELSE 'title' END AS basis,
   CASE
    WHEN basis_rank=2 AND official_n IS NOT NULL THEN cast(shared_official_n AS DOUBLE)/cast(official_n AS DOUBLE)
@@ -150,7 +151,7 @@ WITH reviewed_print_occurrences(package_id,event_id,day,reviewed) AS (
 )
 -- The best match in each chamber keeps it; ties stay. A joint hearing can have a sitting on
 -- each side, unlike a same-chamber hearing and markup of the same bills (100692 and 100693).
-SELECT s.package_id,s.event_id,s.basis,
+SELECT s.package_id,s.event_id,s.basis,s.panel_agrees,
  CASE WHEN coalesce(cast(cardinality(s.named_meetings) AS BIGINT),0)>0 THEN array_has(s.named_meetings,s.event_id) END AS named
 FROM reviewed_print_occurrences r
 RIGHT JOIN sat s ON r.package_id=s.package_id AND r.event_id=s.event_id AND r.day=s.day

@@ -190,7 +190,7 @@
           },
           "physicalType": "Int32",
           "required": true,
-          "description": "Number of canonical hearing appearances by this person. Banking directory cards, member statements and verified postponed listings contribute zero appearances."
+          "description": "Number of canonical hearing appearances by this person. Two cohosts of the same joint print on one day count once. Banking directory cards, member statements, reviewed written submissions and verified postponed listings contribute zero appearances."
         },
         {
           "name": "hearing_count",
@@ -200,7 +200,7 @@
           },
           "physicalType": "Int32",
           "required": true,
-          "description": "Number of distinct hearing occasions across this person’s canonical appearances. Banking directory cards, member statements and verified postponed listings contribute zero hearings."
+          "description": "Number of distinct hearing occasions across this person’s canonical appearances. Two cohosts of the same joint print on one day count once. Banking directory cards, member statements, reviewed written submissions and verified postponed listings contribute zero hearings."
         },
         {
           "name": "first_seen_date",

@@ -1,9 +1,9 @@
 import {validUrl} from '../browse/provenance.ts';
-import {eventId,publicationEvents,publicationId} from './hearing-timeline.ts';
+import {eventId,hearingSessions,publicationEvents,publicationId} from './hearing-timeline.ts';
 import {publishedHearingPackageId} from '../reader/archive-entities.ts';
 
 type Appearance = {
-  page_url?: string; witness_key?: string; witness_name?: string; person_key?: string; field?: string; raw_text?: string;
+  occasion?: string; witness_type?: string; page_url?: string; witness_key?: string; witness_name?: string; person_key?: string; field?: string; raw_text?: string;
   position?: string; organization?: string; meeting_title?: string; title?: string; meeting_date?: string;
   committee_keys?: string[]; congress?: number; package_id?: string; event_id?: string | number;
   list_rows?: number[];
@@ -15,7 +15,8 @@ export function organizationHearings<A extends Appearance, D extends Doc>(appear
   const docs = new Map(documents.map(doc => [doc.list_row, doc]));
   const associated = new Set<number>();
   const hearings = new Map<string, Hearing<A>>();
-  const eventFor=publicationEvents(appearances,documents);
+  const session=hearingSessions(appearances);
+  const eventFor=publicationEvents(appearances,documents,session);
   const indexed=new Set(appearances.map(eventId));
   for (const [index, appearance] of appearances.entries()) {
     const rows = (appearance.list_rows ?? []).filter(row => docs.has(row));
@@ -27,7 +28,7 @@ export function organizationHearings<A extends Appearance, D extends Doc>(appear
     }));
     const pkg = appearance.package_id || (packages.size === 1 ? [...packages][0] : null);
     const joined=eventFor(publicationId({package_id:pkg}));
-    const event=eventId(appearance) || (indexed.has(joined) ? joined : '');
+    const event=session(eventId(appearance)) || (!appearance.occasion?.startsWith('package:') && indexed.has(joined) ? joined : '');
     const page = validUrl(appearance.page_url);
     const key = event ? 'event:'+event : pkg ? 'package:'+pkg.toLowerCase() : page ? 'page:'+page.href :
       appearance.witness_key ? 'appearance:'+appearance.witness_key : 'row:'+index;
@@ -41,7 +42,7 @@ export function organizationHearings<A extends Appearance, D extends Doc>(appear
   }
   for (const doc of docs.values()) {
     for (const id of doc.meeting_keys??[]) {
-      const hearing=hearings.get('event:'+id);
+      const hearing=hearings.get('event:'+session(String(id)));
       if (!hearing) continue;
       hearing.documents.add(doc.list_row);
       associated.add(doc.list_row);

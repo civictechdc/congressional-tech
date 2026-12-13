@@ -1,6 +1,7 @@
 -- These exact appearance readers distinguish detail bodies from list pages with no
--- fallback event_id in staging. The witness-name changes in a12fd628/3209b1d7
--- preserve that distinction. Keep earlier pins for evidence from retained rows.
+-- fallback event_id in staging. The SpicyDocs label classifier runs after the
+-- reader establishes event_id and collection_state. The retained replay and
+-- mainline reader preserve both. Keep earlier pins for retained evidence.
 WITH expanded AS (
  SELECT record_sha_hex,parser_version,unnest(meetings) AS m
  FROM selected_meeting_records WHERE source='congress_gov' AND status='completed'
@@ -35,6 +36,8 @@ WITH expanded AS (
  LEFT JOIN selected_appearance_records a ON c.sha256=decode(a.record_sha_hex,'hex')
   AND a.source='congress_gov' AND a.status='completed'
   AND a.parser_version IN (
+   '4333449972204344c14964786aa9f62337c343f6e61573343bb3ea8678a60a3c',
+   '619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a',
    '6d9460f5ec203c24c508846092505a875710f565e1ff026479b542c7555e7d48',
    'f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7',
    '9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3'

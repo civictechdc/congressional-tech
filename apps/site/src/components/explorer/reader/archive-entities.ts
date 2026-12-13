@@ -12,6 +12,12 @@ export type RelationState = 'ready' | 'missing' | 'unavailable';
 const hex = (value: Uint8Array) => [...value].map(v => v.toString(16).padStart(2, '0')).join('');
 const date = (value: any) => value instanceof Date ? value.toISOString().slice(0, 10) : value == null ? null : String(value).slice(0, 10);
 
+// Keep the evidence available without creating a hearing from a directory
+// reference or from an invitation to a postponed session.
+export function isWitnessReference(row?: {witness_type?: string | null} | null) {
+  return row?.witness_type === 'directory_evidence' || row?.witness_type === 'postponed_listing';
+}
+
 export const normalizeOrgId = (key: any): string => String(key ?? '').trim().toLowerCase();
 
 export interface ArchiveEntityContext {
@@ -206,7 +212,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         pkgDocsMap.set(pKey, {
           package_id: pKey.toUpperCase(),
           title,
-          meeting_date: meetingDate,
+          meeting_date: evSet.size > 1 ? null : meetingDate,
           chamber,
           congress,
           committee_keys: [...commSet],
@@ -232,6 +238,20 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     }
     return undefined;
   };
+
+  // A printed volume can cover many dates. Respect package-only attribution
+  // from the archive. Older rows can use a single unambiguous meeting link.
+  function appearanceContext(index: any, event: string, pkgKey: string, occasion?: string) {
+    const pkg = pkgKey ? packageSummary(pkgKey) : undefined;
+    if (event || !pkgKey) return {pkg, m: event ? index?.byEventId.get(event)?.[0] : undefined};
+    const candidates = index?.byPackageId.get(pkgKey) ?? [];
+    const events = new Set<string>(candidates.map((m: any) => String(m.event_id)));
+    if (pkg?.event_id) events.add(pkg.event_id);
+    if (events.size > 1 || (events.size && occasion?.startsWith('package:'))) {
+      return {pkg: pkg && {...pkg, meeting_date: null, event_id: null}, m: undefined};
+    }
+    return {pkg, m: events.size ? index?.byEventId.get([...events][0])?.[0] : undefined};
+  }
 
   const normalizeMeeting = (m: any) => {
     const eventKey = String(m.event_id ?? m.meeting_key ?? '');
@@ -290,7 +310,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const unlistedSince = date(w.unlisted_since);
     const rank = w.rank ? String(w.rank) : null;
     const credentials = w.credentials ? String(w.credentials) : null;
-    const rawAppearances = w.witness_type === 'directory_evidence' ? [] : Array.isArray(w.appearances) ? w.appearances : (inferredEventId || w.occasion || w.package_id || w.page_url) ? [{
+    const rawAppearances = isWitnessReference(w) ? [] : Array.isArray(w.appearances) ? w.appearances : (inferredEventId || w.occasion || w.package_id || w.page_url) ? [{
       event_id: inferredEventId, occasion: w.occasion ?? null, package_id: w.package_id ?? null, page_url: w.page_url ?? null,
       rank, credentials,
       position: w.position ?? null, organization: w.organization ?? null, on_behalf_of: w.on_behalf_of ?? null, location: w.location ?? null,
@@ -1297,10 +1317,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     const enrichedAppearances = found.appearances.map((a: any) => {
       const evKey = String(a.event_id ?? a.meeting_key ?? '').toLowerCase();
       const pkgKey = String(a.package_id ?? '').toLowerCase();
-      const pkg = pkgKey ? packageSummary(pkgKey) : undefined;
-      const m = (evKey ? mIdx.byEventId.get(evKey)?.[0] : undefined)
-        ?? (pkgKey ? mIdx.byPackageId.get(pkgKey)?.[0] : undefined)
-        ?? (pkg?.event_id ? mIdx.byEventId.get(pkg.event_id.toLowerCase())?.[0] : undefined);
+      const {pkg,m} = appearanceContext(mIdx, evKey, pkgKey, a.occasion);
       if (found.person_key) {
         for (const index of m?.list_rows ?? []) {
           if (value('document_kind', index)?.includes('witness-biography')) biographyCandidates.add(index);
@@ -1381,9 +1398,9 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
     for (const w of wIdx?.byPersonKey.get(base.person_key.toLowerCase()) ?? []) addWitnessRow(w);
     const personOrgLinks = await loadWitnessOrgLinksMap(witnessRows.map(w => String(w.witness_key ?? '')), signal);
 
-    const directoryEvidence = witnessRows.filter(w => w.witness_type === 'directory_evidence');
+    const directoryEvidence = witnessRows.filter(w => isWitnessReference(w));
     const appearances = witnessRows.flatMap((w: any) => {
-      if (w.witness_type === 'directory_evidence') return [];
+      if (isWitnessReference(w)) return [];
       const apps = w.appearances.length ? w.appearances : [{
         event_id: w.event_id, occasion: w.occasion, package_id: w.package_id,
         rank: w.rank, credentials: w.credentials,
@@ -1393,10 +1410,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       return apps.map((a: any) => {
         const evKey = String(a.event_id ?? a.meeting_key ?? '').toLowerCase();
         const pkgKey = String(a.package_id ?? '').toLowerCase();
-        const pkg = pkgKey ? packageSummary(pkgKey) : undefined;
-        const m = (evKey ? mIdx?.byEventId.get(evKey)?.[0] : undefined)
-          ?? (pkgKey ? mIdx?.byPackageId.get(pkgKey)?.[0] : undefined)
-          ?? (pkg?.event_id ? mIdx?.byEventId.get(pkg.event_id.toLowerCase())?.[0] : undefined);
+        const {pkg,m} = appearanceContext(mIdx, evKey, pkgKey, a.occasion);
         const committeeKeys = (Array.isArray(a.committee_keys) && a.committee_keys.length)
           ? a.committee_keys
           : (m?.committee_keys?.length ? m.committee_keys : (pkg?.committee_keys ?? []));
@@ -1507,9 +1521,9 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ? ((await awaitShared(ctx.witnessOrgsByOrg(base.org_id), signal)) ?? [])
       : (woIdx?.byOrgId.get(base.org_id) ?? []);
     const directoryEvidence = links.map((link: any) => wIdx?.byKey.get(String(link.witness_key).toLowerCase()))
-      .filter((w: any) => w?.witness_type === 'directory_evidence');
+      .filter((w: any) => isWitnessReference(w));
     const appearances = links.filter((link: any) =>
-      wIdx?.byKey.get(String(link.witness_key).toLowerCase())?.witness_type !== 'directory_evidence'
+      !isWitnessReference(wIdx?.byKey.get(String(link.witness_key).toLowerCase()))
     ).map((link: any) => {
       const wkLower = String(link.witness_key ?? '').toLowerCase();
       let w = wIdx?.byKey.get(wkLower) ?? null;
@@ -1526,9 +1540,7 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
         : undefined) ?? w?.appearances?.[0];
       const effectiveEvKey = String(link.event_id ?? app?.event_id ?? app?.meeting_key ?? w?.event_id ?? '').toLowerCase();
       const pkgKey = String(app?.package_id ?? w?.package_id ?? '').toLowerCase();
-      const pkg = pkgKey ? packageSummary(pkgKey) : undefined;
-      const m = (effectiveEvKey ? mIdx?.byEventId.get(effectiveEvKey)?.[0] : undefined)
-        ?? (pkgKey ? mIdx?.byPackageId.get(pkgKey)?.[0] : undefined);
+      const {pkg,m} = appearanceContext(mIdx, effectiveEvKey, pkgKey, app?.occasion ?? w?.occasion);
       const committeeKeys = (Array.isArray(app?.committee_keys) && app.committee_keys.length)
         ? app.committee_keys
         : (m?.committee_keys?.length ? m.committee_keys : (pkg?.committee_keys ?? []));
@@ -1541,6 +1553,8 @@ export function createArchiveEntities(ctx: ArchiveEntityContext) {
       ]);
       return {
         witness_key: link.witness_key,
+        witness_type: w?.witness_type ?? null,
+        occasion: app?.occasion ?? w?.occasion ?? null,
         witness_name: w?.name ?? null,
         person_key: w?.person_key ?? null,
         source: wIdx?.byKey.get(wkLower)?.source ?? null,

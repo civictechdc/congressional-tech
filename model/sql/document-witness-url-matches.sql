@@ -30,7 +30,10 @@ JOIN document_members m ON m.source_id=sf.source_id
 UNION ALL
 -- A reviewed House roster explicitly links the exact PDF to this witness
 -- occurrence. Prefer a direct link from the ingested roster if it arrives.
-SELECT m.component,min(w.witness_key) AS witness_key,1 AS priority
+-- A reviewed substitution establishes the author even if the Clerk later
+-- associates the file with the substitute on the roster.
+SELECT m.component,min(w.witness_key) AS witness_key,
+ min(CASE WHEN a.speaker_record_sha IS NOT NULL THEN -1 ELSE 1 END) AS priority
 FROM document_witness_attributions a
 JOIN source_files sf ON sf.body_sha=a.body_sha AND sf.source_url=a.url
 JOIN document_members m ON m.source_id=sf.source_id

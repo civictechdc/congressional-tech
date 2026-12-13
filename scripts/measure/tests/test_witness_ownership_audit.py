@@ -161,3 +161,38 @@ def test_dated_ownership_reconciles_public_lookup_and_refuses_stale_rows(tmp_pat
         ).write_parquet(str(lookup))
         with pytest.raises(ValueError, match="lookup differs"):
             dated_owners(db, tmp_path, tmp_path, "2026-11-22")
+
+
+def test_references_count_separately_but_still_block_conflicting_owners():
+    keys = {
+        "roster": witness("person"),
+        "directory": witness("person", witness_type="directory_evidence"),
+        "postponed": witness("person", witness_type="postponed_listing"),
+        "only": witness("other", witness_type="directory_evidence"),
+    }
+    claims = {"roster": "a", "only": "b"}
+    data, stats, *_ = attribution(keys, {}, claims, {}, clear("a", "b"))
+    assert stats["references"]["directory_evidence"] == {"unassigned": 1, "assigned": 1}
+    assert stats["references"]["postponed_listing"] == {"unassigned": 1}
+    assert stats["directory"]["profiles"] == stats["directory"]["complete"] == 1
+    assert data["profiles"]["person"]["status"] == "verified"
+    assert data["profiles"]["other"]["status"] == "partial"
+    assert data["witnesses"]["directory"]["status"] == "unmapped"
+    claims["postponed"] = "b"
+    data, _, _, holds, _ = attribution(keys, {}, claims, {}, clear("a", "b"))
+    assert holds["person"] == {"multiple_owners"}
+    assert data["profiles"]["other"]["status"] == "held"
+
+
+def test_house_typo_requires_corroboration_and_preserves_valid_ids():
+    from scripts.measure.witness_ownership_audit import register_member_ids
+
+    with duckdb.connect() as db:
+        register_member_ids(db)
+        assert db.execute("""
+            SELECT reviewed_member_id('house_xml','KOOO395','K000395'),
+                   reviewed_member_id('house_xml','KOOO395','K000396'),
+                   reviewed_member_id('house_xml','K000395','K000396'),
+                   reviewed_member_id('house_xml','KOOO395',NULL),
+                   reviewed_member_id('mods','KOOO395','K000395')
+        """).fetchone() == ("K000395", "KOOO395", "K000395", "KOOO395", "KOOO395")

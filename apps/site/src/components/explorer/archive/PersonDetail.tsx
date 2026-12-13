@@ -139,12 +139,12 @@ export function PersonDetail({
         const section = event.currentTarget.closest('[data-archive-entity="person"]')?.querySelector<HTMLElement>('.archive-hearings-target');
         section?.focus({preventScroll:true});
         section?.scrollIntoView({block:'start'});
-      }}>Browse hearing appearances</button>}
+      }}>Browse hearing records</button>}
       <SpicyEntitiesCard
         {...identityInputs('person', person)}
         initialResult={person.preparedIdentity}
       />
-      <details className="archive-source-meta"><summary>About these appearances</summary>
+      <details className="archive-source-meta"><summary>About these hearing records</summary>
         <p>{groupingExplanation(person)}</p>
         <p>Dates cover the witness records grouped here.</p>
         {person.positions?.length > positions.length && <p>Roles as recorded: {person.positions.join(' · ')}</p>}

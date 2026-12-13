@@ -402,6 +402,7 @@ test('person pages resolve direct keys, 1-hop aliases, ambiguous splits, variant
     witnesses:[
       {witness_key:'w1',person_key:'pk_jane',superseded_by:null,event_id:300,name:'Jane Doe',organization:'Energy Institute',listing_status:'listed'},
       {witness_key:'w2',person_key:'pk_jane',superseded_by:null,event_id:301,name:'Dr. Jane Doe',organization:'Energy Institute',listing_status:'no_longer_listed',unlisted_since:'2025-02-01'},
+      {witness_key:'notice',person_key:'pk_jane',name:'Jane Doe',witness_type:'postponed_listing',page_url:'https://example.gov/postponed'},
       {witness_key:'card',person_key:'pk_jane',name:'Jane Doe',witness_type:'directory_evidence',page_url:'https://example.gov/witness-list',directory_hearings:[{url:'https://example.gov/hearing',witness_key:'w1'}]},
       {witness_key:'w3',person_key:'pk_jane',superseded_by:null,event_id:null,package_id:'CHRG-119shrg99999',name:'Jane Doe',organization:'Energy Institute',listing_status:'listed'},
     ],
@@ -441,7 +442,8 @@ test('person pages resolve direct keys, 1-hop aliases, ambiguous splits, variant
   assert.equal(direct?.person_key,'pk_jane');
   assert.equal(direct?.redirected_from,null);
   assert.equal(direct?.appearances.length,3);
-  assert.deepEqual(direct?.directory_evidence.map((w:any)=>w.witness_key),['card']);
+  assert.deepEqual(direct?.directory_evidence.map((w:any)=>w.witness_key).sort(),['card','notice']);
+  assert.deepEqual((await reader.getWitness('notice'))?.appearances,[]);
   assert.deepEqual((await reader.getWitness('card'))?.appearances,[]);
   const pkgApp=direct?.appearances.find((a:any)=>a.witness_key==='w3');
   assert.equal(pkgApp?.meeting_title,'Clean Power');
@@ -895,4 +897,26 @@ test('person document queries and cards add member-only files solely for a clear
     const missing = await reader.prepareQuery({...filtered, preparedPersonRows:new Map()});
     assert.deepEqual([...missing.allowedRows!].sort(), expected);
   }
+});
+
+test('a published volume does not place an unmatched witness at the first sitting',async()=>{
+  const {createArchiveEntities}=await import('./archive-entities.ts');
+  const package_id='CHRG-114hhrg98359';
+  const table:Record<string,any[]>={
+    witnesses:[{witness_key:'w_print',name:'Jane Witness',package_id,occasion:'package:'+package_id}],
+    meetings:[501,502].map((event_id,i)=>({event_id,package_id,title:'Day '+(i+1),meeting_date:'2016-01-0'+(i+1)})),
+  };
+  const doc={list_row:0,filename:package_id+'.pdf',title:'Combined record',document_date:'2016-01-01',meeting_keys:[501,502]};
+  const reader=createArchiveEntities({
+    count:1,files:new Map(Object.keys(table).map(n=>[n+'.parquet',{}])),
+    columns:new Map(Object.keys(doc).map(c=>[c,{}])),
+    row:()=>doc,value:col=>(doc as any)[col]??null,
+    entity:async name=>table[name]??[],
+    resolve:async()=>null,entry:async()=>null,versions:async()=>[],
+  });
+  const witness=await reader.getWitness('w_print');
+  assert.equal(witness?.appearances[0].event_id,null);
+  assert.equal(witness?.appearances[0].meeting_date,null);
+  assert.equal(witness?.appearances[0].meeting_title,'Combined record');
+  assert.equal(witness?.documents.length,1);
 });

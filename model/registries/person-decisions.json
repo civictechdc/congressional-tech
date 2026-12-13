@@ -18779,7 +18779,7 @@
     "kind": "merge",
     "witness_key": "879d4b377e749f1e",
     "target_key": "d30cbe757025afdf",
-    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:28a61f428f40d72e for both cited appearances. House biography e20fd19659621881bb90afd29d695a356be069e603c35def9d92c967208a2a4b (pages 1). Both House rosters attach this biography to Theresa Whelan by name. Its heading gives the Principal Deputy role in Special Operations and Low-Intensity Conflict from the March roster. The June roster lists her as Acting Assistant Secretary in that same office. The biography identifies her previous role as national intelligence officer for Africa and her three deputy assistant secretary positions. Retain each roster's own title. This appearance: house_xml:panel[1]/witness[1] on b109f4e2575e7d14ada9fa3d2a77a739bb562e2c9f7591489090ee24a0026777. Destination appearance: house_xml:panel[1]/witness[3] on 20284f7ec704441737aa544806a240b64e004dde668406982c71a0da47294fef. Ownership and source clearance SHA-256 00ee1a4a3be94c0d899b7a6d6609f39443dca21a18a2109c75917dd67c65469d.",
+    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:28a61f428f40d72e for both cited appearances. House biography e20fd19659621881bb90afd29d695a356be069e603c35def9d92c967208a2a4b (pages 1). Both House rosters attach this biography to Theresa Whelan by name. Its heading gives the Principal Deputy role in Special Operations and Low-Intensity Conflict from the March roster. The June roster lists her as Acting Assistant Secretary in that same office. The biography identifies her previous role as national intelligence officer for Africa and her three deputy assistant secretary positions. Retain each roster's own title. This appearance: house_xml:panel[1]/witness[1] on b109f4e2575e7d14ada9fa3d2a77a739bb562e2c9f7591489090ee24a0026777. Destination appearance: house_xml:panel[1]/witness[3] on 20284f7ec704441737aa544806a240b64e004dde668406982c71a0da47294fef. Ownership and source clearance SHA-256 3322bfd1f67299509d185793c85b8f35753400970f2900caab59b571e0376e6a.",
     "review_refs": [
       {
         "role": "appearance",
@@ -18803,6 +18803,897 @@
         "source_locator": "house_xml:panel[1]/witness[3]"
       }
     ],
-    "candidate_digest": "1c85a79caa1277dd4c4e07111eec9c93167f0045b1fb0244c1d8d88dea153067"
+    "candidate_digest": "6954af3f8486e3c2ca97ed49609f2fa0b61e3fe085c03dec86ca1580ca7b04dc"
+  },
+  {
+    "decision_id": "ct-reviewed-context-2911c262c796896c",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "2911c262c796896c",
+    "target_key": "e6dde7b332109bbd",
+    "evidence": "Catherine Szpindor. House biographies connect the Chief Administrative Officer role with House enterprise applications service from 2011, the 2015 CIO appointment and a Mercer degree. Source and destination PDFs, page 1, SHA-256 33dafd5019b07eadcb1b5314ff6571718c8d1abd837bdd351b8910afebbd6f83 and d4b57603402b144076701da41998fdaf4683c1134df6b549b255f92fb634cc53.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "2911c262c796896c",
+        "prior_person_key": "fc439cc86e61067f",
+        "record_sha": "90270e4806b7b71fd5ab535ac2bbef1e34e6142b3d5aaec8c829c06de8fba2c9",
+        "source_locator": "congress_gov:witness[7]"
+      },
+      {
+        "role": "source",
+        "witness_key": "2911c262c796896c",
+        "prior_person_key": "fc439cc86e61067f",
+        "record_sha": "90270e4806b7b71fd5ab535ac2bbef1e34e6142b3d5aaec8c829c06de8fba2c9",
+        "source_locator": "congress_gov:witness[7]"
+      },
+      {
+        "role": "target",
+        "witness_key": "9916b30ca4fefd1f",
+        "prior_person_key": "e6dde7b332109bbd",
+        "record_sha": "ceb39ca23ad509862b053508de2c0eb36523f40f0e7e0eb5603e7a565097d96e",
+        "source_locator": "congress_gov:witness[3]"
+      }
+    ],
+    "candidate_digest": "62dafefcb542eae995f2bb0ed74d3d20caae04a9fb1fbfe8520573adbd19942a"
+  },
+  {
+    "decision_id": "ct-reviewed-context-499240a67e8495a3",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "499240a67e8495a3",
+    "target_key": "e6dde7b332109bbd",
+    "evidence": "Catherine Szpindor. House biographies connect the Chief Administrative Officer role with House enterprise applications service from 2011, the 2015 CIO appointment and a Mercer degree. Source and destination PDFs, page 1, SHA-256 07e008533ef97587a5a9743531f8b8419855ff5492035dac876ee32d59a2ecfc and d4b57603402b144076701da41998fdaf4683c1134df6b549b255f92fb634cc53.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "499240a67e8495a3",
+        "prior_person_key": "9d9e37ac28db1b34",
+        "record_sha": "c9c1e776f1260d168e4d4155e2e980497b72caba1eaf3de75ae68c7f7d43fee0",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "source",
+        "witness_key": "499240a67e8495a3",
+        "prior_person_key": "9d9e37ac28db1b34",
+        "record_sha": "c9c1e776f1260d168e4d4155e2e980497b72caba1eaf3de75ae68c7f7d43fee0",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "target",
+        "witness_key": "9916b30ca4fefd1f",
+        "prior_person_key": "e6dde7b332109bbd",
+        "record_sha": "ceb39ca23ad509862b053508de2c0eb36523f40f0e7e0eb5603e7a565097d96e",
+        "source_locator": "congress_gov:witness[3]"
+      }
+    ],
+    "candidate_digest": "1379fe1b45e33d1158254a2cd14cd88a8a1fddd0148deafb1f69175c73cf9a8b"
+  },
+  {
+    "decision_id": "ct-reviewed-context-66553ebb522c809a",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "66553ebb522c809a",
+    "target_key": "e6dde7b332109bbd",
+    "evidence": "Catherine Szpindor. House biographies connect the Chief Administrative Officer role with House enterprise applications service from 2011, the 2015 CIO appointment and a Mercer degree. Source and destination PDFs, page 1, SHA-256 01a38f851a59a36d7d4933da600708cc47bb0047d1e83da11247b8802044ecbf and d4b57603402b144076701da41998fdaf4683c1134df6b549b255f92fb634cc53.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "66553ebb522c809a",
+        "prior_person_key": "890b0a74d6c15982",
+        "record_sha": "9098eb458aa725c3c592e3486ec5b1c9bacd8d18d8c892c8a1f9633e1c8ad05d",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "source",
+        "witness_key": "66553ebb522c809a",
+        "prior_person_key": "890b0a74d6c15982",
+        "record_sha": "9098eb458aa725c3c592e3486ec5b1c9bacd8d18d8c892c8a1f9633e1c8ad05d",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "target",
+        "witness_key": "9916b30ca4fefd1f",
+        "prior_person_key": "e6dde7b332109bbd",
+        "record_sha": "ceb39ca23ad509862b053508de2c0eb36523f40f0e7e0eb5603e7a565097d96e",
+        "source_locator": "congress_gov:witness[3]"
+      }
+    ],
+    "candidate_digest": "ca2de8500a2607503756945208b8d34c88b72c02ceb45002496e6e3d5c2d902e"
+  },
+  {
+    "decision_id": "ct-reviewed-context-78a6915ad840a962",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "78a6915ad840a962",
+    "target_key": "e6dde7b332109bbd",
+    "evidence": "Catherine Szpindor. House biographies connect the Chief Administrative Officer role with House enterprise applications service from 2011, the 2015 CIO appointment and a Mercer degree. Source and destination PDFs, page 1, SHA-256 6db6b643a2e79199ad54423b42286d740faf50e6bfdb6a12e9b2d30bcf1faf7b and d4b57603402b144076701da41998fdaf4683c1134df6b549b255f92fb634cc53.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "78a6915ad840a962",
+        "prior_person_key": "59e09beb989222f5",
+        "record_sha": "b0fbde2acc6a826a71232c701fb338d1b84b4868e1d43a0dd08c8f86a8b3791c",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "78a6915ad840a962",
+        "prior_person_key": "59e09beb989222f5",
+        "record_sha": "b0fbde2acc6a826a71232c701fb338d1b84b4868e1d43a0dd08c8f86a8b3791c",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "9916b30ca4fefd1f",
+        "prior_person_key": "e6dde7b332109bbd",
+        "record_sha": "ceb39ca23ad509862b053508de2c0eb36523f40f0e7e0eb5603e7a565097d96e",
+        "source_locator": "congress_gov:witness[3]"
+      }
+    ],
+    "candidate_digest": "e4e9c99b5a05b563fff9e6b186a04b527e5f16c1ca2d3fc3d45e523a16f25f59"
+  },
+  {
+    "decision_id": "ct-reviewed-context-f5209c1fe7a62873",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "f5209c1fe7a62873",
+    "target_key": "e6dde7b332109bbd",
+    "evidence": "Catherine Szpindor. House biographies connect the Chief Administrative Officer role with House enterprise applications service from 2011, the 2015 CIO appointment and a Mercer degree. Source and destination PDFs, page 1, SHA-256 ca419723b59080e335d309ebe415b7b0772388034e53304b977eae8f71e1654d and d4b57603402b144076701da41998fdaf4683c1134df6b549b255f92fb634cc53.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "f5209c1fe7a62873",
+        "prior_person_key": "93fdb271e9471011",
+        "record_sha": "385984b286fbd15a5af7f7e5f3500a2d3609862f895724a409fd378f44222aec",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "f5209c1fe7a62873",
+        "prior_person_key": "93fdb271e9471011",
+        "record_sha": "385984b286fbd15a5af7f7e5f3500a2d3609862f895724a409fd378f44222aec",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "9916b30ca4fefd1f",
+        "prior_person_key": "e6dde7b332109bbd",
+        "record_sha": "ceb39ca23ad509862b053508de2c0eb36523f40f0e7e0eb5603e7a565097d96e",
+        "source_locator": "congress_gov:witness[3]"
+      }
+    ],
+    "candidate_digest": "da488221268419ec17b8f9810ca1c351ce34f62d9fbe64a4547207499aaffe9e"
+  },
+  {
+    "decision_id": "ct-reviewed-context-f56a1170083bc548",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "f56a1170083bc548",
+    "target_key": "e6dde7b332109bbd",
+    "evidence": "Catherine Szpindor. House biographies connect the Chief Administrative Officer role with House enterprise applications service from 2011, the 2015 CIO appointment and a Mercer degree. Source and destination PDFs, page 1, SHA-256 4bf8c192ac111e53749d791d0dc4104d5497ee282f2ecd3c6f66f324ac345c87 and d4b57603402b144076701da41998fdaf4683c1134df6b549b255f92fb634cc53.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "f56a1170083bc548",
+        "prior_person_key": "bd83322f37197c08",
+        "record_sha": "7cb7d7d5fec7fe013df69aa8ce4b23f43a8b5310fd7bb1bd36e8d60be6dc7183",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "source",
+        "witness_key": "f56a1170083bc548",
+        "prior_person_key": "bd83322f37197c08",
+        "record_sha": "7cb7d7d5fec7fe013df69aa8ce4b23f43a8b5310fd7bb1bd36e8d60be6dc7183",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "target",
+        "witness_key": "9916b30ca4fefd1f",
+        "prior_person_key": "e6dde7b332109bbd",
+        "record_sha": "ceb39ca23ad509862b053508de2c0eb36523f40f0e7e0eb5603e7a565097d96e",
+        "source_locator": "congress_gov:witness[3]"
+      }
+    ],
+    "candidate_digest": "82b12380845e7d7aea6cca3c52d3c035725a6a8384f2d875f27ac82bfd11c13c"
+  },
+  {
+    "decision_id": "ct-reviewed-context-48dc7d96a9ff61ab",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "48dc7d96a9ff61ab",
+    "target_key": "c755d3896c362c86",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 43b59057dd49aeef3d071dd70b55d0548e40c0161f763e589d985d9daca0c984 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "48dc7d96a9ff61ab",
+        "prior_person_key": "9456e9b9f42c34ca",
+        "record_sha": "1087c851db631ed4beae41133f8dac16ff5b9c347edef9019e0db3eb514c0b5f",
+        "source_locator": "congress_gov:witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "48dc7d96a9ff61ab",
+        "prior_person_key": "9456e9b9f42c34ca",
+        "record_sha": "1087c851db631ed4beae41133f8dac16ff5b9c347edef9019e0db3eb514c0b5f",
+        "source_locator": "congress_gov:witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "82c20992f949dd97",
+        "prior_person_key": "c755d3896c362c86",
+        "record_sha": "7cff79420e1e6565146eab389598d0b5088fbe515fd9ad64e25a0ed10108be29",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "6b19b41e66fd54305b43f51fb0d42103de3f1b64149a92d16c3fc5c698b9fbe1"
+  },
+  {
+    "decision_id": "ct-reviewed-context-6200a5cc9594240f",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "6200a5cc9594240f",
+    "target_key": "c755d3896c362c86",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 a043e5f61ab739724dd06337bdaf38d1832f92c60a00a03afdc85698db18c994 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "6200a5cc9594240f",
+        "prior_person_key": "99dd4a72533a9c29",
+        "record_sha": "770d2fd1a10b7a0c281d5697745db7ee556d523a2df513c99f376872af08f632",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "6200a5cc9594240f",
+        "prior_person_key": "99dd4a72533a9c29",
+        "record_sha": "770d2fd1a10b7a0c281d5697745db7ee556d523a2df513c99f376872af08f632",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "82c20992f949dd97",
+        "prior_person_key": "c755d3896c362c86",
+        "record_sha": "7cff79420e1e6565146eab389598d0b5088fbe515fd9ad64e25a0ed10108be29",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "5f15d8c3171e2eee0fced56b0a650a222b2e831f80fe6decda4d07eba4b2ff5a"
+  },
+  {
+    "decision_id": "ct-reviewed-context-7170202fb4693808",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "7170202fb4693808",
+    "target_key": "c755d3896c362c86",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 05b7a5cf35d55538e5f8fcf366aa39fa694002e7bb99fd8f5ebfb917b6bde107 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "7170202fb4693808",
+        "prior_person_key": "cea99a613fced27c",
+        "record_sha": "6812a1e8eb67f51a3e7addfa4d5f34304e43a0e5a0122eb1d2513667fbd74b96",
+        "source_locator": "congress_gov:witness[3]"
+      },
+      {
+        "role": "source",
+        "witness_key": "7170202fb4693808",
+        "prior_person_key": "cea99a613fced27c",
+        "record_sha": "6812a1e8eb67f51a3e7addfa4d5f34304e43a0e5a0122eb1d2513667fbd74b96",
+        "source_locator": "congress_gov:witness[3]"
+      },
+      {
+        "role": "target",
+        "witness_key": "82c20992f949dd97",
+        "prior_person_key": "c755d3896c362c86",
+        "record_sha": "7cff79420e1e6565146eab389598d0b5088fbe515fd9ad64e25a0ed10108be29",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "c5ac9537ec63e7cddb49217e8cca7df42717433bf61474f73386dace814b1f3d"
+  },
+  {
+    "decision_id": "ct-reviewed-context-bea8bfa093a63ac5",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bea8bfa093a63ac5",
+    "target_key": "c755d3896c362c86",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 4c7fe48225b30fae7e2cdd7490477bc6d95182b944fb565f7ff2c13ff4d51134 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "bea8bfa093a63ac5",
+        "prior_person_key": "80ed591291bbb271",
+        "record_sha": "d9b01c90df75f9b9b3993202d5ce374783cc337c079c3a4bfb89eda963cc75f8",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "source",
+        "witness_key": "bea8bfa093a63ac5",
+        "prior_person_key": "80ed591291bbb271",
+        "record_sha": "d9b01c90df75f9b9b3993202d5ce374783cc337c079c3a4bfb89eda963cc75f8",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "target",
+        "witness_key": "82c20992f949dd97",
+        "prior_person_key": "c755d3896c362c86",
+        "record_sha": "7cff79420e1e6565146eab389598d0b5088fbe515fd9ad64e25a0ed10108be29",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "02e031c4d3202703843a7f31cd2f253ffb34224336c4595224af66c2d6344130"
+  },
+  {
+    "decision_id": "ct-reviewed-context-fbfafe641e6895c4",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "fbfafe641e6895c4",
+    "target_key": "c755d3896c362c86",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 6e681bcd6df3f18dcce14a89a243b36278ebd476bcf91ea01e90fe3e14c1c483 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "fbfafe641e6895c4",
+        "prior_person_key": "10976222259ee642",
+        "record_sha": "857198819500256de236eee5a5e4f0b4146a0db7867081ca252af0a2eba1de9f",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "source",
+        "witness_key": "fbfafe641e6895c4",
+        "prior_person_key": "10976222259ee642",
+        "record_sha": "857198819500256de236eee5a5e4f0b4146a0db7867081ca252af0a2eba1de9f",
+        "source_locator": "congress_gov:witness[2]"
+      },
+      {
+        "role": "target",
+        "witness_key": "82c20992f949dd97",
+        "prior_person_key": "c755d3896c362c86",
+        "record_sha": "7cff79420e1e6565146eab389598d0b5088fbe515fd9ad64e25a0ed10108be29",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "af2dcb89ebb2db226ca79ff6383dfbaedc60e2939dc5116f83ff7b6da6b8854e"
+  },
+  {
+    "decision_id": "ct-reviewed-context-1f0d4511f6003eda",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "1f0d4511f6003eda",
+    "target_key": "cec17d76ceaabc95",
+    "evidence": "Kirk Francis. The Penobscot chief and United South and Eastern Tribes president biographies agree on election to the tribal council at 21 and service as chief. Source and destination PDFs, page 1, SHA-256 586faf5157fb3e4e053066772bfb27d3ba14454d3d752024498cfdea911311d9 and 1112349d225b32ad52db75e6a911279a673bc078b281ec85a515b4302aa1d9cf.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "1f0d4511f6003eda",
+        "prior_person_key": "9fa764eca7e40a9b",
+        "record_sha": "48737bec0738fadeabb43ae38252c6ba4213f468d08aea52ed8b4327f7d918b4",
+        "source_locator": "house_xml:panel[1]/witness[4]"
+      },
+      {
+        "role": "source",
+        "witness_key": "1f0d4511f6003eda",
+        "prior_person_key": "9fa764eca7e40a9b",
+        "record_sha": "48737bec0738fadeabb43ae38252c6ba4213f468d08aea52ed8b4327f7d918b4",
+        "source_locator": "house_xml:panel[1]/witness[4]"
+      },
+      {
+        "role": "target",
+        "witness_key": "1cb42a82d6ec380c",
+        "prior_person_key": "cec17d76ceaabc95",
+        "record_sha": "355c4ee2bdbd1e324ec675bde7a63649d49f5a512ad9fcb44f346093f68144d3",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "5ef0d9ceb24489f09ad3dd314d861e83b4aaffe1d5c2d25d6e860b064dfd1c2e"
+  },
+  {
+    "decision_id": "ct-reviewed-context-2248daf16bcc177c",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "2248daf16bcc177c",
+    "target_key": "cec17d76ceaabc95",
+    "evidence": "Kirk Francis. The Penobscot chief and United South and Eastern Tribes president biographies agree on election to the tribal council at 21 and service as chief. Source and destination PDFs, page 1, SHA-256 a8da03813839951eec30cdcbbbe5237e8bc2cb114b489d3be9ef19be60cd9540 and 1112349d225b32ad52db75e6a911279a673bc078b281ec85a515b4302aa1d9cf.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "2248daf16bcc177c",
+        "prior_person_key": "b947c30086834fdd",
+        "record_sha": "137fd74350e20db87aed1a77a2da2e8b22b60c58c51094898158141aad288e44",
+        "source_locator": "congress_gov:witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "2248daf16bcc177c",
+        "prior_person_key": "b947c30086834fdd",
+        "record_sha": "137fd74350e20db87aed1a77a2da2e8b22b60c58c51094898158141aad288e44",
+        "source_locator": "congress_gov:witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "1cb42a82d6ec380c",
+        "prior_person_key": "cec17d76ceaabc95",
+        "record_sha": "355c4ee2bdbd1e324ec675bde7a63649d49f5a512ad9fcb44f346093f68144d3",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "b9b1b1a8be703a3fae9cde451f6a8ead006386fc1b3b5dc5c178a72f132e9c81"
+  },
+  {
+    "decision_id": "ct-reviewed-context-36e47bc8a8347592",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "36e47bc8a8347592",
+    "target_key": "cec17d76ceaabc95",
+    "evidence": "Kirk Francis. The Penobscot chief and United South and Eastern Tribes president biographies agree on election to the tribal council at 21 and service as chief. Source and destination PDFs, page 1, SHA-256 9f9d46924fb7df5d4bf78a8e141760624c3e3d9aeecd7001cbe272d760685db9 and 1112349d225b32ad52db75e6a911279a673bc078b281ec85a515b4302aa1d9cf.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "36e47bc8a8347592",
+        "prior_person_key": "48f8f0bf33fb92dd",
+        "record_sha": "cd0e093c88fd304fa5adaa098cec3ed21f5190dcfe963b11f9a15535b3bfad77",
+        "source_locator": "house_xml:panel[1]/witness[22]"
+      },
+      {
+        "role": "source",
+        "witness_key": "36e47bc8a8347592",
+        "prior_person_key": "48f8f0bf33fb92dd",
+        "record_sha": "cd0e093c88fd304fa5adaa098cec3ed21f5190dcfe963b11f9a15535b3bfad77",
+        "source_locator": "house_xml:panel[1]/witness[22]"
+      },
+      {
+        "role": "target",
+        "witness_key": "1cb42a82d6ec380c",
+        "prior_person_key": "cec17d76ceaabc95",
+        "record_sha": "355c4ee2bdbd1e324ec675bde7a63649d49f5a512ad9fcb44f346093f68144d3",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "f40b36b16ab966315a2c2fc3d4fb493c0a8ff3d0ca6042b22fc79ea83e972f96"
+  },
+  {
+    "decision_id": "ct-reviewed-context-4a636b368421e425",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "4a636b368421e425",
+    "target_key": "cec17d76ceaabc95",
+    "evidence": "Kirk Francis. The Penobscot chief and United South and Eastern Tribes president biographies agree on election to the tribal council at 21 and service as chief. Source and destination PDFs, page 1, SHA-256 364a9dff8b6c6cada7043d1ed68ace39799595976f6a601f072f3849b8dd1dc1 and 1112349d225b32ad52db75e6a911279a673bc078b281ec85a515b4302aa1d9cf.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "4a636b368421e425",
+        "prior_person_key": "9fa764eca7e40a9b",
+        "record_sha": "9011fa083859fe7cab5068a7c688850fb9ed4be82ad16c2c21cf31f2519f61d4",
+        "source_locator": "congress_gov:witness[7]"
+      },
+      {
+        "role": "source",
+        "witness_key": "4a636b368421e425",
+        "prior_person_key": "9fa764eca7e40a9b",
+        "record_sha": "9011fa083859fe7cab5068a7c688850fb9ed4be82ad16c2c21cf31f2519f61d4",
+        "source_locator": "congress_gov:witness[7]"
+      },
+      {
+        "role": "target",
+        "witness_key": "1cb42a82d6ec380c",
+        "prior_person_key": "cec17d76ceaabc95",
+        "record_sha": "355c4ee2bdbd1e324ec675bde7a63649d49f5a512ad9fcb44f346093f68144d3",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "2b1044c6c79b968d3da07aa03a440487392b444f59c7aeedf33a342f2998b2ee"
+  },
+  {
+    "decision_id": "ct-reviewed-context-863bc30d2690aa40",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "863bc30d2690aa40",
+    "target_key": "cec17d76ceaabc95",
+    "evidence": "Kirk Francis. The Penobscot chief and United South and Eastern Tribes president biographies agree on election to the tribal council at 21 and service as chief. Source and destination PDFs, page 1, SHA-256 84ffbd41508d6052c107b91444a714a3fcc52fef1c735ce1fe236da69f2adfe9 and 1112349d225b32ad52db75e6a911279a673bc078b281ec85a515b4302aa1d9cf.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "863bc30d2690aa40",
+        "prior_person_key": "02f3b35710a48407",
+        "record_sha": "a360732d42b7f8d14897ebe4f76f03ad910c012493f9acfa57a13a6fc3a4050c",
+        "source_locator": "congress_gov:witness[34]"
+      },
+      {
+        "role": "source",
+        "witness_key": "863bc30d2690aa40",
+        "prior_person_key": "02f3b35710a48407",
+        "record_sha": "a360732d42b7f8d14897ebe4f76f03ad910c012493f9acfa57a13a6fc3a4050c",
+        "source_locator": "congress_gov:witness[34]"
+      },
+      {
+        "role": "target",
+        "witness_key": "1cb42a82d6ec380c",
+        "prior_person_key": "cec17d76ceaabc95",
+        "record_sha": "355c4ee2bdbd1e324ec675bde7a63649d49f5a512ad9fcb44f346093f68144d3",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "5c753d2d6f4d81060e95d28f087c29f8baf18b0db3f87110fcd4e7328020468b"
+  },
+  {
+    "decision_id": "ct-reviewed-context-d8ea416409a7918b",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "d8ea416409a7918b",
+    "target_key": "cec17d76ceaabc95",
+    "evidence": "Kirk Francis. The Penobscot chief and United South and Eastern Tribes president biographies agree on election to the tribal council at 21 and service as chief. Source and destination PDFs, page 1, SHA-256 00f0646461fdfaf3ec733accdfa503ce480d2c733eb8d4d55a3a77a4212791e9 and 1112349d225b32ad52db75e6a911279a673bc078b281ec85a515b4302aa1d9cf.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "d8ea416409a7918b",
+        "prior_person_key": "bee8421493b1ff0a",
+        "record_sha": "1bd211a602c235068482f1087a67224532602fa6b8cc44923817548b7149346a",
+        "source_locator": "house_xml:panel[2]/witness[4]"
+      },
+      {
+        "role": "source",
+        "witness_key": "d8ea416409a7918b",
+        "prior_person_key": "bee8421493b1ff0a",
+        "record_sha": "1bd211a602c235068482f1087a67224532602fa6b8cc44923817548b7149346a",
+        "source_locator": "house_xml:panel[2]/witness[4]"
+      },
+      {
+        "role": "target",
+        "witness_key": "1cb42a82d6ec380c",
+        "prior_person_key": "cec17d76ceaabc95",
+        "record_sha": "355c4ee2bdbd1e324ec675bde7a63649d49f5a512ad9fcb44f346093f68144d3",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "e6cbd65dff358bec15cc86ca4c1f3ddb987e945f012a9b2fc0f344c82bb5cfb5"
+  },
+  {
+    "decision_id": "ct-reviewed-context-96f844f1a0b3a605",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "96f844f1a0b3a605",
+    "target_key": "6f808762ba2f1d47",
+    "evidence": "Anne Schuchat. Both 2015 biographies identify the National Center for Immunization and Respiratory Diseases director and CDC service since 1988. Source and destination PDFs, page 1, SHA-256 7e93cae84880835547f125d70fc6eae13f6df5c6703166877698eea6e9f8b62f and 8dd010221c3ae87fa6b1d93f7bd87d071bd3a08f5a6113d0dff11a3990660637.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "96f844f1a0b3a605",
+        "prior_person_key": "3aece1084ed5fe0f",
+        "record_sha": "21c336479422d8792ba6db06aa8c1171c0ee07396442fbffaec27a9dd226f33a",
+        "source_locator": "house_xml:panel[1]/witness[3]"
+      },
+      {
+        "role": "source",
+        "witness_key": "96f844f1a0b3a605",
+        "prior_person_key": "3aece1084ed5fe0f",
+        "record_sha": "21c336479422d8792ba6db06aa8c1171c0ee07396442fbffaec27a9dd226f33a",
+        "source_locator": "house_xml:panel[1]/witness[3]"
+      },
+      {
+        "role": "target",
+        "witness_key": "5a8410fb82c9670c",
+        "prior_person_key": "6f808762ba2f1d47",
+        "record_sha": "b3edb70f96e56feca91b2d42f2c7a3ea789966adcd6def89d116a9b7edfde7c8",
+        "source_locator": "house_xml:panel[1]/witness[1]"
+      }
+    ],
+    "candidate_digest": "ac17fa401ab2a41552dc7fb8fb181943a44a2a2c5fe0c5406fc77a7e38195436"
+  },
+  {
+    "decision_id": "ct-reviewed-context-d8f9f823e865ae4e",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "d8f9f823e865ae4e",
+    "target_key": "5490fc01a7352d3e",
+    "evidence": "Ha Nguyen McNeill. TSA biographies agree on the April 2025 deputy administrator appointment, prior chief of staff service and earlier BSA operations role. Source and destination PDFs, page 1, SHA-256 7a1ed2fc2a7d379ca53394bf2cda561f345c3449a83d1687e38aae68cc1647b7 and 4656e6ff6b680c97ebf22705bdb28d6f38a1f930aeba455825f326ab87aa27a5.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "d8f9f823e865ae4e",
+        "prior_person_key": "1c5e1ca5cb196bdc",
+        "record_sha": "2a182c4cb360d3ede84275c272a282276b33bbb85628e67ed8024e35cfd6395a",
+        "source_locator": "house_xml:panel[1]/witness[2]"
+      },
+      {
+        "role": "source",
+        "witness_key": "d8f9f823e865ae4e",
+        "prior_person_key": "1c5e1ca5cb196bdc",
+        "record_sha": "2a182c4cb360d3ede84275c272a282276b33bbb85628e67ed8024e35cfd6395a",
+        "source_locator": "house_xml:panel[1]/witness[2]"
+      },
+      {
+        "role": "target",
+        "witness_key": "01236a7e4696d1a8",
+        "prior_person_key": "5490fc01a7352d3e",
+        "record_sha": "322351624d73b4441edf4c4bc824f904a2e22516281d1e018f387d50454c898f",
+        "source_locator": "house_xml:panel[1]/witness[2]"
+      }
+    ],
+    "candidate_digest": "e1ea65e5ab351c9548ebe9f498e14f172f7fcfafec640334d4b93f6666220ac5"
+  },
+  {
+    "decision_id": "ct-reviewed-context-bfb76fd76fc88ab5",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bfb76fd76fc88ab5",
+    "target_key": "24979a76bacfd3c6",
+    "evidence": "Chris Inglis. House testimony at events 114206 and 114235 identifies J. Chris Inglis as National Cyber Director in November 2021. Source and destination PDFs, page 1, SHA-256 4c1b4e7a73e0ba3d88952509fb56ec4c7c750cd660a042258af52a8eaeb656eb and 46f5f59a31906ed55a61925c084e5db5d59f8c4da2d19ba759a034c0ae0ffb6b.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "bfb76fd76fc88ab5",
+        "prior_person_key": "791656395db623cc",
+        "record_sha": "b72ca356193c55c13fe8884944f05e320c914ee7f2338eca45efff78dfba0936",
+        "source_locator": "congress_gov:witness[1]"
+      },
+      {
+        "role": "source",
+        "witness_key": "bfb76fd76fc88ab5",
+        "prior_person_key": "791656395db623cc",
+        "record_sha": "b72ca356193c55c13fe8884944f05e320c914ee7f2338eca45efff78dfba0936",
+        "source_locator": "congress_gov:witness[1]"
+      },
+      {
+        "role": "target",
+        "witness_key": "846b4914f9e7e030",
+        "prior_person_key": "24979a76bacfd3c6",
+        "record_sha": "4c5677653a39810480196deba23f33b3662d8356fcc03821e50c827b233d9862",
+        "source_locator": "congress_gov:witness[1]"
+      }
+    ],
+    "candidate_digest": "960f3fc69e1b0eaa4bad8bc94f0eb366198f8d0466d7caaae0a7a39a9e4d1da6"
+  },
+  {
+    "decision_id": "ct-reviewed-context-4aadeeeed472aa63",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "4aadeeeed472aa63",
+    "target_key": "b4bc7ac7cb7c4a02",
+    "evidence": "Debra Shore. March 2023 EPA statements on East Palestine name the same EPA regional administrator. Source and destination PDFs, page 1, SHA-256 b59db71752d4a3b3eade1e7bd3ef5bc7dd40fcd5bc8ffd8a85b6a46ca64f0eaf and 16d08755dbd9612f4b9c641f5fcef4c1efdf5857283a56d3d15bfdf4f1867559.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "4aadeeeed472aa63",
+        "prior_person_key": "05c4acb67c425ff1",
+        "record_sha": "8068f39e61cfe98b50518974012fb3765869ded343eaa99d03bd46b9793d3bd8",
+        "source_locator": "congress_gov:witness[3]"
+      },
+      {
+        "role": "source",
+        "witness_key": "4aadeeeed472aa63",
+        "prior_person_key": "05c4acb67c425ff1",
+        "record_sha": "8068f39e61cfe98b50518974012fb3765869ded343eaa99d03bd46b9793d3bd8",
+        "source_locator": "congress_gov:witness[3]"
+      },
+      {
+        "role": "target",
+        "witness_key": "3945a2c43c84350a",
+        "prior_person_key": "b4bc7ac7cb7c4a02",
+        "record_sha": "ea5883c1ecfa03b1bc656e079cd538a90c69fc7e75c0386e7bc2daedd577ac3d",
+        "source_locator": "senate_page:witness[5]"
+      }
+    ],
+    "candidate_digest": "53371650139851c1a334400e18c8052afc61facce6ba19b3721efc137a9ff3e2"
+  },
+  {
+    "decision_id": "ct-reviewed-context-bde3980e569f1265",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "bde3980e569f1265",
+    "target_key": "3934244e2b454782",
+    "evidence": "Helen Toner. The Senate and House Judiciary statements identify the same research director position at Georgetown Center for Security and Emerging Technology. Source and destination PDFs, page 1, SHA-256 b9097d8e6c75a04fe4394813e097e98ec31a4a67dd4b5dae2a05aece59d690cf and e17cf8a99f64ec5eba7240c3f14d46fcb0825fa1f7737b123e8ae3955d394469.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "bde3980e569f1265",
+        "prior_person_key": "738d8254939766ee",
+        "record_sha": "3f9e503da588bef4f494f6311920973c69c74e6202147989375bbc2947ed1b42",
+        "source_locator": "congress_gov:witness[3]"
+      },
+      {
+        "role": "source",
+        "witness_key": "bde3980e569f1265",
+        "prior_person_key": "738d8254939766ee",
+        "record_sha": "3f9e503da588bef4f494f6311920973c69c74e6202147989375bbc2947ed1b42",
+        "source_locator": "congress_gov:witness[3]"
+      },
+      {
+        "role": "target",
+        "witness_key": "bbdfdb7c4aaef50d",
+        "prior_person_key": "3934244e2b454782",
+        "record_sha": "ccbb1109e770622e4d3edad52a7c557d3c0fa291d8b56493f71f96e95cc4f895",
+        "source_locator": "senate_page:witness[1]"
+      }
+    ],
+    "candidate_digest": "a19cc5b9151599ac0b8b400ab8a60ecbd6d94a2f991a303a1a79e71e027f5ba9"
+  },
+  {
+    "decision_id": "ct-reviewed-context-9b7fb302248c143c",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "9b7fb302248c143c",
+    "target_key": "afdf6e7b5e24e38f",
+    "evidence": "Robert Klopp. Social Security testimony register for the 114th Congress, https://www.ssa.gov/legislation/114testimony.html, identifies the same CIO on May 26, July 14 and November 16, 2016.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "9b7fb302248c143c",
+        "prior_person_key": "7f19ab00cb177dcc",
+        "record_sha": "2c8978a66c84c6d3eaca1fbf69bd4731cb0dddc88dd1805eba9915e8a6e0267e",
+        "source_locator": "mods:witness[2]"
+      },
+      {
+        "role": "source",
+        "witness_key": "9b7fb302248c143c",
+        "prior_person_key": "7f19ab00cb177dcc",
+        "record_sha": "2c8978a66c84c6d3eaca1fbf69bd4731cb0dddc88dd1805eba9915e8a6e0267e",
+        "source_locator": "mods:witness[2]"
+      },
+      {
+        "role": "target",
+        "witness_key": "38b3b5ce39a462dd",
+        "prior_person_key": "afdf6e7b5e24e38f",
+        "record_sha": "fe9a3f43bf84f867129dd04f950fb1eb7402a0a2f973dba769d25ce5186f9ec4",
+        "source_locator": "congress_gov:witness[1]"
+      }
+    ],
+    "candidate_digest": "eee0c7c3198ee4605eab6dbc01bfc9f9658fa62394667bc2ca677dcce4f1967b"
+  },
+  {
+    "decision_id": "ct-reviewed-context-85d2f5eb42591395",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "85d2f5eb42591395",
+    "target_key": "afdf6e7b5e24e38f",
+    "evidence": "Robert Klopp. Social Security testimony register for the 114th Congress, https://www.ssa.gov/legislation/114testimony.html, identifies the same CIO on May 26, July 14 and November 16, 2016.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "85d2f5eb42591395",
+        "prior_person_key": "d60eb5fc09628eee",
+        "record_sha": "f185a3956b2635e7ea5e92771991d5dc7f9f746ab317c7ea1fe0968f36c1f286",
+        "source_locator": "congress_gov:witness[3]"
+      },
+      {
+        "role": "source",
+        "witness_key": "85d2f5eb42591395",
+        "prior_person_key": "d60eb5fc09628eee",
+        "record_sha": "f185a3956b2635e7ea5e92771991d5dc7f9f746ab317c7ea1fe0968f36c1f286",
+        "source_locator": "congress_gov:witness[3]"
+      },
+      {
+        "role": "target",
+        "witness_key": "38b3b5ce39a462dd",
+        "prior_person_key": "afdf6e7b5e24e38f",
+        "record_sha": "fe9a3f43bf84f867129dd04f950fb1eb7402a0a2f973dba769d25ce5186f9ec4",
+        "source_locator": "congress_gov:witness[1]"
+      }
+    ],
+    "candidate_digest": "6c9af0a27ae448f23731e1c5b52726fea3ab2af310096c9a3799d0827f22ffce"
+  },
+  {
+    "decision_id": "ct-reviewed-context-0ecc4195b03f0595",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "0ecc4195b03f0595",
+    "target_key": "6e1edf811fb071b7",
+    "evidence": "Helen Brohl. The 2014 IALA conference biography, page 12, connects National Association of Maritime Organizations service in CHRG-107hhrg75129 to Committee on the Marine Transportation System leadership in CHRG-113shrg85764.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "0ecc4195b03f0595",
+        "prior_person_key": "d6a5a44701f4c044",
+        "record_sha": "161cac6b1a0b036809aa09bd1cd117effc09080549895413f6b31586400f0741",
+        "source_locator": "mods:witness[4]"
+      },
+      {
+        "role": "source",
+        "witness_key": "0ecc4195b03f0595",
+        "prior_person_key": "d6a5a44701f4c044",
+        "record_sha": "161cac6b1a0b036809aa09bd1cd117effc09080549895413f6b31586400f0741",
+        "source_locator": "mods:witness[4]"
+      },
+      {
+        "role": "target",
+        "witness_key": "a32bc7efc9961cd1",
+        "prior_person_key": "6e1edf811fb071b7",
+        "record_sha": "8056d4462fe5f29080d46f3a8ff047a2b2b03b4b58c5bafa4b0a7686ec771831",
+        "source_locator": "mods:witness[2]"
+      }
+    ],
+    "candidate_digest": "543a2b10d1c90f03f37b281d9687d3b96c5379520eaf3f7c14020dfdc9eb01c7"
+  },
+  {
+    "decision_id": "ct-reviewed-context-8dabf9b493dfd7d6",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "8dabf9b493dfd7d6",
+    "target_key": "88c904217555b1e7",
+    "evidence": "Chris Wood. House biographies at 109176 and 109851 identify Christopher A. Wood and the same four Forest Service and Trout Unlimited positions including the 2010 CEO appointment.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "8dabf9b493dfd7d6",
+        "prior_person_key": "fb72d89e8285f17b",
+        "record_sha": "94c5eb8bb313ea5f0bec278a93b0a624d2ccde23d8338ed13ced19f1205f74d2",
+        "source_locator": "house_xml:panel[2]/witness[5]"
+      },
+      {
+        "role": "source",
+        "witness_key": "8dabf9b493dfd7d6",
+        "prior_person_key": "fb72d89e8285f17b",
+        "record_sha": "94c5eb8bb313ea5f0bec278a93b0a624d2ccde23d8338ed13ced19f1205f74d2",
+        "source_locator": "house_xml:panel[2]/witness[5]"
+      },
+      {
+        "role": "target",
+        "witness_key": "c4fe0db458a86115",
+        "prior_person_key": "88c904217555b1e7",
+        "record_sha": "fa2ed3af10f934a56400ba930e4168a47a529be7d41747471c6f7bf5089697bb",
+        "source_locator": "house_xml:panel[1]/witness[3]"
+      }
+    ],
+    "candidate_digest": "995cd09b63cf0f681387be56dd11d5612511099e3971bb1cde90456bf8f95b85"
+  },
+  {
+    "decision_id": "ct-reviewed-context-63835b736773e020",
+    "policy_version": "person-reviewed-context-v1",
+    "action": "accepted",
+    "kind": "merge",
+    "witness_key": "63835b736773e020",
+    "target_key": "d14a94ad1e5e18bf",
+    "evidence": "Daniel Bertoni. GAO-15-632T and GAO-15-673T, page 1, name Daniel Bertoni, Director of Education, Workforce, and Income Security, on June 3 and 16, 2015.",
+    "review_refs": [
+      {
+        "role": "appearance",
+        "witness_key": "63835b736773e020",
+        "prior_person_key": "72e0d0d6bea41313",
+        "record_sha": "d99cd63794802479d0aba40fd756d53b847075cf1b5942d34732d995d6739eb2",
+        "source_locator": "congress_gov:witness[8]"
+      },
+      {
+        "role": "source",
+        "witness_key": "63835b736773e020",
+        "prior_person_key": "72e0d0d6bea41313",
+        "record_sha": "d99cd63794802479d0aba40fd756d53b847075cf1b5942d34732d995d6739eb2",
+        "source_locator": "congress_gov:witness[8]"
+      },
+      {
+        "role": "target",
+        "witness_key": "549ca56b8c725dba",
+        "prior_person_key": "d14a94ad1e5e18bf",
+        "record_sha": "a04c235f40de5bb14b34eb039cd47ce6d46b51d0db81c9444ec3ca9a70256721",
+        "source_locator": "congress_gov:witness[2]"
+      }
+    ],
+    "candidate_digest": "cabfc92172f8d200b684454bb4abdd89be415f8244496bc6752d9c59fa5b0655"
   }
 ]

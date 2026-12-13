@@ -1,16 +1,18 @@
 WITH vetted_transcript_links AS (
- SELECT package_id,event_id FROM package_meeting_links
+ SELECT p.package_id,p.event_id,l.event_id IS NOT NULL AS direct
+ FROM package_meeting_links p
+ LEFT JOIN meeting_transcript_links l ON p.package_id=l.package_id AND p.event_id=l.event_id
  UNION
- SELECT l.package_id,l.event_id FROM meeting_transcript_links l
+ SELECT l.package_id,l.event_id,true AS direct FROM meeting_transcript_links l
  LEFT JOIN package_mods_facts f ON f.package_id=l.package_id WHERE f.package_id IS NULL
 ), transcript_links AS (
- SELECT DISTINCT s.component,l.event_id
+ SELECT DISTINCT s.component,l.event_id,l.direct
  FROM saved_files s
  JOIN source_annotations a ON s.source_id=a.source_id
  LEFT JOIN document_packages pk ON s.component=pk.component
  JOIN vetted_transcript_links l ON coalesce(pk.package_id,a.package_id)=l.package_id
  UNION
- SELECT DISTINCT r.component,l.event_id
+ SELECT DISTINCT r.component,l.event_id,l.direct
  FROM saved_recoveries r
  JOIN effective_filenames n ON n.input_id='recovery:'||r.id
  JOIN source_files f ON f.body_sha IS NULL AND f.source_url=r.original_url AND f.filename=n.filename
@@ -32,23 +34,31 @@ WITH vetted_transcript_links AS (
  JOIN appearance_records_resolved w ON w.witness_key=dwk.witness_key
  WHERE w.event_id IS NOT NULL
 ), all_component_meetings AS (
- SELECT component,event_id FROM transcript_links
- UNION
- SELECT component,event_id FROM existing_keys WHERE event_id IS NOT NULL
- UNION
- SELECT component,event_id FROM witness_meetings
+ -- Retain all session links, but a matched panel only locates the volume.
+ -- Its witness keys cannot prove the date or committee of a particular
+ -- part. An explicit document link takes priority. Witness-only files
+ -- (e.g. testimony) still inherit their event's context.
+ SELECT component,event_id,coalesce(bool_or(direct),true) AS use_context
+ FROM (
+  SELECT component,event_id,direct FROM transcript_links
+  UNION ALL
+  SELECT component,event_id,true AS direct FROM existing_keys WHERE event_id IS NOT NULL
+  UNION ALL
+  SELECT component,event_id,cast(NULL AS BOOLEAN) AS direct FROM witness_meetings
+ ) evidence
+ GROUP BY component,event_id
 ), dated AS (
  SELECT cm.component,cm.event_id,mr.meeting_date,
   nullif(lower(trim(mr.chamber)),'') AS chamber,
   cast(mr.congress AS SMALLINT) AS congress
  FROM all_component_meetings cm
- LEFT JOIN meetings_resolved mr ON cm.event_id=mr.event_id
+ LEFT JOIN meetings_resolved mr ON cm.event_id=mr.event_id AND cm.use_context
 ), meeting_committees AS (
  SELECT cm.component,nullif(lower(trim(mc.c['system_code'])),'') AS committee_key
  FROM all_component_meetings cm
  JOIN (SELECT event_id,unnest(committees) AS c FROM meetings_resolved WHERE committees IS NOT NULL) mc
   ON mc.event_id=cm.event_id
- WHERE mc.c['system_code'] IS NOT NULL AND trim(mc.c['system_code'])<>''
+ WHERE cm.use_context AND mc.c['system_code'] IS NOT NULL AND trim(mc.c['system_code'])<>''
 ), committee_agg AS (
  SELECT component,
   array_sort(array_distinct(array_agg(committee_key))) AS committee_keys

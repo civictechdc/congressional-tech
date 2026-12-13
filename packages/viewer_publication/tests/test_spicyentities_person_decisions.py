@@ -125,7 +125,7 @@ def test_archive_model_checks_observed_source_and_survivor(tmp_path):
                 ),
                 dict(
                     name=current,
-                    sql=f"""SELECT witness_key,person_key,decode(digest,'hex') AS record_sha,
+                    sql=f"""SELECT witness_key,person_key,cast(NULL AS BIGINT) AS event_id,decode(digest,'hex') AS record_sha,
                           source_locator,cast(NULL AS VARCHAR) AS superseded_by FROM {observed}""",
                 ),
             ]
@@ -160,6 +160,7 @@ def test_v2_requires_frozen_clearance_at_registry_and_native_admission(
     receipt = "fixtures/reviewed-witness-pairs-v2.json"
     for path in (
         receipt,
+        "fixtures/reviewed-witness-successors.json",
         "witness_ownership_audit.py",
         "witness_directory_identity.py",
     ):
@@ -268,7 +269,7 @@ def test_v2_refuses_unreviewed_profile_membership(tmp_path):
             dict(
                 name=f"current_{name}",
                 sql=f"""
-            SELECT witness_key,person_key,decode(digest,'hex') AS record_sha,
+            SELECT witness_key,person_key,cast(NULL AS BIGINT) AS event_id,decode(digest,'hex') AS record_sha,
                    source_locator,superseded_by FROM rows_{name}""",
             )
         )
@@ -444,4 +445,83 @@ def test_normal_publication_refuses_rebound_genuine_anchor(tmp_path):
         "extra_null_result": 1,
         "missing_refs_result": 1,
         "wrong_roles_result": 1,
+    }
+
+
+def test_superseded_print_requires_exact_active_roster_citation(tmp_path):
+    review = next(
+        r
+        for r in registry()
+        if r["decision_id"] == "ct-spicyentities-v41-fc025aa47045c6e6"
+    )
+    receipt = (
+        Path(__file__).resolve().parents[3]
+        / "scripts/measure/fixtures/reviewed-witness-successors.json"
+    )
+    roster = next(
+        r
+        for r in json.loads(receipt.read_bytes())
+        if r["original"] == review["witness_key"]
+    )
+    refs = {ref["witness_key"]: ref for ref in review["review_refs"]}
+    refs[roster["successor"]] = roster
+    rows = [
+        dict(
+            witness_key=key,
+            event_id=roster["event_id"],
+            person_key=review["target_key"],
+            source_locator=ref["source_locator"],
+            digest=ref["record_sha"],
+            superseded_by=roster["successor"] if key == roster["original"] else None,
+        )
+        for key, ref in refs.items()
+    ]
+    inputs = [
+        json_input(
+            tmp_path, "person_decisions", [review], **REGISTRIES["person_decisions"]
+        )
+    ]
+    steps, queries = [], []
+    for name, change in {
+        "qualified": {},
+        "missing": {"witness_key": "d" * 16},
+        "different_session": {"event_id": 1},
+        "different_owner": {"person_key": "f" * 16},
+        "changed_bytes": {"digest": "0" * 64},
+        "changed_locator": {"source_locator": "different"},
+        "chain": {"superseded_by": "f" * 16},
+    }.items():
+        inputs.append(
+            json_input(
+                tmp_path,
+                "rows_" + name,
+                [*rows[:-1], rows[-1] | change],
+                witness_key="Utf8",
+                event_id="Int64",
+                person_key="Utf8",
+                digest="Utf8",
+                source_locator="Utf8",
+                superseded_by="Utf8",
+            )
+        )
+        steps.append(
+            dict(
+                name="current_" + name,
+                sql=f"SELECT *,decode(digest,'hex') AS record_sha FROM rows_{name}",
+            )
+        )
+        sql = mismatched_reviewed_sources_sql(False).replace(
+            "witnesses_export", "current_" + name
+        )
+        queries.append(dict(name=name, sql=f"SELECT ({sql}) AS violations"))
+    result = run_job(
+        tmp_path / "job",
+        NativeDatasets.from_config(os.environ["DOCSPEC_JOB_CONFIG"]),
+        inputs=inputs,
+        steps=steps,
+        outputs=[],
+        queries=queries,
+    )
+    assert {k for k, rows in result.items() if not rows[0]["violations"]} == {
+        "qualified"
     }

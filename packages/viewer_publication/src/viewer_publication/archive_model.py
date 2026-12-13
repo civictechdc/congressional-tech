@@ -30,7 +30,7 @@ REGISTRIES={
     'meeting_sources':dict(id='Utf8',kind='Utf8',source='Utf8',priority='Int64'),
     'appearance_observation_exclusions':dict(source='Utf8',receipt_key='Utf8',receipt_line='Int64',capture_index='Int64',run_id='Utf8',reason='Utf8',evidence='Utf8'),
     'document_witness_attributions':dict(event_id='Int64',url='Utf8',body_sha='Utf8',source='Utf8',
-        record_sha='Utf8',source_locator='Utf8',evidence='Utf8'),
+        record_sha='Utf8',source_locator='Utf8',speaker_record_sha='Utf8',speaker_locator='Utf8',evidence='Utf8'),
     'meeting_status_conflicts':dict(event_id='Int64',held_date='Utf8',publisher_status='Utf8',evidence='Utf8'),
     'bill_package_evidence':dict(id='Utf8',package_id='Utf8',pdf_sha='Utf8',source_urls=list_of('Utf8'),
         package_disposition='Utf8',rejected_package_ids=list_of('Utf8'),excluded_measure_keys=list_of('Utf8'),
@@ -584,6 +584,11 @@ def _validate_title_overrides(rows):
 
 def _validate_document_witness_attributions(rows):
     def invalid(row):
+        if row.get('speaker_record_sha') is not None or row.get('speaker_locator') is not None:
+            if (not re.fullmatch('[0-9a-f]{64}',str(row.get('speaker_record_sha')))
+                    or not re.fullmatch(r'mods:witness\[[1-9][0-9]*\]',str(row.get('speaker_locator')))
+                    or row.get('speaker_record_sha') == row.get('record_sha')):
+                return True
         return (type(row.get('event_id')) is not int or row['event_id'] <= 0
                 or re.fullmatch(r'https://[^/]+/[^\s]+',str(row.get('url'))) is None
                 or re.fullmatch('[0-9a-f]{64}',str(row.get('record_sha'))) is None
