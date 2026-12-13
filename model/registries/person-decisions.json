@@ -19010,7 +19010,7 @@
     "kind": "merge",
     "witness_key": "48dc7d96a9ff61ab",
     "target_key": "c755d3896c362c86",
-    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. The 2024 biography confirms simultaneous pandemic oversight committee service. Source and destination PDFs, page 1, SHA-256 43b59057dd49aeef3d071dd70b55d0548e40c0161f763e589d985d9daca0c984 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 43b59057dd49aeef3d071dd70b55d0548e40c0161f763e589d985d9daca0c984 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
     "review_refs": [
       {
         "role": "appearance",
@@ -19034,7 +19034,7 @@
         "source_locator": "congress_gov:witness[2]"
       }
     ],
-    "candidate_digest": "35b4e09b4ea678d5ae5259cec93196edd36ce125116bc24ef08509fbe8074b32"
+    "candidate_digest": "6b19b41e66fd54305b43f51fb0d42103de3f1b64149a92d16c3fc5c698b9fbe1"
   },
   {
     "decision_id": "ct-reviewed-context-6200a5cc9594240f",
@@ -19043,7 +19043,7 @@
     "kind": "merge",
     "witness_key": "6200a5cc9594240f",
     "target_key": "c755d3896c362c86",
-    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. The 2024 biography confirms simultaneous pandemic oversight committee service. Source and destination PDFs, page 1, SHA-256 a043e5f61ab739724dd06337bdaf38d1832f92c60a00a03afdc85698db18c994 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 a043e5f61ab739724dd06337bdaf38d1832f92c60a00a03afdc85698db18c994 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
     "review_refs": [
       {
         "role": "appearance",
@@ -19067,7 +19067,7 @@
         "source_locator": "congress_gov:witness[2]"
       }
     ],
-    "candidate_digest": "0096c1022ff209e9c434feeb25a6c162a9d2d3c2d39a2acdacecdb248ea9f89b"
+    "candidate_digest": "5f15d8c3171e2eee0fced56b0a650a222b2e831f80fe6decda4d07eba4b2ff5a"
   },
   {
     "decision_id": "ct-reviewed-context-7170202fb4693808",
@@ -19076,7 +19076,7 @@
     "kind": "merge",
     "witness_key": "7170202fb4693808",
     "target_key": "c755d3896c362c86",
-    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. The 2024 biography confirms simultaneous pandemic oversight committee service. Source and destination PDFs, page 1, SHA-256 05b7a5cf35d55538e5f8fcf366aa39fa694002e7bb99fd8f5ebfb917b6bde107 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 05b7a5cf35d55538e5f8fcf366aa39fa694002e7bb99fd8f5ebfb917b6bde107 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
     "review_refs": [
       {
         "role": "appearance",
@@ -19100,7 +19100,7 @@
         "source_locator": "congress_gov:witness[2]"
       }
     ],
-    "candidate_digest": "7df8ed2b0f70500438894a95e2168d13656a81d52b6bcabffc32958f1d1f23f9"
+    "candidate_digest": "c5ac9537ec63e7cddb49217e8cca7df42717433bf61474f73386dace814b1f3d"
   },
   {
     "decision_id": "ct-reviewed-context-bea8bfa093a63ac5",
@@ -19109,7 +19109,7 @@
     "kind": "merge",
     "witness_key": "bea8bfa093a63ac5",
     "target_key": "c755d3896c362c86",
-    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. The 2024 biography confirms simultaneous pandemic oversight committee service. Source and destination PDFs, page 1, SHA-256 4c7fe48225b30fae7e2cdd7490477bc6d95182b944fb565f7ff2c13ff4d51134 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 4c7fe48225b30fae7e2cdd7490477bc6d95182b944fb565f7ff2c13ff4d51134 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
     "review_refs": [
       {
         "role": "appearance",
@@ -19133,7 +19133,7 @@
         "source_locator": "congress_gov:witness[2]"
       }
     ],
-    "candidate_digest": "d7854e0572857867ac8daa34ebfa615ab1b4bb7d25b1603f2740291901b85379"
+    "candidate_digest": "02e031c4d3202703843a7f31cd2f253ffb34224336c4595224af66c2d6344130"
   },
   {
     "decision_id": "ct-reviewed-context-fbfafe641e6895c4",
@@ -19142,7 +19142,7 @@
     "kind": "merge",
     "witness_key": "fbfafe641e6895c4",
     "target_key": "c755d3896c362c86",
-    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. The 2024 biography confirms simultaneous pandemic oversight committee service. Source and destination PDFs, page 1, SHA-256 6e681bcd6df3f18dcce14a89a243b36278ebd476bcf91ea01e90fe3e14c1c483 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
+    "evidence": "Michael Horowitz. House files identify the Justice Department inspector general. Source and destination PDFs, page 1, SHA-256 6e681bcd6df3f18dcce14a89a243b36278ebd476bcf91ea01e90fe3e14c1c483 and e80e0c8972ed949502440c7a914b8c6010ad467af595aa35756a2f27c92c18db.",
     "review_refs": [
       {
         "role": "appearance",
@@ -19166,7 +19166,7 @@
         "source_locator": "congress_gov:witness[2]"
       }
     ],
-    "candidate_digest": "c71af871e02e053bb55b832e2752f72bbd29082f0a1d810980327446db5617cb"
+    "candidate_digest": "af2dcb89ebb2db226ca79ff6383dfbaedc60e2939dc5116f83ff7b6da6b8854e"
   },
   {
     "decision_id": "ct-reviewed-context-1f0d4511f6003eda",
@@ -19373,7 +19373,7 @@
     "kind": "merge",
     "witness_key": "96f844f1a0b3a605",
     "target_key": "6f808762ba2f1d47",
-    "evidence": "Anne Schuchat. CDC biographies connect the immunization center director and principal deputy roles through the same CDC career. Source and destination PDFs, page 1, SHA-256 7e93cae84880835547f125d70fc6eae13f6df5c6703166877698eea6e9f8b62f and 8dd010221c3ae87fa6b1d93f7bd87d071bd3a08f5a6113d0dff11a3990660637.",
+    "evidence": "Anne Schuchat. Both 2015 biographies identify the National Center for Immunization and Respiratory Diseases director and CDC service since 1988. Source and destination PDFs, page 1, SHA-256 7e93cae84880835547f125d70fc6eae13f6df5c6703166877698eea6e9f8b62f and 8dd010221c3ae87fa6b1d93f7bd87d071bd3a08f5a6113d0dff11a3990660637.",
     "review_refs": [
       {
         "role": "appearance",
@@ -19397,7 +19397,7 @@
         "source_locator": "house_xml:panel[1]/witness[1]"
       }
     ],
-    "candidate_digest": "6ea150fc9df4da82561b4b6112c11d661e6c47a26ad48502e0c9e2079743d434"
+    "candidate_digest": "ac17fa401ab2a41552dc7fb8fb181943a44a2a2c5fe0c5406fc77a7e38195436"
   },
   {
     "decision_id": "ct-reviewed-context-d8f9f823e865ae4e",
@@ -19472,7 +19472,7 @@
     "kind": "merge",
     "witness_key": "4aadeeeed472aa63",
     "target_key": "b4bc7ac7cb7c4a02",
-    "evidence": "Debra Shore. March 2023 EPA statements on East Palestine name the same regional administrator and region. Source and destination PDFs, page 1, SHA-256 b59db71752d4a3b3eade1e7bd3ef5bc7dd40fcd5bc8ffd8a85b6a46ca64f0eaf and 16d08755dbd9612f4b9c641f5fcef4c1efdf5857283a56d3d15bfdf4f1867559.",
+    "evidence": "Debra Shore. March 2023 EPA statements on East Palestine name the same EPA regional administrator. Source and destination PDFs, page 1, SHA-256 b59db71752d4a3b3eade1e7bd3ef5bc7dd40fcd5bc8ffd8a85b6a46ca64f0eaf and 16d08755dbd9612f4b9c641f5fcef4c1efdf5857283a56d3d15bfdf4f1867559.",
     "review_refs": [
       {
         "role": "appearance",
@@ -19496,7 +19496,7 @@
         "source_locator": "senate_page:witness[5]"
       }
     ],
-    "candidate_digest": "03d78abceef75140e2ec6bf443e052175fc170d4280a85c0889967e49c12c367"
+    "candidate_digest": "53371650139851c1a334400e18c8052afc61facce6ba19b3721efc137a9ff3e2"
   },
   {
     "decision_id": "ct-reviewed-context-bde3980e569f1265",
@@ -19670,7 +19670,7 @@
     "kind": "merge",
     "witness_key": "63835b736773e020",
     "target_key": "d14a94ad1e5e18bf",
-    "evidence": "Daniel Bertoni. GAO-15-632T and GAO-15-673T, page 1, name Daniel Bertoni, Director of Education, Workforce, and Income Security Issues, on June 3 and 16, 2015.",
+    "evidence": "Daniel Bertoni. GAO-15-632T and GAO-15-673T, page 1, name Daniel Bertoni, Director of Education, Workforce, and Income Security, on June 3 and 16, 2015.",
     "review_refs": [
       {
         "role": "appearance",
@@ -19694,6 +19694,6 @@
         "source_locator": "congress_gov:witness[2]"
       }
     ],
-    "candidate_digest": "dbed354a252e6f69dacd8a7718fade412fc61bd70db0a48ea717fceeecf4e7fc"
+    "candidate_digest": "cabfc92172f8d200b684454bb4abdd89be415f8244496bc6752d9c59fa5b0655"
   }
 ]

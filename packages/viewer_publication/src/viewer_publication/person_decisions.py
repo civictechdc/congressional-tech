@@ -29,7 +29,7 @@ QUALIFIED_BATCHES = {
     # Individual source, roster and destination references for contextual reviews.
     "person-reviewed-context-v1": (
         "ct-reviewed-context-",
-        "a650f16bb153d54fc3dd63910ff9323a3a6eec10a2769952aa3036c2fb3c0231",
+        "66e3c48c38537f00936e1d464f713fd7a97235fade91b73f4f31951ea957216c",
         27,
     ),
     # Independent clearance and original evidence for the Whelan roster entries.
