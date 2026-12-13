@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto';
 import {mkdir, mkdtemp, readFile, rename, rm, writeFile} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
+import {spicyGovNominationKey} from '../src/components/explorer/archive/spicygov-nomination-keys.ts';
 import {testimonyEvidence} from './testimony-evidence.mjs';
 import {prepareDocumentContext} from './committee-document-context.mjs';
 import {refreshDocumentRelations} from './document-relations.mjs';
@@ -90,7 +91,11 @@ async function enrichBuckets(kind, buckets) {
             materials.index(record);
           } else if (kind === 'committee') {
             sortCommittee(record);
-          } else if (kind!=='bill' && kind!=='nomination') {
+          } else if (kind === 'nomination') {
+            // Only the exact published revision belongs on this record.
+            const revision = spicyGovNominationKey(record.nomination_id, record.source_updated_at);
+            if (revision) record.spicyGovRevision = revision;
+          } else if (kind !== 'bill') {
             const prepared = await identity.prepare(kind, record, put, scope);
             if (prepared != null) { record.preparedIdentity = prepared; tally.identity++; }
           }

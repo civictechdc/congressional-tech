@@ -1,0 +1,975 @@
+{
+ "version": 1,
+ "base_release_id": "0e457cad6223fa36bc0ba56ea7de5d3dc58ffbcf76c75f1a60e7b468aabe57ee",
+ "candidate_release_id": "8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+    "decision": "ct-mc98"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "detail.parquet|changed committee_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The print panels link 28 document records to additional sessions. Updated document witness keys follow the reviewed rosters and credit document db83c722ab83ac67 to Gary Frazer while Stephen Guertin spoke. Only CHRG-116hhrg39570 adds a subcommittee (hssy21). Its title, hearing date and witness Daniel Simmons agree with event 110430 after removing a discussion heading from the person count. The source of the date changes, the date does not. All document keys and saved bodies remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date_source|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The print panels link 28 document records to additional sessions. Updated document witness keys follow the reviewed rosters and credit document db83c722ab83ac67 to Gary Frazer while Stephen Guertin spoke. Only CHRG-116hhrg39570 adds a subcommittee (hssy21). Its title, hearing date and witness Daniel Simmons agree with event 110430 after removing a discussion heading from the person count. The source of the date changes, the date does not. All document keys and saved bodies remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed meeting_keys|value differs on matched key",
+   "count": 28,
+   "disposition": "explained",
+   "cause": "The print panels link 28 document records to additional sessions. Updated document witness keys follow the reviewed rosters and credit document db83c722ab83ac67 to Gary Frazer while Stephen Guertin spoke. Only CHRG-116hhrg39570 adds a subcommittee (hssy21). Its title, hearing date and witness Daniel Simmons agree with event 110430 after removing a discussion heading from the person count. The source of the date changes, the date does not. All document keys and saved bodies remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed witness_keys|value differs on matched key",
+   "count": 82,
+   "disposition": "explained",
+   "cause": "The print panels link 28 document records to additional sessions. Updated document witness keys follow the reviewed rosters and credit document db83c722ab83ac67 to Gary Frazer while Stephen Guertin spoke. Only CHRG-116hhrg39570 adds a subcommittee (hssy21). Its title, hearing date and witness Daniel Simmons agree with event 110430 after removing a discussion heading from the person count. The source of the date changes, the date does not. All document keys and saved bodies remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed committee_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The print panels link 28 document records to additional sessions. Updated document witness keys follow the reviewed rosters and credit document db83c722ab83ac67 to Gary Frazer while Stephen Guertin spoke. Only CHRG-116hhrg39570 adds a subcommittee (hssy21). Its title, hearing date and witness Daniel Simmons agree with event 110430 after removing a discussion heading from the person count. The source of the date changes, the date does not. All document keys and saved bodies remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed meeting_keys|value differs on matched key",
+   "count": 28,
+   "disposition": "explained",
+   "cause": "The print panels link 28 document records to additional sessions. Updated document witness keys follow the reviewed rosters and credit document db83c722ab83ac67 to Gary Frazer while Stephen Guertin spoke. Only CHRG-116hhrg39570 adds a subcommittee (hssy21). Its title, hearing date and witness Daniel Simmons agree with event 110430 after removing a discussion heading from the person count. The source of the date changes, the date does not. All document keys and saved bodies remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed witness_keys|value differs on matched key",
+   "count": 82,
+   "disposition": "explained",
+   "cause": "The print panels link 28 document records to additional sessions. Updated document witness keys follow the reviewed rosters and credit document db83c722ab83ac67 to Gary Frazer while Stephen Guertin spoke. Only CHRG-116hhrg39570 adds a subcommittee (hssy21). Its title, hearing date and witness Daniel Simmons agree with event 110430 after removing a discussion heading from the person count. The source of the date changes, the date does not. All document keys and saved bodies remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records. Coverage reflects the new documents and transcript links, witness counts and four recording cases with unresolved context.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 116,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records. Coverage reflects the new documents and transcript links, witness counts and four recording cases with unresolved context.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 61,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records. Coverage reflects the new documents and transcript links, witness counts and four recording cases with unresolved context.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 60,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records. Coverage reflects the new documents and transcript links, witness counts and four recording cases with unresolved context.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_detail_observation|value differs on matched key",
+   "count": 18085,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 54,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 57,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 57,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 57,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed transcripts|value differs on matched key",
+   "count": 57,
+   "disposition": "explained",
+   "cause": "Dated publisher records and corroborating panels attach 57 additional hearing volumes to their sessions. This establishes 54 previously unknown outcomes. All 18,805 Congress.gov observations match field for field after accounting for the new proof parser digest. The original and revised readers agree on event ID and collection state for all 36,859 retained Congress.gov records.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "organization_ids.parquet|removed keys|no evidence given",
+   "count": -59,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|removed keys|no evidence given",
+   "count": -14,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 11,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed bag_keys|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed display_name|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed string_keys|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|removed keys|person_aliases states the key ambiguous",
+   "count": -3,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|removed keys|person_aliases states the key unresolved",
+   "count": -29,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|added keys|no evidence given",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 232,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed credentials|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 59,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed grouping_basis|value differs on matched key",
+   "count": 14,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 232,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 37,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organization|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 33,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 59,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 218,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "person_aliases.parquet|changed decision_id|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed meeting_links|value differs on matched key",
+   "count": 63,
+   "disposition": "explained",
+   "cause": "43,870 matches retained without changes to any field except meeting_links. 63 package matches (61 full and two excerpts) across ten packages expand from 23 to 595 context links. Every old link is present. Every added link is print_agreement / package_context only, not proof that a video depicts a specific session. All 50 distinct meetings link to the corresponding transcript. All retained publication filenames under each package have the exact same event set as the candidate recording matches.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "Updated the published field descriptions for witness types, duplicate cohosts and which listings count as appearances. The table keys and data types are unchanged.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "urls.parquet unchanged. For 1,232,908 distinct URL states, only next_attempt_at and recheck_meeting_date differ on the two files for CHRG-116hhrg39570. Its PDF now links to meeting 110430 dated 2020-02-05. This changes the recheck from seven days to 365 after the original 200 response. Neither capture changed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "urls.parquet unchanged. For 1,232,908 distinct URL states, only next_attempt_at and recheck_meeting_date differ on the two files for CHRG-116hhrg39570. Its PDF now links to meeting 110430 dated 2020-02-05. This changes the recheck from seven days to 365 after the original 200 response. Neither capture changed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official. The raw strings now represent the correct agency and the affiliation lookup is recomputed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed bag_key|value differs on matched key",
+   "count": 121,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official. The raw strings now represent the correct agency and the affiliation lookup is recomputed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed evidence|value differs on matched key",
+   "count": 21,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official. The raw strings now represent the correct agency and the affiliation lookup is recomputed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed method|value differs on matched key",
+   "count": 17,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official. The raw strings now represent the correct agency and the affiliation lookup is recomputed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed org_id|value differs on matched key",
+   "count": 20,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official. The raw strings now represent the correct agency and the affiliation lookup is recomputed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed raw_text|value differs on matched key",
+   "count": 121,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official. The raw strings now represent the correct agency and the affiliation lookup is recomputed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed string_key|value differs on matched key",
+   "count": 121,
+   "disposition": "explained",
+   "cause": "All 59 removed keys were generated bag aliases. No external identifiers lost. Fourteen invalid organizations represented roles, accompanying people or subunits. Their 16 appearances now link to GAO (12), HCFA (2), IRS (1), Secret Service (1). No dangling witness, ID, parent or redirect references to the 14. Other 45 aliases were removed from seven retained organizations. 52 of 53 such appearances retain the same organization. Nancy-Ann DeParle now links to the Health Care Financing Administration, as named first, instead of the department named for an accompanying official. The raw strings now represent the correct agency and the affiliation lookup is recomputed.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed directory_hearings|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed event_id|value differs on matched key",
+   "count": 395,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed name|value differs on matched key",
+   "count": 18,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed occasion|value differs on matched key",
+   "count": 395,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed organization|value differs on matched key",
+   "count": 123,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed person_key|value differs on matched key",
+   "count": 111,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed position|value differs on matched key",
+   "count": 113,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed superseded_by|value differs on matched key",
+   "count": 394,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed testified|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed witness_type|value differs on matched key",
+   "count": 33,
+   "disposition": "explained",
+   "cause": "The printed panels locate 395 occurrences. All 394 new supersessions use the same hearing and person. The other occurrence is a discussion heading. The original source digest and locator are retained. Three formerly active print citations now bind to independently reviewed roster entries. Four directory references gain hearing links. The shared SpicyDocs classifier distinguishes printed material from people and separates agency names from employees. Corrected names and affiliations change derived profiles. Evidence-backed assignments and roster precedence reunite appearances, cohosted hearings count once, and written statements, directory references and postponements do not establish attendance. Of 361 retired profile keys, 329 have unique successors. Three split keys remain ambiguous and 29 have no successor. Thirty-six new profile keys include newly identified people. All witness keys remain.",
+   "tickets": [
+    "ct-mc98"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/0e457cad6223-8170b55d4716.json",
+     "sha256": "7d686593fd32f8f0ed2f2908e82d0c340bbfe158ac53382ba88d7f404ee77ef4",
+     "size": 18755
+    }
+   ]
+  }
+ ]
+}

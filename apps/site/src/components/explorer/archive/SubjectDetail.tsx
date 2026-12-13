@@ -15,6 +15,8 @@ import {
   type CommitteeCatalogInput,
 } from './archive-metadata.ts';
 import {PublicLink, day} from './ArchiveRows.tsx';
+import {hasSpicyGovEstimate,hasSpicyGovVote} from './spicygov-coverage.ts';
+import {spicyGovProfileUrl} from './entity-resolvers.ts';
 import {govInfoBillFile} from './govinfo-bill-file.ts';
 import {subjectHeadline,isNomination} from './hearing-resources.ts';
 import {RecordPage} from './RecordPage.tsx';
@@ -58,7 +60,10 @@ export function SubjectDetail({
   const congressUrl=isNom?congressGovNominationUrl(subject):congressGovBillUrl(subject);
   const gpoUrl=isNom?null:gpoBillUrl(subject);
   const regsUrl=isNom?null:spicyRegsUrl(label);
-  const spicyGovUrl=isNom?null:spicyGovBillUrl(subject);
+  const billId=isNom?'':String(subject.bill_id??key).trim().toLowerCase();
+  const spicyGovUrl=isNom && subject.spicyGovRevision
+    ? spicyGovProfileUrl('nominations',subject.spicyGovRevision)
+    : spicyGovBillUrl(billId);
   const cboEstimates:any[]=Array.isArray(subject.cbo_estimates)?subject.cbo_estimates:[];
   const votes:any[]=Array.isArray(subject.votes)?subject.votes:Array.isArray(subject.floor_votes)?subject.floor_votes:[];
   const amendments:any[]=Array.isArray(subject.amendments)?subject.amendments:[];
@@ -151,9 +156,14 @@ export function SubjectDetail({
           const cboUrl=cbo.url||(cbo.publication_id?`https://www.cbo.gov/publication/${cbo.publication_id}`:null);
           const cboLabel=cbo.description||cbo.title||`CBO Estimate ${i+1}`;
           const cboDate=day(cbo.pub_date||cbo.date||cbo.published_date);
+          const publicationId=String(cbo.publication_id??'').trim();
+          const estimateUrl=hasSpicyGovEstimate(billId,publicationId)
+            ?spicyGovProfileUrl('cbo_cost_estimates',{bill_id:billId,publication_id:publicationId})
+            :null;
           return <li key={i}>
             {cboUrl?<PublicLink url={cboUrl}>{cboLabel}</PublicLink>:<strong>{cboLabel}</strong>}
             {cboDate&&<span className="archive-source-meta"> · {cboDate}</span>}
+            {estimateUrl&&estimateUrl!==cboUrl&&<span> · <PublicLink url={estimateUrl}>Estimate on SpicyGov</PublicLink></span>}
           </li>;
         })}
       </ul>
@@ -162,16 +172,22 @@ export function SubjectDetail({
     {!compact&&votes.length>0&&<div className="archive-entity-section">
       <h3>Floor Votes ({votes.length})</h3>
       <ul className="archive-entity-list">
-        {votes.map((v:any,i:number)=><li key={i}>
-          <strong>{[formatChamber(v.chamber)||v.chamber,v.roll_number!=null?`Roll #${v.roll_number}`:null,v.result].filter(Boolean).join(' · ')||`Vote ${i+1}`}</strong>
-          {v.date&&<span className="archive-source-meta"> · {day(v.date)}</span>}
-          {v.question&&<span className="archive-source-meta"> — {v.question}</span>}
-          {(v.yea!=null||v.nay!=null)&&<span className="archive-source-meta"> ({v.yea??0}–{v.nay??0})</span>}
-          {v.url&&<>
-            <span aria-hidden="true"> · </span>
-            <PublicLink url={v.url}>Roll call</PublicLink>
-          </>}
-        </li>)}
+        {votes.map((v:any,i:number)=>{
+          const voteId=String(v.vote_id??'').trim();
+          const voteUrl=hasSpicyGovVote(voteId)
+            ?spicyGovProfileUrl('roll_call_votes',{vote_id:voteId}):null;
+          return <li key={voteId||i}>
+            <strong>{[formatChamber(v.chamber)||v.chamber,v.roll_number!=null?`Roll #${v.roll_number}`:null,v.result].filter(Boolean).join(' · ')||`Vote ${i+1}`}</strong>
+            {v.date&&<span className="archive-source-meta"> · {day(v.date)}</span>}
+            {v.question&&<span className="archive-source-meta"> — {v.question}</span>}
+            {(v.yea!=null||v.nay!=null)&&<span className="archive-source-meta"> ({v.yea??0}–{v.nay??0})</span>}
+            {v.url&&<>
+              <span aria-hidden="true"> · </span>
+              <PublicLink url={v.url}>Roll call</PublicLink>
+            </>}
+            {voteUrl&&voteUrl!==v.url&&<span> · <PublicLink url={voteUrl}>Vote on SpicyGov</PublicLink></span>}
+          </li>;
+        })}
       </ul>
     </div>}
 
