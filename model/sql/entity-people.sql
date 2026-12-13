@@ -4,7 +4,7 @@ WITH shown AS (
   wp.person_key,
   wp.grouping_basis,
   f.witness_key,
-  CASE WHEN coalesce(f.eff_witness_type,'') NOT IN ('directory_evidence','member_statement','postponed_listing') THEN f.occasion END AS counted_occasion,
+  CASE WHEN coalesce(f.eff_witness_type,'') NOT IN ('directory_evidence','member_statement','postponed_listing','written_statement') THEN f.occasion END AS counted_occasion,
   trim(f.name) AS name_clean,
   coalesce(f.display_name,trim(f.name)) AS name_display,
   nullif(trim(f.rank),'') AS rank_clean,
@@ -30,15 +30,15 @@ WITH shown AS (
    WHEN bool_or(grouping_basis='name_organization') THEN 'name_organization'
    ELSE 'singleton'
   END AS grouping_basis,
-  cast(count(counted_occasion) AS INT) AS appearance_count,
   min(hearing_date) AS first_seen_date,
   max(hearing_date) AS last_seen_date,
   array_agg(witness_key ORDER BY witness_key) AS witness_keys
  FROM shown
  GROUP BY person_key
 ), hearings_agg AS (
- SELECT person_key,cast(count(counted_occasion) AS INT) AS hearing_count
- FROM (SELECT DISTINCT person_key,counted_occasion FROM shown)
+ SELECT person_key,cast(count(counted_occasion) AS INT) AS hearing_count,
+  cast(sum(CASE WHEN counted_occasion LIKE 'joint:%' THEN 1 ELSE roles END) AS INT) AS appearance_count
+ FROM (SELECT person_key,counted_occasion,count(counted_occasion) AS roles FROM shown GROUP BY person_key,counted_occasion)
  GROUP BY person_key
 ), variants_agg AS (
  SELECT person_key,array_agg(name_clean ORDER BY name_clean) AS name_variants
@@ -69,7 +69,7 @@ SELECT
  coalesce(oa.organizations,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS organizations,
  coalesce(pa.positions,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS positions,
  b.grouping_basis,
- b.appearance_count,
+ ha.appearance_count,
  ha.hearing_count,
  b.first_seen_date,
  b.last_seen_date,

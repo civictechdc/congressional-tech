@@ -299,6 +299,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
         dict(name='prior_witnesses', kind='parquet', path=str(pw_path)),
         dict(name='base_witness_key_map', kind='parquet', path=str(bm_path)),
         json_input(tmp_path, 'historical_witness_keys', list(historical_keys), **REGISTRIES['historical_witness_keys']),
+        json_input(tmp_path, 'document_witness_attributions', json.loads((ROOT / 'model/registries/document-witness-attributions.json').read_text()), **REGISTRIES['document_witness_attributions']),
         json_input(tmp_path, 'postponed_hearing_pages', json.loads((ROOT / 'model/registries/postponed-hearing-pages.json').read_text()), **REGISTRIES['postponed_hearing_pages']),
         json_input(tmp_path, 'witness_affiliation_corrections', [], **REGISTRIES['witness_affiliation_corrections']),
         json_input(tmp_path, 'banking_source_statements', [], **REGISTRIES['banking_source_statements']),
@@ -1924,3 +1925,46 @@ def test_senate_page_plan_is_linear_and_coverage_codes_and_generic_titles_hold(t
 
 
 
+
+
+def test_compilation_recovers_missing_panel_but_not_ambiguous_or_undated_people(tmp_path):
+    package = 'CHRG-118hhrg901'
+    days = ('2023-01-12', '2023-05-12')
+    panel1 = ['Abby Leibman', 'Eric Schneidewind', 'Lou Smith']
+    panel2 = ['Carl Martincich', 'Jimmy Wright', 'Lou Smith']
+    records = [
+        record('publication', 'mods', [witness(n) for n in panel1 + panel2[:2] + ['Unknown Day']], package_id=package),
+        record('jan', 'house_xml', [witness(n) for n in panel1], event_id=100101),
+        record('may', 'congress_gov', [witness(n) for n in panel2], event_id=100102),
+    ]
+    result = resolve(tmp_path, records, [], {package: facts(named=[100101], held=days)},
+                     meetings=[(100101, days[0], TITLE), (100102, days[1], 'Retailer perspective')],
+                     jackets={}, print_links=True, details=True)
+    assert [row['event_id'] for row in result['print_links']] == [100101, 100102]
+    assert {r['name']: (r['event_id'], r['superseded_by']) for r in result['rows'] if r['source'] == 'mods'} == {
+        'Abby Leibman': (100101, 'Abby Leibman'), 'Eric Schneidewind': (100101, 'Eric Schneidewind'),
+        'Carl Martincich': (100102, 'Carl Martincich'), 'Jimmy Wright': (100102, 'Jimmy Wright'),
+        'Lou Smith': (None, None), 'Unknown Day': (None, None),
+    }
+
+
+@pytest.mark.parametrize('changed', [False, True])
+def test_statement_author_and_substitute_speaker_require_both_records(tmp_path, changed):
+    import json
+    reviewed = next(row for row in json.loads((ROOT / 'model/registries/document-witness-attributions.json').read_text())
+                    if row.get('speaker_record_sha'))
+    event = reviewed['event_id']
+    package = 'CHRG-118hhrg51897'
+    author = record('author', 'congress_gov', [dict(witness('Gary Frazer'), source_locator=reviewed['source_locator'])], event_id=event)
+    speaker = record('speaker', 'mods', [dict(witness('Stephen Guertin'), source_locator=reviewed['speaker_locator'])], package_id=package)
+    author['record_sha_hex'] = reviewed['record_sha']
+    if not changed:
+        speaker['record_sha_hex'] = reviewed['speaker_record_sha']
+    # Add corroborating names so the print passes the same roster test as in production.
+    for row in (author, speaker):
+        row['appearances'].extend(witness(n) for n in ('Robert Fischman', 'Rick Horton'))
+    got = resolve(tmp_path, [author, speaker], [(package, event)], {package: facts()},
+                  meetings=[(event, DAY, TITLE)], details=True)
+    participants = {row['name']: (row['testified'], row['witness_type']) for row in got['resolved']}
+    assert participants['Gary Frazer'] == ((None, None) if changed else (False, 'written_statement'))
+    assert participants['Stephen Guertin'] == ((None, None) if changed else (True, None))

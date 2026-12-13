@@ -34,5 +34,16 @@
     "record_sha": "f470d1fcf765fdc8259a2429e6c091368b44639f7a6e8eec276745181ef41000",
     "source_locator": "congress_gov:witness[3]",
     "evidence": "ct-6l9j. The House Clerk lists this biography under Raphael Mangual in https://docs.house.gov/meetings/HA/HA00/20240321/117006/HHRG-118-HA00-WList-20240321.xml. The Clerk PDF matches the saved bytes."
+  },
+  {
+    "event_id": 115638,
+    "url": "https://www.congress.gov/118/meeting/house/115638/witnesses/HHRG-118-II13-Wstate-GuertinS-20230418.pdf",
+    "body_sha": "db83c722ab83ac673ef2536564126117671c0ba2661a01a2f457fc4c5cc53634",
+    "source": "congress_gov",
+    "record_sha": "d7022c1a8034d89042236ab8d82cbbd70291a17253952a1ef14edfd3f1d78013",
+    "source_locator": "congress_gov:witness[1]",
+    "speaker_record_sha": "4d2a54dbb0bcb7cc9fa20e9a21b700743e95fab824571170fab3f347ea3e5885",
+    "speaker_locator": "mods:witness[1]",
+    "evidence": "Gary Frazer authored the statement, also filed at https://naturalresources.house.gov/uploadedfiles/frazer_testimony.pdf. The chair introduces Stephen Guertin as his substitute in the House transcript at https://www.govinfo.gov/content/pkg/CHRG-118hhrg51897/html/CHRG-118hhrg51897.htm."
   }
 ]

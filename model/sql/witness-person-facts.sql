@@ -27,13 +27,24 @@ WITH known_members AS (
  FROM pkg_raw_dates
  WHERE try_cast(hd_str AS DATE) IS NOT NULL
  GROUP BY package_id
+), joint_sittings AS (
+ -- Only a vetted joint print with two cohosts sitting on the same day
+ -- establishes a common counting key. Both source event IDs remain public.
+ SELECT l.package_id,m.meeting_date,unnest(array_agg(l.event_id)) AS event_id
+ FROM package_meeting_links l JOIN meetings_resolved m ON m.event_id=l.event_id
+ WHERE regexp_like(l.package_id,'^CHRG-[0-9]+jhrg[0-9]+$')
+  AND m.meeting_date IS NOT NULL AND m.not_held IS NOT TRUE
+ GROUP BY l.package_id,m.meeting_date HAVING count(*)=2
+), joint_events AS (
+ SELECT event_id,'joint:'||min(package_id)||':'||cast(min(meeting_date) AS VARCHAR) AS session_key
+ FROM joint_sittings GROUP BY event_id HAVING count(*)=1
 ), joined AS (
  SELECT
   r.witness_key,
   r.record_sha_hex,
   r.source_locator,
   r.page_url,
-  r.occasion,
+  coalesce(je.session_key,r.occasion) AS occasion,
   r.source,
   r.name,
   r.display_name,
@@ -53,7 +64,7 @@ WITH known_members AS (
    ELSE r.witness_type
   END AS eff_witness_type,
   coalesce(wm.matched_bioguide_id,CASE WHEN km.bioguide_id IS NOT NULL THEN r.bioguide_id END) AS member_bioguide_id
- FROM meeting_sources ms
+ FROM joint_events je RIGHT JOIN (meeting_sources ms
  RIGHT JOIN (
   pkg_dates pd
   RIGHT JOIN (
@@ -72,7 +83,7 @@ WITH known_members AS (
     ) ON km.bioguide_id=r.bioguide_id
    ) ON mr.event_id=r.event_id
   ) ON pd.package_id=r.package_id
- ) ON ms.source=r.source AND ms.kind='appearance'
+ ) ON ms.source=r.source AND ms.kind='appearance') ON je.event_id=r.event_id
 ), folded AS (
  SELECT
   j.*,

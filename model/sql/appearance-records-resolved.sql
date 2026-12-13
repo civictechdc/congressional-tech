@@ -102,6 +102,47 @@ WITH prior_norm AS (
  FROM reserved_keys rk
  RIGHT JOIN (carried c RIGHT JOIN appearance_occurrences o ON c.occ_id=o.occ_id)
   ON rk.key=o.v3_key
+), panel_names AS (
+ -- A volume's held dates identify its proceedings, not the day of each
+ -- individual witness. Only accept a unique, complete printed name repeated
+ -- on a vetted committee roster alongside another agreeing person. No
+ -- inference from single surnames, dates, titles or ambiguous repeat visits.
+ SELECT p.package_id,h.event_id,m.meeting_date,p.name_t,min(p.occ_id) AS occ_id
+ FROM package_meeting_links h
+ JOIN meetings_resolved m ON m.event_id=h.event_id
+ JOIN appearance_occurrences p ON p.package_id=h.package_id
+ JOIN appearance_occurrences a ON a.event_id=h.event_id AND a.name_t=p.name_t
+ WHERE NOT h.witness_eligible AND p.source='mods' AND p.event_id IS NULL
+  AND p.witness_type IS NULL AND regexp_like(p.name_t,'^[a-z]{2,} .*?[a-z]{2,}$')
+  AND a.source IN ('house_xml','congress_gov') AND a.listing_status='listed' AND a.testified IS NOT FALSE
+  AND m.meeting_date IS NOT NULL
+ GROUP BY p.package_id,h.event_id,m.meeting_date,p.name_t
+ HAVING min(p.occ_id)=max(p.occ_id)
+), panel_bounds AS (
+ SELECT *,
+  min(name_t) OVER by_event AS first_name,max(name_t) OVER by_event AS last_name
+ FROM panel_names
+ WINDOW by_event AS (PARTITION BY package_id,event_id)
+), print_occurrences AS (
+ -- When two cohosts file the same joint print, use the lowest matching
+ -- event key for precedence only. Retain every linked event on the print.
+ SELECT occ_id,min(event_id) AS event_id FROM panel_bounds
+ GROUP BY occ_id,package_id
+ HAVING min(meeting_date)=max(meeting_date) AND bool_and(first_name<>last_name)
+  AND (min(event_id)=max(event_id) OR regexp_like(package_id,'^CHRG-[0-9]+jhrg[0-9]+$'))
+), reviewed_roles AS (
+ -- A speaker can deliver a statement prepared by a different listed person.
+ -- Require both occurrences on the same event and bind the decision to both
+ -- publisher records. The document match separately verifies the saved PDF.
+ SELECT unnest(make_array(a.occ_id,s.occ_id)) AS occ_id,unnest(make_array(false,true)) AS spoke
+ FROM document_witness_attributions d
+ JOIN appearance_occurrences a ON a.event_id=d.event_id AND a.source=d.source
+  AND a.record_sha_hex=d.record_sha AND a.source_locator=d.source_locator
+ JOIN appearance_occurrences s ON s.event_id=d.event_id AND s.source='mods'
+  AND s.record_sha_hex=d.speaker_record_sha AND s.source_locator=d.speaker_locator
+ WHERE d.speaker_record_sha IS NOT NULL AND a.testified IS NULL AND s.testified IS NULL
+), speaker_status AS (
+ SELECT occ_id,bool_or(spoke) AS spoke FROM reviewed_roles GROUP BY occ_id HAVING bool_and(spoke)=bool_or(spoke)
 ), raw_link_rows AS (
  SELECT
   witness_key,
@@ -130,13 +171,13 @@ WITH prior_norm AS (
 )
 SELECT
  w.witness_key,
- w.occasion,
+ coalesce('meeting:'||cast(po.event_id AS VARCHAR),w.occasion) AS occasion,
  w.source,
  arrow_cast(decode(w.record_sha_hex,'hex'),'FixedSizeBinary(32)') AS record_sha,
  w.record_sha_hex,
  w.source_locator,
  w.context_key,
- w.event_id,
+ coalesce(po.event_id,w.event_id) AS event_id,
  w.package_id,
  w.package_key,
  w.page_url,
@@ -163,8 +204,10 @@ SELECT
  w.panel_order,
  w.display_order,
  CASE WHEN postponed.record_sha IS NOT NULL AND w.witness_type IS NULL AND w.testified IS NULL
-      THEN 'postponed_listing' ELSE w.witness_type END AS witness_type,
- w.testified,
+      THEN 'postponed_listing'
+      WHEN sr.spoke=false THEN 'written_statement'
+      ELSE w.witness_type END AS witness_type,
+ coalesce(sr.spoke,w.testified) AS testified,
  w.bioguide_id,
  CASE WHEN w.witness_type='directory_evidence' THEN al.document_urls END AS directory_urls,
  coalesce(CASE WHEN coalesce(w.witness_type,'')<>'directory_evidence' THEN al.document_urls END,
@@ -180,11 +223,11 @@ SELECT
  w.last_listed_on,
  w.unlisted_since,
  w.unlisted_by_record_sha
-FROM postponed_hearing_pages postponed
+FROM print_occurrences po RIGHT JOIN (speaker_status sr RIGHT JOIN (postponed_hearing_pages postponed
 RIGHT JOIN (aggregated_links al
  RIGHT JOIN (witness_affiliation_corrections c RIGHT JOIN with_witness_key w
   ON c.source=w.source AND c.name=w.name
   AND c.original_position IS NOT DISTINCT FROM w.position
   AND c.original_organization IS NOT DISTINCT FROM w.organization
   AND c.original_on_behalf_of IS NOT DISTINCT FROM w.on_behalf_of) ON w.witness_key=al.witness_key)
- ON w.source='senate_page' AND w.record_sha_hex=postponed.record_sha AND w.page_url=postponed.page_url
+ ON w.source='senate_page' AND w.record_sha_hex=postponed.record_sha AND w.page_url=postponed.page_url) ON sr.occ_id=w.occ_id) ON po.occ_id=w.occ_id

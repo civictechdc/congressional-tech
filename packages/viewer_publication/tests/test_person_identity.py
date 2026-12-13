@@ -793,6 +793,10 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     facts.append(dict(witness_key='source-only',eff_witness_type='member_statement',name='Chairman Crapo',
                       source='senate_page',record_sha_hex='a'*64,source_locator='/html/body/ol/li',
                       page_url='https://www.banking.senate.gov/hearings/sample',occasion='page:sample',source_priority=1))
+    for key in ('joint-one','joint-two','written-only'):
+        facts.append(dict(witness_key=key,eff_witness_type='written_statement' if key=='written-only' else None,
+                          name='Alex Rivera',name_key='alex rivera',org_key='agency',occasion='joint:CHRG-118jhrg1:2023-04-19'
+                          if key!='written-only' else 'meeting:7',source_priority=1,member_bioguide_id='P000617'))
     targets = [('card', 'P000617'), ('statement', 'B001066'), ('unknown-member-id', 'Z999999'),
                ('other', 'reviewed-person')]
     decisions = [dict(decision_id='review-' + key, action='accepted', kind='merge',
@@ -819,8 +823,8 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     assert set(people) == {'P000617', 'B001066', 'C000880', 'reviewed-person'}
     assert people['P000617']['bioguide_id'] == 'P000617'
     assert people['P000617']['grouping_basis'] == 'bioguide'
-    assert people['P000617']['appearance_count'] == people['P000617']['hearing_count'] == 1
-    assert sorted(people['P000617']['witness_keys']) == ['card', 'hearing', 'postponed']
+    assert people['P000617']['appearance_count'] == people['P000617']['hearing_count'] == 2
+    assert sorted(people['P000617']['witness_keys']) == ['card', 'hearing', 'joint-one', 'joint-two', 'postponed', 'written-only']
     assert people['B001066']['bioguide_id'] == 'B001066'
     assert people['B001066']['appearance_count'] == people['B001066']['hearing_count'] == 0
     assert people['B001066']['witness_keys'] == ['statement']
