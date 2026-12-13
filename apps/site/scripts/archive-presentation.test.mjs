@@ -1963,3 +1963,13 @@ test('only cohosts of the same joint print on the same day combine materials',as
   assert.deepEqual(appearances[0].committee_keys,['hsha06','hsgo12']);
   assert.equal(appearances[1].materials.files,2);
 });
+
+test('postponed notices link to their source without crediting testimony',()=>{
+  const notice=renderToStaticMarkup(React.createElement(WitnessDetail,{witness:{
+    witness_key:'notice',name:'Named invitee',witness_type:'postponed_listing',
+    page_url:'https://www.banking.senate.gov/hearings/example',appearances:[],
+  }}));
+  assert.match(notice,/Postponed hearings/);
+  assert.match(notice,/href="https:\/\/www.banking.senate.gov\/hearings\/example"/);
+  assert.doesNotMatch(notice,/Hearings \(1\)/);
+});

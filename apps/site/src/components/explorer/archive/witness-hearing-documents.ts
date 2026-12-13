@@ -93,7 +93,10 @@ export function groupWitnessHearingDocuments<A extends WitnessAppearance, D exte
       // not make the whole printed hearing an individual witness submission.
       const packageMatches = byHearingKey.get(key(publishedHearingPackageId(document.filename)));
       for (const hearing of packageMatches ?? []) {
-        if (!hearing.indexedEvent || (!meetingKeys.length && packageMatches?.size === 1)) meetingMatches.add(hearing);
+        const volume = !hearing.indexedEvent && hearing.roles.some(
+          role => key(role.appearance.occasion).startsWith('package:'),
+        );
+        if (volume || (!meetingKeys.length && packageMatches?.size === 1)) meetingMatches.add(hearing);
       }
       if (meetingMatches.size) {
         for (const hearing of meetingMatches) hearing.hearingDocuments.push(document);
