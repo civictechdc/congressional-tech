@@ -4,12 +4,14 @@ import { allFilters, filtersFromUrl, matches, urlForFilters, type Filters } from
 import congressMetadata from '../../data/congress_metadata.json';
 import { createCsvReportSource, type CoverageReportSource } from './report-source';
 import {
+  committeeConsistency,
   formatInt,
   groupBy,
   ordinal,
   pct,
   sumTotals,
   type CongressInfo,
+  type ConsistencyEntry,
   type ReportRow,
 } from './data';
 
@@ -23,10 +25,20 @@ import {
 const COLOR_WITH = '#104378'; // --ctdc-primary
 const COLOR_MISSING = '#eec05e'; // --ctdc-gold
 
+// Consistency ranks only committees that actually adopted Event IDs: below
+// this mean coverage a committee is steady at ~0% and not a "performer".
+const CONSISTENCY_MIN_MEAN = 10;
+
 const METADATA = congressMetadata as Record<string, CongressInfo>;
 
 const titleCase = (value: string) =>
   value.length === 0 ? value : value[0].toUpperCase() + value.slice(1);
+
+/** "Agriculture" (house) → "House Agriculture", with comma spacing fixed. */
+const committeeLabel = (committee: string, chamber: string) => {
+  const name = committee.replace(/,(?=\S)/g, ', ');
+  return chamber === 'house' && !name.startsWith('House ') ? `House ${name}` : name;
+};
 
 type LoadState =
   | { status: 'loading' }
@@ -119,6 +131,11 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
   }
 
   const totals = sumTotals(rows);
+  // Consistency is a cross-Congress view, so it ignores the Congress filter
+  // (a single Congress has no spread) while honouring chamber and party.
+  const trendRows = allRows.filter((r) =>
+    matches(r, { ...filters, congress: 'all' }),
+  );
   const set = (patch: Partial<Filters>) => {
     const next = { ...filters, ...patch };
     const url = urlForFilters(new URL(window.location.href), next);
@@ -242,6 +259,22 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
               Ranked by video uploads. Select a committee to explore its hearings.
             </p>
             <Leaderboard rows={rows} />
+          </section>
+          <section
+            className="dash-card"
+            aria-label="Coverage consistency across Congresses"
+          >
+            <h2 className="dash-card-title">Consistency across Congresses</h2>
+            <p className="dash-card-sub">
+              Which committees hold a steady Event ID coverage rate from one
+              Congress to the next, and which swing the most. Spread is the
+              standard deviation of each committee's per-Congress coverage;
+              lower is steadier. Committees averaging under{' '}
+              {CONSISTENCY_MIN_MEAN}% coverage are left out, since a steady 0%
+              is not consistent performance. Across all Congresses — the filter
+              above sets chamber and party only.
+            </p>
+            <ConsistencyBoard rows={trendRows} />
           </section>
         </>
       )}
@@ -425,6 +458,77 @@ function Leaderboard({ rows }: { rows: ReportRow[] }) {
               <span className="dash-board-value">
                 {formatInt.format(entry.total)}
                 <small>{Math.round(pct(entry.withId, entry.total))}% tagged</small>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * Most / least consistent committees by Event ID coverage across Congresses.
+ * Two side-by-side lists off the same sorted ranking; the split keeps a
+ * committee out of both columns when the qualifying set is small.
+ */
+function ConsistencyBoard({ rows }: { rows: ReportRow[] }) {
+  const ranked = committeeConsistency(rows, 3, CONSISTENCY_MIN_MEAN);
+  if (ranked.length < 2) {
+    return (
+      <p className="dash-status">
+        Not enough committees with three or more Congresses of videos and at
+        least {CONSISTENCY_MIN_MEAN}% average coverage in this slice to compare
+        consistency.
+      </p>
+    );
+  }
+  const half = Math.min(5, Math.floor(ranked.length / 2));
+  const mostConsistent = ranked.slice(0, half);
+  const leastConsistent = ranked.slice(ranked.length - half).reverse();
+
+  return (
+    <div className="dash-consistency">
+      <ConsistencyColumn title="Most consistent" entries={mostConsistent} />
+      <ConsistencyColumn title="Least consistent" entries={leastConsistent} />
+    </div>
+  );
+}
+
+function ConsistencyColumn({
+  title,
+  entries,
+}: {
+  title: string;
+  entries: ConsistencyEntry[];
+}) {
+  return (
+    <div className="dash-consist-col">
+      <h3 className="dash-consist-title">{title}</h3>
+      <ol className="dash-consist-list">
+        {entries.map((entry) => {
+          const label = committeeLabel(entry.committee, entry.chamber);
+          return (
+            <li key={entry.key} className="dash-consist-row">
+              {entry.systemCode ? (
+                <a
+                  className="dash-consist-name"
+                  href={withBase(
+                    `/archive/?tab=committees&committee=${encodeURIComponent(entry.systemCode)}`,
+                  )}
+                  title={`Explore ${label} in the archive`}
+                >
+                  {label}
+                </a>
+              ) : (
+                <span className="dash-consist-name">{label}</span>
+              )}
+              <span className="dash-consist-fig">
+                ±{entry.spread.toFixed(1)} pts
+                <small>
+                  {Math.round(entry.meanCoverage)}% avg · {entry.congresses}{' '}
+                  congresses
+                </small>
               </span>
             </li>
           );
