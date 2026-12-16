@@ -3,6 +3,8 @@ name = "news-lake"
 version = "0.1.0"
 description = "Political news lake: record contract and the Iceberg storage boundary."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "congress-shared",
@@ -20,7 +22,7 @@ dependencies = [
 news-lake = "news_lake.cli:main"
 
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

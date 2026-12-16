@@ -3,6 +3,8 @@ name = "congress-api"
 version = "0.1.0"
 description = "API Client for Congress.gov API"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "committee-meeting",
@@ -61,7 +63,7 @@ congress-meetings = "congress_api.cli.meetings:parse_args_and_run"
 congress-committees = "congress_api.cli.committees:parse_args_and_run"
 
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

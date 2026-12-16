@@ -2,6 +2,8 @@
 name = "youtube-api"
 version = "0.1.0"
 description = "YouTube API Client for Congressional Tech"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "committee-meeting",
@@ -19,7 +21,7 @@ youtube-analyze = "youtube_api.analyze.main:parse_args_and_run"
 youtube-captions = "youtube_api.captions.main:parse_args_and_run"
 
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

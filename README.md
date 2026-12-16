@@ -140,4 +140,7 @@ Come build with us. Pick a proposal from the [catalog](https://civictechdc.githu
 
 ## License
 
-See [LICENSE](LICENSE).
+Original software uses [Apache 2.0](LICENSE) except where a component states
+its own terms. The House Naming Guide uses [MIT](packages/house-naming/LICENSE)
+and includes its own [notice](packages/house-naming/NOTICE). Vendored packages,
+third-party materials and source records retain their own terms.

@@ -3,6 +3,8 @@ name = "viewer-publication"
 version = "0.1.0"
 description = "Archive release publication, conditional pointer flips, and read-only verification."
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "congress-api[archive]",
@@ -13,7 +15,7 @@ dependencies = [
 ]
 
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

@@ -2,6 +2,8 @@
 name = "docspec-client"
 version = "0.1.0"
 description = "Neutral transport and custody for the maintained DocSpec engine."
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "blake3>=1.0",
@@ -10,7 +12,7 @@ dependencies = [
 ]
 
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
