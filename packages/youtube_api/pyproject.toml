@@ -3,7 +3,7 @@ name = "youtube-api"
 version = "0.1.0"
 description = "YouTube API Client for Congressional Tech"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 dependencies = [
     "committee-meeting",

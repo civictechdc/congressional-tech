@@ -4,7 +4,7 @@ dynamic = ["version"]
 description = "Local Congress research over immutable archive releases"
 readme = "README.md"
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{name = "Civic Tech DC"}]
 keywords = ["mcp", "congress", "hearings", "legislation", "duckdb"]
 classifiers = ["Programming Language :: Python :: 3", "Operating System :: MacOS", "Operating System :: POSIX :: Linux"]

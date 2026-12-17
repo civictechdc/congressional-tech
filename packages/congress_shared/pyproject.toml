@@ -3,7 +3,7 @@ name = "congress-shared"
 version = "0.1.0"
 description = "Shared auth, globals, and bundled config data (committee CSV + congress metadata) for the Congressional Tech YouTube/Congress tooling."
 license = "Apache-2.0"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"
 dependencies = []
 
