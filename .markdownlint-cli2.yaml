@@ -1,0 +1,4 @@
+customRules:
+  - markdownlint-rule-relative-links
+config:
+  MD013: false
