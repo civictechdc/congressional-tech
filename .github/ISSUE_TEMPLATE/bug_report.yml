@@ -1,0 +1,41 @@
+name: Bug report
+description: Report something that is broken or produces incorrect results.
+labels: [bug]
+body:
+  - type: input
+    id: affected-area
+    attributes:
+      label: Affected app, package, or page
+      description: Include a page URL, command, or repository path if you know it.
+      placeholder: "For example: Congress Explorer, apps/site, or congress-meetings"
+    validations:
+      required: true
+  - type: textarea
+    id: actual-behavior
+    attributes:
+      label: What happened?
+      description: Describe the problem and its impact. Include error messages or screenshots if available.
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Give the steps, command, or public example that shows the problem. If it happens intermittently, say when you last saw it.
+      placeholder: |
+        1. Open this page or run this command...
+        2. Use these inputs...
+        3. Observe...
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and supporting details
+      description: If known, include your browser/OS, software version or commit, and relevant logs or public source links. Remove API keys and other credentials.

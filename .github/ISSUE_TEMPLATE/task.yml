@@ -1,0 +1,32 @@
+name: Task
+description: Define a documentation, research, data, or maintenance task.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should this task accomplish, and why is it needed?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Identify the affected apps, packages, documents, or datasets and the work to include.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: List the outcomes or checks that would make this task complete.
+      placeholder: |
+        - [ ] First outcome or check
+        - [ ] Second outcome or check
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and supporting context
+      description: Link related issues, proposals, source material, or work that must happen first.
