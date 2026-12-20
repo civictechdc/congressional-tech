@@ -970,3 +970,42 @@ def test_witness_nominations_html_entities_stray_mi_comma_and_bare_role(line: st
 
 
 
+
+
+def test_house_oath_is_not_testimony():
+    # Meeting 118985 has Armstrong's negative and Arhos's positive on separate listings.
+    xml = """
+    <witness-list meeting-id="118985">
+      <panel sort-order="1">
+        <witness testified="No, but took Oath">
+          <firstname>Ralph</firstname><lastname>Armstrong</lastname>
+          <testified>No, but took Oath</testified>
+        </witness>
+        <witness testified="Yes">
+          <firstname>George</firstname><lastname>Arhos</lastname>
+          <behalf-of>Ralph Armstrong</behalf-of>
+        </witness>
+      </panel>
+    </witness-list>
+    """
+    armstrong, arhos = extract_house_xml_observation(xml)["appearances"]
+    assert armstrong["testified"] is False
+    assert armstrong["source_locator"] == "house_xml:panel[1]/witness[1]"
+    assert arhos["testified"] is True
+    assert arhos["on_behalf_of"] == "Ralph Armstrong"
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [("No, but took Oath", False), ("No", False), ("Yes", True), ("Took Oath", None),
+     ("No, but took Oath pending review", None), ("", None)],
+)
+def test_house_testimony_element_preserves_unknowns(status, expected):
+    xml = f"""
+    <witness-list meeting-id="118985"><panel><witness>
+      <firstname>Chris</firstname><lastname>Jones</lastname>
+      <testified>{status}</testified>
+    </witness></panel></witness-list>
+    """
+    [row] = extract_house_xml_observation(xml)["appearances"]
+    assert row["testified"] is expected
