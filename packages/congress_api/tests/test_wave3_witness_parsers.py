@@ -967,11 +967,6 @@ def test_witness_nominations_html_entities_stray_mi_comma_and_bare_role(line: st
         assert parsed[k] == v, f"mismatch on {k!r} for {line!r}: got {parsed[k]!r}, expected {v!r}"
 
 
-
-
-
-
-
 def test_house_oath_is_not_testimony():
     # Meeting 118985 has Armstrong's negative and Arhos's positive on separate listings.
     xml = """
@@ -1000,11 +995,14 @@ def test_house_oath_is_not_testimony():
     [("No, but took Oath", False), ("No", False), ("Yes", True), ("Took Oath", None),
      ("No, but took Oath pending review", None), ("", None)],
 )
-def test_house_testimony_element_preserves_unknowns(status, expected):
+@pytest.mark.parametrize("as_attribute", [True, False])
+def test_house_testimony_status_preserves_unknowns(status, expected, as_attribute):
+    attribute = f' testified="{status}"' if as_attribute else ""
+    child = "" if as_attribute else f"<testified>{status}</testified>"
     xml = f"""
-    <witness-list meeting-id="118985"><panel><witness>
+    <witness-list meeting-id="118985"><panel><witness{attribute}>
       <firstname>Chris</firstname><lastname>Jones</lastname>
-      <testified>{status}</testified>
+      {child}
     </witness></panel></witness-list>
     """
     [row] = extract_house_xml_observation(xml)["appearances"]
