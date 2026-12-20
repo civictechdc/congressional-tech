@@ -12,7 +12,7 @@ Agriculture,@AgRepublicans,182,182,115,Republican,house,0,hsag00
 Agriculture,@AgRepublicans,57,57,116,Democratic,house,0,hsag00
 Agriculture,@AgRepublicans,89,89,117,Democratic,house,1,hsag00
 Agriculture,@AgRepublicans,41,41,118,Republican,house,0,hsag00
-Agriculture,@AgRepublicans,67,67,119,Republican,house,13,hsag00
+Agriculture,@AgRepublicans,67,67,119,Republican,house,14,hsag00
 Agriculture,@HouseAgDems,0,0,106,Republican,house,0,hsag00
 Agriculture,@HouseAgDems,0,0,107,Republican,house,0,hsag00
 Agriculture,@HouseAgDems,0,0,108,Republican,house,0,hsag00
@@ -26,7 +26,7 @@ Agriculture,@HouseAgDems,0,0,115,Republican,house,0,hsag00
 Agriculture,@HouseAgDems,43,8,116,Democratic,house,0,hsag00
 Agriculture,@HouseAgDems,77,71,117,Democratic,house,0,hsag00
 Agriculture,@HouseAgDems,30,30,118,Republican,house,0,hsag00
-Agriculture,@HouseAgDems,58,58,119,Republican,house,1,hsag00
+Agriculture,@HouseAgDems,61,61,119,Republican,house,1,hsag00
 Agriculture,@houseagriculturecommittee2800,0,0,106,Republican,house,0,hsag00
 Agriculture,@houseagriculturecommittee2800,0,0,107,Republican,house,0,hsag00
 Agriculture,@houseagriculturecommittee2800,0,0,108,Republican,house,0,hsag00
@@ -110,7 +110,7 @@ Armed Services,@armedservicesGOP,0,0,115,Republican,house,0,hsas00
 Armed Services,@armedservicesGOP,0,0,116,Democratic,house,0,hsas00
 Armed Services,@armedservicesGOP,0,0,117,Democratic,house,0,hsas00
 Armed Services,@armedservicesGOP,0,0,118,Republican,house,0,hsas00
-Armed Services,@armedservicesGOP,11,11,119,Republican,house,11,hsas00
+Armed Services,@armedservicesGOP,12,12,119,Republican,house,12,hsas00
 Armed Services,@HASCRepublicans,0,0,106,Republican,house,0,hsas00
 Armed Services,@HASCRepublicans,0,0,107,Republican,house,0,hsas00
 Armed Services,@HASCRepublicans,0,0,108,Republican,house,0,hsas00
@@ -138,7 +138,7 @@ Budget,@HouseBudgetGOP,21,6,115,Republican,house,0,hsbu00
 Budget,@HouseBudgetGOP,10,10,116,Democratic,house,0,hsbu00
 Budget,@HouseBudgetGOP,26,26,117,Democratic,house,0,hsbu00
 Budget,@HouseBudgetGOP,100,100,118,Republican,house,0,hsbu00
-Budget,@HouseBudgetGOP,169,169,119,Republican,house,29,hsbu00
+Budget,@HouseBudgetGOP,170,170,119,Republican,house,30,hsbu00
 Budget,@HouseBudgetDems,0,0,106,Republican,house,0,hsbu00
 Budget,@HouseBudgetDems,0,0,107,Republican,house,0,hsbu00
 Budget,@HouseBudgetDems,0,0,108,Republican,house,0,hsbu00
@@ -194,7 +194,7 @@ Energy & Commerce,@energyandcommerce,283,282,115,Republican,house,0,hsif00
 Energy & Commerce,@energyandcommerce,224,224,116,Democratic,house,7,hsif00
 Energy & Commerce,@energyandcommerce,146,146,117,Democratic,house,0,hsif00
 Energy & Commerce,@energyandcommerce,574,574,118,Republican,house,21,hsif00
-Energy & Commerce,@energyandcommerce,346,346,119,Republican,house,225,hsif00
+Energy & Commerce,@energyandcommerce,347,347,119,Republican,house,225,hsif00
 Energy & Commerce,@EnergyCommerce,0,0,106,Republican,house,0,hsif00
 Energy & Commerce,@EnergyCommerce,0,0,107,Republican,house,0,hsif00
 Energy & Commerce,@EnergyCommerce,0,0,108,Republican,house,0,hsif00
@@ -208,7 +208,7 @@ Energy & Commerce,@EnergyCommerce,208,208,115,Republican,house,0,hsif00
 Energy & Commerce,@EnergyCommerce,166,159,116,Democratic,house,3,hsif00
 Energy & Commerce,@EnergyCommerce,120,120,117,Democratic,house,3,hsif00
 Energy & Commerce,@EnergyCommerce,192,192,118,Republican,house,0,hsif00
-Energy & Commerce,@EnergyCommerce,149,149,119,Republican,house,0,hsif00
+Energy & Commerce,@EnergyCommerce,150,150,119,Republican,house,0,hsif00
 Financial Services,@USHouseFSC,0,0,106,Republican,house,0,hsba00
 Financial Services,@USHouseFSC,0,0,107,Republican,house,0,hsba00
 Financial Services,@USHouseFSC,0,0,108,Republican,house,0,hsba00
@@ -432,7 +432,7 @@ Judiciary,@JudiciaryDems,156,127,115,Republican,house,0,hsju00
 Judiciary,@JudiciaryDems,138,20,116,Democratic,house,0,hsju00
 Judiciary,@JudiciaryDems,131,27,117,Democratic,house,1,hsju00
 Judiciary,@JudiciaryDems,215,92,118,Republican,house,28,hsju00
-Judiciary,@JudiciaryDems,351,260,119,Republican,house,99,hsju00
+Judiciary,@JudiciaryDems,352,261,119,Republican,house,100,hsju00
 Judiciary,@housejudiciarydemocrats8939,0,0,106,Republican,house,0,hsju00
 Judiciary,@housejudiciarydemocrats8939,0,0,107,Republican,house,0,hsju00
 Judiciary,@housejudiciarydemocrats8939,0,0,108,Republican,house,0,hsju00
@@ -516,7 +516,7 @@ Oversight and Government Reform,@OversightandGovernmentReform,751,751,115,Republ
 Oversight and Government Reform,@OversightandGovernmentReform,195,195,116,Democratic,house,0,hsgo00
 Oversight and Government Reform,@OversightandGovernmentReform,13,13,117,Democratic,house,0,hsgo00
 Oversight and Government Reform,@OversightandGovernmentReform,178,178,118,Republican,house,4,hsgo00
-Oversight and Government Reform,@OversightandGovernmentReform,150,150,119,Republican,house,62,hsgo00
+Oversight and Government Reform,@OversightandGovernmentReform,150,150,119,Republican,house,64,hsgo00
 Oversight and Government Reform,@OversightDems,0,0,106,Republican,house,0,hsgo00
 Oversight and Government Reform,@OversightDems,0,0,107,Republican,house,0,hsgo00
 Oversight and Government Reform,@OversightDems,0,0,108,Republican,house,0,hsgo00
@@ -530,7 +530,7 @@ Oversight and Government Reform,@OversightDems,54,54,115,Republican,house,0,hsgo
 Oversight and Government Reform,@OversightDems,673,673,116,Democratic,house,1,hsgo00
 Oversight and Government Reform,@OversightDems,369,369,117,Democratic,house,0,hsgo00
 Oversight and Government Reform,@OversightDems,142,142,118,Republican,house,1,hsgo00
-Oversight and Government Reform,@OversightDems,435,435,119,Republican,house,5,hsgo00
+Oversight and Government Reform,@OversightDems,440,440,119,Republican,house,5,hsgo00
 Oversight and Government Reform,@COVIDOversight,0,0,106,Republican,house,0,hsgo00
 Oversight and Government Reform,@COVIDOversight,0,0,107,Republican,house,0,hsgo00
 Oversight and Government Reform,@COVIDOversight,0,0,108,Republican,house,0,hsgo00
@@ -614,7 +614,7 @@ Rules,@HouseRulesCommittee,129,28,115,Republican,house,0,hsru00
 Rules,@HouseRulesCommittee,98,9,116,Democratic,house,0,hsru00
 Rules,@HouseRulesCommittee,123,16,117,Democratic,house,0,hsru00
 Rules,@HouseRulesCommittee,78,78,118,Republican,house,0,hsru00
-Rules,@HouseRulesCommittee,84,84,119,Republican,house,40,hsru00
+Rules,@HouseRulesCommittee,85,85,119,Republican,house,41,hsru00
 Rules,@RulesCommitteeDemocrats,0,0,106,Republican,house,0,hsru00
 Rules,@RulesCommitteeDemocrats,0,0,107,Republican,house,0,hsru00
 Rules,@RulesCommitteeDemocrats,0,0,108,Republican,house,0,hsru00
@@ -642,7 +642,7 @@ Rules,@RulesCommitteeDemocrats,2,2,119,Republican,house,0,hsru00
 "Science,Space,and Technology",@housescience,102,4,116,Democratic,house,0,hssy00
 "Science,Space,and Technology",@housescience,89,6,117,Democratic,house,0,hssy00
 "Science,Space,and Technology",@housescience,69,68,118,Republican,house,0,hssy00
-"Science,Space,and Technology",@housescience,52,48,119,Republican,house,0,hssy00
+"Science,Space,and Technology",@housescience,53,49,119,Republican,house,0,hssy00
 "Science,Space,and Technology",@HouseScienceGOP,0,0,106,Republican,house,0,hssy00
 "Science,Space,and Technology",@HouseScienceGOP,0,0,107,Republican,house,0,hssy00
 "Science,Space,and Technology",@HouseScienceGOP,0,0,108,Republican,house,0,hssy00
@@ -684,7 +684,7 @@ Small Business,@HouseSmallBiz,110,110,115,Republican,house,0,hssm00
 Small Business,@HouseSmallBiz,44,44,116,Democratic,house,0,hssm00
 Small Business,@HouseSmallBiz,1,1,117,Democratic,house,0,hssm00
 Small Business,@HouseSmallBiz,216,216,118,Republican,house,16,hssm00
-Small Business,@HouseSmallBiz,190,190,119,Republican,house,35,hssm00
+Small Business,@HouseSmallBiz,192,192,119,Republican,house,35,hssm00
 Small Business,@HouseSmallBizCommitteeDems,0,0,106,Republican,house,0,hssm00
 Small Business,@HouseSmallBizCommitteeDems,0,0,107,Republican,house,0,hssm00
 Small Business,@HouseSmallBizCommitteeDems,0,0,108,Republican,house,0,hssm00
@@ -740,7 +740,7 @@ Veterans' Affairs,@HouseVetsAffairs,143,107,115,Republican,house,0,hsvr00
 Veterans' Affairs,@HouseVetsAffairs,59,34,116,Democratic,house,1,hsvr00
 Veterans' Affairs,@HouseVetsAffairs,95,42,117,Democratic,house,0,hsvr00
 Veterans' Affairs,@HouseVetsAffairs,4,4,118,Republican,house,0,hsvr00
-Veterans' Affairs,@HouseVetsAffairs,7,7,119,Republican,house,0,hsvr00
+Veterans' Affairs,@HouseVetsAffairs,9,9,119,Republican,house,0,hsvr00
 Veterans' Affairs,@VetAffairsDems,0,0,106,Republican,house,0,hsvr00
 Veterans' Affairs,@VetAffairsDems,0,0,107,Republican,house,0,hsvr00
 Veterans' Affairs,@VetAffairsDems,0,0,108,Republican,house,0,hsvr00
@@ -782,7 +782,7 @@ Ways and Means,@waysmeanscmte,0,0,115,Republican,house,0,hswm00
 Ways and Means,@waysmeanscmte,497,124,116,Democratic,house,0,hswm00
 Ways and Means,@waysmeanscmte,326,260,117,Democratic,house,0,hswm00
 Ways and Means,@waysmeanscmte,3,3,118,Republican,house,0,hswm00
-Ways and Means,@waysmeanscmte,161,161,119,Republican,house,12,hswm00
+Ways and Means,@waysmeanscmte,163,163,119,Republican,house,13,hswm00
 Ways and Means,@waysandmeansdems,0,0,106,Republican,house,0,hswm00
 Ways and Means,@waysandmeansdems,0,0,107,Republican,house,0,hswm00
 Ways and Means,@waysandmeansdems,0,0,108,Republican,house,0,hswm00
@@ -824,7 +824,7 @@ Transportation and Infrastructure,@transportdems,746,745,115,Republican,house,85
 Transportation and Infrastructure,@transportdems,1102,1018,116,Democratic,house,5,hspw00
 Transportation and Infrastructure,@transportdems,375,259,117,Democratic,house,3,hspw00
 Transportation and Infrastructure,@transportdems,305,302,118,Republican,house,1,hspw00
-Transportation and Infrastructure,@transportdems,185,185,119,Republican,house,1,hspw00
+Transportation and Infrastructure,@transportdems,188,188,119,Republican,house,1,hspw00
 Intelligence,@HouseIntel,0,0,106,Republican,house,0,hlig00
 Intelligence,@HouseIntel,0,0,107,Republican,house,0,hlig00
 Intelligence,@HouseIntel,0,0,108,Republican,house,0,hlig00
@@ -852,7 +852,7 @@ Intelligence,@gophouseintelligencecommit715,0,0,115,Republican,house,0,hlig00
 Intelligence,@gophouseintelligencecommit715,0,0,116,Democratic,house,0,hlig00
 Intelligence,@gophouseintelligencecommit715,23,23,117,Democratic,house,0,hlig00
 Intelligence,@gophouseintelligencecommit715,36,36,118,Republican,house,4,hlig00
-Intelligence,@gophouseintelligencecommit715,118,118,119,Republican,house,57,hlig00
+Intelligence,@gophouseintelligencecommit715,120,120,119,Republican,house,59,hlig00
 Intelligence,@selectcommitteeonintellige289,0,0,106,Republican,house,0,hlig00
 Intelligence,@selectcommitteeonintellige289,0,0,107,Republican,house,0,hlig00
 Intelligence,@selectcommitteeonintellige289,0,0,108,Republican,house,0,hlig00
@@ -908,7 +908,7 @@ Select Committee on the CCP,@ChinaSelect,0,0,115,Republican,house,0,hlzs00
 Select Committee on the CCP,@ChinaSelect,0,0,116,Democratic,house,0,hlzs00
 Select Committee on the CCP,@ChinaSelect,0,0,117,Democratic,house,0,hlzs00
 Select Committee on the CCP,@ChinaSelect,304,303,118,Republican,house,0,hlzs00
-Select Committee on the CCP,@ChinaSelect,254,252,119,Republican,house,96,hlzs00
+Select Committee on the CCP,@ChinaSelect,263,261,119,Republican,house,100,hlzs00
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,106,Republican,house,0,hlzs00
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,107,Republican,house,0,hlzs00
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,108,Republican,house,0,hlzs00
@@ -922,7 +922,7 @@ Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,115,Republican,hous
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,116,Democratic,house,0,hlzs00
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,117,Democratic,house,0,hlzs00
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,33,33,118,Republican,house,5,hlzs00
-Select Committee on the CCP,@SelectCommitteeontheCCPDems,73,73,119,Republican,house,41,hlzs00
+Select Committee on the CCP,@SelectCommitteeontheCCPDems,74,74,119,Republican,house,42,hlzs00
 Select Committee on the Climate Crisis,@HouseClimateCrisis,0,0,106,Republican,house,0,hlcn00
 Select Committee on the Climate Crisis,@HouseClimateCrisis,0,0,107,Republican,house,0,hlcn00
 Select Committee on the Climate Crisis,@HouseClimateCrisis,0,0,108,Republican,house,0,hlcn00
@@ -1132,7 +1132,7 @@ Helsinki Commission,@HelsinkiCommission,19,19,115,,joint,0,jcse00
 Helsinki Commission,@HelsinkiCommission,29,29,116,,joint,0,jcse00
 Helsinki Commission,@HelsinkiCommission,62,62,117,,joint,3,jcse00
 Helsinki Commission,@HelsinkiCommission,522,521,118,,joint,0,jcse00
-Helsinki Commission,@HelsinkiCommission,144,143,119,,joint,23,jcse00
+Helsinki Commission,@HelsinkiCommission,145,144,119,,joint,23,jcse00
 Congressional-Executive Commission on China,@ChinaCommission,0,0,106,,joint,0,jcpk00
 Congressional-Executive Commission on China,@ChinaCommission,0,0,107,,joint,0,jcpk00
 Congressional-Executive Commission on China,@ChinaCommission,0,0,108,,joint,0,jcpk00
@@ -1216,7 +1216,7 @@ Senate Appropriations,@SenateApprops,0,0,119,Republican,senate,0,ssap00
 "Senate Banking, Housing, and Urban Affairs",@SenBankingGOP,0,0,116,Republican,senate,0,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@SenBankingGOP,200,200,117,Democratic,senate,1,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@SenBankingGOP,89,89,118,Democratic,senate,0,ssbk00
-"Senate Banking, Housing, and Urban Affairs",@SenBankingGOP,164,164,119,Republican,senate,11,ssbk00
+"Senate Banking, Housing, and Urban Affairs",@SenBankingGOP,168,168,119,Republican,senate,12,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@senatebankinghousingandurbdems,0,0,106,Republican,senate,0,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@senatebankinghousingandurbdems,0,0,107,Democratic / Republican / Democratic,senate,0,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@senatebankinghousingandurbdems,0,0,108,Republican,senate,0,ssbk00
@@ -1230,7 +1230,7 @@ Senate Appropriations,@SenateApprops,0,0,119,Republican,senate,0,ssap00
 "Senate Banking, Housing, and Urban Affairs",@senatebankinghousingandurbdems,0,0,116,Republican,senate,0,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@senatebankinghousingandurbdems,45,45,117,Democratic,senate,1,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@senatebankinghousingandurbdems,50,50,118,Democratic,senate,0,ssbk00
-"Senate Banking, Housing, and Urban Affairs",@senatebankinghousingandurbdems,88,88,119,Republican,senate,76,ssbk00
+"Senate Banking, Housing, and Urban Affairs",@senatebankinghousingandurbdems,93,93,119,Republican,senate,81,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@SenateBankingGOP,0,0,106,Republican,senate,0,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@SenateBankingGOP,0,0,107,Democratic / Republican / Democratic,senate,0,ssbk00
 "Senate Banking, Housing, and Urban Affairs",@SenateBankingGOP,0,0,108,Republican,senate,0,ssbk00
@@ -1286,7 +1286,7 @@ Senate Budget,@SenateBudget,0,0,115,Republican,senate,0,ssbu00
 Senate Budget,@SenateBudget,0,0,116,Republican,senate,0,ssbu00
 Senate Budget,@SenateBudget,0,0,117,Democratic,senate,0,ssbu00
 Senate Budget,@SenateBudget,94,94,118,Democratic,senate,2,ssbu00
-Senate Budget,@SenateBudget,203,203,119,Republican,senate,20,ssbu00
+Senate Budget,@SenateBudget,204,204,119,Republican,senate,21,ssbu00
 "Senate Commerce, Science, and Transportation",@CommerceRepublicans,0,0,106,Republican,senate,0,sscm00
 "Senate Commerce, Science, and Transportation",@CommerceRepublicans,0,0,107,Democratic / Republican / Democratic,senate,0,sscm00
 "Senate Commerce, Science, and Transportation",@CommerceRepublicans,0,0,108,Republican,senate,0,sscm00
@@ -1482,7 +1482,7 @@ Senate Homeland Security and Governmental Affairs,@HSGACDems,93,93,119,Republica
 "Senate Health, Education, Labor, and Pensions",@gophelp,0,0,116,Republican,senate,0,sshr00
 "Senate Health, Education, Labor, and Pensions",@gophelp,0,0,117,Democratic,senate,0,sshr00
 "Senate Health, Education, Labor, and Pensions",@gophelp,121,121,118,Democratic,senate,2,sshr00
-"Senate Health, Education, Labor, and Pensions",@gophelp,169,169,119,Republican,senate,0,sshr00
+"Senate Health, Education, Labor, and Pensions",@gophelp,171,171,119,Republican,senate,0,sshr00
 "Senate Health, Education, Labor, and Pensions",@HELPCommitteeGOP,0,0,106,Republican,senate,0,sshr00
 "Senate Health, Education, Labor, and Pensions",@HELPCommitteeGOP,0,0,107,Democratic / Republican / Democratic,senate,0,sshr00
 "Senate Health, Education, Labor, and Pensions",@HELPCommitteeGOP,0,0,108,Republican,senate,0,sshr00
@@ -1510,7 +1510,7 @@ Senate Judiciary,@SenateJudiciaryDemocrats,0,0,115,Republican,senate,0,ssju00
 Senate Judiciary,@SenateJudiciaryDemocrats,0,0,116,Republican,senate,0,ssju00
 Senate Judiciary,@SenateJudiciaryDemocrats,0,0,117,Democratic,senate,0,ssju00
 Senate Judiciary,@SenateJudiciaryDemocrats,0,0,118,Democratic,senate,0,ssju00
-Senate Judiciary,@SenateJudiciaryDemocrats,272,272,119,Republican,senate,6,ssju00
+Senate Judiciary,@SenateJudiciaryDemocrats,273,273,119,Republican,senate,6,ssju00
 Senate Small Business and Entrepreneurship,@SenateSmallBusiness,0,0,106,Republican,senate,0,sssb00
 Senate Small Business and Entrepreneurship,@SenateSmallBusiness,0,0,107,Democratic / Republican / Democratic,senate,0,sssb00
 Senate Small Business and Entrepreneurship,@SenateSmallBusiness,0,0,108,Republican,senate,0,sssb00
