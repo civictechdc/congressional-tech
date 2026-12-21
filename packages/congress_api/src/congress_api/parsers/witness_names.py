@@ -103,7 +103,7 @@ _SINGLE_CREDENTIAL = (
     r"|B\.?S\.?N\.?|B\.?S\.?C\.?P\.?|B\.?A\.?|B\.?S\.?|B\.?E\.?"
     r"|R\.?N\.?|R\.?N\.?P\.?|A\.?P\.?R\.?N\.?|C\.?R\.?N\.?P\.?|C\.?R\.?N\.?A\.?|F\.?N\.?P\.?(?:-B\.?C\.?)?|N\.?P\.?|P\.?A\.?-C\.?|L\.?P\.?N\.?"
     r"|[A-Z.]{2,8}-B\.?C\.?|N\.?C\.?S\.?N\.?|C\.?H\.?P\.?N\.?"
-    r"|L\.?C\.?S\.?W\.?|L\.?I\.?C\.?S\.?W\.?|L\.?I\.?S\.?W\.?(?:-S)?|L\.?M\.?S\.?W\.?|L\.?S\.?W\.?|L\.?P\.?C\.?|L\.?M\.?F\.?T\.?|R\.?D\.?N\.?|R\.?D\.?|L\.?D\.?|R\.?Ph\.?|RPH"
+    r"|L\.?C\.?S\.?W\.?|L\.?I\.?C\.?S\.?W\.?|L\.?I\.?S\.?W\.?(?:-S)?|L\.?M\.?S\.?W\.?|L\.?S\.?W\.?|L\.?P\.?C\.?|L\.?M\.?F\.?T\.?|R\.?D\.?N\.?|R\.?D\.?(?:/L\.?D\.?)?|L\.?D\.?|R\.?Ph\.?|RPH"
     r"|C\.?P\.?A\.?|C\.?G\.?M\.?A\.?|C\.?F\.?A\.?|C\.?F\.?P\.?|P\.?E\.?|Ch\.?E\.?|E\.?N\.?P\.?|P\.?G\.?|C\.?E\.?G\.?|C\.?H\.?G\.?|D\.?E\.?E\.?|A\.?I\.?A\.?|F\.?A\.?I\.?A\.?|A\.?A\.?E\.?|C\.?A\.?E\.?"
     r"|B\.?C\.?S\.?C\.?P\.?|B\.?C\.?A\.?C\.?P\.?|C\.?G\.?P\.?|B\.?C\.?D\.?|C\.?V\.?A\.?|C\.?A\.?A\.?D\.?C\.?|C\.?P\.?H\.?Q\.?|C\.?P\.?E\.?|C\.?R\.?C\.?|C\.?E\.?D\.?S\.?|C\.?P\.?S\.?T\.?(?:-[A-Z])?"
     r"|A\.?B\.?I\.?M\.?|A\.?B\.?P\.?P\.?|D\.?A\.?C\.?V\.?P\.?M\.?|D\.?A\.?C\.?P\.?V\.?|M\.?I\.?S\.?A\.?(?:\s+II)?"
@@ -299,18 +299,22 @@ _GPO_BROKEN_NICKNAME_COMMA = re.compile(
 # document title later in the entry must keep its punctuation.
 _GPO_SURNAME_NICKNAME = re.compile(
     r"^([A-Z][\w’'. -]{0,50},\s+(?:(?:Jr|Sr)\.,\s+)?(?:[A-Z][\w’'.-]*\s+){1,5})"
-    r"``([A-Za-z][A-Za-z.'-]{0,20}),\s*''(?=\s+\S)"
+    r"""(?:(?P<gpo>``)|")(?P<nick>[A-Za-z][A-Za-z.'-]{0,20}),\s*(?(gpo)''|")(?=\s+\S)"""
 )
 _GPO_PAIR_NICKNAME = re.compile(r"``([^`'\"\r\n]{1,30})''")
 _QUOTED_SPAN = re.compile(r'"[^"\r\n]{1,40}"')
 _HTML_ENTITY_RE = re.compile(r"&(?:[A-Za-z]{2,12}|#\d{2,5}|#x[0-9A-Fa-f]{2,5});")
 _NOMINATION_TO_BE_RE = re.compile(
-    r"^(?:Nomination\s+of\s+)?(.+?)\s+(to\s+be\s+(?:a\s+|an\s+|the\s+)?[A-Za-z].*)$",
+    r"^(?:Nomination\s+of\s+)?(.+?)\s+((?:Nominated\s+)?to\s+be\s+(?:a\s+|an\s+|the\s+)?[A-Za-z].*)$",
     re.I,
+)
+_NOMINATION_CONTENTS_TAIL = re.compile(
+    r"(?<! for)(?<! of)[:;]?\s+(?:Testimony|Prepared statement|Biographical and professional information)$"
 )
 _ACCOMPANIED_SEMI_RE = re.compile(r"^([^;]+?)\s*;\s*accompanied\s+by\b.*$", re.I)
 _TRAILING_BARE_ROLE_RE = re.compile(
-    r"^(.+?)\s+(Secretary|Administrator|Commissioner|Director|Chairman|Chairwoman|Governor|Mayor|Ambassador)$"
+    r"^(.+?)\s+((?:Acting (?:Assistant )?)?(?:Secretary|Administrator|Commissioner|Director|"
+    r"Chairman|Chairwoman|Governor|Mayor|Ambassador))$"
 )
 
 
@@ -323,10 +327,17 @@ def _decode_html_entities(text: str) -> str:
 
 def _normalize_gpo_nicknames(text: str) -> str:
     """Normalize GPO LaTeX-style double-backtick nicknames (` ``Mel'' `) and repair comma-before-quote splits."""
-    if "``" not in text and "''" not in text:
+    if "``" not in text and '"' not in text:
         return text
     text = _GPO_BROKEN_NICKNAME_COMMA.sub(r'"\1" \2, ', text)
-    text = _GPO_SURNAME_NICKNAME.sub(r'\1"\2",', text)
+    # Both quote conventions must put the separator outside the nickname
+    # before _split_witness_commas protects quoted spans. A title after a
+    # role (e.g. Editor "Science,") keeps its punctuation.
+    match = _GPO_SURNAME_NICKNAME.match(text)
+    if match:
+        given = TITLE.sub("", match[1].split(",", 1)[1].strip() + " ")
+        if not _PERSONAL_ROLE.search(given):
+            text = f'{match[1]}"{match["nick"]}",{text[match.end():]}'
     return _GPO_PAIR_NICKNAME.sub(r'"\1"', text)
 
 
@@ -886,7 +897,16 @@ def witness(text: str) -> dict:
                 if n_ret:
                     pre_creds.append(n_ret)
             name = nom_head_clean
-            rest = [nom_m.group(2).strip(), *rest]
+            office = nom_m.group(2).strip()
+            # The portfolio contains commas of its own. Require an agency
+            # after it. Contents labels describe the entry, not the agency.
+            if (office.endswith("Under Secretary for Strategy") and len(rest) > 2
+                    and rest[:2] == ["Policy", "and Plans"]):
+                office = ", ".join([office, *rest[:2]])
+                rest = rest[2:]
+            if rest:
+                rest[-1] = _NOMINATION_CONTENTS_TAIL.sub("", rest[-1])
+            rest = [office, *rest]
     # Split a stray comma between middle initial and surname ("Mark A, Morgan, Acting Commissioner, ..."),
     # never touching role words ("Chuck D, Founder, Rapstation.com").
     name_words = name.split()
@@ -909,6 +929,8 @@ def witness(text: str) -> dict:
         tr_head = tr_m.group(1).strip()
         if is_name(tr_head):
             name = tr_head
+            if rest[-1] == "Testimony":
+                rest.pop()
             rest = [tr_m.group(2).strip(), *rest]
     if len(name.split()) == 2 and SUFFIX.match(name.split()[1]):
         name, rest = name.split()[0], [name.split()[1]] + rest

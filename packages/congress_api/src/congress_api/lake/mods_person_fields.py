@@ -31,22 +31,89 @@ that listing context, separate companions, and printed headings.
 # asker rule's (appearance_records._mods_askers_named). A separator must not hold
 # a capturing group (re.split would return it as a part); use lookarounds or
 # (?:...) (ct-gfo7 item 6).
-MODS_JOINED_LINES: dict[str, dict[int, tuple[str, str]]] = {
+# Separate panelists and accompanying people printed in the same entry. Only
+# the reviewed separator splits. A semicolon also separates one person's roles.
+# Optional person fields refer to one-based segments of this exact line.
+JoinedLine = tuple[str, str] | tuple[str, str, dict[int, dict[str, str | None]]]
+MODS_JOINED_LINES: dict[str, dict[int, JoinedLine]] = {
     'CHRG-106shrg66376': {
         20: ('0314c1d9f8c18d3ebc7a7ac701face7a5d51bb70b16fb024187e4702bd793d3e',
              r'\.{4,}\s*'),
+    },
+    'CHRG-106shrg73433': {
+        7: ('2666605aaf56a32ee2bbc081234aa4f602102986c4062f98478339460c5e69c6',
+             r',\s+accompanied by '),
+    },
+    'CHRG-107shrg78069': {
+        9: ('bf7c45e3f9b6fefc80daa1375f1028c6a24a715f267f78e67efc9f7680ee6bce',
+             r';\s+accompanied by '),
+    },
+    'CHRG-110hhrg37316': {
+        2: ('64c64a09428f85f728ea049e20269051ac0dc4d0ac6266fc2b5543fac70280af',
+             r';\s+',
+             {
+                 1: {"position": "Deputy Chief of Staff for Operations, Plans and Requirements",
+                     "organization": "U.S. Air Force"},
+                 4: {"rank": "Maj. Gen. (Select)", "name": "Jeffrey Sorenson"},
+                 # MODS ends at "Direct". The contents and panel heading complete the title.
+                 5: {"position": "Director of Strategic Plans, Requirements and Programs",
+                     "organization": "Air Mobility Command, U.S. Air Force"},
+             }),
+    },
+    'CHRG-110hhrg40396': {
+        5: ('e9590b379e282fa27db66e865281a80e20322fb08177a11cb544af5cfc0b8c39',
+             r';\s+(?:and\s+)?(?=Bill Greenwalt,|Captain Cloyes R\.)',
+             {1: {"position": "Acting Under Secretary of Defense for Acquisition, Technology, and Logistics, Director",
+                  "organization": "MRAP Task Force"}}),
+    },
+    'CHRG-110hhrg47173': {
+        1: ('605d4c916d3cbe26d4a3834cd8b751bb90a369b72dc010bde2a09594eb282979',
+             r',\s+Accompanied by ',
+             {2: {"organization": "Transportation Threat Assessment, Transportation Security Administration"}}),
+    },
+    'CHRG-110hhrg51221': {
+        1: ('eb7991821a072bf838bcbcc54f218831f0fde1c895758579ce153e6570c3302f',
+             r';\s+accompanied by '),
+    },
+    'CHRG-110shrg80048': {
+        2: ('06a05b02aba4682ee22d8e851032686848ae16c2ab1658608db46b0ae9b885a9',
+             r';\s+accompanied by '),
+    },
+    'CHRG-111hhrg58016': {
+        1: ('f262c9b851c3aad916914749b3c0cc6e3795f186b4e88c19ffbecf61412c0e26',
+             r';\s+(?:accompanied by )?'),
+    },
+    'CHRG-111hhrg76583': {
+        1: ('cae80b78c6ef8dc336995191c5fb921d391d7da85453218121db4a8e7729f5ed',
+             r';\s+accompanied by '),
     },
     'CHRG-112hhrg74441': {
         4: ('b1bea0549f427bb5d3bee1ef7fe7075f91e741a1785fb67ee323c4636bbb29f5',
              r'\.{4,}\s*'),
     },
+    'CHRG-112hhrg75614': {
+        7: ('50d266550edeafec12b1bb7764f4a0b6a9c33fc94314c1ec4e7aef5a9fb3dbb6',
+             r'\s+(?=Col\. Alan Metzler,)'),
+        8: ('7ffd008e53992aa5e133f078ece8c42554d52be1ae2a44e83ff6990e6bf535a3',
+             r'\s+(?=Thomas Murphy, Director of Compensation)'),
+    },
     'CHRG-112hhrg76217': {
         1: ('b3f7ab4f5627be26fd8c2b2b381c397cf2e7176108735deec2b82847e7af2127',
              r'\.{4,}\s*'),
     },
+    'CHRG-112hhrg78770': {
+        3: ('35c672ef87bf156957054a8b2e14ee5a474d619f967fc1164a6ec5a4530679c5',
+             r'\s+(?=Mr\. Eliseo )'),
+        5: ('d81ac742140dc0425687175ff22930626f1ce796600ab4745309161ecb723c59',
+             r'\s+(?=MG Abraham J\. Turner USA)'),
+    },
     'CHRG-112shrg25114': {
         3: ('95e6dad7aa730ea060fa4d98e50e4371fbd077860df8824481d9cc967cea445f',
              r'(?<=Senator Inhofe) (?=Larson, Amy W\.)'),
+    },
+    'CHRG-112shrg68066': {
+        5: ('1f25b0974b9288c33596768f8f7933aa4a63c06e09314adb6e5d592147724ffc',
+             r';\s+accompanied by '),
     },
     'CHRG-113shrg89525': {
         6: ('7fc2f30fbfe6c95cf115fcb4543b1327cf4d9b331087062880bfdcee89cb4f38',
@@ -70,6 +137,10 @@ MODS_JOINED_LINES: dict[str, dict[int, tuple[str, str]]] = {
         11: ('6dde3b92b2bd4951240e70fbf78f470483929a8ec789f657ba01e737c593294c',
              r'\s+(?=Mr\. Yoder\.)'),
     },
+    'CHRG-116shrg41270': {
+        1: ('e354c9db36d27457fa2da9a73a69bdb38b9b7fde3f8c05b9956e205886558633',
+             r';\s+(?:accompanied by |and )?'),
+    },
 }
 
 # The third review's rejected rows (owner decision 2026-11-10, "fix them in this branch now"): five people a line
@@ -85,6 +156,12 @@ MODS_JOINED_LINES: dict[str, dict[int, tuple[str, str]]] = {
 # after the American Lung Association's "State of the Air, 2023 Report" and its link). Round 9 (the sixth review's
 # rejection): Tom Daschle's letter under a "Letters:" heading (CHRG-106shrg71515 #10), the only line printing a
 # heading of that word before a "Family, Hon." entry, typed member_statement by the rules.
+# The printed hearings resolve transcription errors in the contents. See
+# CHRG-115shrg32453 (Williams), CHRG-119shrg62164 (Truong), CHRG-112shrg73675
+# (Columbia), CHRG-116shrg37004 (Under Secretary), CHRG-117shrg48436
+# (Blatchford), CHRG-119shrg64123 (DeBono) and CHRG-115shrg32490 (Clark).
+# See also CHRG-115shrg32491 (Technology) and CHRG-117shrg47627 (Leavitt and Limon).
+# Never correct by name alone.
 MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'CHRG-106hhrg57366': {9: ('7409e3e059e4a34a44b1d0051d29d0b52acbcdda5994016eb97ea4000ce610cc',
                             {'honorific': None,
                              'name': 'Barbara D. Bovbjerg',
@@ -99,6 +176,18 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                              'organization': 'U.S. General Accounting Office',
                              'position': 'Director, Income Security Issues, Health, Education, and '
                                          'Human Services Division'})},
+ 'CHRG-106hhrg58945': {11: ('a1b2878833c55f1473f29ecc7daef4175e23c9e5ce45aef15820f2e7c1f22650',
+                             {'name': 'Delores L. "Dee" Thomas',
+                              'organization': 'Employee Stock Ownership Plans Association',
+                              'position': None}),
+                        13: ('7f8f6d3b35b8de1d14d6416e9a87df2de356ab64678db9a2239b834da23eb82f',
+                             {'name': 'Delores L. "Dee" Thomas',
+                              'organization': 'Ewing & Thomas, Inc.',
+                              'position': None}),
+                        24: ('cdbfa646babda04f3b1e560846679def042d0caab61a8776913842b86ea77395',
+                             {'organization': 'Ewing & Thomas, Inc., and Employee Stock Ownership Plans '
+                                              'Association',
+                              'position': None})},
  'CHRG-106hhrg59318': {7: ('70b7003995f3e6446f871d30daad739b4384edf55b82d0ae0848e1ea81909f33',
                            {'organization': 'Resources, Community and Development Division, U.S. General '
                                             'Accounting Office',
@@ -109,6 +198,11 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                              'on_behalf_of': None,
                              'organization': None,
                              'position': None})},
+ 'CHRG-106hhrg61647': {1: ('efd6ab3678d2274012f5987a60da83d22f804d78ca365588e672e5a48633a9b0',
+                            {'organization': 'Chemcoat Labs, Inc', 'position': None})},
+ 'CHRG-106hhrg61707': {1: ('89f09c31597196b4ffd173107f0b63583067bc83589d12d5482bc2a55eb86504',
+                            {'organization': 'U.S. Department of State',
+                             'position': 'Undersecretary for Economic, Business and Agricultural Affairs'})},
  'CHRG-106hhrg65971': {2: ('68beb7142f24e6dfa981e89eadee8a37124a89fc5139311f7dbab2057f22af94',
                            {'organization': 'United States Department of the Treasury',
                             'position': 'Deputy Assistant Secretary'})},
@@ -131,6 +225,14 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                              'organization': 'Accounting and Information Management Division',
                              'position': 'Associate Director, Governmentwide and Defense Information '
                                          'Systems'})},
+ 'CHRG-106hhrg67350': {1: ('2a9b652856c9c1bd0cf80958c4cdd8b3cd9a467f465da692364ab8ecd19336ff',
+                            {'organization': None,
+                             'position': 'Co-Author, "Online Content For Low-Income and Underserved '
+                                         'Americans"'})},
+ 'CHRG-106hhrg68040': {10: ('e7286f4d0c373bd593517396addaee2778e509b6491788ddb80cbdcc5a928b9e',
+                             {'name': 'J.F. "Jack" Jolis',
+                              'organization': 'Rough Diamond Consultancy',
+                              'position': None})},
  'CHRG-106hhrg71553': {6: ('30fa68804a542cfdb84aef1218e2935d45bfe5f1cb4c064e757e931ffd8465d1',
                            {'honorific': None,
                             'name': 'Virginia B. Foote',
@@ -154,6 +256,10 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'position': 'Assistant Attorney General'})},
  'CHRG-106shrg73292': {7: ('def2dc6c988aa779ca4e1f2e81d3b694ff57237c5d3dfa72620fd82b723bfdff',
                            {'organization': None, 'position': None})},
+ 'CHRG-106shrg74413': {3: ('bfc745afcb4b9c770c7bdcbee45dffb11e3ab976090044529f6606d9b98e4ede',
+                            {'name': 'Crossan "Bo" Andersen',
+                             'organization': 'Video Software Dealers Association',
+                             'position': 'President'})},
  'CHRG-106shrg79942': {1: ('aa4d4399c1bc2e469db775d682e3fa372b6db82e65ec6cb3efe191157249680c',
                            {'organization': 'Transportation and Telecommunications Issues, Resources, '
                                             'Community, and Economic Development Division, U.S. General '
@@ -220,6 +326,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'organization': 'Division of Drug Marketing, Advertising, and Communications, '
                                             'Food and Drug Administration',
                             'position': 'Deputy Director'})},
+ 'CHRG-108hhrg90638': {1: ('c540c7562575fe8d167af51b02d9ee7c368c4da2a32bc73a89e9e8a176a319a9',
+                            {'organization': 'U.S. Treasury', 'position': None})},
  'CHRG-108hhrg92981': {5: ('79a36ee5f46437ed776e0adc984d81e1abbb32d8ba251662c8e7ab46f8d7e97f',
                            {'organization': 'LaBranche & Co., Inc',
                             'position': 'Chairman, Chief Executive Officer, and President'})},
@@ -247,6 +355,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'on_behalf_of': None,
                             'organization': 'Internal Revenue Service',
                             'position': 'Commissioner, 1989-1992'})},
+ 'CHRG-108jhrg93118': {1: ('88d87e62ccf9fc0cc9fe07dccdb92ac5637b6f44d67d9c6ec8b6f93950b4407f',
+                            {'name': 'Peter Hoekstra'})},
  'CHRG-108shrg88583': {5: ('2715763167781799ddb9426955eb087db16072cfe0c34f04d5c3c93a38a40c0b',
                            {'organization': 'Strategy and Plans Division, Plans, Policies, and Operations '
                                             'Department, Headquarters, Marine Corps',
@@ -254,6 +364,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
  'CHRG-108shrg93479': {2: ('65a80c6eac51b807910b11b375896ce3ce9081c4238dda13fbd2209c78cfd116',
                            {'organization': 'RR Donnelley',
                             'position': 'Chairman, President, and Chief Executive Officer'})},
+ 'CHRG-108shrg97033': {1: ('4e44d0721e09175f227fdc35ed14dbb72d1ad8eeff0a84b1934c3c6c1e311a6a',
+                            {'organization': None, 'position': None})},
  'CHRG-109hhrg23921': {5: ('964b1d91bbf9daa7c022d95af5a41acedc379ddb863aae4233810dc110502e06',
                            {'honorific': None,
                             'name': 'Richard Wilkey',
@@ -276,6 +388,12 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'position': 'Director for Education, Workforce, and Income Security Issues'})},
  'CHRG-109hhrg28808': {1: ('e8f8390963f0284060e095e624722f9b9cc133efaa9cd4cd577dab1dda8c14f8',
                            {'on_behalf_of': None, 'organization': None, 'position': None})},
+ 'CHRG-109hhrg29565': {7: ('d3e615f6f8931b98f45a9eb972fd008355875df0bf2cb60a37750fcc58d6af4c',
+                            {'name': 'Jack McCoy',
+                             'organization': 'Veterans Benefits Administration, U.S. Department of Veterans '
+                                             'Affairs',
+                             'position': 'Associate Deputy Under Secretary for Benefits for Policy and '
+                                         'Program Management'})},
  'CHRG-109hhrg29943': {7: ('6f5e8a4c247545d135de6c5d5e9a359e262e5c426c576ea58f9f452519215da0',
                            {'honorific': None,
                             'name': 'John Carey',
@@ -313,6 +431,10 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                              'organization': 'Lower Manhattan Recovery Office, Federal Transit '
                                              'Administration, U.S. Department of Transportation',
                              'position': 'Director'})},
+ 'CHRG-109hhrg36959': {3: ('1a42d3f47838bf3815041e063191fd7fef0da20ba3804faed2c17990751d9295',
+                            {'credentials': 'MS, ARM, ALCM',
+                             'organization': 'Home Office Commercial Lines, Unigard Insurance Group',
+                             'position': 'Risk Control Specialist'})},
  'CHRG-109shrg23157': {7: ('9191f6b9824c7bd4a1663aff06940f220980782f2fde06eb737bca8cce2f5903',
                            {'organization': 'Marine Safety, Security, and Environmental Protection '
                                             'Directorate, U.S. Coast Guard',
@@ -362,9 +484,16 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
  'CHRG-110hhrg40588': {6: ('9466846a1b375d8417e40b0d84772f27948cb014d72c0c4507fc380e28f22994',
                            {'organization': 'Edison International',
                             'position': 'chairman, chief executive officer, and president'})},
+ 'CHRG-110hhrg41481': {2: ('aae75ff8d9cfc02554e9e55d0b748e8786fef7ee0d40ce7fe076bdb1c87e7d6a',
+                            {'organization': 'National Corn Growers Association, Dickerson, Maryland',
+                             'position': None})},
  'CHRG-110hhrg41726': {6: ('273bf337ef68ad98e42d4073b95aedc5aa559ca6c4341d921880f77d38c44423',
                            {'organization': 'Bank of Smithtown',
                             'position': 'Chairman, President, and Chief Executive Officer'})},
+ 'CHRG-110hhrg43055': {8: ('f75d664172cc781783f412a16099b96fd6a990c4bac07a44fd5112f15a77be40',
+                            {'name': 'Richard A. "Rick" Jones',
+                             'organization': 'National Association for Uniformed Services',
+                             'position': 'Legislative Director'})},
  'CHRG-110hhrg43113': {2: ('814313d6b4f861b2e3601e86ee8690d75f73d6149abe47a590cdce45a2cb21fe',
                            {'organization': 'Government Accountability Office',
                             'position': 'Director for Education, Workforce, and Income Security Issues'})},
@@ -372,6 +501,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                            {'organization': 'U.S. Department of Defense',
                             'position': 'Assistant Secretary of Defense for Special Operations, '
                                         'Low-Intensity Conflict, and Interdependent Capabilities'})},
+ 'CHRG-110hhrg45031': {5: ('c7ffdff915cadfcf0facb3c29ea53717398909730391e150af6d5cbf1058a917',
+                            {'organization': 'Joyce Financial Management', 'position': None})},
  'CHRG-110hhrg45731': {2: ('7580a810ca4ac71445d7aa4675ef21d98d90587db699e9fb55546e06064c1a17',
                            {'organization': 'Asian Trade and Finance Foreign Affairs, Defense, and Trade '
                                             'Division, Congressional Research Service, Library of Congress',
@@ -401,6 +532,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                            {'organization': 'U.S. Federal Aviation Administration',
                             'position': 'Assistant Administrator for Aviation Policy, Planning, and '
                                         'Environment'})},
+ 'CHRG-110jhrg36705': {2: ('f0dc34b8ecf9c5a33bc50e7cccac515d47696f2667f527bd36af2868a23838c9',
+                            {'organization': None, 'position': 'Author of "How to Care for Aging Parents"'})},
  'CHRG-110shrg37791': {12: ('756228ebf094f58149f266f19044bb60f3fdff785260b08ee6126b08cb612afb',
                             {'honorific': None,
                              'name': 'Daniel K. Akaka',
@@ -435,6 +568,10 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'on_behalf_of': None,
                             'organization': None,
                             'position': 'Chairman'})},
+ 'CHRG-111hhrg49920': {7: ('f75d664172cc781783f412a16099b96fd6a990c4bac07a44fd5112f15a77be40',
+                            {'name': 'Richard A. "Rick" Jones',
+                             'organization': 'National Association for Uniformed Services',
+                             'position': 'Legislative Director'})},
  'CHRG-111hhrg50504': {4: ('8c6a467b97938528961b718501c59dd52b162e8b978f0d78ae261842fc99d10e',
                            {'on_behalf_of': None,
                             'organization': 'Foreign Affairs, Defense, and Trade Division, Congressional '
@@ -505,6 +642,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                            {'organization': 'Resources, Science, and Industry Division, Congressional '
                                             'Research Service, Library of Congress',
                             'position': 'Specialist in Science and Technology Policy'})},
+ 'CHRG-111shrg65034': {4: ('1b1d3d096798eb24f1007fc123db0ae76db6d2374ad187c2213a743a4cfebe80',
+                            {'name': 'E.T. "Bud" Moran', 'position': 'Chairman'})},
  'CHRG-111shrg65146': {1: ('25936dc136867097c2ef384034dc15b9754c445c4bfccf099bf266cf11017488',
                            {'organization': 'U.S. Government Accountability Office',
                             'position': 'Director of Education, Workforce, and Income Security Issues'})},
@@ -530,12 +669,20 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
  'CHRG-112hhrg66132': {3: ('d1344b54d4f5e409c9698b568a1e6ffa80ca22a1e52422ab0d7442005dff16e6',
                            {'organization': 'U.S. Government Accountability Office',
                             'position': 'Director for Education, Workforce, and Income Security'})},
+ 'CHRG-112hhrg66361': {4: ('fc9f19c8dc4059370b0964e1285192d76ef98d39f91501e9a41c403aa88b7635',
+                            {'name': 'Lawrence Webb "Larry" Kissell',
+                             'position': 'a Representative in Congress from the State of North Carolina'})},
  'CHRG-112hhrg66543': {1: ('d4081c6ec3d12377a0ae3e50248be27a6edfdec403e2fe5d4652cbe909a2b37c',
                            {'organization': 'AT&T, Inc.',
                             'position': 'Chairman, Chief Executive Officer, and President'})},
  'CHRG-112hhrg66563': {1: ('47390b1870285d703b7db7a3935db6da485892bc024d2c42495f8dfa50e11548',
                            {'organization': 'NSF Social, Behavioral, and Economic Science Directorate',
                             'position': 'Assistant Director'})},
+ 'CHRG-112hhrg67403': {2: ('ac58d917e0f88d34efc05a08436b847497c688c549f3de844afe5014781f735d',
+                            {'credentials': 'USMC (Ret.)',
+                             'name': 'Vicente G. "Ben" Blaz',
+                             'organization': None,
+                             'position': 'Former Member of Congress from Guam'})},
  'CHRG-112hhrg70581': {1: ('b1ccf42dbe691f8b1db1e6955dc00529abd763c49d6a8dcdb28285968f999a5d',
                            {'organization': None, 'position': None})},
  'CHRG-112hhrg70888': {6: ('82a3ab8686d6bd84731dd8d8a85e94dbe47269ece6a43f293c766ff394f2df2f',
@@ -582,12 +729,16 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'position': 'Assistant Administrator'})},
  'CHRG-112hhrg74371': {5: ('896cfb4b377670359258693e7f42f17e6b93e2d4807ba600a2c94cf3abcfcbb9',
                            {'organization': None, 'position': 'vegetable, field crop, and beef producer'})},
+ 'CHRG-112hhrg74876': {14: ('ef0d1bb2cb979ed8828120789d89c1dda0af6dbc1b95018605b1217020fe0883',
+                             {'name': 'Steve Pearce'})},
  'CHRG-112hhrg75078': {6: ('2a2b575bd4c048e96ff5e47bf93281dc0fdb680d3716c996456dd93ac1502237',
                            {'organization': 'United Bank of El Paso Del Norte, El Paso, Texas',
                             'position': 'Chairman, President, and Chief Executive Officer'})},
  'CHRG-112hhrg75088': {5: ('2d597aed2b51e462708586dcadfcd6d07791af929433771c54ff5652dc1e73a9',
                            {'organization': 'the Peoples National Bank',
                             'position': 'Chairman, President, and Chief Executive Officer'})},
+ 'CHRG-112hhrg75303': {5: ('35d53c51cc0a79f50135a058a673017e600973a607c52d38966f386ab2b65085',
+                            {'organization': 'U.S. Environmental Protection Agency'})},
  'CHRG-112hhrg75728': {2: ('87e71deec824a30e5cc42c2ce9f94f9f0be1c4abf1db4792d488d15db1dbae4b',
                            {'organization': 'First United Bank and Trust',
                             'position': 'Chairman, President, and Chief Executive Officer'})},
@@ -609,6 +760,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'on_behalf_of': None,
                             'organization': 'Brand USA, Inc.',
                             'position': 'Interim CEO'})},
+ 'CHRG-112jhrg73772': {9: ('ca7741a2e0266e692edd681f06201d2af1eb26ecbe5baac35368d9b3dd5c3258',
+                            {'credentials': 'CMSGT-Ret'})},
  'CHRG-112jhrg85228': {25: ('2bc01641b71947fb51ee084465f8cd748575a8c73de544fdf4742802cce6110f',
                             {'organization': 'Department of Transportation, State of California'})},
  'CHRG-112shrg21145': {2: ('ba11e7fec5ffc9f3e4745510ceac936fe669a1e196fcf14f68ecb822b6348170',
@@ -620,11 +773,18 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
  'CHRG-112shrg66674': {3: ('3a741e8a413793b5e60ba0e6cbb64945b71f30dcce69c70b9998dcc5f55a8cc8',
                            {'organization': 'U.S. Government Accountability Office',
                             'position': 'Director of Education, Workforce, and Income Security Issues'})},
+ 'CHRG-112shrg66951': {11: ('c41c3b56829dc66689084ebc7e20275650ae4ae56540ba18467c2db3a585b607',
+                             {'credentials': 'USMC (Ret.)',
+                              'organization': None,
+                              'position': None,
+                              'rank': 'MSgt.'})},
  'CHRG-112shrg71700': {4: ('1004d0a3e8940b0f0cafc4512341c16a93dd0901438d8b1a540936206c307dd5',
                            {'organization': 'Cattraugus County Bank, Little Valley, New York',
                             'position': 'Director, President, and Chief Executive Officer'})},
  'CHRG-112shrg72560': {3: ('1bf7571c7d80ca7ff99a2381e7cf8475e012546f7062e592e182bd6d0951de8e',
                            {'organization': 'URS Corporation', 'position': None})},
+ 'CHRG-112shrg73675': {3: ('0c6052c68be62bc055858009e75c9b2ea9a6b3f0921783b8404a85a2c9d73326',
+                            {'organization': 'District of Columbia Court of Appeals'})},
  'CHRG-112shrg76059': {5: ('0d6cbcebf7dafe3dfb9224d676fa7b8db5df96379cb75935e7fc5f72fbae8e98',
                            {'organization': 'Woodrow Wilson International Center for Scholars',
                             'position': 'Director, President, and Chief Executive Officer'})},
@@ -635,6 +795,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
  'CHRG-113hhrg80235': {4: ('9a96120bd0f34990f99bca3d084707fce719bb9abeeed6dfa07ab65f34f1344a',
                            {'organization': 'U.S. Government Accountability Office',
                             'position': 'Director for Education, Workforce, and Income Security Issues'})},
+ 'CHRG-113hhrg80426': {2: ('c48ee34e07d7c65ade51b0f96458d118a5269afdcf877284fd3981937c0d259d',
+                            {'organization': 'Libby Hill Seafood Restaurants, Inc.', 'position': None})},
  'CHRG-113hhrg81535': {1: ('c5188d6b81d8c764bcc844f4ecab6586d6c04412608e77246a3eedb37539164a',
                            {'organization': 'Government Accountability Office (GAO)',
                             'position': 'Director for Eduction, Workforce, and Income Security Issues'})},
@@ -652,9 +814,15 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                            {'organization': 'Foreign Affairs, Defense, and Trade Division, Congressional '
                                             'Research Service',
                             'position': 'Specialist in Middle Eastern Affairs'})},
+ 'CHRG-113hhrg87535': {7: ('3dbbd6e84bc1c8603f8576590ecdcb4d0ac69e77e5c0a7801d4a0bc5af5676de',
+                            {'organization': 'Davis Wright Tremaine, LLP', 'position': None})},
  'CHRG-113hhrg88523': {8: ('1b8465d0c4cf2391fc7f8101cbb1563c73f72a3be1db35f0ef7b23545067505a',
                            {'organization': 'State Auto Insurance Companies',
                             'position': 'President, Chairman, and Chief Executive Officer'})},
+ 'CHRG-113hhrg88625': {1: ('5b7d86a96599aa9737c176c1e1c47baa7a1ff2844bb5bb5d347ced8bb52a5bbb',
+                            {'organization': 'Bureau of Democracy, Human Rights, and Labor, U.S. Department '
+                                             'of State',
+                             'position': 'former Assistant Secretary'})},
  'CHRG-113shrg80219': {8: ('e601b0eefd6d700581ea85154bab54518a32adb0443cfb7582e0b52fc0514544',
                            {'organization': 'Quad/Graphics, Inc',
                             'position': 'Chairman, President, and Chief Executive Officer'})},
@@ -684,6 +852,8 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'position': 'Medical Director of Cardiac Surgical Services for Inova Health '
                                         'System, and Chair, Workforce on Health Policy, Reform, and '
                                         'Advocacy, The Society of Thoracic Surgeons'})},
+ 'CHRG-114hhrg20819': {1: ('d530c6095a4443e33dff35db4ef67f3745134bdddbdc4d414c088b4200367038',
+                            {'name': 'Herbert J. "Hawk" Carlisle', 'rank': 'Gen'})},
  'CHRG-114hhrg22179': {2: ('642a24fb9d3527de47d2ce04b369727410245846dd8e4efbb1af86b3913d07cc',
                            {'organization': 'United Parcel Service, Inc',
                             'position': 'Vice President of Marketing, Global Logistics, and '
@@ -714,6 +884,10 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
  'CHRG-114shrg20671': {4: ('7f6f806a797bdfb754849e2f48b75237837c751ee1b32747d423ebf0e51128ca',
                            {'organization': 'United Airlines',
                             'position': 'Chairman, President, and CEO'})},
+ 'CHRG-114shrg94225': {1: ('c5aee4e28685e926b4d6e421229ea13dc51721d5fb8b1edfd5518257fad422c3',
+                            {'organization': None,
+                             'position': 'Acting Deputy Chief of Naval Operations for Operations, Plans, and '
+                                         'Strategy (N3/N5)'})},
  'CHRG-114shrg94899': {48: ('ab1645d446e614ef8f21bfca825b35d5e63942f442f1fe9ab37134443e24519d',
                             {'organization': 'Refugee, Asylum, and International Operations Directorate, '
                                              'U.S. Citizenship and Immigration Services, U.S. Department '
@@ -738,6 +912,10 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'on_behalf_of': 'the National Association of Home Builders',
                             'organization': 'The Crasi Company, Inc',
                             'position': 'Owner and Founder'})},
+ 'CHRG-115hhrg24445': {3: ('bc4660e8596bdf5d95eeab0411c53a2eb3cf1e46b8dcaa6d7c73bcc5995da453',
+                            {'organization': 'Bureau for Latin America and the Caribbean, U.S. Agency for '
+                                             'International Development',
+                             'position': 'former Acting Assistant Administrator'})},
  'CHRG-115hhrg24758': {1: ('e879e85788b6d8a9bc69918fdd4232457107e6961ee5e8d0879c71e818923293',
                            {'organization': 'Government Accountability Office',
                             'position': 'Acting Director of Education, Workforce, and Income Security'})},
@@ -813,6 +991,12 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'position': 'Executive Chairman, President, and Chief Executive Officer'}),
                        4: ('875d246b735b07531dffbbf8ca5b2b8091d0c7832a0bc302e82d6f024bf66d7d',
                            {'on_behalf_of': None, 'organization': None, 'position': None})},
+ 'CHRG-115shrg32453': {3: ('f455c00620fa011ae5ed64bd2745b37d659dd083b99c5603ad5a9d597f56bfd8',
+                            {'name': 'David C. Williams', 'organization': 'U.S. Postal Service'})},
+ 'CHRG-115shrg32490': {2: ('67251107bc2be8687795945651df848a2b28b3f65b76871e573c46e763391503',
+                            {'name': 'Julia A. Clark', 'position': 'Nominated to be a Member'})},
+ 'CHRG-115shrg32491': {2: ('81360a895999f74d731b82bf5f90569a36ebd73a94bed79c3006c249a77f4459',
+                            {'position': 'to be Under Secretary for Science and Technology'})},
  'CHRG-115shrg34306': {2: ('48a659bff340229fd884f9f4844d5b6fab845a98509fe749169049b1ca1e8b10',
                            {'organization': 'Navistar, Inc',
                             'position': 'Chairman, President, and Chief Executive Officer'})},
@@ -854,8 +1038,16 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                            {'organization': None,
                             'position': 'James A. Baker, III, and Susan G. Baker Fellow in Energy and '
                                         'Resource Economics'})},
+ 'CHRG-116shrg37004': {2: ('7f8d7c131e9803dffba5a3ea1f61ed65ee3983274573ebd1310524376857ec9c',
+                            {'organization': 'U.S. Department of Homeland Security',
+                             'position': 'to be Under Secretary for Strategy, Policy, and Plans'})},
  'CHRG-116shrg37841': {2: ('b82aec725f74ef5ea4e14e4bf8aabce738e15acd8d7f9dfdbc9695d0b69d26d1',
                            {'organization': 'Aurora Water', 'position': 'General Manager'})},
+ 'CHRG-116shrg39871': {4: ('ebce3f09da25dadb9b767350769c3217a2a6e4fb9056d81a70707301b8263cfa',
+                            {'organization': None,
+                             'position': 'Executive Assistant to the Governor of Louisiana for Coastal '
+                                         'Activities, and Chairman of the Board for the Louisiana Coastal '
+                                         'Protection and Restoration Authority'})},
  'CHRG-116shrg42249': {1: ('23d85432511cc91eeb37432abb02b9051a77ea4a2f87bf03c7c1b2af37e8cbeb',
                            {'organization': 'Asia Section, Foreign Affairs, Defense, and Trade Division, '
                                             'Congressional Research Service',
@@ -933,11 +1125,17 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'organization': 'Center for Strategic and International Studies',
                             'position': 'Senior Vice President, Harold Brown Chair, and Director, '
                                         'International Security Program'})},
+ 'CHRG-117shrg47627': {2: ('dce54c00910c8c20409cd5894b51f19d1ccec30a7fd86bb4d9b8f3a80d80dd01',
+                            {'name': 'Tristan L. Leavitt'}),
+                        3: ('a3027a7ffced3dd6cbe817d21043e4fc1134b29a7b13373084b039b4834ee2a1',
+                            {'position': 'to be a Member and Vice Chair'})},
  'CHRG-117shrg48356': {2: ('c6fb0ab3d279aa31e2a80f869679a88b50ac4ce17f5815482f20f959e1d390f7',
                            {'on_behalf_of': None,
                             'organization': None,
                             'position': 'former director, Executive Office for United States Attorneys, '
                                         'and former U.S. Attorney for the Middle District of Florida'})},
+ 'CHRG-117shrg48436': {4: ('7262e9096aae007436e09b7128e358dd267665cb70e03d7f42cee4076ba42fbe',
+                            {'name': 'Laurel A. Blatchford'})},
  'CHRG-117shrg49785': {1: ('33f26148daa0687085109443ab7145647313282d733423331699dba2de1a63e2',
                            {'organization': 'Division of Mental Health, Developmental Disabilities, and '
                                             'Substance Abuse Services, North Carolina Department of Health '
@@ -1052,7 +1250,11 @@ MODS_PERSON_FIELDS: dict[str, dict[int, tuple[str, dict[str, str | None]]]] = {'
                             'position': 'Chairman, President, and Chief Executive Officer'})},
  'CHRG-119hhrg63301': {2: ('fc84a9998d503c87681a1df1064deae61374a15de2d0d940a533f3c08ffb5ba2',
                            {'organization': None, 'position': None})},
- 'CHRG-119shrg64123': {7: ('c39e625234f7a6cef07109a05e935f46d76303ff48c37c8c1b383a6004dd1310',
+ 'CHRG-119shrg62164': {3: ('631f9a4a486a5e88377b55dcbab70323232c3b535d579d0a3368ae2f3360d7bd',
+                            {'name': 'John Cuong Truong', 'organization': 'DC Superior Court'})},
+ 'CHRG-119shrg64123': {3: ('4f861139464ff401fb4c8ce60a5429dfbd90018397385a74244238234790f782',
+                           {'name': 'Christopher M. DeBono'}),
+                       7: ('c39e625234f7a6cef07109a05e935f46d76303ff48c37c8c1b383a6004dd1310',
                            {'honorific': None,
                             'name': 'Christine M. Macey',
                             'on_behalf_of': None,

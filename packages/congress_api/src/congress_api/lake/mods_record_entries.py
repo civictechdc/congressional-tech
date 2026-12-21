@@ -83,6 +83,9 @@ from typing import Literal
 Names = str | tuple[str, ...] | None
 RecordEntry = tuple[str, Names] | tuple[str, Names, Literal["record_material", "document", "title"]]
 
+# Hearing dates, markup headings and combined nomination/SENATORS headings
+# name no single witness. Davis, Schoelen, Moorman and Duckworth have separate
+# nominee entries in the same prints. Full submissions remain in the source.
 MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
     'CHRG-106hhrg55613': {
         3: ('41d409bf6240374a4ac65994590e3e72b3f2fc3e907830c977986df22a2439b3', None),
@@ -100,12 +103,27 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
     'CHRG-106hhrg63607': {
         4: ('9ccfcfe28f239ea62967ea4d9b3450c0162d85e9eea659a33a36a6938c943cda', None),
     },
+    'CHRG-106hhrg64063': {
+        1: ('1eb7e453b289871be8e45b81e54fd846d72c6e98c47cf38a536204a9e556d1d5', None, 'record_material'),
+    },
+    'CHRG-106hhrg64747': {
+        1: ('0b88a431a5b570d02df5d14287c478cf4079cbb15e1847a03912bc9ac0d56e86', None, 'record_material'),
+    },
     'CHRG-106hhrg65695': {
         13: ('7a5d09ce1541c4ee63b44be281273293b584eeab6612ba6189948b8f089a4c78', None),
         16: ('72836c101ac0ed8e2eaaf1dcba70c3f2a1ed352f67d22d697650ed96ccb8b94a', None),
         17: ('bbb0f0a5cf06ec5b499ef04488970891fdf9ba8378ca11bea818edf305cecb75', 'E. Ratcliffe Anderson, Jr.'),
         18: ('d5098a2141e2a01783603383a96078670a629a170676f5553e893e5af4df9edc', None),
         21: ('864ae008abb5894d9a05c820d7e11197f3def7742bce46847d7077ca1c46ab25', 'Lloyd H. Harrison'),
+    },
+    'CHRG-106hhrg66167': {
+        1: ('dd7a446c4dfd5f9f64ebe1fb9ddebf2396a5846f2e1a7a0049891604ede82670', None, 'record_material'),
+    },
+    'CHRG-106hhrg66395': {
+        1: ('f614190d583ffc5ad5244db32b1f918e492a1861ee1255cd030bc2a898a2914d', None, 'record_material'),
+    },
+    'CHRG-106hhrg67352': {
+        1: ('dd7a446c4dfd5f9f64ebe1fb9ddebf2396a5846f2e1a7a0049891604ede82670', None, 'record_material'),
     },
     'CHRG-106shrg59374': {
         3: ('43c542d25580cd2b90adb1aa286674c37a14496bde0b63b87f23ebe2e0e213c6', None, 'title'),
@@ -177,6 +195,10 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
     'CHRG-108shrg21190': {
         8: ('5564c8357b4c519547adc04f40e9b40f4a9371707e1cf4a902ae3db25626cc11', 'Thomas H. Collins'),
     },
+    'CHRG-108shrg32820': {
+        4: ('439b876a20fda459bd334524f1e99e033ad17688d704c91809f2c0517aa8b8e9', None, 'record_material'),
+        8: ('1b56e956c4c2afacabcdf98665b5aaac1c88c398d93a76367c627e55a5a18ab0', None, 'record_material'),
+    },
     'CHRG-108shrg88294': {
         4: ('43202fa27a950bc3351c09bbb963c91b2d6c15c67b4eefd0caebd78fdedfa72e', None, 'title'),
     },
@@ -189,6 +211,9 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
     'CHRG-108shrg94598': {
         5: ('c073aeccb3f935a99a310d7a7d521554fd087c9614c239dec00638a1a9fd7c21', None, 'title'),
         7: ('dbd748985d0fcd74d6e11445001b958bc07fcf265d0af4943d1ed13259dcce99', None),
+    },
+    'CHRG-109hhrg27986': {
+        3: ('656f1add081224a4b71abf8cb0b76ef7b373302db14a4f8e34af03f6eb4180d7', None, 'record_material'),
     },
     'CHRG-109hhrg28454': {
         5: ('b0f16ef3d5d901ed7d56964368ab28f1859827ec0c9e632dae843553ecec4fe0', 'Robert Brandewie'),
@@ -205,6 +230,9 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
     'CHRG-109shrg64524': {
         5: ('f0b7986368f76ece266e0248d0dfa6f68cf847ce7cfb6ae77bb5522c67cfb061', 'Adam M. Eisgrau'),
     },
+    'CHRG-109shrg65005': {
+        7: ('4c20e71cca883c68d9c1fa76ab2632345fe7e4a98063c0ae92fada79a3c683a1', None, 'record_material'),
+    },
     'CHRG-109shrg71844': {
         3: ('55ba33366f6d9e5c46ee2b3dd883741808ace614490ac9ce19f24050eb0530af', None),
         4: ('b9016b23be58efb805777bbb235870fa6577d45a10acfd42346cd2d430068fa2', None),
@@ -218,6 +246,9 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
     'CHRG-110hhrg37692': {
         13: ('bd71dddcc5ede4f648cad67c2660b713ffd2ca08b0c7548864617e81d05e1e2b', None),
     },
+    'CHRG-110hhrg40607': {
+        10: ('c326f3ccc20fb40ea3bd3a737d7e5ccbade54469718f0d7bc66a871c46ee1e6b', None, 'record_material'),
+    },
     'CHRG-110hhrg41525': {
         3: ('a1dabbf594bc26b01325e20ceecad0fd997f4b3d792f942b1154de817ce0dcd0', None, 'title'),
     },
@@ -229,6 +260,9 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
     },
     'CHRG-110hhrg48907': {
         6: ('6b05415a0e4e51476747192b34eb62bb9fad325fd83deb0241c1e8fa1971a34e', None),
+    },
+    'CHRG-110hhrg57964': {
+        6: ('cafc35a06f1c94a033835156f8eb5844b4687cacdcf54a7335ccb51ad23e3fd3', None, 'record_material'),
     },
     'CHRG-110shrg34649': {
         27: ('c890bb20d405d26b3771193d095b3ce3ef7a75b83ef4077cd03cdcf8822f9974', None),
@@ -248,6 +282,9 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
         6: ('4fdb62c03417c7b9aa1cb431f92a925333137426bb724b7117e0eee0d14fab9d', None),
         7: ('dcef65b733889722d90faa0791ba3f0e7e878fbbe3c5340682c03982bd0d86ba', None),
     },
+    'CHRG-110shrg73849': {
+        4: ('a5d23061b919840bb820e0f38f2755a5bca029e3d5175080c19ffc5d3af94e69', None, 'record_material'),
+    },
     'CHRG-110shrg75166': {
         3: ('c13ac896d132633508fd241b5e6423f00fda21c596febd7aa46bb97c1cf3497a', None, 'document'),
     },
@@ -255,7 +292,17 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
         25: ('ff7b4d327132dbb18d1e1a12b1b6c269f9b91f28a499ebdbf0e266d3eed4aec3', 'Robert V. Smith'),
     },
     'CHRG-110shrg77232': {
+        6: ('dea052a16094086e4889598d4888101861e195c505fa0b1da71c3427a5aa9809', None, 'record_material'),
         7: ('951344cef708cee0794a42749eebb5eb5c6df1fa08fbce8ac60891847ef28ce7', None),
+    },
+    'CHRG-110shrg79662': {
+        6: ('4e6f2c6bd795bbde6f54e967b1812037a8a8df97474b8d976536b29c4c1ed2be', None, 'record_material'),
+    },
+    'CHRG-111hhrg47096': {
+        7: ('6a3cb1ea77643c9b89ae0a0b14bc73f7d5f423c2d1369a7639e6ee11a7429951', None, 'record_material'),
+        16: ('32c8708c59daf236e9f789d9ed43191ca55509125cbcb6cabad016d4b13f9996', None, 'record_material'),
+        22: ('f9fd3c0a8ee0f3c08887e43dd83f6c99a12733a7a951dd4e8f71da68867292a2', None, 'record_material'),
+        30: ('1cc7398c4a987bbe63b51fd3b0fe607f0ee5e52ad772226af0ac0dcbec6315bf', None, 'record_material'),
     },
     'CHRG-111hhrg51877': {
         4: ('2ec288ab84138197e9a29004a67311addcf1a8c603c19f28daf4d36a27203642', 'Kortney Clemons'),
@@ -263,6 +310,12 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
     'CHRG-111hhrg55850': {
         5: ('9d260641607123e8c5849e5a3c064ea902aa9c9b0e812ba6fd2571fb79c5f8cc', None, 'document'),
         6: ('881eeda28c54c73b0f5712ca2c8137c31761d04c968a6d91220c8c89579bd89a', None, 'document'),
+    },
+    'CHRG-111hhrg56130': {
+        10: ('a9e4342f97ce82402bdcc53b9fe8174b22e7f6a0ed0e5d9ce4d9680db5ae21ce', None, 'record_material'),
+    },
+    'CHRG-111shrg47057': {
+        8: ('7528e0360be2473a0f5665909f68d38bdb2f8ffeedfbc57f711e2587af4374d1', None, 'record_material'),
     },
     'CHRG-111shrg51121': {
         2: ('00684bf42d469b94d532bcad2b8bcf79f7cda200e59446812425f43a7a68a851', 'Mark Begich', 'record_material'),
@@ -305,6 +358,7 @@ MODS_RECORD_ENTRIES: dict[str, dict[int, RecordEntry]] = {
         4: ('7d72f6e9e1c08759c641cb575814bf8a7530a3c14719d1ad863e94058d8f14b0', None),
     },
     'CHRG-112hhrg82216': {
+        14: ('578d93f95da88b5849fa1c8133517f7bc6fd030521c3729821dd14944cc2f884', None, 'record_material'),
         15: ('a5d7355a8f5538d2113e4c19e822d4a7cb5381b066f8892448b77310bc1f7d6d', None),
     },
     'CHRG-112jhrg73772': {

@@ -1007,3 +1007,46 @@ def test_house_testimony_status_preserves_unknowns(status, expected, as_attribut
     """
     [row] = extract_house_xml_observation(xml)["appearances"]
     assert row["testified"] is expected
+
+
+@pytest.mark.parametrize("line,expected", [
+    ('Crawford, Hon. Eric A. "Rick," a Representative from Arkansas',
+     {"name": 'Eric A. "Rick" Crawford', "position": "a Representative from Arkansas"}),
+    ('McLaughlin, Lt Gen James K. "Kevin," USAF, Deputy Commander, U.S. Cyber Command',
+     {"name": 'James K. "Kevin" McLaughlin', "rank": "Lt Gen", "credentials": "USAF",
+      "position": "Deputy Commander", "organization": "U.S. Cyber Command"}),
+    ('Copley, Jimmy Dale "Bo," II, former Coal Miner, Delbarton, West Virginia',
+     {"name": 'Jimmy Dale "Bo" Copley II', "position": "former Coal Miner"}),
+    ("Newport, M.S., R.D./L.D., Melinda R., Director, WIC and Child Nutrition Programs",
+     {"name": "Melinda R. Newport", "credentials": "M.S., R.D./L.D.", "position": "Director"}),
+    ("The Honorable George Sheldon Acting Assistant Secretary, Administration for Children and Families",
+     {"name": "George Sheldon", "position": "Acting Assistant Secretary"}),
+    ("Seto Bagdoyan Acting Director, Audit Services, Government Accountability Office",
+     {"name": "Seto Bagdoyan", "position": "Acting Director"}),
+    ("Emory A. Rounds III Nominated to be Director, U.S. Office of Government Ethics Testimony",
+     {"name": "Emory A. Rounds III", "position": "Nominated to be Director",
+      "organization": "U.S. Office of Government Ethics"}),
+    ("Julie L. Myers to be Assistant Secretary, U.S. Department of Homeland Security: Testimony",
+     {"name": "Julie L. Myers", "position": "to be Assistant Secretary",
+      "organization": "U.S. Department of Homeland Security"}),
+    ("William Kirk to be Inspector General, U.S. Small Business Administration Biographical and professional information",
+     {"name": "William Kirk", "organization": "U.S. Small Business Administration"}),
+    ("Robert Law to be Under Secretary for Strategy, Policy, and Plans, U.S. Department of Homeland Security Prepared statement",
+     {"name": "Robert Law", "position": "to be Under Secretary for Strategy, Policy, and Plans",
+      "organization": "U.S. Department of Homeland Security"}),
+    ("Graham, Major General William ``Butch,'' Deputy Commanding General for Civil and Emergency Operations, U.S. Army Corps of Engineers",
+     {"name": 'William "Butch" Graham', "rank": "Major General", "organization": "U.S. Army Corps of Engineers"}),
+    ("Jane Doe to be Director, Center for Testimony", {"organization": "Center for Testimony"}),
+    ("Jane Doe, Director, Center for Testimony", {"organization": "Center for Testimony"}),
+    ('Smith, John, Editor, "Science, Policy and Society"', {"name": "John Smith", "position": "Editor", "organization": '"Science, Policy and Society"'}),
+])
+def test_witness_person_and_listing_boundaries(line, expected):
+    parsed = witness(line)
+    assert {key: parsed[key] for key in expected} == expected
+
+
+def test_document_comma_stays_inside_the_quote():
+    from congress_api.parsers.witness_names import _normalize_gpo_nicknames
+
+    title = 'Smith, Editor "Science," April edition'
+    assert _normalize_gpo_nicknames(title) == title

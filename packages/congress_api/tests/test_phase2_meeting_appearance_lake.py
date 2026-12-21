@@ -3181,3 +3181,123 @@ def test_mods_surname_first_quoted_nickname_keeps_member_statement():
     assert [(r["name"], r["position"], r["witness_type"]) for r in rows] == [
         ('Robert C. "Bobby" Scott', "a U.S. Representative in Congress from the State of Virginia", "member_statement")
     ]
+
+
+def test_reviewed_markup_preserves_the_locator_without_creating_a_person():
+    line = "Page Markup of H.R. 1838, The Taiwan Security Enhancement Act"
+    package = "CHRG-106hhrg64747"
+    rows = appearance_records.extract_mods_appearances(_mods_lines(line, line), package_id=package)
+    assert _askers(rows)[0] == ("mods:witness[1]", None, "record_material", 1)
+    assert rows[0]["organization"] is None
+    assert rows[1]["name"] is not None  # another locator does not inherit the reading
+    [other] = appearance_records.extract_mods_appearances(_mods_lines(line), package_id="CHRG-106hhrg64063")
+    assert other["name"] is not None  # the other markup print concerns H.R. 2367
+    changed = "Page Hoekstra, Hon. Peter, a Representative from Michigan"
+    [row] = appearance_records.extract_mods_appearances(_mods_lines(changed), package_id=package)
+    assert row["name"] == "Peter Hoekstra"
+
+
+def test_reviewed_nominee_requires_the_prints_own_package_locator_and_line():
+    line = "Hon. David C. William to be Governor, U.S. Postal Service Testimony"
+    package = "CHRG-115shrg32453"
+    read = appearance_records._mods_witness_fields
+    assert read(line, package_id=package, source_index=3)["name"] == "David C. Williams"
+    assert read(line, package_id=package, source_index=4)["name"] == "David C. William"
+    assert read(line, package_id=None, source_index=3)["name"] == "David C. William"
+    changed = line.replace("David", "Daniel")
+    assert read(changed, package_id=package, source_index=3)["name"] == "Daniel C. William"
+
+
+def test_split_panel_preserves_order_and_only_applies_fields_to_the_original_line():
+    # CHRG-110hhrg37316 contents and panel heading complete the truncated final role.
+    line = (
+        "Chandler, Lt. Gen. C.H. ``Howie'', Deputy Chief of Staff for Operations, Plans and Requirements, "
+        'U.S. Air Force; Lt. Gen. Donald J. Hoffman, Military Deputy, Office of the Assistant Secretary of '
+        'the Air Force for Acquisition, U.S. Air Force; Lt. Gen. Mark Curran, Deputy Commander, Training '
+        'and Doctrine Command, U.S. Army; Maj. Gen. (Select) Jeffrey Sorenson, Deputy for Systems '
+        'Management, Secretary of the Army for Acquisition, Logistics and Technology, U.S. Army; Maj. Gen. '
+        'Thomas P. Kane, Direct'
+    )
+    package = "CHRG-110hhrg37316"
+
+    def panel(text):
+        xml = _mods_lines("First Witness", text, "Last Witness")
+        return appearance_records.extract_mods_appearances(xml, package_id=package)
+
+    rows = panel(line)
+    assert [row["source_locator"] for row in rows] == [
+        "mods:witness[1]", "mods:witness[2]", "mods:witness[2]/part[2]", "mods:witness[2]/part[3]",
+        "mods:witness[2]/part[4]", "mods:witness[2]/part[5]", "mods:witness[3]",
+    ]
+    assert [r["name"] for r in rows[1:-1]] == [
+        'C.H. "Howie" Chandler', "Donald J. Hoffman", "Mark Curran", "Jeffrey Sorenson", "Thomas P. Kane",
+    ]
+    assert rows[1]["organization"] == "U.S. Air Force"
+    assert rows[4]["rank"] == "Maj. Gen. (Select)"
+    assert rows[5]["position"] == "Director of Strategic Plans, Requirements and Programs"
+    assert rows[5]["organization"] == "Air Mobility Command, U.S. Air Force"
+    assert len(panel(line.replace("Direct", "Different"))) == 3
+
+
+def test_split_panel_keeps_the_navy_with_hoover_only():
+    line = (
+        'Young, Hon. John J., Jr., Acting Under Secretary of Defense for Acquisition, Technology, and '
+        'Logistics, Director, MRAP Task Force; Bill Greenwalt, Deputy Under Secretary of Defense for '
+        "Industrial Policy; and Captain Cloyes R. ``Red'' Hoover, Commanding Officer, Space and Naval "
+        'Warfare Systems Center (SPAWAR) Charleston, U.S. Navy'
+    )
+    xml = _mods_lines(*(["Other Witness"] * 4), line)
+    rows = appearance_records.extract_mods_appearances(xml, package_id="CHRG-110hhrg40396")
+    young, greenwalt, hoover = rows[4:]
+    assert young["name"] == "John J. Young Jr."
+    assert young["organization"] == "MRAP Task Force"
+    assert greenwalt["name"] == "Bill Greenwalt"
+    assert greenwalt["organization"] is None
+    assert hoover["name"] == 'Cloyes R. "Red" Hoover'
+    assert hoover["organization"].endswith("U.S. Navy")
+    assert all(r.get("testified") is None for r in rows)
+
+
+def test_document_title_is_not_a_person_or_an_affiliation():
+    line = (
+        "Article from the January 2002 Consumer Reports, entitled, ``Wrecks In Disguise''"
+    )
+    xml = _mods_lines(*(["Other Witness"] * 6), line)
+    row = appearance_records.extract_mods_appearances(xml, package_id="CHRG-109shrg65005")[-1]
+    assert row["witness_type"] == "record_material"
+    assert row["name"] is row["position"] is row["organization"] is None
+
+
+def test_mixed_nomination_heading_leaves_the_nominees_own_listing_intact():
+    heading = (
+        "Nomination of L. Tammy Duckworth to be Assistant Secretary for Public and Intergovernmental Affairs, "
+        "U.S. Department of Veterans Affairs SENATORS Akaka, Hon. Daniel K., Chairman, U.S. Senator from Hawaii"
+    )
+    nominee = (
+        "Duckworth, L. Tammy, Designate to be Assistant Secretary for Public and Intergovernmental Affairs, "
+        "U.S. Department of Veterans Affairs"
+    )
+    xml = _mods_lines(*(["Other Witness"] * 7), heading, *(["Other Witness"] * 3), nominee)
+    rows = appearance_records.extract_mods_appearances(xml, package_id="CHRG-111shrg47057")
+    assert _askers(rows)[7] == ("mods:witness[8]", None, "record_material", 8)
+    assert rows[11]["source_locator"] == "mods:witness[12]"
+    assert [r["name"] for r in rows if "Duckworth" in (r["name"] or "")] == ["L. Tammy Duckworth"]
+
+
+@pytest.mark.parametrize("package,number", [("CHRG-110hhrg43055", 8), ("CHRG-111hhrg49920", 7)])
+def test_repeated_organization_first_entry_keeps_the_person_and_affiliation(package, number):
+    line = "National Association for Uniformed Services, Richard A. ``Rick'' Jones, Legislative Director"
+    row = appearance_records._mods_witness_fields(line, package_id=package, source_index=number)
+    assert row["name"] == 'Richard A. "Rick" Jones'
+    assert row["position"] == "Legislative Director"
+    assert row["organization"] == "National Association for Uniformed Services"
+
+
+def test_reviewed_print_completes_nomination_without_asserting_tenure():
+    line = "Raymond A. Limon to be a Member, Merit Systems Protection Board Testimony"
+    # CHRG-117shrg47627, Limon's testimony heading and opening statement.
+    xml = _mods_lines("Other Witness", "Other Witness", line)
+    row = appearance_records.extract_mods_appearances(xml, package_id="CHRG-117shrg47627")[-1]
+    assert row["position"] == "to be a Member and Vice Chair"
+    assert row["organization"] == "Merit Systems Protection Board"
+    assert row.get("testified") is None

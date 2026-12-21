@@ -2036,12 +2036,17 @@ def extract_mods_observation(
             after_question = 0
             emit([(0, r) for r in _mods_record_rows([name], parts, "record_material")], (), parts)
             continue
+        part_fields: dict[int, dict[str, str | None]] = {}
         joined = MODS_JOINED_LINES.get(resolved_pkg or "", {}).get(idx)
         if joined and sha256(cleaned_line.encode()).hexdigest() == joined[0]:
+            if len(joined) == 3:
+                part_fields = joined[2]
             segments = [part.strip() for part in re.split(joined[1], cleaned_line)]
             # A speaker's turn run in after the entries is transcript, no entry.
             segments = segments[:1] + [segment for segment in segments[1:] if not _MODS_SPEAKER_TURN.match(segment)]
-        for source_locator, cleaned_line in [(next(parts), segment) for segment in segments]:
+        # Reserve each segment's locator before appending any questioners.
+        located = [(next(parts), segment) for segment in segments]
+        for part, (source_locator, cleaned_line) in enumerate(located, start=1):
             if not cleaned_line:
                 after_question = 0
                 emit([(0, {"source_locator": source_locator, "name": None, "document_links": []})], (), parts)
@@ -2059,6 +2064,8 @@ def extract_mods_observation(
                      else cleaned_line)
             entry = entry if reviewed_fields else _MODS_NOTE_TAIL.sub("", entry, count=1)
             parsed = _mods_witness_fields(entry, package_id=resolved_pkg, source_index=idx)
+            if part in part_fields:
+                parsed.update(part_fields[part])
             w_name = _opt_str(parsed.get("name"))
             kind = mods_entry_kind(cleaned_line, w_name, _opt_str(parsed.get("organization")))
             # "Prepared statement, dated October 22, 2015" is an entry of the witness above it (green-f4).
