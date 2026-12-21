@@ -264,7 +264,7 @@ def recoverable(candidate):
         (publish / 'model-intent.json').exists() and (candidate / 'archive-release/manifest.json').exists())
 
 
-CAUSE_RECORD_PATHS = ('model/jobs/release-causes/', '.tickets/', 'docs/')
+CAUSE_RECORD_PATHS = ('model/jobs/release-causes/', 'model/jobs/declared-changes.json', '.tickets/', 'docs/')
 
 
 def only_cause_records(worktree, old, new):
@@ -287,6 +287,7 @@ def only_cause_records(worktree, old, new):
             specs = [json.loads(git('show', f'{commit}:{name}', cwd=worktree)) for commit in (old, new)]
             for spec in specs:
                 spec.pop('release_causes', None)
+                spec.pop('declared_changes', None)
             if specs[0] != specs[1]:
                 return False
     except (subprocess.CalledProcessError, ValueError):

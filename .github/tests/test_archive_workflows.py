@@ -527,7 +527,12 @@ def test_commit_staged_dispatch_promotes_remote_staged_release_with_spicyengine_
     sidecar_idx = next(i for i, s in enumerate(steps) if 'publish-ddk-sidecar.py' in s.get('run', ''))
     mcp_idx = len(steps) - 1
     assert commit_idx < sidecar_idx < mcp_idx
-    assert 'SPICYENGINE_ORIGIN' in steps[commit_idx]['env']
+    assert steps[commit_idx]['env']['SPICYENGINE_ORIGIN'] == '${{ vars.SPICYENGINE_ORIGIN }}'
+    assert steps[commit_idx]['env']['SPICYENGINE_SYNC_MODE'] == "${{ vars.SPICYENGINE_SYNC_MODE || 'async' }}"
+    assert '45.55.61.191' not in (ROOT / '.github/workflows/archive-jobs.yml').read_text()
+    pub_commit = next(s for s in wf['jobs']['publish']['steps'] if '--commit-staged' in s.get('run', ''))
+    assert pub_commit['env']['SPICYENGINE_ORIGIN'] == '${{ vars.SPICYENGINE_ORIGIN }}'
+    assert pub_commit['env']['SPICYENGINE_SYNC_MODE'] == "${{ vars.SPICYENGINE_SYNC_MODE || 'async' }}"
     assert steps[mcp_idx]['name'] == 'Confirm the hosted MCP serves the selected release'
 
 
@@ -817,6 +822,35 @@ def test_checked_binding_refuses_wrong_cause_schema_record_hash_and_evidence_has
     bind(record)
     evidence.write_text('[]')
     assert check() != 0
+
+
+def test_cause_record_verifier_accepts_path_only_release_causes_and_still_checks_evidence(tmp_path, cause_history):
+    from congress_api.retention.provenance import file_pin
+    evidence = tmp_path / 'model/jobs/release-causes/evidence/night.json'
+    evidence.parent.mkdir(parents=True)
+    evidence.write_bytes(b'reviewed')
+    record = tmp_path / 'model/jobs/release-causes/night.json'
+    pin = dict(path=evidence.relative_to(tmp_path).as_posix(), **file_pin(evidence))
+    write_cause(record, pin)
+    publish = tmp_path / 'model/jobs/publish.json'
+    publish.write_text(json.dumps({'release_causes': {'path': 'release-causes/night.json'}}))
+    cause_history()
+    assert verify_causes(tmp_path).returncode == 0
+    # Path string form also passes.
+    publish.write_text(json.dumps({'release_causes': 'release-causes/night.json'}))
+    cause_history()
+    assert verify_causes(tmp_path).returncode == 0
+    # Evidence mismatch still fails.
+    evidence.write_bytes(b'tampered')
+    cause_history()
+    res = verify_causes(tmp_path)
+    assert res.returncode != 0 and 'night.json' in res.stderr
+    # Restore evidence, but a mismatched inline sha256/size pin still fails.
+    evidence.write_bytes(b'reviewed')
+    publish.write_text(json.dumps({'release_causes': {'path': 'release-causes/night.json', 'sha256': '0' * 64, 'size': 1}}))
+    cause_history()
+    res = verify_causes(tmp_path)
+    assert res.returncode != 0 and 'size or SHA-256' in res.stderr
 
 
 @pytest.fixture

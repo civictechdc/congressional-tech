@@ -44,6 +44,30 @@ def test_this_checkout_against_its_own_head_reports_no_change():
     assert 'unchanged' in result.stdout or '::warning title=Model definition changed::' in result.stdout
 
 
+def test_job_pins_hashes_path_only_and_string_entries_directly(tmp_path):
+    import hashlib
+    import json
+    jobs = tmp_path / 'model/jobs'
+    (jobs / 'producers').mkdir(parents=True)
+    model_file = jobs / 'publish-model.json'
+    daily_file = jobs / 'publish-daily.json'
+    prod_file = jobs / 'producers/captures.json'
+    model_file.write_text('{"m":1}')
+    daily_file.write_text('{"d":1}')
+    prod_file.write_text('{"p":1}')
+    (jobs / 'publish.json').write_text(json.dumps({
+        'model_spec': 'publish-model.json',
+        'daily': {'path': 'publish-daily.json'},
+        'producers': {'captures': {'path': 'producers/captures.json'}},
+    }))
+    pins = load().job_pins(tmp_path)
+    assert pins == {
+        'model_spec': hashlib.sha256(model_file.read_bytes()).hexdigest(),
+        'daily': hashlib.sha256(daily_file.read_bytes()).hexdigest(),
+        'producers/captures': hashlib.sha256(prod_file.read_bytes()).hexdigest(),
+    }
+
+
 def test_validation_runs_it_on_pull_requests_only_and_cannot_fail_on_it():
     steps = yaml.load((ROOT / '.github/workflows/validate-explorer.yml').read_text(), Loader=yaml.BaseLoader)['jobs']['validate']['steps']
     step = next(s for s in steps if 'definition-change.py' in s.get('run', ''))

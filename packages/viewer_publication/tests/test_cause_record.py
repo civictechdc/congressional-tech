@@ -120,3 +120,25 @@ def test_the_command_reads_one_report_from_a_downloaded_folder_and_says_what_sto
     assert cause_record.main(['draft', '--evidence', 'night', '--cause', 'c', '--ticket', 'ct-pz32'], root=checkout) == 2
     assert 'did not stop this run' in capsys.readouterr().err
     assert cause_record.main(['draft', '--evidence', str(tmp_path / 'absent'), '--cause', 'c', '--ticket', 'ct-pz32'], root=checkout) == 2
+
+
+def test_load_causes_and_pin_record_accept_path_only_release_causes(checkout):
+    report = dict(json.loads(NIGHT.read_text()), link_rule=rule(), automatic_reasons=['data-only night: one removal'], reasons=[])
+    path = cause_record.draft(report, cause='Capture night.', tickets=['ct-pz32'], root=checkout)
+    full_path = checkout / path
+    # Both string and path-only dict load and validate evidence pins.
+    assert load_causes(str(full_path))['candidate_release_id'] == report['candidate_release']
+    assert load_causes({'path': str(full_path)})['candidate_release_id'] == report['candidate_release']
+    # Re-pin works when publish.json stores path-only or string release_causes.
+    spec = json.loads((checkout / 'model/jobs/publish.json').read_text())
+    spec['release_causes'] = f'release-causes/{path.name}'
+    (checkout / 'model/jobs/publish.json').write_text(json.dumps(spec, indent=2) + '\n')
+    assert cause_record.pin_record(checkout) == path
+    spec['release_causes'] = {'path': f'release-causes/{path.name}'}
+    (checkout / 'model/jobs/publish.json').write_text(json.dumps(spec, indent=2) + '\n')
+    assert cause_record.pin_record(checkout) == path
+    # Tampering with pinned evidence still fails even when release_causes is path-only.
+    evidence_path = checkout / json.loads(full_path.read_text())['groups'][0]['evidence'][0]['path']
+    evidence_path.write_text('{"tampered": true}\n')
+    with pytest.raises(ValueError):
+        load_causes({'path': str(full_path)})

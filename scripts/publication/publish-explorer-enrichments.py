@@ -39,7 +39,8 @@ def check_archive(release, live, *, staged_after=None, staged=None):
         raise ValueError('The staged archive and its predecessor differ from the build')
 
 
-def run(data, endpoint, bucket, workers, *, staged_after=None):
+def run(data, endpoint, bucket, workers, *, staged_after=None, write_staged_pointer=False,
+        browse_index_sha256=None, browse_bundle_sha256=None, browse_bundle_size=None):
     receipt = json.loads((data / 'receipt.json').read_bytes())
     selector = (data / 'selector.json').read_bytes()
     selection = json.loads(selector)
@@ -124,8 +125,40 @@ def run(data, endpoint, bucket, workers, *, staged_after=None):
     if public_bytes(public_pool + name) != selector:
         raise ValueError('Public selector failed verification')
     new = {k:v for k,v in expected.items() if k not in existing}
-    return {'selector':public_pool + name, 'root':root, 'verifiedObjects':len(expected),
-            'addedObjects':len(new), 'addedGzipBytes':sum(v[0] for v in new.values())}
+    result = {'selector':public_pool + name, 'root':root, 'verifiedObjects':len(expected),
+              'addedObjects':len(new), 'addedGzipBytes':sum(v[0] for v in new.values())}
+    if write_staged_pointer:
+        from datetime import datetime, timezone
+        from viewer_publication.archive_publish import (
+            EXPLORER_STAGED_POINTER,
+            explorer_bundle_key,
+            validate_explorer_pointer,
+        )
+        pointer_payload = validate_explorer_pointer({
+            'version': 1,
+            'release_id': selection['release_id'],
+            'index_sha256': browse_index_sha256,
+            'bundle_sha256': browse_bundle_sha256,
+            'bundle_size': browse_bundle_size,
+            'record_pool': base,
+            'record_root': root,
+            'selector_sha256': hashlib.sha256(selector).hexdigest(),
+            'staged_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
+        })
+        bundle_key = explorer_bundle_key(pointer_payload['release_id'], pointer_payload['index_sha256'])
+        head = client.head_object(Bucket=bucket, Key=bundle_key)
+        if head.get('ContentLength') != pointer_payload['bundle_size']:
+            raise ValueError(
+                f"Explorer bundle size mismatch for {bundle_key}: "
+                f"expected {pointer_payload['bundle_size']}, got {head.get('ContentLength')!r}"
+            )
+        encoded_pointer = json.dumps(pointer_payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
+        client.put_object(Bucket=bucket, Key=EXPLORER_STAGED_POINTER, Body=encoded_pointer,
+                          ContentLength=len(encoded_pointer), ContentType='application/json',
+                          CacheControl='no-store')
+        result['stagedPointer'] = EXPLORER_STAGED_POINTER
+        result['explorerPointer'] = pointer_payload
+    return result
 
 
 if __name__ == '__main__':
@@ -135,5 +168,15 @@ if __name__ == '__main__':
     args.add_argument('--bucket', default='congressional-tech-raw')
     args.add_argument('--workers', type=int, default=48, choices=range(1, 129), metavar='1..128')
     args.add_argument('--staged-after', help='Prepare an immutable selector for the staged successor of this live ID')
+    args.add_argument('--write-staged-pointer', action='store_true',
+                      help='Verify the browse tarball and write viewer-publications/explorer-staged.json')
+    args.add_argument('--browse-index-sha256', help='64-hex SHA-256 of explorer-browse/index.json')
+    args.add_argument('--browse-bundle-sha256', help='64-hex SHA-256 of the explorer-browse .tar.gz bundle')
+    args.add_argument('--browse-bundle-size', type=int, help='Exact byte size of the explorer-browse .tar.gz bundle')
     options = args.parse_args()
-    print(json.dumps(run(options.data, options.endpoint, options.bucket, options.workers, staged_after=options.staged_after)))
+    print(json.dumps(run(options.data, options.endpoint, options.bucket, options.workers,
+                         staged_after=options.staged_after,
+                         write_staged_pointer=options.write_staged_pointer,
+                         browse_index_sha256=options.browse_index_sha256,
+                         browse_bundle_sha256=options.browse_bundle_sha256,
+                         browse_bundle_size=options.browse_bundle_size)))

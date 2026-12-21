@@ -203,10 +203,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          SPICYENGINE_ORIGIN: ${{ vars.SPICYENGINE_ORIGIN || 'https://spicyengine.45.55.61.191.sslip.io' }}
+          SPICYENGINE_ORIGIN: ${{ vars.SPICYENGINE_ORIGIN }}
           SPICYENGINE_SYNC_URL: ${{ vars.SPICYENGINE_SYNC_URL }}
           SPICYENGINE_SYNC_TOKEN: ${{ secrets.SPICYENGINE_SYNC_TOKEN }}
           SPICYENGINE_SYNC_DISABLED: ${{ vars.SPICYENGINE_SYNC_DISABLED }}
+          SPICYENGINE_SYNC_MODE: ${{ vars.SPICYENGINE_SYNC_MODE || 'async' }}
         run: .venv/bin/python -I .github/scripts/run-archive-job.py publish --commit-staged
       - name: Publish additive zero-copy DDK sidecar
         continue-on-error: true
@@ -482,10 +483,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          SPICYENGINE_ORIGIN: ${{ vars.SPICYENGINE_ORIGIN || 'https://spicyengine.45.55.61.191.sslip.io' }}
+          SPICYENGINE_ORIGIN: ${{ vars.SPICYENGINE_ORIGIN }}
           SPICYENGINE_SYNC_URL: ${{ vars.SPICYENGINE_SYNC_URL }}
           SPICYENGINE_SYNC_TOKEN: ${{ secrets.SPICYENGINE_SYNC_TOKEN }}
           SPICYENGINE_SYNC_DISABLED: ${{ vars.SPICYENGINE_SYNC_DISABLED }}
+          SPICYENGINE_SYNC_MODE: ${{ vars.SPICYENGINE_SYNC_MODE || 'async' }}
           SPICYENGINE_SYNC_TIMEOUT: '120'
           EXPECTED_RELEASE_ID: ${{ inputs.expected_release_id }}
         run: |

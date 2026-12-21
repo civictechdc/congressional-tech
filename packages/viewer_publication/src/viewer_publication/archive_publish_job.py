@@ -332,16 +332,42 @@ def publish_kept_candidate(publish,*,work,model,engine):
 
 
 def _metadata_pin(value,base):
+    if isinstance(value,str) or (isinstance(value,dict) and set(value)=={'path'}):
+        raw_value=value if isinstance(value,str) else value['path']
+        if not isinstance(raw_value,str) or not raw_value.strip() or urlsplit(raw_value).scheme:
+            raise ValueError('Expected an explicit local path')
+        if (Path(base)/raw_value).is_symlink():
+            raise ValueError('Publication metadata must be a regular file')
+        path=_local(raw_value,base)
+        file_path=Path(path)
+        if file_path.is_symlink():raise ValueError('Publication metadata must be a regular file')
+        if file_path.stat().st_size>METADATA_BYTES:raise ValueError('Publication metadata exceeds the small JSON allowance')
+        identity=file_identity(file_path)
+        return dict(path=path,sha256=identity['sha256'],size=identity['bytes'])
     _pin(value,{'path','sha256','size'})
     if value['size']>METADATA_BYTES:raise ValueError('Publication metadata exceeds the small JSON allowance')
     return dict(value,path=_local(value['path'],base))
 
 
 def _verify_metadata(pin):
-    path=Path(pin['path'])
+    if isinstance(pin,str):
+        path=Path(pin);expected=None
+    elif isinstance(pin,dict) and 'path' in pin:
+        path=Path(pin['path'])
+        if 'sha256' in pin or 'size' in pin:
+            _pin(pin,{'path','sha256','size'})
+            expected=dict(sha256=pin['sha256'],bytes=pin['size'])
+        elif set(pin)=={'path'}:
+            expected=None
+        else:
+            raise ValueError('Publication metadata pin has unknown fields')
+    else:
+        raise ValueError('Publication metadata pin must be a path or object')
+    if path.is_symlink():raise ValueError('Publication metadata must be a regular file')
     if path.stat().st_size>METADATA_BYTES:raise ValueError('Publication metadata exceeds the small JSON allowance')
     identity=file_identity(path)
-    check_identity(identity,dict(sha256=pin['sha256'],bytes=pin['size']),str(path))
+    if expected is not None:
+        check_identity(identity,expected,str(path))
     return identity
 
 
@@ -360,7 +386,7 @@ def load_spec(path):
         if set(value)!={'status','reason'} or not isinstance(value['reason'],str) or not value['reason'].strip():
             raise ValueError('Blocked publication job requires exactly its reason')
         return value
-    if set(value)-FIELDS-{'site_dist','daily','model_kind','comparison_acceptance','resume','release_causes','link_history','first_release','producers','automatic_causes'}:raise ValueError('Publication job has unknown fields')
+    if set(value)-FIELDS-{'site_dist','daily','model_kind','comparison_acceptance','resume','release_causes','declared_changes','link_history','first_release','producers','automatic_causes'}:raise ValueError('Publication job has unknown fields')
     if not FIELDS<=value.keys() or type(value['version']) is not int or value['version']!=1:
         raise ValueError('Publication job requires version 1 and all explicit inputs')
     base=path.parent
@@ -381,6 +407,7 @@ def load_spec(path):
     # Gates 1 and 2: the committed cause record for this candidate, and the earlier
     # releases whose keys seed the ledger when the live release has none.
     if 'release_causes' in value:result['release_causes']=_metadata_pin(value['release_causes'],base)
+    if 'declared_changes' in value:result['declared_changes']=_metadata_pin(value['declared_changes'],base)
     producers=value.get('producers',{})
     if not isinstance(producers,dict):raise ValueError('producers must map each pinned table to its record pin')
     result['producers']={name:_metadata_pin(pin,base) for name,pin in producers.items()}
@@ -771,6 +798,41 @@ def _staged_publication_path(spec):
     return Path(spec['work']) / 'staged-publication.json'
 
 
+SPICYENGINE_SYNC_MODES = ('async', 'blocking', 'disabled')
+
+
+def _resolve_spicyengine_sync_mode(mode=None):
+    if mode is None:
+        if os.environ.get('SPICYENGINE_SYNC_DISABLED') == 'true':
+            return 'disabled'
+        resolved = (os.environ.get('SPICYENGINE_SYNC_MODE') or 'async').strip().lower()
+    else:
+        resolved = str(mode).strip().lower()
+    if resolved not in SPICYENGINE_SYNC_MODES:
+        raise ValueError(f'Invalid SPICYENGINE_SYNC_MODE: {resolved!r} (expected one of {SPICYENGINE_SYNC_MODES})')
+    return resolved
+
+
+def _trigger_async_spicyengine_sync(trigger, release_id):
+    """Fire a non-blocking SpicyEngine sync notification without failing the release flip."""
+    if trigger is None:
+        return {'mode': 'async', 'status': 'skipped', 'reason': 'no_sync_url'}
+    try:
+        response = trigger(release_id)
+        return {'mode': 'async', 'status': 'triggered', 'response': response}
+    except Exception as error:
+        print(
+            f'Warning: async SpicyEngine sync trigger failed for {release_id}: {type(error).__name__}: {error}',
+            file=sys.stderr,
+        )
+        return {
+            'mode': 'async',
+            'status': 'warning',
+            'error_type': type(error).__name__,
+            'error': str(error),
+        }
+
+
 def commit_staged(
     spec,
     *,
@@ -778,6 +840,7 @@ def commit_staged(
     spicyengine_origin=None,
     spicyengine_sync_url=None,
     spicyengine_sync_token=None,
+    spicyengine_sync_mode=None,
     spicyengine_timeout=1200.0,
     skip_body_text_check=False,
     health_fetcher=None,
@@ -785,17 +848,19 @@ def commit_staged(
     clock=None,
     sleep=None,
 ):
-    """Verify staged body_text + SpicyEngine sync and commit the live manifest/body_text pointers."""
+    """Verify staged body_text, promote archive/body_text/explorer pointers, and sync SpicyEngine."""
     from congress_api.retention.r2 import configure_read_retries
     from congress_shared.storage import connect_r2
     from viewer_publication import body_text_export, body_text_publish
     from viewer_publication.archive_publish import (
         commit_staged_release,
+        promote_staged_explorer_pointer,
         trigger_spicyengine_sync,
         wait_for_spicyengine_sync,
     )
     from viewer_publication.client import idle_evicting
 
+    sync_mode = _resolve_spicyengine_sync_mode(spicyengine_sync_mode)
     staged_path = _staged_publication_path(spec)
     if not staged_path.is_file() or staged_path.is_symlink():
         raise ValueError(f'Missing staged publication state: {staged_path}')
@@ -827,7 +892,7 @@ def commit_staged(
     status = staged.get('status')
     release_id = staged.get('release_id')
     trigger = sync_trigger
-    if trigger is None and spicyengine_sync_url:
+    if trigger is None and spicyengine_sync_url and sync_mode != 'disabled':
         trigger = lambda rid: trigger_spicyengine_sync(
             spicyengine_sync_url, release_id=rid, token=spicyengine_sync_token
         )
@@ -855,7 +920,7 @@ def commit_staged(
                     pointer_key=target_bt_key,
                     definition=definition,
                 )
-            if spicyengine_origin:
+            if sync_mode == 'blocking' and spicyengine_origin:
                 wait_for_spicyengine_sync(
                     spicyengine_origin,
                     expected_release_id=release_id,
@@ -887,9 +952,20 @@ def commit_staged(
                 detail_entry=detail_entry,
                 definition=definition,
             )
-        return dict(committed, body_text=promoted)
+        explorer_promoted = promote_staged_explorer_pointer(client, bucket=spec['bucket'], release_id=release_id)
+        if sync_mode == 'async':
+            sync_result = _trigger_async_spicyengine_sync(trigger, release_id)
+        elif sync_mode == 'blocking':
+            sync_result = {'mode': 'blocking', 'status': 'synced' if spicyengine_origin else 'skipped'}
+        else:
+            sync_result = {'mode': 'disabled', 'status': 'skipped'}
+        result = dict(committed, body_text=promoted, spicyengine_sync=sync_result)
+        if explorer_promoted is not None:
+            result['explorer'] = explorer_promoted
+        return result
 
     if status in ('input_unchanged', 'release_unchanged'):
+        promoted = None
         if not skip_body_text_check:
             staged_bt, _ = body_text_publish._read_optional_pointer(
                 client, bucket=spec['bucket'], key=body_text_publish.STAGED_POINTER_KEY
@@ -909,7 +985,7 @@ def commit_staged(
                     pointer_key=body_text_publish.STAGED_POINTER_KEY,
                     definition=definition,
                 )
-                if spicyengine_origin:
+                if sync_mode == 'blocking' and spicyengine_origin:
                     wait_for_spicyengine_sync(
                         spicyengine_origin,
                         expected_release_id=release_id,
@@ -926,7 +1002,18 @@ def commit_staged(
                     detail_entry=detail_entry,
                     definition=definition,
                 )
-                return dict(status='body_text_promoted', release_id=release_id, body_text=promoted)
+        explorer_promoted = promote_staged_explorer_pointer(client, bucket=spec['bucket'], release_id=release_id)
+        if promoted is not None:
+            sync_result = (
+                _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'
+                else {'mode': sync_mode, 'status': 'synced' if (sync_mode == 'blocking' and spicyengine_origin) else 'skipped'}
+            )
+            out = dict(status='body_text_promoted', release_id=release_id, body_text=promoted, spicyengine_sync=sync_result)
+            if explorer_promoted is not None:
+                out['explorer'] = explorer_promoted
+            return out
+        if explorer_promoted is not None and explorer_promoted.get('status') == 'promoted':
+            return dict(status='explorer_promoted', release_id=release_id, explorer=explorer_promoted)
         return dict(status=status, release_id=release_id)
 
     raise ValueError(f'Unknown staged publication status: {status!r}')
@@ -940,6 +1027,7 @@ def commit_remote_staged(
     spicyengine_origin=None,
     spicyengine_sync_url=None,
     spicyengine_sync_token=None,
+    spicyengine_sync_mode=None,
     spicyengine_timeout=120.0,
     skip_body_text_check=False,
     allow_missing_spicyengine_origin=False,
@@ -948,11 +1036,11 @@ def commit_remote_staged(
     clock=None,
     sleep=None,
 ):
-    """Promote an already-staged R2 release after out-of-band SpicyEngine sync.
+    """Promote an already-staged R2 release, body_text pointer, and explorer-live.json.
 
-    Verifies ``viewer-publications/staged.json``, conditional live pointer ETag,
-    remote release manifest integrity, ``derived/body_text/staged.json``, and
-    live SpicyEngine ``/v1/health`` before flipping the live pointers.
+    In ``async`` mode (default), flips archive/body_text/explorer pointers first and triggers
+    SpicyEngine sync without blocking or failing the release on transient sync errors.
+    In ``blocking`` mode, verifies live SpicyEngine ``/v1/health`` before flipping.
     """
     from datetime import datetime, timezone
     from time import perf_counter
@@ -966,6 +1054,7 @@ def commit_remote_staged(
         _read,
         _sha,
         clear_staged_pointer,
+        promote_staged_explorer_pointer,
         read_pointer,
         read_staged_pointer,
         trigger_spicyengine_sync,
@@ -974,12 +1063,13 @@ def commit_remote_staged(
     )
     from viewer_publication.client import VerifiedTransfer, idle_evicting, publish_manifest_pointer
 
+    sync_mode = _resolve_spicyengine_sync_mode(spicyengine_sync_mode)
     if expected_release_id is not None:
         _sha(expected_release_id)
-    if not spicyengine_origin and not allow_missing_spicyengine_origin:
+    if sync_mode == 'blocking' and not spicyengine_origin and not allow_missing_spicyengine_origin:
         raise ValueError(
-            'SpicyEngine origin is required for commit_remote_staged '
-            '(pass --spicyengine-origin / SPICYENGINE_ORIGIN or set SPICYENGINE_SYNC_DISABLED=true)'
+            'SpicyEngine origin is required for commit_remote_staged in blocking mode '
+            '(pass --spicyengine-origin / SPICYENGINE_ORIGIN or set SPICYENGINE_SYNC_MODE=async/disabled)'
         )
 
     acceptance = None
@@ -1052,7 +1142,7 @@ def commit_remote_staged(
 
     definition = body_text_export.load_definition()
     trigger = sync_trigger
-    if trigger is None and spicyengine_sync_url:
+    if trigger is None and spicyengine_sync_url and sync_mode != 'disabled':
         trigger = lambda rid: trigger_spicyengine_sync(
             spicyengine_sync_url, release_id=rid, token=spicyengine_sync_token
         )
@@ -1075,7 +1165,7 @@ def commit_remote_staged(
                 pointer_key=target_bt_key,
                 definition=definition,
             )
-        if spicyengine_origin:
+        if sync_mode == 'blocking' and spicyengine_origin:
             wait_for_spicyengine_sync(
                 spicyengine_origin,
                 expected_release_id=release_id,
@@ -1118,15 +1208,24 @@ def commit_remote_staged(
                         detail_entry=detail_entry,
                         definition=definition,
                     )
+            explorer_promoted = promote_staged_explorer_pointer(client, bucket=bucket, release_id=release_id)
             clear_staged_pointer(client, bucket=bucket)
+            sync_result = (
+                _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'
+                else {'mode': sync_mode, 'status': 'synced' if (sync_mode == 'blocking' and spicyengine_origin) else 'skipped'}
+            )
             status['status'] = 'published'
-            return dict(
+            out = dict(
                 status='already_published',
                 release_id=release_id,
                 live_release=release_id,
                 pointer_etag=status.get('pointer_etag'),
                 body_text=promoted,
+                spicyengine_sync=sync_result,
             )
+            if explorer_promoted is not None:
+                out['explorer'] = explorer_promoted
+            return out
         except BaseException as error:
             failure = error
             status['error_type'] = type(error).__name__
@@ -1212,9 +1311,17 @@ def commit_remote_staged(
                 detail_entry=detail_entry,
                 definition=definition,
             )
+        explorer_promoted = promote_staged_explorer_pointer(client, bucket=bucket, release_id=release_id)
         clear_staged_pointer(client, bucket=bucket)
+        sync_result = (
+            _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'
+            else {'mode': sync_mode, 'status': 'synced' if (sync_mode == 'blocking' and spicyengine_origin) else 'skipped'}
+        )
         status['status'] = 'published'
-        return dict(status, body_text=promoted)
+        out = dict(status, body_text=promoted, spicyengine_sync=sync_result)
+        if explorer_promoted is not None:
+            out['explorer'] = explorer_promoted
+        return out
     except BaseException as error:
         failure = error
         status['error_type'] = type(error).__name__
@@ -1245,6 +1352,7 @@ def main(argv=None):
         help='Emit diagnostic Parquet files under archive-model/evidence/ in addition to recording_video_links.parquet')
     parser.add_argument('--spicyengine-origin',default=os.environ.get('SPICYENGINE_ORIGIN'))
     parser.add_argument('--spicyengine-sync-url',default=os.environ.get('SPICYENGINE_SYNC_URL'))
+    parser.add_argument('--spicyengine-sync-mode',choices=SPICYENGINE_SYNC_MODES,default=None)
     parser.add_argument('--spicyengine-sync-timeout',type=float,default=float(os.environ.get('SPICYENGINE_SYNC_TIMEOUT', '1200')))
     parser.add_argument('--skip-body-text-check',action='store_true')
     args=parser.parse_args(argv)
@@ -1276,7 +1384,8 @@ def main(argv=None):
             if spec.get('resume'):raise ValueError('A declared resume and a kept candidate are separate paths')
             spec=dict(spec,_keep_candidate=True)
         if args.commit_staged or args.commit_remote_staged:
-            disabled = os.environ.get('SPICYENGINE_SYNC_DISABLED') == 'true'
+            sync_mode = _resolve_spicyengine_sync_mode(args.spicyengine_sync_mode)
+            disabled = sync_mode == 'disabled'
             origin = None if disabled else (args.spicyengine_origin or None)
             sync_url = None if disabled else (args.spicyengine_sync_url or None)
             if args.commit_remote_staged:
@@ -1286,6 +1395,7 @@ def main(argv=None):
                     spicyengine_origin=origin,
                     spicyengine_sync_url=sync_url,
                     spicyengine_sync_token=os.environ.get('SPICYENGINE_SYNC_TOKEN') or None,
+                    spicyengine_sync_mode=sync_mode,
                     spicyengine_timeout=args.spicyengine_sync_timeout,
                     skip_body_text_check=args.skip_body_text_check,
                     allow_missing_spicyengine_origin=disabled,
@@ -1296,6 +1406,7 @@ def main(argv=None):
                     spicyengine_origin=origin,
                     spicyengine_sync_url=sync_url,
                     spicyengine_sync_token=os.environ.get('SPICYENGINE_SYNC_TOKEN') or None,
+                    spicyengine_sync_mode=sync_mode,
                     spicyengine_timeout=args.spicyengine_sync_timeout,
                     skip_body_text_check=args.skip_body_text_check,
                 )

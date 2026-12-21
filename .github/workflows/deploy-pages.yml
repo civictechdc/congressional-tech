@@ -23,7 +23,13 @@ on:
     workflows: ["Update committee data"]
     types: [completed]
     branches: [main]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      release_pin:
+        description: Optional JSON object pinning release_id, index_sha256, bundle_sha256, record_pool, record_root, and selector_sha256
+        type: string
+        default: ''
+        required: false
 
 permissions:
   contents: read
@@ -57,15 +63,34 @@ jobs:
         run: npm run test:explorer
       - name: Stage verified Explorer browse pages
         env:
+          EXPLORER_BASE: https://congressional-data.spicygov.ai/viewer-publications
           CATALOG_BASE: https://congressional-data.spicygov.ai/viewer-publications/catalogs
-          RELEASE_ID: 8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067
-          INDEX_SHA: d9ebf6eb9c6fb94ea0c13dfb1f7680c0c6ba80913871e84a967a30b48233236a
-          BUNDLE_SHA: ade9564c6ce48c1ceac140aa2cb47bdadc36f7f881fddcc1d7b09b24ae5a4b6a
-          RECORD_POOL: 482ca0bca01ff1d669acf957dd76241d0af0e3aeb5d1b22950c11ff01ab5cee2
-          RECORD_ROOT: cfcffed428c263315db26c1323f97fc08266b52003a3a9097c6d310eb5aca325
+          USER_AGENT: congressional-tech-pages-deploy/1.0 (+https://github.com/civictechdc/congressional-tech)
+          RELEASE_PIN: ${{ inputs.release_pin }}
         working-directory: ${{ runner.temp }}
         run: |
-          curl --fail --silent --show-error --location --retry 3 --output browse.tar.gz \
+          set -euo pipefail
+          if [ -n "${RELEASE_PIN:-}" ]; then
+            printf '%s\n' "$RELEASE_PIN" > explorer-live.json
+          else
+            curl --fail --silent --show-error --location --retry 3 \
+              -H "User-Agent: $USER_AGENT" \
+              --output explorer-live.json \
+              "$EXPLORER_BASE/explorer-live.json"
+          fi
+          is_sha() { [[ "$1" =~ ^[0-9a-f]{64}$ ]]; }
+          RELEASE_ID=$(jq -er '.release_id' explorer-live.json)
+          INDEX_SHA=$(jq -er '.index_sha256' explorer-live.json)
+          BUNDLE_SHA=$(jq -er '.bundle_sha256' explorer-live.json)
+          RECORD_POOL=$(jq -er '.record_pool' explorer-live.json)
+          RECORD_ROOT=$(jq -er '.record_root' explorer-live.json)
+          SELECTOR_SHA=$(jq -er '.selector_sha256' explorer-live.json)
+          for val in "$RELEASE_ID" "$INDEX_SHA" "$BUNDLE_SHA" "$RECORD_POOL" "$RECORD_ROOT" "$SELECTOR_SHA"; do
+            is_sha "$val" || { echo "Invalid SHA-256 in explorer-live.json: $val" >&2; exit 1; }
+          done
+          curl --fail --silent --show-error --location --retry 3 \
+            -H "User-Agent: $USER_AGENT" \
+            --output browse.tar.gz \
             "$CATALOG_BASE/explorer-browse/$RELEASE_ID/explorer-browse-$INDEX_SHA.tar.gz"
           echo "$BUNDLE_SHA  browse.tar.gz" | sha256sum --check
           mkdir explorer-browse
@@ -73,9 +98,12 @@ jobs:
           echo "$INDEX_SHA  explorer-browse/index.json" | sha256sum --check
           jq -e --arg id "$RELEASE_ID" '.releaseId == $id' explorer-browse/index.json
           selector="$CATALOG_BASE/$RECORD_POOL/selector-$RECORD_ROOT.json"
-          curl --fail --silent --show-error --retry 3 --compressed "$selector" |
-            jq -e --arg id "$RELEASE_ID" --arg root "$RECORD_ROOT" \
-              '.scope == "archive" and .release_id == $id and .root.sha256 == $root'
+          curl --fail --silent --show-error --retry 3 --compressed \
+            -H "User-Agent: $USER_AGENT" \
+            --output selector.json "$selector"
+          echo "$SELECTOR_SHA  selector.json" | sha256sum --check
+          jq -e --arg id "$RELEASE_ID" --arg root "$RECORD_ROOT" \
+            '.scope == "archive" and .release_id == $id and .root.sha256 == $root' selector.json
           echo "EXPLORER_BROWSE_DIR=$RUNNER_TEMP/explorer-browse" >> "$GITHUB_ENV"
           echo "PUBLIC_WITNESS_PILOT_URL=$selector" >> "$GITHUB_ENV"
           echo "PUBLIC_WITNESS_PILOT_KEYS=*" >> "$GITHUB_ENV"

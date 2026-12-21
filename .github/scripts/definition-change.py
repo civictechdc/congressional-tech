@@ -10,6 +10,7 @@ than the morning after. This never fails the job: it writes a warning and a job 
     python .github/scripts/definition-change.py --base <base commit>
 """
 import argparse
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -20,11 +21,23 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def _pin_file(root, entry):
+    rel = entry if isinstance(entry, str) else entry.get('path')
+    if not isinstance(rel, str) or not rel:
+        raise ValueError(f'Invalid publish.json pin entry: {entry!r}')
+    return (Path(root) / 'model/jobs' / rel).resolve()
+
+
 def job_pins(root):
     """The committed pins the nightly compares: the model and daily specs and each producer anchor."""
     spec = json.loads((Path(root) / 'model/jobs/publish.json').read_text())
-    pins = {name: spec[name]['sha256'] for name in ('model_spec', 'daily') if isinstance(spec.get(name), dict)}
-    pins.update({f'producers/{name}': pin['sha256'] for name, pin in sorted(spec.get('producers', {}).items())})
+    pins = {}
+    for name in ('model_spec', 'daily'):
+        entry = spec.get(name)
+        if isinstance(entry, (str, dict)):
+            pins[name] = sha256(_pin_file(root, entry).read_bytes()).hexdigest()
+    for name, pin in sorted(spec.get('producers', {}).items()):
+        pins[f'producers/{name}'] = sha256(_pin_file(root, pin).read_bytes()).hexdigest()
     return pins
 
 

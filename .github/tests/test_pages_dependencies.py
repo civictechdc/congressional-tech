@@ -136,13 +136,31 @@ def test_failed_or_mismatched_bootstrap_never_activates_runtime(tmp_path, settin
 
 def test_pages_checks_out_only_its_own_application_revision():
     workflow = yaml.load((ROOT / '.github/workflows/deploy-pages.yml').read_text(), Loader=yaml.BaseLoader)
-    assert workflow['on']['workflow_dispatch'] == {}
+    dispatch_inputs = workflow['on']['workflow_dispatch']['inputs']
+    assert 'release_pin' in dispatch_inputs
     assert set(workflow['jobs']) == {'build', 'deploy'}
     for job in workflow['jobs'].values():
         checkouts = [step for step in job['steps'] if step.get('uses', '').startswith('actions/checkout@')]
         assert len(checkouts) == 1
         assert checkouts[0]['with'] == {'ref': '${{ github.sha }}'}
     assert workflow['jobs']['deploy']['needs'] == 'build'
+
+
+def test_pages_reads_verified_explorer_live_pointer_with_user_agent_and_optional_pin():
+    workflow = yaml.load((ROOT / '.github/workflows/deploy-pages.yml').read_text(), Loader=yaml.BaseLoader)
+    steps = workflow['jobs']['build']['steps']
+    stage = next(step for step in steps if step.get('name') == 'Stage verified Explorer browse pages')
+    assert stage['env']['EXPLORER_BASE'] == 'https://congressional-data.spicygov.ai/viewer-publications'
+    assert stage['env']['RELEASE_PIN'] == '${{ inputs.release_pin }}'
+    assert stage['env']['USER_AGENT']
+    run = stage['run']
+    assert 'explorer-live.json' in run
+    assert '-H "User-Agent: $USER_AGENT"' in run
+    assert 'is_sha()' in run
+    assert 'echo "$BUNDLE_SHA  browse.tar.gz" | sha256sum --check' in run
+    assert 'echo "$INDEX_SHA  explorer-browse/index.json" | sha256sum --check' in run
+    assert 'echo "$SELECTOR_SHA  selector.json" | sha256sum --check' in run
+    assert '.scope == "archive" and .release_id == $id and .root.sha256 == $root' in run
 
 
 def test_weekly_youtube_report_reaches_pages_after_collection():

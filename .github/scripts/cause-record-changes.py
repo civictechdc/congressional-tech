@@ -95,6 +95,7 @@ def verify_records(tracked, records, read, changed):
 
     active = None
     binding = None
+    has_pin = False
     check_sources = set(changed or ())
     if PUBLISH in tracked:
         spec = strict_json(read(PUBLISH))
@@ -102,7 +103,16 @@ def verify_records(tracked, records, read, changed):
             raise ValueError(f'{PUBLISH} must be a JSON object')
         if 'release_causes' in spec:
             binding = spec['release_causes']
-            active = os.path.relpath(Path(PUBLISH).parent / binding['path'])
+            if isinstance(binding, str):
+                binding_path = binding
+            elif isinstance(binding, dict) and isinstance(binding.get('path'), str):
+                binding_path = binding['path']
+                has_pin = 'sha256' in binding or 'size' in binding
+                if has_pin and not (isinstance(binding.get('sha256'), str) and type(binding.get('size')) is int):
+                    raise ValueError('Invalid release_causes pin fields')
+            else:
+                raise ValueError('Invalid release_causes binding in publish.json')
+            active = os.path.relpath(Path(PUBLISH).parent / binding_path)
             if active not in tracked:
                 raise ValueError(f'Missing tracked release_causes record: {active}')
             records = records | {active}
@@ -112,7 +122,7 @@ def verify_records(tracked, records, read, changed):
     evidence = set()
     for path in sorted(records):
         data = read(path)
-        if path == active:
+        if path == active and has_pin:
             check_bytes(path, data, binding['sha256'], binding['size'])
         pins = evidence_pins(data, path, tracked)
         evidence.update(repository_evidence(pins, tracked, check_sources=path in check_sources,
