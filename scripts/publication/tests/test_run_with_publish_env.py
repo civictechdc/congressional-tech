@@ -6,8 +6,11 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
+
+import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / 'run-with-publish-env.py'
 
@@ -111,6 +114,124 @@ def test_build_publish_env_strips_overrides_and_selects_newest_node22(tmp_path: 
     assert env['CLOUDFLARE_ACCOUNT_ID'] == 'a' * 32
     assert env['DOCSPEC_JOB_CONFIG'] == str(worktree / '.cache/local-runtime/runtime.json')
     assert env['PATH'].split(os.pathsep)[0] == str(newest)
+
+
+def test_find_node_bin_selects_newest_node22_plus(tmp_path: Path):
+    mod = _load_module()
+
+    both_home = tmp_path / 'both-home'
+    _write_fake_node(both_home / '.nvm/versions/node/v22.10.0/bin', 'v22.10.0')
+    v24_both = both_home / '.nvm/versions/node/v24.1.0/bin'
+    _write_fake_node(v24_both, 'v24.1.0')
+    assert mod.find_node_bin('', home=both_home) == v24_both
+
+    v24_only_home = tmp_path / 'v24-only-home'
+    v24_only = v24_only_home / '.nvm/versions/node/v24.1.0/bin'
+    _write_fake_node(v24_only, 'v24.1.0')
+    assert mod.find_node_bin('', home=v24_only_home) == v24_only
+
+    old_only_home = tmp_path / 'old-only-home'
+    _write_fake_node(old_only_home / '.nvm/versions/node/v21.7.0/bin', 'v21.7.0')
+    assert mod.find_node_bin('', home=old_only_home) is None
+
+
+@pytest.mark.parametrize('path_value', ['', None])
+def test_build_publish_env_avoids_trailing_path_separator(tmp_path: Path, monkeypatch, path_value: str | None):
+    mod = _load_module()
+    main, worktree = _init_git_repo_and_worktree(tmp_path)
+    _seed_remote_runtime(main)
+
+    fake_home = tmp_path / 'home'
+    v24_bin = fake_home / '.nvm/versions/node/v24.1.0/bin'
+    _write_fake_node(v24_bin, 'v24.1.0')
+
+    if path_value is None:
+        monkeypatch.delenv('PATH', raising=False)
+    else:
+        monkeypatch.setenv('PATH', path_value)
+
+    env = mod.build_publish_env(main, worktree, home=fake_home)
+    assert env['PATH'] == str(v24_bin)
+    assert not env['PATH'].endswith(os.pathsep)
+
+
+def test_lock_persists_across_exec_and_propagates_exit_and_signal(tmp_path: Path):
+    main, worktree = _init_git_repo_and_worktree(tmp_path)
+    _seed_remote_runtime(main)
+    lock_path = main / '.cache' / 'archive-release' / 'nightly' / 'lock'
+    base_env = dict(os.environ)
+
+    def _can_lock() -> bool:
+        with lock_path.open('a') as probe:
+            try:
+                fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return False
+            return True
+
+    child_hold = (
+        'import json, os, sys\n'
+        'fd = int(os.environ["CT_NIGHTLY_LOCK_FD"])\n'
+        'os.fstat(fd)\n'
+        'print(json.dumps({"pid": os.getpid(), "fd": fd}), flush=True)\n'
+        'sys.stdin.read()\n'
+    )
+    proc = subprocess.Popen(
+        [sys.executable, str(SCRIPT), '--lock', '--', sys.executable, '-c', child_hold],
+        cwd=worktree,
+        env=base_env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        ready = proc.stdout.readline()
+        assert ready, proc.stderr.read()
+        payload = json.loads(ready)
+        assert payload['pid'] == proc.pid
+        assert payload['fd'] >= 3
+        assert not _can_lock(), 'lock must remain held while execd child is running'
+        proc.stdin.close()
+        assert proc.wait(timeout=10) == 0
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=5)
+    assert _can_lock(), 'lock must release automatically when execd child exits'
+
+    nonzero = subprocess.run(
+        [sys.executable, str(SCRIPT), '--lock', '--', sys.executable, '-c', 'raise SystemExit(42)'],
+        cwd=worktree,
+        env=base_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert nonzero.returncode == 42
+    assert _can_lock()
+
+    sig_proc = subprocess.Popen(
+        [sys.executable, str(SCRIPT), '--lock', '--', sys.executable, '-c', child_hold],
+        cwd=worktree,
+        env=base_env,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        ready = sig_proc.stdout.readline()
+        assert ready, sig_proc.stderr.read()
+        assert json.loads(ready)['pid'] == sig_proc.pid
+        assert not _can_lock()
+        sig_proc.terminate()
+        assert sig_proc.wait(timeout=10) == -signal.SIGTERM
+    finally:
+        if sig_proc.poll() is None:
+            sig_proc.kill()
+            sig_proc.wait(timeout=5)
+    assert _can_lock(), 'lock must release automatically after SIGTERM'
 
 
 def test_lock_passes_inherited_fd_and_refuses_contention(tmp_path: Path):

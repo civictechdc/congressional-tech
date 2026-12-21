@@ -60,7 +60,7 @@ def find_node_bin(path_value: str | None = None, *, home: Path | None = None) ->
     nvm_root = (home if home is not None else Path.home()) / '.nvm' / 'versions' / 'node'
     candidates: list[tuple[tuple[int, int, int], Path]] = []
     if nvm_root.is_dir():
-        for entry in nvm_root.glob('v22*'):
+        for entry in nvm_root.glob('v*'):
             match = _NVM_VERSION_RE.match(entry.name)
             node = entry / 'bin' / 'node'
             if not match or not node.is_file() or not os.access(node, os.X_OK):
@@ -86,7 +86,7 @@ def build_publish_env(main: Path, repo: Path, *, home: Path | None = None) -> di
         env.pop(key, None)
     node_bin = find_node_bin(env.get('PATH'), home=home)
     if node_bin is not None:
-        env['PATH'] = str(node_bin) + os.pathsep + env.get('PATH', '')
+        env['PATH'] = str(node_bin) + (os.pathsep + env['PATH'] if env.get('PATH') else '')
     return env
 
 
@@ -100,8 +100,10 @@ def run_command(command: list[str], *, env: dict[str, str], lock_path: Path | No
             fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise SystemExit('The local nightly archive writer is active') from None
-        locked_env = dict(env, CT_NIGHTLY_LOCK_FD=str(lease.fileno()))
-        return subprocess.run(command, pass_fds=(lease.fileno(),), env=locked_env, check=False).returncode
+        fd = lease.fileno()
+        os.set_inheritable(fd, True)
+        locked_env = dict(env, CT_NIGHTLY_LOCK_FD=str(fd))
+        os.execvpe(command[0], command, locked_env)
 
 
 def main(argv: list[str] | None = None) -> int:
