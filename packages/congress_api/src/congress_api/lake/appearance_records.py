@@ -619,7 +619,9 @@ def extract_house_xml_observation(
             display_order = int(disp_raw) if disp_raw.isdigit() else w_idx
 
             witness_type = _opt_str(w_elem.get("witness-type") or value(w_elem, "witness-type"))
-            testified = _opt_bool(w_elem.get("testified") or value(w_elem, "testified"))
+            # The House records oath-taking separately from speaking on this listing.
+            testimony = w_elem.get("testified") or value(w_elem, "testified")
+            testified = False if testimony == "No, but took Oath" else _opt_bool(testimony)
             bioguide_id = _opt_str(
                 w_elem.get("bioguideID")
                 or w_elem.get("bioguide-id")
