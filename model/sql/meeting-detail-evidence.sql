@@ -35,12 +35,7 @@ WITH expanded AS (
   AND (c.event_id IS NULL OR c.event_id=m.event_id)
  LEFT JOIN selected_appearance_records a ON c.sha256=decode(a.record_sha_hex,'hex')
   AND a.source='congress_gov' AND a.status='completed'
-  AND a.parser_version IN (
-   '4333449972204344c14964786aa9f62337c343f6e61573343bb3ea8678a60a3c',
-   '619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a',
-   '6d9460f5ec203c24c508846092505a875710f565e1ff026479b542c7555e7d48',
-   'f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7',
-   '9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3'
-  )
+  AND (a.parser_version IN ({{QUALIFIED_DETAIL_VERSIONS}})
+   OR regexp_like(a.parser_version, '^congress_gov:v[2-9][0-9]*$'))
 )
 SELECT DISTINCT * FROM bound WHERE event_id IS NOT NULL

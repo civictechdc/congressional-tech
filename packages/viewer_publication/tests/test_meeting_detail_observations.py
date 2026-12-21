@@ -103,8 +103,15 @@ def observations(tmp_path_factory):
         event_id=20, collection_state='absent', appearances=[])))
     capture(21,response(21,retained=dict(parser_version=REPLAY_PROOF_VERSION,
         event_id=21, collection_state='absent', appearances=[])))
-    capture(None,response(22,listing=True,retained=dict(parser_version=REPLAY_PROOF_VERSION,
+    capture(22,response(22,listing=True,retained=dict(parser_version=REPLAY_PROOF_VERSION,
         event_id=None, collection_state='absent', appearances=[])),url=BASE)
+    # Semantic v2+ congress_gov versions qualify dynamically; v1 stays unqualified.
+    capture(23,response(23,retained=dict(parser_version='congress_gov:v2',
+        event_id=23, collection_state='absent', appearances=[])))
+    capture(None,response(24,listing=True,retained=dict(parser_version='congress_gov:v2',
+        event_id=None, collection_state='absent', appearances=[])),url=BASE)
+    capture(25,response(25,retained=dict(parser_version='congress_gov:v1',
+        event_id=25, collection_state='absent', appearances=[])))
 
     schema=pa.schema([('receipt_key',pa.string()),('receipt_line',pa.int32()),('capture_index',pa.int32()),
         ('sha256',pa.binary(32)),('retrieved_at',pa.timestamp('us',tz='UTC')),('mode',pa.string()),
@@ -155,7 +162,11 @@ def test_historical_detail_and_listing_keep_their_proof_versions(observations):
     assert rows[20]['successful_read']['proof_parser_version']==LEGACY_PROOF_VERSION
 
 
-@pytest.mark.parametrize('version,detail,listing', [(PROOF_VERSION,1,3), (REPLAY_PROOF_VERSION,21,22)])
+@pytest.mark.parametrize('version,detail,listing', [
+    (PROOF_VERSION,1,3),
+    (REPLAY_PROOF_VERSION,21,22),
+    ('congress_gov:v2',23,24),
+])
 def test_published_and_replayed_parsers_distinguish_detail_from_listing(observations,version,detail,listing):
     rows,_=observations
     assert rows[detail]['state']=='successful'
@@ -167,7 +178,7 @@ def test_published_and_replayed_parsers_distinguish_detail_from_listing(observat
 
 def test_planted_list_wrong_identity_unqualified_reader_and_redirect_are_unknown(observations):
     rows,_=observations
-    for event in (2,6,7,8,9,10,14):
+    for event in (2,6,7,8,9,10,14,25):
         assert rows[event]['state']=='unknown',event
         assert rows[event]['successful_read'] is None,event
     assert rows[6]['latest_attempt']['state']=='failed'  # Uncertain earlier response remains visible in summary.
