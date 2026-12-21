@@ -96,3 +96,27 @@ def test_model_release_bytes_and_identity_do_not_depend_on_threads_batches_or_a_
         assert manifest['release_id']==reference['release_id'],name
         assert files.keys()==expected.keys(),name
         assert [key for key in files if files[key]!=expected[key]]==[],name
+
+
+def test_video_selection_does_not_buffer_superseded_caches(tmp_path):
+    """A superseded cache exceeds the batch cap. Only the latest feeds Explorer."""
+    import pyarrow.parquet as pq
+    from congress_api.lake import video_records
+    from viewer_publication.archive_model import channel_directory_rows, selected_video_step
+    from congress_api.retention.provenance import json_input
+
+    engine = _runtime(tmp_path, 'old-caches', compute_threads=1, max_batch_bytes=1 << 20)
+    rows = []
+    for n, description in enumerate(("x" * (2 << 20), "current")):
+        data = {'youtube_videos_@AgRepublicans': {'1': dict(videoId=f'v{n}', description=description)}}
+        rows.append(video_records.build_row(f'{n:064x}', 'youtube_cache', json.dumps(data).encode(), parser_version='p'))
+    pq.write_table(video_records.table(rows), tmp_path / 'caches.parquet')
+    inputs = [dict(name='video_records', kind='parquet', path=str(tmp_path / 'caches.parquet')),
+        json_input(tmp_path, 'parser_versions', [dict(parser='video_records.youtube_cache', version='p')], parser='Utf8', version='Utf8'),
+        json_input(tmp_path, 'channel_directory', channel_directory_rows(), handle='Utf8', channel_id='Utf8', system_code='Utf8', committee_label='Utf8', role='Utf8')]
+    steps = [dict(name='youtube_cache_bodies', sql=f"SELECT '{1:064x}' AS record_sha"),
+        dict(name='youtube_api_bodies', sql="SELECT '' AS record_sha WHERE false"), selected_video_step()]
+    outputs = [parquet_output(tmp_path, 'videos', (Path(__file__).parents[3] / 'model/sql/entity-videos.sql').read_text(), ['video_key'])]
+    run_job(tmp_path / 'job', engine, inputs=inputs, steps=steps, outputs=outputs, queries=[])
+    video, = pq.read_table(tmp_path / 'videos.parquet').to_pylist()
+    assert video['video_key'] == 'youtube:v1' and video['source_description'] == 'current'

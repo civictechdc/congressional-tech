@@ -19,7 +19,7 @@ from viewer_publication.archive_format import MEETING_DICTIONARY, _settings
 from viewer_publication.archive_model_lifetimes import retire_relations
 from viewer_publication.archive_model_profile import expand_parser_version_rows, readings_bundle_version
 from viewer_publication.archive_model import (EMPTY_RECORDING_PAGE_VIDEO_EVENTS_SQL, EXPLORER_TABLES, RECORDING_DECISION_FIELDS, ROOT, SPICY_SCHEMAS, TRANSCRIPT_HEADINGS_UNAVAILABLE, VIDEO_KEY_ALIASES_SQL, WITNESSES_SQL, appearance_steps, channel_directory_rows, known_meetings_sql, meeting_records_have_document_references,
-    meeting_steps, recording_match_prep_steps, registry_inputs, selected_record_step, senate_page_prelim_links_sql)
+    meeting_steps, recording_match_prep_steps, registry_inputs, selected_record_step, selected_video_step, senate_page_prelim_links_sql)
 from viewer_publication.meeting_detail_observations import EMPTY_OBSERVATIONS
 from viewer_publication.release_gate import (BASE_PERSON_ALIASES, BASE_WITNESS_KEY_MAP, PRIOR_PEOPLE, PRIOR_WITNESSES,
     _write_prior_table)
@@ -186,11 +186,11 @@ def build_steps_and_outputs(*, output, has_document_references, has_caption_reso
         ), materialize=True),
         dict(name='banking_statement_document_reviews', sql=sql('banking-statement-document-reviews'), materialize=True),
         dict(name='witnesses_export', sql=WITNESSES_SQL, materialize=True),
-        selected_record_step('video_records', 'video_records'),
         selected_record_step('committee_records', 'committee_records'),
         dict(name='active_recording_decisions', sql='SELECT r.* FROM recording_decision_records r WHERE NOT EXISTS(SELECT 1 FROM recording_decision_records s WHERE s.supersedes=r.id)', materialize=True),
         dict(name='youtube_cache_bodies', sql=sql('youtube-cache-bodies'), materialize=True),
         dict(name='youtube_api_bodies', sql=sql('youtube-api-bodies'), materialize=True),
+        selected_video_step(),
         dict(name='ordered', sql='SELECT meeting_keys,measure_keys,filename,format,chambers,committee_keys,congress,document_date,document_date_status,hidden,cast(list_row AS INT) AS list_row FROM released_list WHERE coalesce(array_length(meeting_keys),0)>0', materialize=True),
         dict(name='known_meetings', sql=known_meetings_sql('ordered'), materialize=True),
         dict(name='recording_url_sources', sql="SELECT id,pattern,key_template,format,default_language,default_production FROM recording_sources WHERE kind='video_url'", materialize=True),
