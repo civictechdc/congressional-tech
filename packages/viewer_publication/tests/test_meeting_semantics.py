@@ -234,7 +234,8 @@ CAPTURES = ("SELECT cast(NULL AS VARCHAR) AS mode,cast(NULL AS BOOLEAN) AS compl
             "cast(NULL AS VARCHAR) AS member_path,cast(NULL AS VARCHAR) AS sniffed_format,cast(NULL AS VARCHAR) AS media_type,"
             "cast(NULL AS VARCHAR) AS retrieved_at,cast(NULL AS VARCHAR) AS original_path,"
             "cast(NULL AS VARCHAR) AS receipt_key,cast(NULL AS BIGINT) AS receipt_line,"
-            "cast(NULL AS BIGINT) AS capture_index,cast(NULL AS VARCHAR) AS run_id,cast(NULL AS VARCHAR) AS fidelity WHERE false")
+            "cast(NULL AS BIGINT) AS capture_index,cast(NULL AS VARCHAR) AS run_id,cast(NULL AS VARCHAR) AS fidelity,"
+            "cast(NULL AS VARCHAR) AS expansion WHERE false")
 
 
 def witness(name, links=(), kind=None):
@@ -309,7 +310,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
         json_input(tmp_path, 'capture_inputs', list(capture_rows), mode='Utf8',complete='Boolean',outcome='Utf8',
                    http_status='Int32',sha_hex='Utf8',family='Utf8',url='Utf8',requested_url='Utf8',context_url='Utf8',
                    member_path='Utf8',sniffed_format='Utf8',media_type='Utf8',retrieved_at='Utf8',original_path='Utf8',
-                   receipt_key='Utf8',receipt_line='Int64',capture_index='Int64',run_id='Utf8',fidelity='Utf8'),
+                   receipt_key='Utf8',receipt_line='Int64',capture_index='Int64',run_id='Utf8',fidelity='Utf8',expansion='Utf8'),
         json_input(tmp_path, 'appearance_records_input', records, record_sha_hex='Utf8', parser_version='Utf8', status='Utf8',
                    error_type='Utf8', source='Utf8', event_id='Int64', package_id='Utf8', declared_base='Utf8',
                    collection_state='Utf8', context_url='Utf8', appearances=list_of(struct(**APPEARANCE)), created='Utf8'),
@@ -356,16 +357,20 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
                  f"cast(NULL AS VARCHAR) AS requested_url,cast(NULL AS VARCHAR) AS context_url,cast(NULL AS VARCHAR) AS member_path,"
                  f"cast(NULL AS VARCHAR) AS sniffed_format,cast(NULL AS VARCHAR) AS media_type,cast(NULL AS VARCHAR) AS retrieved_at,"
                  f"'{path}' AS original_path,cast(NULL AS VARCHAR) AS receipt_key,cast(NULL AS BIGINT) AS receipt_line,"
-                 "cast(NULL AS BIGINT) AS capture_index,cast(NULL AS VARCHAR) AS run_id,cast(NULL AS VARCHAR) AS fidelity" for sha, path in paths) + ''.join(
+                 f"cast(NULL AS BIGINT) AS capture_index,cast(NULL AS VARCHAR) AS run_id,cast(NULL AS VARCHAR) AS fidelity,"
+                 f"cast(NULL AS VARCHAR) AS expansion" for sha, path in paths) + ''.join(
                  f" UNION ALL SELECT 'fetch' AS mode,true AS complete,'stored' AS outcome,cast(200 AS INT) AS http_status,"
                  f"{sha} AS sha256,'govinfo/mods' AS family,{text(url)} AS url,{text(url)} AS requested_url,"
                  f"cast(NULL AS VARCHAR) AS context_url,{text(member_path)} AS member_path,'xml' AS sniffed_format,"
                  f"'application/xml' AS media_type,'2026-10-31' AS retrieved_at,cast(NULL AS VARCHAR) AS original_path,"
                  "cast(NULL AS VARCHAR) AS receipt_key,cast(NULL AS BIGINT) AS receipt_line,"
-                 "cast(NULL AS BIGINT) AS capture_index,cast(NULL AS VARCHAR) AS run_id,cast(NULL AS VARCHAR) AS fidelity"
+                 "cast(NULL AS BIGINT) AS capture_index,cast(NULL AS VARCHAR) AS run_id,cast(NULL AS VARCHAR) AS fidelity,"
+                 "cast(NULL AS VARCHAR) AS expansion"
                  for sha, url, member_path in capture_contexts) + " UNION ALL SELECT mode,complete,outcome,http_status,"
                  "arrow_cast(decode(sha_hex,'hex'),'FixedSizeBinary(32)'),family,url,requested_url,context_url,member_path,"
-                 "sniffed_format,media_type,retrieved_at,original_path,receipt_key,receipt_line,capture_index,run_id,fidelity FROM capture_inputs", materialize=True),
+                 "sniffed_format,media_type,retrieved_at,original_path,receipt_key,receipt_line,capture_index,run_id,fidelity,expansion FROM capture_inputs", materialize=True),
+             dict(name='capture_evidence', sql='SELECT * FROM captures', materialize=True),
+             dict(name='good_archive_containers', sql=sql('good-archive-containers'), materialize=True),
              dict(name='senate_page_records', sql=sql('senate-page-records'), materialize=True),
              dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),
              dict(name='senate_page_prelim_links', sql=senate_page_prelim_links_sql(), materialize=True),
@@ -2000,3 +2005,50 @@ def test_compilation_panel_links_do_not_date_every_part_or_add_its_subcommittee(
         dict(component='part',meeting_keys=['1','2'],day='2023-05-02',committee_keys=['hsag15']),
         dict(component='testimony',meeting_keys=['1'],day='2023-01-01',committee_keys=['hsag03']),
     ]
+
+
+def test_capture_contexts_qualify_retained_mods_and_validated_zip_members(tmp_path):
+    mods_retained = record('mods-ret', 'mods', [witness('Retained Witness')], package_id='CHRG-118hhrg55555')
+    mods_zip_ok = record('mods-zip-ok', 'mods', [witness('Zip Witness')])
+    mods_zip_bad = record('mods-zip-bad', 'mods', [witness('Bad Zip Witness')], package_id='CHRG-118shrg88889')
+    container_ok = hashlib.sha256(b'zip-ok').hexdigest()
+    container_bad = hashlib.sha256(b'zip-bad').hexdigest()
+    captures = [
+        dict(sha_hex=mods_retained['record_sha_hex'], family='documents', mode='fetch', outcome='stored',
+             fidelity='retained-file', original_path='external-sources/govinfo/CHRG-118hhrg55555/mods.xml',
+             receipt_key='receipts/ret.jsonl.gz', receipt_line=1, capture_index=0, run_id='ret-run'),
+        dict(sha_hex=container_ok, family='documents', mode='fetch', complete=True, outcome='stored', http_status=200,
+             expansion='expanded', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88888.zip',
+             receipt_key='receipts/zip.jsonl.gz', receipt_line=1, capture_index=0, run_id='zip-run'),
+        dict(sha_hex=mods_zip_ok['record_sha_hex'], family='documents', mode='retained_import', outcome='stored',
+             url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88888.zip',
+             member_path='CHRG-118shrg88888/mods.xml',
+             receipt_key='receipts/zip.jsonl.gz', receipt_line=1, capture_index=1, run_id='zip-run'),
+        dict(sha_hex=container_bad, family='documents', mode='fetch', complete=False, outcome='stored', http_status=206,
+             expansion='expanded', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88889.zip',
+             receipt_key='receipts/zip.jsonl.gz', receipt_line=2, capture_index=0, run_id='zip-run'),
+        dict(sha_hex=mods_zip_bad['record_sha_hex'], family='documents', mode='retained_import', outcome='stored',
+             url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88889.zip',
+             member_path='CHRG-118shrg88889/mods.xml',
+             receipt_key='receipts/zip.jsonl.gz', receipt_line=2, capture_index=1, run_id='zip-run'),
+    ]
+    result = resolve(tmp_path, [mods_retained, mods_zip_ok, mods_zip_bad], [], {}, capture_rows=captures, details=True)
+    ctx_by_sha = {row['record_sha_hex']: row for row in result['capture_contexts']}
+    obs_by_sha = {row['record_sha_hex']: row for row in result['observations']}
+
+    # Retained MODS without URL classifies as 'mods' (not 'house_xml') and is qualified.
+    assert ctx_by_sha[mods_retained['record_sha_hex']]['source'] == 'mods'
+    assert ctx_by_sha[mods_retained['record_sha_hex']]['source_qualified'] is True
+    assert obs_by_sha[mods_retained['record_sha_hex']]['package_id'] == 'CHRG-118hhrg55555'
+
+    # Validated ZIP member is qualified and binds source_url, member_path, and package_id.
+    assert ctx_by_sha[mods_zip_ok['record_sha_hex']]['source'] == 'mods'
+    assert ctx_by_sha[mods_zip_ok['record_sha_hex']]['source_qualified'] is True
+    assert obs_by_sha[mods_zip_ok['record_sha_hex']]['member_path'] == 'CHRG-118shrg88888/mods.xml'
+    assert obs_by_sha[mods_zip_ok['record_sha_hex']]['source_url'] == 'https://www.govinfo.gov/content/pkg/CHRG-118shrg88888.zip'
+    assert obs_by_sha[mods_zip_ok['record_sha_hex']]['package_id'] == 'CHRG-118shrg88888'
+
+    # Unvalidated ZIP member stays unqualified and does not populate capture_contexts in appearance_observations.
+    assert ctx_by_sha[mods_zip_bad['record_sha_hex']]['source_qualified'] is False
+    assert obs_by_sha[mods_zip_bad['record_sha_hex']]['member_path'] is None
+    assert obs_by_sha[mods_zip_bad['record_sha_hex']]['source_url'] is None

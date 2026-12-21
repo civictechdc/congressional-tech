@@ -5,6 +5,7 @@ import re
 
 from congress_api.lake._record_producer import (
     CURRENT_PAGE_READINGS_SQL,
+    GOOD_ARCHIVE_CONTAINERS_SQL,
     INLINE_CONGRESS_MEETINGS_SQL,
     expected_records_sql,
 )
@@ -302,10 +303,12 @@ def completeness_checks(*,catalog_version,include_entities=False,
             ) AS cnt
         ), current_page_readings AS (
             {CURRENT_PAGE_READINGS_SQL}
+        ), good_archive_containers AS (
+            {GOOD_ARCHIVE_CONTAINERS_SQL}
         ), expected_mr AS (
-            {expected_records_sql('meeting_records')}
+            {expected_records_sql('meeting_records', include_containers_cte=False)}
         ), expected_ar AS (
-            {expected_records_sql('appearance_records')}
+            {expected_records_sql('appearance_records', include_containers_cte=False)}
         ), inline_cg_expected AS (
             SELECT DISTINCT CASE
                 WHEN source_url<>'' THEN source_url

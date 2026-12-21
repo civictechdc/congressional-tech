@@ -126,7 +126,9 @@ def test_identical_bytes_with_an_independent_source_context_remain_eligible(tmp_
 @pytest.mark.parametrize('unqualified', [
     dict(complete=False, http_status=500, outcome='failed', url='https://docs.house.gov/failed.xml'),
     dict(mode='expand', complete=True, outcome='stored', member_path='archive/wlist/100876.xml'),
+    dict(mode='retained_import', complete=None, outcome='stored', member_path='archive/wlist/100876.xml'),
     dict(outcome='stored', fidelity='exact-bytes', original_path='manual-copy/wlist/100876.xml'),
+    dict(outcome='stored', fidelity='exact-bytes', http_status=None, original_path=None),
 ])
 def test_unqualified_capture_cannot_restore_an_excluded_manual_roster(tmp_path, unqualified):
     extra = capture(MANUAL_SHA, receipt_key='receipts/unqualified.jsonl.gz', receipt_line=1,
@@ -136,6 +138,8 @@ def test_unqualified_capture_cannot_restore_an_excluded_manual_roster(tmp_path, 
     assert_original_occurrences(result['resolved'])
     manual = next(row for row in result['observations'] if row['record_sha_hex'] == MANUAL_SHA)
     assert manual['observation_eligible'] is False
+    extra_ctx = next(row for row in result['capture_contexts'] if row['receipt_key'] == 'receipts/unqualified.jsonl.gz')
+    assert extra_ctx['source_qualified'] is False
 
 
 @pytest.mark.parametrize('state', ['present', 'empty'])

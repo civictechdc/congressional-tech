@@ -439,6 +439,31 @@ GOOD_FETCH_CAPTURE_SQL = (
     "AND c.http_status BETWEEN 200 AND 299 AND c.sha256 IS NOT NULL"
 )
 
+GOOD_ARCHIVE_CONTAINERS_SQL = (
+    "SELECT DISTINCT receipt_key, receipt_line FROM captures "
+    "WHERE member_path IS NULL AND expansion = 'expanded' AND mode = 'fetch' "
+    "AND complete AND outcome IN ('stored', 'unchanged') "
+    "AND http_status BETWEEN 200 AND 299 AND sha256 IS NOT NULL"
+)
+
+RETAINED_FILE_CAPTURE_SQL = (
+    "c.mode = 'fetch' AND c.outcome IN ('stored', 'unchanged') "
+    "AND c.fidelity = 'retained-file' "
+    "AND nullif(trim(c.original_path), '') IS NOT NULL "
+    "AND c.sha256 IS NOT NULL"
+)
+
+QUALIFIED_ARCHIVE_MEMBER_SQL = (
+    "c.member_path IS NOT NULL AND c.mode IN ('fetch', 'retained_import') "
+    "AND c.outcome IN ('stored', 'unchanged') "
+    "AND c.sha256 IS NOT NULL "
+    "AND gac.receipt_key IS NOT NULL"
+)
+
+ROUTED_QUALIFIED_CAPTURE_SQL = (
+    f"(({GOOD_FETCH_CAPTURE_SQL}) OR ({RETAINED_FILE_CAPTURE_SQL}) OR ({QUALIFIED_ARCHIVE_MEMBER_SQL}))"
+)
+
 CONGRESS_GOV_CAPTURE_SQL = (
     "coalesce(c.sniffed_format, '') NOT IN ('html', 'pdf', 'zip', 'vtt', 'm3u8') "
     "AND lower(coalesce(c.media_type, '')) NOT LIKE '%html%' "
@@ -451,24 +476,31 @@ CONGRESS_GOV_CAPTURE_SQL = (
 HOUSE_XML_CAPTURE_SQL = (
     "(c.family IN ('house/meeting-xml', 'house/witness-xml', 'house/Committees') "
     "OR (lower(coalesce(c.url, c.requested_url, c.context_url, '')) LIKE '%docs.house.gov%' "
-    "AND (lower(coalesce(c.url, c.requested_url, c.context_url, '')) LIKE '%.xml%' OR c.sniffed_format = 'xml')))"
+    "AND (lower(coalesce(c.url, c.requested_url, c.context_url, '')) LIKE '%.xml%' OR c.sniffed_format = 'xml')) "
+    "OR (lower(coalesce(c.original_path, '')) LIKE '%docs_house_xml%' "
+    "AND (lower(coalesce(c.original_path, '')) LIKE '%.xml%' OR c.sniffed_format = 'xml')) "
+    "OR (lower(coalesce(c.original_path, '')) LIKE '%wlist%' "
+    "AND (lower(coalesce(c.original_path, '')) LIKE '%.xml%' OR c.sniffed_format = 'xml')))"
 )
 
 MODS_CAPTURE_SQL = (
     "(upper(coalesce(c.url, '')) LIKE '%CHRG%' "
     "OR upper(coalesce(c.requested_url, '')) LIKE '%CHRG%' "
     "OR upper(coalesce(c.context_url, '')) LIKE '%CHRG%' "
-    "OR upper(coalesce(c.member_path, '')) LIKE '%CHRG%') "
+    "OR upper(coalesce(c.member_path, '')) LIKE '%CHRG%' "
+    "OR upper(coalesce(c.original_path, '')) LIKE '%CHRG%') "
     "AND (c.family = 'govinfo/mods' "
     "OR ((lower(coalesce(c.url, '')) LIKE '%mods%' "
     "OR lower(coalesce(c.requested_url, '')) LIKE '%mods%' "
     "OR lower(coalesce(c.context_url, '')) LIKE '%mods%' "
-    "OR lower(coalesce(c.member_path, '')) LIKE '%mods%') "
+    "OR lower(coalesce(c.member_path, '')) LIKE '%mods%' "
+    "OR lower(coalesce(c.original_path, '')) LIKE '%mods%') "
     "AND (coalesce(c.sniffed_format, '') = 'xml' "
     "OR lower(coalesce(c.media_type, '')) LIKE '%xml%' "
     "OR lower(coalesce(c.url, c.requested_url, '')) LIKE '%.xml%' "
     "OR lower(coalesce(c.context_url, '')) LIKE '%/mods%' "
-    "OR lower(coalesce(c.member_path, '')) LIKE '%.xml%')))"
+    "OR lower(coalesce(c.member_path, '')) LIKE '%.xml%' "
+    "OR lower(coalesce(c.original_path, '')) LIKE '%.xml%')))"
 )
 
 SENATE_PAGE_CAPTURE_SQL = (
@@ -495,15 +527,16 @@ CURRENT_PAGE_READINGS_SQL = (
     "WHERE r.status IN ('completed', 'error', 'size_limit')"
 )
 _HOUSE_XML_URL = "lower(coalesce(c.url, c.requested_url, c.context_url, ''))"
+_HOUSE_XML_PATH = "lower(coalesce(c.original_path, ''))"
 HOUSE_XML_MEETING_ROUTE_SQL = (
     "((r.status = 'completed' AND r.xml_root = 'committee-meeting') "
     "OR (coalesce(r.status, '') <> 'completed' AND coalesce(c.family, '') <> 'house/witness-xml' "
-    f"AND {_HOUSE_XML_URL} NOT LIKE '%wlist%'))"
+    f"AND {_HOUSE_XML_URL} NOT LIKE '%wlist%' AND {_HOUSE_XML_PATH} NOT LIKE '%wlist%'))"
 )
 HOUSE_XML_WITNESS_ROUTE_SQL = (
     "((r.status = 'completed' AND r.xml_root = 'witness-list') "
     "OR (coalesce(r.status, '') <> 'completed' AND (c.family = 'house/witness-xml' "
-    f"OR {_HOUSE_XML_URL} LIKE '%wlist%')))"
+    f"OR {_HOUSE_XML_URL} LIKE '%wlist%' OR {_HOUSE_XML_PATH} LIKE '%wlist%')))"
 )
 MODS_ROUTE_SQL = "(coalesce(r.status, '') <> 'completed' OR r.xml_root IS NULL OR r.xml_root = 'mods')"
 # (source, capture predicate, reading parser joined as r, route over c and r)
@@ -523,11 +556,18 @@ ROUTES = {
 
 def _routed(table: str, select: str) -> list[str]:
     branches = []
+    container_join = (
+        " LEFT JOIN good_archive_containers gac "
+        "ON c.receipt_key = gac.receipt_key AND c.receipt_line = gac.receipt_line"
+    )
     for source, capture_sql, parser, route in ROUTES[table]:
-        join = (f" LEFT JOIN current_page_readings r ON c.sha256 = r.body_sha AND r.parser = '{parser}'"
-                if parser else "")
-        where = f"{GOOD_FETCH_CAPTURE_SQL} AND {capture_sql}" + (f" AND {route}" if route else "")
-        branches.append(f"SELECT {select.format(source=source)} FROM captures c{join} WHERE {where}")
+        reading_join = (
+            f" LEFT JOIN current_page_readings r ON c.sha256 = r.body_sha AND r.parser = '{parser}'"
+            if parser
+            else ""
+        )
+        where = f"{ROUTED_QUALIFIED_CAPTURE_SQL} AND {capture_sql}" + (f" AND {route}" if route else "")
+        branches.append(f"SELECT {select.format(source=source)} FROM captures c{container_join}{reading_join} WHERE {where}")
     return branches
 
 
@@ -535,14 +575,21 @@ def candidate_records_sql(table: str) -> str:
     """Producer work candidates: one row per (body, source). Reads `current_page_readings`."""
     branches = "\n    UNION ALL\n    ".join(
         _routed(table, "c.sha256, coalesce(c.stored_suffix, '') AS stored_suffix, '{source}' AS source"))
-    return (f"WITH classified AS (\n    {branches}\n)\nSELECT encode(sha256, 'hex') AS record_sha, "
-            "min(stored_suffix) AS stored_suffix, source FROM classified GROUP BY sha256, source")
+    return (
+        f"WITH good_archive_containers AS (\n    {GOOD_ARCHIVE_CONTAINERS_SQL}\n),\n"
+        f"classified AS (\n    {branches}\n)\n"
+        "SELECT encode(sha256, 'hex') AS record_sha, "
+        "min(stored_suffix) AS stored_suffix, source FROM classified GROUP BY sha256, source"
+    )
 
 
-def expected_records_sql(table: str) -> str:
+def expected_records_sql(table: str, *, include_containers_cte: bool = True) -> str:
     """The model's expected (record_sha_hex, source) set, from the same routes."""
-    return "\n    UNION\n    ".join(
+    branches = "\n    UNION\n    ".join(
         _routed(table, "DISTINCT lower(encode(c.sha256, 'hex')) AS record_sha_hex, '{source}' AS source"))
+    if not include_containers_cte:
+        return branches
+    return f"WITH good_archive_containers AS (\n    {GOOD_ARCHIVE_CONTAINERS_SQL}\n)\n{branches}"
 
 
 CANDIDATE_MEETING_RECORDS_SQL = candidate_records_sql("meeting_records")
@@ -610,6 +657,9 @@ def unreadable_decision(parser_name: str, parser_version: str, record_sha: str, 
     }
 
 
+DEFAULT_STAGE_CHUNK_SIZE = 2500
+
+
 def stage_record_table(
     *,
     parser_name: str,
@@ -631,6 +681,7 @@ def stage_record_table(
     unreadable_store: Any = None,
     pass_source_url: bool = False,
     readings: Any = None,
+    chunk_size: int = DEFAULT_STAGE_CHUNK_SIZE,
 ) -> dict[str, Any]:
     """Stage missing record rows from `captures` via native anti-join.
 
@@ -649,6 +700,9 @@ def stage_record_table(
     )
     from .readings import BackfillRequired
     from .tables import table_input
+
+    if type(chunk_size) is not int or chunk_size < 1:
+        raise ValueError(f"chunk_size must be a positive integer, got {chunk_size!r}")
 
     work = Path(work).resolve()
     work.mkdir(parents=True, exist_ok=False)
@@ -820,50 +874,94 @@ def stage_record_table(
             max_work_items,
         )
 
-    effective_local_root = local_root_path if local_root_path is not None else (work / "body-cache")
-    _prefetch_candidate_bodies(work_items, local_root=effective_local_root, raw_store=raw_store)
-
-    rows: list[dict[str, Any]] = []
+    using_owned_cache = local_root_path is None
+    effective_local_root = (work / "body-cache") if using_owned_cache else local_root_path
+    out_path = work / out_filename
     unreadable_records: list[dict[str, Any]] = []
     decision_time = decided_at or "2026-10-30T00:00:00Z"
 
-    for item in work_items:
-        rec_sha = item["record_sha"]
-        item_ver = str(item.get("parser_version") or _resolve_source_version(item["source"], version))
-        suffix = item["stored_suffix"] if item.get("stored_suffix") is not None else ".gz"
-        try:
-            payload_bytes = _read_candidate_body(
-                rec_sha,
-                suffix,
-                local_root=effective_local_root,
-                raw_store=raw_store,
-            )
-            kwargs: dict[str, Any] = {
-                "record_sha": rec_sha,
-                "source": item["source"],
-                "payload": payload_bytes,
-                "parser_version": item_ver,
-            }
-            if pass_source_url and item.get("source_url"):
-                kwargs["source_url"] = item.get("source_url")
-            rows.append(build_row_fn(**kwargs))
-        except (ValueError, KeyError, ET.ParseError, UnicodeDecodeError) as exc:
-            unreadable_records.append(unreadable_decision(parser_name, item_ver, rec_sha, exc, decision_time))
-    for inline_item in inline_items:
-        rec_sha = inline_item["record_sha"]
-        item_ver = str(inline_item["parser_version"])
-        try:
-            kwargs = {
-                "record_sha": rec_sha,
-                "source": inline_item["source"],
-                "payload": inline_item["payload"],
-                "parser_version": item_ver,
-            }
-            if pass_source_url and inline_item.get("source_url"):
-                kwargs["source_url"] = inline_item.get("source_url")
-            rows.append(build_row_fn(**kwargs))
-        except (ValueError, KeyError, ET.ParseError, UnicodeDecodeError) as exc:
-            unreadable_records.append(unreadable_decision(parser_name, item_ver, rec_sha, exc, decision_time))
+    # Sort combined work and inline items by table PK so incremental chunk writes preserve global order.
+    all_items: list[tuple[bool, Mapping[str, Any]]] = [
+        (False, item) for item in work_items
+    ] + [
+        (True, item) for item in inline_items
+    ]
+    all_items.sort(
+        key=lambda pair: (
+            pair[1]["record_sha"],
+            pair[1]["source"],
+            str(pair[1].get("parser_version") or _resolve_source_version(pair[1]["source"], version)),
+        )
+    )
+
+    writer: pq.ParquetWriter | None = None
+    produced_count = 0
+    succeeded = False
+    try:
+        for start in range(0, len(all_items), chunk_size):
+            chunk = all_items[start : start + chunk_size]
+            chunk_work_items = [item for is_inline, item in chunk if not is_inline]
+            chunk_cache_candidates: list[Path] = []
+            if using_owned_cache and chunk_work_items:
+                seen_cache: set[Path] = set()
+                for item in chunk_work_items:
+                    suffix = item["stored_suffix"] if item.get("stored_suffix") is not None else ".gz"
+                    for rel in _candidate_rel_paths(item["record_sha"], suffix):
+                        target = effective_local_root / rel
+                        if target not in seen_cache and not target.exists():
+                            seen_cache.add(target)
+                            chunk_cache_candidates.append(target)
+
+            chunk_rows: list[dict[str, Any]] = []
+            try:
+                if chunk_work_items:
+                    _prefetch_candidate_bodies(
+                        chunk_work_items,
+                        local_root=effective_local_root,
+                        raw_store=raw_store,
+                    )
+                for is_inline, item in chunk:
+                    rec_sha = item["record_sha"]
+                    item_ver = str(item.get("parser_version") or _resolve_source_version(item["source"], version))
+                    try:
+                        if is_inline:
+                            payload_bytes = item.pop("payload") if isinstance(item, dict) else item["payload"]
+                        else:
+                            suffix = item["stored_suffix"] if item.get("stored_suffix") is not None else ".gz"
+                            payload_bytes = _read_candidate_body(
+                                rec_sha,
+                                suffix,
+                                local_root=effective_local_root,
+                                raw_store=raw_store,
+                            )
+                        kwargs: dict[str, Any] = {
+                            "record_sha": rec_sha,
+                            "source": item["source"],
+                            "payload": payload_bytes,
+                            "parser_version": item_ver,
+                        }
+                        if pass_source_url and item.get("source_url"):
+                            kwargs["source_url"] = item.get("source_url")
+                        chunk_rows.append(build_row_fn(**kwargs))
+                    except (ValueError, KeyError, ET.ParseError, UnicodeDecodeError) as exc:
+                        unreadable_records.append(unreadable_decision(parser_name, item_ver, rec_sha, exc, decision_time))
+
+                if chunk_rows:
+                    chunk_table = table_fn(chunk_rows)
+                    if chunk_table.num_rows:
+                        if writer is None:
+                            writer = pq.ParquetWriter(out_path, chunk_table.schema)
+                        writer.write_table(chunk_table)
+                        produced_count += chunk_table.num_rows
+            finally:
+                for target in chunk_cache_candidates:
+                    target.unlink(missing_ok=True)
+        succeeded = True
+    finally:
+        if writer is not None:
+            writer.close()
+        if not succeeded:
+            out_path.unlink(missing_ok=True)
 
     unreadable_key = unreadable_path = unreadable_stage = unreadable_provenance = unreadable_custody = None
     pending = bool(unreadable_records and unreadable_store is None)
@@ -897,14 +995,14 @@ def stage_record_table(
             )
         unreadable_key = imported["key"]
 
-    produced_table = table_fn(rows)
-    out_path = work / out_filename
-    pq.write_table(produced_table, out_path)
+    if writer is None:
+        empty_table = table_fn([])
+        pq.write_table(empty_table, out_path)
     return dict(
         records=out_path,
         work_list=work_list_path,
         work_items=total_work_items,
-        produced=produced_table.num_rows,
+        produced=produced_count,
         parser_version=version,
         unreadable_key=unreadable_key,
         unreadable_path=unreadable_path,
