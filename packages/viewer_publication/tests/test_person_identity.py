@@ -779,21 +779,21 @@ def test_directory_references_keep_roster_and_statement_matches_separate(tmp_pat
                     'other-card': {'matched': ('one',None), 'statement': (None,None)}}
 
 
-def test_inferred_initial_does_not_rekey_a_cited_review_destination(tmp_path):
+def _held_profile_inputs(tmp_path, prior=(), overrides=()):
+    from congress_api.retention.provenance import json_input
+    from viewer_publication.release_gate import PRIOR_WITNESSES
+
+    path = tmp_path / 'prior_witnesses.parquet'
+    pq.write_table(pa.Table.from_pylist(list(prior), schema=PRIOR_WITNESSES), path)
+    return [dict(name='prior_witnesses', kind='parquet', path=str(path)),
+            json_input(tmp_path, 'appearance_overrides', list(overrides), **REGISTRIES['appearance_overrides'])]
+
+
+def _person_assignments(tmp_path, facts, decisions, prior=(), overrides=()):
     from congress_api.retention.provenance import json_input, run_job
 
-    original = _expected_person_v1('alex lee', 'policy institute')
-    initial = _expected_person_v1('alex lee', 'policy institute', 'j')
-    facts = [dict(witness_key=k, name='Alex Lee', name_key='alex lee', org_key='policy institute',
-                  middle_norm=mid, suffix_norm='', record_sha_hex='a' * 64, source_locator=k)
-             for k, mid in [('cited', ''), ('new', 'j'), ('other', ''), ('stale', ''), ('revoked', '')]]
-    def decision(key, sha):
-        return dict(decision_id='merge-' + key, action='accepted', kind='merge', witness_key='from-' + key,
-                    target_key=original, review_refs=[dict(role='target', witness_key=key, record_sha=sha * 64,
-                                                         source_locator=key, prior_person_key=original)])
-    decisions = [decision('cited', 'a'), decision('stale', 'b'), decision('revoked', 'a'),
-                 dict(action='revoked', target_key='merge-revoked', decision_id='undo')]
     inputs = [
+        *_held_profile_inputs(tmp_path, prior, overrides),
         json_input(tmp_path, 'person_decisions', decisions, **REGISTRIES['person_decisions']),
         json_input(tmp_path, 'spicy_members', [], bioguide_id='Utf8'),
         json_input(tmp_path, 'banking_source_statements', [], author_bioguide_id='Utf8', record_sha='Utf8',
@@ -805,8 +805,38 @@ def test_inferred_initial_does_not_rekey_a_cited_review_destination(tmp_path):
     sql = (Path(__file__).parents[3] / 'model/sql/witness-people.sql').read_text()
     result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs,
                      steps=[], outputs=[], queries=[dict(name='people', sql=sql)])
-    assert {row['witness_key']: row['person_key'] for row in result['people']} == {
+    return {row['witness_key']: row['person_key'] for row in result['people']}
+
+
+def test_inferred_initial_does_not_rekey_a_cited_review_destination(tmp_path):
+    original = _expected_person_v1('alex lee', 'policy institute')
+    initial = _expected_person_v1('alex lee', 'policy institute', 'j')
+    facts = [dict(witness_key=k, name='Alex Lee', name_key='alex lee', org_key='policy institute',
+                  middle_norm=mid, suffix_norm='', record_sha_hex='a' * 64, source_locator=k)
+             for k, mid in [('cited', ''), ('new', 'j'), ('other', ''), ('stale', ''), ('revoked', '')]]
+    def decision(key, sha):
+        return dict(decision_id='merge-' + key, action='accepted', kind='merge', witness_key='from-' + key,
+                    target_key=original, review_refs=[dict(role='target', witness_key=key, record_sha=sha * 64,
+                                                         source_locator=key, prior_person_key=original)])
+    decisions = [decision('cited', 'a'), decision('stale', 'b'), decision('revoked', 'a'),
+                 dict(action='revoked', target_key='merge-revoked', decision_id='undo')]
+    assert _person_assignments(tmp_path, facts, decisions) == {
         'cited': original, 'new': initial, 'other': initial, 'stale': initial, 'revoked': initial}
+
+
+def test_identity_hold_does_not_transfer_a_profile_when_parser_output_changes(tmp_path):
+    person = _expected_person_v1('alex lee', 'policy institute')
+    prior = [dict(witness_key=k, source='mods', record_sha=bytes.fromhex('a' * 64), source_locator=k, person_key=p)
+             for k, p in [('changed', 'prior'), ('same', person), ('pending', None), ('other', 'prior'),
+                          ('different-body', 'prior'), ('active', 'prior')]]
+    facts = [dict(witness_key=p['witness_key'], name='Alex Lee', name_key='alex lee', org_key='policy institute',
+                  middle_norm='', suffix_norm='', source='mods', record_sha_hex='a' * 64, source_locator=p['source_locator'])
+             for p in prior]
+    overrides = [dict(source='mods', record_sha=('b' if k == 'different-body' else 'a') * 64, base_locator=k,
+                      status='active' if k == 'active' else 'held_pending_identity_review')
+                 for k in ('changed', 'same', 'pending', 'different-body', 'active')]
+    assert _person_assignments(tmp_path, facts, [], prior, overrides) == {
+        'same': person, 'other': person, 'different-body': person, 'active': person}
 
 
 def test_reviewed_member_statements_keep_public_author_identity_and_count_only_rosters(tmp_path):
@@ -833,6 +863,7 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     decisions = [dict(decision_id='review-' + key, action='accepted', kind='merge',
                       witness_key=key, target_key=target) for key, target in targets]
     inputs = [
+        *_held_profile_inputs(tmp_path),
         json_input(tmp_path, 'person_decisions', decisions, **REGISTRIES['person_decisions']),
         json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('P000617', 'B001066', 'C000880')], bioguide_id='Utf8'),
         json_input(tmp_path, 'banking_source_statements', [dict(author_bioguide_id='C000880',record_sha='a'*64,
@@ -1029,6 +1060,7 @@ def test_person_promotion_links_former_and_undated_members_and_filters_document_
              name='Jane Doe', name_key='jane doe', org_key='', occasion='package:7', source_priority=1),
     ]
     inputs = [
+        *_held_profile_inputs(tmp_path),
         json_input(tmp_path, 'person_decisions', [], **REGISTRIES['person_decisions']),
         json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('G000365', 'I000055')], bioguide_id='Utf8'),
         json_input(tmp_path, 'banking_source_statements', [], author_bioguide_id='Utf8', record_sha='Utf8',

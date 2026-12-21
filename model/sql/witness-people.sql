@@ -162,7 +162,19 @@ WITH active_decisions AS (
  JOIN canonical_kept ck ON ck.witness_key=f.superseded_by
  WHERE f.superseded_by IS NOT NULL
   AND coalesce(f.eff_witness_type,'') NOT IN ('statement_for_record','member_statement','record_material')
+), assigned AS (
+ SELECT * FROM canonical_kept
+ UNION ALL
+ SELECT * FROM superseded_inherited
+), held_profiles AS (
+ -- A parser change can redirect a profile even when its override is inactive.
+ -- Keep the witness citation, but withhold a changed assignment until review.
+ SELECT p.witness_key,p.person_key
+ FROM appearance_overrides h
+ JOIN prior_witnesses p ON h.source=p.source AND h.record_sha=lower(encode(p.record_sha,'hex'))
+  AND h.base_locator=p.source_locator
+ WHERE h.status='held_pending_identity_review'
 )
-SELECT * FROM canonical_kept
-UNION ALL
-SELECT * FROM superseded_inherited
+SELECT a.*
+FROM held_profiles h RIGHT JOIN assigned a ON h.witness_key=a.witness_key
+WHERE h.witness_key IS NULL OR a.person_key=h.person_key
