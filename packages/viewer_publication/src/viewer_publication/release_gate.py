@@ -2070,6 +2070,37 @@ def verdict(report, causes):
     return reasons, named_summary
 
 
+def _is_declared_overrideable_auto_reason(reason, declared_gids, declared_files):
+    """True only for data-only/unattended scope-mismatch reasons covered by declared-changes.json."""
+    if not isinstance(reason, str):
+        return False
+    if reason.startswith((
+        'data-only night: the candidate differs from the live release in ',
+        'data-only night: the candidate names no ',
+        'data-only night: the live release keeps no ',
+        'data-only night: the candidate read no receipt the live release did not',
+    )):
+        return True
+    prefix, suffix = 'automatic causes: ', ' differences are not additions the traced proof reads, so it ran no check'
+    if reason.startswith(prefix) and reason.endswith(suffix) and reason[len(prefix):-len(suffix)].isdigit():
+        return True
+    for gid in declared_gids:
+        if (reason.startswith(f'data-only night: {gid} (')
+                and not gid.startswith('recordings.parquet|added keys|')
+                and (reason.endswith(' is not a difference new receipts alone explain; it needs a cause record')
+                     or (' removes more than the ' in reason and reason.endswith(' rows one unattended night may'))
+                     or (' is more than the ' in reason and ' rows this night may add or change ' in reason))):
+            return True
+        if reason.startswith(f'automatic causes: {gid} (') and reason.endswith(' is not an addition that can be traced'):
+            return True
+    for file_name in declared_files:
+        if (reason.startswith(f'data-only night: {file_name} moves ')
+                and ' rows across its groups, more than the ' in reason
+                and ' this night may ' in reason):
+            return True
+    return False
+
+
 def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evidence_base=None, evidence_candidate=None, history=(),
                           automatic=None, declared_changes=None, relationship_invariants=None):
     """Write the comparison report, then refuse on any gate 1 or gate 2 finding.
@@ -2093,23 +2124,26 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
             base_dir, candidate_dir, evidence_base=evidence_base, evidence_candidate=evidence_candidate, history=history
         ), None
     explicit_causes = causes is not None
+    auto_entries = []
     try:
         if automatic is not None:
             params = inspect.signature(automatic).parameters
             accepts_diff = 'diff' in params or any(p.kind == inspect.Parameter.VAR_KEYWORD for p in params.values())
-            entries, report['automatic_reasons'] = (
+            auto_entries, report['automatic_reasons'] = (
                 automatic(report, diff=diff) if (diff is not None and accepts_diff) else automatic(report)
             )
-            if entries:
+            if auto_entries:
                 named = {e['id'] for e in (causes or {}).get('groups', [])}
                 causes = dict(causes or dict(version=1, base_release_id=report['base_release'],
                                               candidate_release_id=report['candidate_release'], groups=[]))
-                causes['groups'] = [*causes['groups'], *(e for e in entries if e['id'] not in named)]
-                report['automatic_causes'] = entries
+                causes['groups'] = [*causes['groups'], *(e for e in auto_entries if e['id'] not in named)]
+                report['automatic_causes'] = auto_entries
     finally:
         if diff is not None:
             diff.con.close()
     declared_reasons = []
+    declared_covered = False
+    declared_gids, declared_files = set(), set()
     if declared_changes is not None:
         bound_ok = causes is None or (causes.get('base_release_id'), causes.get('candidate_release_id')) == (
             report['base_release'], report['candidate_release'])
@@ -2125,7 +2159,12 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
             causes = dict(causes or dict(version=1, base_release_id=report['base_release'],
                                           candidate_release_id=report['candidate_release'], groups=[]))
             causes['groups'] = [*causes['groups'], *(e for e in decl_entries if e['id'] not in covered)]
+            declared_covered = True
+            declared_gids = {e['id'] for e in decl_entries}
+            declared_files = {gid.split('|', 1)[0] for gid in declared_gids}
     report['reasons'], report['named_corrections'] = verdict(report, causes)
+    if declared_covered and report['reasons']:
+        declared_covered = False
     if declared_reasons:
         report['reasons'] = [*report['reasons'], *(r for r in declared_reasons if r not in report['reasons'])]
     proven_entries = report['link_rule'].get('proven_corrections', [])
@@ -2137,11 +2176,18 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
     if not explicit_causes:
         # A verified comparison group can still be outside the unattended policy, and a re-fetch
         # group with neither automatic capture verification nor a cause record must not pass (ct-xyo9).
-        # Matching declared-changes.json entries must never bypass automatic_reasons or ct-xyo9 checks.
-        if automatic is not None:
+        # Matching declared-changes.json entries only supersede data-only/unattended scope-mismatch
+        # refusals when automatic returned no entries; non-scope refusals and ct-xyo9 checks still run.
+        if automatic is not None and not (declared_covered and not auto_entries):
             auto_reasons = report.get('automatic_reasons', [])
             report['reasons'] = [*report['reasons'], *(r for r in auto_reasons if r not in report['reasons'])]
         else:
+            if automatic is not None:
+                blocked_auto = [
+                    r for r in report.get('automatic_reasons', [])
+                    if not _is_declared_overrideable_auto_reason(r, declared_gids, declared_files)
+                ]
+                report['reasons'] = [*report['reasons'], *(r for r in blocked_auto if r not in report['reasons'])]
             refetch = [dict(g, file=name) for name, facts in report['files'].items()
                        for g in facts['groups'] if g.get('refetch_only')]
             gate_reasons = [

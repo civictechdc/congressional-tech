@@ -18,7 +18,7 @@ from docspec_client.client import NativeDatasets
 from viewer_publication.archive_format import MEETING_DICTIONARY, _settings
 from viewer_publication.archive_model_lifetimes import retire_relations
 from viewer_publication.archive_model_profile import expand_parser_version_rows, readings_bundle_version
-from viewer_publication.archive_model import (EMPTY_RECORDING_PAGE_VIDEO_EVENTS_SQL, EXPLORER_TABLES, RECORDING_DECISION_FIELDS, ROOT, SPICY_SCHEMAS, TRANSCRIPT_HEADINGS_UNAVAILABLE, VIDEO_KEY_ALIASES_SQL, WITNESSES_SQL, appearance_steps, channel_directory_rows, known_meetings_sql, meeting_records_have_document_references,
+from viewer_publication.archive_model import (EMPTY_RECORDING_PAGE_VIDEO_EVENTS_SQL, EXPLORER_TABLES, RECORDING_DECISION_FIELDS, ROOT, SPICY_SCHEMAS, TRANSCRIPT_HEADINGS_UNAVAILABLE, VIDEO_KEY_ALIASES_SQL, WITNESSES_SQL, appearance_records_have_rank_credentials, appearance_steps, channel_directory_rows, effective_appearance_step, known_meetings_sql, meeting_records_have_document_references,
     meeting_steps, recording_match_prep_steps, registry_inputs, selected_record_step, selected_video_step, senate_page_prelim_links_sql)
 from viewer_publication.meeting_detail_observations import EMPTY_OBSERVATIONS
 from viewer_publication.release_gate import (BASE_PERSON_ALIASES, BASE_WITNESS_KEY_MAP, PRIOR_PEOPLE, PRIOR_WITNESSES,
@@ -35,11 +35,52 @@ def scoped_captures(spec, work):
     pool on the tables it measures, not on the document model's join over all captures."""
     work.mkdir(parents=True, exist_ok=True)
     path = work / 'captures.parquet'
+    captures_path = spec['captures']['path']
+    meetings_path = spec['meeting_records']['path']
+    appearances_path = spec['appearance_records']['path']
     with duckdb.connect(config=dict(memory_limit='800MB', threads=2, temp_directory=str(work / 'duckdb'))) as db:
-        db.execute(f"""COPY (SELECT * FROM read_parquet('{spec['captures']['path']}') c
-            WHERE sha256 IS NOT NULL AND (family='pipeline-data' OR sha256 IN
-             (SELECT record_sha FROM read_parquet('{spec['meeting_records']['path']}') UNION
-              SELECT record_sha FROM read_parquet('{spec['appearance_records']['path']}')))) TO '{path}' (FORMAT PARQUET)""")
+        db.execute(f"""COPY (
+            WITH wanted_shas AS (
+                SELECT record_sha AS sha256 FROM read_parquet('{meetings_path}') WHERE record_sha IS NOT NULL
+                UNION
+                SELECT record_sha AS sha256 FROM read_parquet('{appearances_path}') WHERE record_sha IS NOT NULL
+            ),
+            member_lines AS (
+                SELECT DISTINCT receipt_key, receipt_line
+                FROM read_parquet('{captures_path}')
+                WHERE member_path IS NOT NULL
+                  AND sha256 IN (SELECT sha256 FROM wanted_shas)
+            ),
+            container_shas AS (
+                SELECT DISTINCT c.sha256
+                FROM read_parquet('{captures_path}') c
+                JOIN member_lines m USING (receipt_key, receipt_line)
+                WHERE c.member_path IS NULL
+                  AND c.expansion = 'expanded'
+                  AND c.sha256 IS NOT NULL
+            )
+            SELECT * FROM read_parquet('{captures_path}') c
+            WHERE c.sha256 IS NOT NULL AND (
+                c.family = 'pipeline-data'
+                OR c.sha256 IN (SELECT sha256 FROM wanted_shas)
+                OR (
+                    c.member_path IS NULL
+                    AND c.expansion = 'expanded'
+                    AND EXISTS (
+                        SELECT 1 FROM member_lines m
+                        WHERE m.receipt_key = c.receipt_key AND m.receipt_line = c.receipt_line
+                    )
+                )
+                OR (
+                    c.member_path IS NULL
+                    AND c.mode = 'fetch'
+                    AND c.complete
+                    AND c.outcome IN ('stored', 'unchanged')
+                    AND c.http_status BETWEEN 200 AND 299
+                    AND c.sha256 IN (SELECT sha256 FROM container_shas)
+                )
+            )
+        ) TO '{path}' (FORMAT PARQUET)""")
     return path
 
 
@@ -144,15 +185,18 @@ def frozen_ledger_inputs(release, work):
     ]
 
 
-def build_steps_and_outputs(*, output, has_document_references, has_caption_resources):
+def build_steps_and_outputs(*, output, has_document_references, has_caption_resources, has_rank_credentials=True):
     """Build the ordered frozen Explorer steps and outputs."""
     output = Path(output)
+    raw_appearance_step = selected_record_step('appearance_records', 'appearance_records_input')
+    raw_appearance_step['name'] = 'selected_appearance_records_raw'
     steps = [
         dict(name='meeting_records_input', sql="SELECT lower(encode(record_sha,'hex')) AS record_sha_hex,parser_version,status,error_type,source,meetings FROM meeting_records", materialize=True),
         selected_record_step('meeting_records', 'meeting_records_input'),
         # The lake table as the model's prepared appearance input (archive_model._normalize_appearance_rows).
         dict(name='appearance_records_input', sql="SELECT lower(encode(record_sha,'hex')) AS record_sha_hex,* EXCLUDE(record_sha),cast(NULL AS VARCHAR) AS context_url FROM appearance_records_lake", materialize=True),
-        selected_record_step('appearance_records', 'appearance_records_input'),
+        raw_appearance_step,
+        effective_appearance_step(root=ROOT, has_rank_credentials=has_rank_credentials),
         *meeting_steps(has_document_references=has_document_references),
         dict(name='person_nicknames', sql=sql('person-nicknames'), materialize=True),
         dict(name='appearance_people', sql=sql('appearance-people'), materialize=True),
@@ -260,6 +304,7 @@ def main(argv=None):
         output=args.output,
         has_document_references=meeting_records_have_document_references(spec['meeting_records']['path']),
         has_caption_resources=has_caption_resources,
+        has_rank_credentials=appearance_records_have_rank_credentials(spec['appearance_records']['path']),
     )
     # The maintained lifetime plan releases each relation at its last reader.
     job = retire_relations(dict(scratch=str(work / 'native'), inputs=inputs, steps=steps, outputs=outputs, queries=[]))

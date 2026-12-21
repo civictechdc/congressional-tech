@@ -3573,3 +3573,171 @@ def test_declared_changes_cannot_bypass_automatic_reasons_or_ct_xyo9_checks(tmp_
             report_path=tmp_path / 'rec-refused.json',
             declared_changes=doc, relationship_invariants=rel_ok,
         )
+
+
+def test_declared_changes_passes_on_data_only_scope_mismatch_and_keeps_safety_gates(tmp_path, monkeypatch):
+    import re
+    from viewer_publication import release_comparison, release_gate
+
+    rel_ok = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}
+    doc = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-rollout',
+            'ticket': 'ct-test',
+            'reason': 'Intentional parser bump',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4},
+            ],
+        }],
+    }
+    scope_reasons = [
+        'data-only night: the candidate differs from the live release in profile.parser_versions.mods',
+        'data-only night: the candidate read no receipt the live release did not, so nothing explains a difference',
+        'data-only night: detail.parquet|changed title|value differs on matched key (2) is more than the 50 rows this night may add or change (the lesser of 2% of 1000 and 5 for each of its 0 new receipts)',
+        'data-only night: detail.parquet moves 2 rows across its groups, more than the 50 this night may (the lesser of 6% of the file and 15 for each of its 0 new receipts)',
+        'automatic causes: 1 differences are not additions the traced proof reads, so it ran no check',
+    ]
+
+    # 1. Passing rollout with automatic_causes enabled and matching declared-changes.json.
+    base_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(base_report)))
+    ok_path = tmp_path / 'rollout-ok.json'
+    out = release_gate.require_release_gates(
+        tmp_path / 'base', tmp_path / 'cand', None,
+        report_path=ok_path,
+        automatic=lambda report: ([], list(scope_reasons)),
+        declared_changes=doc, relationship_invariants=rel_ok,
+    )
+    assert out['reasons'] == []
+    assert out['declared_changes']['matched'][0]['change_id'] == 'chg-rollout'
+    assert out['automatic_reasons'] == scope_reasons
+
+    # Also covers non-receipt-explainable group reasons when every failing group is declared.
+    other_scope_reasons = [
+        'data-only night: detail.parquet|changed title|value differs on matched key (2) is not a difference new receipts alone explain; it needs a cause record',
+        'automatic causes: detail.parquet|changed title|value differs on matched key (2) is not an addition that can be traced',
+    ]
+    out2 = release_gate.require_release_gates(
+        tmp_path / 'base', tmp_path / 'cand', None,
+        report_path=tmp_path / 'rollout-ok-2.json',
+        automatic=lambda report: ([], list(other_scope_reasons)),
+        declared_changes=doc, relationship_invariants=rel_ok,
+    )
+    assert out2['reasons'] == []
+
+    # 2a. Unproven refetch_only group STILL refuses even with declared-changes + automatic scope mismatch.
+    refetch_report = _declared_report(
+        failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2)],
+        files={'list.parquet': {'groups': [dict(file='list.parquet', group='added rows', cause='re-fetch', count=1, refetch_only=True)]}},
+    )
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(refetch_report)))
+    with pytest.raises(ValueError, match='requires automatic capture verification or a cause record'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-refetch.json',
+            automatic=lambda report: ([], list(scope_reasons)),
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+
+    # 2b. Unproven recordings.parquet|added keys STILL refuses even if declared.
+    rec_doc = json.loads(json.dumps(doc))
+    rec_doc['changes'][0]['allowed_groups'].append(
+        {'file': 'recordings.parquet', 'group': 'added keys', 'cause': 'empty event_ids; source not traced', 'max_count': 2}
+    )
+    rec_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+        dict(file='recordings.parquet', group='added keys', cause='empty event_ids; source not traced', count=1),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(rec_report)))
+    with pytest.raises(ValueError, match='added recordings require page and receipt verification or a cause record'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-rec.json',
+            automatic=lambda report: ([], list(scope_reasons)),
+            declared_changes=rec_doc, relationship_invariants=rel_ok,
+        )
+
+    # 3. Uncovered failing group STILL refuses with automatic_reasons preserved.
+    uncovered_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+        dict(file='list.parquet', group='removed rows', cause='unexplained', count=-1),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(uncovered_report)))
+    with pytest.raises(ValueError, match='undeclared failing group'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-uncovered.json',
+            automatic=lambda report: ([], list(scope_reasons)),
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+    uncovered_out = json.loads((tmp_path / 'rollout-uncovered.json').read_text())
+    assert scope_reasons[0] in uncovered_out['reasons']
+
+    # 4. Partial automatic entries + automatic_reasons STILL refuse.
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(base_report)))
+    partial_entry = dict(
+        id='detail.parquet|changed title|value differs on matched key',
+        count=2, disposition='explained', cause='partial', tickets=['ct-test'], automatic=True,
+    )
+    with pytest.raises(ValueError, match='the candidate differs from the live release'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-partial.json',
+            automatic=lambda report: ([partial_entry], [scope_reasons[0]]),
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+
+    # 5. Non-scope automatic refusals (link rule, column loss, dropped live receipt) STILL refuse.
+    for idx, blocked_reason in enumerate((
+        'automatic causes: the link rule failed',
+        'data-only night: detail.parquet:title lost 100 of its 1000 values, more than the 5% one unattended night may',
+        'data-only night: 1 receipts the live release read are absent from the candidate (first [\'r1\'])',
+    )):
+        with pytest.raises(ValueError, match=re.escape(blocked_reason)):
+            release_gate.require_release_gates(
+                tmp_path / 'base', tmp_path / 'cand', None,
+                report_path=tmp_path / f'rollout-blocked-{idx}.json',
+                automatic=lambda report, r=blocked_reason: ([], [r]),
+                declared_changes=doc, relationship_invariants=rel_ok,
+            )
+
+    # 6. Hard invariants (missing, dangling, published_and_retired, relationship_invariants) STILL refuse.
+    for idx, bad_rule in enumerate((
+        dict(ok=False, missing=1, missing_keys=['k1'], dangling=0, dangling_keys=[],
+             published_and_retired=0, published_and_retired_keys=[], unchecked=[],
+             changed=0, changed_answers=[], lookup_changed=0, lookup_changed_answers=[],
+             address_changed=0, address_changed_answers=[]),
+        dict(ok=False, missing=0, missing_keys=[], dangling=1, dangling_keys=['k2'],
+             published_and_retired=0, published_and_retired_keys=[], unchecked=[],
+             changed=0, changed_answers=[], lookup_changed=0, lookup_changed_answers=[],
+             address_changed=0, address_changed_answers=[]),
+        dict(ok=False, missing=0, missing_keys=[], dangling=0, dangling_keys=[],
+             published_and_retired=1, published_and_retired_keys=['k3'], unchecked=[],
+             changed=0, changed_answers=[], lookup_changed=0, lookup_changed_answers=[],
+             address_changed=0, address_changed_answers=[]),
+    )):
+        bad_report = _declared_report(
+            failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2)],
+            link_rule=bad_rule,
+        )
+        monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(bad_report)))
+        with pytest.raises(ValueError, match='link_rule'):
+            release_gate.require_release_gates(
+                tmp_path / 'base', tmp_path / 'cand', None,
+                report_path=tmp_path / f'rollout-rule-{idx}.json',
+                automatic=lambda report: ([], list(scope_reasons)),
+                declared_changes=doc, relationship_invariants=rel_ok,
+            )
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(base_report)))
+    with pytest.raises(ValueError, match='lost_witness_keys'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-rel.json',
+            automatic=lambda report: ([], list(scope_reasons)),
+            declared_changes=doc,
+            relationship_invariants={**rel_ok, 'lost_witness_keys': 1},
+        )
