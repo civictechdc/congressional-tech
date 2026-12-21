@@ -341,6 +341,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
     sha_allowlist_xml = 'd6' * 32
     sha_newlist_house_meeting = 'd7' * 32
     sha_bare_wlist_path = 'd8' * 32
+    sha_opaque, sha_unpaired, sha_incomplete, sha_other_root = (f'{n:02x}' * 32 for n in range(1, 5))
 
     capture_rows = [
         # 1. Non-House XML with xml_root='committee-meeting' -> NOT a candidate
@@ -589,9 +590,25 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         ),
     ]
 
+    # The retained response has no package in its path. Separate evidence names the
+    # hearing, but lacks an HTTP status. Neither row alone identifies a usable print.
+    retained = dict(receipt_key='copies', capture_index=0, family='govinfo/mods', mode='fetch',
+                    outcome='stored', fidelity='retained-file', original_path='archive/response.bin',
+                    stored_suffix='.gz', sniffed_format='xml')
+    context = dict(receipt_key='context', capture_index=0, family='govinfo/mods', mode='fetch',
+                   complete=True, outcome='stored', fidelity='exact-bytes', stored_suffix='.gz',
+                   context_url='https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg65432/mods.xml',
+                   media_type='application/xml', sniffed_format='xml')
+    for line, sha in enumerate((sha_opaque, sha_unpaired, sha_incomplete, sha_other_root), 1):
+        if sha != sha_unpaired:
+            capture_rows.append(dict(retained, receipt_line=line, body_hex=sha))
+        capture_rows.append(dict(context, receipt_line=line, body_hex=sha, complete=sha != sha_incomplete))
+
     reading_rows = []
     sniff_rows = []
     for row in capture_rows:
+        if row['receipt_key'] == 'copies':
+            continue  # One reading per body, even with multiple captures.
         bhex = row['body_hex']
         if bhex is None:
             continue
@@ -605,9 +622,9 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
             xml_root = 'witness-list'
         elif bhex in (sha_non_mods_xml, sha_mods_xml, sha_retained_mods, sha_zip_mods_ok, sha_zip_mods_bad_container,
                       sha_bare_retained_import, sha_partial_206, sha_zip_mods_digest_matched, sha_zip_mods_unmatched,
-                      sha_zip_mods_complete_true):
+                      sha_zip_mods_complete_true, sha_opaque, sha_unpaired, sha_incomplete):
             xml_root = 'mods'
-        elif bhex == sha_house_amendment:
+        elif bhex in (sha_house_amendment, sha_other_root):
             xml_root = 'amendment-doc'
         r_status = ('size_limit' if bhex == sha_cg_sizelimit
                     else 'error' if bhex in (sha_house_wlist_unread, sha_retained_wlist, sha_retained_meeting,
@@ -615,7 +632,8 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
                     else 'completed')
         reading_rows.append(dict(body_hex=bhex, parser=fmt, parser_version=f'{fmt}-1', status=r_status, xml_root=xml_root))
 
-    # Settled entity rows for ONLY the genuine candidates (4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16)
+    # Repeated collector evidence still identifies a single retained XML body.
+    capture_rows.append(dict(context, receipt_line=5, body_hex=sha_opaque))
     mr_input = [
         dict(record_sha_hex=sha_cg_web_url, source='congress_gov', parser_version=mr_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_house_cm, source='house_xml', parser_version=mr_vers['house_xml'], status='completed'),
@@ -632,6 +650,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         dict(record_sha_hex=sha_retained_xml_root_wl, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
         dict(record_sha_hex=sha_bare_wlist_path, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
         dict(record_sha_hex=sha_mods_xml, source='mods', parser_version=ar_vers['mods'], status='completed'),
+        dict(record_sha_hex=sha_opaque, source='mods', parser_version=ar_vers['mods'], status='completed'),
         dict(record_sha_hex=sha_retained_mods, source='mods', parser_version=ar_vers['mods'], status='completed'),
         dict(record_sha_hex=sha_zip_mods_ok, source='mods', parser_version=ar_vers['mods'], status='completed'),
         dict(record_sha_hex=sha_zip_mods_digest_matched, source='mods', parser_version=ar_vers['mods'], status='completed'),
@@ -667,6 +686,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
             dict(name='captures', sql="SELECT *,decode(body_hex,'hex') AS sha256 FROM capture_rows"),
             dict(name='readings', sql="SELECT *,decode(body_hex,'hex') AS body_sha FROM reading_rows"),
             *selected_readings_steps([]),
+            dict(name='pinned_readings', sql='SELECT * FROM selected_readings', materialize=True),
             dict(name='current_page_readings', sql=CURRENT_PAGE_READINGS_SQL),
             dict(name='good_archive_containers', sql=GOOD_ARCHIVE_CONTAINERS_SQL, materialize=True),
             dict(name='sniff_facts', sql="SELECT decode(body_hex,'hex') AS body_sha,format FROM sniff_rows"),
@@ -698,6 +718,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
     # Producer SQL must not select non-House XML or non-MODS XML captures
     prod_mr = {(r['record_sha'], r['source']) for r in res_settled['producer_mr']}
     prod_ar = {(r['record_sha'], r['source']) for r in res_settled['producer_ar']}
+    assert sum(r['record_sha'] == sha_opaque for r in res_settled['producer_ar']) == 1
     assert (sha_non_house_cm, 'house_xml') not in prod_mr
     assert (sha_non_house_wl, 'house_xml') not in prod_ar
     assert (sha_non_mods_xml, 'mods') not in prod_ar
@@ -710,13 +731,15 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         (sha_retained_xml_root_wl, 'house_xml'),
         (sha_bare_wlist_path, 'house_xml'),
         (sha_mods_xml, 'mods'),
+        (sha_opaque, 'mods'),
         (sha_retained_mods, 'mods'),
         (sha_zip_mods_ok, 'mods'),
         (sha_zip_mods_digest_matched, 'mods'),
     } <= prod_ar
     # Unqualified captures remain excluded (bare retained_import, unvalidated/unmatched ZIP members,
     # archive members with complete=True, 206 partial, manual exact-bytes, and allowlist.xml).
-    for excluded_sha in (sha_zip_mods_bad_container, sha_zip_mods_unmatched, sha_zip_mods_complete_true,
+    for excluded_sha in (sha_unpaired, sha_incomplete, sha_other_root, sha_zip_mods_bad_container,
+                         sha_zip_mods_unmatched, sha_zip_mods_complete_true,
                          sha_bare_retained_import, sha_partial_206, sha_manual_exact, sha_allowlist_xml):
         assert excluded_sha not in {sha for sha, _ in prod_mr}
         assert excluded_sha not in {sha for sha, _ in prod_ar}

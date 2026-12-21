@@ -4,8 +4,8 @@ from pathlib import Path
 import re
 
 from congress_api.lake._record_producer import (
-    CURRENT_PAGE_READINGS_SQL,
     INLINE_CONGRESS_MEETINGS_SQL,
+    current_page_readings_sql,
     expected_records_sql,
 )
 from congress_api.lake.readings import bundle_version,worker_limits
@@ -301,7 +301,7 @@ def completeness_checks(*,catalog_version,include_entities=False,
                 SELECT count(*) FROM selected_ar_versions WHERE version IS NULL OR trim(version)=''
             ) AS cnt
         ), current_page_readings AS (
-            {CURRENT_PAGE_READINGS_SQL}
+            {current_page_readings_sql(pinned=True)}
         ), expected_mr AS (
             {expected_records_sql('meeting_records', include_containers_cte=False)}
         ), expected_ar AS (

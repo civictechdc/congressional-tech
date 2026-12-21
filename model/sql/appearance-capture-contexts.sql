@@ -15,6 +15,7 @@ WITH candidate_appearance_shas AS (
      OR regexp_like(coalesce(c.url,c.requested_url,''),'(?i)(?:api[.]|www[.])?congress[.]gov/(?:v3/)?committee-meeting/[0-9]+/(?:house|senate|joint|nochamber)/[0-9]+')
      OR lower(coalesce(c.url,c.requested_url,'')) LIKE '%api.congress.gov%/committee-meeting%'
      OR lower(coalesce(c.url,c.requested_url,'')) LIKE '%congress.gov/committee-meeting%') THEN 'congress_gov'
+   WHEN c.family='govinfo/mods' AND c.fidelity='retained-file' AND c.member_path IS NULL THEN 'mods'
    WHEN (upper(coalesce(c.url,'')) LIKE '%CHRG%'
      OR upper(coalesce(c.requested_url,'')) LIKE '%CHRG%'
      OR upper(coalesce(c.context_url,'')) LIKE '%CHRG%'

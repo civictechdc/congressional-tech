@@ -537,10 +537,16 @@ SENATE_PAGE_CAPTURE_SQL = (
 # family when no completed reading exists. The producers' candidates and the model's
 # expected sets are both built from ROUTES, so they cannot disagree (ct-kn6d: the
 # producers once sent every docs.house.gov XML to both tables).
-CURRENT_PAGE_READINGS_SQL = (
-    "SELECT r.body_sha, r.parser, r.status, r.xml_root FROM selected_readings r "
-    "WHERE r.status IN ('completed', 'error', 'size_limit')"
-)
+def current_page_readings_sql(*, pinned: bool = False) -> str:
+    # The model already materializes the selected readings (minus links) as pinned_readings.
+    table = "pinned_readings" if pinned else "selected_readings"
+    return (
+        f"SELECT r.body_sha, r.parser, r.status, r.xml_root FROM {table} r "
+        "WHERE r.status IN ('completed', 'error', 'size_limit')"
+    )
+
+
+CURRENT_PAGE_READINGS_SQL = current_page_readings_sql()
 HOUSE_XML_MEETING_ROUTE_SQL = (
     "((r.status = 'completed' AND r.xml_root = 'committee-meeting') "
     "OR (coalesce(r.status, '') <> 'completed' AND coalesce(c.family, '') <> 'house/witness-xml' "
@@ -581,6 +587,22 @@ def _routed(table: str, select: str) -> list[str]:
             f"FROM good_archive_containers gac "
             f"RIGHT JOIN captures c ON c.receipt_key = gac.receipt_key AND c.receipt_line = gac.receipt_line"
             f"{reading_join} WHERE {where}"
+        )
+    if table == "appearance_records":
+        # An assembled GovInfo response may have only a generic filename. The
+        # exact-byte receipt names the hearing but has no HTTP status. Use it
+        # only to identify a separately qualified retained copy of the same XML.
+        branches.append(
+            f"SELECT {select.format(source='mods')} FROM captures c "
+            "JOIN captures m ON c.sha256 = m.sha256 "
+            "AND m.family = 'govinfo/mods' AND m.fidelity = 'exact-bytes' "
+            "AND m.mode = 'fetch' AND m.complete AND m.outcome = 'stored' "
+            "AND m.http_status IS NULL AND m.url IS NULL AND m.requested_url IS NULL "
+            "AND m.member_path IS NULL AND m.media_type = 'application/xml' "
+            "AND regexp_like(m.context_url, '^https://www[.]govinfo[.]gov/metadata/pkg/CHRG-[0-9]+[hsj]hrg[0-9]+/mods[.]xml$') "
+            "JOIN current_page_readings r ON r.body_sha = c.sha256 AND r.parser = 'xml' "
+            "WHERE r.status = 'completed' AND r.xml_root = 'mods' "
+            f"AND {RETAINED_FILE_CAPTURE_SQL} AND c.family = 'govinfo/mods' AND c.member_path IS NULL"
         )
     return branches
 
