@@ -1405,14 +1405,20 @@ def main(argv=None):
     try:
         spec=load_spec(args.spec)
         if spec.get('status')=='blocked':print(json.dumps(spec,sort_keys=True));return 2
-        if not args.execute and not args.commit_staged and not args.commit_remote_staged and 'release_causes' in spec:
-            from viewer_publication.release_gate import load_causes
-            # The binding runner plans from the checkout root. Standalone plans and
-            # publication with the original run artifacts still check every file.
-            tracked = None
-            if args.check_binding and Path('.git').exists():
-                tracked = set(os.fsdecode(subprocess.check_output(['git', 'ls-files', '-z'])).split('\0'))
-            load_causes(spec['release_causes'], tracked=tracked)
+        if not args.execute and not args.commit_staged and not args.commit_remote_staged:
+            from viewer_publication.release_gate import DECLARED_CHANGES_PATH, load_causes, load_declared_changes
+            if 'release_causes' in spec:
+                # The binding runner plans from the checkout root. Standalone plans and
+                # publication with the original run artifacts still check every file.
+                tracked = None
+                if args.check_binding and Path('.git').exists():
+                    tracked = set(os.fsdecode(subprocess.check_output(['git', 'ls-files', '-z'])).split('\0'))
+                load_causes(spec['release_causes'], tracked=tracked)
+            decl_path = Path(args.spec).parent / 'declared-changes.json'
+            if decl_path.exists() or decl_path.is_symlink():
+                load_declared_changes(decl_path)
+            elif args.check_binding and (DECLARED_CHANGES_PATH.exists() or DECLARED_CHANGES_PATH.is_symlink()):
+                load_declared_changes(DECLARED_CHANGES_PATH)
         if args.nightly_work is not None:spec=nightly_spec(spec,args.nightly_work)
         if args.keep_candidate:
             if spec.get('resume'):raise ValueError('A declared resume and a kept candidate are separate paths')

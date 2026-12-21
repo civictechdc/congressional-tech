@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 CAUSES = 'model/jobs/release-causes/'
+DECLARED_CHANGES = 'model/jobs/declared-changes.json'
 PUBLISH = 'model/jobs/publish.json'
 
 
@@ -58,6 +59,8 @@ def cause_record_only(base, head):
                 after.pop('release_causes')
                 if before != after:
                     return False
+            elif path == DECLARED_CHANGES:
+                strict_json(git('show', f'{head}:{path}'))
             elif path.startswith(CAUSES) and path.endswith('.json'):
                 strict_json(git('show', f'{head}:{path}'))
             else:
@@ -91,7 +94,10 @@ def check_bytes(path, data, digest, size):
 
 
 def verify_records(tracked, records, read, changed):
-    from viewer_publication.release_gate import repository_evidence
+    from viewer_publication.release_gate import repository_evidence, validate_declared_changes
+
+    if DECLARED_CHANGES in tracked:
+        validate_declared_changes(strict_json(read(DECLARED_CHANGES)))
 
     active = None
     binding = None

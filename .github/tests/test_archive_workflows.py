@@ -1075,3 +1075,58 @@ def test_push_scope_inherits_only_code_that_already_passed(tmp_path):
         assert values['cause_record_only'] == fast
         if base in ('0' * 40, 'f' * 40):
             assert values['base'] == ''
+
+
+def test_declared_changes_only_uses_fast_path_and_verifies_schema(tmp_path):
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=tmp_path, text=True).strip()
+
+    git('init', '-q')
+    git('config', 'user.name', 'Fixture')
+    git('config', 'user.email', 'fixture@example.org')
+    decl = tmp_path / 'model/jobs/declared-changes.json'
+    decl.parent.mkdir(parents=True)
+    decl.write_text(json.dumps({'version': 1, 'changes': []}))
+    git('add', '.')
+    git('commit', '-qm', 'base')
+    base = git('rev-parse', 'HEAD')
+
+    valid_entry = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-valid',
+            'ticket': 'ct-test',
+            'reason': 'Bounded Wave 3 rollout',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4},
+            ],
+        }],
+    }
+    decl.write_text(json.dumps(valid_entry))
+    git('add', '.')
+    git('commit', '-qm', 'valid declared change')
+    good_head = git('rev-parse', 'HEAD')
+    assert classified(base, good_head, tmp_path) is True
+    good_res = verify_causes(tmp_path, base, good_head)
+    assert good_res.returncode == 0, good_res.stderr
+
+    # Missing both applies_only_to_live_release and expires_on fails --verify.
+    bad_entry = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-bad',
+            'ticket': 'ct-test',
+            'reason': 'Unbounded rule',
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4},
+            ],
+        }],
+    }
+    decl.write_text(json.dumps(bad_entry))
+    git('add', '.')
+    git('commit', '-qm', 'invalid declared change')
+    bad_head = git('rev-parse', 'HEAD')
+    assert classified(base, bad_head, tmp_path) is True
+    bad_res = verify_causes(tmp_path, base, bad_head)
+    assert bad_res.returncode != 0 and 'expires_on' in bad_res.stderr

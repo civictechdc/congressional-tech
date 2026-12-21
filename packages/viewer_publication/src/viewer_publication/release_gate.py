@@ -619,7 +619,20 @@ def evaluate_declared_changes(report, declared, *, live_release_id=None, relatio
     if not active_rules:
         return [], [], {'matched': [], 'ignored_superseded': ignored, 'hard_invariants_ok': True}
     groups = report.get('failing', []) if failing_groups is None else list(failing_groups)
-    if not groups:
+    verified_candidates = []
+    files = report.get('files') if isinstance(report.get('files'), dict) else {}
+    for file_name, facts in files.items():
+        if not isinstance(facts, dict):
+            continue
+        for raw_group in facts.get('groups', ()):
+            if (raw_group.get('status') != 'verified'
+                    or raw_group.get('refetch_only')
+                    or (file_name == 'recordings.parquet' and raw_group.get('group') == 'added keys')):
+                continue
+            key = (file_name, raw_group['group'], raw_group['cause'])
+            if key in active_rules:
+                verified_candidates.append(dict(raw_group, file=file_name))
+    if not groups and not verified_candidates:
         return [], [], {'matched': [], 'ignored_superseded': ignored, 'hard_invariants_ok': True}
     invariant_failures = _hard_invariant_failures(report, relationship_invariants=relationship_invariants)
     if invariant_failures:
@@ -642,6 +655,18 @@ def evaluate_declared_changes(report, declared, *, live_release_id=None, relatio
                             count=count, max_count=rule['max_count']))
         entries.append(dict(id=gid, count=count, disposition='explained', cause=rule['reason'],
                             tickets=[rule['ticket']], declared_change_id=rule['change_id'], automatic=True))
+    for g in verified_candidates:
+        key = (g['file'], g['group'], g['cause'])
+        gid = group_id(g)
+        count = g['count']
+        rule = active_rules[key]
+        if abs(count) > rule['max_count']:
+            reasons.append(f'declared changes: {gid} count {count} exceeds max_count {rule["max_count"]} '
+                           f'(change {rule["change_id"]})')
+            continue
+        matched.append(dict(change_id=rule['change_id'], ticket=rule['ticket'], reason=rule['reason'],
+                            id=gid, file=g['file'], group=g['group'], cause=g['cause'],
+                            count=count, max_count=rule['max_count'], verified=True))
     if reasons:
         return [], reasons, {'matched': matched, 'ignored_superseded': ignored, 'hard_invariants_ok': True}
     return entries, [], {'matched': matched, 'ignored_superseded': ignored, 'hard_invariants_ok': True}
@@ -2155,12 +2180,14 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
         )
         if decl_summary['matched'] or decl_summary['ignored_superseded'] or declared_reasons:
             report['declared_changes'] = decl_summary
-        if decl_entries and not declared_reasons and bound_ok:
-            causes = dict(causes or dict(version=1, base_release_id=report['base_release'],
-                                          candidate_release_id=report['candidate_release'], groups=[]))
-            causes['groups'] = [*causes['groups'], *(e for e in decl_entries if e['id'] not in covered)]
+        matched_verified = [m for m in decl_summary['matched'] if m.get('verified')]
+        if (decl_entries or matched_verified) and not declared_reasons and bound_ok:
+            if decl_entries:
+                causes = dict(causes or dict(version=1, base_release_id=report['base_release'],
+                                              candidate_release_id=report['candidate_release'], groups=[]))
+                causes['groups'] = [*causes['groups'], *(e for e in decl_entries if e['id'] not in covered)]
             declared_covered = True
-            declared_gids = {e['id'] for e in decl_entries}
+            declared_gids = {e['id'] for e in decl_entries} | {m['id'] for m in matched_verified}
             declared_files = {gid.split('|', 1)[0] for gid in declared_gids}
     report['reasons'], report['named_corrections'] = verdict(report, causes)
     if declared_covered and report['reasons']:

@@ -191,7 +191,6 @@ SEMI_ANTI_MARK_BUILD_TRACKED_DF55 = {
     'landing_page_picks': 1,
     'document_identities': 1,
     'recovered_copy_fills': 2,
-    'appearance_url_inputs': 3,
     'appearance_records_resolved': 4,
     'witness_key_map': 1,
     'witness_member_committees': 6,
@@ -695,6 +694,8 @@ def test_document_recovery_subqueries_build_on_saved_recoveries_and_fail_when_re
     """ct-i5u3: guard both 2ae32ba5 subquery flips in model/sql/document-recovery-normalized.sql."""
     _job, explains = explained
     assert recovery_subquery_large_builds(explains['base_normalized']['physical_plan']) == []
+    assert recovery_subquery_large_builds(explains['appearance_url_inputs']['physical_plan']) == []
+    assert recovery_subquery_large_builds(explains['appearance_capture_contexts']['physical_plan']) == []
     assert recovery_subquery_large_builds(explains['planted_reverted_recovery_captures_join']['physical_plan']) != []
     assert recovery_subquery_large_builds(explains['planted_reverted_recovery_pages_join']['physical_plan']) != []
 

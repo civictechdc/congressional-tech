@@ -1768,8 +1768,8 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
         RIGHT JOIN (
             SELECT encode(c.sha256,'hex') AS record_sha_hex,c.receipt_key,c.receipt_line,c.url,c.requested_url,c.context_url,
                 c.mode,c.complete,c.outcome,c.http_status,c.fidelity,c.original_path,c.member_path
-            FROM captures c
-            JOIN candidate_app_shas cas ON c.sha256=cas.sha256
+            FROM candidate_app_shas cas
+            JOIN captures c ON c.sha256=cas.sha256
             WHERE c.sha256 IS NOT NULL AND c.outcome IN ('stored','unchanged')
               AND coalesce(c.url,c.requested_url,c.context_url) IS NOT NULL
         ) c ON gc.receipt_key=c.receipt_key AND gc.receipt_line=c.receipt_line

@@ -528,3 +528,56 @@ def test_corrupt_explorer_staged_pointer_blocks_manifest_and_body_text_flip(
         }
         for ev in store.events[before_events:]
     )
+
+
+def test_seed_explorer_live_pointer_verifies_artifacts_and_guards_overwrite():
+    store = ExplorerStore()
+    release_id = 'a' * 64
+    staged, bundle_key, selector_key = _seed_explorer_stage(store, release_id=release_id, gzip_selector=True)
+    pointer = {k: v for k, v in staged.items() if k != 'staged_at'}
+
+    # First seed succeeds and writes Cache-Control: no-store.
+    res = archive_publish.seed_explorer_live_pointer(store, bucket='b', pointer=pointer)
+    assert res['status'] == 'seeded'
+    assert res['pointer_key'] == archive_publish.EXPLORER_LIVE_POINTER
+    raw, meta = store.objects[archive_publish.EXPLORER_LIVE_POINTER]
+    assert meta['CacheControl'] == 'no-store'
+    assert store.put_conditions[archive_publish.EXPLORER_LIVE_POINTER] == {'IfNoneMatch': '*'}
+    assert json.loads(raw)['release_id'] == release_id
+    assert 'promoted_at' in json.loads(raw)
+
+    # Default overwrite=False refuses to clobber an existing live pointer (412 PreconditionFailed).
+    with pytest.raises(ClientError):
+        archive_publish.seed_explorer_live_pointer(store, bucket='b', pointer=pointer)
+
+    # Explicit overwrite=True replaces the live pointer through the CLI helper too.
+    spec = importlib.util.spec_from_file_location(
+        'publish_explorer_enrichments', ROOT / 'scripts/publication/publish-explorer-enrichments.py',
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    cli_res = mod.seed_live_pointer(
+        'https://r2.example.test', 'b', 4,
+        release_id=pointer['release_id'],
+        index_sha256=pointer['index_sha256'],
+        bundle_sha256=pointer['bundle_sha256'],
+        bundle_size=pointer['bundle_size'],
+        record_pool=pointer['record_pool'],
+        record_root=pointer['record_root'],
+        selector_sha256=pointer['selector_sha256'],
+        overwrite=True,
+        client=store,
+    )
+    assert cli_res['status'] == 'seeded'
+    assert store.put_conditions[archive_publish.EXPLORER_LIVE_POINTER] == {}
+
+    # Bad bundle or selector SHA fails closed before touching the live pointer.
+    with pytest.raises(ValueError, match='bundle SHA-256 mismatch'):
+        archive_publish.seed_explorer_live_pointer(
+            store, bucket='b', pointer=dict(pointer, bundle_sha256='f' * 64), overwrite=True,
+        )
+    with pytest.raises(ValueError, match='selector SHA-256 mismatch'):
+        archive_publish.seed_explorer_live_pointer(
+            store, bucket='b', pointer=dict(pointer, selector_sha256='f' * 64), overwrite=True,
+        )
+    assert bundle_key in store.objects and selector_key in store.objects

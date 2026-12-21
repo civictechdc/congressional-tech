@@ -619,6 +619,31 @@ def verify_explorer_bundle(client,*,bucket,bundle_key,expected_size,expected_sha
     return True
 
 
+def _verify_explorer_pointer_artifacts(client,*,bucket,pointer,label='Staged'):
+    """Verify the bundle and selector referenced by a validated Explorer pointer."""
+    release_id=pointer['release_id']
+    bundle_key=explorer_bundle_key(release_id,pointer['index_sha256'])
+    verify_explorer_bundle(
+        client,bucket=bucket,bundle_key=bundle_key,
+        expected_size=pointer['bundle_size'],expected_sha256=pointer['bundle_sha256'],
+    )
+    selector_key=explorer_selector_key(pointer['record_pool'],pointer['record_root'])
+    raw,response=_read(client,bucket,selector_key)
+    decoded=_decode_selector_bytes(raw,response)
+    if sha256(decoded).hexdigest()!=pointer['selector_sha256']:
+        raise ValueError(f'{label} Explorer selector SHA-256 mismatch: {selector_key}')
+    try:
+        selector=json.loads(decoded)
+    except ValueError as error:
+        raise ValueError(f'{label} Explorer selector is invalid JSON: {selector_key}') from error
+    if (not isinstance(selector,dict)
+            or selector.get('scope')!='archive'
+            or selector.get('release_id')!=release_id
+            or not isinstance(selector.get('root'),dict)
+            or selector['root'].get('sha256')!=pointer['record_root']):
+        raise ValueError(f'{label} Explorer selector fields do not match pointer: {selector_key}')
+
+
 def verify_staged_explorer_pointer(client,*,bucket,release_id):
     """Read-only verification of explorer-staged.json, its bundle, and its selector.
 
@@ -632,27 +657,22 @@ def verify_staged_explorer_pointer(client,*,bucket,release_id):
         return None
     if staged['release_id']!=release_id:
         return dict(status='skipped',reason='release_mismatch',staged_release_id=staged['release_id'])
-    bundle_key=explorer_bundle_key(staged['release_id'],staged['index_sha256'])
-    verify_explorer_bundle(
-        client,bucket=bucket,bundle_key=bundle_key,
-        expected_size=staged['bundle_size'],expected_sha256=staged['bundle_sha256'],
-    )
-    selector_key=explorer_selector_key(staged['record_pool'],staged['record_root'])
-    raw,response=_read(client,bucket,selector_key)
-    decoded=_decode_selector_bytes(raw,response)
-    if sha256(decoded).hexdigest()!=staged['selector_sha256']:
-        raise ValueError(f'Staged Explorer selector SHA-256 mismatch: {selector_key}')
-    try:
-        selector=json.loads(decoded)
-    except ValueError as error:
-        raise ValueError(f'Staged Explorer selector is invalid JSON: {selector_key}') from error
-    if (not isinstance(selector,dict)
-            or selector.get('scope')!='archive'
-            or selector.get('release_id')!=release_id
-            or not isinstance(selector.get('root'),dict)
-            or selector['root'].get('sha256')!=staged['record_root']):
-        raise ValueError(f'Staged Explorer selector fields do not match pointer: {selector_key}')
+    _verify_explorer_pointer_artifacts(client,bucket=bucket,pointer=staged,label='Staged')
     return dict(status='verified',pointer=staged)
+
+
+def seed_explorer_live_pointer(client,*,bucket,pointer,overwrite=False):
+    """Verify live R2 artifacts and seed viewer-publications/explorer-live.json (no-store)."""
+    require_publication_client(client)
+    validated=validate_explorer_pointer(pointer)
+    _verify_explorer_pointer_artifacts(client,bucket=bucket,pointer=validated,label='Live seed')
+    live_payload={k:v for k,v in validated.items() if k!='staged_at'}
+    live_payload.setdefault('promoted_at',datetime.now(timezone.utc).isoformat().replace('+00:00','Z'))
+    encoded=_encoded(live_payload)
+    condition={} if overwrite else {'IfNoneMatch':'*'}
+    client.put_object(Bucket=bucket,Key=EXPLORER_LIVE_POINTER,Body=encoded,ContentLength=len(encoded),
+        ContentType='application/json',CacheControl='no-store',**condition)
+    return dict(status='seeded',pointer_key=EXPLORER_LIVE_POINTER,pointer=live_payload)
 
 
 def commit_staged_explorer_pointer(client,*,bucket,release_id,verified=None):
