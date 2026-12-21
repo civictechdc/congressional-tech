@@ -3375,6 +3375,8 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
     from viewer_publication.archive_annotations import annotation_steps
     from viewer_publication.archive_provenance import (RECOVERY_FILE_AGREEMENT,attachment_steps,body_review_steps,
         recovered_copy_steps,recovery_alias_steps,saved_recoveries_step)
+    from viewer_publication.release_gate import require_prior_appearance_sources
+    require_prior_appearance_sources(prepared,engine=engine)
     scratch=prepared['scratch'];evidence=prepared['evidence'];output=Path(output).resolve()
     inputs,captures_step=retained_captures(prepared['inputs']);capture_profile=prepared['capture_profile']
     parser_versions=prepared['parser_versions'];catalog_version=prepared['catalog_version']

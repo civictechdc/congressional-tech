@@ -1120,3 +1120,57 @@ def test_reviewed_affiliation_keeps_source_identity_and_excludes_ambiguous_emplo
     edges = pq.read_table(release / 'witness_organizations.parquet').to_pylist()
     assert {(edge['witness_key'], edge['raw_text']) for edge in edges} == {
         (first['witness_key'], first['organization']), (other['witness_key'], other['organization'])}
+
+
+def test_prior_appearance_sources_use_pinned_versions_before_generation(tmp_path):
+    """A shared fetch filter can miss a whole released source even when the producer is complete."""
+    from viewer_publication.archive_model import build_prepared_release, prepare_model_inputs
+    from viewer_publication.archive_model_profile import current_parser_versions
+    from viewer_publication.release_gate import PRIOR_WITNESSES, ledger_inputs
+
+    def old(key, source, *, event=None, package=None):
+        return dict(witness_key=str(key) * 16, person_key='a' * 16, source=source,
+                    event_id=event, package_id=package, record_sha=bytes([key]) * 32,
+                    source_locator=f'item[{key}]')
+
+    prior = [
+        old(1, 'house_xml', event=41), old(2, 'mods', event=41, package='A'),
+        old(3, 'house_xml', event=42), old(4, 'mods', package='B'),
+        old(5, 'mods', package='C'), old(6, 'senate_page', event=43),
+        old(7, 'mods', package=''), old(8, 'mods'),
+    ]
+    ledger = tmp_path / 'prior'
+    ledger_inputs(ledger)
+    pq.write_table(pa.Table.from_pylist(prior, schema=PRIOR_WITNESSES), ledger / 'prior_witnesses.parquet')
+    versions = current_parser_versions(['meeting_records', 'appearance_records'])
+
+    def current(key, source, **fields):
+        return dict(record_sha=bytes([key]).hex() * 32, source=source,
+                    appearances=[dict(name='Test', source_locator='new')], **fields)
+
+    candidates = [
+        current(1, 'house_xml', event_id=41, parser_version='old'),
+        current(2, 'mods', package_id='A', status='error'),
+        current(11, 'congress_gov', event_id=41),
+        current(12, 'mods', event_id=41, package_id='other'),
+        current(13, 'mods', package_id=''),
+        current(8, 'mods'),
+        current(9, 'house_xml', event_id=42),
+        current(10, 'mods', package_id='B'),
+        current(5, 'mods', package_id='C') | {'appearances': []},
+    ]
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        # No capture or reading table can be used to compute this inventory.
+        blank = ledger / 'prior_links.parquet'
+        prepared = prepare_model_inputs(captures=blank, readings=blank, filename_readings=blank,
+            parser_versions=versions, catalog_version=filenames.current_version(),
+            engine=engine, scratch=tmp_path / 'scratch', meeting_records=[], appearance_records=candidates,
+            spicy_regs=spicy_input(), prior_links=blank, base_retired=ledger / 'base_retired.parquet')
+        with pytest.raises(ValueError, match=r'4 prior witness keys.*missing_sources.parquet'):
+            build_prepared_release(prepared, engine=engine, output=tmp_path / 'archive')
+    missing = pq.read_table(prepared['evidence'] / 'prior-appearance-sources/missing_sources.parquet')
+    assert missing.to_pylist() == [
+        {**prior[i], 'record_sha': prior[i]['record_sha'].hex()} for i in (0, 1, 4, 6)
+    ]
+    assert not (tmp_path / 'archive').exists()
+    assert not (prepared['scratch'] / 'job.json').exists()
