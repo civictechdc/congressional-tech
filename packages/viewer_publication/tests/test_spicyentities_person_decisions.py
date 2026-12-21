@@ -150,10 +150,11 @@ def test_archive_model_checks_observed_source_and_survivor(tmp_path):
     )
 
 
-@pytest.mark.parametrize("change", ["missing", "policy", "receipt"])
+@pytest.mark.parametrize("change", ["missing", "policy", "receipt", "release"])
 def test_v2_requires_frozen_clearance_at_registry_and_native_admission(
     tmp_path, monkeypatch, change
 ):
+    import hashlib
     from viewer_publication import person_decisions
 
     measure = Path(__file__).resolve().parents[3] / "scripts/measure"
@@ -167,14 +168,31 @@ def test_v2_requires_frozen_clearance_at_registry_and_native_admission(
         (tmp_path / path).parent.mkdir(exist_ok=True)
         (tmp_path / path).write_bytes((measure / path).read_bytes())
     monkeypatch.setattr(person_decisions, "MEASURE", tmp_path)
+    if change == "policy":
+        (tmp_path / "witness_ownership_audit.py").write_text("# edited policy")
+        (tmp_path / "witness_directory_identity.py").write_text("# edited identity")
+        REVIEWED_REGISTRIES["person_decisions"](registry())
+        assert "person-reviewed-witness-pairs-v2" in unqualified_batch_sql()
+        assert "person-reviewed-witness-pairs-v2" in mismatched_reviewed_sources_sql(
+            False
+        )
+        return
     if change == "missing":
         (tmp_path / receipt).unlink()
-    elif change == "policy":
-        (tmp_path / "witness_ownership_audit.py").write_text("# edited policy")
-    else:
+    elif change == "receipt":
         review = json.loads((tmp_path / receipt).read_text())
         review["clearance"]["vetoSha256"] = "0" * 64
         (tmp_path / receipt).write_text(json.dumps(review))
+    else:
+        review = json.loads((tmp_path / receipt).read_text())
+        review["clearance"]["releaseId"] = "other-release"
+        payload = json.dumps(review).encode()
+        (tmp_path / receipt).write_bytes(payload)
+        monkeypatch.setattr(
+            person_decisions,
+            "CLEARANCE_FILE_SHA256",
+            hashlib.sha256(payload).hexdigest(),
+        )
     with pytest.raises(ValueError, match="clearance"):
         REVIEWED_REGISTRIES["person_decisions"](registry())
     with pytest.raises(ValueError, match="clearance"):

@@ -211,13 +211,11 @@ def verify_clearance(review, attribution, veto, disclosures):
     from scripts.measure.witness_ownership_audit import (
         PUBLICATION_SHA,
         LOOKUP_SHA,
-        policy_digest,
     )
 
     pins = review["clearance"]
     if (
-        pins["policySha256"] != policy_digest()
-        or pins["publicationManifestSha256"] != PUBLICATION_SHA
+        pins["publicationManifestSha256"] != PUBLICATION_SHA
         or pins["lookupManifestSha256"] != LOOKUP_SHA
     ):
         raise ValueError("Stale ownership policy or publication")

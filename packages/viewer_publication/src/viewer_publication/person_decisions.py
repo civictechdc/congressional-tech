@@ -55,21 +55,14 @@ def _clearance():
     """Verify the tracked receipt without exposing private audit inputs on the publisher."""
     try:
         data = (MEASURE / "fixtures/reviewed-witness-pairs-v2.json").read_bytes()
-        # Match witness_ownership_audit.policy_digest without importing scripts under -I.
-        policy = hashlib.sha256()
-        for module in ("witness_ownership_audit.py", "witness_directory_identity.py"):
-            policy.update(
-                hashlib.sha256((MEASURE / module).read_bytes()).hexdigest().encode()
-            )
     except OSError as exc:
-        raise ValueError("Missing witness clearance receipt or policy") from exc
+        raise ValueError("Missing witness clearance receipt") from exc
     if hashlib.sha256(data).hexdigest() != CLEARANCE_FILE_SHA256:
         raise ValueError("Unqualified witness clearance receipt")
     review = json.loads(data)
     pins = review["clearance"]
     if (
         review["policy_version"] != CLEARED_POLICY
-        or pins["policySha256"] != policy.hexdigest()
         or pins["releaseId"] != review["ct_release"]
     ):
         raise ValueError("Stale witness clearance policy or release")

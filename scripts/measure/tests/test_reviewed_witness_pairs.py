@@ -191,6 +191,25 @@ def test_multi_person_kennedy_breyer_pdf_cannot_be_an_identity_bridge():
         assignments([review], witnesses, biographies, owners, set())
 
 
+def test_publisher_accepts_the_tracked_clearance_and_rejects_a_detached_claim():
+    from scripts.measure.witness_directory_identity import REGISTRY
+    from viewer_publication.person_decisions import (
+        CLEARED_POLICY,
+        validate_qualified_batch,
+    )
+
+    rows = json.loads(REGISTRY.read_text())
+    validate_qualified_batch(rows)
+    claim = next(
+        row
+        for row in rows
+        if row["policy_version"] == CLEARED_POLICY and row["action"] == "accepted"
+    )
+    claim["evidence"] = ""
+    with pytest.raises(ValueError, match="Missing witness clearance binding"):
+        validate_qualified_batch(rows)
+
+
 def test_clearance_requires_live_matching_evidence(tmp_path):
     import hashlib
     from scripts.measure.reviewed_witness_pairs import verify_clearance
@@ -242,9 +261,28 @@ def test_clearance_requires_live_matching_evidence(tmp_path):
     review = dict(clearance=pins, ct_release="r", reviews=[item])
     args = (tmp_path / "audit", tmp_path / "veto", tmp_path)
     assert len(verify_clearance(review, *args)) == 64
+    historical = copy.deepcopy(review)
+    historical_audit = copy.deepcopy(audit)
+    historical["clearance"]["policySha256"] = "0" * 64
+    historical_audit["policySha256"] = "0" * 64
+    historical["clearance"]["attributionSha256"] = save(
+        "historical_audit", historical_audit
+    )
+    assert (
+        len(
+            verify_clearance(
+                historical,
+                tmp_path / "historical_audit",
+                tmp_path / "veto",
+                tmp_path,
+            )
+        )
+        == 64
+    )
     with pytest.raises(ValueError, match="requires"):
         verify_clearance(review, None, None, None)
     for field in (
+        "releaseId",
         "publicationManifestSha256",
         "policySha256",
         "lookupManifestSha256",
