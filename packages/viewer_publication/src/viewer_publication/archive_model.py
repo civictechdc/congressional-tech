@@ -6,6 +6,12 @@ from pathlib import Path
 
 from congress_api.lake.receipt_metadata import document_status_sql,empty_body_sql
 from congress_api.retention.provenance import json_input,list_of,struct
+from viewer_publication.appearance_overrides import (
+    APPEARANCE_OVERRIDE_FIELDS,
+    effective_appearance_step,
+    validate_appearance_override_rows,
+    validate_appearance_overrides,
+)
 from viewer_publication.archive_format import NULL_LAKE_MEETING_DOCUMENT_REFERENCES, NULL_MEETING_DOCUMENT_REFERENCES, SPICY_PRODUCER_FAMILIES
 
 ROOT=Path(__file__).parents[4]
@@ -54,6 +60,7 @@ REGISTRIES={
     'person_decisions':dict(decision_id='Utf8',policy_version='Utf8',action='Utf8',kind='Utf8',witness_key='Utf8',
         target_key='Utf8',candidate_digest='Utf8',evidence='Utf8',review_refs=list_of(struct(
             role='Utf8',witness_key='Utf8',prior_person_key='Utf8',record_sha='Utf8',source_locator='Utf8'))),
+    'appearance_overrides':APPEARANCE_OVERRIDE_FIELDS,
 }
 
 MEETING_RECORD_FIELDS=dict(
@@ -111,8 +118,6 @@ APPEARANCE_RECORD_FIELDS=dict(
         source_locator='Utf8',
         name_key='Utf8',
         name='Utf8',
-        rank='Utf8',
-        credentials='Utf8',
         honorific='Utf8',
         given='Utf8',
         middle='Utf8',
@@ -129,6 +134,8 @@ APPEARANCE_RECORD_FIELDS=dict(
         testified='Boolean',
         bioguide_id='Utf8',
         document_links=list_of('Utf8'),
+        rank='Utf8',
+        credentials='Utf8',
     )),
     held_dates=list_of('Utf8'),
     title='Utf8',
@@ -502,9 +509,12 @@ def registry_inputs(directory,*,root=ROOT):
             if not isinstance(value,dict) or type(value.get('version')) is not int or value['version']!=1:
                 raise ValueError('Unsupported capture scope registry')
             value=value.get('entries')
+        elif name=='appearance_overrides':
+            value=validate_appearance_overrides(value)
         if not isinstance(value,list) or any(not isinstance(row,dict) for row in value):
             raise ValueError('Registry must contain records: '+name)
-        REVIEWED_REGISTRIES.get(name,lambda rows:None)(value)
+        if name!='appearance_overrides':
+            REVIEWED_REGISTRIES.get(name,lambda rows:None)(value)
         inputs.append(json_input(directory,name,value,**fields))
     return inputs
 
@@ -729,7 +739,8 @@ REVIEWED_REGISTRIES={'unusable_downloads':_validate_unusable_downloads,
     'banking_source_statements':_validate_banking_source_statements,
     'banking_statement_documents':_validate_banking_statement_documents,
     'witness_affiliation_corrections':_validate_witness_affiliation_corrections,
-    'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_release_decisions}
+    'witness_precedence_decisions':_validate_witness_precedence_decisions,'person_decisions':_validate_person_release_decisions,
+    'appearance_overrides':validate_appearance_override_rows}
 
 
 def grouping_steps(*,node_limit=10_000_000,root=ROOT,review_edges=False,recovered_copies=False):
@@ -1189,10 +1200,30 @@ def meeting_steps(*,root=ROOT,has_document_references=True):
     return steps+[dict(name='meetings_resolved',sql=(Path(root)/'model/sql/meeting-records-resolved.sql').read_text(),materialize=True)]
 
 
+_LEGACY_CONGRESS_GOV_PROOF_VERSIONS = frozenset({
+    '4333449972204344c14964786aa9f62337c343f6e61573343bb3ea8678a60a3c',
+    '619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a',
+    '6d9460f5ec203c24c508846092505a875710f565e1ff026479b542c7555e7d48',
+    'f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7',
+    '9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3',
+})
+
+
+def _qualified_detail_versions_sql():
+    from congress_api.lake import appearance_records
+    versions=sorted(
+        set(getattr(appearance_records,'QUALIFIED_DETAIL_PROOF_VERSIONS',_LEGACY_CONGRESS_GOV_PROOF_VERSIONS))
+        | {appearance_records.current_version('congress_gov')}
+    )
+    return ',\n   '.join("'"+v.replace("'","''")+"'" for v in versions)
+
+
 def meeting_detail_steps(*,root=ROOT):
     """Bind individual receipts before selecting event-specific read observations."""
-    return _sql_steps(['congress-gov-routes','meeting-detail-evidence','meeting-detail-ranked',
+    steps=_sql_steps(['congress-gov-routes','meeting-detail-evidence','meeting-detail-ranked',
         'meeting-detail-observations'],root=root)
+    steps[1]['sql']=steps[1]['sql'].replace('{{QUALIFIED_DETAIL_VERSIONS}}',_qualified_detail_versions_sql())
+    return steps
 
 
 def meeting_records_have_document_references(path):
@@ -1726,14 +1757,26 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
         FROM selected_appearance_records r
         WHERE r.status='completed'
     ), candidate_app_shas AS (
-        SELECT DISTINCT record_sha_hex FROM selected_app_records WHERE record_sha_hex IS NOT NULL
+        SELECT DISTINCT arrow_cast(decode(record_sha_hex,'hex'),'FixedSizeBinary(32)') AS sha256
+        FROM selected_app_records WHERE record_sha_hex IS NOT NULL
+    ), good_containers AS (
+        SELECT DISTINCT receipt_key,receipt_line FROM good_archive_containers
     ), distinct_capture_urls AS (
-        SELECT DISTINCT encode(c.sha256,'hex') AS record_sha_hex,
+        SELECT DISTINCT c.record_sha_hex,
             coalesce(c.url,c.requested_url,c.context_url) AS source_url
-        FROM captures c
-        JOIN candidate_app_shas cas ON encode(c.sha256,'hex')=cas.record_sha_hex
-        WHERE c.mode='fetch' AND c.complete AND c.outcome IN ('stored','unchanged')
-          AND c.http_status BETWEEN 200 AND 299 AND c.sha256 IS NOT NULL
+        FROM good_containers gc
+        RIGHT JOIN (
+            SELECT encode(c.sha256,'hex') AS record_sha_hex,c.receipt_key,c.receipt_line,c.url,c.requested_url,c.context_url,
+                c.mode,c.complete,c.outcome,c.http_status,c.fidelity,c.original_path,c.member_path
+            FROM captures c
+            JOIN candidate_app_shas cas ON c.sha256=cas.sha256
+            WHERE c.sha256 IS NOT NULL AND c.outcome IN ('stored','unchanged')
+              AND coalesce(c.url,c.requested_url,c.context_url) IS NOT NULL
+        ) c ON gc.receipt_key=c.receipt_key AND gc.receipt_line=c.receipt_line
+        WHERE (c.mode='fetch' AND c.complete AND c.http_status BETWEEN 200 AND 299)
+           OR (c.mode='fetch' AND c.fidelity='retained-file' AND nullif(trim(c.original_path),'') IS NOT NULL)
+           OR (gc.receipt_key IS NOT NULL AND c.member_path IS NOT NULL AND c.complete IS NOT TRUE
+               AND c.mode IN ('fetch','retained_import'))
     ), app_contexts AS (
         SELECT r.record_sha_hex,r.source,r.declared_base,
             coalesce(c.source_url,r.context_url) AS source_url,
@@ -3249,8 +3292,11 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
     inputs.append(_provenance_input('verification_records',verification_files,dict(key='Utf8',size='Int64',intact='Boolean',sha256_verified='Boolean',checked_at='Utf8')))
     inputs.append(json_input(scratch,'url_state_meeting_dates_input',[],requested_url='Utf8',meeting_date='Date32'))
     inputs.append(_provenance_input('url_variant_records',variant_files,{name:'Utf8' for name in ['id','canonical_url','variant_url','basis','decided_at','supersedes']}))
+    raw_appearance_step=selected_record_step('appearance_records','appearance_records_input',root=root)
+    raw_appearance_step['name']='selected_appearance_records_raw'
     prelude += [selected_record_step('meeting_records','meeting_records_input',root=root),
-        selected_record_step('appearance_records','appearance_records_input',root=root)]
+        raw_appearance_step,
+        effective_appearance_step(root=root,has_rank_credentials=has_rank_credentials)]
     prelude += [dict(name='url_variants',sql='SELECT DISTINCT canonical_url,variant_url FROM url_variant_records r WHERE NOT EXISTS(SELECT 1 FROM url_variant_records s WHERE s.supersedes=r.id)',materialize=True)]
     inputs.append(_provenance_input('unreadable_records',unreadable_files,dict(id='Utf8',body_sha256='Utf8',record_sha='Utf8',
         parser='Utf8',parser_version='Utf8',reason='Utf8',decided_at='Utf8',supersedes='Utf8')))
