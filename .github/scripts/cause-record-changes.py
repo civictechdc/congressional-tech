@@ -106,8 +106,10 @@ def verify_records(tracked, records, read, changed):
             if isinstance(binding, str):
                 binding_path = binding
             elif isinstance(binding, dict) and isinstance(binding.get('path'), str):
+                if set(binding) not in ({'path'}, {'path', 'sha256', 'size'}):
+                    raise ValueError('Invalid release_causes pin fields')
                 binding_path = binding['path']
-                has_pin = 'sha256' in binding or 'size' in binding
+                has_pin = set(binding) == {'path', 'sha256', 'size'}
                 if has_pin and not (isinstance(binding.get('sha256'), str) and type(binding.get('size')) is int):
                     raise ValueError('Invalid release_causes pin fields')
             else:

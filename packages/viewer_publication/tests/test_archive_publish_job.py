@@ -2009,4 +2009,14 @@ def test_metadata_pin_accepts_path_only_and_string_entries_and_preserves_toctou(
     assert set(raw_publish['producers']) == set(raw_backfill['producers'])
     assert all(set(v) == {'path'} for v in raw_publish['producers'].values())
 
+    # Unwired declared_changes field is rejected from publish.json (model/jobs/declared-changes.json is canonical).
+    bad_dir = tmp_path / 'declared-changes-rejected'
+    bad_dir.mkdir()
+    bad_spec = publish_spec(bad_dir)
+    bad_spec['declared_changes'] = {'path': str(prod_path)}
+    bad_path = bad_dir / 'publish-declared-changes.json'
+    bad_path.write_text(json.dumps(bad_spec))
+    with pytest.raises(ValueError, match='unknown fields'):
+        load_spec(bad_path)
+
 

@@ -73,10 +73,18 @@ jobs:
           if [ -n "${RELEASE_PIN:-}" ]; then
             printf '%s\n' "$RELEASE_PIN" > explorer-live.json
           else
-            curl --fail --silent --show-error --location --retry 3 \
+            status=$(curl --silent --show-error --location --retry 3 \
               -H "User-Agent: $USER_AGENT" \
               --output explorer-live.json \
-              "$EXPLORER_BASE/explorer-live.json"
+              --write-out '%{http_code}' \
+              "$EXPLORER_BASE/explorer-live.json")
+            if [ "$status" = "404" ]; then
+              echo "Missing $EXPLORER_BASE/explorer-live.json (HTTP 404). Seed viewer-publications/explorer-live.json in R2 or re-run deploy-pages.yml via workflow_dispatch with the release_pin input." >&2
+              exit 1
+            elif [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+              echo "Failed to fetch $EXPLORER_BASE/explorer-live.json (HTTP $status)." >&2
+              exit 1
+            fi
           fi
           is_sha() { [[ "$1" =~ ^[0-9a-f]{64}$ ]]; }
           RELEASE_ID=$(jq -er '.release_id' explorer-live.json)
@@ -92,6 +100,7 @@ jobs:
             -H "User-Agent: $USER_AGENT" \
             --output browse.tar.gz \
             "$CATALOG_BASE/explorer-browse/$RELEASE_ID/explorer-browse-$INDEX_SHA.tar.gz"
+          # Staging/promotion streaming-verifies bundle_sha256 up to 64 MiB; this build step always verifies it unconditionally.
           echo "$BUNDLE_SHA  browse.tar.gz" | sha256sum --check
           mkdir explorer-browse
           tar xzf browse.tar.gz -C explorer-browse

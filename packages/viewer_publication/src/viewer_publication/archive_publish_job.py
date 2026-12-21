@@ -386,7 +386,7 @@ def load_spec(path):
         if set(value)!={'status','reason'} or not isinstance(value['reason'],str) or not value['reason'].strip():
             raise ValueError('Blocked publication job requires exactly its reason')
         return value
-    if set(value)-FIELDS-{'site_dist','daily','model_kind','comparison_acceptance','resume','release_causes','declared_changes','link_history','first_release','producers','automatic_causes'}:raise ValueError('Publication job has unknown fields')
+    if set(value)-FIELDS-{'site_dist','daily','model_kind','comparison_acceptance','resume','release_causes','link_history','first_release','producers','automatic_causes'}:raise ValueError('Publication job has unknown fields')
     if not FIELDS<=value.keys() or type(value['version']) is not int or value['version']!=1:
         raise ValueError('Publication job requires version 1 and all explicit inputs')
     base=path.parent
@@ -407,7 +407,6 @@ def load_spec(path):
     # Gates 1 and 2: the committed cause record for this candidate, and the earlier
     # releases whose keys seed the ledger when the live release has none.
     if 'release_causes' in value:result['release_causes']=_metadata_pin(value['release_causes'],base)
-    if 'declared_changes' in value:result['declared_changes']=_metadata_pin(value['declared_changes'],base)
     producers=value.get('producers',{})
     if not isinstance(producers,dict):raise ValueError('producers must map each pinned table to its record pin')
     result['producers']={name:_metadata_pin(pin,base) for name,pin in producers.items()}
@@ -853,9 +852,10 @@ def commit_staged(
     from congress_shared.storage import connect_r2
     from viewer_publication import body_text_export, body_text_publish
     from viewer_publication.archive_publish import (
+        commit_staged_explorer_pointer,
         commit_staged_release,
-        promote_staged_explorer_pointer,
         trigger_spicyengine_sync,
+        verify_staged_explorer_pointer,
         wait_for_spicyengine_sync,
     )
     from viewer_publication.client import idle_evicting
@@ -901,6 +901,7 @@ def commit_staged(
         manifest = staged['manifest']
         detail_entry = next((f for f in manifest['files'] if f['name'] == 'detail.parquet'), None)
         definition = body_text_export.load_definition()
+        explorer_state = {}
 
         def ensure_synced():
             if not skip_body_text_check:
@@ -920,6 +921,9 @@ def commit_staged(
                     pointer_key=target_bt_key,
                     definition=definition,
                 )
+            explorer_state['verified'] = verify_staged_explorer_pointer(
+                client, bucket=spec['bucket'], release_id=release_id
+            )
             if sync_mode == 'blocking' and spicyengine_origin:
                 wait_for_spicyengine_sync(
                     spicyengine_origin,
@@ -952,7 +956,13 @@ def commit_staged(
                 detail_entry=detail_entry,
                 definition=definition,
             )
-        explorer_promoted = promote_staged_explorer_pointer(client, bucket=spec['bucket'], release_id=release_id)
+        verified_explorer = explorer_state['verified'] if 'verified' in explorer_state else None
+        explorer_promoted = (
+            commit_staged_explorer_pointer(
+                client, bucket=spec['bucket'], release_id=release_id, verified=verified_explorer
+            )
+            if verified_explorer is not None else None
+        )
         if sync_mode == 'async':
             sync_result = _trigger_async_spicyengine_sync(trigger, release_id)
         elif sync_mode == 'blocking':
@@ -966,6 +976,7 @@ def commit_staged(
 
     if status in ('input_unchanged', 'release_unchanged'):
         promoted = None
+        verified_explorer = verify_staged_explorer_pointer(client, bucket=spec['bucket'], release_id=release_id)
         if not skip_body_text_check:
             staged_bt, _ = body_text_publish._read_optional_pointer(
                 client, bucket=spec['bucket'], key=body_text_publish.STAGED_POINTER_KEY
@@ -1002,7 +1013,12 @@ def commit_staged(
                     detail_entry=detail_entry,
                     definition=definition,
                 )
-        explorer_promoted = promote_staged_explorer_pointer(client, bucket=spec['bucket'], release_id=release_id)
+        explorer_promoted = (
+            commit_staged_explorer_pointer(
+                client, bucket=spec['bucket'], release_id=release_id, verified=verified_explorer
+            )
+            if verified_explorer is not None else None
+        )
         if promoted is not None:
             sync_result = (
                 _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'
@@ -1054,10 +1070,11 @@ def commit_remote_staged(
         _read,
         _sha,
         clear_staged_pointer,
-        promote_staged_explorer_pointer,
+        commit_staged_explorer_pointer,
         read_pointer,
         read_staged_pointer,
         trigger_spicyengine_sync,
+        verify_staged_explorer_pointer,
         wait_for_spicyengine_sync,
         write_status,
     )
@@ -1147,6 +1164,8 @@ def commit_remote_staged(
             spicyengine_sync_url, release_id=rid, token=spicyengine_sync_token
         )
 
+    explorer_state = {}
+
     def ensure_synced():
         if not skip_body_text_check:
             staged_bt, _ = body_text_publish._read_optional_pointer(
@@ -1165,6 +1184,9 @@ def commit_remote_staged(
                 pointer_key=target_bt_key,
                 definition=definition,
             )
+        explorer_state['verified'] = verify_staged_explorer_pointer(
+            client, bucket=bucket, release_id=release_id
+        )
         if sync_mode == 'blocking' and spicyengine_origin:
             wait_for_spicyengine_sync(
                 spicyengine_origin,
@@ -1208,7 +1230,13 @@ def commit_remote_staged(
                         detail_entry=detail_entry,
                         definition=definition,
                     )
-            explorer_promoted = promote_staged_explorer_pointer(client, bucket=bucket, release_id=release_id)
+            verified_explorer = explorer_state['verified'] if 'verified' in explorer_state else None
+            explorer_promoted = (
+                commit_staged_explorer_pointer(
+                    client, bucket=bucket, release_id=release_id, verified=verified_explorer
+                )
+                if verified_explorer is not None else None
+            )
             clear_staged_pointer(client, bucket=bucket)
             sync_result = (
                 _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'
@@ -1311,7 +1339,13 @@ def commit_remote_staged(
                 detail_entry=detail_entry,
                 definition=definition,
             )
-        explorer_promoted = promote_staged_explorer_pointer(client, bucket=bucket, release_id=release_id)
+        verified_explorer = explorer_state['verified'] if 'verified' in explorer_state else None
+        explorer_promoted = (
+            commit_staged_explorer_pointer(
+                client, bucket=bucket, release_id=release_id, verified=verified_explorer
+            )
+            if verified_explorer is not None else None
+        )
         clear_staged_pointer(client, bucket=bucket)
         sync_result = (
             _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'

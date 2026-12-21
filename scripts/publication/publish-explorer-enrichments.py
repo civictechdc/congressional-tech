@@ -133,6 +133,7 @@ def run(data, endpoint, bucket, workers, *, staged_after=None, write_staged_poin
             EXPLORER_STAGED_POINTER,
             explorer_bundle_key,
             validate_explorer_pointer,
+            verify_explorer_bundle,
         )
         pointer_payload = validate_explorer_pointer({
             'version': 1,
@@ -146,12 +147,13 @@ def run(data, endpoint, bucket, workers, *, staged_after=None, write_staged_poin
             'staged_at': datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
         })
         bundle_key = explorer_bundle_key(pointer_payload['release_id'], pointer_payload['index_sha256'])
-        head = client.head_object(Bucket=bucket, Key=bundle_key)
-        if head.get('ContentLength') != pointer_payload['bundle_size']:
-            raise ValueError(
-                f"Explorer bundle size mismatch for {bundle_key}: "
-                f"expected {pointer_payload['bundle_size']}, got {head.get('ContentLength')!r}"
-            )
+        verify_explorer_bundle(
+            client,
+            bucket=bucket,
+            bundle_key=bundle_key,
+            expected_size=pointer_payload['bundle_size'],
+            expected_sha256=pointer_payload['bundle_sha256'],
+        )
         encoded_pointer = json.dumps(pointer_payload, sort_keys=True, separators=(',', ':')).encode('utf-8')
         client.put_object(Bucket=bucket, Key=EXPLORER_STAGED_POINTER, Body=encoded_pointer,
                           ContentLength=len(encoded_pointer), ContentType='application/json',

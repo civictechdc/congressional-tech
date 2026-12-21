@@ -450,7 +450,12 @@ def repository_evidence(pins, tracked, *, check_sources, require_relative=False)
 
 
 DECLARED_CHANGES_PATH = ROOT / 'model/jobs/declared-changes.json'
+ISO_DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
 HARD_RELATIONSHIP_INVARIANTS = ('lost_witness_keys', 'lost_person_keys', 'mismatched_reviewed_person_sources')
+TABLE_RELATIONSHIP_INVARIANTS = {
+    'witnesses.parquet': ('lost_witness_keys',),
+    'people.parquet': ('lost_person_keys', 'mismatched_reviewed_person_sources'),
+}
 
 
 def load_causes(pin, *, tracked=None):
@@ -488,7 +493,7 @@ def validate_declared_changes(doc):
             or not isinstance(doc.get('changes'), list)):
         raise ValueError('declared-changes.json requires version 1 and a changes list')
     seen_ids = set()
-    allowed_entry_keys = {'id', 'ticket', 'reason', 'allowed_groups', 'applies_while_live_release_ne', 'expires_after_release'}
+    allowed_entry_keys = {'id', 'ticket', 'reason', 'allowed_groups', 'applies_only_to_live_release', 'expires_on'}
     for entry in doc['changes']:
         if not isinstance(entry, dict) or set(entry) - allowed_entry_keys:
             raise ValueError('Invalid declared change entry')
@@ -498,9 +503,20 @@ def validate_declared_changes(doc):
         if entry['id'] in seen_ids:
             raise ValueError(f'Duplicate declared change id: {entry["id"]}')
         seen_ids.add(entry['id'])
-        for opt in ('applies_while_live_release_ne', 'expires_after_release'):
-            if opt in entry and entry[opt] is not None:
-                _sha(entry[opt], f'Declared change {opt}')
+        has_live = 'applies_only_to_live_release' in entry
+        has_expiry = 'expires_on' in entry
+        if not (has_live or has_expiry):
+            raise ValueError(f'Declared change {entry["id"]} must specify applies_only_to_live_release and/or expires_on')
+        if has_live:
+            _sha(entry['applies_only_to_live_release'], 'Declared change applies_only_to_live_release')
+        if has_expiry:
+            expires_on = entry['expires_on']
+            if not isinstance(expires_on, str) or ISO_DATE.fullmatch(expires_on) is None:
+                raise ValueError(f'Declared change {entry["id"]} expires_on must be an ISO date YYYY-MM-DD')
+            try:
+                date.fromisoformat(expires_on)
+            except ValueError as exc:
+                raise ValueError(f'Declared change {entry["id"]} expires_on must be a valid ISO date YYYY-MM-DD') from exc
         groups = entry.get('allowed_groups')
         if not isinstance(groups, list) or not groups:
             raise ValueError(f'Declared change {entry["id"]} requires a non-empty allowed_groups list')
@@ -541,29 +557,55 @@ def _hard_invariant_failures(report, relationship_invariants=None):
             if type(val) is not int or val != 0:
                 failures.append(f'declared changes refused: link_rule.{key} is {val!r} (must be 0)')
     rel = relationship_invariants if relationship_invariants is not None else report.get('relationship_invariants')
-    if rel is not None:
-        if not isinstance(rel, dict):
-            failures.append('declared changes refused: relationship_invariants is invalid')
-        else:
-            for key in HARD_RELATIONSHIP_INVARIANTS:
-                if key in rel and (type(rel[key]) is not int or rel[key] != 0):
-                    failures.append(f'declared changes refused: {key} is {rel[key]!r} (must be 0)')
+    if rel is None or not isinstance(rel, dict) or not rel:
+        failures.append('declared changes refused: relationship_invariants is missing, empty, or invalid')
+    elif '_error' in rel:
+        failures.append(f'declared changes refused: {rel["_error"]}')
+    else:
+        files = report.get('files') if isinstance(report.get('files'), dict) else {}
+        required = []
+        for table_name, inv_keys in TABLE_RELATIONSHIP_INVARIANTS.items():
+            if table_name in files:
+                required.extend(inv_keys)
+        checked = set()
+        for key in required:
+            checked.add(key)
+            if key not in rel:
+                failures.append(f'declared changes refused: relationship_invariants missing {key}')
+            elif type(rel[key]) is not int or rel[key] != 0:
+                failures.append(f'declared changes refused: {key} is {rel[key]!r} (must be 0)')
+        for key in HARD_RELATIONSHIP_INVARIANTS:
+            if key not in checked and key in rel and (type(rel[key]) is not int or rel[key] != 0):
+                failures.append(f'declared changes refused: {key} is {rel[key]!r} (must be 0)')
     return failures
 
 
-def evaluate_declared_changes(report, declared, *, live_release_id=None, relationship_invariants=None, failing_groups=None):
+def evaluate_declared_changes(report, declared, *, live_release_id=None, relationship_invariants=None,
+                              failing_groups=None, today=None):
     """Match failing groups against active bounded rules in declared-changes.json.
 
+    Every rule must bind to an exact ``applies_only_to_live_release`` and/or an
+    ISO ``expires_on`` date (UTC) so it expires permanently once out of scope.
     Returns (entries, reasons, summary). Fails closed on any hard invariant failure,
     any undeclared group, duplicate active rule, or abs(count) > max_count.
     """
     validate_declared_changes(declared)
     live = live_release_id if live_release_id is not None else report.get('base_release')
+    if today is None:
+        today_utc = datetime.now(timezone.utc).date()
+    elif isinstance(today, str) and ISO_DATE.fullmatch(today) is not None:
+        today_utc = date.fromisoformat(today)
+    elif type(today) is date:
+        today_utc = today
+    else:
+        raise ValueError(f'Invalid today date for declared changes: {today!r}')
     active_rules = {}
     ignored = []
     for entry in declared['changes']:
-        if (entry.get('applies_while_live_release_ne') is not None and entry['applies_while_live_release_ne'] == live) or (
-                entry.get('expires_after_release') is not None and entry['expires_after_release'] == live):
+        if 'applies_only_to_live_release' in entry and live != entry['applies_only_to_live_release']:
+            ignored.append(entry['id'])
+            continue
+        if 'expires_on' in entry and today_utc > date.fromisoformat(entry['expires_on']):
             ignored.append(entry['id'])
             continue
         for item in entry['allowed_groups']:
@@ -2050,6 +2092,7 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
         report, diff = _rc.compare(
             base_dir, candidate_dir, evidence_base=evidence_base, evidence_candidate=evidence_candidate, history=history
         ), None
+    explicit_causes = causes is not None
     try:
         if automatic is not None:
             params = inspect.signature(automatic).parameters
@@ -2091,19 +2134,22 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
         for kind in CORRECTED
         for keys in [sorted({p['key'] for p in proven_entries if p['kind'] == kind})]
     }
-    if causes is None and not report['reasons']:
+    if not explicit_causes:
         # A verified comparison group can still be outside the unattended policy, and a re-fetch
         # group with neither automatic capture verification nor a cause record must not pass (ct-xyo9).
+        # Matching declared-changes.json entries must never bypass automatic_reasons or ct-xyo9 checks.
         if automatic is not None:
-            report['reasons'] = report.get('automatic_reasons', [])
+            auto_reasons = report.get('automatic_reasons', [])
+            report['reasons'] = [*report['reasons'], *(r for r in auto_reasons if r not in report['reasons'])]
         else:
             refetch = [dict(g, file=name) for name, facts in report['files'].items()
                        for g in facts['groups'] if g.get('refetch_only')]
-            report['reasons'] = [
+            gate_reasons = [
                 f'comparison: re-fetch group {group_id(g)} ({g["count"]}) requires automatic capture verification or a cause record'
                 for g in refetch]
             if any(g['group'] == 'added keys' for g in report['files'].get('recordings.parquet', {}).get('groups', ())):
-                report['reasons'].append('comparison: added recordings require page and receipt verification or a cause record')
+                gate_reasons.append('comparison: added recordings require page and receipt verification or a cause record')
+            report['reasons'] = [*report['reasons'], *(r for r in gate_reasons if r not in report['reasons'])]
     report_path.write_text(json.dumps(report, indent=1, default=str) + '\n')
     # ct-rhqw: the morning report, written once the night's outcome is known.
     write_meeting_updates(report, base_dir, candidate_dir, report_path.parent, refused=report['reasons'])
@@ -2116,7 +2162,7 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
     if report['reasons']:
         # Why no automatic rule took the night comes first: the per-group lines below follow from it.
         raise ValueError('Release gates refused (report ' + str(report_path) + '):\n' + '\n'.join(
-            [*(r for r in (report.get('automatic_reasons', []) if causes is None else []) if r not in report['reasons']),
+            [*(r for r in (report.get('automatic_reasons', []) if not explicit_causes else []) if r not in report['reasons']),
              *report['reasons']]))
     return report
 

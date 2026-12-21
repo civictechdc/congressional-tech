@@ -287,7 +287,6 @@ def only_cause_records(worktree, old, new):
             specs = [json.loads(git('show', f'{commit}:{name}', cwd=worktree)) for commit in (old, new)]
             for spec in specs:
                 spec.pop('release_causes', None)
-                spec.pop('declared_changes', None)
             if specs[0] != specs[1]:
                 return False
     except (subprocess.CalledProcessError, ValueError):

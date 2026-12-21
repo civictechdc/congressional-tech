@@ -22,10 +22,18 @@ class ExplorerStore:
     def __init__(self):
         self.objects: dict[str, tuple[bytes, dict]] = {}
         self.events: list[tuple[str, str]] = []
+        self.put_conditions: dict[str, dict] = {}
 
     def put_object(self, *, Bucket, Key, Body, ContentType='application/octet-stream',
                    CacheControl='', ContentEncoding=None, **kwargs):
         data = bytes(Body)
+        if 'IfNoneMatch' in kwargs and kwargs['IfNoneMatch'] == '*' and Key in self.objects:
+            raise ClientError({'Error': {'Code': 'PreconditionFailed'}, 'ResponseMetadata': {'HTTPStatusCode': 412}}, 'PutObject')
+        if 'IfMatch' in kwargs:
+            current_etag = self.objects[Key][1]['ETag'] if Key in self.objects else None
+            if current_etag != kwargs['IfMatch']:
+                raise ClientError({'Error': {'Code': 'PreconditionFailed'}, 'ResponseMetadata': {'HTTPStatusCode': 412}}, 'PutObject')
+        self.put_conditions[Key] = {k: kwargs[k] for k in ('IfMatch', 'IfNoneMatch') if k in kwargs}
         meta = {
             'ContentLength': len(data),
             'ContentType': ContentType,
@@ -163,15 +171,24 @@ def test_promote_staged_explorer_pointer_verifies_bundle_and_gzip_selector_then_
     assert res['status'] == 'promoted'
     assert res['release_id'] == rid
     assert res['selector_sha256'] == pointer['selector_sha256']
+    assert store.put_conditions[archive_publish.EXPLORER_LIVE_POINTER] == {'IfNoneMatch': '*'}
     assert archive_publish.EXPLORER_STAGED_POINTER not in store.objects
     raw, meta = store.objects[archive_publish.EXPLORER_LIVE_POINTER]
     assert meta['CacheControl'] == 'no-store'
     live = json.loads(raw)
     assert live['release_id'] == rid and 'staged_at' not in live and 'promoted_at' in live
 
+    # Replacing an existing explorer-live.json uses IfMatch with its observed ETag.
+    existing_etag = meta['ETag']
+    rid2 = 'b' * 64
+    _seed_explorer_stage(store, release_id=rid2, gzip_selector=True)
+    res2 = archive_publish.promote_staged_explorer_pointer(store, bucket='b', release_id=rid2)
+    assert res2['status'] == 'promoted'
+    assert store.put_conditions[archive_publish.EXPLORER_LIVE_POINTER] == {'IfMatch': existing_etag}
+
 
 @pytest.mark.parametrize('mode', [
-    'corrupt_json', 'missing_bundle', 'bundle_size_mismatch',
+    'corrupt_json', 'missing_bundle', 'bundle_size_mismatch', 'bundle_sha_mismatch',
     'selector_sha_mismatch', 'selector_scope', 'selector_release', 'selector_root',
 ])
 def test_promote_staged_explorer_pointer_fails_closed_without_modifying_live(mode):
@@ -195,6 +212,10 @@ def test_promote_staged_explorer_pointer_fails_closed_without_modifying_live(mod
     elif mode == 'bundle_size_mismatch':
         pointer['bundle_size'] += 1
         store.put_object(Bucket='b', Key=archive_publish.EXPLORER_STAGED_POINTER, Body=json.dumps(pointer).encode())
+    elif mode == 'bundle_sha_mismatch':
+        raw_bundle = store.objects[bundle_key][0]
+        flipped = bytes([raw_bundle[0] ^ 1]) + raw_bundle[1:]
+        store.put_object(Bucket='b', Key=bundle_key, Body=flipped, ContentType='application/gzip')
     elif mode == 'selector_sha_mismatch':
         pointer['selector_sha256'] = '0' * 64
         store.put_object(Bucket='b', Key=archive_publish.EXPLORER_STAGED_POINTER, Body=json.dumps(pointer).encode())
@@ -273,7 +294,7 @@ def test_publish_explorer_enrichments_write_staged_pointer(tmp_path, monkeypatch
     assert archive_publish.EXPLORER_LIVE_POINTER in store.objects
     assert archive_publish.EXPLORER_STAGED_POINTER not in store.objects
 
-    # Mismatched bundle size fails closed before writing explorer-staged.json.
+    # Mismatched bundle size or SHA-256 fails closed before writing explorer-staged.json.
     with pytest.raises(ValueError, match='size mismatch'):
         mod.run(
             tmp_path,
@@ -284,6 +305,19 @@ def test_publish_explorer_enrichments_write_staged_pointer(tmp_path, monkeypatch
             browse_index_sha256=index_sha,
             browse_bundle_sha256=bundle_sha,
             browse_bundle_size=len(bundle_bytes) + 10,
+        )
+    assert archive_publish.EXPLORER_STAGED_POINTER not in store.objects
+
+    with pytest.raises(ValueError, match='SHA-256 mismatch'):
+        mod.run(
+            tmp_path,
+            'https://r2.example.test',
+            'congressional-tech-raw',
+            2,
+            write_staged_pointer=True,
+            browse_index_sha256=index_sha,
+            browse_bundle_sha256='0' * 64,
+            browse_bundle_size=len(bundle_bytes),
         )
     assert archive_publish.EXPLORER_STAGED_POINTER not in store.objects
 
@@ -378,3 +412,119 @@ def test_commit_remote_staged_promotes_explorer_live_pointer_and_fails_closed_wh
     assert archive_publish.EXPLORER_STAGED_POINTER not in store.objects
     assert body_text_publish.STAGED_POINTER_KEY not in store.objects
     assert archive_publish.STAGED_POINTER not in store.objects
+
+
+@pytest.mark.parametrize('commit_kind', ['commit_remote_staged', 'commit_staged'])
+@pytest.mark.parametrize('corrupt_mode', ['corrupt_json', 'selector_sha_mismatch'])
+def test_corrupt_explorer_staged_pointer_blocks_manifest_and_body_text_flip(
+    tmp_path, monkeypatch, commit_kind, corrupt_mode,
+):
+    import sys
+    sys.path.insert(0, str(ROOT / 'packages/viewer_publication/tests'))
+    from test_archive_publish import Native, candidate, launch, record
+    from test_archive_publish_job import publish_spec
+    from test_spicyengine_sync_1c2 import SyncStore, _candidate_with_detail, _stage_body_text_export
+    from viewer_publication import archive_publish_job, body_text_publish
+
+    monkeypatch.setattr(archive_publish, 'require_release_gates', lambda *a, **k: None)
+
+    class CombinedStore(SyncStore):
+        def __init__(self):
+            super().__init__()
+            self.encodings: dict[str, str] = {}
+
+        def put_object(self, **request):
+            enc = request.pop('ContentEncoding', None)
+            res = super().put_object(**request)
+            if enc:
+                self.encodings[request['Key']] = enc
+            return res
+
+        def get_object(self, *, Bucket, Key):
+            resp = super().get_object(Bucket=Bucket, Key=Key)
+            if Key in self.encodings:
+                resp['ContentEncoding'] = self.encodings[Key]
+            return resp
+
+        def head_object(self, *, Bucket, Key):
+            if Key not in self.objects:
+                raise ClientError({'Error': {'Code': '404'}, 'ResponseMetadata': {'HTTPStatusCode': 404}}, 'HeadObject')
+            data = self.objects[Key]
+            return {'ContentLength': len(data), 'ETag': f'"{md5(data).hexdigest()}"'}
+
+    store = CombinedStore()
+    native = Native(store)
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    r_old = first_manifest['release_id']
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+    first_detail = dict(name='detail.parquet', sha256=sha256(b'd1').hexdigest(), md5=md5(b'd1').hexdigest(), size=2, rows=1)
+    _stage_body_text_export(store, bucket='derived-fixture', release_id=r_old,
+                            detail_entry=first_detail, payload=b'PAR1-bt-1-PAR1', live=True)
+
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    staged_res = archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+    _stage_body_text_export(store, bucket='derived-fixture', release_id=r_new,
+                            detail_entry=second_manifest['files'][0], payload=b'PAR1-bt-2-PAR1', live=False)
+    bad_pointer, _, _ = _seed_explorer_stage(store, release_id=r_new, gzip_selector=True)
+    if corrupt_mode == 'corrupt_json':
+        store.put_object(Bucket='derived-fixture', Key=archive_publish.EXPLORER_STAGED_POINTER, Body=b'{bad json')
+    else:
+        bad_pointer['selector_sha256'] = '0' * 64
+        store.put_object(
+            Bucket='derived-fixture', Key=archive_publish.EXPLORER_STAGED_POINTER,
+            Body=json.dumps(bad_pointer).encode('utf-8'),
+        )
+
+    job_dir = tmp_path / 'job'
+    job_dir.mkdir()
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+    before_events = len(store.events)
+
+    if commit_kind == 'commit_remote_staged':
+        with pytest.raises(ValueError):
+            archive_publish_job.commit_remote_staged(
+                spec, expected_release_id=r_new, storage_factory=lambda **_: store,
+                spicyengine_sync_mode='async',
+            )
+    else:
+        work_dir = Path(spec['work'])
+        work_dir.mkdir(parents=True, exist_ok=True)
+        (work_dir / 'staged-publication.json').write_text(json.dumps(dict(
+            status='staged', bucket='derived-fixture', **staged_res['staged'],
+        )))
+        with pytest.raises(ValueError):
+            archive_publish_job.commit_staged(
+                spec, storage_factory=lambda **_: store, spicyengine_sync_mode='async',
+            )
+
+    # Live manifest, live body_text, and explorer-live must NOT flip when explorer-staged.json is invalid!
+    assert json.loads(store.objects['viewer-publications/manifest.json'])['release_id'] == r_old
+    assert json.loads(store.objects['derived/body_text/current.json'])['release_id'] == r_old
+    assert archive_publish.EXPLORER_LIVE_POINTER not in store.objects
+    assert archive_publish.EXPLORER_STAGED_POINTER in store.objects
+    assert body_text_publish.STAGED_POINTER_KEY in store.objects
+    assert archive_publish.STAGED_POINTER in store.objects
+    assert not any(
+        ev in {
+            ('put', 'viewer-publications/manifest.json'),
+            ('put', 'derived/body_text/current.json'),
+            ('put', archive_publish.EXPLORER_LIVE_POINTER),
+        }
+        for ev in store.events[before_events:]
+    )

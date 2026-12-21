@@ -851,6 +851,17 @@ def test_cause_record_verifier_accepts_path_only_release_causes_and_still_checks
     cause_history()
     res = verify_causes(tmp_path)
     assert res.returncode != 0 and 'size or SHA-256' in res.stderr
+    # Unknown or partial keys in release_causes binding are rejected.
+    for bad_binding in (
+        {'path': 'release-causes/night.json', 'extra': True},
+        {'path': 'release-causes/night.json', 'sha256': '0' * 64},
+        {'path': 'release-causes/night.json', 'size': 1},
+        {'path': 'release-causes/night.json', 'sha256': '0' * 64, 'size': 1, 'extra': True},
+    ):
+        publish.write_text(json.dumps({'release_causes': bad_binding}))
+        cause_history()
+        res = verify_causes(tmp_path)
+        assert res.returncode != 0 and 'Invalid release_causes pin fields' in res.stderr
 
 
 @pytest.fixture

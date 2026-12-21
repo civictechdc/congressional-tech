@@ -793,28 +793,18 @@ def data_only_causes(report, *, candidate_record, live_records, candidate_receip
             for group in groups], [], facts
 
 
-def unattended_causes(report, *, traced, data_only, declared_changes=None, relationship_invariants=None):
+def unattended_causes(report, *, traced, data_only):
     """Decide a night that has no cause record: (entries, reasons, data-only facts or None).
 
     The traced proof decides every night it can read, pass or refuse. Only a night with a
     difference outside its scope goes to the data-only rule.
     """
-    from viewer_publication.release_gate import evaluate_declared_changes, untraceable_groups
+    from viewer_publication.release_gate import untraceable_groups
     outside = untraceable_groups(report)
     if not outside:
         return (*traced(report), None)
     entries, reasons, facts = data_only(report)
     if reasons:
-        if declared_changes is not None:
-            decl_entries, decl_reasons, decl_summary = evaluate_declared_changes(
-                report, declared_changes, live_release_id=report.get('base_release'),
-                relationship_invariants=relationship_invariants,
-            )
-            if decl_entries and not decl_reasons:
-                report['declared_changes'] = decl_summary
-                return decl_entries, [], None
-            if decl_reasons:
-                reasons = [*reasons, *decl_reasons]
         # What a person reads first is why this night is not a data-only night; the traced proof
         # ran no check, so one line says so in place of one per group.
         return [], [*reasons, f'automatic causes: {len(outside)} differences are not additions the traced proof reads, '

@@ -155,6 +155,7 @@ def test_pages_reads_verified_explorer_live_pointer_with_user_agent_and_optional
     assert stage['env']['USER_AGENT']
     run = stage['run']
     assert 'explorer-live.json' in run
+    assert 'Seed viewer-publications/explorer-live.json in R2 or re-run deploy-pages.yml via workflow_dispatch with the release_pin input.' in run
     assert '-H "User-Agent: $USER_AGENT"' in run
     assert 'is_sha()' in run
     assert 'echo "$BUNDLE_SHA  browse.tar.gz" | sha256sum --check' in run
