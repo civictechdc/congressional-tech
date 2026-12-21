@@ -10,6 +10,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from docspec_client.client import NativeDatasets
+from viewer_publication.archive_model import REGISTRIES
 
 from archive_job_fixture import spicy_input
 from test_witness_identity import _cg_json, _pdf_bytes, _stage_raw
@@ -778,6 +779,36 @@ def test_directory_references_keep_roster_and_statement_matches_separate(tmp_pat
                     'other-card': {'matched': ('one',None), 'statement': (None,None)}}
 
 
+def test_inferred_initial_does_not_rekey_a_cited_review_destination(tmp_path):
+    from congress_api.retention.provenance import json_input, run_job
+
+    original = _expected_person_v1('alex lee', 'policy institute')
+    initial = _expected_person_v1('alex lee', 'policy institute', 'j')
+    facts = [dict(witness_key=k, name='Alex Lee', name_key='alex lee', org_key='policy institute',
+                  middle_norm=mid, suffix_norm='', record_sha_hex='a' * 64, source_locator=k)
+             for k, mid in [('cited', ''), ('new', 'j'), ('other', ''), ('stale', ''), ('revoked', '')]]
+    def decision(key, sha):
+        return dict(decision_id='merge-' + key, action='accepted', kind='merge', witness_key='from-' + key,
+                    target_key=original, review_refs=[dict(role='target', witness_key=key, record_sha=sha * 64,
+                                                         source_locator=key, prior_person_key=original)])
+    decisions = [decision('cited', 'a'), decision('stale', 'b'), decision('revoked', 'a'),
+                 dict(action='revoked', target_key='merge-revoked', decision_id='undo')]
+    inputs = [
+        json_input(tmp_path, 'person_decisions', decisions, **REGISTRIES['person_decisions']),
+        json_input(tmp_path, 'spicy_members', [], bioguide_id='Utf8'),
+        json_input(tmp_path, 'banking_source_statements', [], author_bioguide_id='Utf8', record_sha='Utf8',
+                   page_url='Utf8', source_locator='Utf8'),
+        json_input(tmp_path, 'witness_person_facts', facts, **dict.fromkeys(
+            'witness_key name name_key org_key middle_norm suffix_norm record_sha_hex source_locator '
+            'superseded_by eff_witness_type member_bioguide_id page_url source'.split(), 'Utf8')),
+    ]
+    sql = (Path(__file__).parents[3] / 'model/sql/witness-people.sql').read_text()
+    result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs,
+                     steps=[], outputs=[], queries=[dict(name='people', sql=sql)])
+    assert {row['witness_key']: row['person_key'] for row in result['people']} == {
+        'cited': original, 'new': initial, 'other': initial, 'stale': initial, 'revoked': initial}
+
+
 def test_reviewed_member_statements_keep_public_author_identity_and_count_only_rosters(tmp_path):
     from congress_api.retention.provenance import json_input, run_job
 
@@ -802,8 +833,7 @@ def test_reviewed_member_statements_keep_public_author_identity_and_count_only_r
     decisions = [dict(decision_id='review-' + key, action='accepted', kind='merge',
                       witness_key=key, target_key=target) for key, target in targets]
     inputs = [
-        json_input(tmp_path, 'person_decisions', decisions, decision_id='Utf8', action='Utf8', kind='Utf8',
-                   witness_key='Utf8', target_key='Utf8'),
+        json_input(tmp_path, 'person_decisions', decisions, **REGISTRIES['person_decisions']),
         json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('P000617', 'B001066', 'C000880')], bioguide_id='Utf8'),
         json_input(tmp_path, 'banking_source_statements', [dict(author_bioguide_id='C000880',record_sha='a'*64,
                    page_url='https://www.banking.senate.gov/hearings/sample',source_locator='/html/body/ol/li')],
@@ -999,8 +1029,7 @@ def test_person_promotion_links_former_and_undated_members_and_filters_document_
              name='Jane Doe', name_key='jane doe', org_key='', occasion='package:7', source_priority=1),
     ]
     inputs = [
-        json_input(tmp_path, 'person_decisions', [], decision_id='Utf8', action='Utf8', kind='Utf8',
-                   witness_key='Utf8', target_key='Utf8'),
+        json_input(tmp_path, 'person_decisions', [], **REGISTRIES['person_decisions']),
         json_input(tmp_path, 'spicy_members', [dict(bioguide_id=k) for k in ('G000365', 'I000055')], bioguide_id='Utf8'),
         json_input(tmp_path, 'banking_source_statements', [], author_bioguide_id='Utf8', record_sha='Utf8',
                    page_url='Utf8', source_locator='Utf8'),

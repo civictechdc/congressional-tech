@@ -1828,6 +1828,7 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
             (Path(root)/'model/sql/appearance-occurrences.sql').read_text()
             .replace("nullif(trim(a['rank']),'') AS rank,","cast(NULL AS VARCHAR) AS rank,")
             .replace("nullif(trim(a['credentials']),'') AS credentials,","cast(NULL AS VARCHAR) AS credentials,"),materialize=True),
+        dict(name='witness_locator_carry',sql=(Path(root)/'model/sql/witness-locator-carry.sql').read_text(),materialize=True),
         dict(name='appearance_records_resolved',sql=(Path(root)/'model/sql/appearance-records-resolved.sql').read_text(),materialize=True)]+_sql_steps(
         ['witness-precedence'],root=root)+transcript_steps(root=root)+_sql_steps(['witness-key-map-fresh','witness-key-map',
          'member-terms','witness-member-facts','witness-member-names','witness-member-candidates','witness-member-rows',

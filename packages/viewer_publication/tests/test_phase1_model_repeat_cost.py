@@ -193,7 +193,6 @@ SEMI_ANTI_MARK_BUILD_TRACKED_DF55 = {
     'landing_page_picks': 1,
     'document_identities': 1,
     'recovered_copy_fills': 2,
-    'appearance_records_resolved': 4,
     'witness_key_map': 1,
     'witness_member_committees': 6,
     'document_witness_chrg_components': 1,

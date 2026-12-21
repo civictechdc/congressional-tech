@@ -7,7 +7,6 @@ WITH prior_norm AS (
   occasion,
   source,
   coalesce(package_id,'') AS package_key,
-  lower(encode(record_sha,'hex')) AS record_sha_hex,
   source_locator,
   panel_order,
   display_order,
@@ -17,28 +16,13 @@ WITH prior_norm AS (
   coalesce(trim(regexp_replace(lower(position),'[^\p{L}\p{N}]+',' ','g')),'') AS position_t
  FROM prior_witnesses
  WHERE witness_key IS NOT NULL
-), prior_t1 AS (
- SELECT source,record_sha_hex,source_locator,min(witness_key) AS witness_key
- FROM prior_norm
- WHERE record_sha_hex IS NOT NULL AND source_locator IS NOT NULL
- GROUP BY source,record_sha_hex,source_locator
- HAVING count(*)=1
-), occ_t1 AS (
- SELECT source,record_sha_hex,source_locator,min(occ_id) AS occ_id
- FROM appearance_occurrences
- GROUP BY source,record_sha_hex,source_locator
- HAVING count(*)=1
-), tier1_carry AS (
- SELECT o.occ_id,p.witness_key,'tier1' AS carry_tier
- FROM prior_t1 p
- JOIN occ_t1 o ON p.source=o.source AND p.record_sha_hex=o.record_sha_hex AND p.source_locator=o.source_locator
 ), rem_prior AS (
  SELECT p.*
- FROM tier1_carry t1
+ FROM witness_locator_carry t1
  RIGHT ANTI JOIN prior_norm p ON t1.witness_key=p.witness_key
 ), rem_occ AS (
  SELECT o.*
- FROM tier1_carry t1
+ FROM witness_locator_carry t1
  RIGHT ANTI JOIN appearance_occurrences o ON t1.occ_id=o.occ_id
 ), numbered_rem_prior AS (
  SELECT witness_key,source,occasion,package_key,name_t,organization_t,position_t,
@@ -81,7 +65,7 @@ WITH prior_norm AS (
   AND p.name_t=o.name_t AND p.organization_t=o.organization_t AND p.position_t=o.position_t
   AND p.grp_rn=o.grp_rn
 ), carried AS (
- SELECT * FROM tier1_carry
+ SELECT * FROM witness_locator_carry
  UNION ALL
  SELECT * FROM tier2_carry
 ), reserved_keys AS (
