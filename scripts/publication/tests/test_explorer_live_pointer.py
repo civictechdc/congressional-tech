@@ -581,3 +581,40 @@ def test_seed_explorer_live_pointer_verifies_artifacts_and_guards_overwrite():
             store, bucket='b', pointer=dict(pointer, selector_sha256='f' * 64), overwrite=True,
         )
     assert bundle_key in store.objects and selector_key in store.objects
+
+
+def test_seed_live_pointer_default_client_disables_sdk_mutation_retries(monkeypatch):
+    from types import SimpleNamespace
+
+    store = ExplorerStore()
+    release_id = 'b' * 64
+    staged, _, _ = _seed_explorer_stage(store, release_id=release_id, gzip_selector=True)
+    pointer = {k: v for k, v in staged.items() if k != 'staged_at'}
+    spec = importlib.util.spec_from_file_location(
+        'publish_explorer_enrichments', ROOT / 'scripts/publication/publish-explorer-enrichments.py',
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    captured = {}
+
+    def fake_client(service, **kwargs):
+        captured['service'] = service
+        captured['config'] = kwargs['config']
+        store.meta = SimpleNamespace(config=kwargs['config'])
+        return store
+
+    monkeypatch.setattr(mod.boto3, 'client', fake_client)
+    res = mod.seed_live_pointer(
+        'https://r2.example.test', 'b', 4,
+        release_id=pointer['release_id'],
+        index_sha256=pointer['index_sha256'],
+        bundle_sha256=pointer['bundle_sha256'],
+        bundle_size=pointer['bundle_size'],
+        record_pool=pointer['record_pool'],
+        record_root=pointer['record_root'],
+        selector_sha256=pointer['selector_sha256'],
+    )
+    assert res['status'] == 'seeded'
+    assert captured['service'] == 's3'
+    assert captured['config'].retries == {'total_max_attempts': 1}

@@ -167,7 +167,7 @@ def seed_live_pointer(endpoint, bucket, workers, *, release_id, index_sha256, bu
                       bundle_size, record_pool, record_root, selector_sha256, overwrite=False, client=None):
     from viewer_publication.archive_publish import seed_explorer_live_pointer
     if client is None:
-        config = Config(max_pool_connections=workers, retries={'mode': 'standard', 'max_attempts': 8},
+        config = Config(max_pool_connections=workers, retries={'total_max_attempts': 1},
                         request_checksum_calculation='when_required')
         client = boto3.client('s3', endpoint_url=endpoint, region_name='auto', config=config)
     pointer = {
