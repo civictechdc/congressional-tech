@@ -18779,7 +18779,7 @@
     "kind": "merge",
     "witness_key": "879d4b377e749f1e",
     "target_key": "d30cbe757025afdf",
-    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:28a61f428f40d72e for both cited appearances. House biography e20fd19659621881bb90afd29d695a356be069e603c35def9d92c967208a2a4b (pages 1). Both House rosters attach this biography to Theresa Whelan by name. Its heading gives the Principal Deputy role in Special Operations and Low-Intensity Conflict from the March roster. The June roster lists her as Acting Assistant Secretary in that same office. The biography identifies her previous role as national intelligence officer for Africa and her three deputy assistant secretary positions. Retain each roster's own title. This appearance: house_xml:panel[1]/witness[1] on b109f4e2575e7d14ada9fa3d2a77a739bb562e2c9f7591489090ee24a0026777. Destination appearance: house_xml:panel[1]/witness[3] on 20284f7ec704441737aa544806a240b64e004dde668406982c71a0da47294fef. Ownership and source clearance SHA-256 3322bfd1f67299509d185793c85b8f35753400970f2900caab59b571e0376e6a.",
+    "evidence": "SpicyEntities seed-v41 (e94d2b00ed88) publishes person:28a61f428f40d72e for both cited appearances. House biography e20fd19659621881bb90afd29d695a356be069e603c35def9d92c967208a2a4b (pages 1). Both House rosters attach this biography to Theresa Whelan by name. Its heading gives the Principal Deputy role in Special Operations and Low-Intensity Conflict from the March roster. The June roster lists her as Acting Assistant Secretary in that same office. The biography identifies her previous role as national intelligence officer for Africa and her three deputy assistant secretary positions. Retain each roster's own title. This appearance: house_xml:panel[1]/witness[1] on b109f4e2575e7d14ada9fa3d2a77a739bb562e2c9f7591489090ee24a0026777. Destination appearance: house_xml:panel[1]/witness[3] on 20284f7ec704441737aa544806a240b64e004dde668406982c71a0da47294fef. Ownership and source clearance SHA-256 0620cd5627a710d898709cd5342c6b84333ba6d3a15a5057703d820877a829fd.",
     "review_refs": [
       {
         "role": "appearance",
@@ -18803,7 +18803,7 @@
         "source_locator": "house_xml:panel[1]/witness[3]"
       }
     ],
-    "candidate_digest": "6954af3f8486e3c2ca97ed49609f2fa0b61e3fe085c03dec86ca1580ca7b04dc"
+    "candidate_digest": "05ae88c86184deef19b407718190e0d73c54a8b6789a322bb3bc36d5f2547359"
   },
   {
     "decision_id": "ct-reviewed-context-2911c262c796896c",

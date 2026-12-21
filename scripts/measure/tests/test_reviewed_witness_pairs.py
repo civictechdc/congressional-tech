@@ -191,6 +191,21 @@ def test_multi_person_kennedy_breyer_pdf_cannot_be_an_identity_bridge():
         assignments([review], witnesses, biographies, owners, set())
 
 
+def test_publisher_accepts_the_tracked_clearance_and_rejects_a_detached_claim():
+    from scripts.measure.witness_directory_identity import REGISTRY
+    from viewer_publication.person_decisions import CLEARED_POLICY, validate_qualified_batch
+
+    rows = json.loads(REGISTRY.read_text())
+    validate_qualified_batch(rows)
+    claim = next(
+        row for row in rows
+        if row["policy_version"] == CLEARED_POLICY and row["action"] == "accepted"
+    )
+    claim["evidence"] = ""
+    with pytest.raises(ValueError, match="Missing witness clearance binding"):
+        validate_qualified_batch(rows)
+
+
 def test_clearance_requires_live_matching_evidence(tmp_path):
     import hashlib
     from scripts.measure.reviewed_witness_pairs import verify_clearance
