@@ -632,7 +632,8 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
                     else 'completed')
         reading_rows.append(dict(body_hex=bhex, parser=fmt, parser_version=f'{fmt}-1', status=r_status, xml_root=xml_root))
 
-    # Settled entity rows for ONLY the genuine candidates (4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16)
+    # Repeated collector evidence still identifies a single retained XML body.
+    capture_rows.append(dict(context, receipt_line=5, body_hex=sha_opaque))
     mr_input = [
         dict(record_sha_hex=sha_cg_web_url, source='congress_gov', parser_version=mr_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_house_cm, source='house_xml', parser_version=mr_vers['house_xml'], status='completed'),
@@ -685,6 +686,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
             dict(name='captures', sql="SELECT *,decode(body_hex,'hex') AS sha256 FROM capture_rows"),
             dict(name='readings', sql="SELECT *,decode(body_hex,'hex') AS body_sha FROM reading_rows"),
             *selected_readings_steps([]),
+            dict(name='pinned_readings', sql='SELECT * FROM selected_readings', materialize=True),
             dict(name='current_page_readings', sql=CURRENT_PAGE_READINGS_SQL),
             dict(name='good_archive_containers', sql=GOOD_ARCHIVE_CONTAINERS_SQL, materialize=True),
             dict(name='sniff_facts', sql="SELECT decode(body_hex,'hex') AS body_sha,format FROM sniff_rows"),
@@ -716,6 +718,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
     # Producer SQL must not select non-House XML or non-MODS XML captures
     prod_mr = {(r['record_sha'], r['source']) for r in res_settled['producer_mr']}
     prod_ar = {(r['record_sha'], r['source']) for r in res_settled['producer_ar']}
+    assert sum(r['record_sha'] == sha_opaque for r in res_settled['producer_ar']) == 1
     assert (sha_non_house_cm, 'house_xml') not in prod_mr
     assert (sha_non_house_wl, 'house_xml') not in prod_ar
     assert (sha_non_mods_xml, 'mods') not in prod_ar
@@ -735,7 +738,8 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
     } <= prod_ar
     # Unqualified captures remain excluded (bare retained_import, unvalidated/unmatched ZIP members,
     # archive members with complete=True, 206 partial, manual exact-bytes, and allowlist.xml).
-    for excluded_sha in (sha_unpaired, sha_incomplete, sha_other_root, sha_zip_mods_bad_container, sha_zip_mods_unmatched, sha_zip_mods_complete_true,
+    for excluded_sha in (sha_unpaired, sha_incomplete, sha_other_root, sha_zip_mods_bad_container,
+                         sha_zip_mods_unmatched, sha_zip_mods_complete_true,
                          sha_bare_retained_import, sha_partial_206, sha_manual_exact, sha_allowlist_xml):
         assert excluded_sha not in {sha for sha, _ in prod_mr}
         assert excluded_sha not in {sha for sha, _ in prod_ar}

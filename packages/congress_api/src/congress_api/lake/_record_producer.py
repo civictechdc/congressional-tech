@@ -537,10 +537,16 @@ SENATE_PAGE_CAPTURE_SQL = (
 # family when no completed reading exists. The producers' candidates and the model's
 # expected sets are both built from ROUTES, so they cannot disagree (ct-kn6d: the
 # producers once sent every docs.house.gov XML to both tables).
-CURRENT_PAGE_READINGS_SQL = (
-    "SELECT r.body_sha, r.parser, r.status, r.xml_root FROM selected_readings r "
-    "WHERE r.status IN ('completed', 'error', 'size_limit')"
-)
+def current_page_readings_sql(*, pinned: bool = False) -> str:
+    # The model already materializes the selected readings (minus links) as pinned_readings.
+    table = "pinned_readings" if pinned else "selected_readings"
+    return (
+        f"SELECT r.body_sha, r.parser, r.status, r.xml_root FROM {table} r "
+        "WHERE r.status IN ('completed', 'error', 'size_limit')"
+    )
+
+
+CURRENT_PAGE_READINGS_SQL = current_page_readings_sql()
 HOUSE_XML_MEETING_ROUTE_SQL = (
     "((r.status = 'completed' AND r.xml_root = 'committee-meeting') "
     "OR (coalesce(r.status, '') <> 'completed' AND coalesce(c.family, '') <> 'house/witness-xml' "
@@ -588,7 +594,7 @@ def _routed(table: str, select: str) -> list[str]:
         # only to identify a separately qualified retained copy of the same XML.
         branches.append(
             f"SELECT {select.format(source='mods')} FROM captures c "
-            "LEFT SEMI JOIN captures m ON c.sha256 = m.sha256 "
+            "JOIN captures m ON c.sha256 = m.sha256 "
             "AND m.family = 'govinfo/mods' AND m.fidelity = 'exact-bytes' "
             "AND m.mode = 'fetch' AND m.complete AND m.outcome = 'stored' "
             "AND m.http_status IS NULL AND m.url IS NULL AND m.requested_url IS NULL "
