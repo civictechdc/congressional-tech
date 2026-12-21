@@ -8,7 +8,6 @@ ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS_DIR = ROOT / 'scripts' / 'publication'
 
 PUBLICATION_WRAPPERS = [
-    'backfill-uncompressed-pdfs.py',
     'export-odcs-contracts.py',
     'publish-ddk-sidecar.py',
     'publish-docspec-runtime.py',

@@ -154,3 +154,17 @@ and pending work. See [reading version changes](docs/development.md#reading-vers
   query. Put the small side first (`RIGHT SEMI`/`RIGHT ANTI` where needed).
   Measurements and the ranked follow-ups: ct-6v77 and
   `.cache/archive-release/investigations/model-step-theory-20261104.md`.
+
+# Startup Engineering Guardrails
+
+- **No single-hearing parser patches:** Put row-specific fixes in
+  `model/registries/appearance-overrides.json`, never in Python dicts or
+  one-off regex branches.
+- **Semantic `parser_version` only:** Version producers semantically per
+  source and keep `.py` source hashes out of join keys, SQL allowlists, and
+  historical test fixtures.
+- **Never bypass a broken nightly:** Do not paper over a failing nightly run
+  with frozen-snapshot releases; fix the corpus or backfill contract first.
+- **Small PRs and maintained helpers:** Keep changes small, verify the full
+  lane before merging, and never depend in production on dated `.cache/`
+  helper scripts (use `scripts/publication/run-with-publish-env.py`).
