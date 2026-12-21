@@ -14,7 +14,12 @@ export async function readAttribution(path, expected, releaseId, disclosureSha25
   assert.equal(metadata.releaseId, releaseId, 'Witness attribution release mismatch');
   const pins = {sha256:expected, disclosureSha256};
   for (const name of ['policySha256','ownersSha256','vetoSha256']) pins[name] = metadata[name];
-  for (const hash of Object.values(pins)) assert.match(hash, /^[0-9a-f]{64}$/);
+  for (const [name, hash] of Object.entries(pins)) {
+    const pattern = name === 'policySha256'
+      ? /^(?:[0-9a-f]{64}|ct-witness-ownership-audit\/\d+)$/
+      : /^[0-9a-f]{64}$/;
+    assert.match(hash, pattern);
+  }
   assert(profiles && witnesses && aliases && Array.isArray(heldEntityIds), 'Missing attribution evidence');
   const held = new Set(heldEntityIds);
   const current = key => aliases[key] ?? key;

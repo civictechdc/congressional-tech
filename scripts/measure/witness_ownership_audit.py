@@ -467,7 +467,7 @@ def audit(ct, entities, lookup, veto_path, veto_sha, out, review_file=None):
             for key in sorted(witnesses):
                 row = witnesses[key]
                 current = row["superseded_by"] or key
-                person = row["person_key"] or "witness/" + current
+                person = witnesses[current]["person_key"] or "witness/" + current
                 reasons = sorted(holds.get(person, ()))
                 if key != current:
                     reasons.append("superseded")

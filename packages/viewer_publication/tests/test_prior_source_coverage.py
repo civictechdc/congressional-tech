@@ -165,18 +165,14 @@ def test_prior_appearance_sources_prefers_selected_appearance_records_raw(tmp_pa
             prior_links=blank,
             base_retired=ledger / 'base_retired.parquet',
         )
-        raw_prelude = []
-        for step in prepared['prelude']:
-            if step['name'] == 'selected_appearance_records':
-                raw_prelude.append(dict(step, name='selected_appearance_records_raw'))
-                # If preflight reads selected_appearance_records instead of _raw, it will fail on missing table.
-                raw_prelude.append(dict(
-                    name='selected_appearance_records',
-                    sql='SELECT r.* FROM selected_appearance_records_raw r LEFT ANTI JOIN appearance_overrides o ON o.record_sha_hex = r.record_sha_hex',
-                    materialize=True,
-                ))
-            else:
-                raw_prelude.append(step)
+        assert any(s['name'] == 'selected_appearance_records_raw' for s in prepared['prelude'])
+        assert any(s['name'] == 'selected_appearance_records' for s in prepared['prelude'])
+        # If preflight reads selected_appearance_records instead of _raw, it will fail on missing table.
+        raw_prelude = [
+            dict(step, sql='SELECT * FROM missing_appearance_overrides')
+            if step['name'] == 'selected_appearance_records' else step
+            for step in prepared['prelude']
+        ]
         assert require_prior_appearance_sources(dict(prepared, prelude=raw_prelude), engine=engine) is None
 
         missing_prepared = prepare_model_inputs(
@@ -193,16 +189,10 @@ def test_prior_appearance_sources_prefers_selected_appearance_records_raw(tmp_pa
             prior_links=blank,
             base_retired=ledger / 'base_retired.parquet',
         )
-        missing_prelude = []
-        for step in missing_prepared['prelude']:
-            if step['name'] == 'selected_appearance_records':
-                missing_prelude.append(dict(step, name='selected_appearance_records_raw'))
-                missing_prelude.append(dict(
-                    name='selected_appearance_records',
-                    sql='SELECT r.* FROM selected_appearance_records_raw r LEFT ANTI JOIN appearance_overrides o ON o.record_sha_hex = r.record_sha_hex',
-                    materialize=True,
-                ))
-            else:
-                missing_prelude.append(step)
+        missing_prelude = [
+            dict(step, sql='SELECT * FROM missing_appearance_overrides')
+            if step['name'] == 'selected_appearance_records' else step
+            for step in missing_prepared['prelude']
+        ]
         with pytest.raises(ValueError, match=r'1 prior witness keys.*missing_sources.parquet'):
             require_prior_appearance_sources(dict(missing_prepared, prelude=missing_prelude), engine=engine)

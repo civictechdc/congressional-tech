@@ -1375,6 +1375,9 @@ def test_candidate_eligibility_mods_senate_predicates_and_budget_fast_fail(tmp_p
                     ("media_type", pa.string()),
                     ("receipt_key", pa.string()),
                     ("receipt_line", pa.int64()),
+                    ("expansion", pa.string()),
+                    ("fidelity", pa.string()),
+                    ("original_path", pa.string()),
                 ]
             ),
         ),
@@ -2040,6 +2043,7 @@ def test_ct_30fp_congress_gov_invalid_witness_items_and_sql_per_context_freshnes
                {"name": "person_given_tokens", "sql": (ROOT / "model/sql/person-given-tokens.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "person_given_matches", "sql": (ROOT / "model/sql/person-given-matches.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "senate_page_meeting_links", "sql": "SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS BIGINT) AS event_id WHERE false", "materialize": True},
+               {"name": "good_archive_containers", "sql": "SELECT cast(NULL AS VARCHAR) AS receipt_key,cast(NULL AS BIGINT) AS receipt_line WHERE false", "materialize": True},
                {"name": "appearance_capture_contexts", "sql": (ROOT / "model/sql/appearance-capture-contexts.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "appearance_observations", "sql": observations_sql, "materialize": True},
                {"name": "appearance_ranked_sources", "sql": (ROOT / "model/sql/appearance-ranked-sources.sql").read_text(encoding="utf-8"), "materialize": True},

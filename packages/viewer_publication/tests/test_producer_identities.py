@@ -68,21 +68,14 @@ def bumped_checkout(tmp_path, package):
 
 
 def test_current_identities_are_the_published_pins():
-    actual, pinned = all_identities(), all_published()
-    # Wave 2 updates model/jobs/publish-model.json to pin appearance_records.mods == "mods:v5".
-    assert actual.pop("appearance_records.mods") == appearance_records.SOURCE_PARSER_VERSIONS["mods"] == "mods:v5"
-    pinned.pop("appearance_records.mods")
-    assert actual == pinned
+    assert all_identities() == all_published()
 
 
 # aiohttp, pyasn1, urllib3, certifi and pillow were the pending security patches
 # (ct-680z). pypdf and spicy-docs feed only readings/body_text, which carry declared versions.
 @pytest.mark.parametrize('package', ['aiohttp', 'pyasn1', 'urllib3', 'certifi', 'pillow', 'pypdf', 'boto3', 'spicy-docs'])
 def test_an_unrelated_locked_package_leaves_every_identity(tmp_path, package):
-    actual, pinned = all_identities(bumped_checkout(tmp_path, package)), all_published()
-    assert actual.pop("appearance_records.mods") == appearance_records.SOURCE_PARSER_VERSIONS["mods"] == "mods:v5"
-    pinned.pop("appearance_records.mods")
-    assert actual == pinned
+    assert all_identities(bumped_checkout(tmp_path, package)) == all_published()
 
 
 _CONTENT_HASHED_PUBLISHED = {name for name in published() if not name.startswith('appearance_records.')}
@@ -98,9 +91,6 @@ _CONTENT_HASHED_PUBLISHED = {name for name in published() if not name.startswith
 ])
 def test_an_imported_package_moves_exactly_its_importers(tmp_path, package, moved):
     before, after = all_published(), all_identities(bumped_checkout(tmp_path, package))
-    # Wave 2 updates model/jobs/publish-model.json to pin appearance_records.mods == "mods:v5".
-    assert after.pop("appearance_records.mods") == appearance_records.SOURCE_PARSER_VERSIONS["mods"] == "mods:v5"
-    before.pop("appearance_records.mods")
     assert {name for name in before if after[name] != before[name]} == moved
     assert all(after[name] not in versions._REVIEWED_PRODUCER_VERSIONS.values() for name in moved)
 
@@ -109,9 +99,6 @@ def test_each_reviewed_entry_is_a_current_fingerprint_of_its_published_pin(monke
     reviewed = dict(versions._REVIEWED_PRODUCER_VERSIONS)
     monkeypatch.setattr(versions, '_REVIEWED_PRODUCER_VERSIONS', {})
     fingerprints, pinned = all_identities(), all_published()
-    # Wave 2 updates model/jobs/publish-model.json to pin appearance_records.mods == "mods:v5".
-    assert fingerprints.pop("appearance_records.mods") == "mods:v5"
-    pinned.pop("appearance_records.mods")
     # A producer whose published pin is its own fingerprint (a deliberate bump since ct-an6o) needs no entry.
     assert reviewed == {fingerprints[name]: pin for name, pin in pinned.items() if fingerprints[name] != pin}
 

@@ -74,7 +74,7 @@ MEASURED = json.loads((Path(__file__).parent/'fixtures/model-relation-rows.json'
 # names the repeated CTE or view. Each is a ct-6v77 follow-up; fix one and delete its entry. A reader
 # that is not listed may not cross the line.
 REPEAT_COST_TRACKED = {
-    'entity_profile_completeness': 52_486_704,  # query; captures x10, readings x9, appearance_records_input x5 (M17, M28)
+    'entity_profile_completeness': 52_727_070,  # query; captures x10, readings x9, appearance_records_input x5, good_archive_containers x8 (+7*34,338) (M17, M28)
     'model_invariants': 50_844_619,             # merged join x5 (M13), plus independent final bill-identity check
     'merged_recovery_fields': 43_910_562,       # query; the merged 7-way join x5 (M13)
     'component_meeting_links': 32_863_016,      # M17 plus four 16,840-row meeting_transcript_links scans to distinguish publisher links
@@ -184,7 +184,7 @@ REPEAT_COST_TRACKED_DF55 = {
 OUTER_BUILD_TRACKED_DF55 = {**OUTER_BUILD_TRACKED, 'retired_links_export': 7}
 SEMI_ANTI_MARK_BUILD_TRACKED_DF55 = {
     **SEMI_ANTI_MARK_BUILD_TRACKED,
-    'selected_appearance_records': 1,
+    'selected_appearance_records_raw': 1,
     'body_admissions': 1,
     'placeholders': 1,
     'meeting_records_observed': 1,
