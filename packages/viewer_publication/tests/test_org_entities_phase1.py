@@ -700,6 +700,33 @@ def test_org_sql_explain_plans_clean(tmp_path):
     check_relations(inputs, steps)
 
 
+def test_disappearing_affiliation_keeps_its_key_and_earlier_redirect_unresolved(tmp_path):
+    from viewer_publication.archive_model import build_org_entities
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        def publish(stage, spelling, prior=None):
+            output = tmp_path / stage
+            source = _write_appearance_parquet(tmp_path / f'{stage}.parquet', [_app_row('w1', spelling)])
+            build_org_entities(appearance_records_resolved=source, engine=engine, output=output,
+                               scratch=tmp_path / f'{stage}-scratch', prior_org_release=prior, release_label=stage)
+            return output
+
+        base = publish('base', 'River Services')
+        old = pq.read_table(base / 'organizations.parquet').to_pylist()[0]['org_id']
+        earlier = '0123456789abcdef'
+        redirects = base / 'organization_redirects.parquet'
+        pq.write_table(pa.Table.from_pylist([dict(old_org_id=earlier, org_id=old, event='merged', release='base')],
+                                            schema=pq.read_schema(redirects)), redirects)
+        candidate = publish('candidate', 'Mountain Observatory', base)
+        following = publish('following', 'Mountain Observatory', candidate)
+
+    for directory in (candidate, following):
+        rows = pq.read_table(directory / 'organization_redirects.parquet').to_pylist()
+        assert sorted(rows, key=lambda r: r['old_org_id']) == [
+            dict(old_org_id=key, org_id=None, event='unresolved', release='candidate')
+            for key in sorted([old, earlier])]
+
+
 def test_prior_category_requires_a_current_spelling_of_the_same_organization(tmp_path):
     from viewer_publication.archive_model import build_org_entities
 

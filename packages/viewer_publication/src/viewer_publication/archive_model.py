@@ -2728,14 +2728,16 @@ RIGHT JOIN with_wd_decision ws ON brm.bag_key=ws.bag_key""",materialize=True),
  FROM inherited_counts ic
  JOIN organizations o ON o.org_id=ic.target_org_id
 )
+-- A corrected affiliation can remove the last prior spelling. Retain the
+-- key without inferring a successor from the witness who supplied it.
 SELECT
- r.old_org_id,
+ g.old_org_id,
  r.target_org_id AS org_id,
- CASE WHEN r.target_count=1 THEN 'merged' ELSE 'split_from' END AS event,
+ CASE WHEN r.target_org_id IS NULL THEN 'unresolved'
+      WHEN r.target_count=1 THEN 'merged' ELSE 'split_from' END AS event,
  rm.release
-FROM ranked_targets r
-CROSS JOIN org_release_meta rm
-WHERE r.rn=1""",materialize=True),
+FROM ranked_targets r RIGHT JOIN gone_orgs g ON g.old_org_id=r.old_org_id AND r.rn=1
+CROSS JOIN org_release_meta rm""",materialize=True),
         dict(name='organization_redirects',sql=(sql_dir/'org-priors.sql').read_text(),materialize=True),
         dict(name='org_bag_to_org',sql="""SELECT DISTINCT m.bag_key,a.org_id
 FROM org_group_anchors a
