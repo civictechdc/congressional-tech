@@ -5,7 +5,6 @@ import re
 
 from congress_api.lake._record_producer import (
     CURRENT_PAGE_READINGS_SQL,
-    GOOD_ARCHIVE_CONTAINERS_SQL,
     INLINE_CONGRESS_MEETINGS_SQL,
     expected_records_sql,
 )
@@ -251,7 +250,7 @@ def completeness_checks(*,catalog_version,include_entities=False,
 
     Run completeness_steps first. Inputs are captures, readings, filename_readings, parser_versions,
     accepted_versions, the selected_readings step, source_files, sniff_facts, body_admissions and
-    active_unreadable.
+    active_unreadable (plus materialized good_archive_containers when include_entities=True).
     The latter is already reduced by supersession and withdrawal, with nullable body_sha256
     and record_sha string identities. Existing error/size_limit rows settle
     work; missing storage creates neither a row nor an unreadable decision.
@@ -303,8 +302,6 @@ def completeness_checks(*,catalog_version,include_entities=False,
             ) AS cnt
         ), current_page_readings AS (
             {CURRENT_PAGE_READINGS_SQL}
-        ), good_archive_containers AS (
-            {GOOD_ARCHIVE_CONTAINERS_SQL}
         ), expected_mr AS (
             {expected_records_sql('meeting_records', include_containers_cte=False)}
         ), expected_ar AS (

@@ -138,3 +138,71 @@ def test_prior_appearance_sources_passes_when_covered_empty_or_no_entities(tmp_p
             base_retired=ledger / 'base_retired.parquet',
         )
         assert require_prior_appearance_sources(covered, engine=engine) is None
+
+
+def test_prior_appearance_sources_prefers_selected_appearance_records_raw(tmp_path):
+    """When W1-D provides selected_appearance_records_raw, ignore overrides and selected_appearance_records."""
+    ledger = tmp_path / 'prior'
+    ledger_inputs(ledger)
+    pq.write_table(
+        pa.Table.from_pylist([_old(1, 'house_xml', event=41)], schema=PRIOR_WITNESSES),
+        ledger / 'prior_witnesses.parquet',
+    )
+    blank = ledger / 'prior_links.parquet'
+    versions = current_parser_versions(['meeting_records', 'appearance_records'])
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        prepared = prepare_model_inputs(
+            captures=blank,
+            readings=blank,
+            filename_readings=blank,
+            parser_versions=versions,
+            catalog_version=filenames.current_version(),
+            engine=engine,
+            scratch=tmp_path / 'raw-covered',
+            meeting_records=[],
+            appearance_records=[_current(1, 'house_xml', event_id=41)],
+            spicy_regs=spicy_input(),
+            prior_links=blank,
+            base_retired=ledger / 'base_retired.parquet',
+        )
+        raw_prelude = []
+        for step in prepared['prelude']:
+            if step['name'] == 'selected_appearance_records':
+                raw_prelude.append(dict(step, name='selected_appearance_records_raw'))
+                # If preflight reads selected_appearance_records instead of _raw, it will fail on missing table.
+                raw_prelude.append(dict(
+                    name='selected_appearance_records',
+                    sql='SELECT r.* FROM selected_appearance_records_raw r LEFT ANTI JOIN appearance_overrides o ON o.record_sha_hex = r.record_sha_hex',
+                    materialize=True,
+                ))
+            else:
+                raw_prelude.append(step)
+        assert require_prior_appearance_sources(dict(prepared, prelude=raw_prelude), engine=engine) is None
+
+        missing_prepared = prepare_model_inputs(
+            captures=blank,
+            readings=blank,
+            filename_readings=blank,
+            parser_versions=versions,
+            catalog_version=filenames.current_version(),
+            engine=engine,
+            scratch=tmp_path / 'raw-missing',
+            meeting_records=[],
+            appearance_records=[_current(9, 'house_xml', event_id=99)],
+            spicy_regs=spicy_input(),
+            prior_links=blank,
+            base_retired=ledger / 'base_retired.parquet',
+        )
+        missing_prelude = []
+        for step in missing_prepared['prelude']:
+            if step['name'] == 'selected_appearance_records':
+                missing_prelude.append(dict(step, name='selected_appearance_records_raw'))
+                missing_prelude.append(dict(
+                    name='selected_appearance_records',
+                    sql='SELECT r.* FROM selected_appearance_records_raw r LEFT ANTI JOIN appearance_overrides o ON o.record_sha_hex = r.record_sha_hex',
+                    materialize=True,
+                ))
+            else:
+                missing_prelude.append(step)
+        with pytest.raises(ValueError, match=r'1 prior witness keys.*missing_sources.parquet'):
+            require_prior_appearance_sources(dict(missing_prepared, prelude=missing_prelude), engine=engine)

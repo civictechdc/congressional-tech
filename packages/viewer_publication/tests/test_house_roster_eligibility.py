@@ -142,6 +142,39 @@ def test_unqualified_capture_cannot_restore_an_excluded_manual_roster(tmp_path, 
     assert extra_ctx['source_qualified'] is False
 
 
+def test_digest_matched_retained_import_zip_member_qualifies_only_when_incomplete(tmp_path):
+    zip_sha = 'ab' * 32
+    zip_fetch = dict(
+        sha_hex=zip_sha, family='documents', mode='fetch', complete=True, outcome='stored', http_status=200,
+        receipt_key='receipts/zip-fetch.jsonl.gz', receipt_line=1, capture_index=0, run_id='zip-fetch',
+        url='https://www.govinfo.gov/content/pkg/CHRG-118hhrg100876.zip',
+    )
+    zip_import = dict(
+        sha_hex=zip_sha, family='documents', mode='retained_import', complete=True, outcome='stored', http_status=200,
+        receipt_key='receipts/zip-import.jsonl.gz', receipt_line=2, capture_index=0, run_id='zip-import',
+        url='https://www.govinfo.gov/content/pkg/CHRG-118hhrg100876.zip', expansion='expanded',
+    )
+    member_ok = dict(
+        sha_hex=MANUAL_SHA, family='house/witness-xml', mode='retained_import', outcome='stored',
+        complete=None, member_path='archive/wlist/100876.xml',
+        receipt_key='receipts/zip-import.jsonl.gz', receipt_line=2, capture_index=1, run_id='zip-member-ok',
+    )
+    member_complete_true = dict(
+        sha_hex=MANUAL_SHA, family='house/witness-xml', mode='retained_import', outcome='stored',
+        complete=True, member_path='archive/wlist/100876-dup.xml',
+        receipt_key='receipts/zip-import.jsonl.gz', receipt_line=2, capture_index=2, run_id='zip-member-complete',
+    )
+    result = run_rosters(
+        tmp_path,
+        captures=[retained_original(), *manual_captures(), zip_fetch, zip_import, member_ok, member_complete_true],
+    )
+    by_run = {row['run_id']: row['source_qualified'] for row in result['capture_contexts']}
+    assert by_run['zip-member-ok'] is True
+    assert by_run['zip-member-complete'] is False
+    manual = next(row for row in result['observations'] if row['record_sha_hex'] == MANUAL_SHA)
+    assert manual['observation_eligible'] is True
+
+
 @pytest.mark.parametrize('state', ['present', 'empty'])
 def test_authentic_newer_roster_replaces_the_original_without_union(tmp_path, state):
     newer = record('newer-' + state, 'house_xml', [witness('Later Witness')] if state == 'present' else [], event_id=100876)

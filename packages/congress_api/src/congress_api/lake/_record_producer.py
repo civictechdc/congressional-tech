@@ -440,10 +440,16 @@ GOOD_FETCH_CAPTURE_SQL = (
 )
 
 GOOD_ARCHIVE_CONTAINERS_SQL = (
-    "SELECT DISTINCT receipt_key, receipt_line FROM captures "
-    "WHERE member_path IS NULL AND expansion = 'expanded' AND mode = 'fetch' "
+    "SELECT DISTINCT c.receipt_key, c.receipt_line FROM ("
+    "SELECT DISTINCT sha256 FROM captures "
+    "WHERE member_path IS NULL AND sha256 IS NOT NULL AND mode = 'fetch' "
     "AND complete AND outcome IN ('stored', 'unchanged') "
-    "AND http_status BETWEEN 200 AND 299 AND sha256 IS NOT NULL"
+    "AND http_status BETWEEN 200 AND 299"
+    ") g JOIN captures c ON c.sha256 = g.sha256 "
+    "WHERE c.member_path IS NULL AND c.expansion = 'expanded' "
+    "AND c.mode IN ('fetch', 'retained_import') AND c.complete "
+    "AND c.outcome IN ('stored', 'unchanged') "
+    "AND c.http_status BETWEEN 200 AND 299"
 )
 
 RETAINED_FILE_CAPTURE_SQL = (
@@ -454,7 +460,8 @@ RETAINED_FILE_CAPTURE_SQL = (
 )
 
 QUALIFIED_ARCHIVE_MEMBER_SQL = (
-    "c.member_path IS NOT NULL AND c.mode IN ('fetch', 'retained_import') "
+    "c.member_path IS NOT NULL AND c.complete IS NOT TRUE "
+    "AND c.mode IN ('fetch', 'retained_import') "
     "AND c.outcome IN ('stored', 'unchanged') "
     "AND c.sha256 IS NOT NULL "
     "AND gac.receipt_key IS NOT NULL"
@@ -473,14 +480,22 @@ CONGRESS_GOV_CAPTURE_SQL = (
     "OR lower(coalesce(c.url, c.requested_url, '')) LIKE '%congress.gov/committee-meeting%')"
 )
 
+_HOUSE_XML_URL = "lower(coalesce(c.url, c.requested_url, c.context_url, ''))"
+_HOUSE_XML_PATH = "lower(coalesce(c.original_path, ''))"
+_HOUSE_XML_PATH_IS_WLIST = (
+    f"({_HOUSE_XML_PATH} LIKE '%/wlist/%' "
+    f"OR {_HOUSE_XML_PATH} LIKE 'wlist/%' "
+    f"OR {_HOUSE_XML_PATH} LIKE '%-wlist-%')"
+)
+
 HOUSE_XML_CAPTURE_SQL = (
     "(c.family IN ('house/meeting-xml', 'house/witness-xml', 'house/Committees') "
-    "OR (lower(coalesce(c.url, c.requested_url, c.context_url, '')) LIKE '%docs.house.gov%' "
-    "AND (lower(coalesce(c.url, c.requested_url, c.context_url, '')) LIKE '%.xml%' OR c.sniffed_format = 'xml')) "
-    "OR (lower(coalesce(c.original_path, '')) LIKE '%docs_house_xml%' "
-    "AND (lower(coalesce(c.original_path, '')) LIKE '%.xml%' OR c.sniffed_format = 'xml')) "
-    "OR (lower(coalesce(c.original_path, '')) LIKE '%wlist%' "
-    "AND (lower(coalesce(c.original_path, '')) LIKE '%.xml%' OR c.sniffed_format = 'xml')))"
+    f"OR ({_HOUSE_XML_URL} LIKE '%docs.house.gov%' "
+    f"AND ({_HOUSE_XML_URL} LIKE '%.xml%' OR c.sniffed_format = 'xml')) "
+    f"OR ({_HOUSE_XML_PATH} LIKE '%docs_house_xml%' "
+    f"AND ({_HOUSE_XML_PATH} LIKE '%.xml%' OR c.sniffed_format = 'xml')) "
+    f"OR ({_HOUSE_XML_PATH_IS_WLIST} "
+    f"AND ({_HOUSE_XML_PATH} LIKE '%.xml%' OR c.sniffed_format = 'xml')))"
 )
 
 MODS_CAPTURE_SQL = (
@@ -526,17 +541,15 @@ CURRENT_PAGE_READINGS_SQL = (
     "SELECT r.body_sha, r.parser, r.status, r.xml_root FROM selected_readings r "
     "WHERE r.status IN ('completed', 'error', 'size_limit')"
 )
-_HOUSE_XML_URL = "lower(coalesce(c.url, c.requested_url, c.context_url, ''))"
-_HOUSE_XML_PATH = "lower(coalesce(c.original_path, ''))"
 HOUSE_XML_MEETING_ROUTE_SQL = (
     "((r.status = 'completed' AND r.xml_root = 'committee-meeting') "
     "OR (coalesce(r.status, '') <> 'completed' AND coalesce(c.family, '') <> 'house/witness-xml' "
-    f"AND {_HOUSE_XML_URL} NOT LIKE '%wlist%' AND {_HOUSE_XML_PATH} NOT LIKE '%wlist%'))"
+    f"AND {_HOUSE_XML_URL} NOT LIKE '%wlist%' AND NOT {_HOUSE_XML_PATH_IS_WLIST}))"
 )
 HOUSE_XML_WITNESS_ROUTE_SQL = (
     "((r.status = 'completed' AND r.xml_root = 'witness-list') "
     "OR (coalesce(r.status, '') <> 'completed' AND (c.family = 'house/witness-xml' "
-    f"OR {_HOUSE_XML_URL} LIKE '%wlist%' OR {_HOUSE_XML_PATH} LIKE '%wlist%')))"
+    f"OR {_HOUSE_XML_URL} LIKE '%wlist%' OR {_HOUSE_XML_PATH_IS_WLIST})))"
 )
 MODS_ROUTE_SQL = "(coalesce(r.status, '') <> 'completed' OR r.xml_root IS NULL OR r.xml_root = 'mods')"
 # (source, capture predicate, reading parser joined as r, route over c and r)
@@ -556,10 +569,6 @@ ROUTES = {
 
 def _routed(table: str, select: str) -> list[str]:
     branches = []
-    container_join = (
-        " LEFT JOIN good_archive_containers gac "
-        "ON c.receipt_key = gac.receipt_key AND c.receipt_line = gac.receipt_line"
-    )
     for source, capture_sql, parser, route in ROUTES[table]:
         reading_join = (
             f" LEFT JOIN current_page_readings r ON c.sha256 = r.body_sha AND r.parser = '{parser}'"
@@ -567,7 +576,12 @@ def _routed(table: str, select: str) -> list[str]:
             else ""
         )
         where = f"{ROUTED_QUALIFIED_CAPTURE_SQL} AND {capture_sql}" + (f" AND {route}" if route else "")
-        branches.append(f"SELECT {select.format(source=source)} FROM captures c{container_join}{reading_join} WHERE {where}")
+        branches.append(
+            f"SELECT {select.format(source=source)} "
+            f"FROM good_archive_containers gac "
+            f"RIGHT JOIN captures c ON c.receipt_key = gac.receipt_key AND c.receipt_line = gac.receipt_line"
+            f"{reading_join} WHERE {where}"
+        )
     return branches
 
 
@@ -888,7 +902,7 @@ def stage_record_table(
     ]
     all_items.sort(
         key=lambda pair: (
-            pair[1]["record_sha"],
+            normalize_record_sha(pair[1]["record_sha"]),
             pair[1]["source"],
             str(pair[1].get("parser_version") or _resolve_source_version(pair[1]["source"], version)),
         )

@@ -21,13 +21,19 @@ def require_prior_appearance_sources(prepared, *, engine):
     if not pq.read_metadata(prior['path']).num_rows:
         return
 
-    # Reuse the normal Parquet/native and in-memory selectors. Keep only the
-    # narrow source inventory for the three joins, never a second roster.
+    # Reuse the normal Parquet/native and in-memory selectors. Prefer the raw
+    # pre-override selection when available so source coverage stays independent
+    # of active suppress overrides and needs no appearance_overrides input.
+    selected_name = (
+        'selected_appearance_records_raw'
+        if any(step['name'] == 'selected_appearance_records_raw' for step in prepared['prelude'])
+        else 'selected_appearance_records'
+    )
     steps = [dict(step, materialize=False) for step in prepared['prelude']
-             if step['name'] in ('appearance_records_input', 'selected_appearance_records')]
-    steps.append(dict(name='appearance_sources', materialize=True, sql="""
+             if step['name'] in ('appearance_records_input', selected_name)]
+    steps.append(dict(name='appearance_sources', materialize=True, sql=f"""
         SELECT source,record_sha_hex,event_id,nullif(trim(package_id),'') AS package_id
-        FROM selected_appearance_records
+        FROM {selected_name}
         WHERE source IN ('house_xml','mods') AND status='completed' AND array_length(appearances)>0"""))
     gaps = """
         WITH prior AS (

@@ -295,6 +295,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         CANDIDATE_APPEARANCE_RECORDS_SQL,
         CANDIDATE_MEETING_RECORDS_SQL,
         CURRENT_PAGE_READINGS_SQL,
+        GOOD_ARCHIVE_CONTAINERS_SQL,
         expected_records_sql,
     )
     from viewer_publication.archive_model_profile import (
@@ -332,6 +333,14 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
     sha_manual_exact = '69547a916ec086bb82bb6d504c5400381051f9c8d508634b37904fbc3eb7064e'
     sha_zip_container_ok = 'bc' * 32
     sha_zip_container_bad = 'de' * 32
+    sha_zip_container_digest_matched = 'd1' * 32
+    sha_zip_mods_digest_matched = 'd2' * 32
+    sha_zip_container_unmatched = 'd3' * 32
+    sha_zip_mods_unmatched = 'd4' * 32
+    sha_zip_mods_complete_true = 'd5' * 32
+    sha_allowlist_xml = 'd6' * 32
+    sha_newlist_house_meeting = 'd7' * 32
+    sha_bare_wlist_path = 'd8' * 32
 
     capture_rows = [
         # 1. Non-House XML with xml_root='committee-meeting' -> NOT a candidate
@@ -508,6 +517,76 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
             family='house/witness-xml', url=None, requested_url=None, context_url=None, member_path=None,
             original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
         ),
+        # 21. Digest-matched retained_import expanded ZIP container + incomplete member -> mods appearance
+        dict(
+            receipt_key='rz', receipt_line=3, capture_index=0, body_hex=sha_zip_container_digest_matched,
+            mode='fetch', complete=True, outcome='stored', http_status=200, stored_suffix='',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88890.zip',
+            requested_url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88890.zip',
+            context_url=None, member_path=None, original_path=None, fidelity='exact-bytes',
+            expansion=None, sniffed_format='zip', media_type='application/zip',
+        ),
+        dict(
+            receipt_key='rz', receipt_line=4, capture_index=0, body_hex=sha_zip_container_digest_matched,
+            mode='retained_import', complete=True, outcome='stored', http_status=200, stored_suffix='',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88890.zip',
+            requested_url=None, context_url=None, member_path=None, original_path=None, fidelity='exact-bytes',
+            expansion='expanded', sniffed_format='zip', media_type='application/zip',
+        ),
+        dict(
+            receipt_key='rz', receipt_line=4, capture_index=1, body_hex=sha_zip_mods_digest_matched,
+            mode='retained_import', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88890.zip',
+            requested_url=None, context_url=None, member_path='CHRG-118shrg88890/mods.xml',
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 22. Unmatched retained_import expanded ZIP container (no matching good HTTP fetch) + member -> NOT a candidate
+        dict(
+            receipt_key='rz', receipt_line=5, capture_index=0, body_hex=sha_zip_container_unmatched,
+            mode='retained_import', complete=True, outcome='stored', http_status=200, stored_suffix='',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88891.zip',
+            requested_url=None, context_url=None, member_path=None, original_path=None, fidelity='exact-bytes',
+            expansion='expanded', sniffed_format='zip', media_type='application/zip',
+        ),
+        dict(
+            receipt_key='rz', receipt_line=5, capture_index=1, body_hex=sha_zip_mods_unmatched,
+            mode='retained_import', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88891.zip',
+            requested_url=None, context_url=None, member_path='CHRG-118shrg88891/mods.xml',
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 23. Archive member inside a good container with complete=True -> NOT a candidate (matches good-fetches.sql)
+        dict(
+            receipt_key='rz', receipt_line=1, capture_index=2, body_hex=sha_zip_mods_complete_true,
+            mode='retained_import', complete=True, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88888.zip',
+            requested_url=None, context_url=None, member_path='CHRG-118shrg88888/extra-mods.xml',
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 24. Unrelated original_path containing 'wlist' substring (allowlist.xml) -> NOT a candidate
+        dict(
+            receipt_key='r1', receipt_line=24, capture_index=0, body_hex=sha_allowlist_xml,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='external-sources/other/allowlist.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 25. House meeting XML whose filename contains 'wlist' substring (newlist.xml, unread) -> meeting only
+        dict(
+            receipt_key='r1', receipt_line=25, capture_index=0, body_hex=sha_newlist_house_meeting,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='external-sources/hearing-text/docs_house_xml/meeting/newlist.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 26. Relative bare wlist/<event>.xml original_path (unread) -> appearance only
+        dict(
+            receipt_key='r1', receipt_line=26, capture_index=0, body_hex=sha_bare_wlist_path,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='wlist/100879.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
     ]
 
     reading_rows = []
@@ -525,12 +604,14 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         elif bhex in (sha_non_house_wl, sha_house_wl, sha_retained_xml_root_wl, sha_manual_exact):
             xml_root = 'witness-list'
         elif bhex in (sha_non_mods_xml, sha_mods_xml, sha_retained_mods, sha_zip_mods_ok, sha_zip_mods_bad_container,
-                      sha_bare_retained_import, sha_partial_206):
+                      sha_bare_retained_import, sha_partial_206, sha_zip_mods_digest_matched, sha_zip_mods_unmatched,
+                      sha_zip_mods_complete_true):
             xml_root = 'mods'
         elif bhex == sha_house_amendment:
             xml_root = 'amendment-doc'
         r_status = ('size_limit' if bhex == sha_cg_sizelimit
-                    else 'error' if bhex in (sha_house_wlist_unread, sha_retained_wlist, sha_retained_meeting)
+                    else 'error' if bhex in (sha_house_wlist_unread, sha_retained_wlist, sha_retained_meeting,
+                                             sha_allowlist_xml, sha_newlist_house_meeting, sha_bare_wlist_path)
                     else 'completed')
         reading_rows.append(dict(body_hex=bhex, parser=fmt, parser_version=f'{fmt}-1', status=r_status, xml_root=xml_root))
 
@@ -541,6 +622,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         dict(record_sha_hex=sha_cg_sizelimit, source='congress_gov', parser_version=mr_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_inline_cg, source='congress_gov', parser_version=mr_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_retained_meeting, source='house_xml', parser_version=mr_vers['house_xml'], status='completed'),
+        dict(record_sha_hex=sha_newlist_house_meeting, source='house_xml', parser_version=mr_vers['house_xml'], status='completed'),
     ]
     ar_input = [
         dict(record_sha_hex=sha_cg_web_url, source='congress_gov', parser_version=ar_vers['congress_gov'], status='completed'),
@@ -548,9 +630,11 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         dict(record_sha_hex=sha_house_wlist_unread, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
         dict(record_sha_hex=sha_retained_wlist, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
         dict(record_sha_hex=sha_retained_xml_root_wl, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
+        dict(record_sha_hex=sha_bare_wlist_path, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
         dict(record_sha_hex=sha_mods_xml, source='mods', parser_version=ar_vers['mods'], status='completed'),
         dict(record_sha_hex=sha_retained_mods, source='mods', parser_version=ar_vers['mods'], status='completed'),
         dict(record_sha_hex=sha_zip_mods_ok, source='mods', parser_version=ar_vers['mods'], status='completed'),
+        dict(record_sha_hex=sha_zip_mods_digest_matched, source='mods', parser_version=ar_vers['mods'], status='completed'),
         dict(record_sha_hex=sha_cg_sizelimit, source='congress_gov', parser_version=ar_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_inline_cg, source='congress_gov', parser_version=ar_vers['congress_gov'], status='completed'),
     ]
@@ -584,6 +668,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
             dict(name='readings', sql="SELECT *,decode(body_hex,'hex') AS body_sha FROM reading_rows"),
             *selected_readings_steps([]),
             dict(name='current_page_readings', sql=CURRENT_PAGE_READINGS_SQL),
+            dict(name='good_archive_containers', sql=GOOD_ARCHIVE_CONTAINERS_SQL, materialize=True),
             dict(name='sniff_facts', sql="SELECT decode(body_hex,'hex') AS body_sha,format FROM sniff_rows"),
             dict(name='body_admissions', sql="SELECT decode(body_hex,'hex') AS body_sha,format,basis FROM admission_rows"),
             dict(name='source_files', sql="SELECT cast(NULL AS VARCHAR) AS filename,cast(NULL AS VARCHAR) AS source_url WHERE false"),
@@ -616,25 +701,31 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
     assert (sha_non_house_cm, 'house_xml') not in prod_mr
     assert (sha_non_house_wl, 'house_xml') not in prod_ar
     assert (sha_non_mods_xml, 'mods') not in prod_ar
-    assert {(sha_cg_web_url, 'congress_gov'), (sha_house_cm, 'house_xml'), (sha_retained_meeting, 'house_xml')} <= prod_mr
+    assert {(sha_cg_web_url, 'congress_gov'), (sha_house_cm, 'house_xml'), (sha_retained_meeting, 'house_xml'),
+            (sha_newlist_house_meeting, 'house_xml')} <= prod_mr
     assert {
         (sha_cg_web_url, 'congress_gov'),
         (sha_house_wl, 'house_xml'),
         (sha_retained_wlist, 'house_xml'),
         (sha_retained_xml_root_wl, 'house_xml'),
+        (sha_bare_wlist_path, 'house_xml'),
         (sha_mods_xml, 'mods'),
         (sha_retained_mods, 'mods'),
         (sha_zip_mods_ok, 'mods'),
+        (sha_zip_mods_digest_matched, 'mods'),
     } <= prod_ar
-    # Unqualified captures remain excluded (bare retained_import, unvalidated ZIP member, 206 partial, manual exact-bytes).
-    for excluded_sha in (sha_zip_mods_bad_container, sha_bare_retained_import, sha_partial_206, sha_manual_exact):
+    # Unqualified captures remain excluded (bare retained_import, unvalidated/unmatched ZIP members,
+    # archive members with complete=True, 206 partial, manual exact-bytes, and allowlist.xml).
+    for excluded_sha in (sha_zip_mods_bad_container, sha_zip_mods_unmatched, sha_zip_mods_complete_true,
+                         sha_bare_retained_import, sha_partial_206, sha_manual_exact, sha_allowlist_xml):
         assert excluded_sha not in {sha for sha, _ in prod_mr}
         assert excluded_sha not in {sha for sha, _ in prod_ar}
     # ct-kn6d: routing by XML root, URL/original_path fallback when unread, and no House XML in both tables.
     house_mr = {sha for sha, source in prod_mr if source == 'house_xml'}
     house_ar = {sha for sha, source in prod_ar if source == 'house_xml'}
-    assert house_mr == {sha_house_cm, sha_retained_meeting}
-    assert house_ar == {sha_house_wl, sha_house_wlist_unread, sha_retained_wlist, sha_retained_xml_root_wl}
+    assert house_mr == {sha_house_cm, sha_retained_meeting, sha_newlist_house_meeting}
+    assert house_ar == {sha_house_wl, sha_house_wlist_unread, sha_retained_wlist, sha_retained_xml_root_wl,
+                        sha_bare_wlist_path}
     assert house_mr.isdisjoint(house_ar)
     # Producer candidates are exactly the model's expected keys (both built from ROUTES).
     assert prod_mr == {(r['record_sha_hex'], r['source']) for r in res_settled['expected_mr']}
