@@ -88,18 +88,17 @@ def model_definitions():
 
 def parser_fingerprint_files(monkeypatch):
     """SQL files included in producer versions or the bundle's advisory fingerprint."""
-    from congress_api.lake import filenames, reading_version_diagnostics as diagnostics, versions, video_records
+    from congress_api.lake import filenames, reading_version_diagnostics as diagnostics, versions
     hashed, digest = set(), versions.version_digest
 
     def capture(*, packages, files, values=None):
         hashed.update(Path(path).resolve() for path in files.values())
         return digest(packages=packages, files=files, values=values)
     # filenames reaches version_digest through versions.producer_version.
-    for module in (diagnostics, versions, video_records):
+    for module in (diagnostics, versions):
         monkeypatch.setattr(module, 'version_digest', capture)
     diagnostics.snapshot()
     filenames.current_version()
-    video_records.current_versions()
     monkeypatch.undo()
     return hashed
 

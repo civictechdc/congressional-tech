@@ -15,9 +15,8 @@ import pyarrow as pa
 from ..parsers.captions import playlist_uris
 from ._record_producer import (
     GOOD_FETCH_CAPTURE_SQL, PK, append_record_table, build_record_table,
-    create_record_table, normalize_record_sha, source_ast_digest, stage_record_table,
+    create_record_table, normalize_record_sha, stage_record_table,
 )
-from .versions import reviewed_producer_version, version_digest
 from .video_records import NO_INLINE_SQL
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -47,14 +46,14 @@ CANDIDATE_SQL = f"""SELECT encode(c.sha256,'hex') AS record_sha,min(coalesce(c.s
 FROM captures c WHERE {GOOD_FETCH_CAPTURE_SQL} AND {PLAYLIST_CAPTURE_SQL} GROUP BY c.sha256"""
 
 
+SOURCE_PARSER_VERSIONS: dict[str, str] = {
+    "hls": "53e6d0904cbc43c20c215505d012fdd054a5eb262d842478dfbdd6891ee4a557",
+}
+
+
 def current_versions(*, root: Path = ROOT) -> dict[str, str]:
-    package = Path(__file__).resolve().parents[1]
-    # Only the playlist reader's own definition, so other caption code can change without a re-read.
-    return {SOURCE: reviewed_producer_version(version_digest(packages={}, files={
-        "producer": Path(__file__),
-        "shared_producer": package / "lake/_record_producer.py",
-        "schema": Path(root) / "model/lake/playlist-records.schema.json",
-    }, values={"source": SOURCE, "parser": source_ast_digest(package / "parsers/captions.py", ["playlist_uris"])}))}
+    del root
+    return dict(SOURCE_PARSER_VERSIONS)
 
 
 def build_row(record_sha: str | bytes, source: str, payload: bytes | str, *, parser_version: str) -> dict[str, Any]:

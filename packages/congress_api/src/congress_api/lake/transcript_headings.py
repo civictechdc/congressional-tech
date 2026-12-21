@@ -20,9 +20,8 @@ from ..parsers.gpo import parse_transcript_html
 from ..parsers.gpo_headings import transcript_entries
 from ._record_producer import (
     GOOD_FETCH_CAPTURE_SQL, PK, append_record_table, build_record_table,
-    create_record_table, normalize_record_sha, source_ast_digest, stage_record_table,
+    create_record_table, normalize_record_sha, stage_record_table,
 )
-from .versions import version_digest
 from .video_records import NO_INLINE_SQL
 
 ROOT = Path(__file__).resolve().parents[5]
@@ -53,18 +52,14 @@ CANDIDATE_SQL = f"""SELECT encode(c.sha256,'hex') AS record_sha,min(coalesce(c.s
 FROM captures c WHERE {GOOD_FETCH_CAPTURE_SQL} AND {TRANSCRIPT_CAPTURE_SQL} GROUP BY c.sha256"""
 
 
+SOURCE_PARSER_VERSIONS: dict[str, str] = {
+    "gpo_html": "1f2ecd58a4b4d538d1e0d16a6c143dcdb477999bc911e08db3ca64497df83725",
+}
+
+
 def current_versions(*, root: Path = ROOT) -> dict[str, str]:
-    package = Path(__file__).resolve().parents[1]
-    return {SOURCE: version_digest(packages={}, files={
-        "producer": Path(__file__),
-        "shared_producer": package / "lake/_record_producer.py",
-        "reader": package / "parsers/gpo_headings.py",
-        "schema": Path(root) / "model/lake/transcript-headings.schema.json",
-    }, values={"source": SOURCE,
-               # Only the definitions the reader uses from shared modules, so their other code can change freely.
-               "html": source_ast_digest(package / "parsers/gpo.py", ["parse_transcript_html"]),
-               "roster": source_ast_digest(package / "parsers/gpo_text.py", ["ROSTER_LINE", "ROLE_WORDS", "roster"]),
-               "person_key": source_ast_digest(package / "parsers/witness_names.py", ["person_key"])})}
+    del root
+    return dict(SOURCE_PARSER_VERSIONS)
 
 
 def build_row(record_sha: str | bytes, source: str, payload: bytes | str, *, parser_version: str) -> dict[str, Any]:

@@ -26,7 +26,6 @@ import pyarrow as pa
 from ..models.congress import CommitteeMeeting
 from ..parsers.house_documents import active, value
 from ..parsers.house_xml import (
-    HOUSE_MEETING_PREFIXES,
     HouseMeetingXML,
     parse_house_meeting,
     strip_house_meeting_prefix,
@@ -46,11 +45,10 @@ from ._record_producer import (
     create_record_table,
     filter_unprocessed_inputs as _shared_filter_unprocessed_inputs,
     normalize_record_sha,
-    source_ast_digest,
     stage_record_table,
     unwrap_congress_gov_payload,
 )
-from .versions import producer_version, version_digest
+from .versions import version_digest
 
 ROOT = Path(__file__).resolve().parents[5]
 TABLE_SCHEMA = ROOT / "model/lake/meeting-records.schema.json"
@@ -202,57 +200,30 @@ _SOURCE_SYMBOLS: dict[str, tuple[str, ...]] = {
 }
 
 
+SOURCE_PARSER_VERSIONS: dict[str, str] = {
+    "congress_gov": "26d7a3f3b9fcfa7faaea0224654d1a28b31f149930974b7aa13d36ea58b18b91",
+    "house_xml": "7fe735e592c40e453d60468bb3a51064324fceadf788ecdcc2a55d7915fde02d",
+}
+
+
 def current_version(source: str | None = None, *, root: Path = ROOT) -> str:
-    """Return the source-scoped parser version for `source`, or the composite digest when `source` is None."""
-    root = Path(root)
+    """Return the explicit per-source parser version, or a 64-hex digest across all sources."""
+    del root
     if source is None:
-        return version_digest(packages={}, files={}, values=current_versions(root=root))
-    if source not in VALID_SOURCES:
-        raise ValueError(f"Unknown meeting_records source: {source!r}")
-    pkg_dir = Path(__file__).resolve().parents[1]
-    producer_path = Path(__file__)
-    ast_hash = source_ast_digest(producer_path, _SOURCE_SYMBOLS[source])
-    if source == "congress_gov":
-        return producer_version(
-            root=root,
-            module=producer_path,
-            files={
-                "shared_producer": pkg_dir / "lake/_record_producer.py",
-                "models_congress": pkg_dir / "models/congress.py",
-                "parsers_congress": pkg_dir / "parsers/congress.py",
-                "parsers_media": pkg_dir / "parsers/media.py",
-                "parsers_senate_player": pkg_dir / "parsers/senate_player.py",
-                "parsers_meeting_facts": pkg_dir / "parsers/meeting_facts.py",
-                "parsers_text": pkg_dir / "parsers/text.py",
-                "lake_schema": root / "model/lake/meeting-records.schema.json",
-            },
-            values={"source": "congress_gov", "ast": ast_hash},
+        return version_digest(
+            packages={},
+            files={},
+            values={"sources": current_versions()},
         )
-    return producer_version(
-        root=root,
-        module=producer_path,
-        packages={"house-naming": root / "packages/house-naming/src/house_naming"},
-        files={
-            "shared_producer": pkg_dir / "lake/_record_producer.py",
-            "parsers_house_xml": pkg_dir / "parsers/house_xml.py",
-            "parsers_xml_repair": pkg_dir / "parsers/xml_repair.py",
-            "parsers_house_documents": pkg_dir / "parsers/house_documents.py",
-            "parsers_meeting_facts": pkg_dir / "parsers/meeting_facts.py",
-            "parsers_text": pkg_dir / "parsers/text.py",
-            "lake_schema": root / "model/lake/meeting-records.schema.json",
-        },
-        values={
-            "source": "house_xml",
-            "prefixes": list(HOUSE_MEETING_PREFIXES),
-            "ast": ast_hash,
-        },
-    )
+    if source in SOURCE_PARSER_VERSIONS:
+        return SOURCE_PARSER_VERSIONS[source]
+    raise ValueError(f"Unknown meeting_records source: {source!r}")
 
 
 def current_versions(*, root: Path = ROOT) -> dict[str, str]:
     """Return the per-source parser version mapping `{source: version}`."""
-    root = Path(root)
-    return {src: current_version(src, root=root) for src in sorted(VALID_SOURCES)}
+    del root
+    return dict(SOURCE_PARSER_VERSIONS)
 
 
 DEFAULT_PARSER_VERSION = "meeting-records-v1"

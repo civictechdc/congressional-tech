@@ -78,16 +78,16 @@ def test_an_unrelated_locked_package_leaves_every_identity(tmp_path, package):
     assert all_identities(bumped_checkout(tmp_path, package)) == all_published()
 
 
-_CONTENT_HASHED_PUBLISHED = {name for name in published() if not name.startswith('appearance_records.')}
+_CONTENT_HASHED_PUBLISHED = {'filename_readings'}
 
 
 @pytest.mark.parametrize('package,moved', [
-    # appearance_records now uses explicit per-source semantic versions, isolated from locked dependency bumps.
+    # All record producers use explicit per-source versions, isolated from locked dependency bumps.
     ('lxml', set()),
-    ('jsonschema', {'meeting_records.congress_gov', 'meeting_records.house_xml', 'filename_readings'}),
+    ('jsonschema', {'filename_readings'}),
     # A transitive dependency: house_naming.filenames imports pydantic too.
-    ('pydantic-core', _CONTENT_HASHED_PUBLISHED),
-    ('pyarrow', _CONTENT_HASHED_PUBLISHED),
+    ('pydantic-core', {'filename_readings'}),
+    ('pyarrow', {'filename_readings'}),
 ])
 def test_an_imported_package_moves_exactly_its_importers(tmp_path, package, moved):
     before, after = all_published(), all_identities(bumped_checkout(tmp_path, package))
@@ -103,7 +103,7 @@ def test_each_reviewed_entry_is_a_current_fingerprint_of_its_published_pin(monke
     assert reviewed == {fingerprints[name]: pin for name, pin in pinned.items() if fingerprints[name] != pin}
 
 
-@pytest.mark.parametrize('name', ['meeting_records.house_xml', 'filename_readings'])
+@pytest.mark.parametrize('name', ['filename_readings'])
 def test_a_planted_wrong_mapping_is_refused_by_the_model_spec(monkeypatch, name):
     from viewer_publication import archive_model_job
     monkeypatch.setattr(versions, '_REVIEWED_PRODUCER_VERSIONS', {})

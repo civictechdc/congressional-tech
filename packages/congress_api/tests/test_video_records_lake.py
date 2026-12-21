@@ -1,5 +1,6 @@
 """`video_records` keeps typed cache facts, null where a cache row states nothing."""
 import json
+from pathlib import Path
 
 import pyarrow.parquet as pq
 import pytest
@@ -75,20 +76,18 @@ def test_versions_and_candidate_sql_are_stated():
     assert "family='pipeline-data'" in video_records.candidate_sql() and "family='youtube/api'" in video_records.candidate_sql()
 
 
-def test_shared_record_producer_moves_both_versions(tmp_path, monkeypatch):
+def test_versions_are_explicit_and_stable(monkeypatch):
     before = video_records.current_versions()
-    changed = tmp_path / 'record-producer.py'
-    changed.write_text('# shared-producer-only change\n')
-    original = video_records.version_digest
+    assert before is not video_records.SOURCE_PARSER_VERSIONS
+    assert not hasattr(video_records, 'version_digest')
+    read_bytes = Path.read_bytes
 
-    def shared_change(*, packages, files, values):
-        assert 'shared_producer' in files
-        return original(packages=packages, files={**files, 'shared_producer': changed}, values=values)
+    def changed_shared_producer(path):
+        original = read_bytes(path)
+        return original + b'\n# shared-producer-only change\n' if path.name == '_record_producer.py' else original
 
-    monkeypatch.setattr(video_records, 'version_digest', shared_change)
-    moved = video_records.current_versions()
-    assert set(moved) == set(before)
-    assert all(moved[source] != before[source] for source in before)
+    monkeypatch.setattr(Path, 'read_bytes', changed_shared_producer)
+    assert video_records.current_versions() == before
 
 
 def test_api_videos_come_from_video_list_responses_only():

@@ -438,12 +438,22 @@ def test_house_xml_meeting_bills_from_house_naming_and_sd_refusal():
 
 
 def test_source_scoped_version_independence_for_meeting_and_appearance_records(monkeypatch):
-    """ct-h1nd AC 1 & 2: meeting_records keeps AST-scoped versions while appearance_records uses explicit semantic versions."""
+    """ct-h1nd AC 1 & 2: meeting_records and appearance_records use explicit per-source versions."""
+    all_pins = json.loads((ROOT / "model/jobs/publish-model.json").read_text())["parser_versions"]
+    meeting_pins = all_pins["meeting_records"]
     m_vers = meeting_records.current_versions()
     assert set(m_vers) == {"congress_gov", "house_xml"}
     assert m_vers["congress_gov"] != m_vers["house_xml"]
+    assert m_vers is not meeting_records.SOURCE_PARSER_VERSIONS
+    assert m_vers == meeting_pins
+    assert len(meeting_records.current_version()) == 64
+    assert meeting_records.current_version("congress_gov") == meeting_pins["congress_gov"]
+    assert meeting_records.current_version("house_xml") == meeting_pins["house_xml"]
+    with pytest.raises(ValueError, match="Unknown meeting_records source"):
+        meeting_records.current_version("unknown")
+    assert not hasattr(meeting_records, "source_ast_digest")
 
-    published_pins = json.loads((ROOT / "model/jobs/publish-model.json").read_text())["parser_versions"]["appearance_records"]
+    published_pins = all_pins["appearance_records"]
     a_vers = appearance_records.current_versions()
     assert set(a_vers) == {"house_xml", "congress_gov", "senate_page", "mods"}
     assert len(set(a_vers.values())) == 4
@@ -465,17 +475,14 @@ def test_source_scoped_version_independence_for_meeting_and_appearance_records(m
         "9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3",
     }
 
-    # Simulate an edit to a house_xml-only symbol in meeting_records without touching congress_gov symbols
-    orig_digest = meeting_records.source_ast_digest
+    read_bytes = Path.read_bytes
 
-    def fake_meeting_ast_digest(path, symbols):
-        if "extract_house_xml_meetings" in symbols:
-            return "f" * 64
-        return orig_digest(path, symbols)
+    def changed_meeting_source(path):
+        original = read_bytes(path)
+        return original + b"\n# version dependency probe" if path.name == "meeting_records.py" else original
 
-    monkeypatch.setattr(meeting_records, "source_ast_digest", fake_meeting_ast_digest)
-    assert meeting_records.current_version("congress_gov") == m_vers["congress_gov"]
-    assert meeting_records.current_version("house_xml") != m_vers["house_xml"]
+    monkeypatch.setattr(Path, "read_bytes", changed_meeting_source)
+    assert meeting_records.current_versions() == m_vers
 
 
 def test_appearance_records_versions_are_explicit_and_stable(monkeypatch):
