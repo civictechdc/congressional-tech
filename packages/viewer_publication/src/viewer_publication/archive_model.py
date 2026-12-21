@@ -1167,6 +1167,18 @@ def selected_record_step(table,record_input,*,root=ROOT):
     return dict(name='selected_'+table,sql=sql,materialize=True)
 
 
+def selected_video_step(*,root=ROOT):
+    """Keep only video bodies read by Explorer before buffering their nested lists."""
+    step=selected_record_step('video_records','video_records',root=root)
+    # Superseded caches still have the selected parser version. A batch of their
+    # nested payloads can exceed the byte limit before the reader joins run.
+    step['sql']=f"""SELECT v.* FROM ({step['sql']}) v
+        WHERE encode(v.record_sha,'hex') IN (
+          SELECT record_sha FROM youtube_cache_bodies UNION ALL SELECT record_sha FROM youtube_api_bodies
+        )"""
+    return step
+
+
 def meeting_steps(*,root=ROOT,has_document_references=True):
     """Select once, merge once, then resolve: CTEs are inlined per reader, so these must be steps."""
     steps=_sql_steps(['meeting-records-observed','meeting-records-ranked','meeting-records-current',
@@ -3245,7 +3257,7 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
     if explorer_inputs:
         inputs.append(_provenance_input('recording_decision_records',recording_decision_files,RECORDING_DECISION_FIELDS))
         inputs.append(json_input(scratch,'channel_directory',channel_directory_rows(root),handle='Utf8',channel_id='Utf8',system_code='Utf8',committee_label='Utf8',role='Utf8'))
-        prelude += [selected_record_step('video_records','video_records',root=root),selected_record_step('committee_records','committee_records',root=root)]
+        prelude += [selected_record_step('committee_records','committee_records',root=root)]
         prelude += [dict(name='active_recording_decisions',sql='SELECT r.* FROM recording_decision_records r WHERE NOT EXISTS(SELECT 1 FROM recording_decision_records s WHERE s.supersedes=r.id)',materialize=True)]
     if include_entities:
         if playlist_records is None:
@@ -3475,6 +3487,7 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         ]
     if prepared.get('explorer_inputs'):
         steps += _sql_steps(['youtube-cache-bodies','youtube-api-bodies'],root=root)+[
+            selected_video_step(root=root),
             dict(name='known_meetings',sql=known_meetings_sql('normalized'),materialize=True),
             dict(name='videos_entity',sql=(Path(root)/'model/sql/entity-videos.sql').read_text(),materialize=True),
         ]

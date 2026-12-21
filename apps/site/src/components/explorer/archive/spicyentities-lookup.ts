@@ -655,6 +655,10 @@ export function normalizeProjectedRelationshipRow(
   if (!relationship_key || !relationship_type || !subject_entity_id || !object_entity_id) {
     return null;
   }
+  // A hearing does not establish an ongoing role. Registry bounds can encode
+  // a Congress or snapshot date, including on releases without precision.
+  const hearing = relationship_type === 'testified_representing';
+  const showDates = !hearing || row.date_precision === 'exact_day';
   return {
     relationship_key,
     relationship_type,
@@ -667,10 +671,10 @@ export function normalizeProjectedRelationshipRow(
     object_system: cleanString(row.object_system) ?? '',
     object_identifier: cleanString(row.object_identifier) ?? '',
     role_detail: cleanString(row.role_detail),
-    valid_from: toIsoDate(row.valid_from),
-    valid_through: toIsoDate(row.valid_through),
-    is_current: Boolean(row.is_current),
-    assumed_open: Boolean(row.assumed_open),
+    valid_from: showDates ? toIsoDate(row.valid_from) : null,
+    valid_through: showDates ? toIsoDate(row.valid_through) : null,
+    is_current: !hearing && Boolean(row.is_current),
+    assumed_open: !hearing && Boolean(row.assumed_open),
     asserted_by: cleanString(row.asserted_by),
     episode_count: toPositiveInt(row.episode_count, 1),
     conflict: Boolean(row.conflict),

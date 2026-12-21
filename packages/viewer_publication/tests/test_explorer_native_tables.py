@@ -363,7 +363,7 @@ def test_videos_channels_and_committee_records_from_lake_rows(tmp_path):
     import pyarrow.parquet as pq
     from congress_api.lake import committee_records, video_records
     from congress_api.parsers.youtube_video import cache_rows
-    from viewer_publication.archive_model import channel_directory_rows, selected_record_step
+    from viewer_publication.archive_model import channel_directory_rows, selected_record_step, selected_video_step
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     cache = json.dumps({'youtube_channels': {'1': dict(handle='@AgRepublicans', channelId='UCX', title='Ag', uploads_scan_complete=True)},
         'youtube_videos_@AgRepublicans': {'1': dict(videoId='v1', title='EventID=117681', publishedAt='2020-01-02T03:04:05Z', channelId='UCX', duration='9', available=True),
@@ -393,7 +393,7 @@ def test_videos_channels_and_committee_records_from_lake_rows(tmp_path):
         json_input(tmp_path, 'channel_directory', directory, handle='Utf8', channel_id='Utf8', system_code='Utf8', committee_label='Utf8', role='Utf8')]
     steps = [dict(name='youtube_cache_bodies', sql=f"SELECT 'youtube/youtube_00.json' AS cache_path,'{sha_new}' AS record_sha,'' AS stored_suffix"),
         dict(name='youtube_api_bodies', sql=f"SELECT '{sha_api}' AS record_sha,'' AS stored_suffix"),
-        selected_record_step('video_records', 'video_records'), selected_record_step('committee_records', 'committee_records')]
+        selected_video_step(), selected_record_step('committee_records', 'committee_records')]
     outputs = [parquet_output(tmp_path, 'v', sql('entity-videos'), ['video_key']), parquet_output(tmp_path, 'c', sql('entity-channels'), ['handle']),
         parquet_output(tmp_path, 'r', sql('entity-committee-records'), ['record_key'])]
     run_job(tmp_path / 'job', engine, inputs=inputs, steps=steps, outputs=outputs, queries=[])
@@ -435,7 +435,7 @@ def test_entity_videos_trims_surrounding_whitespace_and_nulls_blank_text(tmp_pat
     import pyarrow.parquet as pq
     from congress_api.lake import video_records
     from congress_api.retention.provenance import parquet_output, run_job as run
-    from viewer_publication.archive_model import channel_directory_rows, selected_record_step
+    from viewer_publication.archive_model import channel_directory_rows, selected_video_step
 
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     directory = channel_directory_rows()
@@ -462,7 +462,7 @@ def test_entity_videos_trims_surrounding_whitespace_and_nulls_blank_text(tmp_pat
     steps = [
         dict(name='youtube_cache_bodies', sql=f"SELECT 'youtube/youtube_00.json' AS cache_path,'{sha}' AS record_sha,'' AS stored_suffix"),
         dict(name='youtube_api_bodies', sql="SELECT '' AS record_sha,'' AS stored_suffix WHERE false"),
-        selected_record_step('video_records', 'video_records'),
+        selected_video_step(),
     ]
     run(tmp_path / 'job', engine, inputs=inputs, steps=steps,
         outputs=[parquet_output(tmp_path, 'v', sql('entity-videos'), ['video_key'])], queries=[])

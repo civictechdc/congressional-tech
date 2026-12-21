@@ -5,6 +5,7 @@ import {
   clearSpicyEntitiesPackCache,
   formatRelationshipDates,
   lookupSpicyEntityRelationships,
+  normalizeProjectedRelationshipRow,
   relationshipTypeLabel,
   summarizeStandingRelationships,
   validateSpicyEntitiesUrl,
@@ -132,6 +133,7 @@ test('lookupSpicyEntityRelationships verifies SHA-256, filters strictly publisha
       object_identifier: 'energy-department',
       object_entity_id: 'org:2222222222222222',
       role_detail: 'Deputy Secretary',
+      date_precision: 'exact_day',
       valid_from: new Date('2024-03-10T00:00:00Z'),
       valid_through: new Date('2024-03-10T00:00:00Z'),
       is_current: false,
@@ -333,6 +335,43 @@ test('StrictMode safety: aborting one caller signal never aborts or poisons the 
     globalThis.fetch = prevFetch;
     clearSpicyEntitiesPackCache();
   }
+});
+
+test('a hearing is a single occurrence and only a confirmed day supplies a date', () => {
+  const appearance = {
+    audience: 'publishable',
+    relationship_key: 'appearance',
+    relationship_type: 'testified_representing',
+    subject_entity_id: 'person:witness',
+    object_entity_id: 'org:represented',
+    valid_from: '2015-01-01',
+    valid_through: '2015-01-01',
+    is_current: true,
+    assumed_open: true,
+  };
+  for (const precision of [undefined, 'unknown', 'year']) {
+    const row = normalizeProjectedRelationshipRow({...appearance, date_precision: precision});
+    assert.ok(row);
+    assert.equal(row.valid_from, null);
+    assert.equal(row.valid_through, null);
+    assert.equal(formatRelationshipDates(row), null);
+    assert.equal(row.is_current, false);
+    assert.equal(row.assumed_open, false);
+  }
+  const exact = normalizeProjectedRelationshipRow({...appearance, date_precision: 'exact_day'});
+  assert.ok(exact);
+  assert.equal(exact.valid_from, '2015-01-01');
+  assert.equal(exact.valid_through, '2015-01-01');
+  assert.equal(exact.is_current, false);
+  assert.equal(exact.assumed_open, false);
+
+  const role = normalizeProjectedRelationshipRow({
+    ...appearance, relationship_type: 'ultimate_parent', valid_through: null,
+  });
+  assert.ok(role);
+  assert.equal(role.valid_from, '2015-01-01');
+  assert.equal(role.is_current, true);
+  assert.equal(role.assumed_open, true);
 });
 
 test('relationshipTypeLabel and formatRelationshipDates render clear human labels for witnesses and organizations', () => {
