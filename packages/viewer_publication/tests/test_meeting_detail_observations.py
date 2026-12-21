@@ -22,6 +22,8 @@ FIRST_PROOF_VERSION = '6d9460f5ec203c24c508846092505a875710f565e1ff026479b542c75
 PRIOR_PROOF_VERSION = 'f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7'
 LEGACY_PROOF_VERSION = '9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3'
 REPLAY_PROOF_VERSION = '4333449972204344c14964786aa9f62337c343f6e61573343bb3ea8678a60a3c'
+PREVIOUS_MAIN_PROOF_VERSION = '619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a'
+RETAINED_READERS = [(REPLAY_PROOF_VERSION,21,22), (PREVIOUS_MAIN_PROOF_VERSION,23,24)]
 PUBLISHED = json.loads((Path(__file__).resolve().parents[3] / 'model/jobs/publish-model.json').read_text())
 PROOF_VERSION = PUBLISHED['parser_versions']['appearance_records']['congress_gov']
 BASE = 'https://api.congress.gov/v3/committee-meeting/118/house'
@@ -101,10 +103,11 @@ def observations(tmp_path_factory):
 
     capture(20,response(20,retained=dict(parser_version=LEGACY_PROOF_VERSION,
         event_id=20, collection_state='absent', appearances=[])))
-    capture(21,response(21,retained=dict(parser_version=REPLAY_PROOF_VERSION,
-        event_id=21, collection_state='absent', appearances=[])))
-    capture(None,response(22,listing=True,retained=dict(parser_version=REPLAY_PROOF_VERSION,
-        event_id=None, collection_state='absent', appearances=[])),url=BASE)
+    for version, detail, listing in RETAINED_READERS:
+        capture(detail,response(detail,retained=dict(parser_version=version,
+            event_id=detail, collection_state='absent', appearances=[])))
+        capture(None,response(listing,listing=True,retained=dict(parser_version=version,
+            event_id=None, collection_state='absent', appearances=[])),url=BASE)
 
     schema=pa.schema([('receipt_key',pa.string()),('receipt_line',pa.int32()),('capture_index',pa.int32()),
         ('sha256',pa.binary(32)),('retrieved_at',pa.timestamp('us',tz='UTC')),('mode',pa.string()),
@@ -155,7 +158,7 @@ def test_historical_detail_and_listing_keep_their_proof_versions(observations):
     assert rows[20]['successful_read']['proof_parser_version']==LEGACY_PROOF_VERSION
 
 
-@pytest.mark.parametrize('version,detail,listing', [(PROOF_VERSION,1,3), (REPLAY_PROOF_VERSION,21,22)])
+@pytest.mark.parametrize('version,detail,listing', [(PROOF_VERSION,1,3), *RETAINED_READERS])
 def test_published_and_replayed_parsers_distinguish_detail_from_listing(observations,version,detail,listing):
     rows,_=observations
     assert rows[detail]['state']=='successful'
