@@ -95,9 +95,15 @@ def test_newer_run_supersedes_the_older_one_for_the_same_event_and_ref(name):
 
 
 @pytest.mark.parametrize('name', VALIDATIONS)
-def test_pull_request_conditions_hold_for_pushes(name):
-    jobs = workflow(name)['jobs'].values()
-    conditions = [item['if'] for job in jobs for item in [job, *job['steps']] if 'if' in item]
-    for condition in conditions:
-        if 'github.event.pull_request' in condition:
-            assert condition.startswith("github.event_name != 'pull_request' || "), condition
+def test_only_the_public_engine_setup_excludes_pushes_and_same_repository_prs(name):
+    for key, job in workflow(name)['jobs'].items():
+        public = name == 'validate-explorer.yml' and key in ('offline', 'validate')
+        setups = [step for step in job['steps'] if 'write-local-runtime' in step.get('run', '')]
+        assert len(setups) == int(public)
+        for item in [job, *job['steps']]:
+            condition = item.get('if', '')
+            if public and item is setups[0]:
+                assert condition == ("github.event_name == 'pull_request' && "
+                                     'github.event.pull_request.head.repo.full_name != github.repository')
+            elif 'github.event.pull_request' in condition:
+                assert condition.startswith("github.event_name != 'pull_request' || "), condition
