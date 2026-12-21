@@ -582,6 +582,22 @@ def _routed(table: str, select: str) -> list[str]:
             f"RIGHT JOIN captures c ON c.receipt_key = gac.receipt_key AND c.receipt_line = gac.receipt_line"
             f"{reading_join} WHERE {where}"
         )
+    if table == "appearance_records":
+        # An assembled GovInfo response may have only a generic filename. The
+        # exact-byte receipt names the hearing but has no HTTP status. Use it
+        # only to identify a separately qualified retained copy of the same XML.
+        branches.append(
+            f"SELECT {select.format(source='mods')} FROM captures c "
+            "LEFT SEMI JOIN captures m ON c.sha256 = m.sha256 "
+            "AND m.family = 'govinfo/mods' AND m.fidelity = 'exact-bytes' "
+            "AND m.mode = 'fetch' AND m.complete AND m.outcome = 'stored' "
+            "AND m.http_status IS NULL AND m.url IS NULL AND m.requested_url IS NULL "
+            "AND m.member_path IS NULL AND m.media_type = 'application/xml' "
+            "AND regexp_like(m.context_url, '^https://www[.]govinfo[.]gov/metadata/pkg/CHRG-[0-9]+[hsj]hrg[0-9]+/mods[.]xml$') "
+            "JOIN current_page_readings r ON r.body_sha = c.sha256 AND r.parser = 'xml' "
+            "WHERE r.status = 'completed' AND r.xml_root = 'mods' "
+            f"AND {RETAINED_FILE_CAPTURE_SQL} AND c.family = 'govinfo/mods' AND c.member_path IS NULL"
+        )
     return branches
 
 

@@ -2009,11 +2009,15 @@ def test_compilation_panel_links_do_not_date_every_part_or_add_its_subcommittee(
 
 def test_capture_contexts_qualify_retained_mods_and_validated_zip_members(tmp_path):
     mods_retained = record('mods-ret', 'mods', [witness('Retained Witness')], package_id='CHRG-118hhrg55555')
+    opaque = record('opaque', 'mods', [witness('Another Witness')], package_id='CHRG-118hhrg65432')
     mods_zip_ok = record('mods-zip-ok', 'mods', [witness('Zip Witness')])
     mods_zip_bad = record('mods-zip-bad', 'mods', [witness('Bad Zip Witness')], package_id='CHRG-118shrg88889')
     container_ok = hashlib.sha256(b'zip-ok').hexdigest()
     container_bad = hashlib.sha256(b'zip-bad').hexdigest()
     captures = [
+        dict(sha_hex=opaque['record_sha_hex'], family='govinfo/mods', mode='fetch', outcome='stored',
+             fidelity='retained-file', original_path='archive/response.bin',
+             receipt_key='receipts/opaque.jsonl.gz', receipt_line=1, capture_index=0, run_id='ret-run'),
         dict(sha_hex=mods_retained['record_sha_hex'], family='documents', mode='fetch', outcome='stored',
              fidelity='retained-file', original_path='external-sources/govinfo/CHRG-118hhrg55555/mods.xml',
              receipt_key='receipts/ret.jsonl.gz', receipt_line=1, capture_index=0, run_id='ret-run'),
@@ -2032,11 +2036,13 @@ def test_capture_contexts_qualify_retained_mods_and_validated_zip_members(tmp_pa
              member_path='CHRG-118shrg88889/mods.xml',
              receipt_key='receipts/zip.jsonl.gz', receipt_line=2, capture_index=1, run_id='zip-run'),
     ]
-    result = resolve(tmp_path, [mods_retained, mods_zip_ok, mods_zip_bad], [], {}, capture_rows=captures, details=True)
+    result = resolve(tmp_path, [opaque, mods_retained, mods_zip_ok, mods_zip_bad], [], {}, capture_rows=captures, details=True)
     ctx_by_sha = {row['record_sha_hex']: row for row in result['capture_contexts']}
     obs_by_sha = {row['record_sha_hex']: row for row in result['observations']}
 
     # Retained MODS without URL classifies as 'mods' (not 'house_xml') and is qualified.
+    assert ctx_by_sha[opaque['record_sha_hex']]['source'] == 'mods'
+    assert ctx_by_sha[opaque['record_sha_hex']]['source_qualified'] is True
     assert ctx_by_sha[mods_retained['record_sha_hex']]['source'] == 'mods'
     assert ctx_by_sha[mods_retained['record_sha_hex']]['source_qualified'] is True
     assert obs_by_sha[mods_retained['record_sha_hex']]['package_id'] == 'CHRG-118hhrg55555'
