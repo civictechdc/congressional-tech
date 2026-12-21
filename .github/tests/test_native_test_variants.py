@@ -112,6 +112,11 @@ def test_validation_installs_private_runtime_only_for_trusted_sources(tmp_path, 
         install = next(step for step in steps if step.get('uses') == './.github/actions/setup-local-job-runtime')
         assert install['if'] == "github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository"
         assert install['with']['artifact'] == '${{ vars.DOCSPEC_RUNTIME_ARTIFACT }}'
+        public, = [step for step in steps if 'write-local-runtime' in step.get('run', '')]
+        assert public['if'] == "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository"
+        assert public['env'] == {'GH_TOKEN': '${{ github.token }}'}
+        assert 'Formspec-Labs/docspec-rs' in public['run']
+        assert 'DOCSPEC_JOB_CONFIG=' in public['run']
     action = yaml.load((root / '.github/actions/setup-local-job-runtime/action.yml').read_text(), Loader=yaml.BaseLoader)
     runtime_steps = [step for step in action['runs']['steps']
                      if 'setup-native-runtime.py' in step.get('run', '')]

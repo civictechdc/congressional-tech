@@ -140,6 +140,26 @@ jobs:
         with:
           # Only shards carrying declared Tesseract OCR tests need libtesseract 5.5.4 (test-suites.toml).
           tesseract: ${{ steps.shard-tools.outputs.tesseract }}
+      - &public-runtime
+        name: Verify the public Linux engine for fork tests
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Accept only the exact binary approved in model/docspec-runtime-pin.json.
+          revision=$(jq -er .source_revision model/docspec-runtime-pin.json)
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+          api=repos/Formspec-Labs/docspec-rs/actions/artifacts
+          artifact=$(gh api "$api?name=docspec-linux-amd64-$revision" --jq '.artifacts[] | select(.expired == false) | .id' | head -1)
+          [[ "$artifact" =~ ^[0-9]+$ ]]
+          dir=$(mktemp -d "$RUNNER_TEMP/public-engine.XXXXXX")
+          gh api "$api/$artifact/zip" > "$dir/runtime.zip"
+          unzip -p "$dir/runtime.zip" docspec > "$dir/docspec"
+          chmod 0555 "$dir/docspec"
+          .venv/bin/python scripts/dev.py write-local-runtime --binary "$dir/docspec" \
+            --limits .github/docspec-local-limits.json --out "$dir/runtime.json"
+          echo "DOCSPEC_JOB_CONFIG=$dir/runtime.json" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-local-job-runtime
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
@@ -171,6 +191,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-python-project
+      - *public-runtime
       - uses: ./.github/actions/setup-local-job-runtime
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
