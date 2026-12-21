@@ -1091,7 +1091,7 @@ def test_reused_govinfo_package_keeps_its_hearing_facts(tmp_path):
     ]
     steps = [
         dict(name='selected_readings', sql="""SELECT arrow_cast(decode(digest,'hex'),'FixedSizeBinary(32)')
-             AS body_sha,fields,'gpo_mods' AS parser,'completed' AS status FROM citations""", materialize=True),
+             AS body_sha,fields,cast(NULL AS VARCHAR) AS title,'gpo_mods' AS parser,'completed' AS status FROM citations""", materialize=True),
         dict(name='page_facts', sql="""SELECT body_sha,status,make_array(cast(1 AS BIGINT)) AS named_meetings
              FROM selected_readings WHERE false""", materialize=True),
         *_sql_steps(['unrelated-mods-errata', 'package-mods-facts', 'gpo-mods-fields',

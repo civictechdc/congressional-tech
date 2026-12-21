@@ -3,7 +3,7 @@
 -- committee's link text for its saved file (for a recovery, its original address); 3 the page title of its
 -- first other-format file, else the link text of another copy of its saved bytes, in saved-file order
 -- (ct-h8dr: the name can come from an official copy no page lists); 4 a merged recovered copy's own title;
--- 5 the printed hearing package's GPO MODS title (cat2-x47u).
+-- 5 the hearing or report package's GPO MODS title (cat2-x47u).
 -- Text arrives free of link words (source-annotations-pages/-publisher read title-rules.json); non-correction
 -- candidates also strip GPO's literal leading '- ' prefix. A label alone ("Testimony", "Biography";
 -- title-rules.json kind 'label') names no document (ct-ccsi): the first candidate that is not one wins; when
@@ -18,13 +18,22 @@ WITH rendition AS (
   AND (r.body_sha=s.body_sha OR r.format<>s.format)
  JOIN source_annotations a ON a.source_id=r.source_id
  WHERE s.saved_rank=1 AND CASE WHEN r.body_sha=s.body_sha THEN a.listing_title ELSE a.reading_title END IS NOT NULL
+), report_titles AS (
+ -- Committee reports have no witness roster. Use the package reading only
+ -- when every nonempty title for that exact report agrees.
+ SELECT value AS package_id,min(package_title) AS title
+ FROM gpo_mods_fields
+ WHERE field='package_id' AND starts_with(value,'CRPT-') AND package_title IS NOT NULL
+ GROUP BY value HAVING min(package_title)=max(package_title)
 ), raw_candidates AS (
  SELECT k.component,0 AS rank,o.title AS text,'correction' AS source FROM title_overrides o JOIN document_link_keys k ON k.link_key=o.link_key
  UNION ALL SELECT component,1,own_title,own_title_source FROM base_normalized WHERE own_title IS NOT NULL
  UNION ALL SELECT component,2,link_title,'link_text' FROM base_normalized WHERE link_title IS NOT NULL
  UNION ALL SELECT component,3,text,source FROM rendition WHERE preference=1
  UNION ALL SELECT component,4,title,'recovered_copy' FROM recovered_copy_fills WHERE title IS NOT NULL
- UNION ALL SELECT component,5,mods_title,'mods_title' FROM base_normalized WHERE mods_title IS NOT NULL
+ UNION ALL SELECT b.component,5,coalesce(b.mods_title,r.title),'mods_title'
+ FROM report_titles r RIGHT JOIN base_normalized b ON b.package_id=r.package_id
+ WHERE b.mods_title IS NOT NULL OR r.title IS NOT NULL
 ), stripped_candidates AS (
  SELECT component,rank,
   CASE WHEN rank=0 THEN text ELSE nullif(trim(regexp_replace(text,'^\s*[-–—]+\s+','')),'') END AS text,
