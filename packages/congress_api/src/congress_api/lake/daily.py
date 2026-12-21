@@ -1721,23 +1721,6 @@ def append_scoped_recovery(prepared, *, engine, catalog_root, targets, producer_
         receipt_keys=_complete_receipt_keys(final['captures'],engine=engine,work=attempt/'receipt-identity'))
 
 
-def activate_house_xml_records(prepared,*,engine,raw_store,producer_records,catalog_root,targets,work,
-                              decided_at,resume,max_output_bytes,min_disk_bytes,deep_verify=False):
-    """Append the qualified zero-refusal House cohort as a real daily-chain owner.
-
-    The registered caller holds the archive writer lock. This callable performs
-    the appends and records their actual heads, including after a lost response.
-    It never reads source bodies, parses XML or imports provenance/receipts.
-    """
-    modules=dict(meeting_records=meeting_records,appearance_records=appearance_records,committee_records=committee_records)
-    if prepared['tables'].keys()!=modules.keys() or targets.keys()!=modules.keys() or len(prepared['frozen_unreadable'])!=31:
-        raise ValueError('House XML activation requires exactly the qualified three-table cohort')
-    return _activate_record_transition(prepared,engine=engine,raw_store=raw_store,producer_records=producer_records,
-        catalog_root=catalog_root,targets=targets,work=work,decided_at=decided_at,resume=resume,
-        max_output_bytes=max_output_bytes,min_disk_bytes=min_disk_bytes,modules=modules,house_xml=True,
-        label='House XML',transition_field='house_xml_transition',deep_verify=deep_verify)
-
-
 def activate_appearance_generations(prepared,*,engine,raw_store,producer_records,catalog_root,targets,work,
                                     decided_at,resume,max_output_bytes,min_disk_bytes,deep_verify=False):
     """Append qualified MODS and Senate page generations in one appearance snapshot."""

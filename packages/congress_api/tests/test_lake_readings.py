@@ -352,12 +352,8 @@ def test_html_reread_set_is_the_readers_own_rule(tmp_path):
             for row in result['keys']}==expected
 
 
-def test_withdrawn_unreadable_reopens_readings_and_dispositions_until_retried(tmp_path):
-    """A withdrawn unreadable decision reopens readings and XML dispositions until a new failure settles it."""
-    from viewer_publication import archive_house_xml_dispositions as dispositions
-    from viewer_publication import archive_house_xml_transition as transition
-    from congress_api.retention.provenance import file_pin
-
+def test_withdrawn_unreadable_reopens_readings_until_retried(tmp_path):
+    """A withdrawn unreadable decision reopens readings until a new failure settles it."""
     args, digest = setup(tmp_path)
     ver = readings.current_version('html')
     u1 = dict(id='a' * 64, body_sha256=digest.hex(), parser='html', parser_version=ver,
@@ -379,17 +375,4 @@ def test_withdrawn_unreadable_reopens_readings_and_dispositions_until_retried(tm
 
     path.write_text(json.dumps(u1) + '\n' + json.dumps(u2) + '\n' + json.dumps(u3) + '\n')
     assert pq.ParquetFile(stage(args, tmp_path / 'reblocked', unreadable_files=pins)['work_list']).metadata.num_rows == 0
-
-    # Also verify archive_house_xml_dispositions and archive_house_xml_transition drop withdrawn rows.
-    xml_u1 = dict(id='1' * 64, record_sha='9' * 64, parser='meeting_records.house_xml',
-                  parser_version=transition.OLD['house_xml'], reason='timeout',
-                  decided_by='meeting_records', decided_at='2026-11-10T00:00:00Z', supersedes=None)
-    xml_u2 = dict(id='2' * 64, record_sha='9' * 64, parser='meeting_records.house_xml',
-                  parser_version=transition.OLD['house_xml'], reason='withdrawn',
-                  decided_by='ct-a73a', decided_at='2026-11-11T00:00:00Z', supersedes=xml_u1['id'])
-    xml_path = tmp_path / 'xml-unreadable.jsonl'
-    xml_path.write_text(json.dumps(xml_u1) + '\n' + json.dumps(xml_u2) + '\n')
-    xml_pin = [dict(path=str(xml_path), **file_pin(xml_path))]
-    assert dispositions._decisions(xml_pin) == []
-    assert transition._unreadable_counts(xml_pin)['active'] == 0
 
