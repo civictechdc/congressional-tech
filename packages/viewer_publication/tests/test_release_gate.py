@@ -3462,7 +3462,10 @@ def test_declared_changes_refuse_missing_table_relationship_invariants(table_nam
 def test_extract_relationship_invariants_preserves_malformed_empty_and_duplicate():
     from viewer_publication.archive_publish import _extract_relationship_invariants
 
+    assert _extract_relationship_invariants({}) is None
     assert _extract_relationship_invariants({'queries': []}) is None
+    bad_queries_list = _extract_relationship_invariants({'queries': 'bad'})
+    assert isinstance(bad_queries_list, dict) and '_error' in bad_queries_list
     assert _extract_relationship_invariants({'queries': [{'name': 'relationship_invariants', 'data': [{'lost_witness_keys': 0}]}]}) == {'lost_witness_keys': 0}
     for bad_queries in (
         [{'name': 'relationship_invariants', 'data': []}],

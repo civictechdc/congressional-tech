@@ -1420,6 +1420,13 @@ def test_explorer_tables_frozen_job_dag_resolves_all_relations(tmp_path, frozen_
                 assert [s for s in steps if s['name'].startswith('senate_page_')] == production_senate
                 step_order = [s['name'] for s in steps]
                 assert step_order.index('selected_appearance_records_raw') < step_order.index('selected_appearance_records')
+                by_name = {s['name']: s for s in steps}
+                for rel_name in ('congress_gov_witness_items', 'appearance_occurrences'):
+                    rel_sql = by_name[rel_name]['sql']
+                    if has_rank_creds:
+                        assert "a['rank']" in rel_sql and "a['credentials']" in rel_sql
+                    else:
+                        assert "a['rank']" not in rel_sql and "a['credentials']" not in rel_sql
                 in_names = set(declared_inputs) if has_caption else (declared_inputs - {'released_caption_resources'})
                 available = set(in_names)
                 for step in steps:

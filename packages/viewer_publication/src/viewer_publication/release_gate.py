@@ -2207,9 +2207,13 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
         )
     if report['reasons']:
         # Why no automatic rule took the night comes first: the per-group lines below follow from it.
+        auto_first = [
+            r for r in (report.get('automatic_reasons', []) if not explicit_causes else [])
+            if not declared_covered or r in report['reasons']
+        ]
+        auto_seen = set(auto_first)
         raise ValueError('Release gates refused (report ' + str(report_path) + '):\n' + '\n'.join(
-            [*(r for r in (report.get('automatic_reasons', []) if not explicit_causes else []) if r not in report['reasons']),
-             *report['reasons']]))
+            [*auto_first, *(r for r in report['reasons'] if r not in auto_seen)]))
     return report
 
 

@@ -223,7 +223,7 @@ def build_steps_and_outputs(*, output, has_document_references, has_caption_reso
         dict(name='document_metadata', sql='SELECT cast(list_row AS BIGINT) AS component,committee_keys,meeting_keys FROM released_list', materialize=True),
         dict(name='capture_evidence', sql='SELECT * FROM captures'),
         dict(name='good_archive_containers', sql=sql('good-archive-containers'), materialize=True),
-        *appearance_steps(),
+        *appearance_steps(root=ROOT, has_rank_credentials=has_rank_credentials),
         # Banking statement wrapper fetches live in the full document pipeline, not the frozen Explorer inputs.
         dict(name='banking_statement_links', sql=(
             'SELECT cast(NULL AS VARCHAR) AS witness_key,cast(NULL AS VARCHAR) AS wrapper_url,'

@@ -864,7 +864,12 @@ def _candidate(release,manifest_pin,result_pin,*,input_record,receipt_keys):
 
 def _extract_relationship_invariants(native_result):
     """Extract the single relationship_invariants row, preserving malformed/empty/duplicate states."""
-    entries=[entry for entry in native_result['queries'] if entry.get('name')=='relationship_invariants']
+    if not isinstance(native_result,dict) or 'queries' not in native_result:
+        return None
+    queries=native_result['queries']
+    if not isinstance(queries,list):
+        return {'_error':'relationship_invariants queries entry is malformed'}
+    entries=[entry for entry in queries if isinstance(entry,dict) and entry.get('name')=='relationship_invariants']
     if not entries:
         return None
     if len(entries)!=1:
