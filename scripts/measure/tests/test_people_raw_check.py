@@ -239,3 +239,20 @@ def test_raw_mods_dates_spelled_out_middle_names_member_terms_and_alias_carry(tm
         'member_outside_term': 1,
         'dropped_person_alias_row': 1,
     }
+
+
+def test_superseded_record_withholds_identity_and_still_requires_a_real_target(tmp_path):
+    _, _, _, people, witnesses, meetings, aliases, before, members = _stage_people_fixture(tmp_path)
+    record = next(w for w in witnesses if w["witness_key"] == "w_jane_sup")
+
+    def flags(**changes):
+        row = {**record, "person_key": None, "witness_type": "record_material", **changes}
+        rows = [row if w is record else w for w in witnesses]
+        return people_check.evaluate(people, rows, meetings, aliases, before, members)["flags_by_kind"]
+
+    for kind in ("record_material", "statement_for_record", "member_statement"):
+        assert flags(witness_type=kind) == {}
+    assert flags(person_key="pk_other_beta") == {"superseded_person_key_mismatch": 1}
+    assert flags(witness_type="non_government") == {"superseded_person_key_mismatch": 1}
+    assert flags(superseded_by="missing") == {"broken_supersession": 1}
+    assert flags(superseded_by="w_jane_sup") == {"broken_supersession": 1}
