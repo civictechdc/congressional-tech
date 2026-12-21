@@ -1947,3 +1947,76 @@ def test_execute_wires_retrying_receipt_client_when_automatic_causes_is_enabled(
     assert captured['receipt_client']==('retrying',storage_calls[1][0])
     assert wrapped==[storage_calls[0][0],storage_calls[1][0]]
 
+
+def test_metadata_pin_accepts_path_only_and_string_entries_and_preserves_toctou(tmp_path):
+    from viewer_publication import archive_backfill_job
+    from viewer_publication.archive_publish_job import _metadata_pin, _verify_metadata, load_spec
+
+    value = publish_spec(tmp_path)
+    model_path = Path(value['model_spec']['path'])
+    targets_path = Path(value['targets']['path'])
+    prod_path = tmp_path / 'producer.json'
+    prod_path.write_text(json.dumps({'version': 1}))
+    expected_model_pin = file_pin(model_path)
+    expected_targets_pin = file_pin(targets_path)
+    expected_prod_pin = file_pin(prod_path)
+
+    # Path string and path-only dict both populate sha256/size at load time.
+    value['model_spec'] = str(model_path)
+    value['targets'] = {'path': str(targets_path)}
+    value['producers'] = {'captures': {'path': str(prod_path)}}
+    spec_path = tmp_path / 'publish-path-only.json'
+    spec_path.write_text(json.dumps(value))
+    loaded = load_spec(spec_path)
+    assert loaded['model_spec'] == dict(path=str(model_path.resolve()), **expected_model_pin)
+    assert loaded['targets'] == dict(path=str(targets_path.resolve()), **expected_targets_pin)
+    assert loaded['producers']['captures'] == dict(path=str(prod_path.resolve()), **expected_prod_pin)
+
+    # TOCTOU .require() still fires if the underlying file changes after load.
+    orig_model = model_path.read_bytes()
+    model_path.write_bytes(orig_model + b' ')
+    with pytest.raises(ValueError):
+        loaded['_model_identity'].require(loaded['model_spec']['path'])
+    model_path.write_bytes(orig_model)
+    prod_path.write_text(json.dumps({'version': 2}))
+    with pytest.raises(ValueError):
+        _verify_metadata(loaded['producers']['captures'])
+
+    # _verify_metadata accepts string, path-only dict, and legacy pinned dict; refuses symlinks and mismatched legacy pins.
+    prod_path.write_text(json.dumps({'version': 1}))
+    assert _verify_metadata(str(prod_path))['sha256'] == expected_prod_pin['sha256']
+    assert _verify_metadata({'path': str(prod_path)})['sha256'] == expected_prod_pin['sha256']
+    assert _verify_metadata(dict(path=str(prod_path), **expected_prod_pin))['sha256'] == expected_prod_pin['sha256']
+    with pytest.raises(ValueError):
+        _verify_metadata(dict(path=str(prod_path), sha256='0' * 64, size=expected_prod_pin['size']))
+    link = tmp_path / 'link.json'
+    link.symlink_to(prod_path)
+    with pytest.raises(ValueError, match='regular file'):
+        _metadata_pin(str(link), tmp_path)
+
+    # archive_backfill_job loads shipped path-only producers without modification.
+    root = Path(__file__).resolve().parents[3]
+    backfill = archive_backfill_job.load_spec(root / 'model/jobs/backfill.json')
+    raw_backfill = json.loads((root / 'model/jobs/backfill.json').read_text())
+    assert set(backfill['producers']) == set(raw_backfill['producers'])
+    assert all(set(v) == {'path'} for v in raw_backfill['producers'].values())
+    assert all({'path', 'sha256', 'size'} == set(v) for v in backfill['producers'].values())
+
+    # Shipped publish.json strips sha256/size from all 12 sibling paths while keeping every producer key.
+    raw_publish = json.loads((root / 'model/jobs/publish.json').read_text())
+    for key in ('model_spec', 'daily', 'targets'):
+        assert set(raw_publish[key]) == {'path'}
+    assert set(raw_publish['producers']) == set(raw_backfill['producers'])
+    assert all(set(v) == {'path'} for v in raw_publish['producers'].values())
+
+    # Unwired declared_changes field is rejected from publish.json (model/jobs/declared-changes.json is canonical).
+    bad_dir = tmp_path / 'declared-changes-rejected'
+    bad_dir.mkdir()
+    bad_spec = publish_spec(bad_dir)
+    bad_spec['declared_changes'] = {'path': str(prod_path)}
+    bad_path = bad_dir / 'publish-declared-changes.json'
+    bad_path.write_text(json.dumps(bad_spec))
+    with pytest.raises(ValueError, match='unknown fields'):
+        load_spec(bad_path)
+
+

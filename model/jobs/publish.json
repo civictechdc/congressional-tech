@@ -1,14 +1,10 @@
 {
   "version": 1,
   "model_spec": {
-    "path": "publish-model.json",
-    "size": 6833,
-    "sha256": "4fda00dd6178a68d1b4d9465c4b00c2d2382d8f587533d9be3cb097bc152c7ef"
+    "path": "publish-model.json"
   },
   "daily": {
-    "path": "publish-daily.json",
-    "size": 5016,
-    "sha256": "9913c4464721c30b68bc02d2d0de726bbee35b13763c11359761adab14c24ff3"
+    "path": "publish-daily.json"
   },
   "bucket": "congressional-tech-raw",
   "work": "../../output/archive-publish",
@@ -20,56 +16,36 @@
   },
   "contract_next_release": "../fixtures/archive-contract/next",
   "targets": {
-    "path": "../../apps/site/archive-targets.json",
-    "sha256": "b1d9fe06445d131974bcb2833be3e27de901ac30b43db282ee3a2f927f1353d4",
-    "size": 332
+    "path": "../../apps/site/archive-targets.json"
   },
   "automatic_causes": true,
   "producers": {
     "appearance_records": {
-      "path": "producers/appearance_records-rank-20261112.json",
-      "sha256": "ebfed1e88141ae1e5eb5ccd32a466ad96f6999eedffc766734c6ea2736b17abc",
-      "size": 2147
+      "path": "producers/appearance_records-rank-20261112.json"
     },
     "captures": {
-      "path": "producers/captures-df55-20261113.json",
-      "sha256": "de6441afaf40884642d52064043481b56d33824ebf9748490775062f0bdde7d3",
-      "size": 1903
+      "path": "producers/captures-df55-20261113.json"
     },
     "committee_records": {
-      "path": "producers/committee_records-bill-20261112.json",
-      "sha256": "5bf65c4556b0c4a0fddcd0498792074566fb4c197b12631ae00047b770036331",
-      "size": 4103
+      "path": "producers/committee_records-bill-20261112.json"
     },
     "filename_readings": {
-      "path": "producers/filename_readings-20261112.json",
-      "sha256": "9baebbd4152e71cc05ae96517550c71794a055e13f466f7ae68c5d16934c8e03",
-      "size": 2135
+      "path": "producers/filename_readings-20261112.json"
     },
     "meeting_records": {
-      "path": "producers/meeting_records_metadata_current_20261130.json",
-      "size": 4093,
-      "sha256": "5d2c1097e694449a580af6478f6fa45ef981cd9509b7f2c4c93522afc376853c"
+      "path": "producers/meeting_records_metadata_current_20261130.json"
     },
     "playlist_records": {
-      "path": "producers/playlist_records-mvp-20261105.json",
-      "sha256": "b91a49c7f748c3cdf95f1441e85024a3d8bb9f3f2bb88e4a2f7ba11404694512",
-      "size": 2675
+      "path": "producers/playlist_records-mvp-20261105.json"
     },
     "readings": {
-      "path": "producers/readings-compact-20261112.json",
-      "sha256": "df87da0a69d8fee56bd626a664f62fba61f519fdbfeda2778ec7f055fcd38dbc",
-      "size": 2452
+      "path": "producers/readings-compact-20261112.json"
     },
     "transcript_headings": {
-      "path": "producers/transcript_headings-20261112.json",
-      "sha256": "02fb9ea1f3cdfa5a7650c103e970b8b1be921af750d8b2fba64d17bb452f356f",
-      "size": 2616
+      "path": "producers/transcript_headings-20261112.json"
     },
     "video_records": {
-      "path": "producers/video_records.json",
-      "sha256": "5a5a8bb9c7095c9ebd6f4a8fcee848548294e9736674b0d42e01d5e1633ac065",
-      "size": 2105
+      "path": "producers/video_records.json"
     }
   },
   "release_causes": {

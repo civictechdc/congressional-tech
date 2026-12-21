@@ -449,11 +449,33 @@ def repository_evidence(pins, tracked, *, check_sources, require_relative=False)
         yield path, digest, size
 
 
+DECLARED_CHANGES_PATH = ROOT / 'model/jobs/declared-changes.json'
+ISO_DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
+HARD_RELATIONSHIP_INVARIANTS = ('lost_witness_keys', 'lost_person_keys', 'mismatched_reviewed_person_sources')
+TABLE_RELATIONSHIP_INVARIANTS = {
+    'witnesses.parquet': ('lost_witness_keys',),
+    'people.parquet': ('lost_person_keys', 'mismatched_reviewed_person_sources'),
+}
+
+
 def load_causes(pin, *, tracked=None):
     """Check the record and its evidence. A Git binding check can read only repository evidence."""
-    from congress_shared.custody import verify_local_file
-    path = Path(pin['path'])
-    verified = verify_local_file(path, pin['sha256'], pin['size'])
+    from congress_shared.custody import file_identity, verify_local_file
+    if isinstance(pin, str):
+        path = Path(pin)
+        verified = file_identity(path)
+    elif isinstance(pin, dict) and isinstance(pin.get('path'), str):
+        path = Path(pin['path'])
+        if 'sha256' in pin or 'size' in pin:
+            if not (isinstance(pin.get('sha256'), str) and type(pin.get('size')) is int):
+                raise ValueError('Cause record pin requires both sha256 and integer size when pinned')
+            verified = verify_local_file(path, pin['sha256'], pin['size'])
+        elif set(pin) == {'path'}:
+            verified = file_identity(path)
+        else:
+            raise ValueError('Cause record pin has unknown fields')
+    else:
+        raise ValueError('Cause record pin must be a path or object with path')
     record = json.loads(path.read_bytes())
     verified.require(path)
     evidence = validate_cause_record(record, tracked=tracked)
@@ -462,6 +484,167 @@ def load_causes(pin, *, tracked=None):
     for name, digest, size in evidence:
         verify_local_file(repository_evidence_path(name), digest, size)
     return record
+
+
+def validate_declared_changes(doc):
+    """Validate bounded pre-declarable changes from model/jobs/declared-changes.json."""
+    if (not isinstance(doc, dict) or set(doc) != {'version', 'changes'}
+            or type(doc.get('version')) is not int or doc['version'] != 1
+            or not isinstance(doc.get('changes'), list)):
+        raise ValueError('declared-changes.json requires version 1 and a changes list')
+    seen_ids = set()
+    allowed_entry_keys = {'id', 'ticket', 'reason', 'allowed_groups', 'applies_only_to_live_release', 'expires_on'}
+    for entry in doc['changes']:
+        if not isinstance(entry, dict) or set(entry) - allowed_entry_keys:
+            raise ValueError('Invalid declared change entry')
+        for field in ('id', 'ticket', 'reason'):
+            if not isinstance(entry.get(field), str) or not entry[field].strip():
+                raise ValueError(f'Declared change requires non-empty {field}')
+        if entry['id'] in seen_ids:
+            raise ValueError(f'Duplicate declared change id: {entry["id"]}')
+        seen_ids.add(entry['id'])
+        has_live = 'applies_only_to_live_release' in entry
+        has_expiry = 'expires_on' in entry
+        if not (has_live or has_expiry):
+            raise ValueError(f'Declared change {entry["id"]} must specify applies_only_to_live_release and/or expires_on')
+        if has_live:
+            _sha(entry['applies_only_to_live_release'], 'Declared change applies_only_to_live_release')
+        if has_expiry:
+            expires_on = entry['expires_on']
+            if not isinstance(expires_on, str) or ISO_DATE.fullmatch(expires_on) is None:
+                raise ValueError(f'Declared change {entry["id"]} expires_on must be an ISO date YYYY-MM-DD')
+            try:
+                date.fromisoformat(expires_on)
+            except ValueError as exc:
+                raise ValueError(f'Declared change {entry["id"]} expires_on must be a valid ISO date YYYY-MM-DD') from exc
+        groups = entry.get('allowed_groups')
+        if not isinstance(groups, list) or not groups:
+            raise ValueError(f'Declared change {entry["id"]} requires a non-empty allowed_groups list')
+        for item in groups:
+            if not isinstance(item, dict) or set(item) != {'file', 'group', 'cause', 'max_count'}:
+                raise ValueError(f'Declared change {entry["id"]} has invalid allowed_groups entry')
+            for field in ('file', 'group', 'cause'):
+                if not isinstance(item.get(field), str) or not item[field].strip():
+                    raise ValueError(f'Declared change {entry["id"]} allowed_groups requires non-empty {field}')
+            if '|' in item['file'] or '|' in item['group']:
+                raise ValueError(f'Declared change {entry["id"]} file/group must not contain |')
+            if type(item.get('max_count')) is not int or item['max_count'] < 0:
+                raise ValueError(f'Declared change {entry["id"]} max_count must be a non-negative integer')
+    return doc
+
+
+def load_declared_changes(path=DECLARED_CHANGES_PATH):
+    """Load and validate declared-changes.json if present; return None when absent."""
+    target = Path(path)
+    if not target.exists():
+        return None
+    if target.is_symlink():
+        raise ValueError(f'Declared changes file must not be a symlink: {target}')
+    return validate_declared_changes(json.loads(target.read_text(encoding='utf-8')))
+
+
+def _hard_invariant_failures(report, relationship_invariants=None):
+    """Return refusal strings if any link or relationship hard invariant fails."""
+    failures = []
+    rule = report.get('link_rule')
+    if not isinstance(rule, dict):
+        failures.append('declared changes refused: link_rule missing from release gate report')
+    else:
+        if rule.get('ok') is not True:
+            failures.append('declared changes refused: link_rule.ok is not true')
+        for key in ('missing', 'dangling', 'published_and_retired'):
+            val = rule.get(key)
+            if type(val) is not int or val != 0:
+                failures.append(f'declared changes refused: link_rule.{key} is {val!r} (must be 0)')
+    rel = relationship_invariants if relationship_invariants is not None else report.get('relationship_invariants')
+    if rel is None or not isinstance(rel, dict) or not rel:
+        failures.append('declared changes refused: relationship_invariants is missing, empty, or invalid')
+    elif '_error' in rel:
+        failures.append(f'declared changes refused: {rel["_error"]}')
+    else:
+        files = report.get('files') if isinstance(report.get('files'), dict) else {}
+        required = []
+        for table_name, inv_keys in TABLE_RELATIONSHIP_INVARIANTS.items():
+            if table_name in files:
+                required.extend(inv_keys)
+        checked = set()
+        for key in required:
+            checked.add(key)
+            if key not in rel:
+                failures.append(f'declared changes refused: relationship_invariants missing {key}')
+            elif type(rel[key]) is not int or rel[key] != 0:
+                failures.append(f'declared changes refused: {key} is {rel[key]!r} (must be 0)')
+        for key in HARD_RELATIONSHIP_INVARIANTS:
+            if key not in checked and key in rel and (type(rel[key]) is not int or rel[key] != 0):
+                failures.append(f'declared changes refused: {key} is {rel[key]!r} (must be 0)')
+    return failures
+
+
+def evaluate_declared_changes(report, declared, *, live_release_id=None, relationship_invariants=None,
+                              failing_groups=None, today=None):
+    """Match failing groups against active bounded rules in declared-changes.json.
+
+    Every rule must bind to an exact ``applies_only_to_live_release`` and/or an
+    ISO ``expires_on`` date (UTC) so it expires permanently once out of scope.
+    Returns (entries, reasons, summary). Fails closed on any hard invariant failure,
+    any undeclared group, duplicate active rule, or abs(count) > max_count.
+    """
+    validate_declared_changes(declared)
+    live = live_release_id if live_release_id is not None else report.get('base_release')
+    if today is None:
+        today_utc = datetime.now(timezone.utc).date()
+    elif isinstance(today, str) and ISO_DATE.fullmatch(today) is not None:
+        today_utc = date.fromisoformat(today)
+    elif type(today) is date:
+        today_utc = today
+    else:
+        raise ValueError(f'Invalid today date for declared changes: {today!r}')
+    active_rules = {}
+    ignored = []
+    for entry in declared['changes']:
+        if 'applies_only_to_live_release' in entry and live != entry['applies_only_to_live_release']:
+            ignored.append(entry['id'])
+            continue
+        if 'expires_on' in entry and today_utc > date.fromisoformat(entry['expires_on']):
+            ignored.append(entry['id'])
+            continue
+        for item in entry['allowed_groups']:
+            key = (item['file'], item['group'], item['cause'])
+            if key in active_rules:
+                return [], [f'declared changes refused: duplicate active rule for {item["file"]}|{item["group"]}|{item["cause"]}'], {
+                    'matched': [], 'ignored_superseded': ignored, 'hard_invariants_ok': False,
+                }
+            active_rules[key] = dict(change_id=entry['id'], ticket=entry['ticket'], reason=entry['reason'],
+                                     max_count=item['max_count'])
+    if not active_rules:
+        return [], [], {'matched': [], 'ignored_superseded': ignored, 'hard_invariants_ok': True}
+    groups = report.get('failing', []) if failing_groups is None else list(failing_groups)
+    if not groups:
+        return [], [], {'matched': [], 'ignored_superseded': ignored, 'hard_invariants_ok': True}
+    invariant_failures = _hard_invariant_failures(report, relationship_invariants=relationship_invariants)
+    if invariant_failures:
+        return [], invariant_failures, {'matched': [], 'ignored_superseded': ignored, 'hard_invariants_ok': False}
+    entries, reasons, matched = [], [], []
+    for g in groups:
+        key = (g['file'], g['group'], g['cause'])
+        gid = group_id(g)
+        count = g['count']
+        rule = active_rules.get(key)
+        if rule is None:
+            reasons.append(f'declared changes: undeclared failing group {gid} ({count})')
+            continue
+        if abs(count) > rule['max_count']:
+            reasons.append(f'declared changes: {gid} count {count} exceeds max_count {rule["max_count"]} '
+                           f'(change {rule["change_id"]})')
+            continue
+        matched.append(dict(change_id=rule['change_id'], ticket=rule['ticket'], reason=rule['reason'],
+                            id=gid, file=g['file'], group=g['group'], cause=g['cause'],
+                            count=count, max_count=rule['max_count']))
+        entries.append(dict(id=gid, count=count, disposition='explained', cause=rule['reason'],
+                            tickets=[rule['ticket']], declared_change_id=rule['change_id'], automatic=True))
+    if reasons:
+        return [], reasons, {'matched': matched, 'ignored_superseded': ignored, 'hard_invariants_ok': True}
+    return entries, [], {'matched': matched, 'ignored_superseded': ignored, 'hard_invariants_ok': True}
 
 
 def validate_cause_record(record, *, tracked=None):
@@ -1888,7 +2071,7 @@ def verdict(report, causes):
 
 
 def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evidence_base=None, evidence_candidate=None, history=(),
-                          automatic=None):
+                          automatic=None, declared_changes=None, relationship_invariants=None):
     """Write the comparison report, then refuse on any gate 1 or gate 2 finding.
 
     `automatic(report)` (ct-ud0b), when given, returns (entries, reasons) for an addition-only
@@ -1909,6 +2092,7 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
         report, diff = _rc.compare(
             base_dir, candidate_dir, evidence_base=evidence_base, evidence_candidate=evidence_candidate, history=history
         ), None
+    explicit_causes = causes is not None
     try:
         if automatic is not None:
             params = inspect.signature(automatic).parameters
@@ -1925,26 +2109,47 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
     finally:
         if diff is not None:
             diff.con.close()
+    declared_reasons = []
+    if declared_changes is not None:
+        bound_ok = causes is None or (causes.get('base_release_id'), causes.get('candidate_release_id')) == (
+            report['base_release'], report['candidate_release'])
+        covered = {e['id'] for e in (causes or {}).get('groups', [])} if bound_ok else set()
+        uncovered = [g for g in report.get('failing', []) if group_id(g) not in covered]
+        decl_entries, declared_reasons, decl_summary = evaluate_declared_changes(
+            report, declared_changes, live_release_id=report['base_release'],
+            relationship_invariants=relationship_invariants, failing_groups=uncovered if bound_ok else None,
+        )
+        if decl_summary['matched'] or decl_summary['ignored_superseded'] or declared_reasons:
+            report['declared_changes'] = decl_summary
+        if decl_entries and not declared_reasons and bound_ok:
+            causes = dict(causes or dict(version=1, base_release_id=report['base_release'],
+                                          candidate_release_id=report['candidate_release'], groups=[]))
+            causes['groups'] = [*causes['groups'], *(e for e in decl_entries if e['id'] not in covered)]
     report['reasons'], report['named_corrections'] = verdict(report, causes)
+    if declared_reasons:
+        report['reasons'] = [*report['reasons'], *(r for r in declared_reasons if r not in report['reasons'])]
     proven_entries = report['link_rule'].get('proven_corrections', [])
     report['proven_corrections'] = {
         kind: dict(proven=len(keys), keys=keys)
         for kind in CORRECTED
         for keys in [sorted({p['key'] for p in proven_entries if p['kind'] == kind})]
     }
-    if causes is None and not report['reasons']:
+    if not explicit_causes:
         # A verified comparison group can still be outside the unattended policy, and a re-fetch
         # group with neither automatic capture verification nor a cause record must not pass (ct-xyo9).
+        # Matching declared-changes.json entries must never bypass automatic_reasons or ct-xyo9 checks.
         if automatic is not None:
-            report['reasons'] = report.get('automatic_reasons', [])
+            auto_reasons = report.get('automatic_reasons', [])
+            report['reasons'] = [*report['reasons'], *(r for r in auto_reasons if r not in report['reasons'])]
         else:
             refetch = [dict(g, file=name) for name, facts in report['files'].items()
                        for g in facts['groups'] if g.get('refetch_only')]
-            report['reasons'] = [
+            gate_reasons = [
                 f'comparison: re-fetch group {group_id(g)} ({g["count"]}) requires automatic capture verification or a cause record'
                 for g in refetch]
             if any(g['group'] == 'added keys' for g in report['files'].get('recordings.parquet', {}).get('groups', ())):
-                report['reasons'].append('comparison: added recordings require page and receipt verification or a cause record')
+                gate_reasons.append('comparison: added recordings require page and receipt verification or a cause record')
+            report['reasons'] = [*report['reasons'], *(r for r in gate_reasons if r not in report['reasons'])]
     report_path.write_text(json.dumps(report, indent=1, default=str) + '\n')
     # ct-rhqw: the morning report, written once the night's outcome is known.
     write_meeting_updates(report, base_dir, candidate_dir, report_path.parent, refused=report['reasons'])
@@ -1957,7 +2162,7 @@ def require_release_gates(base_dir, candidate_dir, causes, *, report_path, evide
     if report['reasons']:
         # Why no automatic rule took the night comes first: the per-group lines below follow from it.
         raise ValueError('Release gates refused (report ' + str(report_path) + '):\n' + '\n'.join(
-            [*(r for r in (report.get('automatic_reasons', []) if causes is None else []) if r not in report['reasons']),
+            [*(r for r in (report.get('automatic_reasons', []) if not explicit_causes else []) if r not in report['reasons']),
              *report['reasons']]))
     return report
 
