@@ -1,0 +1,333 @@
+{
+  "version": 1,
+  "base_release_id": "8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067",
+  "candidate_release_id": "4867000f74d2746e77e4e753d6b187793bb868474bc1ca6970e7f5dcc4573acf",
+  "source": "House witness lists",
+  "field": "@testified",
+  "producer_commit": "443b0469b8db16743c9725729cb4b0a88d697fd7",
+  "earlier_house_parser": "4ba73934ba00263de33bf42def12ba7f5dff834496ee18e134d98cec83dd6174",
+  "house_parser": "63228413cf5f08de109b18624f0bce5b917d9406cfb5ab8b011575380d7b4014",
+  "check": "Read the retained witness lists at each SHA and panel and witness index. The original attribute explicitly answers No and records the oath. Confirm this is the only changed field on the same witness key.",
+  "rows": [
+    {
+      "event_id": 118599,
+      "previous_testified": null,
+      "record_sha": "6a755fddbb25b126fef37252e7a99fa0dfa9b546e8a20fa5e30aa463b4194e79",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "0b2f7030a643fa32"
+    },
+    {
+      "event_id": 105091,
+      "previous_testified": null,
+      "record_sha": "a425d1cd9d20bc5436493941b1bd207fbe9c798b8fd11a91c3c98fa758deca9a",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[4]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "0ebf9279333a24d5"
+    },
+    {
+      "event_id": 104139,
+      "previous_testified": null,
+      "record_sha": "1d6ac5cd4abe236209b7bd163307c1b387814a2858f9e2ab9d960481ed2b1af9",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[3]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "0eefd618b54c9189"
+    },
+    {
+      "event_id": 104063,
+      "previous_testified": null,
+      "record_sha": "67d07feadf393ae8e570ae7505028053c5ba3f04ac568cae6ab58a59bd7a0ad0",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "128c7f23f395f8a7"
+    },
+    {
+      "event_id": 110246,
+      "previous_testified": null,
+      "record_sha": "065f5896378ebe8a60f5b6aed93e31c758fc9f986848f2eb37d866fceb164972",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[4]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "1e32524a646d6c80"
+    },
+    {
+      "event_id": 104063,
+      "previous_testified": null,
+      "record_sha": "67d07feadf393ae8e570ae7505028053c5ba3f04ac568cae6ab58a59bd7a0ad0",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[4]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "20eb3698e5365702"
+    },
+    {
+      "event_id": 118599,
+      "previous_testified": null,
+      "record_sha": "6a755fddbb25b126fef37252e7a99fa0dfa9b546e8a20fa5e30aa463b4194e79",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "26fc36e28890fd94"
+    },
+    {
+      "event_id": 102413,
+      "previous_testified": null,
+      "record_sha": "2968fb14d045ce6811edb63ba88e4415f36497c35c39e237bf9bee4fabf55d3f",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "274c3da8e11ee428"
+    },
+    {
+      "event_id": 102441,
+      "previous_testified": null,
+      "record_sha": "ca17a9dadfe13e8c347c8fd68ada4d28c29b8752a8ff65b8feeff0e09b6b629c",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[4]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "3361ea2a2de5b53e"
+    },
+    {
+      "event_id": 118599,
+      "previous_testified": null,
+      "record_sha": "6a755fddbb25b126fef37252e7a99fa0dfa9b546e8a20fa5e30aa463b4194e79",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[1]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "46f91f1a1c06c40c"
+    },
+    {
+      "event_id": 103955,
+      "previous_testified": null,
+      "record_sha": "06a3b1c467e54980456108839741c469c332bca62dfa3c8f67e4eb636cba33b9",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "53db765ae558b8f1"
+    },
+    {
+      "event_id": 102456,
+      "previous_testified": null,
+      "record_sha": "b9ef9098e446768edbe3da4261f5b345cedbdf9d6120ac3e5abc421bc36f9b95",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "5adc15d58e864f90"
+    },
+    {
+      "event_id": 103229,
+      "previous_testified": null,
+      "record_sha": "5e2ba3861d94c449b0c3fcb13b6350996c51c5675c76e84e4b2347762dd80b13",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[4]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "5cee55e92ee6eaf1"
+    },
+    {
+      "event_id": 118557,
+      "previous_testified": null,
+      "record_sha": "fa479242091b858abc448b6b6b4671c48ef834d6a077f94f2363026c5afa87da",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "5fafea5baf9499c7"
+    },
+    {
+      "event_id": 104063,
+      "previous_testified": null,
+      "record_sha": "67d07feadf393ae8e570ae7505028053c5ba3f04ac568cae6ab58a59bd7a0ad0",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "617ba8bec9746037"
+    },
+    {
+      "event_id": 102842,
+      "previous_testified": null,
+      "record_sha": "2094054e80329c2e8100f2afbf0001dd79acfba766fc9a276e076a3607899ac6",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "628e2a48b20cd1ce"
+    },
+    {
+      "event_id": 104139,
+      "previous_testified": null,
+      "record_sha": "1d6ac5cd4abe236209b7bd163307c1b387814a2858f9e2ab9d960481ed2b1af9",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[3]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "6c023d2f4b54da08"
+    },
+    {
+      "event_id": 101881,
+      "previous_testified": null,
+      "record_sha": "aee7e9b0ba640533bba7c336febe947600266b1e3a9c259db4a0ba0aa42ae35c",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[1]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "6c24d3dd194df1af"
+    },
+    {
+      "event_id": 118599,
+      "previous_testified": null,
+      "record_sha": "6a755fddbb25b126fef37252e7a99fa0dfa9b546e8a20fa5e30aa463b4194e79",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "77f0d5966d9747de"
+    },
+    {
+      "event_id": 102413,
+      "previous_testified": null,
+      "record_sha": "2968fb14d045ce6811edb63ba88e4415f36497c35c39e237bf9bee4fabf55d3f",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[4]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "81076aa824845a96"
+    },
+    {
+      "event_id": 118599,
+      "previous_testified": null,
+      "record_sha": "6a755fddbb25b126fef37252e7a99fa0dfa9b546e8a20fa5e30aa463b4194e79",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[4]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "8acfd4738f5acdeb"
+    },
+    {
+      "event_id": 103568,
+      "previous_testified": null,
+      "record_sha": "cfbaef8428b083b310b9b2dd90c0743f6e18dbe58382f8665aa5facb79982f08",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "a43750ceb087c1e1"
+    },
+    {
+      "event_id": 101456,
+      "previous_testified": null,
+      "record_sha": "915fa5a016fa6aafa5eec30d27c5f18ea134a0a7cafa0e26111d708d059add03",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "b369e21138eb6c1a"
+    },
+    {
+      "event_id": 102456,
+      "previous_testified": null,
+      "record_sha": "b9ef9098e446768edbe3da4261f5b345cedbdf9d6120ac3e5abc421bc36f9b95",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "c39e8feb96877afa"
+    },
+    {
+      "event_id": 118557,
+      "previous_testified": null,
+      "record_sha": "fa479242091b858abc448b6b6b4671c48ef834d6a077f94f2363026c5afa87da",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "c44b504bf313cac1"
+    },
+    {
+      "event_id": 102441,
+      "previous_testified": null,
+      "record_sha": "ca17a9dadfe13e8c347c8fd68ada4d28c29b8752a8ff65b8feeff0e09b6b629c",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "ced069521be1f0cd"
+    },
+    {
+      "event_id": 105091,
+      "previous_testified": null,
+      "record_sha": "a425d1cd9d20bc5436493941b1bd207fbe9c798b8fd11a91c3c98fa758deca9a",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[2]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "dc9a025223083c4b"
+    },
+    {
+      "event_id": 118599,
+      "previous_testified": null,
+      "record_sha": "6a755fddbb25b126fef37252e7a99fa0dfa9b546e8a20fa5e30aa463b4194e79",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "de16c1ca5dd14b6f"
+    },
+    {
+      "event_id": 102413,
+      "previous_testified": null,
+      "record_sha": "2968fb14d045ce6811edb63ba88e4415f36497c35c39e237bf9bee4fabf55d3f",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[3]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "e25b0e416694e6d8"
+    },
+    {
+      "event_id": 118985,
+      "previous_testified": null,
+      "record_sha": "5944da9c538b739e3a7af878cbb57ed307055b81b282d523d8f9546f05a08780",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[6]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "e4f7d64edb4b2d01"
+    },
+    {
+      "event_id": 103568,
+      "previous_testified": null,
+      "record_sha": "cfbaef8428b083b310b9b2dd90c0743f6e18dbe58382f8665aa5facb79982f08",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[2]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "ecfd9cadd68c9d37"
+    },
+    {
+      "event_id": 118599,
+      "previous_testified": null,
+      "record_sha": "6a755fddbb25b126fef37252e7a99fa0dfa9b546e8a20fa5e30aa463b4194e79",
+      "source": "house_xml",
+      "source_locator": "house_xml:panel[1]/witness[4]",
+      "source_value": "No, but took Oath",
+      "testified": false,
+      "witness_key": "ef4871cb1ef20631"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "base_release_id": "8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067",
+  "candidate_release_id": "4867000f74d2746e77e4e753d6b187793bb868474bc1ca6970e7f5dcc4573acf",
+  "groups": [
+    {
+      "id": "witnesses.parquet|changed testified|value differs on matched key",
+      "count": 32,
+      "disposition": "explained",
+      "cause": "House XML explicitly says \u201cNo, but took Oath\u201d for 32 listings in 16 events. The older parser recorded unknown testimony. These records now report false and retain the source answer and oath in the original XML. Every witness key, role and source locator stays the same.",
+      "evidence": [
+        {
+          "path": "model/jobs/release-causes/evidence/8170b55d4716-4867000f74d2/house-oath.json",
+          "sha256": "9c002d615845e9da968e8e7f33f0f05c16c0b1c80c43369880aec56e6f2e196b",
+          "size": 12133
+        }
+      ]
+    }
+  ]
+}
