@@ -438,14 +438,32 @@ def test_house_xml_meeting_bills_from_house_naming_and_sd_refusal():
 
 
 def test_source_scoped_version_independence_for_meeting_and_appearance_records(monkeypatch):
-    """ct-h1nd AC 1 & 2: source-scoped current_version(source) digests are independent per source."""
+    """ct-h1nd AC 1 & 2: meeting_records keeps AST-scoped versions while appearance_records uses explicit semantic versions."""
     m_vers = meeting_records.current_versions()
     assert set(m_vers) == {"congress_gov", "house_xml"}
     assert m_vers["congress_gov"] != m_vers["house_xml"]
 
+    published_pins = json.loads((ROOT / "model/jobs/publish-model.json").read_text())["parser_versions"]["appearance_records"]
     a_vers = appearance_records.current_versions()
     assert set(a_vers) == {"house_xml", "congress_gov", "senate_page", "mods"}
     assert len(set(a_vers.values())) == 4
+    assert a_vers is not appearance_records.SOURCE_PARSER_VERSIONS
+    for unchanged in ("house_xml", "congress_gov", "senate_page"):
+        assert a_vers[unchanged] == published_pins[unchanged]
+    assert a_vers["mods"] == "mods:v5"
+    assert len(appearance_records.current_version()) == 64
+    with pytest.raises(ValueError, match="Unsupported appearance_records source"):
+        appearance_records.current_version("unknown")
+
+    # QUALIFIED_DETAIL_PROOF_VERSIONS preserves the 5 frozen historical congress_gov SHAs plus the current version.
+    assert appearance_records.SOURCE_PARSER_VERSIONS["congress_gov"] in appearance_records.QUALIFIED_DETAIL_PROOF_VERSIONS
+    assert appearance_records.QUALIFIED_DETAIL_PROOF_VERSIONS >= {
+        "4333449972204344c14964786aa9f62337c343f6e61573343bb3ea8678a60a3c",
+        "619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a",
+        "6d9460f5ec203c24c508846092505a875710f565e1ff026479b542c7555e7d48",
+        "f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7",
+        "9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3",
+    }
 
     # Simulate an edit to a house_xml-only symbol in meeting_records without touching congress_gov symbols
     orig_digest = meeting_records.source_ast_digest
@@ -459,22 +477,8 @@ def test_source_scoped_version_independence_for_meeting_and_appearance_records(m
     assert meeting_records.current_version("congress_gov") == m_vers["congress_gov"]
     assert meeting_records.current_version("house_xml") != m_vers["house_xml"]
 
-    # Simulate an edit to a senate_page-only symbol in appearance_records
-    orig_app_digest = appearance_records.source_ast_digest
 
-    def fake_app_ast_digest(path, symbols):
-        if "extract_senate_page_observation" in symbols:
-            return "e" * 64
-        return orig_app_digest(path, symbols)
-
-    monkeypatch.setattr(appearance_records, "source_ast_digest", fake_app_ast_digest)
-    assert appearance_records.current_version("house_xml") == a_vers["house_xml"]
-    assert appearance_records.current_version("congress_gov") == a_vers["congress_gov"]
-    assert appearance_records.current_version("mods") == a_vers["mods"]
-    assert appearance_records.current_version("senate_page") != a_vers["senate_page"]
-
-
-def test_shared_witness_helper_is_versioned_for_both_callers(monkeypatch):
+def test_appearance_records_versions_are_explicit_and_stable(monkeypatch):
     read_bytes = Path.read_bytes
     before = appearance_records.current_versions()
 
@@ -484,12 +488,8 @@ def test_shared_witness_helper_is_versioned_for_both_callers(monkeypatch):
 
     monkeypatch.setattr(Path, "read_bytes", changed_witness_helper)
     after = appearance_records.current_versions()
-    assert {source for source in before if before[source] != after[source]} == {
-        "congress_gov",
-        "house_xml",
-        "mods",
-        "senate_page",
-    }
+    assert after == before
+    assert not hasattr(appearance_records, "source_ast_digest")
 
 
 # ---------------------------------------------------------------------------
@@ -3181,3 +3181,58 @@ def test_mods_surname_first_quoted_nickname_keeps_member_statement():
     assert [(r["name"], r["position"], r["witness_type"]) for r in rows] == [
         ('Robert C. "Bobby" Scott', "a U.S. Representative in Congress from the State of Virginia", "member_statement")
     ]
+
+
+@pytest.mark.parametrize("line,name,position,organization", [
+    # CHRG-118shrg57033 #1 and CHRG-116shrg41959 #1.
+    ("Hon. Michael G. Whitaker, Administrator, Federal Aviation Administration Testimony",
+     "Michael G. Whitaker", "Administrator", "Federal Aviation Administration"),
+    ("Hon. Alice Palmer, Nominee to be Chair, National Advisory Commission Testimony",
+     "Alice Palmer", "Nominee to be Chair", "National Advisory Commission"),
+    ("Hon. Ted Cruz, a United States Senator from the State of Texas Testimony",
+     "Ted Cruz", "a United States Senator from the State of Texas", None),
+])
+def test_mods_official_testimony_heading_keeps_the_person_and_role(line, name, position, organization):
+    row, = appearance_records.extract_mods_appearances(_mods_lines(line))
+    assert (row["name"], row["position"], row["organization"]) == (name, position, organization)
+    assert (row["source_locator"], row["display_order"]) == ("mods:witness[1]", 1)
+    assert row["witness_type"] is row["testified"] is row["on_behalf_of"] is None
+
+
+@pytest.mark.parametrize("line,field,expected", [
+    ("Hon. Michael G. Whitaker, Administrator, Federal Aviation Administration: Testimony",
+     "organization", "Federal Aviation Administration: Testimony"),
+    ("Hon. Michael G. Whitaker, Administrator, Federal Aviation Administration Joint Testimony",
+     "organization", "Federal Aviation Administration Joint Testimony"),
+    ("Hon. Michael G. Whitaker, Administrator, Federal Aviation Administration Truth in Testimony",
+     "organization", "Federal Aviation Administration Truth in Testimony"),
+    ("Hon. Michael G. Whitaker, prepared statement, Federal Aviation Administration Testimony",
+     "organization", "Federal Aviation Administration Testimony"),
+    ("Hon. Alice Palmer, Chair, National Advisory Commission, accompanied by Jane Doe, Federal Agency Testimony",
+     "organization", "National Advisory Commission, accompanied by Jane Doe, Federal Agency Testimony"),
+    ("Hon. Alice Palmer, Chair, Central Office of Testimony Research Agency Testimony",
+     "organization", "Central Office of Testimony Research Agency Testimony"),
+    ("Hon. Michael G. Whitaker, Administrator, Office of Related Testimony",
+     "organization", "Office of Related Testimony"),
+    ("Hon. Michael G. Whitaker, Administrator, Testimony", "organization", "Testimony"),
+    ("Hon. Ted Cruz, a United States Senator from the State of Texas Joint Testimony",
+     "position", "a United States Senator from the State of Texas Joint Testimony"),
+    ("Hon. Michael G. Whitaker, Administrator, Federal Aviation Administration Testimony, on behalf of State Government",
+     "organization", "Federal Aviation Administration Testimony"),
+    ("Letter from Michael G. Whitaker, Administrator, Federal Aviation Administration Testimony",
+     "organization", "Federal Aviation Administration Testimony"),
+    ("US Department of Transportation, Federal Aviation Administration Testimony",
+     "organization", "US Department of Transportation, Federal Aviation Administration Testimony"),
+])
+def test_mods_official_testimony_heading_leaves_ambiguous_entries_alone(line, field, expected):
+    row, = appearance_records.extract_mods_appearances(_mods_lines(line))
+    assert row[field] == expected
+
+
+def test_mods_official_testimony_heading_respects_reviewed_fields(monkeypatch):
+    line = "Hon. Michael G. Whitaker, Administrator, Federal Aviation Administration Testimony"
+    package = "CHRG-118shrg57033"
+    digest = hashlib.sha256(line.encode()).hexdigest()
+    monkeypatch.setitem(mods_person_fields.MODS_PERSON_FIELDS, package, {1: (digest, {"position": "Reviewed role"})})
+    row, = appearance_records.extract_mods_appearances(_mods_lines(line), package_id=package)
+    assert (row["position"], row["organization"]) == ("Reviewed role", "Federal Aviation Administration Testimony")

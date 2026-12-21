@@ -40,7 +40,6 @@ from ..parsers.gpo import ModsDocument, parse_mods_document
 from ..parsers.gpo_hearings import mods_title
 from ..parsers.house_documents import NAME, active, number, value
 from ..parsers.house_xml import (
-    HOUSE_MEETING_PREFIXES,
     HouseWitnessListXML,
     parse_house_witnesses,
     strip_house_meeting_prefix,
@@ -49,16 +48,18 @@ from ..parsers.xml_repair import parse_xml_with_repairs
 from ..parsers.senate_page import plain_testimony_address, plain_witness_links
 from ..parsers.senate_page import witness_occurrences as senate_witness_occurrences
 from ..parsers.text import text as clean_text
+from ..parsers.witness_credentials import (
+    peel_leading_position_credentials,
+    split_rank_and_credentials,
+)
 from ..parsers.witness_names import (
     FOOTNOTE_TEXT,
     LABEL_NAME,
     TITLE as WITNESS_TITLE,
     drop_footnote_text,
     is_name,
-    peel_leading_position_credentials,
-    split_rank_and_credentials,
+    parse_mods_witness,
     strip_contents_markers,
-    witness as parse_gpo_witness,
 )
 from .mods_person_fields import MODS_JOINED_LINES, MODS_PERSON_FIELDS
 from .mods_record_entries import MODS_MIXED_RECORD_ENTRIES, MODS_RECORD_ENTRIES
@@ -71,11 +72,10 @@ from ._record_producer import (
     create_record_table,
     filter_unprocessed_inputs as _shared_filter_unprocessed_inputs,
     normalize_record_sha,
-    source_ast_digest,
     stage_record_table,
     unwrap_congress_gov_payload,
 )
-from .versions import producer_version, version_digest
+from .versions import version_digest
 
 ROOT = Path(__file__).resolve().parents[5]
 TABLE_SCHEMA = ROOT / "model/lake/appearance-records.schema.json"
@@ -261,6 +261,7 @@ _SOURCE_SYMBOLS: dict[str, tuple[str, ...]] = {
         "_MODS_PAGE_GIVEN",
         "_mods_surname_first",
         "_mods_witness_fields",
+        "_mods_testimony_heading",
         "_mods_family",
         "_mods_same_person",
         "_mods_document_text",
@@ -287,95 +288,44 @@ _SOURCE_SYMBOLS: dict[str, tuple[str, ...]] = {
 }
 
 
+SOURCE_PARSER_VERSIONS: dict[str, str] = {
+    "house_xml": "5aa0b9831321290b62cb99cfc768336e6b3b9af615a953d3276a7914f93412f8",
+    "congress_gov": "619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a",
+    "senate_page": "d644b537b2a781b4c3ad4463c22249e1611e725a1dfcc9e07ef870df0348a567",
+    "mods": "mods:v5",
+}
+
+# Frozen historical congress_gov SHAs from model/sql/meeting-detail-evidence.sql:39-43
+# plus the current congress_gov version so future bumps stay qualified.
+QUALIFIED_DETAIL_PROOF_VERSIONS: frozenset[str] = frozenset(
+    {
+        "4333449972204344c14964786aa9f62337c343f6e61573343bb3ea8678a60a3c",
+        "619bf54e299b60434dfe48d2a4600bf670d82c0350d55d2e3270d4aaaa75d55a",
+        "6d9460f5ec203c24c508846092505a875710f565e1ff026479b542c7555e7d48",
+        "f306c3df6098936b7a336e31e434805d927d4e60c126a5cf3b68a0bc75c831b7",
+        "9a23779b06167b68be024096766723ebe46724067d8a7a6eb4faaf573cef3ad3",
+        SOURCE_PARSER_VERSIONS["congress_gov"],
+    }
+)
+
+
 def current_version(source: str | None = None, *, root: Path = ROOT) -> str:
-    root = Path(root)
-    pkg_dir = Path(__file__).resolve().parents[1]
-    this_file = Path(__file__)
+    """Return the explicit per-source parser version, or a 64-hex digest across all sources."""
+    del root
     if source is None:
         return version_digest(
             packages={},
             files={},
-            values={"sources": current_versions(root=root)},
+            values={"sources": current_versions()},
         )
-    if source == "mods":
-        return producer_version(
-            root=root,
-            module=this_file,
-            files={
-                "record_producer": pkg_dir / "lake/_record_producer.py",
-                "models_gpo": pkg_dir / "models/gpo.py",
-                "parsers_gpo": pkg_dir / "parsers/gpo.py",
-                "parsers_gpo_hearings": pkg_dir / "parsers/gpo_hearings.py",
-                "parsers_xml": pkg_dir / "parsers/xml.py",
-                "parsers_witness_names": pkg_dir / "parsers/witness_names.py",
-                "reviewed_mods_person_fields": pkg_dir / "lake/mods_person_fields.py",
-                "reviewed_mods_record_entries": pkg_dir / "lake/mods_record_entries.py",
-                "lake_schema": root / "model/lake/appearance-records.schema.json",
-            },
-            values={
-                "source": "mods",
-                "ast": source_ast_digest(this_file, _SOURCE_SYMBOLS["mods"]),
-            },
-        )
-    if source == "congress_gov":
-        return producer_version(
-            root=root,
-            module=this_file,
-            files={
-                "record_producer": pkg_dir / "lake/_record_producer.py",
-                "models_congress": pkg_dir / "models/congress.py",
-                "parsers_congress": pkg_dir / "parsers/congress.py",
-                "parsers_witness_names": pkg_dir / "parsers/witness_names.py",
-                "lake_schema": root / "model/lake/appearance-records.schema.json",
-            },
-            values={
-                "source": "congress_gov",
-                "ast": source_ast_digest(this_file, _SOURCE_SYMBOLS["congress_gov"]),
-            },
-        )
-    if source == "house_xml":
-        return producer_version(
-            root=root,
-            module=this_file,
-            files={
-                "record_producer": pkg_dir / "lake/_record_producer.py",
-                "parsers_house_xml": pkg_dir / "parsers/house_xml.py",
-                "parsers_xml_repair": pkg_dir / "parsers/xml_repair.py",
-                "parsers_house_documents": pkg_dir / "parsers/house_documents.py",
-                "parsers_witness_names": pkg_dir / "parsers/witness_names.py",
-                "lake_schema": root / "model/lake/appearance-records.schema.json",
-            },
-            values={
-                "source": "house_xml",
-                "prefixes": list(HOUSE_MEETING_PREFIXES),
-                "parsers_text_ast": source_ast_digest(pkg_dir / "parsers/text.py", ("text",)),
-                "ast": source_ast_digest(this_file, _SOURCE_SYMBOLS["house_xml"]),
-            },
-        )
-    if source == "senate_page":
-        return producer_version(
-            root=root,
-            module=this_file,
-            files={
-                "record_producer": pkg_dir / "lake/_record_producer.py",
-                "parsers_senate_page": pkg_dir / "parsers/senate_page.py",
-                "parsers_witness_names": pkg_dir / "parsers/witness_names.py",
-                "lake_schema": root / "model/lake/appearance-records.schema.json",
-            },
-            values={
-                "source": "senate_page",
-                "parsers_text_ast": source_ast_digest(pkg_dir / "parsers/text.py", ("text",)),
-                "ast": source_ast_digest(this_file, _SOURCE_SYMBOLS["senate_page"]),
-            },
-        )
+    if source in SOURCE_PARSER_VERSIONS:
+        return SOURCE_PARSER_VERSIONS[source]
     raise ValueError(f"Unsupported appearance_records source {source!r}; expected one of {sorted(VALID_SOURCES)}")
 
 
 def current_versions(*, root: Path = ROOT) -> dict[str, str]:
-    return {
-        source: current_version(source, root=root)
-        for source in ("house_xml", "congress_gov", "senate_page", "mods")
-    }
+    del root
+    return dict(SOURCE_PARSER_VERSIONS)
 
 
 DEFAULT_PARSER_VERSION = "appearance-records-v2"
@@ -1518,7 +1468,7 @@ def _mods_organization_first(line: str, parsed: dict[str, Any]) -> tuple[dict[st
     if (not name or (not _MODS_ORGANIZATION_NAME.search(name) and not is_acronym_org) or _MODS_NOT_ORGANIZATION.search(name)
             or re.search(r"\b[Nn]omination\b", name) or mods_entry_kind(line, name)):
         return None
-    text = strip_contents_markers(line)
+    text = strip_contents_markers(line, mods_mode=True)
     # "the Honorable Norman E. D'Amours" is titled; "17th Judicial Circuit: Lee Cohen" and
     # "Robert A. Zarzar; accompanied by ..." name a person after the separator.
     parts = [re.sub(r"^the\b", "The", part.strip()) for part in re.split(r"[,:;]", text) if part.strip()]
@@ -1545,7 +1495,7 @@ def _mods_organization_first(line: str, parsed: dict[str, Any]) -> tuple[dict[st
                 or re.search(r"[`'\"’]$", candidate)
                 or _MODS_STATE.fullmatch(candidate) or place_follows(i)):
             return None
-        person = parse_gpo_witness(", ".join(parts[i:]))
+        person = parse_mods_witness(", ".join(parts[i:]))
         last = ([word for word in person["name"].split() if not re.fullmatch(r"(?:Jr|Sr|II|III|IV)\.?", word)] or [""])[-1]
         # A name ends in a surname, never an initial ("Daniel K." of "Akaka, Daniel K.") or letters ("Watan USA").
         if (not is_name(person["name"]) or _MODS_ORGANIZATION_WORD.search(person["name"])
@@ -1617,7 +1567,7 @@ def _mods_surname_first(line: str, parsed: dict[str, Any]) -> dict[str, Any] | N
     name, position = parsed["name"] or "", parsed["position"] or ""
     title = _MODS_CIVIL_TITLE.match(position)
     surname = _MODS_SURNAME.fullmatch(name)
-    text = strip_contents_markers(line)
+    text = strip_contents_markers(line, mods_mode=True)
     # The surname must open the line as printed: "Blunt, Lisa, Hon. Rochester" already reads "Lisa Blunt".
     if (not title or not surname or _MODS_ORGANIZATION_WORD.search(name) or LABEL_NAME.match(name)
             or WITNESS_TITLE.match(text) or not re.sub(r"^Page ", "", text).startswith(surname["surname"] + ",")):
@@ -1630,16 +1580,16 @@ def _mods_surname_first(line: str, parsed: dict[str, Any]) -> dict[str, Any] | N
     person = f"{position[:title.end()]}{given} {surname['surname']}"
     if not is_name(WITNESS_TITLE.sub("", person + " ").strip()):
         return None
-    return parse_gpo_witness(", ".join(filter(None, (person, parsed["organization"]))))
+    return parse_mods_witness(", ".join(filter(None, (person, parsed["organization"]))))
 
 
 def _mods_witness_fields(
     line: str, *, package_id: str | None = None, source_index: int | None = None,
 ) -> dict[str, Any]:
-    parsed = parse_gpo_witness(line)
+    parsed = parse_mods_witness(line)
     if agency := agency_witness(line):
         # Preserve portfolio commas in the position and the agency as employer.
-        parsed = parse_gpo_witness(agency.person)
+        parsed = parse_mods_witness(agency.person)
         parsed.update(position=agency.position, organization=agency.organization)
         reading = None
     else:
@@ -1653,7 +1603,7 @@ def _mods_witness_fields(
         previous_party = _opt_str(affiliation[representative.end():].rstrip(":"))
         parsed["on_behalf_of"] = previous_party
         if previous_party:
-            text = strip_contents_markers(line)
+            text = strip_contents_markers(line, mods_mode=True)
             # A removed parenthetical may contain an unrelated marker. Keep
             # the existing party when the two readings select different text.
             if len(_MODS_REPRESENTATIVE.findall(text)) == len(_MODS_REPRESENTATIVE.findall(affiliation)):
@@ -1668,6 +1618,33 @@ def _mods_witness_fields(
     if reviewed and sha256(line.strip().encode()).hexdigest() == reviewed[0]:
         parsed.update(reviewed[1])
     return parsed
+
+
+def _mods_testimony_heading(line: str, person: dict[str, Any]) -> None:
+    """Read a separate Testimony heading after a complete agency name or Member title."""
+    name, role, office = person["name"], person["position"], person["organization"]
+    if not (name and role and is_name(name) and _MODS_PERSON.fullmatch(name)) or _MODS_ORGANIZATION_WORD.search(name):
+        return
+    # Require a single printed entry in the original order. Leave labels in compounds,
+    # representation clauses and reviewed readings with the evidence used to classify them.
+    fields = ", ".join(filter(None, (name, role, office)))
+    post = f"{role} {office}" if office else role
+    if line not in (f"Hon. {fields}", f"Honorable {fields}") or re.search(
+        r"[,;:]|\.{2,}|\b(?:statement|testimony|accompanied|joint|disclosure)\b",
+        post.removesuffix(" Testimony"), re.I,
+    ):
+        return
+    if office:
+        employer = office.removesuffix(" Testimony")
+        if (" " in employer and _MODS_ORGANIZATION_WORD.fullmatch(employer.rsplit(" ", 1)[1])
+                and not _MODS_NOT_ORGANIZATION.search(employer)):
+            person["organization"] = employer
+    else:
+        style = role.removesuffix(" Testimony")
+        title, _, place = style.partition(" from the ")
+        if title.lower() in {"a u.s. senator", "a united states senator", "a representative in congress",
+                            "a delegate in congress"} and _MODS_STATE.fullmatch(place.removeprefix("State of ")):
+            person["position"] = style
 
 
 def _mods_family(name: str | None) -> str:
@@ -1915,7 +1892,7 @@ def extract_mods_observation(
         if bg and role == "WITNESS":
             for n_obj in getattr(mem, "names", None) or []:
                 if n_obj.text:
-                    nk = normalize_name_key(parse_gpo_witness(n_obj.text).get("name") or n_obj.text)
+                    nk = normalize_name_key(parse_mods_witness(n_obj.text).get("name") or n_obj.text)
                     if nk:
                         member_bioguides[nk] = bg
 
@@ -2071,6 +2048,10 @@ def extract_mods_observation(
             elif not only and not skip:
                 at = cleaned_line.find((w_name or "").split()[-1]) if w_name else 0
                 own = row(source_locator, parsed, kind)
+                # Classify the untouched line first. Leave reviewed and multi-person entries intact.
+                if (kind is None and not (opening or joined or reviewed_fields or idx in reviewed_entries)
+                        and (w_line or "").strip().endswith(" Testimony")):
+                    _mods_testimony_heading(w_line.strip(), own)
                 found.append((max(at, 0), own))
                 if opening and w_name and not _MODS_OPENING_WORDS.search(own["organization"] or ""):
                     own["organization"] = ", ".join(filter(None, (own["organization"], "opening statement")))

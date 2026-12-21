@@ -11,7 +11,7 @@ from congress_api.lake.appearance_records import (
     extract_mods_observation,
     extract_senate_page_observation,
 )
-from congress_api.parsers.witness_names import witness
+from congress_api.parsers.witness_names import parse_mods_witness, witness
 
 
 def _mods_xml(package_id: str, lines: list[str]) -> str:
@@ -1007,3 +1007,97 @@ def test_house_testimony_status_preserves_unknowns(status, expected, as_attribut
     """
     [row] = extract_house_xml_observation(xml)["appearances"]
     assert row["testified"] is expected
+
+
+@pytest.mark.parametrize("line,expected", [
+    ('Crawford, Hon. Eric A. "Rick," a Representative from Arkansas',
+     {"name": 'Eric A. "Rick" Crawford', "position": "a Representative from Arkansas"}),
+    ('McLaughlin, Lt Gen James K. "Kevin," USAF, Deputy Commander, U.S. Cyber Command',
+     {"name": 'James K. "Kevin" McLaughlin', "rank": "Lt Gen", "credentials": "USAF",
+      "position": "Deputy Commander", "organization": "U.S. Cyber Command"}),
+    ('Copley, Jimmy Dale "Bo," II, former Coal Miner, Delbarton, West Virginia',
+     {"name": 'Jimmy Dale "Bo" Copley II', "position": "former Coal Miner"}),
+    ("Newport, M.S., R.D./L.D., Melinda R., Director, WIC and Child Nutrition Programs",
+     {"name": "Melinda R. Newport", "credentials": "M.S., R.D./L.D.", "position": "Director"}),
+    ("The Honorable George Sheldon Acting Assistant Secretary, Administration for Children and Families",
+     {"name": "George Sheldon", "position": "Acting Assistant Secretary"}),
+    ("Seto Bagdoyan Acting Director, Audit Services, Government Accountability Office",
+     {"name": "Seto Bagdoyan", "position": "Acting Director"}),
+    ("Emory A. Rounds III Nominated to be Director, U.S. Office of Government Ethics Testimony",
+     {"name": "Emory A. Rounds III", "position": "Nominated to be Director",
+      "organization": "U.S. Office of Government Ethics"}),
+    ("Julie L. Myers to be Assistant Secretary, U.S. Department of Homeland Security: Testimony",
+     {"name": "Julie L. Myers", "position": "to be Assistant Secretary",
+      "organization": "U.S. Department of Homeland Security"}),
+    ("William Kirk to be Inspector General, U.S. Small Business Administration Biographical and professional information",
+     {"name": "William Kirk", "organization": "U.S. Small Business Administration"}),
+    ("Jane Doe to be Director, U.S. Department of Homeland Security Prepared statement",
+     {"name": "Jane Doe", "position": "to be Director",
+      "organization": "U.S. Department of Homeland Security"}),
+    ("Graham, Major General William ``Butch,'' Deputy Commanding General for Civil and Emergency Operations, U.S. Army Corps of Engineers",
+     {"name": 'William "Butch" Graham', "rank": "Major General", "organization": "U.S. Army Corps of Engineers"}),
+    ("Jane Doe to be Director, Center for Testimony", {"organization": "Center for Testimony"}),
+    ("Jane Doe, Director, Center for Testimony", {"organization": "Center for Testimony"}),
+    ('Smith, John, Editor, "Science, Policy and Society"',
+     {"name": "John Smith", "position": "Editor", "organization": '"Science, Policy and Society"'}),
+])
+def test_mods_witness_person_and_listing_boundaries(line, expected):
+    parsed = parse_mods_witness(line)
+    assert {key: parsed[key] for key in expected} == expected
+
+
+def test_default_witness_preserves_senate_page_behavior_while_mods_mode_applies_new_rules():
+    # R.D./L.D. credential
+    rdld = "Newport, M.S., R.D./L.D., Melinda R., Director, WIC and Child Nutrition Programs"
+    assert (witness(rdld)["name"], witness(rdld)["credentials"]) == ("R.D./L.D. Newport", "M.S.")
+    assert (witness(rdld, mods_mode=True)["name"], witness(rdld, mods_mode=True)["credentials"]) == (
+        "Melinda R. Newport",
+        "M.S., R.D./L.D.",
+    )
+    # Straight-quote surname nickname comma
+    nick = 'Crawford, Hon. Eric A. "Rick," a Representative from Arkansas'
+    assert witness(nick)["name"] == 'Eric A. "Rick," a Representative from Arkansas Crawford'
+    assert parse_mods_witness(nick)["name"] == 'Eric A. "Rick" Crawford'
+    # Nominated to be + contents tail stripping
+    nom = "Emory A. Rounds III Nominated to be Director, U.S. Office of Government Ethics Testimony"
+    assert (witness(nom)["name"], witness(nom)["position"], witness(nom)["organization"]) == (
+        "Emory A. Rounds III Nominated",
+        "to be Director",
+        "U.S. Office of Government Ethics Testimony",
+    )
+    assert (parse_mods_witness(nom)["name"], parse_mods_witness(nom)["position"], parse_mods_witness(nom)["organization"]) == (
+        "Emory A. Rounds III",
+        "Nominated to be Director",
+        "U.S. Office of Government Ethics",
+    )
+    # Acting (Assistant) bare trailing role
+    acting = "The Honorable George Sheldon Acting Assistant Secretary, Administration for Children and Families"
+    assert (witness(acting)["name"], witness(acting)["position"]) == (
+        "George Sheldon Acting Assistant",
+        "Secretary",
+    )
+    assert (parse_mods_witness(acting)["name"], parse_mods_witness(acting)["position"]) == (
+        "George Sheldon",
+        "Acting Assistant Secretary",
+    )
+    # Trailing nomination contents tail
+    tail = "Julie L. Myers to be Assistant Secretary, U.S. Department of Homeland Security: Testimony"
+    assert witness(tail)["organization"] == "U.S. Department of Homeland Security: Testimony"
+    assert parse_mods_witness(tail)["organization"] == "U.S. Department of Homeland Security"
+
+
+def test_document_comma_stays_inside_the_quote():
+    from congress_api.parsers.witness_names import _normalize_gpo_nicknames
+
+    title = 'Smith, Editor "Science," April edition'
+    assert _normalize_gpo_nicknames(title, mods_mode=True) == title
+
+
+def test_witness_credentials_module_is_shared_and_reexported():
+    from congress_api.lake import appearance_records
+    from congress_api.parsers import witness_credentials, witness_names
+
+    assert witness_names.split_rank_and_credentials is witness_credentials.split_rank_and_credentials
+    assert witness_names.peel_leading_position_credentials is witness_credentials.peel_leading_position_credentials
+    assert appearance_records.split_rank_and_credentials is witness_credentials.split_rank_and_credentials
+    assert appearance_records.peel_leading_position_credentials is witness_credentials.peel_leading_position_credentials
