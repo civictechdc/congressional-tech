@@ -6,7 +6,7 @@
 -- Superseded rows inherit their canonical witness's person_key; record entries and unmatched
 -- member_appearance rows receive NULL (omitted from witness_people).
 WITH active_decisions AS (
- SELECT d.witness_key,d.decision_id,d.kind,d.target_key
+ SELECT d.witness_key,d.decision_id,d.kind,d.target_key,d.review_refs
  FROM person_decisions d
  WHERE d.action='accepted'
   AND NOT EXISTS (SELECT 1 FROM person_decisions r WHERE r.action='revoked' AND r.target_key=d.decision_id)
@@ -64,14 +64,27 @@ WITH active_decisions AS (
  FROM shown_eligible
  WHERE member_bioguide_id IS NULL AND statement_author IS NULL
   AND coalesce(eff_witness_type,'')<>'member_appearance'
+), reviewed_targets AS (
+ -- A new namesake can supply a middle initial or suffix. Keep the cited target's
+ -- own spelling only when its name and organization still produce the reviewed
+ -- key without that inference. Other appearances continue to group normally.
+ SELECT DISTINCT ref['witness_key'] AS witness_key,ref['record_sha'] AS record_sha,
+  ref['source_locator'] AS source_locator,target_key
+ FROM (SELECT target_key,unnest(review_refs) AS ref FROM active_decisions WHERE kind='merge')
+ WHERE ref['role']='target' AND ref['prior_person_key']=target_key
 ), tier2_mergeable AS (
- SELECT *
- FROM tier2_pool
- WHERE is_mergeable
+ SELECT t.*,r.target_key IS NOT NULL AS reviewed_target
+ FROM reviewed_targets r RIGHT JOIN tier2_pool t
+  ON r.witness_key=t.witness_key AND r.record_sha=t.record_sha_hex AND r.source_locator=t.source_locator
+  AND r.target_key=substr(encode(sha256(json_array(
+   'person-v1',t.name_key,t.org_key,t.middle_norm,t.suffix_norm
+  )),'hex'),1,16)
+ WHERE t.is_mergeable
 ), mid_guarded AS (
  SELECT
   m.*,
   CASE
+   WHEN m.reviewed_target THEN m.middle_norm
    WHEN min_mid IS NOT NULL AND min_mid=max_mid THEN min_mid
    ELSE m.middle_norm
   END AS eff_mid
@@ -91,6 +104,7 @@ WITH active_decisions AS (
    s.org_key,
    s.eff_mid,
    CASE
+    WHEN s.reviewed_target THEN s.suffix_norm
     WHEN s.min_suf IS NOT NULL AND s.min_suf=s.max_suf THEN s.min_suf
     ELSE s.suffix_norm
    END
@@ -148,7 +162,19 @@ WITH active_decisions AS (
  JOIN canonical_kept ck ON ck.witness_key=f.superseded_by
  WHERE f.superseded_by IS NOT NULL
   AND coalesce(f.eff_witness_type,'') NOT IN ('statement_for_record','member_statement','record_material')
+), assigned AS (
+ SELECT * FROM canonical_kept
+ UNION ALL
+ SELECT * FROM superseded_inherited
+), held_profiles AS (
+ -- A parser change can redirect a profile even when its override is inactive.
+ -- Keep the witness citation, but withhold a changed assignment until review.
+ SELECT p.witness_key,p.person_key
+ FROM appearance_overrides h
+ JOIN prior_witnesses p ON h.source=p.source AND h.record_sha=lower(encode(p.record_sha,'hex'))
+  AND h.base_locator=p.source_locator
+ WHERE h.status='held_pending_identity_review'
 )
-SELECT * FROM canonical_kept
-UNION ALL
-SELECT * FROM superseded_inherited
+SELECT a.*
+FROM held_profiles h RIGHT JOIN assigned a ON h.witness_key=a.witness_key
+WHERE h.witness_key IS NULL OR a.person_key=h.person_key

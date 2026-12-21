@@ -385,6 +385,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
              dict(name='congress_gov_witness_items', sql=sql('congress-gov-witness-items'), materialize=True),
              dict(name='congress_gov_retained_witnesses', sql=sql('congress-gov-retained-witnesses'), materialize=True),
              dict(name='appearance_occurrences', sql=sql('appearance-occurrences'), materialize=True),
+             dict(name='witness_locator_carry', sql=sql('witness-locator-carry'), materialize=True),
              dict(name='appearance_records_resolved', sql=sql('appearance-records-resolved'), materialize=True),
              dict(name='witness_precedence', sql=sql('witness-precedence'), materialize=True)]
     if keys:
@@ -698,6 +699,29 @@ REFETCHED_AFTER = listed([
     ('Lynn Goldman', dict(position='Dean')),
     ('Pat Smith', {}),
 ])
+
+
+@pytest.mark.parametrize('source', ['mods', 'congress_gov'])
+def test_identical_refetched_rosters_keep_prior_keys_after_a_parser_correction(tmp_path, source):
+    # The retained and refreshed editions parse alike today. The last publication had
+    # a different split of the same source line, so normalized content cannot carry it.
+    newer, older = sorted(['fresh', 'original'], key=lambda t: hashlib.sha256(t.encode()).hexdigest())
+    package = 'CHRG-118shrg12345' if source == 'mods' else None
+    scope = dict(package_id=package, event_id=None if package else 9001)
+    people = [dict(witness('Alex Lee'), source_locator='entry:1', position='to be Director'),
+              dict(witness('Blair Fox'), source_locator='entry:2')]
+    before = record(older, source, people, **scope)
+    prior = dict(source=source, package_id=package, witness_key='1234567890abcdef',
+                 record_sha_hex=before['record_sha_hex'], name='Alex Lee to be Director',
+                 source_locator='entry:1', occasion='package:' + package if package else 'meeting:9001')
+    for label, rows in [('unchanged', people), ('changed', [people[0], dict(people[1], organization='New')])]:
+        work = tmp_path / label
+        work.mkdir()
+        result = resolve(work, [before, record(newer, source, rows, **scope)], [], {},
+                         keys=True, prior_witnesses=[prior])
+        row, = [w for w in result['witnesses'] if w['source_locator'] == 'entry:1']
+        assert row['record_sha_hex'] != before['record_sha_hex']
+        assert (row['witness_key'] == prior['witness_key']) == (label == 'unchanged')
 
 
 @pytest.fixture(scope='module')
