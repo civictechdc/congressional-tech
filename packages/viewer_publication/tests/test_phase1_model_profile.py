@@ -295,6 +295,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         CANDIDATE_APPEARANCE_RECORDS_SQL,
         CANDIDATE_MEETING_RECORDS_SQL,
         CURRENT_PAGE_READINGS_SQL,
+        GOOD_ARCHIVE_CONTAINERS_SQL,
         expected_records_sql,
     )
     from viewer_publication.archive_model_profile import (
@@ -321,6 +322,25 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
     sha_inline_cg = '99' * 32
     sha_house_amendment = 'aa' * 32
     sha_house_wlist_unread = 'bb' * 32
+    sha_retained_wlist = 'cc' * 32
+    sha_retained_meeting = 'dd' * 32
+    sha_retained_xml_root_wl = 'ee' * 32
+    sha_retained_mods = '12' * 32
+    sha_zip_mods_ok = '34' * 32
+    sha_zip_mods_bad_container = '56' * 32
+    sha_bare_retained_import = '78' * 32
+    sha_partial_206 = '9a' * 32
+    sha_manual_exact = '69547a916ec086bb82bb6d504c5400381051f9c8d508634b37904fbc3eb7064e'
+    sha_zip_container_ok = 'bc' * 32
+    sha_zip_container_bad = 'de' * 32
+    sha_zip_container_digest_matched = 'd1' * 32
+    sha_zip_mods_digest_matched = 'd2' * 32
+    sha_zip_container_unmatched = 'd3' * 32
+    sha_zip_mods_unmatched = 'd4' * 32
+    sha_zip_mods_complete_true = 'd5' * 32
+    sha_allowlist_xml = 'd6' * 32
+    sha_newlist_house_meeting = 'd7' * 32
+    sha_bare_wlist_path = 'd8' * 32
 
     capture_rows = [
         # 1. Non-House XML with xml_root='committee-meeting' -> NOT a candidate
@@ -411,6 +431,162 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
             requested_url='https://docs.house.gov/meetings/IF/IF00/20230511/115539/HHRG-118-IF00-WList-20230511.xml',
             context_url=None, member_path=None, sniffed_format='xml', media_type='application/xml',
         ),
+        # 12. Retained-file House witness list (http_status=None, original_path only) -> appearance only
+        dict(
+            receipt_key='r1', receipt_line=12, capture_index=0, body_hex=sha_retained_wlist,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='external-sources/hearing-text/docs_house_xml/wlist/100876.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 13. Retained-file House meeting XML (no wlist, unread) -> meeting only
+        dict(
+            receipt_key='r1', receipt_line=13, capture_index=0, body_hex=sha_retained_meeting,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='external-sources/hearing-text/docs_house_xml/meeting/100877.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 14. Retained-file House XML with non-wlist path but completed xml_root='witness-list' -> appearance only
+        dict(
+            receipt_key='r1', receipt_line=14, capture_index=0, body_hex=sha_retained_xml_root_wl,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='external-sources/hearing-text/docs_house_xml/meeting/100878.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 15. Retained-file MODS XML (http_status=None, original_path only) -> mods appearance only
+        dict(
+            receipt_key='r1', receipt_line=15, capture_index=0, body_hex=sha_retained_mods,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='external-sources/govinfo/CHRG-118hhrg77777/mods.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 16. Good expanded ZIP container + validated retained_import member -> mods appearance
+        dict(
+            receipt_key='rz', receipt_line=1, capture_index=0, body_hex=sha_zip_container_ok,
+            mode='fetch', complete=True, outcome='stored', http_status=200, stored_suffix='',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88888.zip',
+            requested_url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88888.zip',
+            context_url=None, member_path=None, original_path=None, fidelity='exact-bytes',
+            expansion='expanded', sniffed_format='zip', media_type='application/zip',
+        ),
+        dict(
+            receipt_key='rz', receipt_line=1, capture_index=1, body_hex=sha_zip_mods_ok,
+            mode='retained_import', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88888.zip',
+            requested_url=None, context_url=None, member_path='CHRG-118shrg88888/mods.xml',
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 17. Unvalidated ZIP container (complete=False, http_status=206) + member -> NOT a candidate
+        dict(
+            receipt_key='rz', receipt_line=2, capture_index=0, body_hex=sha_zip_container_bad,
+            mode='fetch', complete=False, outcome='stored', http_status=206, stored_suffix='',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88889.zip',
+            requested_url=None, context_url=None, member_path=None, original_path=None,
+            fidelity='exact-bytes', expansion='expanded', sniffed_format='zip', media_type='application/zip',
+        ),
+        dict(
+            receipt_key='rz', receipt_line=2, capture_index=1, body_hex=sha_zip_mods_bad_container,
+            mode='retained_import', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88889.zip',
+            requested_url=None, context_url=None, member_path='CHRG-118shrg88889/mods.xml',
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 18. Bare retained_import without member_path -> NOT a candidate
+        dict(
+            receipt_key='r1', receipt_line=18, capture_index=0, body_hex=sha_bare_retained_import,
+            mode='retained_import', complete=True, outcome='stored', http_status=200, stored_suffix='.gz',
+            family='govinfo/mods', url='https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg99991/mods.xml',
+            requested_url=None, context_url=None, member_path=None, original_path=None,
+            fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 19. 206 partial exact-bytes without retained-file -> NOT a candidate
+        dict(
+            receipt_key='r1', receipt_line=19, capture_index=0, body_hex=sha_partial_206,
+            mode='fetch', complete=False, outcome='stored', http_status=206, stored_suffix='.gz',
+            family='govinfo/mods', url='https://www.govinfo.gov/metadata/pkg/CHRG-118hhrg99992/mods.xml',
+            requested_url=None, context_url=None, member_path=None, original_path=None,
+            fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 20. Manual fixture 69547a91... exact-bytes with http_status=None and no original_path -> NOT a candidate
+        dict(
+            receipt_key='r1', receipt_line=20, capture_index=0, body_hex=sha_manual_exact,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='house/witness-xml', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 21. Digest-matched retained_import expanded ZIP container + incomplete member -> mods appearance
+        dict(
+            receipt_key='rz', receipt_line=3, capture_index=0, body_hex=sha_zip_container_digest_matched,
+            mode='fetch', complete=True, outcome='stored', http_status=200, stored_suffix='',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88890.zip',
+            requested_url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88890.zip',
+            context_url=None, member_path=None, original_path=None, fidelity='exact-bytes',
+            expansion=None, sniffed_format='zip', media_type='application/zip',
+        ),
+        dict(
+            receipt_key='rz', receipt_line=4, capture_index=0, body_hex=sha_zip_container_digest_matched,
+            mode='retained_import', complete=True, outcome='stored', http_status=200, stored_suffix='',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88890.zip',
+            requested_url=None, context_url=None, member_path=None, original_path=None, fidelity='exact-bytes',
+            expansion='expanded', sniffed_format='zip', media_type='application/zip',
+        ),
+        dict(
+            receipt_key='rz', receipt_line=4, capture_index=1, body_hex=sha_zip_mods_digest_matched,
+            mode='retained_import', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88890.zip',
+            requested_url=None, context_url=None, member_path='CHRG-118shrg88890/mods.xml',
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 22. Unmatched retained_import expanded ZIP container (no matching good HTTP fetch) + member -> NOT a candidate
+        dict(
+            receipt_key='rz', receipt_line=5, capture_index=0, body_hex=sha_zip_container_unmatched,
+            mode='retained_import', complete=True, outcome='stored', http_status=200, stored_suffix='',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88891.zip',
+            requested_url=None, context_url=None, member_path=None, original_path=None, fidelity='exact-bytes',
+            expansion='expanded', sniffed_format='zip', media_type='application/zip',
+        ),
+        dict(
+            receipt_key='rz', receipt_line=5, capture_index=1, body_hex=sha_zip_mods_unmatched,
+            mode='retained_import', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88891.zip',
+            requested_url=None, context_url=None, member_path='CHRG-118shrg88891/mods.xml',
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 23. Archive member inside a good container with complete=True -> NOT a candidate (matches good-fetches.sql)
+        dict(
+            receipt_key='rz', receipt_line=1, capture_index=2, body_hex=sha_zip_mods_complete_true,
+            mode='retained_import', complete=True, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url='https://www.govinfo.gov/content/pkg/CHRG-118shrg88888.zip',
+            requested_url=None, context_url=None, member_path='CHRG-118shrg88888/extra-mods.xml',
+            original_path=None, fidelity='exact-bytes', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 24. Unrelated original_path containing 'wlist' substring (allowlist.xml) -> NOT a candidate
+        dict(
+            receipt_key='r1', receipt_line=24, capture_index=0, body_hex=sha_allowlist_xml,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='external-sources/other/allowlist.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 25. House meeting XML whose filename contains 'wlist' substring (newlist.xml, unread) -> meeting only
+        dict(
+            receipt_key='r1', receipt_line=25, capture_index=0, body_hex=sha_newlist_house_meeting,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='external-sources/hearing-text/docs_house_xml/meeting/newlist.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
+        # 26. Relative bare wlist/<event>.xml original_path (unread) -> appearance only
+        dict(
+            receipt_key='r1', receipt_line=26, capture_index=0, body_hex=sha_bare_wlist_path,
+            mode='fetch', complete=None, outcome='stored', http_status=None, stored_suffix='.gz',
+            family='documents', url=None, requested_url=None, context_url=None, member_path=None,
+            original_path='wlist/100879.xml',
+            fidelity='retained-file', expansion=None, sniffed_format='xml', media_type='application/xml',
+        ),
     ]
 
     reading_rows = []
@@ -425,27 +601,40 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
         xml_root = None
         if bhex in (sha_non_house_cm, sha_house_cm):
             xml_root = 'committee-meeting'
-        elif bhex in (sha_non_house_wl, sha_house_wl):
+        elif bhex in (sha_non_house_wl, sha_house_wl, sha_retained_xml_root_wl, sha_manual_exact):
             xml_root = 'witness-list'
-        elif bhex in (sha_non_mods_xml, sha_mods_xml):
+        elif bhex in (sha_non_mods_xml, sha_mods_xml, sha_retained_mods, sha_zip_mods_ok, sha_zip_mods_bad_container,
+                      sha_bare_retained_import, sha_partial_206, sha_zip_mods_digest_matched, sha_zip_mods_unmatched,
+                      sha_zip_mods_complete_true):
             xml_root = 'mods'
         elif bhex == sha_house_amendment:
             xml_root = 'amendment-doc'
-        r_status = 'size_limit' if bhex == sha_cg_sizelimit else 'error' if bhex == sha_house_wlist_unread else 'completed'
+        r_status = ('size_limit' if bhex == sha_cg_sizelimit
+                    else 'error' if bhex in (sha_house_wlist_unread, sha_retained_wlist, sha_retained_meeting,
+                                             sha_allowlist_xml, sha_newlist_house_meeting, sha_bare_wlist_path)
+                    else 'completed')
         reading_rows.append(dict(body_hex=bhex, parser=fmt, parser_version=f'{fmt}-1', status=r_status, xml_root=xml_root))
 
-    # Settled entity rows for ONLY the genuine candidates (4, 5, 6, 7, 8, 9)
+    # Settled entity rows for ONLY the genuine candidates (4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16)
     mr_input = [
         dict(record_sha_hex=sha_cg_web_url, source='congress_gov', parser_version=mr_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_house_cm, source='house_xml', parser_version=mr_vers['house_xml'], status='completed'),
         dict(record_sha_hex=sha_cg_sizelimit, source='congress_gov', parser_version=mr_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_inline_cg, source='congress_gov', parser_version=mr_vers['congress_gov'], status='completed'),
+        dict(record_sha_hex=sha_retained_meeting, source='house_xml', parser_version=mr_vers['house_xml'], status='completed'),
+        dict(record_sha_hex=sha_newlist_house_meeting, source='house_xml', parser_version=mr_vers['house_xml'], status='completed'),
     ]
     ar_input = [
         dict(record_sha_hex=sha_cg_web_url, source='congress_gov', parser_version=ar_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_house_wl, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
         dict(record_sha_hex=sha_house_wlist_unread, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
+        dict(record_sha_hex=sha_retained_wlist, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
+        dict(record_sha_hex=sha_retained_xml_root_wl, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
+        dict(record_sha_hex=sha_bare_wlist_path, source='house_xml', parser_version=ar_vers['house_xml'], status='completed'),
         dict(record_sha_hex=sha_mods_xml, source='mods', parser_version=ar_vers['mods'], status='completed'),
+        dict(record_sha_hex=sha_retained_mods, source='mods', parser_version=ar_vers['mods'], status='completed'),
+        dict(record_sha_hex=sha_zip_mods_ok, source='mods', parser_version=ar_vers['mods'], status='completed'),
+        dict(record_sha_hex=sha_zip_mods_digest_matched, source='mods', parser_version=ar_vers['mods'], status='completed'),
         dict(record_sha_hex=sha_cg_sizelimit, source='congress_gov', parser_version=ar_vers['congress_gov'], status='completed'),
         dict(record_sha_hex=sha_inline_cg, source='congress_gov', parser_version=ar_vers['congress_gov'], status='completed'),
     ]
@@ -458,6 +647,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
                 receipt_key='Utf8', receipt_line='Int32', capture_index='Int32', body_hex='Utf8',
                 mode='Utf8', complete='Boolean', outcome='Utf8', http_status='Int32', stored_suffix='Utf8',
                 family='Utf8', url='Utf8', requested_url='Utf8', context_url='Utf8', member_path='Utf8',
+                original_path='Utf8', fidelity='Utf8', expansion='Utf8',
                 sniffed_format='Utf8', media_type='Utf8',
             ),
             json_input(
@@ -478,6 +668,7 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
             dict(name='readings', sql="SELECT *,decode(body_hex,'hex') AS body_sha FROM reading_rows"),
             *selected_readings_steps([]),
             dict(name='current_page_readings', sql=CURRENT_PAGE_READINGS_SQL),
+            dict(name='good_archive_containers', sql=GOOD_ARCHIVE_CONTAINERS_SQL, materialize=True),
             dict(name='sniff_facts', sql="SELECT decode(body_hex,'hex') AS body_sha,format FROM sniff_rows"),
             dict(name='body_admissions', sql="SELECT decode(body_hex,'hex') AS body_sha,format,basis FROM admission_rows"),
             dict(name='source_files', sql="SELECT cast(NULL AS VARCHAR) AS filename,cast(NULL AS VARCHAR) AS source_url WHERE false"),
@@ -510,12 +701,32 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
     assert (sha_non_house_cm, 'house_xml') not in prod_mr
     assert (sha_non_house_wl, 'house_xml') not in prod_ar
     assert (sha_non_mods_xml, 'mods') not in prod_ar
-    assert {(sha_cg_web_url, 'congress_gov'), (sha_house_cm, 'house_xml')} <= prod_mr
-    assert {(sha_cg_web_url, 'congress_gov'), (sha_house_wl, 'house_xml'), (sha_mods_xml, 'mods')} <= prod_ar
-    # ct-kn6d: routing by XML root, URL fallback when unread, and no House XML in both tables.
+    assert {(sha_cg_web_url, 'congress_gov'), (sha_house_cm, 'house_xml'), (sha_retained_meeting, 'house_xml'),
+            (sha_newlist_house_meeting, 'house_xml')} <= prod_mr
+    assert {
+        (sha_cg_web_url, 'congress_gov'),
+        (sha_house_wl, 'house_xml'),
+        (sha_retained_wlist, 'house_xml'),
+        (sha_retained_xml_root_wl, 'house_xml'),
+        (sha_bare_wlist_path, 'house_xml'),
+        (sha_mods_xml, 'mods'),
+        (sha_retained_mods, 'mods'),
+        (sha_zip_mods_ok, 'mods'),
+        (sha_zip_mods_digest_matched, 'mods'),
+    } <= prod_ar
+    # Unqualified captures remain excluded (bare retained_import, unvalidated/unmatched ZIP members,
+    # archive members with complete=True, 206 partial, manual exact-bytes, and allowlist.xml).
+    for excluded_sha in (sha_zip_mods_bad_container, sha_zip_mods_unmatched, sha_zip_mods_complete_true,
+                         sha_bare_retained_import, sha_partial_206, sha_manual_exact, sha_allowlist_xml):
+        assert excluded_sha not in {sha for sha, _ in prod_mr}
+        assert excluded_sha not in {sha for sha, _ in prod_ar}
+    # ct-kn6d: routing by XML root, URL/original_path fallback when unread, and no House XML in both tables.
     house_mr = {sha for sha, source in prod_mr if source == 'house_xml'}
     house_ar = {sha for sha, source in prod_ar if source == 'house_xml'}
-    assert house_mr == {sha_house_cm} and house_ar == {sha_house_wl, sha_house_wlist_unread}
+    assert house_mr == {sha_house_cm, sha_retained_meeting, sha_newlist_house_meeting}
+    assert house_ar == {sha_house_wl, sha_house_wlist_unread, sha_retained_wlist, sha_retained_xml_root_wl,
+                        sha_bare_wlist_path}
+    assert house_mr.isdisjoint(house_ar)
     # Producer candidates are exactly the model's expected keys (both built from ROUTES).
     assert prod_mr == {(r['record_sha_hex'], r['source']) for r in res_settled['expected_mr']}
     assert prod_ar == {(r['record_sha_hex'], r['source']) for r in res_settled['expected_ar']}
@@ -601,5 +812,152 @@ def test_unrelated_locked_package_leaves_model_profile_while_imported_package_mo
         record = bump(imported)
         assert record['profile']['file_hashes']['uv.lock'] != base_hashes['uv.lock'], imported
         assert record['profile_sha256'] != original_sha, imported
+
+
+def test_stage_record_table_chunking_matches_unchunked_and_bounds_cache(tmp_path):
+    """Chunked staging writes identical Parquet output, cleans owned cache per chunk, and preserves local_root."""
+    import gzip
+    import hashlib
+    from types import SimpleNamespace
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from congress_api.lake._record_producer import build_record_table, stage_record_table
+
+    schema = pa.schema([
+        pa.field('record_sha', pa.string(), nullable=False),
+        pa.field('parser_version', pa.string(), nullable=False),
+        pa.field('status', pa.string(), nullable=False),
+        pa.field('error_type', pa.string()),
+        pa.field('source', pa.string(), nullable=False),
+        pa.field('items', pa.list_(pa.string()), nullable=False),
+    ])
+    table_fn = lambda rows: build_record_table(rows, payload_col='items', schema=schema)
+
+    objects = {}
+    cap_rows = []
+    for idx in range(5):
+        payload = f'body-{idx}'.encode()
+        digest = hashlib.sha256(payload).hexdigest()
+        objects[f'bodies/sha256/{digest[:2]}/{digest}.gz'] = gzip.compress(payload, mtime=0)
+        cap_rows.append(dict(sha256=bytes.fromhex(digest), stored_suffix='.gz', source='house_xml'))
+    bad_payload = b'bad-body'
+    bad_sha = hashlib.sha256(bad_payload).hexdigest()
+    objects[f'bodies/sha256/{bad_sha[:2]}/{bad_sha}.gz'] = gzip.compress(bad_payload, mtime=0)
+    cap_rows.append(dict(sha256=bytes.fromhex(bad_sha), stored_suffix='.gz', source='house_xml'))
+
+    inline_payload = b'{"eventId":"99"}'
+    inline_sha = hashlib.sha256(inline_payload).hexdigest()
+    objects['receipts/inline.jsonl'] = inline_payload + b'\n'
+    cap_rows.append(dict(sha256=None, stored_suffix=None, source='congress_gov'))
+
+    captures_path = tmp_path / 'captures.parquet'
+    pq.write_table(
+        pa.Table.from_pylist(
+            cap_rows,
+            schema=pa.schema([
+                ('sha256', pa.binary(32)),
+                ('stored_suffix', pa.string()),
+                ('source', pa.string()),
+            ]),
+        ),
+        captures_path,
+    )
+
+    class _FakeClient:
+        def get_object(self, Bucket, Key):
+            if Key not in objects:
+                raise FileNotFoundError(Key)
+            return {'Body': SimpleNamespace(read=lambda data=objects[Key]: data)}
+
+    raw_store = SimpleNamespace(adapter=SimpleNamespace(client=_FakeClient(), bucket='test-bucket'))
+    cand_sql = "SELECT lower(encode(sha256, 'hex')) AS record_sha, stored_suffix, source FROM captures WHERE sha256 IS NOT NULL"
+    inline_sql = "SELECT 'receipts/inline.jsonl' AS receipt_key, 1 AS receipt_line, 'https://api.congress.gov/v3/committee-meeting/118/house/99' AS source_url"
+
+    def _run(name, *, chunk_size, local_root=None, bad_raises=True):
+        work = tmp_path / name
+        peak_cache = 0
+
+        def _build_row(record_sha, source, payload, parser_version):
+            nonlocal peak_cache
+            if local_root is None:
+                cache = work / 'body-cache'
+                if cache.exists():
+                    peak_cache = max(peak_cache, sum(1 for p in cache.rglob('*') if p.is_file()))
+            if bad_raises and payload == bad_payload:
+                raise ValueError('unreadable fixture')
+            return dict(record_sha=record_sha, source=source, parser_version=parser_version, items=[payload.decode()])
+
+        with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+            res = stage_record_table(
+                parser_name='test_records',
+                out_filename='out.parquet',
+                candidate_sql=cand_sql,
+                inline_sql=inline_sql,
+                build_row_fn=_build_row,
+                table_fn=table_fn,
+                captures=captures_path,
+                engine=engine,
+                work=work,
+                version={'house_xml': 'v1', 'congress_gov': 'v1'},
+                local_root=local_root,
+                raw_store=raw_store,
+                chunk_size=chunk_size,
+            )
+        return res, pq.read_table(res['records']), peak_cache, work
+
+    res_one, tbl_one, _, _ = _run('unchunked', chunk_size=100)
+    res_chunk, tbl_chunk, peak_chunk, work_chunk = _run('chunked', chunk_size=2)
+    assert res_chunk['produced'] == res_one['produced'] == 6
+    assert tbl_chunk.schema.equals(tbl_one.schema)
+    assert tbl_chunk.to_pylist() == tbl_one.to_pylist()
+    assert peak_chunk <= 2
+    cache_left = [p for p in (work_chunk / 'body-cache').rglob('*') if p.is_file()]
+    assert cache_left == []
+
+    # Caller-provided local_root files are never deleted.
+    caller_root = tmp_path / 'caller-local'
+    caller_files = []
+    for key, data in objects.items():
+        if key.startswith('bodies/'):
+            target = caller_root / key
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            caller_files.append(target)
+    res_local, tbl_local, _, _ = _run('caller-local-run', chunk_size=2, local_root=caller_root)
+    assert res_local['produced'] == 6 and tbl_local.to_pylist() == tbl_one.to_pylist()
+    assert all(path.is_file() for path in caller_files)
+
+    # Empty output preserves exact schema.
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        res_empty = stage_record_table(
+            parser_name='test_records',
+            out_filename='empty.parquet',
+            candidate_sql=cand_sql + ' AND false',
+            inline_sql=inline_sql + ' WHERE false',
+            build_row_fn=lambda **kw: kw,
+            table_fn=table_fn,
+            captures=captures_path,
+            engine=engine,
+            work=tmp_path / 'empty-run',
+            version={'house_xml': 'v1', 'congress_gov': 'v1'},
+            chunk_size=2,
+        )
+    empty_tbl = pq.read_table(res_empty['records'])
+    assert res_empty['produced'] == 0 and empty_tbl.num_rows == 0 and empty_tbl.schema.equals(schema)
+
+    with pytest.raises(ValueError, match='chunk_size'):
+        stage_record_table(
+            parser_name='test_records',
+            out_filename='bad.parquet',
+            candidate_sql=cand_sql,
+            build_row_fn=lambda **kw: kw,
+            table_fn=table_fn,
+            captures=captures_path,
+            engine=None,
+            work=tmp_path / 'bad-chunk',
+            version='v1',
+            chunk_size=0,
+        )
+
 
 

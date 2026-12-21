@@ -74,7 +74,7 @@ MEASURED = json.loads((Path(__file__).parent/'fixtures/model-relation-rows.json'
 # names the repeated CTE or view. Each is a ct-6v77 follow-up; fix one and delete its entry. A reader
 # that is not listed may not cross the line.
 REPEAT_COST_TRACKED = {
-    'entity_profile_completeness': 52_486_704,  # query; captures x10, readings x9, appearance_records_input x5 (M17, M28)
+    'entity_profile_completeness': 52_727_070,  # query; captures x10, readings x9, appearance_records_input x5, good_archive_containers x8 (+7*34,338) (M17, M28)
     'model_invariants': 50_844_619,             # merged join x5 (M13), plus independent final bill-identity check
     'merged_recovery_fields': 43_910_562,       # query; the merged 7-way join x5 (M13)
     'component_meeting_links': 32_863_016,      # M17 plus four 16,840-row meeting_transcript_links scans to distinguish publisher links
@@ -184,14 +184,13 @@ REPEAT_COST_TRACKED_DF55 = {
 OUTER_BUILD_TRACKED_DF55 = {**OUTER_BUILD_TRACKED, 'retired_links_export': 7}
 SEMI_ANTI_MARK_BUILD_TRACKED_DF55 = {
     **SEMI_ANTI_MARK_BUILD_TRACKED,
-    'selected_appearance_records': 1,
+    'selected_appearance_records_raw': 1,
     'body_admissions': 1,
     'placeholders': 1,
     'meeting_records_observed': 1,
     'landing_page_picks': 1,
     'document_identities': 1,
     'recovered_copy_fills': 2,
-    'appearance_url_inputs': 3,
     'appearance_records_resolved': 4,
     'witness_key_map': 1,
     'witness_member_committees': 6,
@@ -695,6 +694,8 @@ def test_document_recovery_subqueries_build_on_saved_recoveries_and_fail_when_re
     """ct-i5u3: guard both 2ae32ba5 subquery flips in model/sql/document-recovery-normalized.sql."""
     _job, explains = explained
     assert recovery_subquery_large_builds(explains['base_normalized']['physical_plan']) == []
+    assert recovery_subquery_large_builds(explains['appearance_url_inputs']['physical_plan']) == []
+    assert recovery_subquery_large_builds(explains['appearance_capture_contexts']['physical_plan']) == []
     assert recovery_subquery_large_builds(explains['planted_reverted_recovery_captures_join']['physical_plan']) != []
     assert recovery_subquery_large_builds(explains['planted_reverted_recovery_pages_join']['physical_plan']) != []
 

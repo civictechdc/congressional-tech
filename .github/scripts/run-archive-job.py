@@ -155,6 +155,8 @@ def main():
                         help='Verify R2 staged pointers and SpicyEngine sync, then commit the live manifest and body_text pointers')
     parser.add_argument('--expected-release-id', default=None,
                         help='Require viewer-publications/staged.json to match this 64-hex release ID')
+    parser.add_argument('--spicyengine-sync-mode', choices=('async', 'blocking', 'disabled'), default=None,
+                        help='SpicyEngine sync mode (defaults to SPICYENGINE_SYNC_MODE or async; disabled if SPICYENGINE_SYNC_DISABLED=true)')
     parser.add_argument('--prune-only', action='store_true',
                         help='Run metadata-only R2 release pruning without raw verification or native runtime')
     args = parser.parse_args()
@@ -196,8 +198,17 @@ def main():
         return check_publisher_plan(command, args.github_output) if args.operation == 'publish' else 0
     if args.commit_staged or args.commit_remote_staged:
         raise_file_limit()
+        if args.spicyengine_sync_mode is not None:
+            sync_mode = args.spicyengine_sync_mode
+        elif os.environ.get('SPICYENGINE_SYNC_DISABLED') == 'true':
+            sync_mode = 'disabled'
+        else:
+            sync_mode = (os.environ.get('SPICYENGINE_SYNC_MODE') or 'async').strip().lower()
+        if sync_mode not in ('async', 'blocking', 'disabled'):
+            parser.error(f'Invalid SPICYENGINE_SYNC_MODE: {sync_mode!r}')
         flag = '--commit-remote-staged' if args.commit_remote_staged else '--commit-staged'
-        commit_cmd = [sys.executable, '-I', '-m', binding['module'], '--spec', str(spec), flag]
+        commit_cmd = [sys.executable, '-I', '-m', binding['module'], '--spec', str(spec), flag,
+                      '--spicyengine-sync-mode', sync_mode]
         if args.expected_release_id is not None:
             commit_cmd.extend(['--expected-release-id', args.expected_release_id])
         return subprocess.run(commit_cmd, cwd=ROOT).returncode

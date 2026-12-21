@@ -17,7 +17,6 @@ SURVIVING = (
 OTHER_SURVIVING = (
     ROOT / 'packages/corpus_recovery/src/corpus_recovery/reconcile.py',
     ROOT / 'packages/viewer_publication/src/viewer_publication/review_provenance.py',
-    ROOT / 'packages/viewer_publication/src/viewer_publication/backfill_uncompressed_pdfs.py',
 )
 TEST_SWITCH = re.compile(r'^(?:PYTEST(?:_.*)?|UNITTEST(?:_.*)?|TEST_MODE|TESTING)$', re.I)
 

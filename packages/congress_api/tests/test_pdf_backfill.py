@@ -17,7 +17,6 @@ import pytest
 from congress_api.lake.readings import current_version
 from congress_api.retention.body_store import BodyStore, LocalAdapter, R2Adapter
 from congress_api.retention.pdf_backfill import (
-    apply_staged,
     backfill_uncompressed_pdfs,
     select_pdf_candidates,
 )
@@ -414,37 +413,3 @@ def test_select_pdf_candidates_and_model_verification_sql_integration(tmp_path: 
     assert sql_res['copies'] == [dict(body_sha=pdf_sha, intact=True)]
     assert {r['key'] for r in sql_res['storage']} == {gz_key, pdf_key}
     assert sql_res['conflicts'][0]['n'] == 0
-
-
-def test_backfill_cli_stage_and_apply_staged(tmp_path: Path):
-    from viewer_publication import backfill_uncompressed_pdfs as cli_mod
-
-    store_dir = tmp_path / 'local-store'
-    pdf_bytes = b'%PDF-1.7\ncli stage test\n%%EOF\n'
-    pdf_sha, _, pdf_key, _ = _seed_gz(store_dir, pdf_bytes)
-
-    candidates_file = tmp_path / 'candidates.json'
-    candidates_file.write_text(json.dumps([pdf_sha]), encoding='utf-8')
-    work_dir = tmp_path / 'work'
-    report_file = tmp_path / 'report.json'
-
-    rc = cli_mod.main([
-        '--candidates', str(candidates_file),
-        '--local-store', str(store_dir),
-        '--work', str(work_dir),
-        '--stage-only',
-        '--output', str(report_file),
-    ])
-    assert rc == 0
-    staged = json.loads(report_file.read_text(encoding='utf-8'))
-    assert staged['backfilled'] == [pdf_key]
-    assert not (store_dir / staged['provenance_key']).exists()
-
-    rc_apply = cli_mod.main([
-        '--local-store', str(store_dir),
-        '--work', str(work_dir),
-        '--apply-staged',
-    ])
-    assert rc_apply == 0
-    assert (store_dir / staged['provenance_key']).is_file()
-    assert (store_dir / pdf_key).read_bytes() == pdf_bytes

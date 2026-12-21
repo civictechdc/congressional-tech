@@ -3218,3 +3218,636 @@ def test_candidate_readiness_requires_producer_proof_even_with_no_data_changes(t
     with pytest.raises(ValueError, match='another selector'):
         release_gate.review_candidate(tmp_path / 'publish.json', base, work)
     assert not (work / 'reviewed.json').exists()
+
+
+def _declared_report(*, failing, link_rule=None, files=None):
+    ok_rule = dict(ok=True, missing=0, missing_keys=[], dangling=0, dangling_keys=[],
+                   published_and_retired=0, published_and_retired_keys=[], unchecked=[],
+                   changed=0, changed_answers=[], lookup_changed=0, lookup_changed_answers=[],
+                   address_changed=0, address_changed_answers=[])
+    grouped = {}
+    for g in failing:
+        grouped.setdefault(g['file'], {'groups': []})['groups'].append(dict(g, status='unverified'))
+    if files is not None:
+        for name, entry in files.items():
+            grouped.setdefault(name, entry)
+    return dict(
+        base_release='1' * 64,
+        candidate_release='2' * 64,
+        failing=failing,
+        files=grouped,
+        link_rule=ok_rule if link_rule is None else link_rule,
+    )
+
+
+def test_shipped_declared_changes_starts_empty_and_validates():
+    from viewer_publication import release_gate
+    doc = release_gate.load_declared_changes()
+    assert isinstance(doc, dict) and doc['version'] == 1 and isinstance(doc['changes'], list)
+    release_gate.validate_declared_changes(doc)
+    entries, reasons, summary = release_gate.evaluate_declared_changes(
+        _declared_report(failing=[dict(file='detail.parquet', group='changed title', cause='test', count=1)]),
+        {'version': 1, 'changes': []},
+    )
+    assert entries == [] and reasons == [] and summary['matched'] == []
+
+
+def test_declared_changes_pass_within_bound_fail_over_bound_and_fail_undeclared():
+    from viewer_publication import release_gate
+    r1, r2, r3 = '1' * 64, '2' * 64, '3' * 64
+    doc = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-1',
+            'ticket': 'ct-test',
+            'reason': 'Expected bounded parser tweak',
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 5},
+            ],
+            'applies_only_to_live_release': r1,
+        }],
+    }
+    rel_ok = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}
+
+    # Pass within positive and negative bounds.
+    report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=5),
+    ])
+    entries, reasons, summary = release_gate.evaluate_declared_changes(
+        report, doc, live_release_id=r1, relationship_invariants=rel_ok,
+    )
+    assert reasons == []
+    assert len(entries) == 1 and entries[0]['count'] == 5 and entries[0]['declared_change_id'] == 'chg-1'
+    assert summary['matched'][0]['count'] == 5 and summary['matched'][0]['max_count'] == 5
+
+    neg_ok = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=-3),
+    ])
+    entries, reasons, summary = release_gate.evaluate_declared_changes(
+        neg_ok, doc, live_release_id=r1, relationship_invariants=rel_ok,
+    )
+    assert reasons == [] and entries[0]['count'] == -3 and summary['matched'][0]['count'] == -3
+
+    # Fail closed on over-bound positive and negative counts.
+    over = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=6),
+    ])
+    entries, reasons, _ = release_gate.evaluate_declared_changes(
+        over, doc, live_release_id=r1, relationship_invariants=rel_ok,
+    )
+    assert entries == [] and any('exceeds max_count 5' in r for r in reasons)
+
+    neg_over = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=-6),
+    ])
+    entries, reasons, _ = release_gate.evaluate_declared_changes(
+        neg_over, doc, live_release_id=r1, relationship_invariants=rel_ok,
+    )
+    assert entries == [] and any('exceeds max_count 5' in r for r in reasons)
+
+    # Multiple failing groups on the same file are both retained and checked.
+    same_file = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+        dict(file='detail.parquet', group='removed rows', cause='unexplained', count=-1),
+    ])
+    assert len(same_file['files']['detail.parquet']['groups']) == 2
+    entries, reasons, _ = release_gate.evaluate_declared_changes(
+        same_file, doc, live_release_id=r1, relationship_invariants=rel_ok,
+    )
+    assert entries == [] and any('undeclared failing group detail.parquet|removed rows|unexplained' in r for r in reasons)
+
+    # Fail closed on any undeclared group alongside a declared group.
+    mixed = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+        dict(file='list.parquet', group='removed rows', cause='unexplained', count=-1),
+    ])
+    entries, reasons, _ = release_gate.evaluate_declared_changes(
+        mixed, doc, live_release_id=r1, relationship_invariants=rel_ok,
+    )
+    assert entries == [] and any('undeclared failing group list.parquet|removed rows|unexplained' in r for r in reasons)
+
+    # Rule bound to R1 expires permanently on R2, R3, or absent base release.
+    for other_live in (r2, r3):
+        other_entries, other_reasons, other_summary = release_gate.evaluate_declared_changes(
+            report, doc, live_release_id=other_live, relationship_invariants=rel_ok,
+        )
+        assert other_entries == [] and other_reasons == [] and other_summary['ignored_superseded'] == ['chg-1']
+
+    none_entries, none_reasons, none_summary = release_gate.evaluate_declared_changes(
+        dict(report, base_release=None), doc, live_release_id=None, relationship_invariants=rel_ok,
+    )
+    assert none_entries == [] and none_reasons == [] and none_summary['ignored_superseded'] == ['chg-1']
+
+    # Date-bounded rule applies through expires_on (inclusive) and expires permanently afterward.
+    base_entry = {k: v for k, v in doc['changes'][0].items() if k != 'applies_only_to_live_release'}
+    doc_date = {'version': 1, 'changes': [dict(base_entry, id='chg-date', expires_on='2026-12-21')]}
+    on_day_entries, on_day_reasons, _ = release_gate.evaluate_declared_changes(
+        report, doc_date, live_release_id=r2, relationship_invariants=rel_ok, today='2026-12-21',
+    )
+    assert on_day_reasons == [] and len(on_day_entries) == 1
+    after_entries, after_reasons, after_summary = release_gate.evaluate_declared_changes(
+        report, doc_date, live_release_id=r2, relationship_invariants=rel_ok, today='2026-12-22',
+    )
+    assert after_entries == [] and after_reasons == [] and after_summary['ignored_superseded'] == ['chg-date']
+
+    # Combined live release + date bound requires both.
+    doc_both = {'version': 1, 'changes': [dict(base_entry, id='chg-both', applies_only_to_live_release=r1, expires_on='2026-12-21')]}
+    assert release_gate.evaluate_declared_changes(
+        report, doc_both, live_release_id=r1, relationship_invariants=rel_ok, today='2026-12-21',
+    )[0]
+    assert release_gate.evaluate_declared_changes(
+        report, doc_both, live_release_id=r2, relationship_invariants=rel_ok, today='2026-12-21',
+    )[2]['ignored_superseded'] == ['chg-both']
+    assert release_gate.evaluate_declared_changes(
+        report, doc_both, live_release_id=r1, relationship_invariants=rel_ok, today='2026-12-22',
+    )[2]['ignored_superseded'] == ['chg-both']
+
+
+@pytest.mark.parametrize('bad_entry_patch', [
+    {},  # neither applies_only_to_live_release nor expires_on
+    {'applies_while_live_release_ne': '1' * 64},
+    {'expires_after_release': '3' * 64},
+    {'applies_only_to_live_release': '1' * 64, 'expires_after_release': '3' * 64},
+    {'applies_only_to_live_release': None},
+    {'expires_on': None},
+    {'expires_on': '20261221'},
+    {'expires_on': '2026-02-30'},
+])
+def test_validate_declared_changes_rejects_unbounded_or_legacy_expiry(bad_entry_patch):
+    from viewer_publication import release_gate
+    entry = {
+        'id': 'chg-bad',
+        'ticket': 'ct-test',
+        'reason': 'Invalid expiry test',
+        'allowed_groups': [
+            {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 1},
+        ],
+        **bad_entry_patch,
+    }
+    with pytest.raises(ValueError):
+        release_gate.validate_declared_changes({'version': 1, 'changes': [entry]})
+
+
+@pytest.mark.parametrize('bad_link,bad_rel', [
+    (dict(ok=False, missing=0, dangling=0, published_and_retired=0), {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}),
+    (dict(ok=True, missing=1, dangling=0, published_and_retired=0), {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}),
+    (dict(ok=True, missing=0, dangling=1, published_and_retired=0), {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}),
+    (dict(ok=True, missing=0, dangling=0, published_and_retired=1), {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}),
+    (None, None),
+    (None, {}),
+    (None, 'malformed'),
+    (None, []),
+    (None, {'_error': 'relationship_invariants query entry is empty or malformed'}),
+    (None, {'lost_witness_keys': 1, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}),
+    (None, {'lost_witness_keys': 0, 'lost_person_keys': 2, 'mismatched_reviewed_person_sources': 0}),
+    (None, {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 1}),
+])
+def test_declared_changes_refuse_when_hard_invariants_fail(bad_link, bad_rel):
+    from viewer_publication import release_gate
+
+    doc = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-hard',
+            'ticket': 'ct-test',
+            'reason': 'Bounded tweak',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 10},
+            ],
+        }],
+    }
+    report = _declared_report(
+        failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=1)],
+        link_rule=bad_link,
+    )
+    entries, reasons, summary = release_gate.evaluate_declared_changes(
+        report, doc, live_release_id='1' * 64, relationship_invariants=bad_rel,
+    )
+    assert entries == [] and reasons and summary['hard_invariants_ok'] is False
+
+
+@pytest.mark.parametrize('table_name,missing_key', [
+    ('witnesses.parquet', 'lost_witness_keys'),
+    ('people.parquet', 'lost_person_keys'),
+    ('people.parquet', 'mismatched_reviewed_person_sources'),
+])
+def test_declared_changes_refuse_missing_table_relationship_invariants(table_name, missing_key):
+    from viewer_publication import release_gate
+
+    doc = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-missing-key',
+            'ticket': 'ct-test',
+            'reason': 'Bounded tweak',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 2},
+            ],
+        }],
+    }
+    rel = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}
+    del rel[missing_key]
+    report = _declared_report(
+        failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=1)],
+        files={table_name: {'groups': []}},
+    )
+    entries, reasons, summary = release_gate.evaluate_declared_changes(
+        report, doc, live_release_id='1' * 64, relationship_invariants=rel,
+    )
+    assert entries == [] and summary['hard_invariants_ok'] is False
+    assert any(f'missing {missing_key}' in r for r in reasons)
+
+
+def test_extract_relationship_invariants_preserves_malformed_empty_and_duplicate():
+    from viewer_publication.archive_publish import _extract_relationship_invariants
+
+    assert _extract_relationship_invariants({}) is None
+    assert _extract_relationship_invariants({'queries': []}) is None
+    bad_queries_list = _extract_relationship_invariants({'queries': 'bad'})
+    assert isinstance(bad_queries_list, dict) and '_error' in bad_queries_list
+    assert _extract_relationship_invariants({'queries': [{'name': 'relationship_invariants', 'data': [{'lost_witness_keys': 0}]}]}) == {'lost_witness_keys': 0}
+    for bad_queries in (
+        [{'name': 'relationship_invariants', 'data': []}],
+        [{'name': 'relationship_invariants', 'data': ['not-a-dict']}],
+        [{'name': 'relationship_invariants', 'data': [{'a': 0}, {'b': 0}]}],
+        [{'name': 'relationship_invariants', 'data': [{'a': 0}]}, {'name': 'relationship_invariants', 'data': [{'b': 0}]}],
+    ):
+        extracted = _extract_relationship_invariants({'queries': bad_queries})
+        assert isinstance(extracted, dict) and '_error' in extracted
+
+
+def test_require_release_gates_records_declared_changes_and_passes_when_covered(tmp_path, monkeypatch):
+    from viewer_publication import release_comparison, release_gate
+
+    doc = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-gate',
+            'ticket': 'ct-test',
+            'reason': 'Pre-declared bounded adjustment',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4},
+            ],
+        }],
+    }
+    fake_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=3),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: dict(fake_report))
+    report_path = tmp_path / 'release-gate.json'
+    rel_ok = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}
+    out = release_gate.require_release_gates(
+        tmp_path / 'base', tmp_path / 'cand', None,
+        report_path=report_path, declared_changes=doc, relationship_invariants=rel_ok,
+    )
+    assert out['reasons'] == []
+    assert out['declared_changes']['matched'][0]['change_id'] == 'chg-gate'
+    assert out['declared_changes']['matched'][0]['count'] == 3
+    assert json.loads(report_path.read_text())['declared_changes']['matched'][0]['max_count'] == 4
+
+    # Fails closed when an undeclared group appears.
+    bad_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=3),
+        dict(file='list.parquet', group='removed rows', cause='unexplained', count=-1),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: dict(bad_report))
+    with pytest.raises(ValueError, match='undeclared failing group'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'bad-gate.json', declared_changes=doc, relationship_invariants=rel_ok,
+        )
+
+
+def test_declared_changes_cannot_bypass_automatic_reasons_or_ct_xyo9_checks(tmp_path, monkeypatch):
+    from viewer_publication import release_comparison, release_gate
+
+    rel_ok = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}
+    doc = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-no-bypass',
+            'ticket': 'ct-test',
+            'reason': 'Bounded tweak',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4},
+            ],
+        }],
+    }
+
+    # 1. automatic_reasons still refuse even when declared-changes matches every failing group.
+    auto_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(auto_report)))
+    with pytest.raises(ValueError, match='data-only night: refused'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'auto-refused.json',
+            automatic=lambda report: ([], ['data-only night: refused']),
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+    assert 'data-only night: refused' in json.loads((tmp_path / 'auto-refused.json').read_text())['reasons']
+
+    # 2. ct-xyo9 refetch_only group still refuses when automatic is None.
+    refetch_report = _declared_report(
+        failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2)],
+        files={'list.parquet': {'groups': [dict(file='list.parquet', group='added rows', cause='re-fetch', count=1, refetch_only=True)]}},
+    )
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(refetch_report)))
+    with pytest.raises(ValueError, match='requires automatic capture verification or a cause record'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'refetch-refused.json',
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+
+    # 3. ct-xyo9 recordings.parquet added keys still refuses when automatic is None.
+    rec_report = _declared_report(
+        failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2)],
+        files={'recordings.parquet': {'groups': [dict(file='recordings.parquet', group='added keys', cause='new recording', count=1)]}},
+    )
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(rec_report)))
+    with pytest.raises(ValueError, match='added recordings require page and receipt verification or a cause record'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rec-refused.json',
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+
+
+def test_declared_changes_passes_on_data_only_scope_mismatch_and_keeps_safety_gates(tmp_path, monkeypatch):
+    import re
+    from viewer_publication import release_comparison, release_gate
+
+    rel_ok = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}
+    doc = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-rollout',
+            'ticket': 'ct-test',
+            'reason': 'Intentional parser bump',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4},
+            ],
+        }],
+    }
+    scope_reasons = [
+        'data-only night: the candidate differs from the live release in profile.parser_versions.mods',
+        'data-only night: the candidate read no receipt the live release did not, so nothing explains a difference',
+        'data-only night: detail.parquet|changed title|value differs on matched key (2) is more than the 50 rows this night may add or change (the lesser of 2% of 1000 and 5 for each of its 0 new receipts)',
+        'data-only night: detail.parquet moves 2 rows across its groups, more than the 50 this night may (the lesser of 6% of the file and 15 for each of its 0 new receipts)',
+        'automatic causes: 1 differences are not additions the traced proof reads, so it ran no check',
+    ]
+
+    # 1. Passing rollout with automatic_causes enabled and matching declared-changes.json.
+    base_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(base_report)))
+    ok_path = tmp_path / 'rollout-ok.json'
+    out = release_gate.require_release_gates(
+        tmp_path / 'base', tmp_path / 'cand', None,
+        report_path=ok_path,
+        automatic=lambda report: ([], list(scope_reasons)),
+        declared_changes=doc, relationship_invariants=rel_ok,
+    )
+    assert out['reasons'] == []
+    assert out['declared_changes']['matched'][0]['change_id'] == 'chg-rollout'
+    assert out['automatic_reasons'] == scope_reasons
+
+    # Also covers non-receipt-explainable group reasons when every failing group is declared.
+    other_scope_reasons = [
+        'data-only night: detail.parquet|changed title|value differs on matched key (2) is not a difference new receipts alone explain; it needs a cause record',
+        'automatic causes: detail.parquet|changed title|value differs on matched key (2) is not an addition that can be traced',
+    ]
+    out2 = release_gate.require_release_gates(
+        tmp_path / 'base', tmp_path / 'cand', None,
+        report_path=tmp_path / 'rollout-ok-2.json',
+        automatic=lambda report: ([], list(other_scope_reasons)),
+        declared_changes=doc, relationship_invariants=rel_ok,
+    )
+    assert out2['reasons'] == []
+
+    # 2a. Unproven refetch_only group STILL refuses even with declared-changes + automatic scope mismatch.
+    refetch_report = _declared_report(
+        failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2)],
+        files={'list.parquet': {'groups': [dict(file='list.parquet', group='added rows', cause='re-fetch', count=1, refetch_only=True)]}},
+    )
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(refetch_report)))
+    with pytest.raises(ValueError, match='requires automatic capture verification or a cause record'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-refetch.json',
+            automatic=lambda report: ([], list(scope_reasons)),
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+
+    # 2b. Unproven recordings.parquet|added keys STILL refuses even if declared.
+    rec_doc = json.loads(json.dumps(doc))
+    rec_doc['changes'][0]['allowed_groups'].append(
+        {'file': 'recordings.parquet', 'group': 'added keys', 'cause': 'empty event_ids; source not traced', 'max_count': 2}
+    )
+    rec_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+        dict(file='recordings.parquet', group='added keys', cause='empty event_ids; source not traced', count=1),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(rec_report)))
+    with pytest.raises(ValueError, match='added recordings require page and receipt verification or a cause record'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-rec.json',
+            automatic=lambda report: ([], list(scope_reasons)),
+            declared_changes=rec_doc, relationship_invariants=rel_ok,
+        )
+
+    # 3. Uncovered failing group STILL refuses with automatic_reasons preserved.
+    uncovered_report = _declared_report(failing=[
+        dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2),
+        dict(file='list.parquet', group='removed rows', cause='unexplained', count=-1),
+    ])
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(uncovered_report)))
+    with pytest.raises(ValueError, match='undeclared failing group'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-uncovered.json',
+            automatic=lambda report: ([], list(scope_reasons)),
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+    uncovered_out = json.loads((tmp_path / 'rollout-uncovered.json').read_text())
+    assert scope_reasons[0] in uncovered_out['reasons']
+
+    # 4. Partial automatic entries + automatic_reasons STILL refuse.
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(base_report)))
+    partial_entry = dict(
+        id='detail.parquet|changed title|value differs on matched key',
+        count=2, disposition='explained', cause='partial', tickets=['ct-test'], automatic=True,
+    )
+    with pytest.raises(ValueError, match='the candidate differs from the live release'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-partial.json',
+            automatic=lambda report: ([partial_entry], [scope_reasons[0]]),
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+
+    # 5. Non-scope automatic refusals (link rule, column loss, dropped live receipt) STILL refuse.
+    for idx, blocked_reason in enumerate((
+        'automatic causes: the link rule failed',
+        'data-only night: detail.parquet:title lost 100 of its 1000 values, more than the 5% one unattended night may',
+        'data-only night: 1 receipts the live release read are absent from the candidate (first [\'r1\'])',
+    )):
+        with pytest.raises(ValueError, match=re.escape(blocked_reason)):
+            release_gate.require_release_gates(
+                tmp_path / 'base', tmp_path / 'cand', None,
+                report_path=tmp_path / f'rollout-blocked-{idx}.json',
+                automatic=lambda report, r=blocked_reason: ([], [r]),
+                declared_changes=doc, relationship_invariants=rel_ok,
+            )
+
+    # 6. Hard invariants (missing, dangling, published_and_retired, relationship_invariants) STILL refuse.
+    for idx, bad_rule in enumerate((
+        dict(ok=False, missing=1, missing_keys=['k1'], dangling=0, dangling_keys=[],
+             published_and_retired=0, published_and_retired_keys=[], unchecked=[],
+             changed=0, changed_answers=[], lookup_changed=0, lookup_changed_answers=[],
+             address_changed=0, address_changed_answers=[]),
+        dict(ok=False, missing=0, missing_keys=[], dangling=1, dangling_keys=['k2'],
+             published_and_retired=0, published_and_retired_keys=[], unchecked=[],
+             changed=0, changed_answers=[], lookup_changed=0, lookup_changed_answers=[],
+             address_changed=0, address_changed_answers=[]),
+        dict(ok=False, missing=0, missing_keys=[], dangling=0, dangling_keys=[],
+             published_and_retired=1, published_and_retired_keys=['k3'], unchecked=[],
+             changed=0, changed_answers=[], lookup_changed=0, lookup_changed_answers=[],
+             address_changed=0, address_changed_answers=[]),
+    )):
+        bad_report = _declared_report(
+            failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2)],
+            link_rule=bad_rule,
+        )
+        monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(bad_report)))
+        with pytest.raises(ValueError, match='link_rule'):
+            release_gate.require_release_gates(
+                tmp_path / 'base', tmp_path / 'cand', None,
+                report_path=tmp_path / f'rollout-rule-{idx}.json',
+                automatic=lambda report: ([], list(scope_reasons)),
+                declared_changes=doc, relationship_invariants=rel_ok,
+            )
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(base_report)))
+    with pytest.raises(ValueError, match='lost_witness_keys'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'rollout-rel.json',
+            automatic=lambda report: ([], list(scope_reasons)),
+            declared_changes=doc,
+            relationship_invariants={**rel_ok, 'lost_witness_keys': 1},
+        )
+
+
+def test_declared_changes_clears_verified_group_caps_and_keeps_bounds_and_invariants(tmp_path, monkeypatch):
+    from viewer_publication import release_comparison, release_gate
+
+    rel_ok = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}
+    verified_gid = 'detail.parquet|added rows|verified re-key'
+    doc = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-verified',
+            'ticket': 'ct-test',
+            'reason': 'Bounded verified re-key rollout',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'added rows', 'cause': 'verified re-key', 'max_count': 100},
+            ],
+        }],
+    }
+    verified_group = dict(
+        file='detail.parquet', group='added rows', cause='verified re-key', count=80, status='verified',
+    )
+    cap_reasons = [
+        'data-only night: the candidate read no receipt the live release did not, so nothing explains a difference',
+        f'data-only night: {verified_gid} (80) is more than the 50 rows this night may add or change '
+        '(the lesser of 2% of 1000 and 5 for each of its 0 new receipts)',
+        'data-only night: detail.parquet moves 80 rows across its groups, more than the 50 this night may '
+        '(the lesser of 6% of the file and 15 for each of its 0 new receipts)',
+    ]
+
+    # (a1) Verified-only report (failing=[]) clears cap refusals without stale-entry errors.
+    verified_only = _declared_report(
+        failing=[], files={'detail.parquet': {'groups': [verified_group]}},
+    )
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(verified_only)))
+    out = release_gate.require_release_gates(
+        tmp_path / 'base', tmp_path / 'cand', None,
+        report_path=tmp_path / 'verified-only.json',
+        automatic=lambda report: ([], list(cap_reasons)),
+        declared_changes=doc, relationship_invariants=rel_ok,
+    )
+    assert out['reasons'] == []
+    assert out['declared_changes']['matched'][0]['verified'] is True
+
+    # (a2) Mixed verified + declared failing group clears both without stale-entry errors.
+    mixed_doc = json.loads(json.dumps(doc))
+    mixed_doc['changes'][0]['allowed_groups'].append(
+        {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4}
+    )
+    mixed_report = _declared_report(
+        failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=2)],
+    )
+    mixed_report['files']['detail.parquet']['groups'].insert(0, verified_group)
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(mixed_report)))
+    out_mixed = release_gate.require_release_gates(
+        tmp_path / 'base', tmp_path / 'cand', None,
+        report_path=tmp_path / 'verified-mixed.json',
+        automatic=lambda report: ([], list(cap_reasons)),
+        declared_changes=mixed_doc, relationship_invariants=rel_ok,
+    )
+    assert out_mixed['reasons'] == []
+    assert len(out_mixed['declared_changes']['matched']) == 2
+
+    # (b) Undeclared verified group >50 rows STILL refuses.
+    undeclared_gid = 'list.parquet|added rows|other verified'
+    undeclared_group = dict(
+        file='list.parquet', group='added rows', cause='other verified', count=70, status='verified',
+    )
+    undeclared_report = _declared_report(
+        failing=[], files={'detail.parquet': {'groups': [verified_group]}, 'list.parquet': {'groups': [undeclared_group]}},
+    )
+    undeclared_reasons = [
+        *cap_reasons,
+        f'data-only night: {undeclared_gid} (70) is more than the 50 rows this night may add or change '
+        '(the lesser of 2% of 1000 and 5 for each of its 0 new receipts)',
+    ]
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(undeclared_report)))
+    with pytest.raises(ValueError, match='other verified'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'verified-undeclared.json',
+            automatic=lambda report: ([], list(undeclared_reasons)),
+            declared_changes=doc, relationship_invariants=rel_ok,
+        )
+
+    # (c) Declared verified group exceeding max_count STILL refuses.
+    over_doc = json.loads(json.dumps(doc))
+    over_doc['changes'][0]['allowed_groups'][0]['max_count'] = 50
+    monkeypatch.setattr(release_comparison, 'compare', lambda *a, **k: json.loads(json.dumps(verified_only)))
+    with pytest.raises(ValueError, match='exceeds max_count 50'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'verified-over.json',
+            automatic=lambda report: ([], list(cap_reasons)),
+            declared_changes=over_doc, relationship_invariants=rel_ok,
+        )
+
+    # (d) Declared verified group with failed hard invariant STILL refuses.
+    with pytest.raises(ValueError, match='lost_witness_keys'):
+        release_gate.require_release_gates(
+            tmp_path / 'base', tmp_path / 'cand', None,
+            report_path=tmp_path / 'verified-bad-inv.json',
+            automatic=lambda report: ([], list(cap_reasons)),
+            declared_changes=doc,
+            relationship_invariants={**rel_ok, 'lost_witness_keys': 1},
+        )

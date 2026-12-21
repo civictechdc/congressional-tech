@@ -353,9 +353,10 @@ def test_maintenance_and_backfill_cli_plan_and_execute_specs(tmp_path,capsys,mon
     assert set(backfill_plan['tables'])==set(ALL_TABLE_NAMES)|{'committee_records','playlist_records'}
     assert 'video_records' not in backfill_plan['tables']
     committed=archive_backfill_job.load_spec(root/'model/jobs/backfill.json')
-    publisher=json.loads((root/'model/jobs/publish.json').read_text())['producers']
+    publisher_raw=json.loads((root/'model/jobs/publish.json').read_text())['producers']
+    from congress_api.retention.provenance import file_pin
     assert {name:(Path(pin['path']).name,pin['sha256']) for name,pin in committed['producers'].items()}=={
-        name:(Path(pin['path']).name,pin['sha256']) for name,pin in publisher.items()}
+        name:(Path(pin['path']).name,file_pin(root/'model/jobs'/pin['path'])['sha256']) for name,pin in publisher_raw.items()}
 
 
 def test_maintenance_names_exactly_the_tables_the_shipped_daily_writes():

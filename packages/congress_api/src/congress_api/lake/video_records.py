@@ -14,7 +14,6 @@ import pyarrow as pa
 
 from ..parsers.youtube_video import api_rows, cache_rows
 from ._record_producer import append_record_table, create_record_table, PK, build_record_table, normalize_record_sha, stage_record_table
-from .versions import reviewed_producer_version, version_digest
 
 ROOT = Path(__file__).resolve().parents[5]
 TABLE_SCHEMA = ROOT / "model/lake/video-records.schema.json"
@@ -59,16 +58,15 @@ ARROW_SCHEMA = pa.schema([
 SCHEMA = ARROW_SCHEMA
 
 
+SOURCE_PARSER_VERSIONS: dict[str, str] = {
+    "youtube_cache": "6efbae6d2d009baf72e0de5e60eba12307cd427f4900a2c892d36d6cc08ef3ba",
+    "youtube_api": "8a15a14d1921489d4adb5b6f41e594c1d17b67466f716e9cb5994441a0738a4b",
+}
+
+
 def current_versions(*, root: Path = ROOT) -> dict[str, str]:
-    package = Path(__file__).resolve().parents[1]
-    files = {"producer": Path(__file__), "shared_producer": package / "lake/_record_producer.py",
-             "parser": package / "parsers/youtube_video.py", "schema": Path(root) / "model/lake/video-records.schema.json"}
-    return {SOURCE: reviewed_producer_version(version_digest(packages={}, files={**files,
-        "cache": package.parents[1].parent / "congress_shared/src/congress_shared/youtube_cache.py",
-        "selection": Path(root) / "model/sql/youtube-cache-bodies.sql",
-    }, values={"source": SOURCE})), API_SOURCE: reviewed_producer_version(version_digest(packages={}, files={**files,
-        "selection": Path(root) / "model/sql/youtube-api-bodies.sql",
-    }, values={"source": API_SOURCE}))}
+    del root
+    return dict(SOURCE_PARSER_VERSIONS)
 
 
 def candidate_sql(*, root: Path = ROOT) -> str:

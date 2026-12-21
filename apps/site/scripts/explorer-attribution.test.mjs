@@ -106,6 +106,28 @@ test('pins bind every audit input and require the entire CT appearance set',asyn
   await assert.rejects(openDisclosures(dir,null,dir,release,stale),/pointer digest/);
 });
 
+test('policySha256 accepts semantic audit versions while other pins stay 64-hex',async t=>{
+  const {dir,release,disclosure,data}=await fixture(t);
+  async function writeAttr(name,patch) {
+    const bytes=JSON.stringify({...data,...patch});
+    const attrPath=join(dir,name);
+    await writeFile(attrPath,bytes);
+    return {attrPath,digest:sha256(bytes)};
+  }
+  const semver='ct-witness-ownership-audit/1';
+  const ok=await writeAttr('attr-semver.json',{policySha256:semver});
+  assert.equal((await readAttribution(ok.attrPath,ok.digest,release,disclosure)).pins.policySha256,semver);
+  for (const bad of ['ct-witness-ownership-audit/','ct-witness-ownership-audit/v1','invalid']) {
+    const attr=await writeAttr('attr-bad-policy.json',{policySha256:bad});
+    await assert.rejects(readAttribution(attr.attrPath,attr.digest,release,disclosure));
+  }
+  for (const name of ['ownersSha256','vetoSha256']) {
+    const attr=await writeAttr('attr-bad-'+name+'.json',{[name]:semver});
+    await assert.rejects(readAttribution(attr.attrPath,attr.digest,release,disclosure));
+  }
+  await assert.rejects(readAttribution(ok.attrPath,ok.digest,release,semver));
+});
+
 test('disjoint owners stay separate before inline, detail, summary, and reverse lookups in either order',async t=>{
   const {dir,attribution}=await fixture(t);
   const reader=await openIdentity(dir,async wanted=>{

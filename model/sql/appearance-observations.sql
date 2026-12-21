@@ -7,13 +7,13 @@ WITH capture_contexts AS (
   min(arrow_cast(try_cast(retrieved_at AS TIMESTAMP WITH TIME ZONE),'Timestamp(Microsecond, Some("UTC"))')) AS first_retrieved_at,
   max(arrow_cast(try_cast(retrieved_at AS TIMESTAMP WITH TIME ZONE),'Timestamp(Microsecond, Some("UTC"))')) AS retrieved_at
  FROM appearance_capture_contexts
- WHERE exclusion_reason IS NULL AND mode='fetch' AND complete AND outcome IN ('stored','unchanged')
-  AND http_status BETWEEN 200 AND 299
+ WHERE exclusion_reason IS NULL AND source_qualified
  GROUP BY record_sha_hex,source,source_url,member_path
 ), body_eligibility AS (
  -- Preserve ordinary context-free fallback. When reviewed exclusions exist for these bytes,
- -- only a positive nonexcluded fetch or retained-file observation restores roster authority;
- -- failed captures and archive members cannot make an excluded manual copy authoritative.
+ -- only a positive nonexcluded fetch, retained-file, or validated archive-member observation
+ -- restores roster authority; failed captures and unvalidated archive members cannot make an
+ -- excluded manual copy authoritative.
  SELECT record_sha_hex,source,
   NOT bool_or(exclusion_reason IS NOT NULL)
    OR bool_or(exclusion_reason IS NULL AND source_qualified) AS eligible,

@@ -39,6 +39,12 @@ build over a configured path. The helper never writes `remote` or `credentials`
 (a pipeline `runtime.json` with those keys fails `doctor` and
 `validate_catalog_authority`).
 
+Do not substitute a lowered local memory config (for example, `4 GiB`) for
+`.github/docspec-local-limits.json` (`14 GiB`) when running `production-offline`:
+four tests fail on config admission (`test_body_text_producer.py` asserts
+`14 << 30`, and `cli/readings.py` checks default `12` workers x `1 GiB > 4 GiB`)
+even when actual process RSS stays below `1.8 GiB`.
+
 Run heavy local work (engine runs, full lanes, cargo builds, multi-GB scans)
 under `python3 scripts/archive_watchdog.py --rss-gb <kill limit> --expect-gb
 <measured peak> --start-available-gb 6 --interval 0.2 -- <command>`. It starts
@@ -77,25 +83,27 @@ other than the rule's author confirms the planted case.
 
 # Byte-hashed parser pins
 
-Several producers compute `parser_version` by hashing their own source bytes:
+Two producers compute `parser_version` by hashing their own source bytes:
 
 - `captures.py` (`packages/congress_api/tests/test_captures_version.py` pins `APPROVED_MAPPING`)
 - `packages/congress_api/src/congress_api/lake/filenames/__init__.py` (`parser_version` hashes the `house_naming` package)
-- `meeting_records.py` and `appearance_records.py` (`house_xml`, `congress_gov`, `senate_page`, `mods`)
 
-The record and filename producers hash, instead of the whole `uv.lock`, the
-locked name, version and source of each package their parser code imports
+The filename producer hashes, instead of the whole `uv.lock`, the locked name,
+version and source of each package its parser code imports
 (`congress_api.lake.versions.producer_version`; body custody, table I/O and
-worker transport are excluded). An unrelated dependency patch leaves them
-unchanged; a bump to an imported package (lxml, pydantic, jsonschema, pyarrow
-and their locked dependencies) moves the producers that import it.
-`_REVIEWED_PRODUCER_VERSIONS` maps reviewed fingerprints to published IDs; add
-an entry only with a recorded equivalence decision.
+worker transport are excluded). An unrelated dependency patch leaves it
+unchanged; a bump to an imported package moves it. `_REVIEWED_PRODUCER_VERSIONS`
+is retired (`{}`).
+
+All six record producers (`appearance_records`, `meeting_records`,
+`committee_records`, `playlist_records`, `video_records`, and
+`transcript_headings`) use explicit per-source semantic `SOURCE_PARSER_VERSIONS`
+pinned in `model/jobs/publish-model.json` rather than byte-hashed source files.
 
 Never reformat or touch byte-hashed parser files unless intentionally changing
-extraction semantics. When a parser change is intentional, update
-`model/jobs/publish-model.json` (`parser_versions`), recompute the `model_spec`
-`sha256` and `size` in `model/jobs/publish.json`, and update any pinned test hash.
+extraction semantics. When a parser change is intentional (or when bumping a
+semantic `SOURCE_PARSER_VERSIONS` entry), update `model/jobs/publish-model.json`
+(`parser_versions`) and any pinned test value.
 
 Readings use declared versions in `congress_api.lake.reading_versions`.
 `doctor` and CI warn when source, dependency, tool, or policy evidence changes.
@@ -154,3 +162,17 @@ and pending work. See [reading version changes](docs/development.md#reading-vers
   query. Put the small side first (`RIGHT SEMI`/`RIGHT ANTI` where needed).
   Measurements and the ranked follow-ups: ct-6v77 and
   `.cache/archive-release/investigations/model-step-theory-20261104.md`.
+
+# Startup Engineering Guardrails
+
+- **No single-hearing parser patches:** Put row-specific fixes in
+  `model/registries/appearance-overrides.json`, never in Python dicts or
+  one-off regex branches.
+- **Semantic `parser_version` only:** Version producers semantically per
+  source and keep `.py` source hashes out of join keys, SQL allowlists, and
+  historical test fixtures.
+- **Never bypass a broken nightly:** Do not paper over a failing nightly run
+  with frozen-snapshot releases; fix the corpus or backfill contract first.
+- **Small PRs and maintained helpers:** Keep changes small, verify the full
+  lane before merging, and never depend in production on dated `.cache/`
+  helper scripts (use `scripts/publication/run-with-publish-env.py`).

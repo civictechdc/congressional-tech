@@ -527,7 +527,12 @@ def test_commit_staged_dispatch_promotes_remote_staged_release_with_spicyengine_
     sidecar_idx = next(i for i, s in enumerate(steps) if 'publish-ddk-sidecar.py' in s.get('run', ''))
     mcp_idx = len(steps) - 1
     assert commit_idx < sidecar_idx < mcp_idx
-    assert 'SPICYENGINE_ORIGIN' in steps[commit_idx]['env']
+    assert steps[commit_idx]['env']['SPICYENGINE_ORIGIN'] == '${{ vars.SPICYENGINE_ORIGIN }}'
+    assert steps[commit_idx]['env']['SPICYENGINE_SYNC_MODE'] == "${{ vars.SPICYENGINE_SYNC_MODE || 'async' }}"
+    assert '45.55.61.191' not in (ROOT / '.github/workflows/archive-jobs.yml').read_text()
+    pub_commit = next(s for s in wf['jobs']['publish']['steps'] if '--commit-staged' in s.get('run', ''))
+    assert pub_commit['env']['SPICYENGINE_ORIGIN'] == '${{ vars.SPICYENGINE_ORIGIN }}'
+    assert pub_commit['env']['SPICYENGINE_SYNC_MODE'] == "${{ vars.SPICYENGINE_SYNC_MODE || 'async' }}"
     assert steps[mcp_idx]['name'] == 'Confirm the hosted MCP serves the selected release'
 
 
@@ -819,6 +824,46 @@ def test_checked_binding_refuses_wrong_cause_schema_record_hash_and_evidence_has
     assert check() != 0
 
 
+def test_cause_record_verifier_accepts_path_only_release_causes_and_still_checks_evidence(tmp_path, cause_history):
+    from congress_api.retention.provenance import file_pin
+    evidence = tmp_path / 'model/jobs/release-causes/evidence/night.json'
+    evidence.parent.mkdir(parents=True)
+    evidence.write_bytes(b'reviewed')
+    record = tmp_path / 'model/jobs/release-causes/night.json'
+    pin = dict(path=evidence.relative_to(tmp_path).as_posix(), **file_pin(evidence))
+    write_cause(record, pin)
+    publish = tmp_path / 'model/jobs/publish.json'
+    publish.write_text(json.dumps({'release_causes': {'path': 'release-causes/night.json'}}))
+    cause_history()
+    assert verify_causes(tmp_path).returncode == 0
+    # Path string form also passes.
+    publish.write_text(json.dumps({'release_causes': 'release-causes/night.json'}))
+    cause_history()
+    assert verify_causes(tmp_path).returncode == 0
+    # Evidence mismatch still fails.
+    evidence.write_bytes(b'tampered')
+    cause_history()
+    res = verify_causes(tmp_path)
+    assert res.returncode != 0 and 'night.json' in res.stderr
+    # Restore evidence, but a mismatched inline sha256/size pin still fails.
+    evidence.write_bytes(b'reviewed')
+    publish.write_text(json.dumps({'release_causes': {'path': 'release-causes/night.json', 'sha256': '0' * 64, 'size': 1}}))
+    cause_history()
+    res = verify_causes(tmp_path)
+    assert res.returncode != 0 and 'size or SHA-256' in res.stderr
+    # Unknown or partial keys in release_causes binding are rejected.
+    for bad_binding in (
+        {'path': 'release-causes/night.json', 'extra': True},
+        {'path': 'release-causes/night.json', 'sha256': '0' * 64},
+        {'path': 'release-causes/night.json', 'size': 1},
+        {'path': 'release-causes/night.json', 'sha256': '0' * 64, 'size': 1, 'extra': True},
+    ):
+        publish.write_text(json.dumps({'release_causes': bad_binding}))
+        cause_history()
+        res = verify_causes(tmp_path)
+        assert res.returncode != 0 and 'Invalid release_causes pin fields' in res.stderr
+
+
 @pytest.fixture
 def cause_history(tmp_path):
     """Commit fixture files so range checks read the named trees."""
@@ -1030,3 +1075,58 @@ def test_push_scope_inherits_only_code_that_already_passed(tmp_path):
         assert values['cause_record_only'] == fast
         if base in ('0' * 40, 'f' * 40):
             assert values['base'] == ''
+
+
+def test_declared_changes_only_uses_fast_path_and_verifies_schema(tmp_path):
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=tmp_path, text=True).strip()
+
+    git('init', '-q')
+    git('config', 'user.name', 'Fixture')
+    git('config', 'user.email', 'fixture@example.org')
+    decl = tmp_path / 'model/jobs/declared-changes.json'
+    decl.parent.mkdir(parents=True)
+    decl.write_text(json.dumps({'version': 1, 'changes': []}))
+    git('add', '.')
+    git('commit', '-qm', 'base')
+    base = git('rev-parse', 'HEAD')
+
+    valid_entry = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-valid',
+            'ticket': 'ct-test',
+            'reason': 'Bounded Wave 3 rollout',
+            'applies_only_to_live_release': '1' * 64,
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4},
+            ],
+        }],
+    }
+    decl.write_text(json.dumps(valid_entry))
+    git('add', '.')
+    git('commit', '-qm', 'valid declared change')
+    good_head = git('rev-parse', 'HEAD')
+    assert classified(base, good_head, tmp_path) is True
+    good_res = verify_causes(tmp_path, base, good_head)
+    assert good_res.returncode == 0, good_res.stderr
+
+    # Missing both applies_only_to_live_release and expires_on fails --verify.
+    bad_entry = {
+        'version': 1,
+        'changes': [{
+            'id': 'chg-bad',
+            'ticket': 'ct-test',
+            'reason': 'Unbounded rule',
+            'allowed_groups': [
+                {'file': 'detail.parquet', 'group': 'changed title', 'cause': 'value differs on matched key', 'max_count': 4},
+            ],
+        }],
+    }
+    decl.write_text(json.dumps(bad_entry))
+    git('add', '.')
+    git('commit', '-qm', 'invalid declared change')
+    bad_head = git('rev-parse', 'HEAD')
+    assert classified(base, bad_head, tmp_path) is True
+    bad_res = verify_causes(tmp_path, base, bad_head)
+    assert bad_res.returncode != 0 and 'expires_on' in bad_res.stderr

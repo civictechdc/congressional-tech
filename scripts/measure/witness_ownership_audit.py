@@ -49,14 +49,11 @@ def digest(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+POLICY_VERSION = "ct-witness-ownership-audit/1"
+
+
 def policy_digest():
-    policy = hashlib.sha256()
-    for path in (
-        Path(__file__),
-        Path(__file__).with_name("witness_directory_identity.py"),
-    ):
-        policy.update(digest(path).encode())
-    return policy.hexdigest()
+    return POLICY_VERSION
 
 
 def write(path, value):
@@ -146,6 +143,14 @@ def inputs(ct, entities, lookup, veto_path, expected):
     return veto
 
 
+def _unassigned_record(row):
+    # A statement can point to the preferred listing without identifying its
+    # speaker. Older releases can have equal, assigned keys at both ends.
+    return row["person_key"] is None and row["witness_type"] in {
+        "statement_for_record", "member_statement", "record_material",
+    }
+
+
 def routes(witnesses, history):
     """One former-key mapping and one supersession, in that order."""
     aliases = {}
@@ -154,7 +159,7 @@ def routes(witnesses, history):
         if target:
             if target not in witnesses or witnesses[target]["superseded_by"]:
                 raise ValueError(f"Broken or chained supersession at {key}")
-            if witnesses[target]["person_key"] != row["person_key"]:
+            if witnesses[target]["person_key"] != row["person_key"] and not _unassigned_record(row):
                 raise ValueError(f"Superseded appearance changed person at {key}")
             aliases[key] = target
     for key, row in history.items():
@@ -234,6 +239,12 @@ def attribution(witnesses, history, claims, members, veto):
     unresolved = {}
     for key, owner in claims.items():
         current = aliases.get(key, key)
+        if key in aliases:
+            # Check the actual source of a historical claim before collapsing
+            # its supersession. Navigation and vetoes still follow the alias.
+            source = history[key]["witness_key"] if key in history else key
+            if source != current and _unassigned_record(witnesses[source]):
+                raise ValueError(f"Claim through an unassigned record at {key}")
         if current in witnesses:
             owners[current].add(owner)
         else:
@@ -456,7 +467,7 @@ def audit(ct, entities, lookup, veto_path, veto_sha, out, review_file=None):
             for key in sorted(witnesses):
                 row = witnesses[key]
                 current = row["superseded_by"] or key
-                person = row["person_key"] or "witness/" + current
+                person = witnesses[current]["person_key"] or "witness/" + current
                 reasons = sorted(holds.get(person, ()))
                 if key != current:
                     reasons.append("superseded")

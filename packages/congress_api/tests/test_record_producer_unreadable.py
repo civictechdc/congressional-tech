@@ -99,7 +99,8 @@ def house_inputs(tmp_path, name, payloads):
     schema = pa.schema([('sha256', pa.binary(32)), ('complete', pa.bool_()), ('http_status', pa.int32()),
                         ('receipt_line', pa.int64()), ('bytes', pa.int64()), *[(field, pa.string()) for field in
                         ('stored_suffix', 'family', 'mode', 'outcome', 'url', 'requested_url', 'context_url',
-                         'sniffed_format', 'media_type', 'member_path', 'receipt_key')]])
+                         'sniffed_format', 'media_type', 'member_path', 'receipt_key', 'expansion', 'fidelity',
+                         'original_path')]])
     path = tmp_path / 'captures.parquet'
     # Duplicate receipts for one body must not duplicate either records or failures.
     pq.write_table(pa.Table.from_pylist(rows + rows, schema=schema), path)

@@ -264,7 +264,7 @@ def recoverable(candidate):
         (publish / 'model-intent.json').exists() and (candidate / 'archive-release/manifest.json').exists())
 
 
-CAUSE_RECORD_PATHS = ('model/jobs/release-causes/', '.tickets/', 'docs/')
+CAUSE_RECORD_PATHS = ('model/jobs/release-causes/', 'model/jobs/declared-changes.json', '.tickets/', 'docs/')
 
 
 def only_cause_records(worktree, old, new):

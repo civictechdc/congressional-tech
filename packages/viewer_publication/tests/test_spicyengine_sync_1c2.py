@@ -196,6 +196,7 @@ def test_stage_sync_commit_orders_body_text_and_spicyengine_before_manifest_flip
         spec,
         storage_factory=lambda **_: store,
         spicyengine_origin='https://spicyengine.example.test',
+        spicyengine_sync_mode='blocking',
         spicyengine_timeout=30.0,
         health_fetcher=fake_health,
         sync_trigger=fake_trigger,
@@ -284,6 +285,7 @@ def test_failure_or_mismatch_blocks_flip_and_keeps_live_pointers_intact(tmp_path
             spec,
             storage_factory=lambda **_: store,
             spicyengine_origin='https://spicyengine.example.test',
+            spicyengine_sync_mode='blocking',
             spicyengine_timeout=10.0,
             health_fetcher=health,
             clock=lambda: now[0],
@@ -311,6 +313,8 @@ def test_archive_workflow_and_spicyengine_timer_align_pre_flip_sync():
     assert steps[pub_idx]['env']['ARCHIVE_STAGE_ONLY'] == 'true'
     assert '--prefer-staged' in steps[bt_idx]['run'] and '--stage-only' in steps[bt_idx]['run']
     assert 'SPICYENGINE_ORIGIN' in steps[commit_idx]['env']
+    assert steps[commit_idx]['env']['SPICYENGINE_SYNC_MODE'] == "${{ vars.SPICYENGINE_SYNC_MODE || 'async' }}"
+    assert '45.55.61.191' not in (root / '.github/workflows/archive-jobs.yml').read_text()
 
     timer = (root / 'deploy/spicyengine/spicyengine-update.timer').read_text()
     assert 'OnCalendar=*:*:00' in timer
@@ -386,6 +390,7 @@ def test_commit_remote_staged_flips_manifest_and_body_text_after_spicyengine_syn
         expected_release_id=r_new,
         storage_factory=lambda **_: store,
         spicyengine_origin='https://spicyengine.example.test',
+        spicyengine_sync_mode='blocking',
         spicyengine_timeout=10.0,
         health_fetcher=lambda url, timeout: {'release_id': r_new, 'serenedb': {'connected': True}},
     )
@@ -453,6 +458,7 @@ def test_commit_remote_staged_fails_closed_without_flipping(tmp_path, failure_mo
             expected_release_id=('b' * 64) if failure_mode == 'wrong_expected_id' else r_new,
             storage_factory=lambda **_: store,
             spicyengine_origin='https://spicyengine.example.test',
+            spicyengine_sync_mode='blocking',
             spicyengine_timeout=5.0,
             health_fetcher=lambda url, timeout: {
                 'release_id': r_old if failure_mode == 'spicyengine_stale' else r_new,
@@ -529,6 +535,7 @@ def test_commit_remote_staged_recovers_after_body_text_promotion_failure_and_los
             expected_release_id=r_new,
             storage_factory=lambda **_: store,
             spicyengine_origin='https://spicyengine.example.test',
+            spicyengine_sync_mode='blocking',
             spicyengine_timeout=10.0,
             health_fetcher=lambda url, timeout: {'release_id': r_new, 'serenedb': {'connected': True}},
         )
@@ -548,6 +555,7 @@ def test_commit_remote_staged_recovers_after_body_text_promotion_failure_and_los
         expected_release_id=r_new,
         storage_factory=lambda **_: store,
         spicyengine_origin='https://spicyengine.example.test',
+        spicyengine_sync_mode='blocking',
         spicyengine_timeout=10.0,
         health_fetcher=lambda url, timeout: {'release_id': r_new, 'serenedb': {'connected': True}},
     )
@@ -594,10 +602,11 @@ def test_commit_remote_staged_validates_origin_detail_pin_manifest_and_cli(tmp_p
     spec['bucket'] = 'derived-fixture'
     spec['_model'] = {'captures': {'kind': 'parquet'}}
 
-    # Missing spicyengine_origin fails closed unless allow_missing_spicyengine_origin=True.
+    # Missing spicyengine_origin fails closed in blocking mode unless allow_missing_spicyengine_origin=True.
     with pytest.raises(ValueError, match='SpicyEngine origin is required'):
         archive_publish_job.commit_remote_staged(
             spec, expected_release_id=r_new, storage_factory=lambda **_: store,
+            spicyengine_sync_mode='blocking',
         )
 
     # Non-64-hex / empty expected_release_id fails closed.
@@ -626,3 +635,129 @@ def test_commit_remote_staged_validates_origin_detail_pin_manifest_and_cli(tmp_p
     ):
         proc = subprocess.run([sys.executable, '-I', str(runner), *bad_args], capture_output=True, text=True)
         assert proc.returncode == 2, (bad_args, proc.stderr)
+
+
+@pytest.mark.parametrize('entry', ['commit_staged', 'commit_remote_staged'])
+def test_async_spicyengine_sync_mode_flips_pointers_even_on_503(tmp_path, monkeypatch, capsys, entry):
+    from urllib.error import HTTPError
+
+    store = SyncStore()
+    native = Native(store)
+
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    r_old = first_manifest['release_id']
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+    first_detail = dict(name='detail.parquet', sha256=sha256(b'detail-1').hexdigest(),
+                        md5=md5(b'detail-1').hexdigest(), size=8, rows=1)
+    _stage_body_text_export(store, bucket='derived-fixture', release_id=r_old,
+                            detail_entry=first_detail, payload=b'PAR1-bt-1-PAR1', live=True)
+
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    second_detail = second_manifest['files'][0]
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    staged_res = archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+    bt_new_ptr = _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_new, detail_entry=second_detail,
+        payload=b'PAR1-bt-2-PAR1', live=False,
+    )
+
+    job_dir = tmp_path / 'job'
+    job_dir.mkdir(parents=True, exist_ok=True)
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+    if entry == 'commit_staged':
+        work_dir = Path(spec['work'])
+        work_dir.mkdir(parents=True, exist_ok=True)
+        (work_dir / 'staged-publication.json').write_text(json.dumps(dict(
+            status='staged', bucket='derived-fixture', **staged_res['staged'],
+        )))
+
+    monkeypatch.delenv('SPICYENGINE_SYNC_MODE', raising=False)
+    monkeypatch.delenv('SPICYENGINE_SYNC_DISABLED', raising=False)
+    trigger_calls = []
+
+    def failing_trigger(rid):
+        # Archive and body_text pointers are already live BEFORE async sync runs.
+        assert json.loads(store.objects['viewer-publications/manifest.json'])['release_id'] == r_new
+        assert json.loads(store.objects['derived/body_text/current.json']) == bt_new_ptr
+        trigger_calls.append(rid)
+        raise HTTPError('https://spicyengine.example.test/sync', 503, 'Service Unavailable', {}, None)
+
+    def never_health(*args, **kwargs):
+        raise AssertionError('async mode must not block on /v1/health')
+
+    fn = getattr(archive_publish_job, entry)
+    extra = {'expected_release_id': r_new} if entry == 'commit_remote_staged' else {}
+    res = fn(
+        spec,
+        storage_factory=lambda **_: store,
+        spicyengine_origin=None,
+        health_fetcher=never_health,
+        sync_trigger=failing_trigger,
+        **extra,
+    )
+    assert res['status'] == 'published'
+    assert res['live_release'] == r_new
+    assert res['body_text']['status'] == 'promoted'
+    assert res['spicyengine_sync']['mode'] == 'async'
+    assert res['spicyengine_sync']['status'] == 'warning'
+    assert '503' in capsys.readouterr().err
+    assert trigger_calls == [r_new]
+    assert archive_publish.STAGED_POINTER not in store.objects
+
+
+def test_disabled_spicyengine_sync_mode_skips_trigger_and_health(tmp_path):
+    store = SyncStore()
+    native = Native(store)
+
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+    _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_new, detail_entry=second_manifest['files'][0],
+        payload=b'PAR1-bt-2-PAR1', live=False,
+    )
+    job_dir = tmp_path / 'job'
+    job_dir.mkdir()
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+    res = archive_publish_job.commit_remote_staged(
+        spec,
+        expected_release_id=r_new,
+        storage_factory=lambda **_: store,
+        spicyengine_sync_mode='disabled',
+        sync_trigger=lambda _: (_ for _ in ()).throw(AssertionError('trigger must not run')),
+        health_fetcher=lambda *a: (_ for _ in ()).throw(AssertionError('health must not run')),
+    )
+    assert res['status'] == 'published'
+    assert res['spicyengine_sync'] == {'mode': 'disabled', 'status': 'skipped'}

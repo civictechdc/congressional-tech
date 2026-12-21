@@ -1410,31 +1410,232 @@ def test_explorer_tables_frozen_job_dag_resolves_all_relations(tmp_path, frozen_
     production_senate = [s for s in [*package_link_steps(), *appearance_steps()] if s['name'].startswith('senate_page_')]
     for has_doc_refs in (True, False):
         for has_caption in (True, False):
-            steps, outputs = frozen_runner.build_steps_and_outputs(
-                output=tmp_path / f'out_{has_doc_refs}_{has_caption}',
-                has_document_references=has_doc_refs,
-                has_caption_resources=has_caption,
-            )
-            assert [s for s in steps if s['name'].startswith('senate_page_')] == production_senate
-            in_names = set(declared_inputs) if has_caption else (declared_inputs - {'released_caption_resources'})
-            available = set(in_names)
-            for step in steps:
-                sql_text = step['components']['sql'] if 'components' in step else step['sql']
-                missing = sql_dependencies(sql_text) - available
-                assert not missing, f"doc={has_doc_refs} cap={has_caption} step {step['name']} references undefined relation(s): {sorted(missing)}"
-                available.add(step['name'])
-            for out in outputs:
-                missing = sql_dependencies(out['sql']) - available
-                assert not missing, f"doc={has_doc_refs} cap={has_caption} output {out['name']} references undefined relation(s): {sorted(missing)}"
-            retired = retire_relations(dict(
-                scratch=str(tmp_path / 'native'),
-                inputs=[dict(name=n) for n in sorted(in_names)],
-                steps=steps,
-                outputs=outputs,
-                queries=[],
-            ))
-            step_names = {s['name'] for s in retired['steps']}
-            assert required_steps <= step_names
+            for has_rank_creds in (True, False):
+                steps, outputs = frozen_runner.build_steps_and_outputs(
+                    output=tmp_path / f'out_{has_doc_refs}_{has_caption}_{has_rank_creds}',
+                    has_document_references=has_doc_refs,
+                    has_caption_resources=has_caption,
+                    has_rank_credentials=has_rank_creds,
+                )
+                assert [s for s in steps if s['name'].startswith('senate_page_')] == production_senate
+                step_order = [s['name'] for s in steps]
+                assert step_order.index('selected_appearance_records_raw') < step_order.index('selected_appearance_records')
+                by_name = {s['name']: s for s in steps}
+                for rel_name in ('congress_gov_witness_items', 'appearance_occurrences'):
+                    rel_sql = by_name[rel_name]['sql']
+                    if has_rank_creds:
+                        assert "a['rank']" in rel_sql and "a['credentials']" in rel_sql
+                    else:
+                        assert "a['rank']" not in rel_sql and "a['credentials']" not in rel_sql
+                in_names = set(declared_inputs) if has_caption else (declared_inputs - {'released_caption_resources'})
+                available = set(in_names)
+                for step in steps:
+                    sql_text = step['components']['sql'] if 'components' in step else step['sql']
+                    missing = sql_dependencies(sql_text) - available
+                    assert not missing, f"doc={has_doc_refs} cap={has_caption} rank={has_rank_creds} step {step['name']} references undefined relation(s): {sorted(missing)}"
+                    available.add(step['name'])
+                for out in outputs:
+                    missing = sql_dependencies(out['sql']) - available
+                    assert not missing, f"doc={has_doc_refs} cap={has_caption} rank={has_rank_creds} output {out['name']} references undefined relation(s): {sorted(missing)}"
+                retired = retire_relations(dict(
+                    scratch=str(tmp_path / 'native'),
+                    inputs=[dict(name=n) for n in sorted(in_names)],
+                    steps=steps,
+                    outputs=outputs,
+                    queries=[],
+                ))
+                step_names = {s['name'] for s in retired['steps']}
+                assert required_steps <= step_names
+
+
+def test_explorer_tables_frozen_keeps_zip_containers_and_applies_appearance_overrides(tmp_path, frozen_runner):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from viewer_publication.appearance_overrides import appearance_override_inputs
+
+    zip_fetch_sha = bytes.fromhex('11' * 32)
+    member_fetch_sha = bytes.fromhex('22' * 32)
+    zip_import_sha = bytes.fromhex('33' * 32)
+    member_import_sha = bytes.fromhex('44' * 32)
+    unrelated_zip_sha = bytes.fromhex('55' * 32)
+    unrelated_member_sha = bytes.fromhex('66' * 32)
+
+    cap_schema = pa.schema([
+        ('receipt_key', pa.string()),
+        ('receipt_line', pa.int32()),
+        ('capture_index', pa.int32()),
+        ('family', pa.string()),
+        ('mode', pa.string()),
+        ('expansion', pa.string()),
+        ('member_path', pa.string()),
+        ('sha256', pa.binary(32)),
+        ('complete', pa.bool_()),
+        ('outcome', pa.string()),
+        ('http_status', pa.int32()),
+    ])
+    captures_rows = [
+        # Case A: directly fetched expanded ZIP + extracted member in appearance_records.
+        dict(receipt_key='r-fetch', receipt_line=1, capture_index=0, family='documents', mode='fetch',
+             expansion='expanded', member_path=None, sha256=zip_fetch_sha, complete=True, outcome='stored', http_status=200),
+        dict(receipt_key='r-fetch', receipt_line=1, capture_index=1, family='documents', mode='fetch',
+             expansion=None, member_path='mods.xml', sha256=member_fetch_sha, complete=False, outcome='stored', http_status=200),
+        # Case B: retained_import expanded ZIP + extracted member, backed by a fetch sibling on another receipt line.
+        dict(receipt_key='r-import', receipt_line=2, capture_index=0, family='documents', mode='retained_import',
+             expansion='expanded', member_path=None, sha256=zip_import_sha, complete=True, outcome='stored', http_status=200),
+        dict(receipt_key='r-import', receipt_line=2, capture_index=1, family='documents', mode='retained_import',
+             expansion=None, member_path='wlist/1.xml', sha256=member_import_sha, complete=False, outcome='stored', http_status=200),
+        dict(receipt_key='r-good-sibling', receipt_line=9, capture_index=0, family='documents', mode='fetch',
+             expansion=None, member_path=None, sha256=zip_import_sha, complete=True, outcome='unchanged', http_status=200),
+        # Case C: unrelated expanded ZIP whose member is not in meeting_records or appearance_records.
+        dict(receipt_key='r-other', receipt_line=3, capture_index=0, family='documents', mode='fetch',
+             expansion='expanded', member_path=None, sha256=unrelated_zip_sha, complete=True, outcome='stored', http_status=200),
+        dict(receipt_key='r-other', receipt_line=3, capture_index=1, family='documents', mode='fetch',
+             expansion=None, member_path='other.xml', sha256=unrelated_member_sha, complete=False, outcome='stored', http_status=200),
+    ]
+    captures_path = tmp_path / 'captures.parquet'
+    pq.write_table(pa.Table.from_pylist(captures_rows, schema=cap_schema), captures_path)
+
+    meeting_path = tmp_path / 'meeting_records.parquet'
+    pq.write_table(pa.Table.from_pylist([], schema=pa.schema([('record_sha', pa.binary(32))])), meeting_path)
+
+    app_elem = pa.struct([
+        ('source_locator', pa.string()), ('name_key', pa.string()), ('name', pa.string()),
+        ('honorific', pa.string()), ('given', pa.string()), ('middle', pa.string()),
+        ('family', pa.string()), ('suffix', pa.string()), ('position', pa.string()),
+        ('organization', pa.string()), ('on_behalf_of', pa.string()), ('location', pa.string()),
+        ('panel', pa.string()), ('panel_order', pa.int32()), ('display_order', pa.int32()),
+        ('witness_type', pa.string()), ('testified', pa.bool_()), ('bioguide_id', pa.string()),
+        ('document_links', pa.list_(pa.string())), ('rank', pa.string()), ('credentials', pa.string()),
+    ])
+    app_schema = pa.schema([
+        ('record_sha', pa.binary(32)),
+        ('parser_version', pa.string()),
+        ('status', pa.string()),
+        ('error_type', pa.string()),
+        ('source', pa.string()),
+        ('event_id', pa.int64()),
+        ('package_id', pa.string()),
+        ('declared_base', pa.string()),
+        ('collection_state', pa.string()),
+        ('held_dates', pa.list_(pa.string())),
+        ('title', pa.string()),
+        ('created', pa.string()),
+        ('committees', pa.list_(pa.string())),
+        ('committee_members', pa.list_(pa.string())),
+        ('appearances', pa.list_(app_elem)),
+    ])
+    app_rows = [
+        dict(
+            record_sha=member_fetch_sha, parser_version='mods:v5', status='completed', error_type=None,
+            source='mods', event_id=None, package_id='CHRG-118hhrg100', declared_base=None,
+            collection_state='present', held_dates=[], title='Test', created=None, committees=[],
+            committee_members=[],
+            appearances=[dict(
+                source_locator='mods:witness[1]', name_key='orig name', name='Orig Name',
+                honorific=None, given='Orig', middle=None, family='Name', suffix=None,
+                position='Director', organization='Orig Org', on_behalf_of=None, location=None,
+                panel='Panel 1', panel_order=1, display_order=1, witness_type='non_member',
+                testified=True, bioguide_id=None, document_links=[], rank=None, credentials=None,
+            )],
+        ),
+        dict(
+            record_sha=member_import_sha, parser_version='house_xml:v1', status='completed', error_type=None,
+            source='house_xml', event_id=118001, package_id=None, declared_base=None,
+            collection_state='empty', held_dates=[], title=None, created=None, committees=[],
+            committee_members=[], appearances=[],
+        ),
+    ]
+    appearances_path = tmp_path / 'appearance_records.parquet'
+    pq.write_table(pa.Table.from_pylist(app_rows, schema=app_schema), appearances_path)
+
+    spec = dict(
+        captures=dict(path=str(captures_path)),
+        meeting_records=dict(path=str(meeting_path)),
+        appearance_records=dict(path=str(appearances_path)),
+    )
+    scoped = frozen_runner.scoped_captures(spec, tmp_path / 'scoped')
+    steps, _ = frozen_runner.build_steps_and_outputs(
+        output=tmp_path / 'out',
+        has_document_references=False,
+        has_caption_resources=False,
+        has_rank_credentials=True,
+    )
+    selected_steps = [
+        s for s in steps
+        if s['name'] in (
+            'appearance_records_input',
+            'selected_appearance_records_raw',
+            'selected_appearance_records',
+            'capture_evidence',
+            'good_archive_containers',
+        )
+    ]
+    overrides_doc = {
+        'version': 1,
+        'overrides': [{
+            'override_id': 'ov-frozen-patch',
+            'status': 'active',
+            'source': 'mods',
+            'package_id': 'CHRG-118hhrg100',
+            'record_sha': member_fetch_sha.hex(),
+            'base_locator': 'mods:witness[1]',
+            'raw_line_sha256': '9' * 64,
+            'action': 'patch_fields',
+            'reason': 'Verify frozen runner applies active appearance_overrides',
+            'evidence_ref': 'fixture:frozen',
+            'rows': [{
+                'source_locator': 'mods:witness[1]',
+                'name_key': 'patched name',
+                'name': 'Patched Name',
+                'honorific': None,
+                'given': None,
+                'middle': None,
+                'family': None,
+                'suffix': None,
+                'position': None,
+                'organization': None,
+                'on_behalf_of': None,
+                'location': None,
+                'panel': None,
+                'panel_order': None,
+                'display_order': None,
+                'witness_type': None,
+                'testified': None,
+                'bioguide_id': None,
+                'document_links': [],
+                'rank': None,
+                'credentials': None,
+            }],
+        }],
+    }
+    ov_input = appearance_override_inputs(tmp_path / 'ov', overrides_doc)
+    pv_input = json_input(
+        tmp_path, 'parser_versions',
+        [dict(parser='appearance_records', version='mods:v5'),
+         dict(parser='appearance_records', version='house_xml:v1')],
+        parser='Utf8', version='Utf8',
+    )
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        result = run_job(
+            tmp_path / 'job', engine,
+            inputs=[
+                dict(name='captures', kind='parquet', path=str(scoped)),
+                dict(name='appearance_records_lake', kind='parquet', path=str(appearances_path)),
+                ov_input,
+                pv_input,
+            ],
+            steps=selected_steps,
+            outputs=[],
+            queries=[
+                dict(name='containers', sql='SELECT receipt_key, receipt_line, encode(sha256, \'hex\') AS sha FROM good_archive_containers ORDER BY receipt_key, receipt_line'),
+                dict(name='names', sql="SELECT record_sha_hex, appearances[1]['name'] AS name FROM selected_appearance_records WHERE source='mods'"),
+            ],
+        )
+    assert result['containers'] == [
+        dict(receipt_key='r-fetch', receipt_line=1, sha=zip_fetch_sha.hex()),
+        dict(receipt_key='r-import', receipt_line=2, sha=zip_import_sha.hex()),
+    ]
+    assert result['names'] == [dict(record_sha_hex=member_fetch_sha.hex(), name='Patched Name')]
 
 
 def _iceberg_arrow_type(spec):

@@ -9,7 +9,8 @@ generational suffixes, and Member terms/names (never importing repository parser
 definitions):
   1. Forward direction (precision — no false merges):
      - Bijection: every canonical (superseded_by IS NULL) non-record witness row's person_key
-       matches people.witness_keys, and superseded rows inherit their target's person_key;
+       matches people.witness_keys. Superseded listings follow their target's person_key,
+       except for statement and record entries that withhold identity;
      - No name-only or cross-organization merges: non-Member (grouping_basis != 'bioguide')
        people with 2+ appearances must never merge rows with empty/non-identifying organization
        or genuinely distinct organizations;
@@ -428,7 +429,12 @@ def evaluate(
         sup = w.get('superseded_by')
         if sup is not None:
             target = witness_by_key.get(sup)
-            if target is not None and pk != target.get('person_key'):
+            if target is None or target.get('superseded_by') is not None:
+                flags.append({'kind': 'broken_supersession', 'witness_key': wk, 'target_witness_key': sup})
+                continue
+            if pk is None and w.get('witness_type') in RECORD_TYPES:
+                counts['unassigned_superseded_records'] += 1
+            elif pk != target.get('person_key'):
                 flags.append({
                     'kind': 'superseded_person_key_mismatch',
                     'witness_key': wk,

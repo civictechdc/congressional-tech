@@ -37,17 +37,11 @@ import tomllib
 # entry was removed.
 # a12fd628/3209b1d7 changed witness extraction. All four appearance readers use
 # their new fingerprints. The earlier lxml equivalences applied to the old code.
-_REVIEWED_PRODUCER_VERSIONS = {
-    # playlist_records.hls
-    "8a66fe42927b6e1d5586a2532ab8d58164890369226e30aa7214456343d05135":
-        "53e6d0904cbc43c20c215505d012fdd054a5eb262d842478dfbdd6891ee4a557",
-    # video_records.youtube_api
-    "302c666b970affdddc583eebe27be241bee31f67bf9d91d2f96e6bbac8bc6cf2":
-        "8a15a14d1921489d4adb5b6f41e594c1d17b67466f716e9cb5994441a0738a4b",
-    # video_records.youtube_cache
-    "11bea80fd2ff94c93111b7e43d057abc42f644a9cc8b71a87b1b836eb2f9ccd9":
-        "6efbae6d2d009baf72e0de5e60eba12307cd427f4900a2c892d36d6cc08ef3ba",
-}
+# The remaining record producers (meeting_records, committee_records,
+# playlist_records, video_records, transcript_headings) now carry explicit
+# SOURCE_PARSER_VERSIONS preserving their published IDs, retiring the prior
+# playlist_records and video_records entries.
+_REVIEWED_PRODUCER_VERSIONS = {}
 
 # Content-addressed body custody, table I/O, worker transport and this module.
 # Bodies are verified by digest before parsing, so these packages cannot alter

@@ -196,3 +196,45 @@ def test_house_typo_requires_corroboration_and_preserves_valid_ids():
                    reviewed_member_id('house_xml','KOOO395',NULL),
                    reviewed_member_id('mods','KOOO395','K000395')
         """).fetchone() == ("K000395", "KOOO395", "K000395", "KOOO395", "KOOO395")
+
+
+def test_policy_digest_is_semantic_version():
+    from scripts.measure.witness_ownership_audit import POLICY_VERSION, policy_digest
+
+    assert POLICY_VERSION == "ct-witness-ownership-audit/1"
+    assert policy_digest() == POLICY_VERSION
+
+
+@pytest.mark.parametrize("kind", ["record_material", "statement_for_record", "member_statement"])
+def test_unassigned_record_can_redirect_but_cannot_supply_an_owner(kind):
+    keys = {
+        "canonical": witness("x"),
+        "record": witness(None, witness_type=kind, superseded_by="canonical"),
+    }
+    history = {"old": dict(status="unambiguous", witness_key="record")}
+    data, _, owners, _, _ = attribution(keys, history, {"canonical": "p"}, {}, clear("p"))
+    assert data["aliases"] == {"record": "canonical", "old": "canonical"}
+    assert owners == {"canonical": {"p"}}
+    assert data["witnesses"]["canonical"]["entityId"] == "p"
+    for source in ("record", "old"):
+        with pytest.raises(ValueError, match="unassigned record"):
+            attribution(keys, history, {source: "p"}, {}, clear("p"))
+    veto = clear("p")
+    veto["blocked_keys"]["old"] = ["quarantine"]
+    _, _, _, holds, _ = attribution(keys, history, {"canonical": "p"}, {}, veto)
+    assert holds["x"] == {"blocked_key"}
+
+
+@pytest.mark.parametrize("kind", [None, "written_statement", "member_appearance", "directory_evidence"])
+def test_other_unassigned_listings_still_require_a_matching_person(kind):
+    keys = {"canonical": witness("x"), "other": witness(None, witness_type=kind, superseded_by="canonical")}
+    with pytest.raises(ValueError, match="changed person"):
+        routes(keys, {})
+
+
+def test_legacy_equal_record_keys_still_route_but_a_conflicting_person_cannot():
+    keys = {"a": witness("x"), "s": witness("x", witness_type="record_material", superseded_by="a")}
+    assert routes(keys, {}) == {"s": "a"}
+    keys["s"]["person_key"] = "y"
+    with pytest.raises(ValueError, match="changed person"):
+        routes(keys, {})

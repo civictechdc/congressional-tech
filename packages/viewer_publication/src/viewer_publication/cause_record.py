@@ -98,7 +98,9 @@ def pin_record(root=ROOT, path=None):
     if path is None:
         if 'release_causes' not in spec:
             raise ValueError(f'{SPEC} pins no cause record to re-pin')
-        path = Path('model/jobs') / spec['release_causes']['path']
+        rc = spec['release_causes']
+        rc_path = rc if isinstance(rc, str) else rc['path']
+        path = Path('model/jobs') / rc_path
     spec['release_causes'] = dict(path=str(Path(path).relative_to('model/jobs')), **file_pin(root / path))
     (root / SPEC).write_text(json.dumps(spec, indent=2) + '\n')
     load_causes(dict(path=str(root / path), **file_pin(root / path)))
@@ -141,7 +143,8 @@ def main(argv=None, root=ROOT):
             elif (Path(root) / SPEC).exists():
                 spec = json.loads((Path(root) / SPEC).read_text())
                 if 'release_causes' in spec:
-                    pinned = Path(root) / 'model/jobs' / spec['release_causes']['path']
+                    rc = spec['release_causes']
+                    pinned = Path(root) / 'model/jobs' / (rc if isinstance(rc, str) else rc['path'])
                     if pinned.exists():
                         candidate = json.loads(pinned.read_text())
                         if (candidate.get('base_release_id'), candidate.get('candidate_release_id')) == (

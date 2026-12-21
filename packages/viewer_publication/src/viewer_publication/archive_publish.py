@@ -16,6 +16,7 @@ import time
 from time import perf_counter
 from urllib.parse import urlsplit
 from urllib.request import Request,urlopen
+import zlib
 
 from congress_api.retention.derived_files import copy_checked
 from congress_shared.custody import custody_identity,write_atomic_bytes
@@ -26,17 +27,21 @@ from viewer_publication.archive_format import release_identity
 from viewer_publication.archive_parquet import verify_release_export
 from viewer_publication.client import require_publication_client
 from viewer_publication.archive_comparison_acceptance import require_comparison
-from viewer_publication.release_gate import client_reader,fetch_release,require_release_gates
+from viewer_publication.release_gate import client_reader,fetch_release,load_declared_changes,require_release_gates
 from viewer_publication.receipt_pins import (PREFIX,receipt_list,read_receipt_list,
     write_input_receipts,kept_receipt_keys)
 
 POINTER='viewer-publications/manifest.json'
 STAGED_POINTER='viewer-publications/staged.json'
+EXPLORER_STAGED_POINTER='viewer-publications/explorer-staged.json'
+EXPLORER_LIVE_POINTER='viewer-publications/explorer-live.json'
 STATUS='viewer-publications/status.json'
 SPICY_PINS='viewer-publications/pins/spicy-generations.json'
 IMMUTABLE='public,max-age=31536000,immutable'
 # Control objects are small metadata, never release assets. Bound SDK readback.
 CONTROL_BYTES=32<<20
+MAX_INLINE_BUNDLE_SHA_BYTES=64<<20
+BUNDLE_STREAM_CHUNK_BYTES=1<<20
 DIGEST=re.compile('[0-9a-f]{64}')
 
 
@@ -53,6 +58,13 @@ def _sha(value):
 def _status_code(error):
     response=getattr(error,'response',{})
     return response.get('ResponseMetadata',{}).get('HTTPStatusCode')
+
+
+def _is_not_found(error):
+    if _status_code(error)==404:
+        return True
+    code=((getattr(error,'response',None) or {}).get('Error') or {}).get('Code')
+    return code in {'404','NoSuchKey','NotFound'}
 
 
 def _read(client,bucket,key):
@@ -455,10 +467,7 @@ def read_staged_pointer(client,*,bucket):
     try:
         raw,_=_read(client,bucket,STAGED_POINTER)
     except Exception as error:
-        if _status_code(error)==404:
-            return None
-        code=((getattr(error,'response',None) or {}).get('Error') or {}).get('Code')
-        if code in {'404','NoSuchKey','NotFound'}:
+        if _is_not_found(error):
             return None
         raise
     value=json.loads(raw)
@@ -478,12 +487,233 @@ def clear_staged_pointer(client,*,bucket):
         client.delete_object(Bucket=bucket,Key=STAGED_POINTER)
         return True
     except Exception as error:
-        if _status_code(error)==404:
-            return False
-        code=((getattr(error,'response',None) or {}).get('Error') or {}).get('Code')
-        if code in {'404','NoSuchKey','NotFound'}:
+        if _is_not_found(error):
             return False
         raise
+
+
+EXPLORER_POINTER_SHAS=('release_id','index_sha256','bundle_sha256','record_pool','record_root','selector_sha256')
+
+
+def explorer_bundle_key(release_id,index_sha256):
+    return f'viewer-publications/catalogs/explorer-browse/{_sha(release_id)}/explorer-browse-{_sha(index_sha256)}.tar.gz'
+
+
+def explorer_selector_key(record_pool,record_root):
+    return f'viewer-publications/catalogs/{_sha(record_pool)}/selector-{_sha(record_root)}.json'
+
+
+def validate_explorer_pointer(payload):
+    """Validate explorer-staged.json / explorer-live.json shape and SHA-256 digests."""
+    if not isinstance(payload,dict):
+        raise ValueError('Explorer pointer must be a JSON object')
+    allowed={'version',*EXPLORER_POINTER_SHAS,'bundle_size','staged_at','promoted_at'}
+    if set(payload)-allowed:
+        raise ValueError('Explorer pointer has unknown fields')
+    if type(payload.get('version',1)) is not int or payload.get('version',1)!=1:
+        raise ValueError('Explorer pointer version must be 1')
+    result={'version':1}
+    for field in EXPLORER_POINTER_SHAS:
+        result[field]=_sha(payload.get(field))
+    size=payload.get('bundle_size')
+    if type(size) is not int or size<=0:
+        raise ValueError('Explorer pointer requires a positive integer bundle_size')
+    result['bundle_size']=size
+    for opt in ('staged_at','promoted_at'):
+        if opt in payload:
+            if not isinstance(payload[opt],str) or not payload[opt].strip():
+                raise ValueError(f'Explorer pointer {opt} must be a non-empty string')
+            result[opt]=payload[opt]
+    return result
+
+
+def read_explorer_staged_pointer(client,*,bucket):
+    """Read viewer-publications/explorer-staged.json if present, else None. Fails closed if corrupt."""
+    require_publication_client(client)
+    try:
+        raw,_=_read(client,bucket,EXPLORER_STAGED_POINTER)
+    except Exception as error:
+        if _is_not_found(error):
+            return None
+        raise
+    try:
+        payload=json.loads(raw)
+    except ValueError as error:
+        raise ValueError('Corrupt explorer-staged.json pointer') from error
+    return validate_explorer_pointer(payload)
+
+
+def clear_explorer_staged_pointer(client,*,bucket):
+    if not callable(getattr(client,'delete_object',None)):
+        return False
+    try:
+        client.delete_object(Bucket=bucket,Key=EXPLORER_STAGED_POINTER)
+        return True
+    except Exception as error:
+        if _is_not_found(error):
+            return False
+        raise
+
+
+def _decode_selector_bytes(raw,response):
+    encoding=str(response.get('ContentEncoding') or '').lower()
+    if encoding=='gzip':
+        decompressor=zlib.decompressobj(16+zlib.MAX_WBITS)
+        decoded=decompressor.decompress(raw,CONTROL_BYTES+1)
+        if len(decoded)>CONTROL_BYTES or decompressor.unconsumed_tail:
+            raise ValueError('Explorer selector exceeds the metadata allowance after decompression')
+        decoded+=decompressor.flush()
+        if len(decoded)>CONTROL_BYTES:
+            raise ValueError('Explorer selector exceeds the metadata allowance after decompression')
+        return decoded
+    return raw
+
+
+def verify_explorer_bundle(client,*,bucket,bundle_key,expected_size,expected_sha256):
+    """Verify the Explorer browse bundle via HEAD/size and bounded streaming SHA-256.
+
+    Bundles up to ``MAX_INLINE_BUNDLE_SHA_BYTES`` are streamed in 1 MiB chunks and
+    checked against ``expected_sha256``. Larger bundles fall back to the HEAD size
+    check here; ``deploy-pages.yml`` unconditionally verifies ``bundle_sha256`` via
+    ``sha256sum --check`` before extraction.
+    """
+    _sha(expected_sha256)
+    if type(expected_size) is not int or expected_size<=0:
+        raise ValueError('Explorer bundle requires a positive integer expected_size')
+    try:
+        head=client.head_object(Bucket=bucket,Key=bundle_key)
+    except Exception as error:
+        raise ValueError(f'Staged Explorer bundle is missing or unreadable: {bundle_key}') from error
+    if head.get('ContentLength')!=expected_size:
+        raise ValueError(
+            f'Staged Explorer bundle size mismatch for {bundle_key}: '
+            f"expected {expected_size}, got {head.get('ContentLength')!r}"
+        )
+    if expected_size>MAX_INLINE_BUNDLE_SHA_BYTES:
+        return False
+    response=client.get_object(Bucket=bucket,Key=bundle_key)
+    body=response['Body']
+    try:
+        hasher=sha256()
+        total=0
+        while True:
+            chunk=body.read(BUNDLE_STREAM_CHUNK_BYTES)
+            if not chunk:
+                break
+            total+=len(chunk)
+            if total>expected_size:
+                raise ValueError(
+                    f'Staged Explorer bundle size mismatch for {bundle_key}: '
+                    f'exceeded expected {expected_size} bytes'
+                )
+            hasher.update(chunk)
+    finally:
+        body.close()
+    if total!=expected_size:
+        raise ValueError(
+            f'Staged Explorer bundle size mismatch for {bundle_key}: '
+            f'expected {expected_size}, read {total}'
+        )
+    if hasher.hexdigest()!=expected_sha256:
+        raise ValueError(f'Staged Explorer bundle SHA-256 mismatch: {bundle_key}')
+    return True
+
+
+def _verify_explorer_pointer_artifacts(client,*,bucket,pointer,label='Staged'):
+    """Verify the bundle and selector referenced by a validated Explorer pointer."""
+    release_id=pointer['release_id']
+    bundle_key=explorer_bundle_key(release_id,pointer['index_sha256'])
+    verify_explorer_bundle(
+        client,bucket=bucket,bundle_key=bundle_key,
+        expected_size=pointer['bundle_size'],expected_sha256=pointer['bundle_sha256'],
+    )
+    selector_key=explorer_selector_key(pointer['record_pool'],pointer['record_root'])
+    raw,response=_read(client,bucket,selector_key)
+    decoded=_decode_selector_bytes(raw,response)
+    if sha256(decoded).hexdigest()!=pointer['selector_sha256']:
+        raise ValueError(f'{label} Explorer selector SHA-256 mismatch: {selector_key}')
+    try:
+        selector=json.loads(decoded)
+    except ValueError as error:
+        raise ValueError(f'{label} Explorer selector is invalid JSON: {selector_key}') from error
+    if (not isinstance(selector,dict)
+            or selector.get('scope')!='archive'
+            or selector.get('release_id')!=release_id
+            or not isinstance(selector.get('root'),dict)
+            or selector['root'].get('sha256')!=pointer['record_root']):
+        raise ValueError(f'{label} Explorer selector fields do not match pointer: {selector_key}')
+
+
+def verify_staged_explorer_pointer(client,*,bucket,release_id):
+    """Read-only verification of explorer-staged.json, its bundle, and its selector.
+
+    Returns None when absent, ``{'status': 'skipped', ...}`` when staged for another
+    release, or ``{'status': 'verified', 'pointer': ...}`` when valid. Fails closed on
+    corrupt pointers, missing/mismatched bundles, or invalid selectors.
+    """
+    _sha(release_id)
+    staged=read_explorer_staged_pointer(client,bucket=bucket)
+    if staged is None:
+        return None
+    if staged['release_id']!=release_id:
+        return dict(status='skipped',reason='release_mismatch',staged_release_id=staged['release_id'])
+    _verify_explorer_pointer_artifacts(client,bucket=bucket,pointer=staged,label='Staged')
+    return dict(status='verified',pointer=staged)
+
+
+def seed_explorer_live_pointer(client,*,bucket,pointer,overwrite=False):
+    """Verify live R2 artifacts and seed viewer-publications/explorer-live.json (no-store)."""
+    require_publication_client(client)
+    validated=validate_explorer_pointer(pointer)
+    _verify_explorer_pointer_artifacts(client,bucket=bucket,pointer=validated,label='Live seed')
+    live_payload={k:v for k,v in validated.items() if k!='staged_at'}
+    live_payload.setdefault('promoted_at',datetime.now(timezone.utc).isoformat().replace('+00:00','Z'))
+    encoded=_encoded(live_payload)
+    condition={} if overwrite else {'IfNoneMatch':'*'}
+    client.put_object(Bucket=bucket,Key=EXPLORER_LIVE_POINTER,Body=encoded,ContentLength=len(encoded),
+        ContentType='application/json',CacheControl='no-store',**condition)
+    return dict(status='seeded',pointer_key=EXPLORER_LIVE_POINTER,pointer=live_payload)
+
+
+def commit_staged_explorer_pointer(client,*,bucket,release_id,verified=None):
+    """Conditionally write explorer-live.json (no-store) and delete explorer-staged.json."""
+    require_publication_client(client)
+    _sha(release_id)
+    if verified is None:
+        verified=verify_staged_explorer_pointer(client,bucket=bucket,release_id=release_id)
+    if verified is None or verified.get('status')=='skipped':
+        return verified
+    if verified.get('status')!='verified' or not isinstance(verified.get('pointer'),dict):
+        raise ValueError('Invalid verified Explorer pointer state')
+    staged=validate_explorer_pointer(verified['pointer'])
+    if staged['release_id']!=release_id:
+        raise ValueError(f'Verified Explorer pointer release_id mismatch: {staged["release_id"]}')
+    try:
+        _,response=_read(client,bucket,EXPLORER_LIVE_POINTER)
+    except Exception as error:
+        if not _is_not_found(error):
+            raise
+        condition={'IfNoneMatch':'*'}
+    else:
+        etag=response.get('ETag')
+        if not isinstance(etag,str) or not etag.strip():
+            raise ValueError('Live Explorer pointer has no ETag')
+        condition={'IfMatch':etag}
+    live_payload={k:v for k,v in staged.items() if k!='staged_at'}
+    live_payload['promoted_at']=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+    encoded=_encoded(live_payload)
+    client.put_object(Bucket=bucket,Key=EXPLORER_LIVE_POINTER,Body=encoded,ContentLength=len(encoded),
+        ContentType='application/json',CacheControl='no-store',**condition)
+    clear_explorer_staged_pointer(client,bucket=bucket)
+    return dict(status='promoted',**live_payload)
+
+
+def promote_staged_explorer_pointer(client,*,bucket,release_id):
+    """Verify and promote explorer-staged.json to explorer-live.json when it matches `release_id`."""
+    verified=verify_staged_explorer_pointer(client,bucket=bucket,release_id=release_id)
+    if verified is None or verified.get('status')=='skipped':
+        return verified
+    return commit_staged_explorer_pointer(client,bucket=bucket,release_id=release_id,verified=verified)
 
 
 def _validate_http_url(url,*,allow_loopback_http=True):
@@ -652,6 +882,24 @@ def _candidate(release,manifest_pin,result_pin,*,input_record,receipt_keys):
     return manifest,raw,release_id,result
 
 
+def _extract_relationship_invariants(native_result):
+    """Extract the single relationship_invariants row, preserving malformed/empty/duplicate states."""
+    if not isinstance(native_result,dict) or 'queries' not in native_result:
+        return None
+    queries=native_result['queries']
+    if not isinstance(queries,list):
+        return {'_error':'relationship_invariants queries entry is malformed'}
+    entries=[entry for entry in queries if isinstance(entry,dict) and entry.get('name')=='relationship_invariants']
+    if not entries:
+        return None
+    if len(entries)!=1:
+        return {'_error':f'relationship_invariants has {len(entries)} query entries (expected 1)'}
+    data=entries[0].get('data')
+    if not isinstance(data,list) or len(data)!=1 or not isinstance(data[0],dict):
+        return {'_error':'relationship_invariants query entry is empty or malformed'}
+    return data[0]
+
+
 def _invoke_post_flip_sidecar(post_flip_sidecar,status:dict,*,client,bucket:str,release_id:str,manifest:dict,pointer_etag:str|None)->None:
     """Invoke optional additive post-flip sidecar hook without failing or reverting live release."""
     import inspect
@@ -684,7 +932,7 @@ def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pi
                       input_record,receipt_keys,pointer,expected_etag,public_origin,contract,canary,measured_release_id=None,comparison_acceptance=None,asset_journal=None,
                       base_release=None,release_causes=None,link_history_dirs=(),first_release=False,automatic_captures=None,
                       automatic_qualifications=(),automatic_unreadable=(),selected_pointer_reconciled=False,receipt_client=None,
-                      stage_only=False,pre_flip_sync=None,post_flip_sidecar=None):
+                      stage_only=False,pre_flip_sync=None,post_flip_sidecar=None,declared_changes=None):
     """Upload a pinned model candidate and use the existing reader gates and CAS.
 
     The caller owns actual model planning, completeness and early skip. This stage
@@ -803,8 +1051,11 @@ def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pi
         # A cause record whose candidate is already live is spent: it names no later comparison,
         # and left pinned it would refuse every unattended night after a gated release (ct-pz32).
         if release_causes is not None and release_causes.get('candidate_release_id')==live:release_causes=None
+        rel_invariants=_extract_relationship_invariants(native_result)
+        active_declared=declared_changes if declared_changes is not None else load_declared_changes()
         require_release_gates(Path(base_release) if live is not None else None,Path(release),release_causes,
-            report_path=Path(work)/'release-gate.json',history=link_history_dirs,automatic=automatic)
+            report_path=Path(work)/'release-gate.json',history=link_history_dirs,automatic=automatic,
+            declared_changes=active_declared,relationship_invariants=rel_invariants)
         status['release_gates']='passed'
         contract_receipt=contract(release_id=release_id,release=Path(release),manifest=manifest)
         validate_receipt(contract_receipt,release_id=release_id,name='contract',manifest_origin=manifest.get('origin'))

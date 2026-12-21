@@ -26,18 +26,15 @@ def test_fold_pdf_text_folds_ligatures_and_hyphens_and_preserves_legal_punctuati
 
 def test_appearance_records_versions_do_not_depend_on_fold_pdf_text(monkeypatch):
     baseline = appearance_records.current_versions()
-    orig_ast_digest = appearance_records.source_ast_digest
+    assert not hasattr(appearance_records, "source_ast_digest")
     text_file = Path(parsers_text.__file__).resolve()
-    queried_text_symbols: list[tuple[str, ...]] = []
+    read_bytes = Path.read_bytes
 
-    def tracking_ast_digest(path, symbols):
-        if Path(path).resolve() == text_file:
-            queried_text_symbols.append(tuple(symbols))
-            assert "fold_pdf_text" not in symbols
-            assert "_PDF_TEXT_FOLD_TABLE" not in symbols
-        return orig_ast_digest(path, symbols)
+    def changed_text_module(path):
+        original = read_bytes(path)
+        return original + b"\n# fold_pdf_text probe" if Path(path).resolve() == text_file else original
 
-    monkeypatch.setattr(appearance_records, "source_ast_digest", tracking_ast_digest)
+    monkeypatch.setattr(Path, "read_bytes", changed_text_module)
+    monkeypatch.setattr(parsers_text, "fold_pdf_text", lambda value: value)
     assert appearance_records.current_versions() == baseline
-    assert queried_text_symbols
 

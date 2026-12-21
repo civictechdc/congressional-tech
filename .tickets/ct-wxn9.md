@@ -28,3 +28,7 @@ Preserve existing archive IDs, PDF citations, and v15/v16 outputs. Demonstrate p
 **2026-12-05T18:37:07Z**
 
 Private qualification completed for eight exact Word originals. Reviewed source URLs, events, receipt locators and SHA-256 values are in model/jobs/inputs/alternate-word-originals-30c1526a9692/review.json. All eight Word originals were exercised through the native reader and a private SpicyEngine retrieval index. Verified eight phrase matches, full source reads, pinned quote citations and original downloads. Forged offsets, text hashes and editions were refused. Only Pallone's matching Word/PDF pair carries an equivalent archive key. Visual cover review and complete source evidence are linked in the neighboring REVIEW.md. Public activation remains open.
+
+**2026-12-21T14:28:26Z**
+
+Note from unmerged branch ct-lean/integrated-architecture (4b0ac841): standalone viewer_publication.alternate_word_export cited in model/jobs/inputs/alternate-word-originals-30c1526a9692/REVIEW.md:31 has been retired as dead code, superseded by the ordinary archive text export replay documented in REVIEW.md:45-51.
