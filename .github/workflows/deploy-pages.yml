@@ -58,11 +58,11 @@ jobs:
       - name: Stage verified Explorer browse pages
         env:
           CATALOG_BASE: https://congressional-data.spicygov.ai/viewer-publications/catalogs
-          RELEASE_ID: 8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067
-          INDEX_SHA: d9ebf6eb9c6fb94ea0c13dfb1f7680c0c6ba80913871e84a967a30b48233236a
-          BUNDLE_SHA: ade9564c6ce48c1ceac140aa2cb47bdadc36f7f881fddcc1d7b09b24ae5a4b6a
-          RECORD_POOL: 482ca0bca01ff1d669acf957dd76241d0af0e3aeb5d1b22950c11ff01ab5cee2
-          RECORD_ROOT: cfcffed428c263315db26c1323f97fc08266b52003a3a9097c6d310eb5aca325
+          RELEASE_ID: 4867000f74d2746e77e4e753d6b187793bb868474bc1ca6970e7f5dcc4573acf
+          INDEX_SHA: 10d77dda1da36d07f41a0a6a09808441f5849d6a93d97a4d120e53a87d8c7849
+          BUNDLE_SHA: 1e58f2924d4597226b7277daa460a3534106b8d4b68c32998a7afc33d03100b6
+          RECORD_POOL: 636c4baa07a9aa682f4fb8cdc5265cdcb5f92a93e0ff1b9f6a48244f5ed39d36
+          RECORD_ROOT: fbabb31493673eb4210917b9cc4e699c77142c737154f0a5af2f34410b11d8db
         working-directory: ${{ runner.temp }}
         run: |
           curl --fail --silent --show-error --location --retry 3 --output browse.tar.gz \
