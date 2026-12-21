@@ -118,8 +118,6 @@ APPEARANCE_RECORD_FIELDS=dict(
         source_locator='Utf8',
         name_key='Utf8',
         name='Utf8',
-        rank='Utf8',
-        credentials='Utf8',
         honorific='Utf8',
         given='Utf8',
         middle='Utf8',
@@ -136,6 +134,8 @@ APPEARANCE_RECORD_FIELDS=dict(
         testified='Boolean',
         bioguide_id='Utf8',
         document_links=list_of('Utf8'),
+        rank='Utf8',
+        credentials='Utf8',
     )),
     held_dates=list_of('Utf8'),
     title='Utf8',
@@ -513,7 +513,8 @@ def registry_inputs(directory,*,root=ROOT):
             value=validate_appearance_overrides(value)
         if not isinstance(value,list) or any(not isinstance(row,dict) for row in value):
             raise ValueError('Registry must contain records: '+name)
-        REVIEWED_REGISTRIES.get(name,lambda rows:None)(value)
+        if name!='appearance_overrides':
+            REVIEWED_REGISTRIES.get(name,lambda rows:None)(value)
         inputs.append(json_input(directory,name,value,**fields))
     return inputs
 
@@ -1756,8 +1757,7 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
         FROM selected_appearance_records r
         WHERE r.status='completed'
     ), candidate_app_shas AS (
-        SELECT DISTINCT arrow_cast(decode(record_sha_hex,'hex'),'FixedSizeBinary(32)') AS sha256,
-            record_sha_hex
+        SELECT DISTINCT arrow_cast(decode(record_sha_hex,'hex'),'FixedSizeBinary(32)') AS sha256
         FROM selected_app_records WHERE record_sha_hex IS NOT NULL
     ), good_containers AS (
         SELECT DISTINCT receipt_key,receipt_line FROM good_archive_containers
@@ -1766,11 +1766,12 @@ def appearance_steps(*,root=ROOT,has_rank_credentials=True):
             coalesce(c.url,c.requested_url,c.context_url) AS source_url
         FROM good_containers gc
         RIGHT JOIN (
-            SELECT cas.record_sha_hex,c.receipt_key,c.receipt_line,c.url,c.requested_url,c.context_url,
+            SELECT encode(c.sha256,'hex') AS record_sha_hex,c.receipt_key,c.receipt_line,c.url,c.requested_url,c.context_url,
                 c.mode,c.complete,c.outcome,c.http_status,c.fidelity,c.original_path,c.member_path
-            FROM candidate_app_shas cas
-            JOIN captures c ON c.sha256=cas.sha256
+            FROM captures c
+            JOIN candidate_app_shas cas ON c.sha256=cas.sha256
             WHERE c.sha256 IS NOT NULL AND c.outcome IN ('stored','unchanged')
+              AND coalesce(c.url,c.requested_url,c.context_url) IS NOT NULL
         ) c ON gc.receipt_key=c.receipt_key AND gc.receipt_line=c.receipt_line
         WHERE (c.mode='fetch' AND c.complete AND c.http_status BETWEEN 200 AND 299)
            OR (c.mode='fetch' AND c.fidelity='retained-file' AND nullif(trim(c.original_path),'') IS NOT NULL)

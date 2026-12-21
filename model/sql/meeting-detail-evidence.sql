@@ -36,6 +36,6 @@ WITH expanded AS (
  LEFT JOIN selected_appearance_records a ON c.sha256=decode(a.record_sha_hex,'hex')
   AND a.source='congress_gov' AND a.status='completed'
   AND (a.parser_version IN ({{QUALIFIED_DETAIL_VERSIONS}})
-   OR regexp_like(a.parser_version, '^congress_gov:v[2-9][0-9]*$'))
+   OR regexp_like(a.parser_version, '^congress_gov:v([2-9]|[1-9][0-9]+)$'))
 )
 SELECT DISTINCT * FROM bound WHERE event_id IS NOT NULL

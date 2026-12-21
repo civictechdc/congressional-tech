@@ -17,7 +17,12 @@ from viewer_publication.appearance_overrides import (
     load_appearance_overrides,
     validate_appearance_overrides,
 )
-from viewer_publication.archive_model import ROOT, registry_inputs
+from viewer_publication.archive_model import (
+    APPEARANCE_RECORD_FIELDS,
+    ROOT,
+    prepare_model_inputs,
+    registry_inputs,
+)
 from viewer_publication.archive_model_profile import _definition_hashes
 
 HELD_UNSAFE_WITNESS_KEYS = frozenset({
@@ -148,6 +153,8 @@ def test_effective_appearance_records_on_real_iceberg_table(tmp_path):
     sha_empty = 'c' * 64
     sha_pass = 'd' * 64
     sha_held = 'e' * 64
+    sha_split_only = 'f' * 64
+    sha_patch_only = '0' * 64
 
     seed_rows = [
         dict(
@@ -195,6 +202,24 @@ def test_effective_appearance_records_on_real_iceberg_table(tmp_path):
                               organization='Original Org', display_order=1)],
             held_dates=[], title='Held', created=None, committees=[], committee_members=[],
         ),
+        dict(
+            record_sha=sha_split_only, parser_version='v1', status='completed', error_type=None,
+            source='mods', event_id=105, package_id='CHRG-118hhrg105', declared_base=None,
+            collection_state='present',
+            appearances=[
+                _row('mods:witness[1]', name='First Witness', name_key='first witness', display_order=1),
+                _row('mods:witness[2]', name='Split A; Split B', name_key='split a split b', display_order=2),
+                _row('mods:witness[3]', name='Third Witness', name_key='third witness', display_order=3),
+            ],
+            held_dates=[], title='Split Only', created=None, committees=[], committee_members=[],
+        ),
+        dict(
+            record_sha=sha_patch_only, parser_version='v1', status='completed', error_type=None,
+            source='mods', event_id=106, package_id='CHRG-118hhrg106', declared_base=None,
+            collection_state='present',
+            appearances=[_row('mods:witness[1]', name='Solo Old', name_key='solo old', display_order=10)],
+            held_dates=[], title='Patch Only', created=None, committees=[], committee_members=[],
+        ),
     ]
     pq.write_table(ar.table(seed_rows), tmp_path / 'seed.parquet')
 
@@ -218,6 +243,15 @@ def test_effective_appearance_records_on_real_iceberg_table(tmp_path):
                   base_locator='mods:witness[1]', status='held_pending_identity_review',
                   action='replace_rows',
                   rows=[_row('mods:witness[1]', name='Must Not Appear', organization='Wrong Org', display_order=1)]),
+        _override('ov-split-only', package_id='CHRG-118hhrg105', record_sha=sha_split_only,
+                  base_locator='mods:witness[2]', action='replace_rows',
+                  rows=[
+                      _row('mods:witness[2]', name='Split A', name_key='split a', display_order=2),
+                      _row('mods:witness[2]/part[2]', name='Split B', name_key='split b', display_order=3),
+                  ]),
+        _override('ov-patch-only', package_id='CHRG-118hhrg106', record_sha=sha_patch_only,
+                  base_locator='mods:witness[1]', action='patch_fields',
+                  rows=[_row('mods:witness[1]', name='Solo New', name_key='solo new')]),
     ])
 
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
@@ -287,7 +321,7 @@ def test_effective_appearance_records_on_real_iceberg_table(tmp_path):
         assert [r['plan'] for r in result['explain'] if r['plan_type'] == 'physical_plan_error'] == []
 
     by_sha = {r['record_sha_hex']: r for r in pq.read_table(tmp_path / 'job/effective.parquet').to_pylist()}
-    assert set(by_sha) == {sha_mixed, sha_all_sup, sha_empty, sha_pass, sha_held}
+    assert set(by_sha) == {sha_mixed, sha_all_sup, sha_empty, sha_pass, sha_held, sha_split_only, sha_patch_only}
 
     mixed_apps = by_sha[sha_mixed]['appearances']
     assert [(a['source_locator'], a['name'], a['position'], a['organization'], a['rank'], a['document_links'])
@@ -299,8 +333,22 @@ def test_effective_appearance_records_on_real_iceberg_table(tmp_path):
     ]
     assert mixed_apps[0]['panel'] == 'Panel 1'
     assert mixed_apps[0]['panel_order'] == 1
-    assert mixed_apps[0]['display_order'] == 1
+    assert [a['display_order'] for a in mixed_apps] == [1, 2, 3, 4]
     assert by_sha[sha_mixed]['collection_state'] == 'present'
+
+    # Split override renumbers display_order so witness[2]/part[2] never collides or interleaves with witness[3].
+    split_apps = sorted(by_sha[sha_split_only]['appearances'], key=lambda a: (a['panel_order'] or 0, a['display_order']))
+    assert [(a['source_locator'], a['name'], a['display_order']) for a in split_apps] == [
+        ('mods:witness[1]', 'First Witness', 1),
+        ('mods:witness[2]', 'Split A', 2),
+        ('mods:witness[2]/part[2]', 'Split B', 3),
+        ('mods:witness[3]', 'Third Witness', 4),
+    ]
+
+    # Single-row patch without split/suppress keeps its original display_order intact.
+    assert [(a['source_locator'], a['name'], a['display_order']) for a in by_sha[sha_patch_only]['appearances']] == [
+        ('mods:witness[1]', 'Solo New', 10),
+    ]
 
     # All-suppressed keeps parent row with typed empty list and updates collection_state.
     assert by_sha[sha_all_sup]['appearances'] == []
@@ -405,3 +453,75 @@ def test_effective_appearance_records_legacy_schema_without_rank_credentials(tmp
 
     empty_by_sha = {r['record_sha_hex']: r for r in pq.read_table(tmp_path / 'job-empty/effective.parquet').to_pylist()}
     assert empty_by_sha[sha_patch]['appearances'][0]['name'] == 'Jane Old'
+
+
+def test_prepare_model_inputs_python_list_applies_override_with_aligned_struct_order(tmp_path):
+    from archive_job_fixture import real_model_spec, spicy_input
+    from congress_api.lake import meeting_records
+
+    lake_schema = json.loads((ROOT / 'model/lake/appearance-records.schema.json').read_text())
+    lake_elem_fields = [f['name'] for f in next(f for f in lake_schema['fields'] if f['name'] == 'appearances')['type']['element']['fields']]
+    model_elem_fields = [f['name'] for f in APPEARANCE_RECORD_FIELDS['appearances']['List']['data_type']['Struct']]
+    assert model_elem_fields == lake_elem_fields
+    assert model_elem_fields[-2:] == ['rank', 'credentials']
+
+    value, _digest, _html = real_model_spec(tmp_path)
+    empty = {}
+    for name in ('captures', 'readings', 'filename_readings'):
+        empty[name] = tmp_path / f'empty-{name}.parquet'
+        pq.write_table(pq.read_schema(value[name]['path']).empty_table(), empty[name])
+
+    # Real active split override from model/registries/appearance-overrides.json (CHRG-106shrg73433 witness[7]).
+    target_sha = '3a1371a2bb4f19d3b7d9301421e237005a2442475b4acfbb5e1381c57580c600'
+    py_records = [dict(
+        record_sha=target_sha,
+        parser_version=ar.current_versions()['mods'],
+        status='completed',
+        source='mods',
+        package_id='CHRG-106shrg73433',
+        collection_state='present',
+        appearances=[
+            _row(f'mods:witness[{i}]', name=f'Witness {i}', name_key=f'witness {i}', display_order=i)
+            for i in range(1, 9)
+        ],
+    )]
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        prepared = prepare_model_inputs(
+            **empty,
+            parser_versions=dict(
+                value['parser_versions'],
+                meeting_records=meeting_records.current_versions(),
+                appearance_records=ar.current_versions(),
+            ),
+            catalog_version=value['catalog_version'],
+            engine=engine,
+            scratch=tmp_path / 'prepared',
+            meeting_records=[],
+            appearance_records=py_records,
+            spicy_regs=spicy_input(),
+            include_entities=True,
+        )
+        steps = [
+            s for s in prepared['prelude']
+            if s['name'] in ('selected_appearance_records_raw', 'selected_appearance_records')
+        ]
+        assert [s['name'] for s in steps] == ['selected_appearance_records_raw', 'selected_appearance_records']
+        needed = {'appearance_records_input', 'appearance_overrides', 'parser_versions'}
+        inputs = [item for item in prepared['inputs'] if item['name'] in needed]
+        run_job(
+            tmp_path / 'job',
+            engine,
+            inputs=inputs,
+            steps=steps,
+            outputs=[parquet_output(tmp_path / 'job', 'effective', 'SELECT * FROM selected_appearance_records',
+                                    ['record_sha_hex', 'source'])],
+        )
+
+    [rec] = pq.read_table(tmp_path / 'job/effective.parquet').to_pylist()
+    assert rec['record_sha_hex'] == target_sha
+    assert [(a['source_locator'], a['name'], a['display_order']) for a in rec['appearances'][5:]] == [
+        ('mods:witness[6]', 'Witness 6', 6),
+        ('mods:witness[7]', 'Kenneth Wykle', 7),
+        ('mods:witness[7]/part[2]', 'Peter "Jack" Basso Jr.', 8),
+        ('mods:witness[8]', 'Witness 8', 9),
+    ]

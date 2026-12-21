@@ -7,6 +7,9 @@
 -- For patch_fields, non-null scalar fields overwrite base values while null leaves base intact;
 -- a non-empty document_links list replaces base links, and an empty list preserves base links
 -- (use replace_rows to explicitly clear fields or document_links).
+-- When an active override splits a base row (replace_rows with >1 row) or suppresses a row,
+-- display_order is renumbered sequentially by (base_ordinal, part_ordinal) across the record so
+-- split parts stay contiguous and ordered ahead of subsequent untouched witnesses.
 WITH active_overrides AS (
  SELECT override_id,source,record_sha,base_locator,action,rows
  FROM appearance_overrides
@@ -36,58 +39,59 @@ WITH active_overrides AS (
  FROM active_overrides ov
  RIGHT JOIN keyed_base b
   ON b.source=ov.source AND b.record_sha_hex=ov.record_sha AND b.locator=ov.base_locator
+), renumber_keys AS (
+ SELECT DISTINCT record_sha_hex,source
+ FROM matched_base
+ WHERE action='suppress'
+  OR (action='replace_rows' AND coalesce(array_length(rows),0)>1)
 ), unchanged_affected AS (
  SELECT record_sha_hex,source,base_ordinal,cast(0 AS BIGINT) AS part_ordinal,
-  named_struct(
-    'source_locator',locator,
-    'name_key',a['name_key'],
-    'name',a['name'],
-    'honorific',a['honorific'],
-    'given',a['given'],
-    'middle',a['middle'],
-    'family',a['family'],
-    'suffix',a['suffix'],
-    'position',a['position'],
-    'organization',a['organization'],
-    'on_behalf_of',a['on_behalf_of'],
-    'location',a['location'],
-    'panel',a['panel'],
-    'panel_order',cast(a['panel_order'] AS INT),
-    'display_order',cast(a['display_order'] AS INT),
-    'witness_type',a['witness_type'],
-    'testified',a['testified'],
-    'bioguide_id',a['bioguide_id'],
-    'document_links',coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')),
-    'rank',a['rank'],
-    'credentials',a['credentials']
-  ) AS a
+  locator AS source_locator,
+  a['name_key'] AS name_key,
+  a['name'] AS name,
+  a['honorific'] AS honorific,
+  a['given'] AS given,
+  a['middle'] AS middle,
+  a['family'] AS family,
+  a['suffix'] AS suffix,
+  a['position'] AS position,
+  a['organization'] AS organization,
+  a['on_behalf_of'] AS on_behalf_of,
+  a['location'] AS location,
+  a['panel'] AS panel,
+  cast(a['panel_order'] AS INT) AS panel_order,
+  cast(a['display_order'] AS INT) AS display_order,
+  a['witness_type'] AS witness_type,
+  a['testified'] AS testified,
+  a['bioguide_id'] AS bioguide_id,
+  coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS document_links,
+  a['rank'] AS rank,
+  a['credentials'] AS credentials
  FROM matched_base
  WHERE action IS NULL
 ), patched_affected AS (
  SELECT record_sha_hex,source,base_ordinal,cast(0 AS BIGINT) AS part_ordinal,
-  named_struct(
-    'source_locator',coalesce(nullif(trim(ov_row['source_locator']),''),locator),
-    'name_key',coalesce(ov_row['name_key'],a['name_key']),
-    'name',coalesce(ov_row['name'],a['name']),
-    'honorific',coalesce(ov_row['honorific'],a['honorific']),
-    'given',coalesce(ov_row['given'],a['given']),
-    'middle',coalesce(ov_row['middle'],a['middle']),
-    'family',coalesce(ov_row['family'],a['family']),
-    'suffix',coalesce(ov_row['suffix'],a['suffix']),
-    'position',coalesce(ov_row['position'],a['position']),
-    'organization',coalesce(ov_row['organization'],a['organization']),
-    'on_behalf_of',coalesce(ov_row['on_behalf_of'],a['on_behalf_of']),
-    'location',coalesce(ov_row['location'],a['location']),
-    'panel',coalesce(ov_row['panel'],a['panel']),
-    'panel_order',cast(coalesce(ov_row['panel_order'],a['panel_order']) AS INT),
-    'display_order',cast(coalesce(ov_row['display_order'],a['display_order']) AS INT),
-    'witness_type',coalesce(ov_row['witness_type'],a['witness_type']),
-    'testified',coalesce(ov_row['testified'],a['testified']),
-    'bioguide_id',coalesce(ov_row['bioguide_id'],a['bioguide_id']),
-    'document_links',CASE WHEN coalesce(array_length(ov_row['document_links']),0)>0 THEN ov_row['document_links'] ELSE coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) END,
-    'rank',coalesce(ov_row['rank'],a['rank']),
-    'credentials',coalesce(ov_row['credentials'],a['credentials'])
-  ) AS a
+  coalesce(nullif(trim(ov_row['source_locator']),''),locator) AS source_locator,
+  coalesce(ov_row['name_key'],a['name_key']) AS name_key,
+  coalesce(ov_row['name'],a['name']) AS name,
+  coalesce(ov_row['honorific'],a['honorific']) AS honorific,
+  coalesce(ov_row['given'],a['given']) AS given,
+  coalesce(ov_row['middle'],a['middle']) AS middle,
+  coalesce(ov_row['family'],a['family']) AS family,
+  coalesce(ov_row['suffix'],a['suffix']) AS suffix,
+  coalesce(ov_row['position'],a['position']) AS position,
+  coalesce(ov_row['organization'],a['organization']) AS organization,
+  coalesce(ov_row['on_behalf_of'],a['on_behalf_of']) AS on_behalf_of,
+  coalesce(ov_row['location'],a['location']) AS location,
+  coalesce(ov_row['panel'],a['panel']) AS panel,
+  cast(coalesce(ov_row['panel_order'],a['panel_order']) AS INT) AS panel_order,
+  cast(coalesce(ov_row['display_order'],a['display_order']) AS INT) AS display_order,
+  coalesce(ov_row['witness_type'],a['witness_type']) AS witness_type,
+  coalesce(ov_row['testified'],a['testified']) AS testified,
+  coalesce(ov_row['bioguide_id'],a['bioguide_id']) AS bioguide_id,
+  CASE WHEN coalesce(array_length(ov_row['document_links']),0)>0 THEN ov_row['document_links'] ELSE coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) END AS document_links,
+  coalesce(ov_row['rank'],a['rank']) AS rank,
+  coalesce(ov_row['credentials'],a['credentials']) AS credentials
  FROM (
   SELECT record_sha_hex,source,base_ordinal,locator,a,unnest(rows) AS ov_row
   FROM matched_base
@@ -95,29 +99,27 @@ WITH active_overrides AS (
  )
 ), replaced_affected AS (
  SELECT record_sha_hex,source,base_ordinal,part_ordinal,
-  named_struct(
-    'source_locator',ov_row['source_locator'],
-    'name_key',ov_row['name_key'],
-    'name',ov_row['name'],
-    'honorific',ov_row['honorific'],
-    'given',ov_row['given'],
-    'middle',ov_row['middle'],
-    'family',ov_row['family'],
-    'suffix',ov_row['suffix'],
-    'position',ov_row['position'],
-    'organization',ov_row['organization'],
-    'on_behalf_of',ov_row['on_behalf_of'],
-    'location',ov_row['location'],
-    'panel',ov_row['panel'],
-    'panel_order',cast(ov_row['panel_order'] AS INT),
-    'display_order',cast(ov_row['display_order'] AS INT),
-    'witness_type',ov_row['witness_type'],
-    'testified',ov_row['testified'],
-    'bioguide_id',ov_row['bioguide_id'],
-    'document_links',coalesce(ov_row['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')),
-    'rank',ov_row['rank'],
-    'credentials',ov_row['credentials']
-  ) AS a
+  ov_row['source_locator'] AS source_locator,
+  ov_row['name_key'] AS name_key,
+  ov_row['name'] AS name,
+  ov_row['honorific'] AS honorific,
+  ov_row['given'] AS given,
+  ov_row['middle'] AS middle,
+  ov_row['family'] AS family,
+  ov_row['suffix'] AS suffix,
+  ov_row['position'] AS position,
+  ov_row['organization'] AS organization,
+  ov_row['on_behalf_of'] AS on_behalf_of,
+  ov_row['location'] AS location,
+  ov_row['panel'] AS panel,
+  cast(ov_row['panel_order'] AS INT) AS panel_order,
+  cast(ov_row['display_order'] AS INT) AS display_order,
+  ov_row['witness_type'] AS witness_type,
+  ov_row['testified'] AS testified,
+  ov_row['bioguide_id'] AS bioguide_id,
+  coalesce(ov_row['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS document_links,
+  ov_row['rank'] AS rank,
+  ov_row['credentials'] AS credentials
  FROM (
   SELECT record_sha_hex,source,base_ordinal,
    unnest(rows) AS ov_row,
@@ -131,10 +133,41 @@ WITH active_overrides AS (
  SELECT * FROM patched_affected
  UNION ALL
  SELECT * FROM replaced_affected
+), ordered_affected AS (
+ SELECT
+  c.record_sha_hex,c.source,c.base_ordinal,c.part_ordinal,
+  named_struct(
+    'source_locator',c.source_locator,
+    'name_key',c.name_key,
+    'name',c.name,
+    'honorific',c.honorific,
+    'given',c.given,
+    'middle',c.middle,
+    'family',c.family,
+    'suffix',c.suffix,
+    'position',c.position,
+    'organization',c.organization,
+    'on_behalf_of',c.on_behalf_of,
+    'location',c.location,
+    'panel',c.panel,
+    'panel_order',c.panel_order,
+    'display_order',CASE WHEN rk.record_sha_hex IS NOT NULL
+      THEN cast(row_number() OVER (PARTITION BY c.record_sha_hex,c.source ORDER BY c.base_ordinal ASC,c.part_ordinal ASC) AS INT)
+      ELSE c.display_order END,
+    'witness_type',c.witness_type,
+    'testified',c.testified,
+    'bioguide_id',c.bioguide_id,
+    'document_links',c.document_links,
+    'rank',c.rank,
+    'credentials',c.credentials
+  ) AS a
+ FROM renumber_keys rk
+ RIGHT JOIN combined_affected c
+  ON rk.source=c.source AND rk.record_sha_hex=c.record_sha_hex
 ), rebuilt_arrays AS (
  SELECT record_sha_hex,source,
   array_agg(a ORDER BY base_ordinal ASC,part_ordinal ASC) AS appearances
- FROM combined_affected
+ FROM ordered_affected
  GROUP BY record_sha_hex,source
 ), affected_results AS (
  SELECT k.record_sha_hex,k.source,

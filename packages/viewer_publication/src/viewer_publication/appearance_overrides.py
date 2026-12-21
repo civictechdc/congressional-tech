@@ -262,22 +262,28 @@ def effective_appearance_step(*, root: Path = ROOT, has_rank_credentials: bool =
         # Strip rank/credentials projections so legacy 19-field schemas match on both branches.
         replacements = (
             (
-                "    'document_links',coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')),\n"
-                "    'rank',a['rank'],\n"
-                "    'credentials',a['credentials']\n",
-                "    'document_links',coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))\n",
+                "  coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS document_links,\n"
+                "  a['rank'] AS rank,\n"
+                "  a['credentials'] AS credentials\n",
+                "  coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS document_links\n",
             ),
             (
-                "    'document_links',CASE WHEN coalesce(array_length(ov_row['document_links']),0)>0 THEN ov_row['document_links'] ELSE coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) END,\n"
-                "    'rank',coalesce(ov_row['rank'],a['rank']),\n"
-                "    'credentials',coalesce(ov_row['credentials'],a['credentials'])\n",
-                "    'document_links',CASE WHEN coalesce(array_length(ov_row['document_links']),0)>0 THEN ov_row['document_links'] ELSE coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) END\n",
+                "  CASE WHEN coalesce(array_length(ov_row['document_links']),0)>0 THEN ov_row['document_links'] ELSE coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) END AS document_links,\n"
+                "  coalesce(ov_row['rank'],a['rank']) AS rank,\n"
+                "  coalesce(ov_row['credentials'],a['credentials']) AS credentials\n",
+                "  CASE WHEN coalesce(array_length(ov_row['document_links']),0)>0 THEN ov_row['document_links'] ELSE coalesce(a['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) END AS document_links\n",
             ),
             (
-                "    'document_links',coalesce(ov_row['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')),\n"
-                "    'rank',ov_row['rank'],\n"
-                "    'credentials',ov_row['credentials']\n",
-                "    'document_links',coalesce(ov_row['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))\n",
+                "  coalesce(ov_row['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS document_links,\n"
+                "  ov_row['rank'] AS rank,\n"
+                "  ov_row['credentials'] AS credentials\n",
+                "  coalesce(ov_row['document_links'],arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)')) AS document_links\n",
+            ),
+            (
+                "    'document_links',c.document_links,\n"
+                "    'rank',c.rank,\n"
+                "    'credentials',c.credentials\n",
+                "    'document_links',c.document_links\n",
             ),
             (
                 "   'document_links',arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'),\n"
