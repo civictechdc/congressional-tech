@@ -2058,6 +2058,7 @@ def test_ct_30fp_congress_gov_invalid_witness_items_and_sql_per_context_freshnes
                {"name": "congress_gov_witness_items", "sql": (ROOT / "model/sql/congress-gov-witness-items.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "congress_gov_retained_witnesses", "sql": (ROOT / "model/sql/congress-gov-retained-witnesses.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "appearance_occurrences", "sql": (ROOT / "model/sql/appearance-occurrences.sql").read_text(encoding="utf-8"), "materialize": True},
+               {"name": "witness_locator_carry", "sql": (ROOT / "model/sql/witness-locator-carry.sql").read_text(encoding="utf-8"), "materialize": True},
                {"name": "resolved", "sql": resolved_sql, "materialize": True}],
         outputs=[],
         queries=[
