@@ -2728,14 +2728,16 @@ RIGHT JOIN with_wd_decision ws ON brm.bag_key=ws.bag_key""",materialize=True),
  FROM inherited_counts ic
  JOIN organizations o ON o.org_id=ic.target_org_id
 )
+-- A corrected affiliation can remove the last prior spelling. Retain the
+-- key without inferring a successor from the witness who supplied it.
 SELECT
- r.old_org_id,
+ g.old_org_id,
  r.target_org_id AS org_id,
- CASE WHEN r.target_count=1 THEN 'merged' ELSE 'split_from' END AS event,
+ CASE WHEN r.target_org_id IS NULL THEN 'unresolved'
+      WHEN r.target_count=1 THEN 'merged' ELSE 'split_from' END AS event,
  rm.release
-FROM ranked_targets r
-CROSS JOIN org_release_meta rm
-WHERE r.rn=1""",materialize=True),
+FROM ranked_targets r RIGHT JOIN gone_orgs g ON g.old_org_id=r.old_org_id AND r.rn=1
+CROSS JOIN org_release_meta rm""",materialize=True),
         dict(name='organization_redirects',sql=(sql_dir/'org-priors.sql').read_text(),materialize=True),
         dict(name='org_bag_to_org',sql="""SELECT DISTINCT m.bag_key,a.org_id
 FROM org_group_anchors a
@@ -3468,7 +3470,7 @@ def build_prepared_release(prepared,*,engine,output,root=ROOT,emit_debug_evidenc
         dict(name='component_meeting_links',sql=(Path(root)/'model/sql/component-meeting-links.sql').read_text(),materialize=True)]
     steps += [dict(name='base_normalized',sql=(Path(root)/'model/sql/document-normalized.sql').read_text()+' UNION ALL '+(Path(root)/'model/sql/document-recovery-normalized.sql').read_text(),materialize=True)]
     steps += [dict(name='html_uuid_candidates',sql="SELECT doc_key,component,filename,source_url FROM base_normalized WHERE format='html' AND regexp_like(coalesce(filename,''),'(?i)^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$')",materialize=True)]
-    steps += _sql_steps(['titles','gpo-mods-fields','gpo-mods-packages','gpo-mods-granules','landing-page-print-numbers','document-print-numbers','document-hearing-date-corrections','transcript-print-covers','body-cover-kinds','html-uuid-slug-fills'],root=root)
+    steps += _sql_steps(['gpo-mods-fields','titles','gpo-mods-packages','gpo-mods-granules','landing-page-print-numbers','document-print-numbers','document-hearing-date-corrections','transcript-print-covers','body-cover-kinds','html-uuid-slug-fills'],root=root)
     from viewer_publication.archive_model_profile import completeness_checks
     steps += application_steps(root=root)
     steps += _sql_steps(PAGE_METADATA_STEPS,root=root)

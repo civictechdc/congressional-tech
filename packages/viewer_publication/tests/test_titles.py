@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 from docspec_client.client import NativeDatasets
-from congress_api.retention.provenance import json_input, run_job
+from congress_api.retention.provenance import json_input, list_of, run_job, struct
 
 ROOT = Path(__file__).parents[3]
 
 
 def test_titles_keep_each_rule_and_name_the_winning_candidate(tmp_path):
-    def doc(component, own=None, own_source='page_title', link=None, mods=None, filename='file.pdf'):
+    def doc(component, own=None, own_source='page_title', link=None, mods=None, filename='file.pdf', package_id=None):
         return dict(doc_key='doc:' + component, component=component, filename=filename, own_title=own,
-                    own_title_source=own if own is None else own_source, link_title=link, mods_title=mods)
+                    own_title_source=own if own is None else own_source, link_title=link, mods_title=mods, package_id=package_id)
     docs = [doc('own', own='Hearing on Rural Lands', link='Committee link', mods='MODS fallback ignored'),
             doc('heading', own='Opening Statement of Chairman Smith', own_source='page_heading'),
             doc('label_then_link', own='Testimony', link='Statement of Dr. Lee'),
@@ -23,6 +23,10 @@ def test_titles_keep_each_rule_and_name_the_winning_candidate(tmp_path):
             doc('label_no_file', own='Testimony', filename=''),
             doc('mods_only', mods='IMPLEMENTATION OF THE FARM BILL'),
             doc('mods_strip_dash', mods='- CLEAN ENERGY DEPLOYMENT'),
+            doc('report', package_id='CRPT-119hrpt1'),
+            doc('report_link', package_id='CRPT-119hrpt1', link='Publisher link title'),
+            doc('conflicting', package_id='CRPT-119hrpt2'),
+            doc('hearing', package_id='CHRG-119hhrg1'),
             doc('official'), doc('formats'), doc('both'), doc('edition'), doc('rendition_label'),
             doc('copy'), doc('copy_label', link='Witness Testimony'),
             doc('corrected', own='Hearing as listed')]
@@ -41,9 +45,16 @@ def test_titles_keep_each_rule_and_name_the_winning_candidate(tmp_path):
     annotations = [dict(source_id=s, reading_title=r, reading_source=None if r is None else 'page_title', listing_title=l)
                    for s, (r, l) in readings.items()]
     rules = json.loads((ROOT / 'model/registries/title-rules.json').read_text())
+    report_readings = [dict(title=title, fields=[dict(field='package_id', value=pid)]) for pid, title in [
+        ('CRPT-119hrpt1', 'Report on public lands'), ('CRPT-119hrpt1', 'Report on public lands'),
+        ('CRPT-119hrpt2', 'First report'), ('CRPT-119hrpt2', 'Different report'),
+        ('CHRG-119hhrg1', 'Hearing titles come from the hearing package'),
+    ]]
     inputs = [
+        json_input(tmp_path, 'report_readings', report_readings, title='Utf8', fields=list_of(struct(field='Utf8', value='Utf8'))),
+        json_input(tmp_path, 'unrelated_mods_errata', [], record_sha_hex='Utf8'),
         json_input(tmp_path, 'base_normalized', docs, doc_key='Utf8', component='Utf8', filename='Utf8', own_title='Utf8',
-                   own_title_source='Utf8', link_title='Utf8', mods_title='Utf8'),
+                   own_title_source='Utf8', link_title='Utf8', mods_title='Utf8', package_id='Utf8'),
         json_input(tmp_path, 'saved_files', files, component='Utf8', source_id='Utf8', body_sha='Utf8', format='Utf8', saved_rank='Int64'),
         json_input(tmp_path, 'source_annotations', annotations, source_id='Utf8', reading_title='Utf8', reading_source='Utf8', listing_title='Utf8'),
         json_input(tmp_path, 'recovered_copy_fills', [dict(component='copy', title='Recovered copy title'), dict(component='copy_label', title='Biography')],
@@ -57,7 +68,10 @@ def test_titles_keep_each_rule_and_name_the_winning_candidate(tmp_path):
         json_input(tmp_path, 'title_rules', [dict(id=r['id'], kind=r['kind'], pattern=r['pattern']) for r in rules],
                    id='Utf8', kind='Utf8', pattern='Utf8')]
     result = run_job(tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs,
-        steps=[dict(name='titles', sql=(ROOT / 'model/sql/titles.sql').read_text(), materialize=True)], outputs=[],
+        steps=[dict(name='selected_readings', sql="""SELECT sha256(title) AS body_sha,
+                    'gpo_mods' AS parser, 'completed' AS status, title, fields FROM report_readings""", materialize=True),
+               dict(name='gpo_mods_fields', sql=(ROOT / 'model/sql/gpo-mods-fields.sql').read_text(), materialize=True),
+               dict(name='titles', sql=(ROOT / 'model/sql/titles.sql').read_text(), materialize=True)], outputs=[],
         queries=[dict(name='titles', sql='SELECT doc_key,title,title_source FROM titles ORDER BY doc_key')])
     got = {row['doc_key'][4:]: (row['title'], row['title_source']) for row in result['titles']}
     assert got == {
@@ -66,6 +80,8 @@ def test_titles_keep_each_rule_and_name_the_winning_candidate(tmp_path):
         'label_then_link': ('Statement of Dr. Lee', 'link_text'),             # ct-ccsi: a label alone names nothing
         'label_witness': ('Biography - Hon. Jane Doe', 'label_witness'),      # the recovery copy lacked bare "biography"
         'label_no_file': ('Testimony', 'page_title'),                         # kept only with no filename to show
+        'report': ('Report on public lands', 'mods_title'),
+        'report_link': ('Publisher link title', 'link_text'),
         'mods_only': ('IMPLEMENTATION OF THE FARM BILL', 'mods_title'),
         'mods_strip_dash': ('CLEAN ENERGY DEPLOYMENT', 'mods_title'),
         'official': ('Mr. Steve Mathison', 'copy_link_text'),
