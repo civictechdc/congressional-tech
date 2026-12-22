@@ -507,4 +507,298 @@ def test_export_reuses_engine_output_facts_and_publish_head_dedup_skips_rehash_a
     assert stages == []
 
 
+def test_short_circuit_json_bytes_matches_unoptimized_export_bytes_and_edge_cases(tmp_path):
+    """Exact byte-for-byte `export.parquet` and `max_json_bytes` parity across tricky UTF-8 and boundaries."""
+    from congress_api.retention.provenance import run_job
+
+    bound = 256
+    all_controls = ''.join(chr(c) for c in range(0x20)) + '\x7f'
+    cases = {
+        'empty': '',
+        'ascii_short': 'Hello Congress.',
+        'all_c0_controls': all_controls + '"\\quotes\\and\\slashes"',
+        'utf8_multibyte': 'Café ✓ 𝄞 ' * 10,
+        # Shorter raw text packed with \x00 (ub = 40*6+2 = 242 <= 256) beats longer plain ASCII (200+2 = 202)!
+        'control_winner': '\x00' * 40,
+        'ascii_longer_loser': 'a' * 200,
+        # Exact boundary around bound=256 (ub > 256 for raw len >= 43)
+        'exact_minus_1': 'b' * (bound - 3),  # json_bytes = 255
+        'exact_bound': 'c' * (bound - 2),    # json_bytes = 256 (must NOT truncate)
+        'exact_plus_1': 'd' * (bound - 1),   # json_bytes = 257 (MUST truncate)
+        'escaped_over': 'x"y\\\x01\n' * 80,  # truncated with escapes
+    }
+    rows = [
+        dict(body_sha=digest(k), parser='pdf_text', parser_version=VERSIONS['pdf_text'], text=v,
+             page_offsets=[0], ocr_pages=[], text_sha256=sha256(v.encode()).digest(), macos_build=None)
+        for k, v in cases.items()
+    ]
+    bt_path = tmp_path / 'bt.parquet'
+    detail_path = tmp_path / 'detail.parquet'
+    pq.write_table(pa.Table.from_pylist(rows, schema=body_text._text_schema()), bt_path)
+    pq.write_table(pa.table({'saved_body': pa.array([digest(k) for k in cases], pa.binary(32))}), detail_path)
+
+    definition = dict(export.load_definition(), max_text_json_bytes=bound)
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        pointer = export.export(
+            engine=engine, work=tmp_path / 'opt', body_text=bt_path, detail=detail_path,
+            definition=definition, release_id='r' * 64,
+        )
+        # Reference un-short-circuited native job with the exact same Parquet settings.
+        floor_chars = (bound - 2) // 6
+        proportional = f'cast(floor(character_length(text)*{bound - 2}/json_bytes) AS BIGINT)'
+        cut = f'substr(text,1,{proportional})'
+        ref_steps = [
+            dict(name='measured', sql=f'''SELECT t.body_sha,t.parser,t.text,t.page_offsets,t.ocr_pages,t.text_sha256,
+                {export.json_bytes_sql('t.text')} AS json_bytes FROM chosen c RIGHT SEMI JOIN body_text t
+                ON c.body_sha=t.body_sha AND c.parser=t.parser AND c.parser_version=t.parser_version'''),
+            dict(name='exported', materialize=True, sql=f'''SELECT body_sha AS saved_body,parser,page_offsets,
+                cardinality(ocr_pages) AS ocr_page_count,json_bytes>{bound} AS truncated,json_bytes,
+                CASE WHEN json_bytes<={bound} THEN text
+                     WHEN {export.json_bytes_sql(cut)}<={bound} THEN {cut}
+                     ELSE substr(text,1,{floor_chars}) END AS text,
+                CASE WHEN json_bytes<={bound} THEN text_sha256
+                     WHEN {export.json_bytes_sql(cut)}<={bound} THEN arrow_cast(sha256({cut}),'FixedSizeBinary(32)')
+                     ELSE arrow_cast(sha256(substr(text,1,{floor_chars})),'FixedSizeBinary(32)') END AS text_sha256
+                FROM measured'''),
+        ]
+        settings = dict(definition['settings'], order_by=[dict(field=k) for k in definition['settings']['order_by']],
+                        dictionary_columns=[], delta_columns=[], key_column=None)
+        ref_out = tmp_path / 'ref.parquet'
+        ref_counts = run_job(
+            tmp_path / 'ref', engine,
+            inputs=[dict(name='body_text', kind='parquet', path=str(bt_path)),
+                    dict(name='chosen', kind='parquet', path=str(tmp_path / 'opt/chosen.parquet'))],
+            steps=ref_steps,
+            outputs=[dict(name='ref.parquet', path=str(ref_out), sql='SELECT * FROM exported', settings=settings)],
+            queries=[
+                dict(name='max_json_bytes', sql='SELECT max(json_bytes) AS m FROM exported'),
+                dict(name='truncated', sql="SELECT lower(encode(saved_body,'hex')) AS sha256 FROM exported "
+                                           "WHERE truncated ORDER BY saved_body"),
+            ],
+        )
+
+    opt_out = tmp_path / 'opt/export.parquet'
+    assert sha256(opt_out.read_bytes()).hexdigest() == sha256(ref_out.read_bytes()).hexdigest()
+    assert pointer['coverage']['max_json_bytes'] == ref_counts['max_json_bytes'][0]['m']
+    assert pointer['truncated_body_sha256'] == [r['sha256'] for r in ref_counts['truncated']]
+    assert sorted(pointer['truncated_body_sha256']) == sorted([digest('exact_plus_1').hex(), digest('escaped_over').hex()])
+
+    # Sub-bound corpus where control_winner (ub=242<=256) strictly beats ascii_longer_loser (lb=202).
+    sub_names = ('empty', 'ascii_short', 'all_c0_controls', 'control_winner', 'ascii_longer_loser')
+    sub_rows = [
+        dict(body_sha=digest(k), parser='pdf_text', parser_version=VERSIONS['pdf_text'], text=cases[k],
+             page_offsets=[0], ocr_pages=[], text_sha256=sha256(cases[k].encode()).digest(), macos_build=None)
+        for k in sub_names
+    ]
+    sub_bt = tmp_path / 'sub_bt.parquet'
+    sub_detail = tmp_path / 'sub_detail.parquet'
+    pq.write_table(pa.Table.from_pylist(sub_rows, schema=body_text._text_schema()), sub_bt)
+    pq.write_table(pa.table({'saved_body': pa.array([digest(k) for k in sub_names], pa.binary(32))}), sub_detail)
+    duck_max = max(duckdb.sql("SELECT strlen(to_json(?::VARCHAR)::VARCHAR)", params=[cases[k]]).fetchone()[0]
+                   for k in sub_names)
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        sub_ptr = export.export(
+            engine=engine, work=tmp_path / 'sub', body_text=sub_bt, detail=sub_detail,
+            definition=dict(export.load_definition(), max_text_json_bytes=1000), release_id='r' * 64,
+        )
+    assert sub_ptr['coverage']['max_json_bytes'] == duck_max
+    assert sub_ptr['coverage']['truncated'] == 0
+
+    # Single empty string corpus (lb == ub == 2) and completely empty corpus (0 rows).
+    one_bt = tmp_path / 'one_bt.parquet'
+    one_detail = tmp_path / 'one_detail.parquet'
+    pq.write_table(pa.Table.from_pylist([sub_rows[0]], schema=body_text._text_schema()), one_bt)
+    pq.write_table(pa.table({'saved_body': pa.array([digest('empty')], pa.binary(32))}), one_detail)
+    empty_detail = tmp_path / 'empty_detail.parquet'
+    pq.write_table(pa.table({'saved_body': pa.array([], pa.binary(32))}), empty_detail)
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        one_ptr = export.export(engine=engine, work=tmp_path / 'one', body_text=one_bt, detail=one_detail,
+                                definition=definition, release_id='r' * 64)
+        empty_ptr = export.export(engine=engine, work=tmp_path / 'empty', body_text=one_bt, detail=empty_detail,
+                                  definition=definition, release_id='r' * 64)
+    assert one_ptr['coverage']['max_json_bytes'] == 2 and one_ptr['coverage']['truncated'] == 0
+    assert empty_ptr['rows'] == 0 and empty_ptr['coverage']['max_json_bytes'] is None
+
+
+def test_export_skips_invalid_selected_text_only_with_valid_matching_proof(tmp_path):
+    """Over real Iceberg snapshots, `export()` skips `invalid_selected_text` iff proof still covers overrides."""
+    from congress_api.lake import body_text_selection, tables as lake_tables
+    from congress_api.retention.provenance import json_input, parquet_output, run_job
+
+    cat = tmp_path / 'cat'
+    bt_tbl = {'namespace': ['ns'], 'name': 'body_text'}
+    rd_tbl = {'namespace': ['ns'], 'name': 'body_text_readings'}
+    ov_ver = sha256(b'ov-ver').hexdigest()
+    other_ver = sha256(b'other-ver').hexdigest()
+    ov_sha = digest('override-body')
+    base_sha = digest('baseline-body')
+    other_sha = digest('other-body')
+
+    def write_rd(name, rows):
+        pdir = tmp_path / f'rd-{name}'
+        pdir.mkdir()
+        src = json_input(pdir, 'rows', rows, **readings._reading_fields())
+        run_job(pdir / 'job', engine, inputs=[src], steps=[],
+                outputs=[parquet_output(tmp_path, f'rd-{name}', f'SELECT {readings._LAKE_READING_COLUMNS} FROM rows', body_text.PK)])
+        return tmp_path / f'rd-{name}.parquet'
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        body_text.create_table(engine=engine, work=tmp_path / 'c-bt', catalog_root=cat, table=bt_tbl,
+                               location=cat / 'bt', create_namespace=True)
+        body_text.create_readings_table(engine=engine, work=tmp_path / 'c-rd', catalog_root=cat, table=rd_tbl,
+                                        location=cat / 'rd')
+
+        bt1 = tmp_path / 'bt1.parquet'
+        pq.write_table(pa.Table.from_pylist([
+            dict(body_sha=base_sha, parser='pdf_text', parser_version=VERSIONS['pdf_text'], text='Base.',
+                 page_offsets=[0], ocr_pages=[], text_sha256=sha256(b'Base.').digest(), macos_build=None),
+            dict(body_sha=ov_sha, parser='pdf_text', parser_version=ov_ver, text='Override.',
+                 page_offsets=[0], ocr_pages=[], text_sha256=sha256(b'Override.').digest(), macos_build=None),
+        ], schema=body_text._text_schema()), bt1)
+        rd1 = write_rd('1', [
+            dict(body_hex=base_sha.hex(), parser='pdf_text', parser_version=VERSIONS['pdf_text'],
+                 status='completed', named_meetings=[], links=[], fields=[]),
+            dict(body_hex=ov_sha.hex(), parser='pdf_text', parser_version=ov_ver,
+                 status='completed', named_meetings=[], links=[], fields=[]),
+        ])
+        lake_tables.append_rows(bt1, engine=engine, work=tmp_path / 'a-bt1', catalog_root=cat,
+                                table=bt_tbl, keys=readings.PK, definition='bt1')
+        lake_tables.append_rows(rd1, engine=engine, work=tmp_path / 'a-rd1', catalog_root=cat,
+                                table=rd_tbl, keys=readings.PK, definition='rd1')
+        pins1 = lake_tables.resolve_tables(engine=engine, work=tmp_path / 'p1', catalog_root=cat,
+                                           tables={'bt': bt_tbl, 'rd': rd_tbl})
+
+        qual = tmp_path / 'qual.md'
+        qual.write_text('qual')
+        sel = tmp_path / 'selection.json'
+        sel.write_text(json.dumps({
+            'version': 2,
+            'baseline_versions': {p: VERSIONS[p] for p in ('pdf_text', 'html_text', 'xml_text')},
+            'qualification': {'path': 'qual.md', 'sha256': sha256(b'qual').hexdigest()},
+            'overrides': [dict(body_sha256=ov_sha.hex(), parser='pdf_text', parser_version=ov_ver,
+                               status='completed', text_sha256=sha256(b'Override.').hexdigest())],
+            'excluded_bodies': [],
+        }))
+        accepted = body_text_selection.load(sel, VERSIONS)
+        proof1 = body_text_selection.validation_evidence(
+            accepted, pins1['bt'],
+            validated_partitions=body_text_selection.override_partitions(accepted),
+            source='plan',
+        )
+        detail = tmp_path / 'detail.parquet'
+        pq.write_table(pa.table({'saved_body': pa.array([base_sha, ov_sha, other_sha], pa.binary(32))}), detail)
+
+        # 1. Exact snapshot match skips invalid_selected_text.
+        export.export(engine=engine, work=tmp_path / 'exp1', body_text=pins1['bt'], readings_table=pins1['rd'],
+                      detail=detail, selection=sel, validated_text_pin=proof1)
+        q1 = {q['name'] for q in json.loads((tmp_path / 'exp1/job/job.json').read_text())['queries']}
+        assert 'invalid_selected_text' not in q1
+
+        # Proof missing validated_partitions MUST fail closed and run invalid_selected_text.
+        proof_no_parts = {k: v for k, v in proof1.items() if k != 'validated_partitions'}
+        export.export(engine=engine, work=tmp_path / 'exp-no-parts', body_text=pins1['bt'], readings_table=pins1['rd'],
+                      detail=detail, selection=sel, validated_text_pin=proof_no_parts)
+        assert 'invalid_selected_text' in {
+            q['name'] for q in json.loads((tmp_path / 'exp-no-parts/job/job.json').read_text())['queries']
+        }
+
+        # 2. Unrelated partition append still skips invalid_selected_text.
+        bt2 = tmp_path / 'bt2.parquet'
+        pq.write_table(pa.Table.from_pylist([
+            dict(body_sha=other_sha, parser='pdf_text', parser_version=other_ver, text='Other.',
+                 page_offsets=[0], ocr_pages=[], text_sha256=sha256(b'Other.').digest(), macos_build=None),
+        ], schema=body_text._text_schema()), bt2)
+        lake_tables.append_rows(bt2, engine=engine, work=tmp_path / 'a-bt2', catalog_root=cat,
+                                table=bt_tbl, keys=readings.PK, definition='bt2')
+        pins2 = lake_tables.resolve_tables(engine=engine, work=tmp_path / 'p2', catalog_root=cat,
+                                           tables={'bt': bt_tbl, 'rd': rd_tbl})
+        export.export(engine=engine, work=tmp_path / 'exp2', body_text=pins2['bt'], readings_table=pins2['rd'],
+                      detail=detail, selection=sel, validated_text_pin=proof1)
+        q2 = {q['name'] for q in json.loads((tmp_path / 'exp2/job/job.json').read_text())['queries']}
+        assert 'invalid_selected_text' not in q2
+
+        # 3. Wrong selection_sha256 or table_uuid must re-run invalid_selected_text.
+        export.export(engine=engine, work=tmp_path / 'exp-bad-sha', body_text=pins2['bt'], readings_table=pins2['rd'],
+                      detail=detail, selection=sel, validated_text_pin=dict(proof1, selection_sha256='0' * 64))
+        assert 'invalid_selected_text' in {
+            q['name'] for q in json.loads((tmp_path / 'exp-bad-sha/job/job.json').read_text())['queries']
+        }
+        bad_uuid = dict(proof1, body_text=dict(proof1['body_text'], table_uuid='other-uuid'))
+        export.export(engine=engine, work=tmp_path / 'exp-bad-uuid', body_text=pins2['bt'], readings_table=pins2['rd'],
+                      detail=detail, selection=sel, validated_text_pin=bad_uuid)
+        assert 'invalid_selected_text' in {
+            q['name'] for q in json.loads((tmp_path / 'exp-bad-uuid/job/job.json').read_text())['queries']
+        }
+
+        # 4. Append touching an override partition with duplicate/tampered row MUST trigger check & fail closed.
+        bt3 = tmp_path / 'bt3.parquet'
+        pq.write_table(pa.Table.from_pylist([
+            dict(body_sha=digest('tampered-in-ov-part'), parser='pdf_text', parser_version=ov_ver, text='Tamper.',
+                 page_offsets=[0], ocr_pages=[], text_sha256=sha256(b'Tamper.').digest(), macos_build=None),
+        ], schema=body_text._text_schema()), bt3)
+        lake_tables.append_rows(bt3, engine=engine, work=tmp_path / 'a-bt3', catalog_root=cat,
+                                table=bt_tbl, keys=readings.PK, definition='bt3')
+        pins3 = lake_tables.resolve_tables(engine=engine, work=tmp_path / 'p3', catalog_root=cat,
+                                           tables={'bt': bt_tbl, 'rd': rd_tbl})
+        export.export(engine=engine, work=tmp_path / 'exp3', body_text=pins3['bt'], readings_table=pins3['rd'],
+                      detail=detail, selection=sel, validated_text_pin=proof1)
+        assert 'invalid_selected_text' in {
+            q['name'] for q in json.loads((tmp_path / 'exp3/job/job.json').read_text())['queries']
+        }
+
+        # Plant a tampered override row matching override body_sha with wrong text_sha256 -> must raise!
+        sel_bad = tmp_path / 'selection-bad.json'
+        sel_bad.write_text(json.dumps({
+            'version': 2,
+            'baseline_versions': {p: VERSIONS[p] for p in ('pdf_text', 'html_text', 'xml_text')},
+            'qualification': {'path': 'qual.md', 'sha256': sha256(b'qual').hexdigest()},
+            'overrides': [dict(body_sha256=ov_sha.hex(), parser='pdf_text', parser_version=ov_ver,
+                               status='completed', text_sha256='f' * 64)],
+            'excluded_bodies': [],
+        }))
+        with pytest.raises(ValueError, match='invalid_selected_text'):
+            export.export(engine=engine, work=tmp_path / 'exp4', body_text=pins3['bt'], readings_table=pins3['rd'],
+                          detail=detail, selection=sel_bad, validated_text_pin=proof1)
+
+
+def test_max_json_bytes_explain_keeps_bounds_on_build_side_without_decimal128(tmp_path):
+    """`max_json_bytes` CROSS JOIN keeps narrow `bounds` on build side, streams `exported`, and avoids Decimal128."""
+    from congress_api.retention.provenance import run_job
+
+    bt = tmp_path / 'bt.parquet'
+    pq.write_table(pa.table({
+        'body_sha': [b'\x01' * 32], 'parser': ['pdf_text'], 'parser_version': ['v1'],
+        'text': ['hello'], 'page_offsets': pa.array([[0]], type=pa.list_(pa.int32())),
+        'ocr_pages': pa.array([[]], type=pa.list_(pa.int32())), 'text_sha256': [sha256(b'hello').digest()],
+    }), bt)
+    ch = tmp_path / 'ch.parquet'
+    pq.write_table(pa.table({'body_sha': [b'\x01' * 32], 'parser': ['pdf_text'], 'parser_version': ['v1']}), ch)
+    steps = export.read_steps(max_json_bytes=1024)
+    q = next(q for q in export.export_queries() if q['name'] == 'max_json_bytes')
+    assert 'max_computed_json_bytes' not in next(x for x in export.export_queries() if x['name'] == 'rows')['sql']
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        res = run_job(
+            tmp_path / 'explain', engine,
+            inputs=[dict(name='body_text', kind='parquet', path=str(bt)),
+                    dict(name='chosen', kind='parquet', path=str(ch))],
+            steps=steps, outputs=[], queries=[dict(name='plan', sql='EXPLAIN ' + q['sql'])],
+        )
+    plan = next(r['plan'] for r in res['plan'] if r['plan_type'] == 'physical_plan')
+    assert 'NestedLoopJoinExec' in plan
+    assert 'Decimal128' not in plan
+    lines = plan.splitlines()
+    join_idx = next(i for i, line in enumerate(lines) if 'NestedLoopJoinExec:' in line)
+    first_child = lines[join_idx + 1]
+    child_indent = len(first_child) - len(first_child.lstrip())
+    siblings = [i for i in range(join_idx + 1, len(lines))
+                if len(lines[i]) - len(lines[i].lstrip()) == child_indent]
+    assert len(siblings) == 2
+    build_block = '\n'.join(lines[siblings[0]:siblings[1]])
+    probe_block = '\n'.join(lines[siblings[1]:])
+    assert 'projection=[json_bytes, json_bytes_lb]' in build_block
+    assert 'text' not in build_block
+    assert 'projection=[json_bytes, json_bytes_ub, text]' in probe_block
+    assert 'regexp_replace' not in '\n'.join(lines[join_idx:])
+
+
 

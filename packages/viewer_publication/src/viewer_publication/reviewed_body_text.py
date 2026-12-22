@@ -14,6 +14,12 @@ from congress_api.retention.provenance import durable_json, file_pin, run_job
 
 
 def apply_reviewed_rows(*, selection_path, accepted, engine, work, tables, catalog_root=None):
+    """Install reviewed rows while sharing the initial `resolve_tables` call.
+
+    Always verifies `prior_text_sha256`, `revised`, `page_offsets`, `ocr_pages`, and
+    `macos_build` directly against `body_text`: `current.json` only pins `selection.sha256`
+    (not `reviewed-rows.json` or its page metadata), and the reviewed partitions are tiny.
+    """
     directory = Path(selection_path).parent
     work = Path(work)
     choices = [row for row in accepted['overrides']
@@ -21,15 +27,22 @@ def apply_reviewed_rows(*, selection_path, accepted, engine, work, tables, catal
     options = dict(engine=engine, tables=tables, catalog_root=catalog_root)
     prefix = 'word' if (directory / 'reviewed-word-rows.json').is_file() else 'docx'
     word = _load_word_review(directory, prefix, choices) if choices else None
-    _apply_pdf_review(directory, accepted, work=work, **options)
-    if word is not None:
-        _apply_word_review(word, work=work / prefix, **options)
+    has_pdf = (directory / 'reviewed-rows.json').is_file()
+    if not has_pdf and word is None:
+        return dict(pdf='absent', word='absent')
+    pins = resolve_tables(engine=engine, work=work / 'initial-pins', catalog_root=catalog_root, tables=tables)
+    pdf_status = _apply_pdf_review(directory, accepted, work=work, pins=pins, **options)
+    if pdf_status == 'applied':
+        pins = None
+    word_status = (_apply_word_review(word, work=work / prefix, pins=pins, **options)
+                   if word is not None else 'absent')
+    return dict(pdf=pdf_status, word=word_status)
 
 
-def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root):
+def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root, pins=None):
     manifest = directory / 'reviewed-rows.json'
     if not manifest.is_file():
-        return
+        return 'absent'
     review = json.loads(manifest.read_text())
     choice = {key: review[key] for key in ('body_sha256', 'parser', 'parser_version', 'text_sha256')}
     choice['status'] = 'completed'
@@ -52,9 +65,10 @@ def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root
     text_file = reviewed_file('body_text')
     reviewed_pages = pq.read_table(text_file, columns=['page_offsets', 'ocr_pages']).to_pylist()[0]
 
-    def stored_versions(phase):
-        pins = resolve_tables(engine=engine, work=work / phase / 'pins', catalog_root=catalog_root, tables=tables)
-        rows = run_job(work / phase / 'read', engine, inputs=[table_input(name, pin) for name, pin in pins.items()],
+    def stored_versions(phase, current_pins=None):
+        phase_pins = (current_pins if current_pins is not None else
+                      resolve_tables(engine=engine, work=work / phase / 'pins', catalog_root=catalog_root, tables=tables))
+        rows = run_job(work / phase / 'read', engine, inputs=[table_input(name, pin) for name, pin in phase_pins.items()],
             steps=[], outputs=[], queries=[
                 dict(name='body_text', sql=f"SELECT parser_version,encode(text_sha256,'hex') AS declared,"
                      f"encode(sha256(text),'hex') AS actual,page_offsets,ocr_pages FROM body_text WHERE {where}"),
@@ -78,10 +92,10 @@ def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root
                     raise ValueError(f'Retained {name} differs from the reviewed PDF reading')
         return versions
 
-    recorded = stored_versions('before')
+    recorded = stored_versions('before', pins)
     missing = [name for name in ('body_text', 'readings') if revised not in recorded[name]]
     if not missing:
-        return
+        return 'verified'
     staged = {'versions': {'pdf_text': revised}}
     for name, path in (('body_text', text_file), ('readings', reviewed_file('readings'))):
         row = pq.read_table(path).to_pylist()[0]
@@ -101,6 +115,7 @@ def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root
     if any(revised not in versions for versions in stored_versions('after').values()):
         raise ValueError('Reviewed PDF reading is incomplete after append')
     durable_json(work / 'applied.json', result)
+    return 'applied'
 
 
 def _load_word_review(directory, prefix, choices):
@@ -138,7 +153,7 @@ def _load_word_review(directory, prefix, choices):
     return expected, {name: path for name, (path, _) in sources.items()}
 
 
-def _apply_word_review(review, *, engine, work, tables, catalog_root):
+def _apply_word_review(review, *, engine, work, tables, catalog_root, pins=None):
     expected, sources = review
     partitions = defaultdict(list)
     versions = defaultdict(set)
@@ -149,10 +164,11 @@ def _apply_word_review(review, *, engine, work, tables, catalog_root):
     where = ' OR '.join(f"(parser='{parser}' AND parser_version='{version}' AND body_sha IN ({','.join(keys)}))"
                         for (parser, version), keys in partitions.items())
 
-    def stored_counts(phase):
-        pins = resolve_tables(engine=engine, work=work / phase / 'pins', catalog_root=catalog_root, tables=tables)
+    def stored_counts(phase, current_pins=None):
+        phase_pins = (current_pins if current_pins is not None else
+                      resolve_tables(engine=engine, work=work / phase / 'pins', catalog_root=catalog_root, tables=tables))
         key_columns = "encode(body_sha,'hex') AS body,parser,parser_version"
-        rows = run_job(work / phase / 'read', engine, inputs=[table_input(name, pin) for name, pin in pins.items()],
+        rows = run_job(work / phase / 'read', engine, inputs=[table_input(name, pin) for name, pin in phase_pins.items()],
             steps=[], outputs=[], queries=[
                 dict(name='body_text', sql=f"SELECT {key_columns},encode(text_sha256,'hex') AS declared,"
                      f"encode(sha256(text),'hex') AS actual,page_offsets,ocr_pages,macos_build FROM body_text WHERE {where}"),
@@ -173,13 +189,14 @@ def _apply_word_review(review, *, engine, work, tables, catalog_root):
                     raise ValueError(f'Retained Word {name} differs from the reviewed reading')
         return {name: len(records) for name, records in rows.items()}
 
-    recorded = stored_counts('before')
+    recorded = stored_counts('before', pins)
     missing = {name: len(expected) - recorded[name] for name in sources}
     if not any(missing.values()):
-        return
+        return 'verified'
     staged = dict(sources, versions={parser: sorted(ids) for parser, ids in versions.items()},
                   **{name + '_rows': count for name, count in missing.items()})
     result = body_text.append(staged, engine=engine, work=work / 'append', catalog_root=catalog_root, tables=tables)
     if any(count != len(expected) for count in stored_counts('after').values()):
         raise ValueError('Reviewed Word readings are incomplete after append')
     durable_json(work / 'applied.json', result)
+    return 'applied'

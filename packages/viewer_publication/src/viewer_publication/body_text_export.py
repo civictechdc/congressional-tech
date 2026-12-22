@@ -81,22 +81,35 @@ def choose_steps(versions, *, selection=None, incremental_versions=None, with_re
 
 
 def read_steps(*, max_json_bytes):
-    """Stream `body_text` against materialized `chosen.parquet`, then apply JSON byte bounds."""
+    """Stream `body_text` against materialized `chosen.parquet`, then apply JSON byte bounds.
+
+    Short-circuits the 3x `regexp_replace` passes in `json_bytes_sql` whenever
+    ``octet_length(text) * 6 + 2 <= max_json_bytes`` (strict UTF-8 JSON upper bound),
+    recording exact ``json_bytes_lb`` and ``json_bytes_ub`` so `export_queries()` still
+    computes exact ``max_json_bytes`` over the materialized local stage.
+    """
     bound = int(max_json_bytes)
     # Worst case six bytes per character (a \\u00XX escape), so this prefix always fits.
     floor_chars = (bound - 2) // 6
     proportional = f'cast(floor(character_length(text)*{bound - 2}/json_bytes) AS BIGINT)'
     cut = f'substr(text,1,{proportional})'
+    raw_bytes = 'cast(octet_length(t.text) AS BIGINT)'
+    lb = f'({raw_bytes}+2)'
+    ub = f'({raw_bytes}*6+2)'
     return [
         dict(name='measured', sql=f'''SELECT t.body_sha,t.parser,t.text,t.page_offsets,t.ocr_pages,t.text_sha256,
-            {json_bytes_sql('t.text')} AS json_bytes FROM chosen c RIGHT SEMI JOIN body_text t
+            {lb} AS json_bytes_lb,{ub} AS json_bytes_ub,
+            CASE WHEN {ub}<={bound} THEN cast(NULL AS BIGINT)
+                 ELSE {json_bytes_sql('t.text')} END AS json_bytes
+            FROM chosen c RIGHT SEMI JOIN body_text t
             ON c.body_sha=t.body_sha AND c.parser=t.parser AND c.parser_version=t.parser_version'''),
         dict(name='exported', materialize=True, sql=f'''SELECT body_sha AS saved_body,parser,page_offsets,
-            cardinality(ocr_pages) AS ocr_page_count,json_bytes>{bound} AS truncated,json_bytes,
-            CASE WHEN json_bytes<={bound} THEN text
+            cardinality(ocr_pages) AS ocr_page_count,coalesce(json_bytes>{bound},false) AS truncated,
+            json_bytes,json_bytes_lb,json_bytes_ub,
+            CASE WHEN json_bytes IS NULL OR json_bytes<={bound} THEN text
                  WHEN {json_bytes_sql(cut)}<={bound} THEN {cut}
                  ELSE substr(text,1,{floor_chars}) END AS text,
-            CASE WHEN json_bytes<={bound} THEN text_sha256
+            CASE WHEN json_bytes IS NULL OR json_bytes<={bound} THEN text_sha256
                  WHEN {json_bytes_sql(cut)}<={bound} THEN arrow_cast(sha256({cut}),'FixedSizeBinary(32)')
                  ELSE arrow_cast(sha256(substr(text,1,{floor_chars})),'FixedSizeBinary(32)') END AS text_sha256
             FROM measured'''),
@@ -125,8 +138,15 @@ def choose_queries(*, with_readings, with_unreadable):
 def export_queries():
     return [
         dict(name='rows', sql='''SELECT parser,count(*) AS rows,coalesce(sum(ocr_page_count),0) AS ocr_pages,
-            count(*) FILTER (WHERE ocr_page_count>0) AS ocr_bodies,count(*) FILTER (WHERE truncated) AS truncated,
-            max(json_bytes) AS max_json_bytes FROM exported GROUP BY parser ORDER BY parser'''),
+            count(*) FILTER (WHERE ocr_page_count>0) AS ocr_bodies,count(*) FILTER (WHERE truncated) AS truncated
+            FROM exported GROUP BY parser ORDER BY parser'''),
+        dict(name='max_json_bytes', sql=f'''WITH bounds AS (
+            SELECT greatest(coalesce(max(json_bytes),0),coalesce(max(json_bytes_lb),0)) AS lb
+            FROM exported)
+            SELECT max(CASE WHEN e.json_bytes IS NOT NULL THEN e.json_bytes
+                ELSE {json_bytes_sql('e.text')} END) AS max_json_bytes
+            FROM bounds b CROSS JOIN exported e
+            WHERE e.json_bytes IS NOT NULL OR e.json_bytes_ub>=b.lb'''),
         dict(name='truncated', sql="SELECT lower(encode(saved_body,'hex')) AS sha256 FROM exported "
                                   "WHERE truncated ORDER BY saved_body"),
     ]
@@ -184,11 +204,15 @@ def footer_sha256(path):
 
 
 def export(*, engine, work, body_text, detail, readings_table=None, unreadable_files=(), versions=None,
-           definition=None, release_id=None, selection=None, incremental_versions=None):
+           definition=None, release_id=None, selection=None, incremental_versions=None,
+           validated_text_pin=None, validation_storage_client=None, validation_expected_bucket=None):
     """Run the export job into ``work`` and write the pointer it would publish beside it.
 
     ``body_text`` and ``readings_table`` are exact native pins (or Parquet stages in tests);
     ``detail`` is the release's local `detail.parquet`. Returns the pointer.
+    ``validated_text_pin`` is an optional proof dict (or sequence of proof dicts) from
+    ``body_text_selection.validation_evidence()``. Any uncovered override partitions
+    are verified directly against ``body_text`` before writing the pointer.
     """
     from congress_api.retention.provenance import field
     definition = load_definition() if definition is None else definition
@@ -240,8 +264,19 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     output = work / 'export.parquet'
     export_inputs = [body_text_input, dict(name='chosen', kind='parquet', path=str(work / 'chosen.parquet')),
                      choices_input]
-    text_checks = [q for q in body_text_selection.validation_queries(accepted, text_table='body_text')
-                   if q['name'] == 'invalid_selected_text']
+    uncovered = (
+        body_text_selection.uncovered_partitions(
+            accepted, body_text, validated_text_pin,
+            client=validation_storage_client, expected_bucket=validation_expected_bucket,
+        )
+        if accepted['overrides'] else frozenset()
+    )
+    text_checks = [] if (not accepted['overrides'] or not uncovered) else [
+        q for q in body_text_selection.validation_queries(
+            accepted, text_table='body_text', text_partitions=uncovered,
+        )
+        if q['name'] == 'invalid_selected_text'
+    ]
     export_counts = run_job(work / 'job', engine, inputs=export_inputs,
         steps=read_steps(max_json_bytes=definition['max_text_json_bytes']),
         outputs=[dict(name='export.parquet', path=str(output), sql='SELECT * FROM exported', settings=settings)],
@@ -252,6 +287,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     detail_facts = file_facts(detail)
     digest, size = facts['sha256'], facts['size']
     by_parser = {row['parser']: row for row in counts['rows']}
+    max_json_bytes = (counts['max_json_bytes'][0]['max_json_bytes'] if counts.get('max_json_bytes') else None)
     pointer = dict(version=1, key=definition['prefix'] + digest + '.parquet', sha256=digest, bytes=size,
         rows=sum(row['rows'] for row in by_parser.values()), footer_sha256=footer_sha256(output),
         row_group_rows=definition['settings']['row_group_rows'], max_text_json_bytes=definition['max_text_json_bytes'],
@@ -269,7 +305,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
             ocr_pages=sum(r['ocr_pages'] for r in by_parser.values()),
             ocr_bodies=sum(r['ocr_bodies'] for r in by_parser.values()),
             truncated=sum(r['truncated'] for r in by_parser.values()),
-            max_json_bytes=max((r['max_json_bytes'] for r in by_parser.values()), default=None),
+            max_json_bytes=max_json_bytes,
             readings={f"{r['parser']}:{r['status']}": r['n'] for r in counts.get('readings', [])} or None,
             unreadable={r['parser']: r['n'] for r in counts.get('unreadable', [])} if unreadable_files else None))
     durable_json(work / 'current.json', pointer)

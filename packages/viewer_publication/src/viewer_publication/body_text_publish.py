@@ -247,6 +247,45 @@ def _export_is_current(client, *, bucket: str, current_pointer: dict | None, rel
     return head.get('ContentLength') == expected_bytes
 
 
+def _live_text_proof(live_bt_pointer, accepted, selection_sha256):
+    """Build a partition-scoped validation proof from a valid v1 live pointer, or None."""
+    from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
+
+    if not isinstance(live_bt_pointer, dict) or live_bt_pointer.get('version') != 1:
+        return None
+    selection_meta = live_bt_pointer.get('selection')
+    if not isinstance(selection_meta, dict) or selection_meta.get('sha256') != selection_sha256:
+        return None
+    ptr_versions = live_bt_pointer.get('parser_versions')
+    if not isinstance(ptr_versions, dict) or any(
+        not isinstance(k, str) or not isinstance(v, str) or not v for k, v in ptr_versions.items()
+    ):
+        return None
+    if any(ptr_versions.get(p) != v for p, v in accepted['versions'].items()):
+        return None
+    covered_parsers = set(ptr_versions)
+    coverage = live_bt_pointer.get('coverage')
+    bodies_with_text = coverage.get('bodies_with_text') if isinstance(coverage, dict) else None
+    if isinstance(bodies_with_text, dict):
+        covered_parsers |= {
+            parser for parser, count in bodies_with_text.items()
+            if parser in WORD_TEXT_PARSERS and type(count) is int and count > 0
+        }
+    covered_partitions = {
+        (row['parser'], row['parser_version'])
+        for row in accepted['overrides']
+        if row['parser'] in covered_parsers
+    }
+    if not covered_partitions:
+        return None
+    return body_text_selection.validation_evidence(
+        accepted,
+        live_bt_pointer.get('body_text'),
+        validated_partitions=covered_partitions,
+        source='live_pointer',
+    )
+
+
 def sync_and_publish(
     *,
     work: Path,
@@ -312,6 +351,7 @@ def sync_and_publish(
     decided_at = decided_at or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     daily_tables = daily_spec['tables']
 
+    total_start = time.monotonic()
     with runtime_factory(effective_engine_config) as engine:
         engine.verify_runtime()
         read_client = configure_read_retries(
@@ -322,8 +362,21 @@ def sync_and_publish(
         ))
         raw_store = BodyStore(R2Adapter(write_client, bucket))
 
-        apply_reviewed_rows(selection_path=selection_path, accepted=accepted, engine=engine,
-                            work=work / 'reviewed-rows', tables=body_text_tables)
+        live_bt_pointer, _ = _read_optional_pointer(
+            read_client, bucket=bucket, key=definition['pointer']
+        )
+        live_text_proof = _live_text_proof(live_bt_pointer, accepted, selection_sha256)
+
+        stage_start = time.monotonic()
+        reviewed_status = apply_reviewed_rows(
+            selection_path=selection_path,
+            accepted=accepted,
+            engine=engine,
+            work=work / 'reviewed-rows',
+            tables=body_text_tables,
+        )
+        apply_reviewed_s = round(time.monotonic() - stage_start, 3)
+
         source_heads = resolve_tables(
             engine=engine,
             work=work / 'source-heads',
@@ -334,6 +387,7 @@ def sync_and_publish(
             },
         )
 
+        run_start = time.monotonic()
         producer_report = body_text.run(
             engine=engine,
             work=work / 'produce',
@@ -351,7 +405,19 @@ def sync_and_publish(
             parser_workers=parser_workers,
             parser_memory_bytes=parser_workers * body_text.WORKER_MEMORY_BYTES,
             max_batches=max_batches,
+            validated_text_pin=live_text_proof,
+            validation_storage_client=read_client,
+            validation_expected_bucket=bucket,
         )
+        run_elapsed_s = time.monotonic() - run_start
+        producer_timings = producer_report.get('timings') or {}
+        plan_s = round(float(producer_timings['plan']), 3) if 'plan' in producer_timings else None
+        produce_s = (round(float(producer_timings['produce']), 3)
+                     if 'produce' in producer_timings else round(run_elapsed_s, 3))
+        plan_validated = producer_report.get('validated_text')
+        plan_skipped_text_scan = (bool(plan_validated.get('skipped_text_scan'))
+                                  if isinstance(plan_validated, dict) else None)
+
         ocr_pending = sum(b['ocr_pending'] for b in producer_report['batches'])
         pending_reads = sum(b['pending_reads'] for b in producer_report['batches'])
         if ocr_pending or pending_reads:
@@ -361,7 +427,25 @@ def sync_and_publish(
                 f"reasons={producer_report['pending_read_reasons']})"
             )
         if producer_report['status'] == 'partial':
-            return dict(status='partial', producer=producer_report)
+            summary = dict(
+                status='partial',
+                producer=producer_report,
+                durations_seconds=dict(
+                    apply_reviewed=apply_reviewed_s,
+                    plan=plan_s,
+                    produce=produce_s,
+                    export=None,
+                    upload=None,
+                    total=round(time.monotonic() - total_start, 3),
+                ),
+                validation=dict(
+                    apply_reviewed=reviewed_status,
+                    plan_skipped_text_scan=plan_skipped_text_scan,
+                    export_skipped_text_scan=None,
+                ),
+            )
+            durable_json(work / 'summary.json', summary)
+            return summary
 
         post_heads = resolve_tables(
             engine=engine,
@@ -405,18 +489,31 @@ def sync_and_publish(
                     applied=producer_report['applied'],
                     batches=len(producer_report['batches']),
                 ),
+                durations_seconds=dict(
+                    apply_reviewed=apply_reviewed_s,
+                    plan=plan_s,
+                    produce=produce_s,
+                    export=0.0,
+                    upload=0.0,
+                    total=round(time.monotonic() - total_start, 3),
+                ),
+                validation=dict(
+                    apply_reviewed=reviewed_status,
+                    plan_skipped_text_scan=plan_skipped_text_scan,
+                    export_skipped_text_scan=None,
+                ),
             )
             durable_json(work / 'summary.json', summary)
             return summary
 
         if stage_only:
-            live_bt_pointer, _ = _read_optional_pointer(
+            fresh_live_bt_pointer, _ = _read_optional_pointer(
                 read_client, bucket=bucket, key=definition['pointer']
             )
             if _export_is_current(
                 read_client,
                 bucket=bucket,
-                current_pointer=live_bt_pointer,
+                current_pointer=fresh_live_bt_pointer,
                 release_id=release_id,
                 detail_pin=detail_entry,
                 body_text_pin=post_heads['body_text'],
@@ -424,20 +521,35 @@ def sync_and_publish(
                 incremental_versions=inc_versions,
             ):
                 from viewer_publication.client import publish_manifest_pointer
+                upload_start = time.monotonic()
                 staged_transfer = publish_manifest_pointer(
-                    write_client, bucket=bucket, pointer=live_bt_pointer,
+                    write_client, bucket=bucket, pointer=fresh_live_bt_pointer,
                     key=STAGED_POINTER_KEY, expected_etag=expected_etag,
                 )
+                upload_s = round(time.monotonic() - upload_start, 3)
                 summary = dict(
                     status='staged',
                     release_id=release_id,
-                    pointer=live_bt_pointer,
+                    pointer=fresh_live_bt_pointer,
                     pointer_key=STAGED_POINTER_KEY,
                     published=dict(export='already_exists', pointer_etag=staged_transfer.etag, retired=[]),
                     producer=dict(
                         work_items=producer_report['work_items'],
                         applied=producer_report['applied'],
                         batches=len(producer_report['batches']),
+                    ),
+                    durations_seconds=dict(
+                        apply_reviewed=apply_reviewed_s,
+                        plan=plan_s,
+                        produce=produce_s,
+                        export=0.0,
+                        upload=upload_s,
+                        total=round(time.monotonic() - total_start, 3),
+                    ),
+                    validation=dict(
+                        apply_reviewed=reviewed_status,
+                        plan_skipped_text_scan=plan_skipped_text_scan,
+                        export_skipped_text_scan=None,
                     ),
                 )
                 durable_json(work / 'summary.json', summary)
@@ -453,6 +565,8 @@ def sync_and_publish(
         )
 
         export_work = work / 'export'
+        export_text_proofs = [proof for proof in (live_text_proof, plan_validated) if proof is not None]
+        export_start = time.monotonic()
         pointer = body_text_export.export(
             engine=engine,
             work=export_work,
@@ -464,9 +578,25 @@ def sync_and_publish(
             release_id=release_id,
             selection=selection_path,
             incremental_versions=inc_versions,
+            validated_text_pin=export_text_proofs,
+            validation_storage_client=read_client,
+            validation_expected_bucket=bucket,
         )
         verify_ssot_export(export_work, require_pointer=True, verify_file_sha256=False)
+        export_s = round(time.monotonic() - export_start, 3)
 
+        export_job_spec = export_work / 'job/job.json'
+        if not accepted['overrides']:
+            export_skipped_text_scan = None
+        elif export_job_spec.is_file():
+            export_skipped_text_scan = all(
+                q.get('name') != 'invalid_selected_text'
+                for q in json.loads(export_job_spec.read_text()).get('queries', ())
+            )
+        else:
+            export_skipped_text_scan = None
+
+        upload_start = time.monotonic()
         published = body_text_export.publish(
             write_client,
             bucket=bucket,
@@ -477,6 +607,7 @@ def sync_and_publish(
             pointer_key=target_pointer_key,
             retire=not stage_only,
         )
+        upload_s = round(time.monotonic() - upload_start, 3)
         if not keep_export:
             (export_work / 'export.parquet').unlink(missing_ok=True)
 
@@ -495,6 +626,19 @@ def sync_and_publish(
                 applied=producer_report['applied'],
                 batches=len(producer_report['batches']),
                 by_parser=producer_report['by_parser'],
+            ),
+            durations_seconds=dict(
+                apply_reviewed=apply_reviewed_s,
+                plan=plan_s,
+                produce=produce_s,
+                export=export_s,
+                upload=upload_s,
+                total=round(time.monotonic() - total_start, 3),
+            ),
+            validation=dict(
+                apply_reviewed=reviewed_status,
+                plan_skipped_text_scan=plan_skipped_text_scan,
+                export_skipped_text_scan=export_skipped_text_scan,
             ),
         )
         durable_json(work / 'summary.json', summary)
