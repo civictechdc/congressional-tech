@@ -142,3 +142,34 @@ def test_load_causes_and_pin_record_accept_path_only_release_causes(checkout):
     evidence_path.write_text('{"tampered": true}\n')
     with pytest.raises(ValueError):
         load_causes({'path': str(full_path)})
+
+
+def test_draft_accepts_non_legacy_tracked_tickets_with_and_without_correction(checkout):
+    tickets = ['wi-aihl', 'hpc-q8aj', 'c3p-ffq0']
+    night_report = dict(json.loads(NIGHT.read_text()), link_rule=rule(), automatic_reasons=['data-only night: one removal'], reasons=[])
+    path = cause_record.draft(night_report, cause='Capture night.', tickets=tickets, root=checkout)
+    spec = json.loads((checkout / 'model/jobs/publish.json').read_text())
+    record = load_causes(dict(spec['release_causes'], path=str(checkout / path)))
+    assert all(e['tickets'] == tickets for e in record['groups'])
+
+    moved = rule(changed=1, changed_answers=[dict(key='1a56' * 4, live_body=BODY, candidate_body=NEWER)])
+    corr_report = dict(base_release='1' * 64, candidate_release='2' * 64, link_rule=moved, failing=[], reasons=['link rule: stopped'])
+    corr_path = cause_record.draft(corr_report, cause='Link moved.', tickets=tickets,
+                                   correction='The publisher replaced the page.', root=checkout)
+    corr_spec = json.loads((checkout / 'model/jobs/publish.json').read_text())
+    corr_record = load_causes(dict(corr_spec['release_causes'], path=str(checkout / corr_path)))
+    assert corr_record['corrections'][0]['tickets'] == tickets
+
+
+@pytest.mark.parametrize('ticket, message', [
+    ('../ct-abcd', 'tickets must be ticket ids'),
+    ('CT-4NAX', 'tickets must be ticket ids'),
+    ('abcdefghijklm-abcd', 'tickets must be ticket ids'),
+    ('ct-ab_d', 'tickets must be ticket ids'),
+    ('ct-abcd ', 'tickets must be ticket ids'),
+    ('zz-9999', 'no file in .*: zz-9999'),
+])
+def test_draft_rejects_malformed_and_missing_ticket_ids(checkout, ticket, message):
+    report = dict(json.loads(NIGHT.read_text()), link_rule=rule(), automatic_reasons=['data-only night: one removal'], reasons=[])
+    with pytest.raises(ValueError, match=message):
+        cause_record.draft(report, cause='Capture night.', tickets=[ticket], root=checkout)

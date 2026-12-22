@@ -591,6 +591,74 @@ def test_load_causes_refuses_malformed_multi_body_lookup_correction(tmp_path, ba
         record_for('a' * 64, 'b' * 64, tmp_path, corrections=[entry])
 
 
+@pytest.mark.parametrize('disposition', ['explained', 'accepted_defect'])
+def test_validate_cause_record_accepts_non_legacy_tracked_tickets(disposition):
+    from viewer_publication.release_gate import validate_cause_record
+    tickets = ['wi-aihl', 'hpc-q8aj', 'c3p-ffq0']
+    pin = dict(path='docs/measurements/fixture.txt', sha256='0' * 64, size=0)
+    record = dict(
+        version=1, base_release_id='a' * 64, candidate_release_id='b' * 64,
+        corrections=[dict(correction('link_key', K('A').hex(), 'A', 'B'), tickets=tickets)],
+        groups=[dict(id='list.parquet|added rows|unexplained', count=1, disposition=disposition,
+                     cause='fixture', tickets=tickets, evidence=[pin])],
+    )
+    assert validate_cause_record(record) == [(pin['path'], pin['sha256'], pin['size'])]
+    tracked = {f'.tickets/{t}.md' for t in tickets}
+    assert validate_cause_record(record, tracked=tracked) == [(pin['path'], pin['sha256'], pin['size'])]
+
+
+@pytest.mark.parametrize('ticket', [
+    'CT-4NAX',
+    'wi-AIHL',
+    '../ct-abcd',
+    'a/ct-abcd',
+    '-abcd',
+    'a-abcd',
+    'abcdefghijklm-abcd',
+    '1a-abcd',
+    'ct-abc',
+    'ct-abcde',
+    'ct-ab_d',
+    'ct-ab!d',
+    'ct-abcd ',
+    'ct-abcd\n',
+    'ct-abcd.md',
+])
+def test_validate_cause_record_rejects_malformed_ticket_ids(ticket):
+    from viewer_publication.release_gate import validate_cause_record
+    pin = dict(path='docs/measurements/fixture.txt', sha256='0' * 64, size=0)
+    record = dict(
+        version=1, base_release_id='a' * 64, candidate_release_id='b' * 64,
+        groups=[dict(id='list.parquet|added rows|unexplained', count=1, disposition='explained',
+                     cause='fixture', tickets=[ticket], evidence=[pin])],
+    )
+    with pytest.raises(ValueError, match='tickets must be ticket ids'):
+        validate_cause_record(record)
+    with pytest.raises(ValueError, match='tickets must be ticket ids'):
+        validate_cause_record(record, tracked={f'.tickets/{ticket}.md'})
+
+
+def test_validate_cause_record_rejects_missing_well_formed_ticket_id():
+    from viewer_publication.release_gate import validate_cause_record
+    pin = dict(path='docs/measurements/fixture.txt', sha256='0' * 64, size=0)
+    record = dict(
+        version=1, base_release_id='a' * 64, candidate_release_id='b' * 64,
+        groups=[dict(id='list.parquet|added rows|unexplained', count=1, disposition='explained',
+                     cause='fixture', tickets=['zz-9999'], evidence=[pin])],
+    )
+    with pytest.raises(ValueError, match='no file in .*: zz-9999'):
+        validate_cause_record(record)
+    with pytest.raises(ValueError, match='no file in .*: zz-9999'):
+        validate_cause_record(record, tracked=set())
+
+
+def test_load_declared_changes_validates_empty_file(tmp_path):
+    from viewer_publication import release_gate
+    path = tmp_path / 'declared-changes.json'
+    path.write_text('{"version": 1, "changes": []}\n', encoding='utf-8')
+    assert release_gate.load_declared_changes(path) == {'version': 1, 'changes': []}
+
+
 CORRECTIONS_SCHEMA = pa.schema([
     ('original_url', pa.string(), False),
     ('rejected_body', pa.binary(32), False),

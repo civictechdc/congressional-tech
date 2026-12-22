@@ -35,7 +35,7 @@ from viewer_publication.release_comparison import ATTEMPTED_URLS, QUEUED_URLS
 
 DIGEST = re.compile('[0-9a-f]{64}')
 EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
-TICKET = re.compile('(ct|cef|ss)-[a-z0-9]{4}')
+TICKET = re.compile('[a-z][a-z0-9]{1,11}-[a-z0-9]{4}')
 ROOT = Path(__file__).resolve().parents[4]  # the checkout running the gate
 TICKETS = ROOT / '.tickets'
 IMMUTABLE_EVIDENCE = ('model/jobs/release-causes/', 'docs/measurements/')

@@ -1,6 +1,6 @@
 ---
 id: ct-ms40
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-12-22T18:25:00Z
@@ -22,3 +22,10 @@ tags: [release-gate, cause-record, hygiene]
 - Widen `TICKET` to `re.compile('[a-z][a-z0-9]{1,11}-[a-z0-9]{4}')` while keeping the strict tracked `.tickets/{t}.md` existence check unchanged.
 - Add regression tests verifying valid non-`ct|cef|ss` tracked tickets (e.g., `wi-aihl`, `hpc-q8aj`) pass while missing/malformed ticket IDs still fail closed.
 - Reset expired `model/jobs/declared-changes.json` cleanly and verify `cause-record-changes.py --verify` and `test_release_gate.py` pass.
+
+## Resolution
+- 2026-12-22: Widened `TICKET` in `packages/viewer_publication/src/viewer_publication/release_gate.py` to `re.compile('[a-z][a-z0-9]{1,11}-[a-z0-9]{4}')` while keeping `_tickets()`'s strict `fullmatch` and tracked `.tickets/{t}.md` existence checks unchanged. Audited all 812 `.tickets/*.md` files (prefix lengths 2–6, all suffixes `[a-z0-9]{4}`): 0 rejected (down from 89 rejected by `(ct|cef|ss)-[a-z0-9]{4}`).
+- Reset expired `model/jobs/declared-changes.json` (`wi-aihl-mods-v5-cutover`, expired `2026-12-22`) to `{"version": 1, "changes": []}`.
+- Added regression tests in `packages/viewer_publication/tests/test_release_gate.py` and `packages/viewer_publication/tests/test_cause_record.py` covering non-legacy tracked tickets (`wi-aihl`, `hpc-q8aj`, `c3p-ffq0`), `--correction` flows, malformed IDs, missing well-formed IDs (`zz-9999`), and empty `declared-changes.json` loading.
+- Note: `release_gate.py` is listed in `archive_model_profile.py:_MODEL_NON_MODEL_PY`, but `archive_model.py` imports `ledger_inputs` from it and `ImportClosure.reachable` lists stopped files without following their imports, so `release_gate.py` remains present in `_definition_hashes`.
+- Verified: `pytest -q packages/viewer_publication/tests/test_release_gate.py packages/viewer_publication/tests/test_cause_record.py .github/tests/` (`735 passed in 141.38s`), `run-archive-job.py publish --check-binding`, and `cause-record-changes.py --verify origin/main HEAD`.
