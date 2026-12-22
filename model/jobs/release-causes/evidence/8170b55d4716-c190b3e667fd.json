@@ -1,0 +1,807 @@
+{
+ "version": 1,
+ "base_release_id": "8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067",
+ "candidate_release_id": "c190b3e667fdb0d2e2a0624575b38ad38fc28760937706c88f85fcc906815b1a",
+ "stopped_for": [
+  "data-only night: the live release keeps no unprofiled_inputs to compare with",
+  "data-only night: bills.parquet|added bills|unexplained (1) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: detail.parquet|split rows|previous row had no member source (6) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: links.parquet|added keys|no evidence given (1298) is more than the 1125 rows this night may add or change (the lesser of 2% of 407961 and 5 for each of its 225 new receipts)",
+  "data-only night: list.parquet|split rows|previous row had no member source (6) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: meetings.parquet|added keys|unexplained (3) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: meetings.parquet|changed committees|value differs on matched key (610) is more than the 376 rows this night may add or change (the lesser of 2% of 18805 and 5 for each of its 225 new receipts)",
+  "data-only night: meetings.parquet|changed congress_gov_detail_observation|value differs on matched key (18042) is more than the 376 rows this night may add or change (the lesser of 2% of 18805 and 5 for each of its 225 new receipts)",
+  "data-only night: meetings.parquet|changed house_xml_updated|value differs on matched key (610) is more than the 376 rows this night may add or change (the lesser of 2% of 18805 and 5 for each of its 225 new receipts)",
+  "data-only night: meetings.parquet|changed meeting_type|value differs on matched key (610) is more than the 376 rows this night may add or change (the lesser of 2% of 18805 and 5 for each of its 225 new receipts)",
+  "data-only night: meetings.parquet|changed publisher_status_observations|value differs on matched key (684) is more than the 376 rows this night may add or change (the lesser of 2% of 18805 and 5 for each of its 225 new receipts)",
+  "data-only night: meetings.parquet|changed session|value differs on matched key (610) is more than the 376 rows this night may add or change (the lesser of 2% of 18805 and 5 for each of its 225 new receipts)",
+  "data-only night: organization_ids.parquet|removed keys|no evidence given (-123) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: organizations.parquet|removed keys|no evidence given (-78) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: people.parquet|removed keys|person_aliases states the key ambiguous (-1) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: people.parquet|removed keys|re-keyed: person_aliases names the published successor (-884) removes more than the 253 rows one unattended night may",
+  "data-only night: people.parquet|removed keys|person_aliases states the key unresolved (-202) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: person_aliases.parquet|added keys|key retired from people in this release (1087) is more than the 50 rows this night may add or change (the lesser of 2% of 1625 and 5 for each of its 225 new receipts)",
+  "data-only night: schema.json|changed file without a comparison|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: url_state.parquet|added URLs|new attempts (8770) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet|added URLs|queued link with no attempts yet (15607) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet|changed attempts|value differs on matched key (16956) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet|changed last_attempt|value differs on matched key (16956) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet|changed last_good_at|value differs on matched key (16524) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet|changed last_outcome|value differs on matched key (16788) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet|changed last_status|value differs on matched key (16536) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet|changed linked_from|value differs on matched key (16644) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet|changed next_attempt_at|value differs on matched key (16986) is more than the 1125 rows this night may add or change (the lesser of 2% of 1232908 and 5 for each of its 225 new receipts)",
+  "data-only night: witness_organizations.parquet|removed keys|no evidence given (-31) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: witness_organizations.parquet|added keys|no evidence given (1563) is more than the 1125 rows this night may add or change (the lesser of 2% of 162196 and 5 for each of its 225 new receipts)",
+  "data-only night: witnesses.parquet|added keys|no evidence given (1536) is more than the 1125 rows this night may add or change (the lesser of 2% of 183906 and 5 for each of its 225 new receipts)",
+  "data-only night: witnesses.parquet|changed context_key|value differs on matched key (106787) is more than the 1125 rows this night may add or change (the lesser of 2% of 183906 and 5 for each of its 225 new receipts)",
+  "data-only night: meetings.parquet moves 21485 rows across its groups, more than the 1128 this night may (the lesser of 6% of the file and 15 for each of its 225 new receipts)",
+  "data-only night: people.parquet moves 5952 rows across its groups, more than the 3375 this night may (the lesser of 6% of the file and 15 for each of its 225 new receipts)",
+  "data-only night: person_aliases.parquet moves 1089 rows across its groups, more than the 96 this night may (the lesser of 6% of the file and 15 for each of its 225 new receipts)",
+  "data-only night: url_state.parquet moves 141819 rows across its groups, more than the 3375 this night may (the lesser of 6% of the file and 15 for each of its 225 new receipts)",
+  "data-only night: witnesses.parquet moves 112605 rows across its groups, more than the 3375 this night may (the lesser of 6% of the file and 15 for each of its 225 new receipts)",
+  "automatic causes: 129 differences are not additions the traced proof reads, so it ran no check"
+ ],
+ "failing_groups": [
+  {
+   "id": "bills.parquet|added bills|unexplained",
+   "count": 1,
+   "status": "unexplained"
+  },
+  {
+   "id": "channels.parquet|changed record_sha|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "channels.parquet|changed system_code|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|split rows|previous row had no member source",
+   "count": 6,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|added rows|no surviving link key",
+   "count": 208,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed chambers|value differs on matched key",
+   "count": 282,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed committee_keys|value differs on matched key",
+   "count": 586,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed document_date|value differs on matched key",
+   "count": 41,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed document_date_source|value differs on matched key",
+   "count": 44,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed document_date_status|value differs on matched key",
+   "count": 39,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed meeting_keys|value differs on matched key",
+   "count": 9,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed print_number|value differs on matched key",
+   "count": 18,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed title|value differs on matched key",
+   "count": 184,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed title_source|value differs on matched key",
+   "count": 184,
+   "status": "unverified"
+  },
+  {
+   "id": "detail.parquet|changed witness_keys|value differs on matched key",
+   "count": 84,
+   "status": "unverified"
+  },
+  {
+   "id": "links.parquet|added keys|no evidence given",
+   "count": 1298,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|split rows|previous row had no member source",
+   "count": 6,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|added rows|no surviving link key",
+   "count": 208,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed chambers|value differs on matched key",
+   "count": 282,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed committee_keys|value differs on matched key",
+   "count": 586,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed document_date|value differs on matched key",
+   "count": 41,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed document_date_status|value differs on matched key",
+   "count": 39,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed meeting_keys|value differs on matched key",
+   "count": 9,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed print_number|value differs on matched key",
+   "count": 18,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed title|value differs on matched key",
+   "count": 184,
+   "status": "unverified"
+  },
+  {
+   "id": "list.parquet|changed witness_keys|value differs on matched key",
+   "count": 84,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|added keys|no evidence given",
+   "count": 15,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 15,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 71,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 58,
+   "status": "unverified"
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 45,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|added keys|unexplained",
+   "count": 3,
+   "status": "unexplained"
+  },
+  {
+   "id": "meetings.parquet|changed committees|value differs on matched key",
+   "count": 610,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_detail_observation|value differs on matched key",
+   "count": 18042,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_updated|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed document_references|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed house_xml_updated|value differs on matched key",
+   "count": 610,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed meeting_type|value differs on matched key",
+   "count": 610,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 38,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 41,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 41,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 41,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+   "count": 684,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed session|value differs on matched key",
+   "count": 610,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed sittings|value differs on matched key",
+   "count": 54,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed subject_keys|value differs on matched key",
+   "count": 9,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed title|value differs on matched key",
+   "count": 67,
+   "status": "unverified"
+  },
+  {
+   "id": "meetings.parquet|changed transcripts|value differs on matched key",
+   "count": 23,
+   "status": "unverified"
+  },
+  {
+   "id": "organization_ids.parquet|removed keys|no evidence given",
+   "count": -123,
+   "status": "unverified"
+  },
+  {
+   "id": "organization_ids.parquet|added keys|no evidence given",
+   "count": 583,
+   "status": "unverified"
+  },
+  {
+   "id": "organization_ids.parquet|changed evidence|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "organization_redirects.parquet|added keys|no evidence given",
+   "count": 78,
+   "status": "unverified"
+  },
+  {
+   "id": "organization_redirects.parquet|changed event|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "organization_redirects.parquet|changed org_id|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|removed keys|no evidence given",
+   "count": -78,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|added keys|no evidence given",
+   "count": 502,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 512,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed bag_keys|value differs on matched key",
+   "count": 51,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed display_name|value differs on matched key",
+   "count": 58,
+   "status": "unverified"
+  },
+  {
+   "id": "organizations.parquet|changed string_keys|value differs on matched key",
+   "count": 83,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|removed keys|person_aliases states the key ambiguous",
+   "count": -1,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|removed keys|person_aliases states the key unresolved",
+   "count": -202,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|added keys|no evidence given",
+   "count": 1090,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 497,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed credentials|value differs on matched key",
+   "count": 12,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 263,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 496,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 178,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed name|value differs on matched key",
+   "count": 383,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 450,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed organization|value differs on matched key",
+   "count": 113,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 140,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 382,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed rank|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed ranks|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 500,
+   "status": "unverified"
+  },
+  {
+   "id": "person_aliases.parquet|changed kind|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "recording_matches.parquet|added keys|no evidence given",
+   "count": 33,
+   "status": "unverified"
+  },
+  {
+   "id": "recording_matches.parquet|changed meeting_links|value differs on matched key",
+   "count": 5,
+   "status": "unverified"
+  },
+  {
+   "id": "recording_matches.parquet|changed note|value differs on matched key",
+   "count": 51,
+   "status": "unverified"
+  },
+  {
+   "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+   "count": 63,
+   "status": "unverified"
+  },
+  {
+   "id": "recordings.parquet|added keys|with event_ids; source not traced",
+   "count": 28,
+   "status": "unverified"
+  },
+  {
+   "id": "recordings.parquet|added keys|empty event_ids; source not traced",
+   "count": 62,
+   "status": "unverified"
+  },
+  {
+   "id": "recordings.parquet|changed recording_scope|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  },
+  {
+   "id": "sources.parquet|new URLs|no previous row has this address",
+   "count": 208,
+   "status": "unverified"
+  },
+  {
+   "id": "sources.parquet|documents changed for a shared key|the key now answers other documents",
+   "count": 12,
+   "status": "unverified"
+  },
+  {
+   "id": "sources.parquet|changed link_text|value differs on matched key",
+   "count": 1088,
+   "status": "unverified"
+  },
+  {
+   "id": "sources.parquet|changed listed_on|value differs on matched key",
+   "count": 1088,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 8770,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 15607,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 16956,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 16956,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 16524,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 16788,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed last_status|value differs on matched key",
+   "count": 16536,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed linked_from|value differs on matched key",
+   "count": 16644,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 16986,
+   "status": "unverified"
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 52,
+   "status": "unverified"
+  },
+  {
+   "id": "urls.parquet|keys new|key absent from the previous release",
+   "count": 295,
+   "status": "unverified"
+  },
+  {
+   "id": "urls.parquet|documents changed for a shared key|the key now answers other documents",
+   "count": 38,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|added keys|no evidence given",
+   "count": 210,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed available|value differs on matched key",
+   "count": 4,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed details_checked_at|value differs on matched key",
+   "count": 57,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed duration_seconds|value differs on matched key",
+   "count": 47,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed has_caption|value differs on matched key",
+   "count": 5,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed published_at|value differs on matched key",
+   "count": 13,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed record_sha|value differs on matched key",
+   "count": 58,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed source_description|value differs on matched key",
+   "count": 2,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed system_code|value differs on matched key",
+   "count": 9,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed title|value differs on matched key",
+   "count": 1,
+   "status": "unverified"
+  },
+  {
+   "id": "videos.parquet|changed video_published_at|value differs on matched key",
+   "count": 12,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|removed keys|no evidence given",
+   "count": -31,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 1563,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed bag_key|value differs on matched key",
+   "count": 147,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed evidence|value differs on matched key",
+   "count": 94,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed method|value differs on matched key",
+   "count": 18,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed org_id|value differs on matched key",
+   "count": 91,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed raw_text|value differs on matched key",
+   "count": 207,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed score|value differs on matched key",
+   "count": 8,
+   "status": "unverified"
+  },
+  {
+   "id": "witness_organizations.parquet|changed string_key|value differs on matched key",
+   "count": 147,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|added keys|no evidence given",
+   "count": 1536,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed context_key|value differs on matched key",
+   "count": 106787,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed credentials|value differs on matched key",
+   "count": 58,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed display_order|value differs on matched key",
+   "count": 35,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed event_id|value differs on matched key",
+   "count": 12,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed match_basis|value differs on matched key",
+   "count": 521,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed matched_bioguide_id|value differs on matched key",
+   "count": 520,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed name|value differs on matched key",
+   "count": 1025,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed occasion|value differs on matched key",
+   "count": 12,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed organization|value differs on matched key",
+   "count": 494,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed person_key|value differs on matched key",
+   "count": 239,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed position|value differs on matched key",
+   "count": 599,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed rank|value differs on matched key",
+   "count": 5,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed record_sha|value differs on matched key",
+   "count": 557,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed superseded_by|value differs on matched key",
+   "count": 45,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed testified|value differs on matched key",
+   "count": 32,
+   "status": "unverified"
+  },
+  {
+   "id": "witnesses.parquet|changed witness_type|value differs on matched key",
+   "count": 118,
+   "status": "unverified"
+  }
+ ],
+ "link_rule": {
+  "missing": 0,
+  "dangling": 0,
+  "published_and_retired": 0,
+  "changed": 0,
+  "changed_answers": [],
+  "lookup_changed": 0,
+  "lookup_changed_answers": [],
+  "address_changed": 0,
+  "address_changed_answers": [],
+  "demoted": 0,
+  "demoted_answers": [],
+  "ok": true
+ },
+ "review": {
+  "ticket": "wi-aihl",
+  "run": "https://github.com/civictechdc/congressional-tech/actions/runs/50926907145",
+  "archive_sha256": "42da0a7ac53f97e108836989e40b63002996893d6f39cbe4c28c8316161edda0",
+  "release_gate_sha256": "15d7276bfe786d015c535707c5b2feae392b74f571a3a19340e7bc9bc01610c2",
+  "manifest_sha256": "bb23daf3a4215d8df4c8b74391db37642b016eeea9693225730d3ca289e406b7",
+  "parser": "mods:v5",
+  "appearance_snapshot": "337617119409947041",
+  "registry_sha256": "6041006dda7b5f3776aa92fbf911ef4d3e585a4fb76f266a10fd5fb382ee38b1",
+  "active": 72,
+  "matched": 72,
+  "applied": 72,
+  "held": 8,
+  "replacements": 94,
+  "replay": {
+   "verified_files": 38,
+   "relationship_invariants": {
+    "lost_witness_keys": 0,
+    "lost_person_keys": 0,
+    "mismatched_reviewed_person_sources": 0
+   },
+   "witness": {
+    "base": 183906,
+    "prior_map": 156147,
+    "live": 185518,
+    "live_map": 156152,
+    "carried": 183901,
+    "prior_now_mapped": 5,
+    "map_status": {
+     "unambiguous": 5
+    },
+    "lost": 0,
+    "lost_examples": []
+   },
+   "person": {
+    "base": 101215,
+    "prior_map": 1625,
+    "live": 101627,
+    "live_map": 2711,
+    "carried": 100128,
+    "prior_now_mapped": 1087,
+    "map_status": {
+     "unresolved": 202,
+     "unambiguous": 884,
+     "ambiguous": 1
+    },
+    "lost": 0,
+    "lost_examples": []
+   }
+  }
+ }
+}

@@ -1,0 +1,1497 @@
+{
+ "version": 1,
+ "base_release_id": "8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067",
+ "candidate_release_id": "c190b3e667fdb0d2e2a0624575b38ad38fc28760937706c88f85fcc906815b1a",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "The archive adds 1,612 witness rows on balance. The archive retains every previous witness key or its successor. Five now have one successor each. The 72 active corrections matched their original records. Eight identity decisions remain on hold.",
+    "decision": "wi-aihl"
+   },
+   {
+    "statement": "Of 1,087 former person keys, 884 have a single successor, one has two candidates and 202 remain unresolved. All earlier aliases are accounted for. A heading or document label alone does not identify a person.",
+    "decision": "c3p-ffq0"
+   },
+   {
+    "statement": "Corrected affiliations removed the last spelling for 77 organization IDs. Those IDs and eight older redirects remain available as unresolved. A change in affiliation alone does not establish a successor.",
+    "decision": "wi-aihl"
+   },
+   {
+    "statement": "Meeting 331720 now has an unknown outcome. Two Senate committees considered the same nominees that day. The archive retains print CHRG-117shrg48699 and its three witness keys without asserting a meeting link.",
+    "decision": "wi-aihl"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "bills.parquet|added bills|unexplained",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Three added bills occur in meeting subjects. Meeting 101567 now lists 113-hr-3726. Its related bill 113-hr-4082 supplies the fourth addition.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "channels.parquet|changed record_sha|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The curated channel directory uses jsba00 for @JSCBAPR. This matches the Joint Select Committee on Budget and Appropriations Process Reform in the published committee table. The selected video cache also changed.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "channels.parquet|changed system_code|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The curated channel directory uses jsba00 for @JSCBAPR. This matches the Joint Select Committee on Budget and Appropriations Process Reform in the published committee table. The selected video cache also changed.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|split rows|previous row had no member source",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "The archive separates six previously grouped files with undated testimony or statement filenames. The shared name alone did not establish that their contents were equivalent. Each original link still opens its own file.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|added rows|no surviving link key",
+   "count": 208,
+   "disposition": "explained",
+   "cause": "New committee files and six separated testimony editions change the document list. The public link check retained the original downloads.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed chambers|value differs on matched key",
+   "count": 282,
+   "disposition": "explained",
+   "cause": "Newly qualified House XML, GovInfo packages and the corrected hearing links supply chamber, committee and meeting references. Witness references follow the selected rosters and the separated testimony files.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed committee_keys|value differs on matched key",
+   "count": 586,
+   "disposition": "explained",
+   "cause": "Newly qualified House XML, GovInfo packages and the corrected hearing links supply chamber, committee and meeting references. Witness references follow the selected rosters and the separated testimony files.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date|value differs on matched key",
+   "count": 41,
+   "disposition": "explained",
+   "cause": "GovInfo metadata and the hearing date rules supply dates and print citations. Of the 41 changed document dates, 39 were previously missing and two changed values.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date_source|value differs on matched key",
+   "count": 44,
+   "disposition": "explained",
+   "cause": "GovInfo metadata and the hearing date rules supply dates and print citations. Of the 41 changed document dates, 39 were previously missing and two changed values.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed document_date_status|value differs on matched key",
+   "count": 39,
+   "disposition": "explained",
+   "cause": "GovInfo metadata and the hearing date rules supply dates and print citations. Of the 41 changed document dates, 39 were previously missing and two changed values.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed meeting_keys|value differs on matched key",
+   "count": 9,
+   "disposition": "explained",
+   "cause": "Newly qualified House XML, GovInfo packages and the corrected hearing links supply chamber, committee and meeting references. Witness references follow the selected rosters and the separated testimony files.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed print_number|value differs on matched key",
+   "count": 18,
+   "disposition": "explained",
+   "cause": "GovInfo metadata and the hearing date rules supply dates and print citations. Of the 41 changed document dates, 39 were previously missing and two changed values.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title|value differs on matched key",
+   "count": 184,
+   "disposition": "explained",
+   "cause": "Publisher and copy labels, witness names and GovInfo metadata fill titles. Two testimony labels stay with the cited Gover and Washburn files when similar filenames separate. All 132 prior committee report titles from MODS were preserved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title_source|value differs on matched key",
+   "count": 184,
+   "disposition": "explained",
+   "cause": "Publisher and copy labels, witness names and GovInfo metadata fill titles. Two testimony labels stay with the cited Gover and Washburn files when similar filenames separate. All 132 prior committee report titles from MODS were preserved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed witness_keys|value differs on matched key",
+   "count": 84,
+   "disposition": "explained",
+   "cause": "Newly qualified House XML, GovInfo packages and the corrected hearing links supply chamber, committee and meeting references. Witness references follow the selected rosters and the separated testimony files.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "links.parquet|added keys|no evidence given",
+   "count": 1298,
+   "disposition": "explained",
+   "cause": "The refreshed inventory contributes 1,298 more link keys. Existing link keys, lookup keys and addresses keep their downloads. No correction or withdrawal is requested.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|split rows|previous row had no member source",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "The archive separates six previously grouped files with undated testimony or statement filenames. The shared name alone did not establish that their contents were equivalent. Each original link still opens its own file.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|added rows|no surviving link key",
+   "count": 208,
+   "disposition": "explained",
+   "cause": "New committee files and six separated testimony editions change the document list. The public link check retained the original downloads.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed chambers|value differs on matched key",
+   "count": 282,
+   "disposition": "explained",
+   "cause": "Newly qualified House XML, GovInfo packages and the corrected hearing links supply chamber, committee and meeting references. Witness references follow the selected rosters and the separated testimony files.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed committee_keys|value differs on matched key",
+   "count": 586,
+   "disposition": "explained",
+   "cause": "Newly qualified House XML, GovInfo packages and the corrected hearing links supply chamber, committee and meeting references. Witness references follow the selected rosters and the separated testimony files.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed document_date|value differs on matched key",
+   "count": 41,
+   "disposition": "explained",
+   "cause": "GovInfo metadata and the hearing date rules supply dates and print citations. Of the 41 changed document dates, 39 were previously missing and two changed values.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed document_date_status|value differs on matched key",
+   "count": 39,
+   "disposition": "explained",
+   "cause": "GovInfo metadata and the hearing date rules supply dates and print citations. Of the 41 changed document dates, 39 were previously missing and two changed values.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed meeting_keys|value differs on matched key",
+   "count": 9,
+   "disposition": "explained",
+   "cause": "Newly qualified House XML, GovInfo packages and the corrected hearing links supply chamber, committee and meeting references. Witness references follow the selected rosters and the separated testimony files.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed print_number|value differs on matched key",
+   "count": 18,
+   "disposition": "explained",
+   "cause": "GovInfo metadata and the hearing date rules supply dates and print citations. Of the 41 changed document dates, 39 were previously missing and two changed values.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed title|value differs on matched key",
+   "count": 184,
+   "disposition": "explained",
+   "cause": "Publisher and copy labels, witness names and GovInfo metadata fill titles. Two testimony labels stay with the cited Gover and Washburn files when similar filenames separate. All 132 prior committee report titles from MODS were preserved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed witness_keys|value differs on matched key",
+   "count": 84,
+   "disposition": "explained",
+   "cause": "Newly qualified House XML, GovInfo packages and the corrected hearing links supply chamber, committee and meeting references. Witness references follow the selected rosters and the separated testimony files.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|added keys|no evidence given",
+   "count": 15,
+   "disposition": "explained",
+   "cause": "The added meetings and changed meeting evidence update the counts, basis and availability of documents, transcripts, recordings, captions and witnesses.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 15,
+   "disposition": "explained",
+   "cause": "The added meetings and changed meeting evidence update the counts, basis and availability of documents, transcripts, recordings, captions and witnesses.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 71,
+   "disposition": "explained",
+   "cause": "The added meetings and changed meeting evidence update the counts, basis and availability of documents, transcripts, recordings, captions and witnesses.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 58,
+   "disposition": "explained",
+   "cause": "The added meetings and changed meeting evidence update the counts, basis and availability of documents, transcripts, recordings, captions and witnesses.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 45,
+   "disposition": "explained",
+   "cause": "The added meetings and changed meeting evidence update the counts, basis and availability of documents, transcripts, recordings, captions and witnesses.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|added keys|unexplained",
+   "count": 3,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed committees|value differs on matched key",
+   "count": 610,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_detail_observation|value differs on matched key",
+   "count": 18042,
+   "disposition": "explained",
+   "cause": "The model qualifies detail observations using the pinned Congress.gov parser versions. Refreshing the observation metadata does not mean each meeting changed its schedule.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed congress_gov_updated|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed document_references|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed house_xml_updated|value differs on matched key",
+   "count": 610,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed meeting_type|value differs on matched key",
+   "count": 610,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 38,
+   "disposition": "explained",
+   "cause": "New hearing evidence moves 37 meetings to held. The roster comparison no longer assigns CHRG-117shrg48699 to meeting 331720, one of two hearings on the same nominees that day. Its outcome stays unknown and the print remains accessible.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 41,
+   "disposition": "explained",
+   "cause": "New hearing evidence moves 37 meetings to held. The roster comparison no longer assigns CHRG-117shrg48699 to meeting 331720, one of two hearings on the same nominees that day. Its outcome stays unknown and the print remains accessible.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 41,
+   "disposition": "explained",
+   "cause": "New hearing evidence moves 37 meetings to held. The roster comparison no longer assigns CHRG-117shrg48699 to meeting 331720, one of two hearings on the same nominees that day. Its outcome stays unknown and the print remains accessible.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 41,
+   "disposition": "explained",
+   "cause": "New hearing evidence moves 37 meetings to held. The roster comparison no longer assigns CHRG-117shrg48699 to meeting 331720, one of two hearings on the same nominees that day. Its outcome stays unknown and the print remains accessible.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed publisher_status_observations|value differs on matched key",
+   "count": 684,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed session|value differs on matched key",
+   "count": 610,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed sittings|value differs on matched key",
+   "count": 54,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed subject_keys|value differs on matched key",
+   "count": 9,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed title|value differs on matched key",
+   "count": 67,
+   "disposition": "explained",
+   "cause": "The candidate adds 26 meetings with Congress.gov update timestamps. Refreshed details change listed documents, subjects and publisher observations. Qualified House XML supplies session, meeting type and committee evidence for 610 prior meetings.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed transcripts|value differs on matched key",
+   "count": 23,
+   "disposition": "explained",
+   "cause": "New hearing evidence moves 37 meetings to held. The roster comparison no longer assigns CHRG-117shrg48699 to meeting 331720, one of two hearings on the same nominees that day. Its outcome stays unknown and the print remains accessible.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organization_ids.parquet|removed keys|no evidence given",
+   "count": -123,
+   "disposition": "explained",
+   "cause": "The affiliation changes add 579 spelling groups and four agency identifiers. They remove 115 older spelling identifiers and eight Wikidata matches from the active set. Prior organization keys remain accounted for.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organization_ids.parquet|added keys|no evidence given",
+   "count": 583,
+   "disposition": "explained",
+   "cause": "The affiliation changes add 579 spelling groups and four agency identifiers. They remove 115 older spelling identifiers and eight Wikidata matches from the active set. Prior organization keys remain accounted for.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organization_ids.parquet|changed evidence|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The affiliation changes add 579 spelling groups and four agency identifiers. They remove 115 older spelling identifiers and eight Wikidata matches from the active set. Prior organization keys remain accounted for.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organization_redirects.parquet|added keys|no evidence given",
+   "count": 78,
+   "disposition": "explained",
+   "cause": "One organization has an identified successor. Another 77 have no matching current spelling, so their keys and eight earlier redirects stay unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organization_redirects.parquet|changed event|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "One organization has an identified successor. Another 77 have no matching current spelling, so their keys and eight earlier redirects stay unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organization_redirects.parquet|changed org_id|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "One organization has an identified successor. Another 77 have no matching current spelling, so their keys and eight earlier redirects stay unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|removed keys|no evidence given",
+   "count": -78,
+   "disposition": "explained",
+   "cause": "Corrected witness names, affiliations and separate representation fields change the spellings and counts used to group organizations. The archive keeps prior IDs that have no remaining spelling as unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|added keys|no evidence given",
+   "count": 502,
+   "disposition": "explained",
+   "cause": "Corrected witness names, affiliations and separate representation fields change the spellings and counts used to group organizations. The archive keeps prior IDs that have no remaining spelling as unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 512,
+   "disposition": "explained",
+   "cause": "Corrected witness names, affiliations and separate representation fields change the spellings and counts used to group organizations. The archive keeps prior IDs that have no remaining spelling as unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed bag_keys|value differs on matched key",
+   "count": 51,
+   "disposition": "explained",
+   "cause": "Corrected witness names, affiliations and separate representation fields change the spellings and counts used to group organizations. The archive keeps prior IDs that have no remaining spelling as unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed display_name|value differs on matched key",
+   "count": 58,
+   "disposition": "explained",
+   "cause": "Corrected witness names, affiliations and separate representation fields change the spellings and counts used to group organizations. The archive keeps prior IDs that have no remaining spelling as unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed string_keys|value differs on matched key",
+   "count": 83,
+   "disposition": "explained",
+   "cause": "Corrected witness names, affiliations and separate representation fields change the spellings and counts used to group organizations. The archive keeps prior IDs that have no remaining spelling as unresolved.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|added keys|no evidence given",
+   "count": 33,
+   "disposition": "explained",
+   "cause": "The 93 new recording matches come from 66 publisher links, 20 committee page matches and seven event IDs stated by the video. Updated sources also change match notes and meeting references.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed meeting_links|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "The 93 new recording matches come from 66 publisher links, 20 committee page matches and seven event IDs stated by the video. Updated sources also change match notes and meeting references.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed note|value differs on matched key",
+   "count": 51,
+   "disposition": "explained",
+   "cause": "The 93 new recording matches come from 66 publisher links, 20 committee page matches and seven event IDs stated by the video. Updated sources also change match notes and meeting references.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+   "count": 63,
+   "disposition": "explained",
+   "cause": "The 93 new recording matches come from 66 publisher links, 20 committee page matches and seven event IDs stated by the video. Updated sources also change match notes and meeting references.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|with event_ids; source not traced",
+   "count": 28,
+   "disposition": "explained",
+   "cause": "The archive adds 103 YouTube and 16 Senate recordings. All 119 have a captured page link or a recording match. All 57 with meeting references point to published meetings. The other 62 retain no event assignment. Eight existing recordings now qualify as full.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|empty event_ids; source not traced",
+   "count": 62,
+   "disposition": "explained",
+   "cause": "The archive adds 103 YouTube and 16 Senate recordings. All 119 have a captured page link or a recording match. All 57 with meeting references point to published meetings. The other 62 retain no event assignment. Eight existing recordings now qualify as full.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|changed recording_scope|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "The archive adds 103 YouTube and 16 Senate recordings. All 119 have a captured page link or a recording match. All 57 with meeting references point to published meetings. The other 62 retain no event assignment. Eight existing recordings now qualify as full.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "The serialized recovery file changed. The comparison found no key or value differences and no change in its row count.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "The schema clarifies witness fields and member matching and adds an organization lookup example. The checked-in registry and upstream data versions reproduce the candidate schema exactly.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|new URLs|no previous row has this address",
+   "count": 208,
+   "disposition": "explained",
+   "cause": "Newly listed committee files add 208 source addresses. Refreshed listing text, page references and separated testimony files change document associations. The address check found no change to existing downloads.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|documents changed for a shared key|the key now answers other documents",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "Newly listed committee files add 208 source addresses. Refreshed listing text, page references and separated testimony files change document associations. The address check found no change to existing downloads.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed link_text|value differs on matched key",
+   "count": 1088,
+   "disposition": "explained",
+   "cause": "Newly listed committee files add 208 source addresses. Refreshed listing text, page references and separated testimony files change document associations. The address check found no change to existing downloads.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed listed_on|value differs on matched key",
+   "count": 1088,
+   "disposition": "explained",
+   "cause": "Newly listed committee files add 208 source addresses. Refreshed listing text, page references and separated testimony files change document associations. The address check found no change to existing downloads.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 8770,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 15607,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 16956,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 16956,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 16524,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 16788,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_status|value differs on matched key",
+   "count": 16536,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed linked_from|value differs on matched key",
+   "count": 16644,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 16986,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 52,
+   "disposition": "explained",
+   "cause": "The inventory adds 8,770 attempted addresses and 15,607 queued addresses. Most new addresses are on GovInfo or the Senate Commerce site. Recaptures update previous results and the next scheduled checks.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "urls.parquet|keys new|key absent from the previous release",
+   "count": 295,
+   "disposition": "explained",
+   "cause": "New addresses add 295 lookup keys. Splitting document editions and updating source associations changes the rows returned for 38 existing keys. The download check confirms that no previous lookup opens different bytes.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "urls.parquet|documents changed for a shared key|the key now answers other documents",
+   "count": 38,
+   "disposition": "explained",
+   "cause": "New addresses add 295 lookup keys. Splitting document editions and updating source associations changes the rows returned for 38 existing keys. The download check confirms that no previous lookup opens different bytes.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|added keys|no evidence given",
+   "count": 210,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed available|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed details_checked_at|value differs on matched key",
+   "count": 57,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed duration_seconds|value differs on matched key",
+   "count": 47,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed has_caption|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed published_at|value differs on matched key",
+   "count": 13,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed record_sha|value differs on matched key",
+   "count": 58,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed source_description|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed system_code|value differs on matched key",
+   "count": 9,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed title|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed video_published_at|value differs on matched key",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "The refreshed cache adds 210 available videos and marks four previous videos unavailable. Updated API details change descriptions, dates, captions and durations. Nine committee codes follow the corrected @JSCBAPR mapping.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|removed keys|no evidence given",
+   "count": -31,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 1563,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed bag_key|value differs on matched key",
+   "count": 147,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed evidence|value differs on matched key",
+   "count": 94,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed method|value differs on matched key",
+   "count": 18,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed org_id|value differs on matched key",
+   "count": 91,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed raw_text|value differs on matched key",
+   "count": 207,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed score|value differs on matched key",
+   "count": 8,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|changed string_key|value differs on matched key",
+   "count": 147,
+   "disposition": "explained",
+   "cause": "The expanded rosters and corrected affiliation fields change witness links. The 1,563 new links use 814 normalized spelling matches, 429 registry matches and 320 Wikidata matches. Every target exists in the current organization table.",
+   "tickets": [],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json",
+     "sha256": "4a17ba52d2d4ba30ab33a742290bacf0484067026ce158ab0a813afbe4c5ca84",
+     "size": 26953
+    }
+   ]
+  }
+ ]
+}
