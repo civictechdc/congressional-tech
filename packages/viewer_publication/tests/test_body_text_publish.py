@@ -654,3 +654,237 @@ def test_staged_body_text_promotion_and_verification(tmp_path):
         bucket, bucket='archive', release_id=r_new, detail_entry=new_detail,
     )
     assert again['status'] == 'already_current'
+
+
+def test_apply_reviewed_rows_skips_body_text_read_only_when_readings_complete_and_proof_valid(tmp_path, hosted_pdf_repair):
+    selection_path = body_text_publish.DEFAULT_SELECTION
+    folder = selection_path.parent
+    accepted = body_text_selection.load(selection_path,
+        {parser: readings.current_version(parser) for parser in body_text_export.load_definition()['parsers']})
+    for name in ('reviewed-docx-rows.json', 'docx-body-text.parquet', 'docx-readings.parquet'):
+        copyfile(folder / name, tmp_path / name)
+    args = dict(hosted_pdf_repair, accepted=accepted)
+
+    # First call has no proof -> installs and verifies body_text + readings.
+    first_status = apply_reviewed_rows(**args, work=tmp_path / 'install')
+    assert first_status == {'pdf': 'applied', 'word': 'applied'}
+
+    pins1 = lake_tables.resolve_tables(
+        engine=args['engine'], work=tmp_path / 'pins1', catalog_root=args['catalog_root'], tables=args['tables'],
+    )
+    proof1 = body_text_selection.validation_evidence(accepted, pins1['body_text'], source='live_pointer')
+
+    # Append an unrelated partition; proof1 must still allow skipping full-text body_text reads.
+    other_bt = tmp_path / 'other-bt.parquet'
+    pq.write_table(pa.Table.from_pylist([dict(
+        body_sha=sha256(b'unrelated-doc').digest(), parser='pdf_text', parser_version=sha256(b'other-v').hexdigest(),
+        text='Unrelated.', page_offsets=[0], ocr_pages=[], text_sha256=sha256(b'Unrelated.').digest(), macos_build=None,
+    )], schema=body_text._text_schema()), other_bt)
+    lake_tables.append_rows(other_bt, engine=args['engine'], work=tmp_path / 'append-other',
+                            catalog_root=args['catalog_root'], table=args['tables']['body_text'],
+                            keys=readings.PK, definition='other')
+
+    skip_work = tmp_path / 'skip'
+    skip_status = apply_reviewed_rows(**args, work=skip_work, verified_text_pin=proof1)
+    assert skip_status == {'pdf': 'skipped_text_scan', 'word': 'skipped_text_scan'}
+    job_files = list(skip_work.rglob('job.json'))
+    assert job_files
+    for jf in job_files:
+        inputs = {inp['name'] for inp in json.loads(jf.read_text()).get('inputs', ())}
+        assert 'body_text' not in inputs, f'unexpected body_text scan in {jf}'
+
+    # Wrong selection_sha256 MUST fall back to full body_text verification.
+    bad_work = tmp_path / 'bad-sha'
+    bad_status = apply_reviewed_rows(**args, work=bad_work,
+                                     verified_text_pin=dict(proof1, selection_sha256='0' * 64))
+    assert bad_status == {'pdf': 'verified', 'word': 'verified'}
+    assert any(
+        'body_text' in {inp['name'] for inp in json.loads(jf.read_text()).get('inputs', ())}
+        for jf in bad_work.rglob('job.json')
+    )
+
+    # Without proof, full body_text verification still catches mutated prior_text_sha256.
+    manifest = tmp_path / 'reviewed-rows.json'
+    review = json.loads(manifest.read_text())
+    review['prior_text_sha256'] = 'f' * 64
+    manifest.write_text(json.dumps(review))
+    with pytest.raises(ValueError, match='differs from the reviewed PDF'):
+        apply_reviewed_rows(**args, work=tmp_path / 'no-proof-tamper')
+
+
+def test_sync_and_publish_emits_durations_and_eliminates_duplicate_text_scans(tmp_path, monkeypatch):
+    """End-to-end `sync_and_publish`: emits `durations_seconds` and eliminates duplicate/repeat text scans."""
+    from contextlib import contextmanager
+    from test_body_text_export import Bucket
+
+    cat = tmp_path / 'cat'
+    bt_tbl = {'namespace': ['ns'], 'name': 'body_text'}
+    rd_tbl = {'namespace': ['ns'], 'name': 'body_text_readings'}
+    cap_tbl = {'namespace': ['ns'], 'name': 'captures'}
+    fn_tbl = {'namespace': ['ns'], 'name': 'filename_readings'}
+    sniff_tbl = {'namespace': ['ns'], 'name': 'readings_sniff'}
+    tables = {'body_text': bt_tbl, 'readings': rd_tbl}
+
+    versions = body_text.current_versions()
+    ov_ver = sha256(b'ov-ver').hexdigest()
+    ov_body = sha256(b'ov-body').digest()
+    ov_text = 'Qualified override text.'
+    rel_id = 'a' * 64
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        for name, tbl, fn in (
+            ('body_text', bt_tbl, body_text.create_table),
+            ('rd', rd_tbl, body_text.create_readings_table),
+            ('sniff', sniff_tbl, body_text.create_readings_table),
+        ):
+            fn(engine=engine, work=tmp_path / f'c-{name}', catalog_root=cat, table=tbl,
+               location=cat / name, create_namespace=(name == 'body_text'))
+        cap_schema = json.loads((body_text_publish.ROOT / 'model/lake/captures.schema.json').read_text())
+        fn_schema = json.loads((body_text_publish.ROOT / 'model/lake/filename-readings.schema.json').read_text())
+        lake_tables.create_table(engine=engine, work=tmp_path / 'c-cap', catalog_root=cat,
+                                 table=cap_tbl, location=cat / 'captures', schema=cap_schema)
+        lake_tables.create_table(engine=engine, work=tmp_path / 'c-fn', catalog_root=cat,
+                                 table=fn_tbl, location=cat / 'filename_readings', schema=fn_schema)
+
+        bt1 = tmp_path / 'bt1.parquet'
+        pq.write_table(pa.Table.from_pylist([dict(
+            body_sha=ov_body, parser='pdf_text', parser_version=ov_ver, text=ov_text,
+            page_offsets=[0], ocr_pages=[], text_sha256=sha256(ov_text.encode()).digest(), macos_build=None,
+        )], schema=body_text._text_schema()), bt1)
+        pdir = tmp_path / 'rd1-in'
+        pdir.mkdir()
+        run_job(pdir / 'job', engine,
+                inputs=[json_input(pdir, 'rows', [dict(
+                    body_hex=ov_body.hex(), parser='pdf_text', parser_version=ov_ver,
+                    status='completed', named_meetings=[], links=[], fields=[],
+                )], **readings._reading_fields())],
+                steps=[], outputs=[parquet_output(tmp_path, 'rd1',
+                                                  f'SELECT {readings._LAKE_READING_COLUMNS} FROM rows', readings.PK)])
+        lake_tables.append_rows(bt1, engine=engine, work=tmp_path / 'a-bt1', catalog_root=cat,
+                                table=bt_tbl, keys=readings.PK, definition='bt1')
+        lake_tables.append_rows(tmp_path / 'rd1.parquet', engine=engine, work=tmp_path / 'a-rd1', catalog_root=cat,
+                                table=rd_tbl, keys=readings.PK, definition='rd1')
+
+    qual = tmp_path / 'qual.md'
+    qual.write_text('qual')
+    sel = tmp_path / 'selection.json'
+    sel.write_text(json.dumps({
+        'version': 2,
+        'baseline_versions': {p: versions[p] for p in ('pdf_text', 'html_text', 'xml_text')},
+        'qualification': {'path': 'qual.md', 'sha256': sha256(b'qual').hexdigest()},
+        'overrides': [dict(body_sha256=ov_body.hex(), parser='pdf_text', parser_version=ov_ver,
+                           status='completed', text_sha256=sha256(ov_text.encode()).hexdigest())],
+        'excluded_bodies': [],
+    }))
+    daily_spec = tmp_path / 'daily.json'
+    daily_spec.write_text(json.dumps({'tables': {
+        'captures': cap_tbl, 'filename_readings': fn_tbl, 'readings': sniff_tbl,
+    }}))
+    publish_spec = tmp_path / 'publish.json'
+    publish_spec.write_text(json.dumps({
+        'bucket': body_text_export.load_definition()['bucket'],
+        'public_origin': 'https://example.invalid',
+    }))
+    rel_dir = tmp_path / 'release'
+    rel_dir.mkdir()
+    detail_path = rel_dir / 'detail.parquet'
+    pq.write_table(pa.table({'saved_body': pa.array([ov_body], pa.binary(32))}), detail_path)
+    detail_pin = body_text_export.file_facts(detail_path)
+
+    class OptionalBucket(Bucket):
+        def get_object(self, Bucket, Key):
+            if Key not in self.objects:
+                error = RuntimeError('not found')
+                error.response = {'Error': {'Code': '404'}}
+                raise error
+            return super().get_object(Bucket=Bucket, Key=Key)
+
+        def get_paginator(self, _name):
+            outer = self
+            return SimpleNamespace(paginate=lambda Bucket, Prefix: [outer.list_objects_v2(Bucket=Bucket, Prefix=Prefix)])
+
+    bucket = OptionalBucket()
+    bucket._store('viewer-publications/manifest.json', json.dumps({'release_id': rel_id}).encode(), 'm1')
+    bucket._store(f'viewer-publications/releases/{rel_id}/manifest.json', json.dumps({
+        'release_id': rel_id,
+        'files': [{'name': 'detail.parquet', 'sha256': detail_pin['sha256'], 'size': detail_pin['size']}],
+    }).encode(), 'rm1')
+
+    @contextmanager
+    def local_runtime(_cfg):
+        with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as eng:
+            yield eng
+
+    real_resolve = body_text_publish.resolve_tables
+    real_run = body_text.run
+
+    monkeypatch.setattr(body_text_publish, 'configure_read_retries', lambda c: c)
+    monkeypatch.setattr(body_text_publish, 'configure_upload_part_retries', lambda c: c)
+    monkeypatch.setattr(body_text_publish, 'publication_configuration',
+                        lambda _cfg, bucket: ({}, None, None, None))
+    monkeypatch.setattr(body_text_publish, 'resolve_tables',
+                        lambda **kw: real_resolve(**{**kw, 'catalog_root': cat}))
+    monkeypatch.setattr(body_text_publish, 'apply_reviewed_rows',
+                        lambda **_kw: {'pdf': 'absent', 'word': 'absent'})
+    monkeypatch.setattr(body_text, 'run',
+                        lambda **kw: real_run(**{**kw, 'catalog_root': cat, 'local_root': tmp_path, 'origin': None}))
+
+    # Run 1: No live pointer -> plan validates once, export skips duplicate 2nd scan!
+    summary1 = body_text_publish.sync_and_publish(
+        work=tmp_path / 'run1', engine_config='ignored', selection_path=sel,
+        daily_spec_path=daily_spec, publish_spec_path=publish_spec,
+        body_text_tables=tables, release_dir=rel_dir, release_id=rel_id,
+        storage_factory=lambda **_kw: bucket, runtime_factory=local_runtime,
+    )
+    assert summary1['status'] == 'published'
+    assert set(summary1['durations_seconds']) == {'apply_reviewed', 'plan', 'produce', 'export', 'upload', 'total'}
+    assert all(isinstance(v, float) and v >= 0.0 for v in summary1['durations_seconds'].values())
+    assert summary1['validation']['plan_skipped_text_scan'] is False
+    assert summary1['validation']['export_skipped_text_scan'] is True
+
+    # Run 2: Append an unrelated partition + new release_id -> BOTH plan and export skip invalid_selected_text!
+    rel_id2 = 'b' * 64
+    other_sha = sha256(b'other-body').digest()
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        bt2 = tmp_path / 'bt2.parquet'
+        pq.write_table(pa.Table.from_pylist([dict(
+            body_sha=other_sha, parser='pdf_text', parser_version=sha256(b'other-v').hexdigest(),
+            text='Other.', page_offsets=[0], ocr_pages=[], text_sha256=sha256(b'Other.').digest(), macos_build=None,
+        )], schema=body_text._text_schema()), bt2)
+        lake_tables.append_rows(bt2, engine=engine, work=tmp_path / 'a-bt2', catalog_root=cat,
+                                table=bt_tbl, keys=readings.PK, definition='bt2')
+    bucket._store('viewer-publications/manifest.json', json.dumps({'release_id': rel_id2}).encode(), 'm2')
+    bucket._store(f'viewer-publications/releases/{rel_id2}/manifest.json', json.dumps({
+        'release_id': rel_id2,
+        'files': [{'name': 'detail.parquet', 'sha256': detail_pin['sha256'], 'size': detail_pin['size']}],
+    }).encode(), 'rm2')
+
+    summary2 = body_text_publish.sync_and_publish(
+        work=tmp_path / 'run2', engine_config='ignored', selection_path=sel,
+        daily_spec_path=daily_spec, publish_spec_path=publish_spec,
+        body_text_tables=tables, release_dir=rel_dir, release_id=rel_id2,
+        storage_factory=lambda **_kw: bucket, runtime_factory=local_runtime,
+    )
+    assert summary2['status'] == 'published'
+    assert summary2['validation']['plan_skipped_text_scan'] is True
+    assert summary2['validation']['export_skipped_text_scan'] is True
+    assert json.loads((tmp_path / 'run2/summary.json').read_text())['durations_seconds'] == summary2['durations_seconds']
+
+    # Partial return path also emits durations_seconds and validation cleanly.
+    monkeypatch.setattr(body_text, 'run', lambda **_kw: {
+        'status': 'partial', 'batches': [], 'pending_read_reasons': {},
+        'timings': {'plan': 0.125, 'produce': 0.25},
+        'validated_text': {'skipped_text_scan': True},
+    })
+    partial = body_text_publish.sync_and_publish(
+        work=tmp_path / 'run-partial', engine_config='ignored', selection_path=sel,
+        daily_spec_path=daily_spec, publish_spec_path=publish_spec,
+        body_text_tables=tables, release_dir=rel_dir, release_id=rel_id2,
+        storage_factory=lambda **_kw: bucket, runtime_factory=local_runtime,
+    )
+    assert partial['status'] == 'partial'
+    assert partial['durations_seconds']['plan'] == 0.125
+    assert partial['durations_seconds']['produce'] == 0.25
+    assert partial['durations_seconds']['export'] is None
+    assert partial['durations_seconds']['upload'] is None
+    assert partial['validation']['plan_skipped_text_scan'] is True

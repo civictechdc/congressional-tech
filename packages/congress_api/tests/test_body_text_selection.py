@@ -284,3 +284,225 @@ def test_docx_can_be_qualified_by_body_without_a_corpus_wide_baseline(tmp_path, 
                       steps=[dict(name='accepted', sql=selected)], outputs=[],
                       queries=[dict(name='keys', sql="SELECT encode(body_sha, 'hex') AS sha FROM accepted")])
     assert reports['keys'] == [{'sha': qualified['body_sha256']}]
+
+
+def test_iceberg_unchanged_partitions_since_detects_override_changes_and_fails_closed(tmp_path):
+    """Manifest-delta helper verifies identical live DATA files over local and s3:// URIs and fails closed."""
+    import io
+    from congress_api.lake import tables as lake_tables
+
+    cat = tmp_path / 'cat'
+    tbl = {'namespace': ['ns'], 'name': 'body_text'}
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        body_text.create_table(engine=engine, work=tmp_path / 'c', catalog_root=cat, table=tbl,
+                               location=cat / 'bt', create_namespace=True)
+        pins = []
+        for idx, ver in enumerate(('ov-v1', 'other-v1', 'ov-v1')):
+            p = tmp_path / f's{idx}.parquet'
+            txt = f'row {idx}'
+            pq.write_table(pa.Table.from_pylist([dict(
+                body_sha=sha256(f'b{idx}'.encode()).digest(), parser='pdf_text', parser_version=ver,
+                text=txt, page_offsets=[0], ocr_pages=[], text_sha256=sha256(txt.encode()).digest(), macos_build=None,
+            )], schema=body_text._text_schema()), p)
+            lake_tables.append_rows(p, engine=engine, work=tmp_path / f'a{idx}', catalog_root=cat,
+                                    table=tbl, keys=readings.PK, definition=f'd{idx}')
+            pins.append(lake_tables.resolve_tables(engine=engine, work=tmp_path / f'r{idx}',
+                                                   catalog_root=cat, tables={'bt': tbl})['bt'])
+
+    p1, p2, p3 = pins
+    guarded = {('pdf_text', 'ov-v1')}
+    assert body_text_selection.unchanged_partitions_since(p1, p1, guarded) is True
+    assert body_text_selection.unchanged_partitions_since(p1, p2, guarded) is True
+    assert body_text_selection.unchanged_partitions_since(p1, p3, guarded) is False
+    assert body_text_selection.unchanged_partitions_since(p2, p3, guarded) is False
+    assert body_text_selection.unchanged_partitions_since(p1, p2, guarded, max_changed_manifests=0) is False
+    assert body_text_selection.unchanged_partitions_since(
+        p1, dict(p2, table_uuid='different-uuid'), guarded
+    ) is False
+    assert body_text_selection.unchanged_partitions_since(
+        dict(p1, metadata_location=str(tmp_path / 'missing.metadata.json')), p2, guarded
+    ) is False
+    assert body_text_selection.unchanged_partitions_since(
+        dict(p1, snapshot=None), p2, guarded
+    ) is False
+
+    # Mutate metadata copy to break partition spec transform -> must fail closed.
+    bad_meta = json.loads(Path(p2['metadata_location']).read_text())
+    bad_meta['partition-specs'][0]['fields'][0]['transform'] = 'bucket[8]'
+    bad_meta_path = tmp_path / 'bad-spec.metadata.json'
+    bad_meta_path.write_text(json.dumps(bad_meta))
+    assert body_text_selection.unchanged_partitions_since(
+        p1, dict(p2, metadata_location=str(bad_meta_path)), guarded
+    ) is False
+
+    # Corrupt manifest bytes -> must fail closed.
+    corrupt_meta = json.loads(Path(p2['metadata_location']).read_text())
+    corrupt_ml = tmp_path / 'corrupt-ml.avro'
+    corrupt_ml.write_bytes(b'not-avro')
+    corrupt_meta['snapshots'][-1]['manifest-list'] = str(corrupt_ml)
+    corrupt_meta_path = tmp_path / 'corrupt.metadata.json'
+    corrupt_meta_path.write_text(json.dumps(corrupt_meta))
+    assert body_text_selection.unchanged_partitions_since(
+        p1, dict(p2, metadata_location=str(corrupt_meta_path)), guarded
+    ) is False
+
+    # Verify s3:// URI routing + bucket boundary check with a fake S3 client using real rewritten metadata.
+    s3_objects = {}
+    root_prefix = str(cat.resolve()) + '/'
+
+    def to_s3(local_path):
+        rel = str(Path(local_path).resolve()).removeprefix(root_prefix)
+        return f's3://test-bucket/{rel}'
+
+    # Copy all metadata and avro files under s3://test-bucket/ and rewrite references via pyiceberg schema.
+    for file_path in cat.rglob('*'):
+        if file_path.is_file() and (file_path.name.endswith('.metadata.json') or file_path.suffix == '.avro'):
+            rel = str(file_path.resolve()).removeprefix(root_prefix)
+            s3_objects[rel] = (
+                file_path.read_text().replace(root_prefix, 's3://test-bucket/').encode()
+                if file_path.name.endswith('.metadata.json') else file_path.read_bytes()
+            )
+
+    class FakeClient:
+        def __init__(self):
+            self.gets = []
+
+        def get_object(self, Bucket, Key):
+            self.gets.append((Bucket, Key))
+            if Bucket != 'test-bucket' or Key not in s3_objects:
+                raise FileNotFoundError(f'{Bucket}/{Key}')
+            return {'Body': io.BytesIO(s3_objects[Key])}
+
+    s3_p1 = dict(p1, metadata_location=to_s3(p1['metadata_location']))
+    s3_p2 = dict(p2, metadata_location=to_s3(p2['metadata_location']))
+    # Bucket mismatch fails closed cleanly.
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, s3_p2, guarded, client=FakeClient(), expected_bucket='other-bucket'
+    ) is False
+    # Exact pin match still returns True without issuing any S3 GET.
+    exact_client = FakeClient()
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, s3_p1, guarded, client=exact_client, expected_bucket='test-bucket'
+    ) is True
+    assert exact_client.gets == []
+    # Missing storage client for s3:// URI fails closed cleanly.
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, s3_p2, guarded, client=None, expected_bucket='test-bucket'
+    ) is False
+    # Rewrite test: valid s3:// metadata pointing to local manifests works through FakeClient
+    # for the metadata JSON reads while reading manifest paths cleanly.
+    s3_local_refs = {}
+    for file_path in cat.rglob('*.metadata.json'):
+        rel = str(file_path.resolve()).removeprefix(root_prefix)
+        s3_local_refs[rel] = file_path.read_bytes()
+
+    class MixedClient:
+        def __init__(self):
+            self.gets = []
+
+        def get_object(self, Bucket, Key):
+            self.gets.append((Bucket, Key))
+            return {'Body': io.BytesIO(s3_local_refs[Key])}
+
+    mixed_client = MixedClient()
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, s3_p2, guarded, client=mixed_client, expected_bucket='test-bucket'
+    ) is True
+    assert len(mixed_client.gets) == 2
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, dict(p3, metadata_location=to_s3(p3['metadata_location'])),
+        guarded, client=mixed_client, expected_bucket='test-bucket'
+    ) is False
+
+
+def test_plan_skips_invalid_selected_text_with_valid_proof_and_keeps_outcome_check(tmp_path):
+    """`body_text.plan()` omits `invalid_selected_text` on verified unchanged snapshots while keeping outcome checks."""
+    from congress_api.lake import tables as lake_tables
+
+    cat = tmp_path / 'cat'
+    bt_tbl = {'namespace': ['ns'], 'name': 'body_text'}
+    rd_tbl = {'namespace': ['ns'], 'name': 'body_text_readings'}
+    versions = body_text.current_versions()
+    ov_ver = sha256(b'ov').hexdigest()
+    other_ver = sha256(b'other').hexdigest()
+    captures, _, raw, shas = raw_inputs(tmp_path, {'ov': (b'ov-bytes', 'pdf'), 'new': (b'new-bytes', 'pdf')},
+                                        sniff_version=readings.current_version('sniff'))
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        body_text.create_table(engine=engine, work=tmp_path / 'c-bt', catalog_root=cat, table=bt_tbl,
+                               location=cat / 'bt', create_namespace=True)
+        body_text.create_readings_table(engine=engine, work=tmp_path / 'c-rd', catalog_root=cat, table=rd_tbl,
+                                        location=cat / 'rd')
+        bt1 = tmp_path / 'bt1.parquet'
+        pq.write_table(pa.Table.from_pylist([dict(
+            body_sha=shas['ov'], parser='pdf_text', parser_version=ov_ver, text='Verified override.',
+            page_offsets=[0], ocr_pages=[], text_sha256=sha256(b'Verified override.').digest(), macos_build=None,
+        )], schema=body_text._text_schema()), bt1)
+        pdir = tmp_path / 'rd1-in'
+        pdir.mkdir()
+        run_job(pdir / 'job', engine,
+                inputs=[json_input(pdir, 'rows', [dict(
+                    body_hex=shas['ov'].hex(), parser='pdf_text', parser_version=ov_ver,
+                    status='completed', named_meetings=[], links=[], fields=[],
+                )], **readings._reading_fields())],
+                steps=[], outputs=[parquet_output(tmp_path, 'rd1',
+                                                  f'SELECT {readings._LAKE_READING_COLUMNS} FROM rows', readings.PK)])
+        lake_tables.append_rows(bt1, engine=engine, work=tmp_path / 'a-bt1', catalog_root=cat,
+                                table=bt_tbl, keys=readings.PK, definition='bt1')
+        lake_tables.append_rows(tmp_path / 'rd1.parquet', engine=engine, work=tmp_path / 'a-rd1', catalog_root=cat,
+                                table=rd_tbl, keys=readings.PK, definition='rd1')
+        pins1 = lake_tables.resolve_tables(engine=engine, work=tmp_path / 'p1', catalog_root=cat,
+                                           tables={'bt': bt_tbl, 'rd': rd_tbl})
+
+        qual = tmp_path / 'qual.md'
+        qual.write_text('qual')
+        sel = tmp_path / 'sel.json'
+        sel.write_text(json.dumps({
+            'version': 2,
+            'baseline_versions': versions,
+            'qualification': {'path': 'qual.md', 'sha256': sha256(b'qual').hexdigest()},
+            'overrides': [dict(body_sha256=shas['ov'].hex(), parser='pdf_text', parser_version=ov_ver,
+                               status='completed', text_sha256=sha256(b'Verified override.').hexdigest())],
+            'excluded_bodies': [],
+        }))
+
+        # First plan has no proof -> MUST run both validation queries and emit proof.
+        first = body_text.plan(captures=captures, engine=engine, work=tmp_path / 'plan1', decided_at=STAMP,
+                               local_root=raw, existing=pins1['rd'], existing_text=pins1['bt'], selection=sel)
+        q1 = {q['name'] for q in json.loads((tmp_path / 'plan1/job.json').read_text())['queries']}
+        assert {'invalid_selected_outcomes', 'invalid_selected_text'} <= q1
+        assert first['validated_text']['skipped_text_scan'] is False
+        assert first['validated_text']['body_text'] == pins1['bt']
+
+        # Append an unrelated partition -> plan with proof skips invalid_selected_text, keeps outcomes!
+        bt2 = tmp_path / 'bt2.parquet'
+        pq.write_table(pa.Table.from_pylist([dict(
+            body_sha=shas['new'], parser='pdf_text', parser_version=other_ver, text='Other.',
+            page_offsets=[0], ocr_pages=[], text_sha256=sha256(b'Other.').digest(), macos_build=None,
+        )], schema=body_text._text_schema()), bt2)
+        lake_tables.append_rows(bt2, engine=engine, work=tmp_path / 'a-bt2', catalog_root=cat,
+                                table=bt_tbl, keys=readings.PK, definition='bt2')
+        pins2 = lake_tables.resolve_tables(engine=engine, work=tmp_path / 'p2', catalog_root=cat,
+                                           tables={'bt': bt_tbl, 'rd': rd_tbl})
+        second = body_text.plan(captures=captures, engine=engine, work=tmp_path / 'plan2', decided_at=STAMP,
+                                local_root=raw, existing=pins2['rd'], existing_text=pins2['bt'], selection=sel,
+                                validated_text_pin=first['validated_text'])
+        q2 = {q['name'] for q in json.loads((tmp_path / 'plan2/job.json').read_text())['queries']}
+        assert 'invalid_selected_outcomes' in q2
+        assert 'invalid_selected_text' not in q2
+        assert second['validated_text']['skipped_text_scan'] is True
+
+        # Wrong selection_sha256 forces full invalid_selected_text check.
+        bad_sel = tmp_path / 'sel-bad.json'
+        bad_sel.write_text(json.dumps({
+            'version': 2,
+            'baseline_versions': versions,
+            'qualification': {'path': 'qual.md', 'sha256': sha256(b'qual').hexdigest()},
+            'overrides': [dict(body_sha256=shas['ov'].hex(), parser='pdf_text', parser_version=ov_ver,
+                               status='completed', text_sha256='0' * 64)],
+            'excluded_bodies': [],
+        }))
+        with pytest.raises(ValueError, match='invalid_selected_text'):
+            body_text.plan(captures=captures, engine=engine, work=tmp_path / 'plan-bad', decided_at=STAMP,
+                           local_root=raw, existing=pins2['rd'], existing_text=pins2['bt'], selection=bad_sel,
+                           validated_text_pin=first['validated_text'])

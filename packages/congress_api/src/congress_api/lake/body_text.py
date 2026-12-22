@@ -34,6 +34,7 @@ import os
 from pathlib import Path
 import shutil
 import stat
+import time
 import traceback
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
@@ -268,7 +269,8 @@ def copy_selection_steps(*, with_listing=False):
 
 def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, unreadable_files=(),
          registry=None, filename_readings=None, body_listing=None, selection=None, existing_text=None,
-         versions=None, sniff_readings=None):
+         versions=None, sniff_readings=None, validated_text_pin=None, validation_storage_client=None,
+         validation_expected_bucket=None):
     """Materialize the ordered work list in one native job, opening no body.
 
     Newest Congress first (plan §1), each body taking the highest Congress any of its captures'
@@ -393,7 +395,18 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
         queries.append(dict(name='listing_conflicts', sql='''SELECT count(*) AS n FROM (
             SELECT key FROM body_listing WHERE key IS NULL OR size IS NULL OR size<0
             UNION ALL SELECT key FROM body_listing GROUP BY key HAVING count(*)>1)'''))
-    queries += body_text_selection.validation_queries(accepted, text_table='body_text' if existing_text else None)
+    skip_text_validation = bool(
+        accepted['overrides']
+        and existing_text is not None
+        and body_text_selection.can_skip_text_validation(
+            accepted, existing_text, validated_text_pin,
+            client=validation_storage_client, expected_bucket=validation_expected_bucket,
+        )
+    )
+    selection_checks = body_text_selection.validation_queries(accepted, text_table='body_text' if existing_text else None)
+    if skip_text_validation:
+        selection_checks = [q for q in selection_checks if q['name'] != 'invalid_selected_text']
+    queries += selection_checks
     staged_work_list = work / 'work-list.staged.parquet'
     checks = run_job(work, engine, inputs=inputs, steps=steps,
         outputs=[parquet_output(work, 'work-list.staged', 'SELECT * FROM pending_bodies', ['position'])],
@@ -408,11 +421,21 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
     except BaseException:
         staged_work_list.unlink(missing_ok=True)
         raise
+    validated_text = (
+        body_text_selection.validation_evidence(
+            accepted, existing_text,
+            source=(validated_text_pin.get('source', 'prior') if skip_text_validation else 'plan'),
+            skipped_text_scan=skip_text_validation,
+        )
+        if accepted['overrides'] and existing_text is not None
+        else None
+    )
     return dict(status='planned', work=work, work_list=work / 'work-list.parquet', versions=versions,
                 work_items=checks['work_items'][0]['n'], with_congress=checks['work_items'][0]['with_congress'],
                 by_parser=checks['by_parser'], selection=accepted['identity'],
                 unselected_current_attempts=checks['unselected_current_attempts'][0]['n'],
-                local_root=None if local_root is None else Path(local_root).resolve(), decided_at=decided_at)
+                local_root=None if local_root is None else Path(local_root).resolve(), decided_at=decided_at,
+                validated_text=validated_text)
 
 
 def batches(items, *, max_cache_bytes=MAX_CACHE_BYTES, max_items=MAX_BATCH_ITEMS):
@@ -1078,7 +1101,8 @@ def run(*, engine, work, captures, decided_at, catalog_root, tables, local_root=
         parser_memory_bytes=PARSER_MEMORY_BYTES, strategy=None,
         page_deadline_seconds=PAGE_DEADLINE_SECONDS, registry=None, filename_readings=None, body_listing=None,
         retain_quality_evidence=False, selection=None, page_checkpoints=None,
-        sniff_table=None, sniff_readings=None):
+        sniff_table=None, sniff_readings=None, validated_text_pin=None, validation_storage_client=None,
+        validation_expected_bucket=None):
     """Plan once against current `readings`, then stage and commit batches in work-list order.
 
     Bodies come from ``local_root`` or ``origin`` (exactly one); ``body_listing`` pins MD5-less
@@ -1111,18 +1135,26 @@ def run(*, engine, work, captures, decided_at, catalog_root, tables, local_root=
         files += [r for r in unreadable_inventory(unreadable_store, work=work / 'unreadable-inventory').files()
                   if r['key'] not in known]
     run_versions = portable_versions() if strategy == PORTABLE_STRATEGY else None
+    plan_start = time.monotonic()
     planned = plan(captures=captures, engine=engine, work=work / 'plan', decided_at=decided_at,
                    local_root=local_root, existing=current['readings'], unreadable_files=files, registry=registry,
                    filename_readings=filename_readings, body_listing=body_listing, selection=selection,
                    existing_text=current.get('body_text'), versions=run_versions,
-                   sniff_readings=current.get('sniff_readings') if sniff_table is not None else sniff_readings)
+                   sniff_readings=current.get('sniff_readings') if sniff_table is not None else sniff_readings,
+                   validated_text_pin=validated_text_pin,
+                   validation_storage_client=validation_storage_client,
+                   validation_expected_bucket=validation_expected_bucket)
+    plan_seconds = round(time.monotonic() - plan_start, 3)
     report = dict(status='planned', work_items=planned['work_items'], with_congress=planned['with_congress'],
                   by_parser=planned['by_parser'],
                   versions=planned['versions'], selection=planned['selection'],
                   unselected_current_attempts=planned['unselected_current_attempts'],
-                  batches=[], pending_read_reasons={}, applied=False)
+                  batches=[], pending_read_reasons={}, applied=False,
+                  validated_text=planned['validated_text'],
+                  timings=dict(plan=plan_seconds, produce=0.0))
     if not execute:
         return report
+    produce_start = time.monotonic()
     report['status'] = 'completed'
     for number, items in enumerate(batches(parquet_records(planned['work_list']),
                                            max_cache_bytes=max_cache_bytes, max_items=max_batch_items)):
@@ -1141,6 +1173,7 @@ def run(*, engine, work, captures, decided_at, catalog_root, tables, local_root=
         for reason, count in staged['pending_read_reasons'].items():
             report['pending_read_reasons'][reason] = report['pending_read_reasons'].get(reason, 0) + count
         report['batches'].append(staged)
+    report['timings']['produce'] = round(time.monotonic() - produce_start, 3)
     if any(b['pending_reads'] or b['missing_pins'] or b['ocr_pending'] for b in report['batches']) \
             and report['status'] == 'completed':
         report['status'] = 'pending'

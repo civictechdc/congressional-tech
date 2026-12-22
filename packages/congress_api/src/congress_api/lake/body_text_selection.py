@@ -6,16 +6,22 @@ not change historical rows or authorize execution with a historical parser versi
 Version 2 can also exclude reviewed source bodies from document-text publication,
 without changing the reading keys used by the planner or their completion status.
 """
+from collections import Counter
 import gzip
 from hashlib import sha256
+import io
 import json
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 
 from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
+
+_PIN_KEYS = frozenset({'metadata_location', 'table_uuid', 'snapshot', 'schema_id'})
 
 
 def at_versions(versions, prefix=''):
@@ -184,3 +190,233 @@ def validate_counts(counts):
     for name in ('invalid_selected_outcomes', 'invalid_selected_text'):
         if counts.get(name, [{'n': 0}])[0]['n']:
             raise ValueError(f'Body-text selection does not match retained rows: {name}')
+
+
+def is_native_table_pin(pin):
+    """True when ``pin`` is an exact immutable native table pin with a concrete snapshot."""
+    return (isinstance(pin, dict)
+            and set(pin) == _PIN_KEYS
+            and all(isinstance(pin[k], str) and bool(pin[k]) for k in ('metadata_location', 'table_uuid'))
+            and type(pin['schema_id']) is int and pin['schema_id'] >= 0
+            and type(pin['snapshot']) is int and pin['snapshot'] >= 0)
+
+
+def override_partitions(selection):
+    """Distinct ``(parser, parser_version)`` Iceberg partitions covered by ``selection['overrides']``."""
+    return frozenset((row['parser'], row['parser_version']) for row in selection['overrides'])
+
+
+def validation_evidence(selection, body_text_pin, *, source, skipped_text_scan=False):
+    """Build a JSON-safe validation proof bound strictly to ``(selection_sha256, body_text_pin)``."""
+    identity = selection.get('identity') if isinstance(selection, dict) else None
+    if not isinstance(identity, dict) or not isinstance(identity.get('sha256'), str) or not identity['sha256']:
+        return None
+    if not is_native_table_pin(body_text_pin):
+        return None
+    return dict(
+        selection_sha256=identity['sha256'],
+        body_text=dict(body_text_pin),
+        source=source,
+        skipped_text_scan=bool(skipped_text_scan),
+    )
+
+
+def _read_iceberg_bytes(uri, *, client=None, expected_bucket=None):
+    parsed = urlsplit(uri)
+    if parsed.scheme == 's3':
+        if client is None or not parsed.netloc or not parsed.path or parsed.path == '/':
+            raise ValueError('S3 Iceberg metadata requires a storage client and valid s3:// URI')
+        if expected_bucket is not None and parsed.netloc != expected_bucket:
+            raise ValueError('S3 Iceberg metadata bucket differs from expected bucket')
+        response = client.get_object(Bucket=parsed.netloc, Key=parsed.path.lstrip('/'))
+        with response['Body'] as stream:
+            return stream.read()
+    if parsed.scheme == 'file':
+        return Path(url2pathname(parsed.path)).read_bytes()
+    if not parsed.scheme:
+        return Path(uri).read_bytes()
+    raise ValueError(f'Unsupported Iceberg metadata URI scheme: {parsed.scheme}')
+
+
+def _identity_parser_spec_positions(meta, spec_id):
+    """Return ``(parser_pos, parser_version_pos)`` iff ``spec_id`` is identity `(parser, parser_version)`."""
+    specs = meta.get('partition-specs')
+    schemas = meta.get('schemas')
+    if not isinstance(specs, list) or not isinstance(schemas, list):
+        return None
+    spec = next((item for item in specs if isinstance(item, dict) and item.get('spec-id') == spec_id), None)
+    if spec is None:
+        return None
+    fields = spec.get('fields')
+    if not isinstance(fields, list) or len(fields) != 2:
+        return None
+    positions = {}
+    for pos, pfield in enumerate(fields):
+        if not isinstance(pfield, dict) or pfield.get('transform') != 'identity':
+            return None
+        source_id = pfield.get('source-id')
+        matches = set()
+        for schema in schemas:
+            for sfield in schema.get('fields', ()):
+                if sfield.get('id') == source_id:
+                    matches.add((sfield.get('name'), sfield.get('type')))
+        if len(matches) != 1:
+            return None
+        name, field_type = next(iter(matches))
+        if name not in ('parser', 'parser_version') or field_type != 'string':
+            return None
+        positions[name] = pos
+    if set(positions) != {'parser', 'parser_version'}:
+        return None
+    return positions['parser'], positions['parser_version']
+
+
+def _snapshot_manifest_list_uri(meta, *, table_uuid, snapshot_id):
+    if meta.get('format-version') != 2 or meta.get('table-uuid') != table_uuid:
+        return None
+    for snap in meta.get('snapshots', ()):
+        if isinstance(snap, dict) and snap.get('snapshot-id') == snapshot_id:
+            ml = snap.get('manifest-list')
+            return ml if isinstance(ml, str) and ml else None
+    return None
+
+
+def unchanged_partitions_since(prior_pin, current_pin, partitions, *, client=None,
+                               expected_bucket=None, max_changed_manifests=64):
+    """True iff Iceberg proves identical live DATA files for ``partitions`` between two snapshots.
+
+    Compares ``table_uuid`` and immutable Iceberg manifest-list entries, inspecting only
+    differing manifests. Fails closed (returns ``False``) on any missing/invalid pin,
+    different ``table_uuid``, non-identity partition spec, delete manifest/file, excess
+    manifest churn, missing metadata, or read/parse error.
+    """
+    if not is_native_table_pin(prior_pin) or not is_native_table_pin(current_pin):
+        return False
+    if prior_pin == current_pin:
+        return True
+    if prior_pin['table_uuid'] != current_pin['table_uuid']:
+        return False
+    guarded = frozenset((p, v) for p, v in partitions)
+    if not guarded:
+        return True
+    if any(not isinstance(p, str) or not p or not isinstance(v, str) or not v for p, v in guarded):
+        return False
+
+    from botocore.exceptions import BotoCoreError, ClientError
+    from pyiceberg.io import FileIO, InputFile
+    from pyiceberg.manifest import DataFileContent, ManifestContent, ManifestEntryStatus, read_manifest_list
+
+    class _BytesInputFile(InputFile):
+        def __init__(self, location, data):
+            super().__init__(location)
+            self._data = data
+
+        def __len__(self):
+            return len(self._data)
+
+        def exists(self):
+            return True
+
+        def open(self, seekable=True):
+            return io.BytesIO(self._data)
+
+    class _ReadOnlyFileIO(FileIO):
+        def new_input(self, location):
+            return _BytesInputFile(location, _read_iceberg_bytes(
+                location, client=client, expected_bucket=expected_bucket,
+            ))
+
+        def new_output(self, location):
+            raise NotImplementedError('Read-only manifest verification cannot write')
+
+        def delete(self, location):
+            raise NotImplementedError('Read-only manifest verification cannot delete')
+
+    def manifest_key(manifest):
+        return (manifest.manifest_path, manifest.manifest_length,
+                manifest.added_snapshot_id, manifest.sequence_number, manifest.content)
+
+    def collect_guarded_files(manifests, meta, fio):
+        files = Counter()
+        for manifest in manifests:
+            if manifest.content != ManifestContent.DATA:
+                return None
+            positions = _identity_parser_spec_positions(meta, manifest.partition_spec_id)
+            if positions is None:
+                return None
+            parser_pos, version_pos = positions
+            for entry in manifest.fetch_manifest_entry(fio, discard_deleted=False):
+                data_file = entry.data_file
+                if data_file.content != DataFileContent.DATA:
+                    return None
+                if entry.status == ManifestEntryStatus.DELETED:
+                    continue
+                parser = data_file.partition[parser_pos]
+                version = data_file.partition[version_pos]
+                if not isinstance(parser, str) or not isinstance(version, str):
+                    return None
+                if (parser, version) in guarded:
+                    file_path = data_file.file_path
+                    file_size = data_file.file_size_in_bytes
+                    record_count = data_file.record_count
+                    if not isinstance(file_path, str) or type(file_size) is not int or type(record_count) is not int:
+                        return None
+                    files[(file_path, file_size, record_count, (parser, version))] += 1
+        return files
+
+    try:
+        table_uuid = current_pin['table_uuid']
+        prior_meta = json.loads(_read_iceberg_bytes(
+            prior_pin['metadata_location'], client=client, expected_bucket=expected_bucket,
+        ))
+        curr_meta = (prior_meta if current_pin['metadata_location'] == prior_pin['metadata_location']
+                     else json.loads(_read_iceberg_bytes(
+                         current_pin['metadata_location'], client=client, expected_bucket=expected_bucket,
+                     )))
+        prior_ml_uri = _snapshot_manifest_list_uri(prior_meta, table_uuid=table_uuid, snapshot_id=prior_pin['snapshot'])
+        curr_ml_uri = _snapshot_manifest_list_uri(curr_meta, table_uuid=table_uuid, snapshot_id=current_pin['snapshot'])
+        if prior_ml_uri is None or curr_ml_uri is None:
+            return False
+        if prior_ml_uri == curr_ml_uri:
+            return True
+        fio = _ReadOnlyFileIO()
+        prior_ml = list(read_manifest_list(fio.new_input(prior_ml_uri)))
+        curr_ml = list(read_manifest_list(fio.new_input(curr_ml_uri)))
+        prior_keys = {manifest_key(m) for m in prior_ml}
+        curr_keys = {manifest_key(m) for m in curr_ml}
+        prior_only = [m for m in prior_ml if manifest_key(m) not in curr_keys]
+        curr_only = [m for m in curr_ml if manifest_key(m) not in prior_keys]
+        if not prior_only and not curr_only:
+            return True
+        if len(prior_only) + len(curr_only) > max_changed_manifests:
+            return False
+        prior_files = collect_guarded_files(prior_only, prior_meta, fio)
+        if prior_files is None:
+            return False
+        curr_files = collect_guarded_files(curr_only, curr_meta, fio)
+        if curr_files is None:
+            return False
+        return prior_files == curr_files
+    except (OSError, EOFError, ValueError, KeyError, json.JSONDecodeError, BotoCoreError, ClientError):
+        return False
+
+
+def can_skip_text_validation(selection, body_text_pin, validated_text_pin, *,
+                             client=None, expected_bucket=None, partitions=None):
+    """True iff ``validated_text_pin`` proves ``invalid_selected_text`` still holds for ``body_text_pin``."""
+    identity = selection.get('identity') if isinstance(selection, dict) else None
+    if not isinstance(validated_text_pin, dict) or not isinstance(identity, dict):
+        return False
+    expected_sha = identity.get('sha256')
+    if not isinstance(expected_sha, str) or not expected_sha:
+        return False
+    if validated_text_pin.get('selection_sha256') != expected_sha:
+        return False
+    guarded = override_partitions(selection) if partitions is None else frozenset(partitions)
+    return unchanged_partitions_since(
+        validated_text_pin.get('body_text'),
+        body_text_pin,
+        guarded,
+        client=client,
+        expected_bucket=expected_bucket,
+    )
