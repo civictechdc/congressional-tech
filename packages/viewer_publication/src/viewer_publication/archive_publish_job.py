@@ -812,24 +812,154 @@ def _resolve_spicyengine_sync_mode(mode=None):
     return resolved
 
 
-def _trigger_async_spicyengine_sync(trigger, release_id):
-    """Fire a non-blocking SpicyEngine sync notification without failing the release flip."""
-    if trigger is None:
-        return {'mode': 'async', 'status': 'skipped', 'reason': 'no_sync_url'}
-    try:
-        response = trigger(release_id)
-        return {'mode': 'async', 'status': 'triggered', 'response': response}
-    except Exception as error:
-        print(
-            f'Warning: async SpicyEngine sync trigger failed for {release_id}: {type(error).__name__}: {error}',
-            file=sys.stderr,
+def _sanitize_markdown_text(value):
+    """Collapse CR/LF runs into single spaces for one-line logs and Markdown bullets."""
+    return re.sub(r'[\r\n]+', ' ', str(value)).strip()
+
+
+def _escape_markdown_prose(value):
+    """Neutralize active Markdown/HTML link or tag syntax in one-line summary prose."""
+    text = _sanitize_markdown_text(value)
+    return text.replace('\\', '\\\\').replace('`', '\\`').replace('[', '\\[').replace(']', '\\]').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def _markdown_code_span(value):
+    """Render an arbitrary value safely inside a single-line Markdown inline code span."""
+    text = _sanitize_markdown_text(value)
+    fence = '`' * (max((len(m) for m in re.findall(r'`+', text)), default=0) + 1)
+    if text.startswith(('`', ' ')) or text.endswith(('`', ' ')):
+        return f'{fence} {text} {fence}'
+    return f'{fence}{text}{fence}'
+
+
+def _emit_spicyengine_warning(message, *, details=None):
+    """Print a stderr warning and append a sanitized Markdown alert to GITHUB_STEP_SUMMARY when set."""
+    clean_message = _sanitize_markdown_text(message)
+    print(f'Warning: {clean_message}', file=sys.stderr)
+    summary_path = (os.environ.get('GITHUB_STEP_SUMMARY') or '').strip()
+    if summary_path:
+        try:
+            if not Path(summary_path).is_symlink():
+                lines = ['\n### SpicyEngine Sync Warning\n', f'- {_escape_markdown_prose(clean_message)}\n']
+                for key, value in (details or {}).items():
+                    if value is not None:
+                        lines.append(f'- {_markdown_code_span(key)}: {_markdown_code_span(value)}\n')
+                with open(summary_path, 'a', encoding='utf-8') as handle:
+                    handle.writelines(lines)
+        except OSError:
+            pass
+
+
+def _trigger_async_spicyengine_sync(
+    trigger,
+    release_id,
+    *,
+    spicyengine_origin=None,
+    health_fetcher=None,
+    health_timeout=15.0,
+):
+    """Fire a non-blocking SpicyEngine sync hook or drift health probe without failing the flip."""
+    from viewer_publication.archive_publish import check_spicyengine_health
+
+    spicyengine_origin = (spicyengine_origin or '').strip() or None
+    if trigger is not None:
+        try:
+            response = trigger(release_id)
+            return {'mode': 'async', 'status': 'triggered', 'response': response}
+        except Exception as error:
+            message = f'async SpicyEngine sync trigger failed for {release_id}: {type(error).__name__}: {error}'
+            _emit_spicyengine_warning(
+                message,
+                details={
+                    'expected_release_id': release_id,
+                    'reason': 'trigger_failed',
+                    'error': f'{type(error).__name__}: {error}',
+                },
+            )
+            return {
+                'mode': 'async',
+                'status': 'warning',
+                'reason': 'trigger_failed',
+                'error_type': type(error).__name__,
+                'error': str(error),
+            }
+
+    if spicyengine_origin:
+        try:
+            matched, observed, _payload = check_spicyengine_health(
+                spicyengine_origin,
+                expected_release_id=release_id,
+                timeout=health_timeout,
+                fetcher=health_fetcher,
+            )
+        except Exception as error:
+            message = (
+                f'SpicyEngine health check failed at {spicyengine_origin} for {release_id}: '
+                f'{type(error).__name__}: {error}'
+            )
+            _emit_spicyengine_warning(
+                message,
+                details={
+                    'origin': spicyengine_origin,
+                    'expected_release_id': release_id,
+                    'reason': 'health_check_failed',
+                    'error': f'{type(error).__name__}: {error}',
+                },
+            )
+            return {
+                'mode': 'async',
+                'status': 'warning',
+                'reason': 'health_check_failed',
+                'origin': spicyengine_origin,
+                'error_type': type(error).__name__,
+                'error': str(error),
+            }
+        if matched:
+            return {
+                'mode': 'async',
+                'status': 'synced',
+                'origin': spicyengine_origin,
+                'observed_release_id': observed,
+            }
+        reason = 'unhealthy' if observed == release_id else 'release_drift'
+        if reason == 'release_drift':
+            message = (
+                f'SpicyEngine at {spicyengine_origin} serves {observed!r}, behind live release {release_id}; '
+                'hosted MCP document search will return SPICYENGINE_MISMATCH until SpicyEngine updates.'
+            )
+        else:
+            message = (
+                f'SpicyEngine at {spicyengine_origin} reports unhealthy status for release {release_id} '
+                '(serenedb disconnected).'
+            )
+        _emit_spicyengine_warning(
+            message,
+            details={
+                'origin': spicyengine_origin,
+                'expected_release_id': release_id,
+                'observed_release_id': observed,
+                'reason': reason,
+            },
         )
         return {
             'mode': 'async',
             'status': 'warning',
-            'error_type': type(error).__name__,
-            'error': str(error),
+            'reason': reason,
+            'origin': spicyengine_origin,
+            'observed_release_id': observed,
+            'expected_release_id': release_id,
         }
+
+    message = (
+        f'SpicyEngine sync is enabled (mode=async) for {release_id}, but neither '
+        'SPICYENGINE_SYNC_URL nor SPICYENGINE_ORIGIN is configured; set SPICYENGINE_ORIGIN/'
+        'SPICYENGINE_SYNC_URL or explicitly opt out with SPICYENGINE_SYNC_DISABLED=true.'
+    )
+    _emit_spicyengine_warning(
+        message,
+        details={'expected_release_id': release_id, 'reason': 'unconfigured'},
+    )
+    return {'mode': 'async', 'status': 'warning', 'reason': 'unconfigured'}
 
 
 def commit_staged(
@@ -842,6 +972,7 @@ def commit_staged(
     spicyengine_sync_mode=None,
     spicyengine_timeout=1200.0,
     skip_body_text_check=False,
+    allow_missing_spicyengine_origin=False,
     health_fetcher=None,
     sync_trigger=None,
     clock=None,
@@ -860,7 +991,17 @@ def commit_staged(
     )
     from viewer_publication.client import idle_evicting
 
+    if type(allow_missing_spicyengine_origin) is not bool:
+        raise ValueError('allow_missing_spicyengine_origin must be boolean')
     sync_mode = _resolve_spicyengine_sync_mode(spicyengine_sync_mode)
+    spicyengine_origin = (spicyengine_origin or '').strip() or None
+    spicyengine_sync_url = (spicyengine_sync_url or '').strip() or None
+    spicyengine_sync_token = (spicyengine_sync_token or '').strip() or None
+    if sync_mode == 'blocking' and not spicyengine_origin and not allow_missing_spicyengine_origin:
+        raise ValueError(
+            'SpicyEngine origin is required for commit_staged in blocking mode '
+            '(pass --spicyengine-origin / SPICYENGINE_ORIGIN or set SPICYENGINE_SYNC_MODE=async/disabled)'
+        )
     staged_path = _staged_publication_path(spec)
     if not staged_path.is_file() or staged_path.is_symlink():
         raise ValueError(f'Missing staged publication state: {staged_path}')
@@ -964,7 +1105,9 @@ def commit_staged(
             if verified_explorer is not None else None
         )
         if sync_mode == 'async':
-            sync_result = _trigger_async_spicyengine_sync(trigger, release_id)
+            sync_result = _trigger_async_spicyengine_sync(
+                trigger, release_id, spicyengine_origin=spicyengine_origin, health_fetcher=health_fetcher,
+            )
         elif sync_mode == 'blocking':
             sync_result = {'mode': 'blocking', 'status': 'synced' if spicyengine_origin else 'skipped'}
         else:
@@ -1021,7 +1164,9 @@ def commit_staged(
         )
         if promoted is not None:
             sync_result = (
-                _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'
+                _trigger_async_spicyengine_sync(
+                    trigger, release_id, spicyengine_origin=spicyengine_origin, health_fetcher=health_fetcher,
+                ) if sync_mode == 'async'
                 else {'mode': sync_mode, 'status': 'synced' if (sync_mode == 'blocking' and spicyengine_origin) else 'skipped'}
             )
             out = dict(status='body_text_promoted', release_id=release_id, body_text=promoted, spicyengine_sync=sync_result)
@@ -1080,7 +1225,12 @@ def commit_remote_staged(
     )
     from viewer_publication.client import VerifiedTransfer, idle_evicting, publish_manifest_pointer
 
+    if type(allow_missing_spicyengine_origin) is not bool:
+        raise ValueError('allow_missing_spicyengine_origin must be boolean')
     sync_mode = _resolve_spicyengine_sync_mode(spicyengine_sync_mode)
+    spicyengine_origin = (spicyengine_origin or '').strip() or None
+    spicyengine_sync_url = (spicyengine_sync_url or '').strip() or None
+    spicyengine_sync_token = (spicyengine_sync_token or '').strip() or None
     if expected_release_id is not None:
         _sha(expected_release_id)
     if sync_mode == 'blocking' and not spicyengine_origin and not allow_missing_spicyengine_origin:
@@ -1239,7 +1389,9 @@ def commit_remote_staged(
             )
             clear_staged_pointer(client, bucket=bucket)
             sync_result = (
-                _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'
+                _trigger_async_spicyengine_sync(
+                    trigger, release_id, spicyengine_origin=spicyengine_origin, health_fetcher=health_fetcher,
+                ) if sync_mode == 'async'
                 else {'mode': sync_mode, 'status': 'synced' if (sync_mode == 'blocking' and spicyengine_origin) else 'skipped'}
             )
             status['status'] = 'published'
@@ -1348,7 +1500,9 @@ def commit_remote_staged(
         )
         clear_staged_pointer(client, bucket=bucket)
         sync_result = (
-            _trigger_async_spicyengine_sync(trigger, release_id) if sync_mode == 'async'
+            _trigger_async_spicyengine_sync(
+                trigger, release_id, spicyengine_origin=spicyengine_origin, health_fetcher=health_fetcher,
+            ) if sync_mode == 'async'
             else {'mode': sync_mode, 'status': 'synced' if (sync_mode == 'blocking' and spicyengine_origin) else 'skipped'}
         )
         status['status'] = 'published'
@@ -1449,6 +1603,7 @@ def main(argv=None):
                     spicyengine_sync_mode=sync_mode,
                     spicyengine_timeout=args.spicyengine_sync_timeout,
                     skip_body_text_check=args.skip_body_text_check,
+                    allow_missing_spicyengine_origin=disabled,
                 )
             print(json.dumps(result, sort_keys=True))
             return 0

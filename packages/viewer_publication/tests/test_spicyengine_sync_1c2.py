@@ -686,6 +686,8 @@ def test_async_spicyengine_sync_mode_flips_pointers_even_on_503(tmp_path, monkey
             status='staged', bucket='derived-fixture', **staged_res['staged'],
         )))
 
+    summary = tmp_path / 'trigger-summary.md'
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(summary))
     monkeypatch.delenv('SPICYENGINE_SYNC_MODE', raising=False)
     monkeypatch.delenv('SPICYENGINE_SYNC_DISABLED', raising=False)
     trigger_calls = []
@@ -715,7 +717,12 @@ def test_async_spicyengine_sync_mode_flips_pointers_even_on_503(tmp_path, monkey
     assert res['body_text']['status'] == 'promoted'
     assert res['spicyengine_sync']['mode'] == 'async'
     assert res['spicyengine_sync']['status'] == 'warning'
-    assert '503' in capsys.readouterr().err
+    assert res['spicyengine_sync']['reason'] == 'trigger_failed'
+    captured = capsys.readouterr()
+    assert captured.out == ''
+    assert '503' in captured.err
+    summary_text = summary.read_text(encoding='utf-8')
+    assert 'trigger_failed' in summary_text and '503' in summary_text
     assert trigger_calls == [r_new]
     assert archive_publish.STAGED_POINTER not in store.objects
 
@@ -761,3 +768,293 @@ def test_disabled_spicyengine_sync_mode_skips_trigger_and_health(tmp_path):
     )
     assert res['status'] == 'published'
     assert res['spicyengine_sync'] == {'mode': 'disabled', 'status': 'skipped'}
+
+
+@pytest.mark.parametrize('entry', ['commit_staged', 'commit_remote_staged'])
+def test_async_unconfigured_warns_and_writes_step_summary(tmp_path, monkeypatch, capsys, entry):
+    store = SyncStore()
+    native = Native(store)
+
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    r_old = first_manifest['release_id']
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+    _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_old,
+        detail_entry=dict(name='detail.parquet', sha256=sha256(b'd1').hexdigest(),
+                          md5=md5(b'd1').hexdigest(), size=2, rows=1),
+        payload=b'PAR1-bt-1-PAR1', live=True,
+    )
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    staged_res = archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+    _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_new, detail_entry=second_manifest['files'][0],
+        payload=b'PAR1-bt-2-PAR1', live=False,
+    )
+
+    job_dir = tmp_path / 'job'
+    job_dir.mkdir()
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+    if entry == 'commit_staged':
+        work_dir = Path(spec['work'])
+        work_dir.mkdir(parents=True, exist_ok=True)
+        (work_dir / 'staged-publication.json').write_text(json.dumps(dict(
+            status='staged', bucket='derived-fixture', **staged_res['staged'],
+        )))
+
+    summary = tmp_path / 'step-summary.md'
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(summary))
+    monkeypatch.delenv('SPICYENGINE_SYNC_MODE', raising=False)
+    monkeypatch.delenv('SPICYENGINE_SYNC_DISABLED', raising=False)
+
+    fn = getattr(archive_publish_job, entry)
+    extra = {'expected_release_id': r_new} if entry == 'commit_remote_staged' else {}
+    res = fn(spec, storage_factory=lambda **_: store, spicyengine_origin=None, spicyengine_sync_url=None, **extra)
+
+    assert res['status'] == 'published'
+    assert res['spicyengine_sync'] == {'mode': 'async', 'status': 'warning', 'reason': 'unconfigured'}
+    captured = capsys.readouterr()
+    assert captured.out == ''
+    assert 'SPICYENGINE_SYNC_DISABLED=true' in captured.err
+    summary_text = summary.read_text(encoding='utf-8')
+    assert 'SpicyEngine Sync Warning' in summary_text
+    assert 'unconfigured' in summary_text
+
+
+@pytest.mark.parametrize('entry', ['commit_staged', 'commit_remote_staged'])
+@pytest.mark.parametrize('health_case', ['synced', 'release_drift', 'unhealthy', 'health_check_failed'])
+def test_async_origin_health_probe_reports_sync_or_drift_without_blocking(
+    tmp_path, monkeypatch, capsys, entry, health_case,
+):
+    store = SyncStore()
+    native = Native(store)
+
+    first_dir = tmp_path / 'first'
+    first_artifacts, first_manifest = candidate(first_dir, payload=b'release-one')
+    r_old = first_manifest['release_id']
+    launch(first_dir, store=store, native=native, artifacts=first_artifacts)
+    _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_old,
+        detail_entry=dict(name='detail.parquet', sha256=sha256(b'd1').hexdigest(),
+                          md5=md5(b'd1').hexdigest(), size=2, rows=1),
+        payload=b'PAR1-bt-1-PAR1', live=True,
+    )
+    second_dir = tmp_path / 'second'
+    second_artifacts, second_manifest = _candidate_with_detail(
+        second_dir, list_bytes=b'release-two', detail_bytes=b'detail-two',
+    )
+    r_new = second_manifest['release_id']
+    pointer, etag = archive_publish.read_pointer(store, bucket='derived-fixture')
+    input_record, keys = record()
+    passed = lambda **ctx: dict(status='passed', releaseId=ctx['release_id'], targets='owner-approved')
+    staged_res = archive_publish.publish_candidate(
+        client=store, engine=native, bucket='derived-fixture', work=second_dir / 'publish',
+        **second_artifacts, input_record=input_record, receipt_keys=keys,
+        pointer=pointer, expected_etag=etag, public_origin='https://archive.example.test',
+        canary=passed, contract=passed, base_release=second_dir / 'base-release',
+        stage_only=True,
+    )
+    _stage_body_text_export(
+        store, bucket='derived-fixture', release_id=r_new, detail_entry=second_manifest['files'][0],
+        payload=b'PAR1-bt-2-PAR1', live=False,
+    )
+
+    job_dir = tmp_path / 'job'
+    job_dir.mkdir()
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+    if entry == 'commit_staged':
+        work_dir = Path(spec['work'])
+        work_dir.mkdir(parents=True, exist_ok=True)
+        (work_dir / 'staged-publication.json').write_text(json.dumps(dict(
+            status='staged', bucket='derived-fixture', **staged_res['staged'],
+        )))
+
+    summary = tmp_path / 'step-summary.md'
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(summary))
+    origin = 'https://spicyengine.example.test'
+
+    def fake_health(url, timeout):
+        assert url == f'{origin}/v1/health'
+        assert timeout == 15.0
+        if health_case == 'synced':
+            return {'release_id': r_new, 'serenedb': {'connected': True}}
+        if health_case == 'release_drift':
+            return {'release_id': r_old, 'serenedb': {'connected': True}}
+        if health_case == 'unhealthy':
+            return {'release_id': r_new, 'serenedb': {'connected': False}}
+        raise TimeoutError('timed out')
+
+    fn = getattr(archive_publish_job, entry)
+    extra = {'expected_release_id': r_new} if entry == 'commit_remote_staged' else {}
+    res = fn(
+        spec,
+        storage_factory=lambda **_: store,
+        spicyengine_origin=origin,
+        spicyengine_sync_url=None,
+        spicyengine_sync_mode='async',
+        health_fetcher=fake_health,
+        **extra,
+    )
+    assert res['status'] == 'published'
+    assert json.loads(store.objects['viewer-publications/manifest.json'])['release_id'] == r_new
+    sync = res['spicyengine_sync']
+    assert sync['mode'] == 'async'
+    assert sync['origin'] == origin
+    captured = capsys.readouterr()
+    assert captured.out == ''
+    err = captured.err
+    if health_case == 'synced':
+        assert sync == {'mode': 'async', 'status': 'synced', 'origin': origin, 'observed_release_id': r_new}
+        assert err == ''
+        assert not summary.exists()
+    elif health_case == 'release_drift':
+        assert sync['status'] == 'warning'
+        assert sync['reason'] == 'release_drift'
+        assert sync['observed_release_id'] == r_old
+        assert sync['expected_release_id'] == r_new
+        assert 'SPICYENGINE_MISMATCH' in err
+        assert 'release_drift' in summary.read_text(encoding='utf-8')
+    elif health_case == 'unhealthy':
+        assert sync['status'] == 'warning'
+        assert sync['reason'] == 'unhealthy'
+        assert 'serenedb disconnected' in err
+        assert 'unhealthy' in summary.read_text(encoding='utf-8')
+    else:
+        assert sync['status'] == 'warning'
+        assert sync['reason'] == 'health_check_failed'
+        assert sync['error_type'] == 'TimeoutError'
+        assert 'TimeoutError' in err
+        assert 'health_check_failed' in summary.read_text(encoding='utf-8')
+
+
+def test_async_trigger_takes_precedence_over_origin_and_sanitizes_summary_edges(tmp_path, monkeypatch, capsys):
+    # 1. Trigger + origin both set: trigger runs and health probe is skipped.
+    calls = []
+    res = archive_publish_job._trigger_async_spicyengine_sync(
+        lambda rid: (calls.append(rid), 202)[1],
+        'a' * 64,
+        spicyengine_origin='https://spicyengine.example.test',
+        health_fetcher=lambda *a: (_ for _ in ()).throw(AssertionError('health probe must not run')),
+    )
+    assert res == {'mode': 'async', 'status': 'triggered', 'response': 202}
+    assert calls == ['a' * 64]
+    captured = capsys.readouterr()
+    assert captured.out == '' and captured.err == ''
+
+    # 2. Whitespace-only origin normalizes to unconfigured; whitespace GITHUB_STEP_SUMMARY creates no file.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', '   ')
+    res_unconf = archive_publish_job._trigger_async_spicyengine_sync(None, 'b' * 64, spicyengine_origin='   ')
+    assert res_unconf == {'mode': 'async', 'status': 'warning', 'reason': 'unconfigured'}
+    assert list(tmp_path.iterdir()) == []
+    assert capsys.readouterr().out == ''
+
+    # 3. Symlink GITHUB_STEP_SUMMARY is ignored without writing target.
+    target = tmp_path / 'target.md'
+    target.write_text('keep', encoding='utf-8')
+    link = tmp_path / 'summary-link.md'
+    link.symlink_to(target)
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(link))
+    archive_publish_job._trigger_async_spicyengine_sync(None, 'b' * 64, spicyengine_origin=None)
+    assert target.read_text(encoding='utf-8') == 'keep'
+    capsys.readouterr()
+
+    # 4. Newlines and backticks in external /v1/health payload are neutralized in Markdown summary.
+    summary = tmp_path / 'sanitized-summary.md'
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(summary))
+    res_inj = archive_publish_job._trigger_async_spicyengine_sync(
+        None,
+        'c' * 64,
+        spicyengine_origin='https://spicyengine.example.test',
+        health_fetcher=lambda *a: {'release_id': 'bad`id\n## Injected\r\n[link](https://evil.test)'},
+    )
+    assert res_inj['reason'] == 'release_drift'
+    lines = [line for line in summary.read_text(encoding='utf-8').splitlines() if line.strip()]
+    assert lines[0] == '### SpicyEngine Sync Warning'
+    assert not any(line.startswith('## Injected') for line in lines)
+    obs_line = next(line for line in lines if 'observed_release_id' in line)
+    assert '``bad`id ## Injected [link](https://evil.test)``' in obs_line
+
+
+def test_commit_staged_blocking_mode_and_cli_stdout_json_purity(tmp_path, monkeypatch, capsys):
+    job_dir = tmp_path / 'job'
+    job_dir.mkdir()
+    spec = publish_spec(job_dir)
+    spec['bucket'] = 'derived-fixture'
+    spec['_model'] = {'captures': {'kind': 'parquet'}}
+    with pytest.raises(ValueError, match='SpicyEngine origin is required for commit_staged in blocking mode'):
+        archive_publish_job.commit_staged(
+            spec,
+            spicyengine_origin='   ',
+            spicyengine_sync_mode='blocking',
+        )
+    for fn_name in ('commit_staged', 'commit_remote_staged'):
+        with pytest.raises(ValueError, match='allow_missing_spicyengine_origin must be boolean'):
+            getattr(archive_publish_job, fn_name)(
+                spec,
+                spicyengine_origin=None,
+                spicyengine_sync_mode='blocking',
+                allow_missing_spicyengine_origin='false',
+            )
+
+    # Verify CLI main() prints strictly valid JSON on stdout and honors SPICYENGINE_SYNC_DISABLED=true.
+    spec_path = job_dir / 'publish.json'
+    spec_path.write_text(json.dumps({
+        'version': 1, 'bucket': 'derived-fixture', 'work': 'work',
+        'model_spec': {'path': 'model.json'}, 'public_origin': 'https://archive.example.test',
+        'receipt_keys': [], 'provenance': [], 'run': {'id': 'r1'},
+        'targets': {'path': 'targets.json'}, 'contract_next_release': 'next',
+    }))
+    captured_calls = []
+
+    def fake_commit_staged(loaded, **kwargs):
+        captured_calls.append(kwargs)
+        if kwargs['spicyengine_sync_mode'] == 'disabled':
+            sync = {'mode': 'disabled', 'status': 'skipped'}
+        else:
+            sync = archive_publish_job._trigger_async_spicyengine_sync(None, 'd' * 64)
+        return {'status': 'published', 'release_id': 'd' * 64, 'spicyengine_sync': sync}
+
+    monkeypatch.setattr(archive_publish_job, 'load_spec', lambda p: spec)
+    monkeypatch.setattr(archive_publish_job, 'commit_staged', fake_commit_staged)
+
+    summary_disabled = tmp_path / 'disabled-summary.md'
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(summary_disabled))
+    monkeypatch.setenv('SPICYENGINE_SYNC_DISABLED', 'true')
+    monkeypatch.delenv('SPICYENGINE_ORIGIN', raising=False)
+    monkeypatch.delenv('SPICYENGINE_SYNC_URL', raising=False)
+    monkeypatch.delenv('SPICYENGINE_SYNC_MODE', raising=False)
+    assert archive_publish_job.main(['--spec', str(spec_path), '--commit-staged']) == 0
+    out_disabled = capsys.readouterr()
+    assert json.loads(out_disabled.out)['spicyengine_sync'] == {'mode': 'disabled', 'status': 'skipped'}
+    assert out_disabled.err == ''
+    assert not summary_disabled.exists()
+    assert captured_calls[-1]['allow_missing_spicyengine_origin'] is True
+
+    summary_async = tmp_path / 'async-summary.md'
+    monkeypatch.setenv('GITHUB_STEP_SUMMARY', str(summary_async))
+    monkeypatch.delenv('SPICYENGINE_SYNC_DISABLED', raising=False)
+    assert archive_publish_job.main(['--spec', str(spec_path), '--commit-staged']) == 0
+    out_async = capsys.readouterr()
+    parsed = json.loads(out_async.out)
+    assert parsed['spicyengine_sync'] == {'mode': 'async', 'status': 'warning', 'reason': 'unconfigured'}
+    assert 'SPICYENGINE_SYNC_DISABLED=true' in out_async.err
+    assert 'unconfigured' in summary_async.read_text(encoding='utf-8')
+    assert captured_calls[-1]['allow_missing_spicyengine_origin'] is False

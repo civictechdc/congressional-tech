@@ -55,6 +55,8 @@ def pytest_configure(config):
     # posts a real "Archive nightly publish" notification unless this is set (2026-11-17: each
     # local run of test_archive_publish_job.py popped one, and read as a nightly failing here).
     os.environ['ARCHIVE_NIGHTLY_NO_MACOS_NOTIFY'] = '1'
+    # Never append synthetic test warnings into a real GitHub Actions job summary.
+    os.environ.pop('GITHUB_STEP_SUMMARY', None)
     _exempt_loopback_from_proxy()
     declaration = dev.declaration()
     errors = dev.checkout_errors(declaration)
