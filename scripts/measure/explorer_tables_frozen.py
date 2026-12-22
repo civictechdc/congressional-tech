@@ -84,8 +84,8 @@ def scoped_captures(spec, work):
     return path
 
 
-def mods_page_facts(spec, work):
-    """Keep detected page readings for MODS and Senate appearances."""
+def mods_page_facts(spec, work, *, html_metadata_out=None):
+    """Keep detected page readings for MODS and Senate appearances (and optional Senate html_metadata readings)."""
     path = work / 'page-facts.parquet'
     versions = spec['parser_versions']
     entries = compatible_versions.load_registry(current={**versions, 'readings': readings_bundle_version(versions)})
@@ -95,11 +95,13 @@ def mods_page_facts(spec, work):
         db.read_parquet(spec['appearance_records']['path']).create_view('appearances')
         db.execute('CREATE TEMP TABLE parser_versions(parser VARCHAR, version VARCHAR)')
         pins = {p: versions[p] for p in compatible_versions.LEAF_PARSERS}
+        if 'html_metadata' in versions:
+            pins['html_metadata'] = versions['html_metadata']
         db.executemany('INSERT INTO parser_versions VALUES (?, ?)', list(pins.items()))
         db.execute('CREATE TEMP TABLE accepted_versions(parser VARCHAR, version VARCHAR)')
         accepted = compatible_versions.accepted_version_rows(entries, pins=pins)
         db.executemany('INSERT INTO accepted_versions VALUES (?, ?)', [(r['parser'], r['version']) for r in accepted])
-        for step in compatible_versions.selected_readings_steps(entries):
+        for step in compatible_versions.selected_readings_steps(entries, parsers=pins):
             kind = 'TABLE' if step.get('materialize') else 'VIEW'
             db.execute(f"CREATE TEMP {kind} {step['name']} AS {step['sql']}")
         db.execute('CREATE TEMP VIEW pinned_readings AS ' + sql('pinned-readings'))
@@ -118,6 +120,12 @@ def mods_page_facts(spec, work):
             WHERE (parser='xml' AND xml_root='mods')
                OR body_sha IN (SELECT record_sha FROM appearances WHERE source='senate_page'))
             TO ? (FORMAT PARQUET)""", [str(path)])
+        if html_metadata_out is not None:
+            db.execute("""COPY (SELECT body_sha,parser,status,fields
+                FROM selected_readings
+                WHERE parser='html_metadata' AND status='completed'
+                  AND body_sha IN (SELECT record_sha FROM appearances WHERE source='senate_page'))
+                TO ? (FORMAT PARQUET)""", [str(html_metadata_out)])
     return path
 
 
@@ -206,6 +214,7 @@ def build_steps_and_outputs(*, output, has_document_references, has_caption_reso
         dict(name='unrelated_mods_errata', sql=sql('unrelated-mods-errata'), materialize=True),
         dict(name='package_mods_facts', sql=sql('package-mods-facts'), materialize=True),
         dict(name='senate_page_records', sql=sql('senate-page-records'), materialize=True),
+        dict(name='senate_page_canonicals', sql=sql('senate-page-canonicals'), materialize=True),
         dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),
         dict(name='senate_page_prelim_links', sql=senate_page_prelim_links_sql(), materialize=True),
         dict(name='print_meeting_agreement', sql=sql('print-meeting-agreement'), materialize=True),
@@ -281,6 +290,7 @@ def main(argv=None):
     work = args.output / '.work'
     parquet = lambda name, path: dict(name=name, kind='parquet', path=str(path))
     has_caption_resources = (args.release / 'caption_resources.parquet').is_file()
+    selected_readings_path = work / 'selected-readings.parquet'
     inputs = registry_inputs(work / 'registries') + [
         parquet('captures', scoped_captures(spec, work)),
         parquet('meeting_records', spec['meeting_records']['path']),
@@ -290,7 +300,8 @@ def main(argv=None):
         parquet('released_list', positioned_list(args.release, work)),
         parquet('released_meetings', args.release / 'meetings.parquet'),
         parquet('released_detail', positioned_detail(args.release, work)),
-        parquet('page_facts', mods_page_facts(spec, work)),
+        parquet('page_facts', mods_page_facts(spec, work, html_metadata_out=selected_readings_path)),
+        parquet('selected_readings', selected_readings_path),
         parquet('recordings_entity', args.release / 'recordings.parquet'),
         *([parquet('released_caption_resources', args.release / 'caption_resources.parquet')] if has_caption_resources else []),
         dict(name='recording_decision_records', kind='json_lines', files=[dict(key='decisions', path=str(args.decisions))],

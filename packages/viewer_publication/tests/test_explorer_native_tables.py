@@ -1293,11 +1293,16 @@ def frozen_reading_spec(tmp_path):
         rows.append(dict(body_sha=body, parser=parser, parser_version=version, status='completed',
                          content_date=date, xml_root=root, heading='', title='', text_head='',
                          named_meetings=[9001], fingerprint=fingerprint, links=[dict(href='/hearing')],
+                         fields=[dict(field='fact:declared_url /head_links/0/href',
+                                      value='https://www.banking.senate.gov/hearings/canonical/')]
+                         if parser == 'html_metadata' else [],
                          format=detected, intact=True, error_type=None))
 
     day = '2020-02-14'
     add(b'updated', 'html', previous['html'], '2020-02-03')
     add(b'updated', 'html', versions['html'], '2020-02-12')
+    add(b'updated', 'html_metadata', versions['html_metadata'], None)
+    add(b'other-site', 'html_metadata', versions['html_metadata'], None)
     add(b'compatible', 'html', previous['html'], day)
     add(b'needs-reparse', 'html', previous['html'], day, fingerprint=None)
     add(b'oversize', 'xml', previous['xml'], day, root='mods')
@@ -1319,7 +1324,7 @@ def frozen_reading_spec(tmp_path):
                      url='https://example.org/page', requested_url='https://example.org/page', context_url=None,
                      bytes=compatible_versions.page_parse_max_bytes() + 1 if body == b'oversize' else 100)
                 for body, parser in sorted({(r['body_sha'], r['parser']) for r in rows
-                                            if r['body_sha'] != XML_HEARING_SHA and r['parser'] != 'sniff'})]
+                                            if r['body_sha'] != XML_HEARING_SHA and r['parser'] not in ('sniff', 'html_metadata')})]
     spec = dict(parser_versions=versions)
     for name, data in [
         ('readings', rows),
@@ -1336,10 +1341,15 @@ def frozen_reading_spec(tmp_path):
 def test_frozen_page_facts_select_readings_before_filtering(tmp_path, frozen_runner, frozen_reading_spec):
     import pyarrow.parquet as pq
 
-    facts = pq.read_table(frozen_runner.mods_page_facts(frozen_reading_spec, tmp_path)).to_pylist()
+    html_meta_out = tmp_path / 'selected-readings.parquet'
+    facts = pq.read_table(frozen_runner.mods_page_facts(frozen_reading_spec, tmp_path, html_metadata_out=html_meta_out)).to_pylist()
     assert sorted((r['body_sha'], r['content_date']) for r in facts) == [
         (b'compatible', '2020-02-14'), (b'print', '2020-02-14'), (b'updated', '2020-02-12'),
         (XML_HEARING_SHA, '2020-02-12')]
+    html_meta = pq.read_table(html_meta_out).to_pylist()
+    assert [r['body_sha'] for r in html_meta] == [b'updated']
+    assert html_meta[0]['fields'] == [dict(field='fact:declared_url /head_links/0/href',
+                                           value='https://www.banking.senate.gov/hearings/canonical/')]
 
 
 def test_frozen_xml_hearing_has_production_page_facts_and_candidate_date(tmp_path, frozen_runner, frozen_reading_spec):
@@ -1362,6 +1372,7 @@ def test_frozen_xml_hearing_has_production_page_facts_and_candidate_date(tmp_pat
     candidate_steps = [
         dict(name='senate_page_records', sql=f"""SELECT '{sha}' AS record_sha_hex,decode('{sha}','hex') AS sha256,
              'https://ag.senate.gov/hearings/session' AS context_url"""),
+        dict(name='senate_page_canonicals', sql="SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS VARCHAR) AS canonical_url WHERE false"),
         dict(name='appearance_people', sql=f"""SELECT '{sha}' AS record_sha_hex,'senate_page' AS source,
              'Doe' AS family,false AS statement"""),
         dict(name='spicy_committees', sql="""SELECT 'ssaf00' AS system_code,cast(NULL AS VARCHAR) AS parent_system_code,
@@ -1397,7 +1408,7 @@ def test_explorer_tables_frozen_job_dag_resolves_all_relations(tmp_path, frozen_
     ledger_names = {item['name'] for item in frozen_runner.frozen_ledger_inputs(tmp_path / 'empty_release', tmp_path / 'work')}
     declared_inputs = reg_names | ledger_names | {
         'captures', 'meeting_records', 'appearance_records_lake', 'video_records', 'committee_records',
-        'released_list', 'released_meetings', 'released_detail', 'page_facts', 'recordings_entity',
+        'released_list', 'released_meetings', 'released_detail', 'page_facts', 'selected_readings', 'recordings_entity',
         'released_caption_resources', 'recording_decision_records', 'channel_directory', 'parser_versions',
         *SPICY_SCHEMAS.keys(),
     }
