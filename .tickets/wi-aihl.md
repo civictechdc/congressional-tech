@@ -54,3 +54,7 @@ First post-cutover unattended scheduled publish 50967039646 (triggered by captur
 2. Duplicate Senate Banking WordPress alias URL (banking.senate.gov/hearings/hearings-protecting-americas-ai-advantage-oversight-of-us-export-controls/, same post ?p=33902 and rel=canonical as the canonical hearing URL) tied on event 338900 and removed 1 redundant committee_page recording match (publisher_link senate:banking120326 remains intact). Tracked in a dedicated follow-up ticket for same-host canonical URL resolution in senate-page-candidates.
 
 Keep wi-aihl open until the next scheduled publish clears unattended after this hardening PR and its code-change release land.
+
+**2026-12-22T18:00:00Z**
+
+PR #386 (symmetric Senate canonical connected components) and cause-record PR #387 promoted release 008428d4271f live in run 51112537873 (1h10m57s, all gates green). Verified live endpoints: manifest.json serves 008428d4271f, hosted MCP /ready serves 008428d4271f (v0.6.7), Pages /archive/ returns HTTP 200, event 338900 preserves page/witness/recording match, 474 CRPT chambers restored (#384), 0 broken live links, and 0 lost witness/person/org keys. ARCHIVE_NIGHTLY_DISABLED is unset and archive_publish automatically clears the completed 008428d4271f cause record on the next run. Keeping open only to confirm tonight's 2026-12-23 03:23 UTC scheduled capture-archive.yml -> archive-jobs.yml run clears unattended via data_only_night.py.
