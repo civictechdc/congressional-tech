@@ -261,7 +261,7 @@ def facts(named=(), held=(DAY,), title=TITLE):
     return dict(named_meetings=list(named), held_dates=list(held), title=title)
 
 
-def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TITLE),), pages=(), full=False, rows=False, keys=False, print_links=False, capture_contexts=(), capture_rows=(), details=False, observation_exclusions=None, prior_witnesses=(), base_map=(), historical_keys=(), jackets=None):
+def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TITLE),), pages=(), full=False, rows=False, keys=False, print_links=False, capture_contexts=(), capture_rows=(), details=False, observation_exclusions=None, prior_witnesses=(), base_map=(), historical_keys=(), jackets=None, canonicals=()):
     """Witness rows per name, from the maintained package-link and appearance SQL; with keys, the
     published rows and witness_key_map."""
     import json
@@ -270,6 +270,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
     from viewer_publication.release_gate import BASE_WITNESS_KEY_MAP, PRIOR_WITNESSES
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     ms_rows = [r for r in json.loads((ROOT / 'model/registries/meeting-sources.json').read_text()) if r['kind'] == 'appearance']
+    tmp_path.mkdir(parents=True, exist_ok=True)
     pw_path = tmp_path / 'prior-witnesses.parquet'
     pw_rows = [{
         **{f.name: None for f in PRIOR_WITNESSES},
@@ -335,6 +336,9 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
                    url='Utf8', url_key='Utf8', error='Utf8'),
         json_input(tmp_path, 'selected_meeting_records', [], record_sha_hex='Utf8', status='Utf8', meetings=list_of(struct(updated='Utf8'))),
         json_input(tmp_path, 'page_inputs', list(pages), body_hex='Utf8', status='Utf8', title='Utf8', heading='Utf8', text_head='Utf8', content_date='Utf8'),
+        json_input(tmp_path, 'senate_page_canonicals_input',
+                   [{'base_href': None, **c} for c in canonicals],
+                   record_sha_hex='Utf8', canonical_url='Utf8', base_href='Utf8'),
     ]
     from viewer_publication.archive_model import senate_page_prelim_links_sql
     senate_links_path = ROOT / 'model/sql/senate-page-meeting-links.sql'
@@ -372,6 +376,7 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
              dict(name='capture_evidence', sql='SELECT * FROM captures', materialize=True),
              dict(name='good_archive_containers', sql=sql('good-archive-containers'), materialize=True),
              dict(name='senate_page_records', sql=sql('senate-page-records'), materialize=True),
+             dict(name='senate_page_canonicals', sql='SELECT record_sha_hex,canonical_url,base_href FROM senate_page_canonicals_input', materialize=True),
              dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),
              dict(name='senate_page_prelim_links', sql=senate_page_prelim_links_sql(), materialize=True),
              dict(name='print_meeting_agreement', sql=sql('print-meeting-agreement'), materialize=True),
@@ -1891,6 +1896,8 @@ def test_senate_page_plan_is_linear_and_coverage_codes_and_generic_titles_hold(t
         dict(name='person_given_tokens', sql=sql('person-given-tokens'), materialize=True),
         dict(name='person_given_matches', sql=sql('person-given-matches'), materialize=True),
         dict(name='senate_page_records', sql=sql('senate-page-records'), materialize=True),
+        dict(name='selected_readings', sql="SELECT arrow_cast(NULL,'FixedSizeBinary(32)') AS body_sha,cast(NULL AS VARCHAR) AS parser,cast(NULL AS VARCHAR) AS status,cast(NULL AS VARCHAR) AS base_href,make_array(named_struct('field',cast(NULL AS VARCHAR),'value',cast(NULL AS VARCHAR))) AS fields WHERE false", materialize=True),
+        dict(name='senate_page_canonicals', sql=sql('senate-page-canonicals'), materialize=True),
         dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),
         dict(name='package_meeting_links', sql='SELECT cast(NULL AS VARCHAR) AS package_id,cast(NULL AS BIGINT) AS event_id,false AS witness_eligible WHERE false', materialize=True),
     ]
@@ -1900,13 +1907,17 @@ def test_senate_page_plan_is_linear_and_coverage_codes_and_generic_titles_hold(t
                         ], steps=steps + [
                             dict(name='senate_page_prelim_links', sql=senate_page_prelim_links_sql(root=ROOT), materialize=True),
                         ], outputs=[],
-                        queries=[dict(name='candidates_plan', sql='EXPLAIN ' + sql('senate-page-candidates')),
+                        queries=[dict(name='canonicals_plan', sql='EXPLAIN ' + sql('senate-page-canonicals')),
+                                 dict(name='candidates_plan', sql='EXPLAIN ' + sql('senate-page-candidates')),
                                  dict(name='plan', sql='EXPLAIN ' + sql('senate-page-meeting-links')),
                                  dict(name='print_agreement_plan', sql='EXPLAIN ' + sql('print-meeting-agreement'))])
-    for key in ('candidates_plan', 'plan', 'print_agreement_plan'):
+    for key in ('canonicals_plan', 'candidates_plan', 'plan', 'print_agreement_plan'):
         phys = next(r['plan'] for r in explained[key] if r['plan_type'] == 'physical_plan')
         assert 'Decimal128' not in phys
         assert not any(line.lstrip().startswith('WindowAggExec:') for line in phys.splitlines())
+    canon_logic = next(r['plan'] for r in explained['canonicals_plan'] if r['plan_type'] == 'logical_plan')
+    canon_scans = [l.strip() for l in canon_logic.splitlines() if 'TableScan:' in l]
+    assert len(canon_scans) >= 2 and canon_scans[0].startswith('TableScan: senate_page_records') and canon_scans[1].startswith('TableScan: selected_readings'), canon_logic
     cand_logic = next(r['plan'] for r in explained['candidates_plan'] if r['plan_type'] == 'logical_plan')
     assert 'TableScan: selected_appearance_records' not in cand_logic
     assert 'TableScan: senate_page_records' in cand_logic
@@ -2082,3 +2093,163 @@ def test_capture_contexts_qualify_retained_mods_and_validated_zip_members(tmp_pa
     assert ctx_by_sha[mods_zip_bad['record_sha_hex']]['source_qualified'] is False
     assert obs_by_sha[mods_zip_bad['record_sha_hex']]['member_path'] is None
     assert obs_by_sha[mods_zip_bad['record_sha_hex']]['source_url'] is None
+
+
+def test_senate_page_same_host_canonical_url_collapses_cms_alias_without_merging_query_or_directory_pages(tmp_path):
+    """hpc-q8aj: WordPress/CMS duplicate alias URLs sharing a non-query same-committee
+    <link rel=canonical> collapse to one page_key (both distinct-body and shared-body aliases),
+    while ColdFusion ?ID= pages, generic directory canonicals, and cross-committee canonicals stay separate."""
+    day = '2026-12-03'
+    meeting_title = 'Oversight hearings to examine United States export controls.'
+    page_title = "Protecting America's AI Advantage: Oversight of U.S. Export Controls"
+    canon_url = 'https://www.banking.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/'
+    alias_url = 'https://www.banking.senate.gov/hearings/hearings-protecting-americas-ai-advantage-oversight-of-us-export-controls/'
+    meetings = ((338900, day, meeting_title, False, 'senate', 'ssbk00'),)
+
+    # 1. Distinct bodies at canonical and duplicate alias URL both link when alias declares canonical.
+    rec_canon = record('banking-canon', 'senate_page', [witness('Jane Export')], context_url=canon_url)
+    rec_alias = record('banking-alias', 'senate_page', [witness('Jane Export')], context_url=alias_url)
+    pages = [dict(body_hex=r['record_sha_hex'], status='completed', title=page_title, content_date=day)
+             for r in (rec_canon, rec_alias)]
+    canonicals = [dict(record_sha_hex=r['record_sha_hex'], canonical_url=canon_url) for r in (rec_canon, rec_alias)]
+    linked = resolve(tmp_path / 'distinct', [rec_canon, rec_alias], [], {}, meetings=meetings,
+                     pages=pages, canonicals=canonicals, details=True)
+    assert {(r['record_sha_hex'], r['event_id']) for r in linked['senate_links']} == {
+        (rec_canon['record_sha_hex'], 338900), (rec_alias['record_sha_hex'], 338900)}
+
+    # 2. Same body captured at both canonical and alias URL keeps canonical page_key alongside an older copy.
+    rec_old = record('banking-old', 'senate_page', [witness('Jane Export')], context_url=canon_url)
+    captures = [
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=canon_url, sha_hex=rec_canon['record_sha_hex']),
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=alias_url, sha_hex=rec_canon['record_sha_hex']),
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=canon_url, sha_hex=rec_old['record_sha_hex']),
+    ]
+    shared = resolve(
+        tmp_path / 'shared-body', [rec_old, rec_canon], [], {}, meetings=meetings, capture_rows=captures,
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title=page_title, content_date=day)
+               for r in (rec_old, rec_canon)],
+        canonicals=[dict(record_sha_hex=rec_canon['record_sha_hex'], canonical_url=canon_url)],
+        details=True,
+    )
+    assert {(r['record_sha_hex'], r['event_id']) for r in shared['senate_links']} == {
+        (rec_old['record_sha_hex'], 338900), (rec_canon['record_sha_hex'], 338900)}
+
+    # 3. ColdFusion ?ID= pages sharing a slug canonical (SBC pattern) must NOT collapse.
+    sbc_a = record('sbc-a', 'senate_page', [witness('Alice Small')],
+                   context_url='https://www.sbc.senate.gov/public/index.cfm/hearings?ID=1111')
+    sbc_b = record('sbc-b', 'senate_page', [witness('Bob Small')],
+                   context_url='https://www.sbc.senate.gov/public/index.cfm/hearings?ID=2222')
+    sbc_res = resolve(
+        tmp_path / 'sbc-query', [sbc_a, sbc_b], [], {},
+        meetings=((9201, day, 'Small Business Committee Business Meeting', False, 'senate', 'sssb00'),),
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title='Small Business Committee Business Meeting', content_date=day)
+               for r in (sbc_a, sbc_b)],
+        canonicals=[dict(record_sha_hex=r['record_sha_hex'],
+                         canonical_url='https://www.sbc.senate.gov/public/index.cfm/2026/12/business-meeting')
+                    for r in (sbc_a, sbc_b)],
+        details=True,
+    )
+    assert sbc_res['senate_links'] == []
+
+    # 4. Root-relative, fragment-bearing, protocol-relative, and same-committee host-alias canonicals collapse;
+    # generic listing directories, query-bearing, cross-committee, off-host base_href, and directory-relative canonicals are ignored.
+    for case, good_canon in [
+        ('root-relative', '/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/'),
+        ('fragment', canon_url + '#witnesses'),
+        ('proto-relative', '//www.banking.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/'),
+    ]:
+        ok = resolve(
+            tmp_path / case, [rec_canon, rec_alias], [], {}, meetings=meetings, pages=pages,
+            canonicals=[dict(record_sha_hex=r['record_sha_hex'], canonical_url=good_canon) for r in (rec_canon, rec_alias)],
+            details=True,
+        )
+        assert {(r['record_sha_hex'], r['event_id']) for r in ok['senate_links']} == {
+            (rec_canon['record_sha_hex'], 338900), (rec_alias['record_sha_hex'], 338900)}, case
+
+    ag_a = record('ag-a', 'senate_page', [witness('Sam Farm')],
+                  context_url='https://www.ag.senate.gov/hearings/farm-bill-review')
+    ag_b = record('ag-b', 'senate_page', [witness('Sam Farm')],
+                  context_url='https://www.agriculture.senate.gov/hearings/hearings-farm-bill-review')
+    ag_res = resolve(
+        tmp_path / 'ag-host-alias', [ag_a, ag_b], [], {},
+        meetings=((9202, day, 'Farm Bill Review Hearing', False, 'senate', 'ssaf00'),),
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title='Farm Bill Review Hearing', content_date=day)
+               for r in (ag_a, ag_b)],
+        canonicals=[dict(record_sha_hex=r['record_sha_hex'],
+                         canonical_url='https://www.agriculture.senate.gov/hearings/farm-bill-review')
+                    for r in (ag_a, ag_b)],
+        details=True,
+    )
+    assert {(r['record_sha_hex'], r['event_id']) for r in ag_res['senate_links']} == {
+        (ag_a['record_sha_hex'], 9202), (ag_b['record_sha_hex'], 9202)}
+
+    for case, bad_canon, base_href in [
+        ('generic-dir', 'https://www.banking.senate.gov/hearings/', None),
+        ('banking-dir', 'https://www.banking.senate.gov/hearings/witness-list', None),
+        ('committee-activity-dir', 'https://www.banking.senate.gov/committee-activity/hearings', None),
+        ('calendar-dir', 'https://www.banking.senate.gov/public/index.cfm/hearings-calendar', None),
+        ('query-canon', canon_url + '?foo=1', None),
+        ('empty-query-canon', canon_url + '?', None),
+        ('other-comm', 'https://www.finance.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/', None),
+        ('proto-other-comm', '//www.finance.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/', None),
+        ('dir-relative', 'hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/', None),
+        ('off-host-base', '/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/', 'https://www.finance.senate.gov/'),
+    ]:
+        res = resolve(
+            tmp_path / case, [rec_canon, rec_alias], [], {}, meetings=meetings, pages=pages,
+            canonicals=[dict(record_sha_hex=r['record_sha_hex'], canonical_url=bad_canon, base_href=base_href)
+                        for r in (rec_canon, rec_alias)],
+            details=True,
+        )
+        assert res['senate_links'] == [], case
+
+
+def test_senate_page_canonicals_sql_keeps_single_head_links_canonical_only(tmp_path):
+    """senate-page-canonicals.sql selects only a unique completed/partial html_metadata head_links canonical URL."""
+    engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
+    sha_ok = '11' * 32
+    sha_dup = '22' * 32
+    sha_og_only = '33' * 32
+    sha_partial = '44' * 32
+    sha_error = '55' * 32
+    fields_type = list_of(struct(field='Utf8', value='Utf8'))
+    inputs = [
+        json_input(tmp_path, 'senate_page_records', [
+            dict(record_sha_hex=s) for s in (sha_ok, sha_dup, sha_og_only, sha_partial, sha_error)
+        ], record_sha_hex='Utf8'),
+        json_input(tmp_path, 'selected_readings_raw', [
+            dict(body_hex=sha_ok, parser='html_metadata', status='completed', base_href='https://www.banking.senate.gov/', fields=[
+                dict(field='fact:declared_url /head_links/1/href', value='\n  https://www.banking.senate.gov/hearings/ok/ \t'),
+                dict(field='fact:declared_url /head_links/2/href', value='https://www.banking.senate.gov/hearings/ok/'),
+                dict(field='fact:declared_url /head_links/3/href', value=' \r\n\t '),
+                dict(field='fact:declared_url /formats/opengraph/items/0/properties/3/1', value='https://www.banking.senate.gov/hearings/other/'),
+            ]),
+            dict(body_hex=sha_dup, parser='html_metadata', status='completed', base_href=None, fields=[
+                dict(field='fact:declared_url /head_links/1/href', value='https://www.banking.senate.gov/hearings/a/'),
+                dict(field='fact:declared_url /head_links/2/href', value='https://www.banking.senate.gov/hearings/b/'),
+            ]),
+            dict(body_hex=sha_og_only, parser='html_metadata', status='completed', base_href=None, fields=[
+                dict(field='fact:declared_url /formats/opengraph/items/0/properties/3/1', value='https://www.banking.senate.gov/hearings/og/'),
+            ]),
+            dict(body_hex=sha_partial, parser='html_metadata', status='partial', base_href=None, fields=[
+                dict(field='fact:declared_url /head_links/0/href', value='https://www.banking.senate.gov/hearings/partial-ok/'),
+            ]),
+            dict(body_hex=sha_error, parser='html_metadata', status='error', base_href=None, fields=[
+                dict(field='fact:declared_url /head_links/0/href', value='https://www.banking.senate.gov/hearings/err/'),
+            ]),
+        ], body_hex='Utf8', parser='Utf8', status='Utf8', base_href='Utf8', fields=fields_type),
+    ]
+    steps = [
+        dict(name='senate_page_records_typed', sql="SELECT record_sha_hex,arrow_cast(decode(record_sha_hex,'hex'),'FixedSizeBinary(32)') AS sha256 FROM senate_page_records", materialize=True),
+        dict(name='selected_readings', sql="SELECT arrow_cast(decode(body_hex,'hex'),'FixedSizeBinary(32)') AS body_sha,parser,status,base_href,fields FROM selected_readings_raw", materialize=True),
+    ]
+    sql_text = sql('senate-page-canonicals').replace('FROM senate_page_records', 'FROM senate_page_records_typed')
+    res = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[],
+                  queries=[dict(name='out', sql=sql_text + ' ORDER BY record_sha_hex')])
+    assert res['out'] == [
+        dict(record_sha_hex=sha_ok, canonical_url='https://www.banking.senate.gov/hearings/ok/', base_href='https://www.banking.senate.gov/'),
+        dict(record_sha_hex=sha_partial, canonical_url='https://www.banking.senate.gov/hearings/partial-ok/', base_href=None),
+    ]

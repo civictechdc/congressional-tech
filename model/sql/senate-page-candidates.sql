@@ -122,12 +122,62 @@ WITH stopwords AS (
    CASE WHEN r.url_mdy2 IS NOT NULL THEN try_cast('20'||r.url_mdy2[3]||'-'||r.url_mdy2[1]||'-'||r.url_mdy2[2] AS DATE) END,
    r.text_date
   ))) AS page_date,
-  min(r.page_text) AS page_text
+  min(r.page_text) AS page_text,
+  min(r.source_url) AS sample_url,
+  bool_and(strpos(r.page_key,'?')=0) AS all_no_query
  FROM senate_text_dates r
  GROUP BY r.record_sha_hex,r.parent_committee
  -- A directory lists people across hearings. Any directory capture disqualifies
  -- the body for this committee, including captures at otherwise unrecognized aliases.
  HAVING NOT bool_or(r.banking_directory)
+), senate_pages_canonicalized AS (
+ SELECT
+  g.record_sha_hex,
+  g.page_key AS raw_page_key,
+  g.banking_hearing_url,
+  g.parent_committee,
+  g.page_date,
+  g.page_text,
+  g.all_no_query,
+  sh.parent_committee AS canon_parent,
+  regexp_replace(split_part(g.canon_parsed,'#',1),'^https?://[^/:?#]+','') AS canon_tail,
+  (regexp_match(g.canon_parsed,'^https?://[^/?#]+([^?#]*)'))[1] AS canon_path
+ FROM senate_hosts sh
+ RIGHT JOIN (
+  SELECT
+   g.*,
+   CASE WHEN g.all_no_query AND c.canonical_url IS NOT NULL
+     AND regexp_like(c.canonical_url,'(?i)^(?:https?://|/)')
+    THEN url_resolve(c.canonical_url,coalesce(url_resolve(nullif(c.base_href,''),g.sample_url),g.sample_url)) END AS canon_parsed
+  FROM senate_page_canonicals c
+  RIGHT JOIN senate_pages_grouped g ON c.record_sha_hex=g.record_sha_hex
+  WHERE g.page_date IS NOT NULL
+ ) g
+  ON sh.host=(regexp_match(g.canon_parsed,'^https?://(?:www[.])?([a-z0-9-]+)[.]senate[.]gov(?:[:/?#]|$)'))[1]
+   AND sh.parent_committee=g.parent_committee
+), senate_pages_resolved AS (
+ SELECT
+  record_sha_hex,
+  -- Same-committee non-query hearing canonicals collapse WordPress/CMS alias URLs (hpc-q8aj)
+  -- without collapsing ColdFusion ?ID= pages or generic listing/directory paths.
+  CASE WHEN all_no_query
+    AND canon_parent=parent_committee
+    AND canon_tail IS NOT NULL
+    AND strpos(canon_tail,'?')=0
+    AND regexp_like(rtrim(coalesce(canon_path,''),'/'),'^/[^/]+/[^/]+')
+    AND lower(rtrim(coalesce(canon_path,''),'/')) NOT IN (
+     '/hearings/markups','/hearings/witness-list',
+     '/public/index.cfm','/public/index.cfm/hearings','/public/index.cfm/hearings-calendar',
+     '/committee-activity/hearings','/committee-activity/business-meetings',
+     '/hearings-briefings/hearings'
+    )
+   THEN parent_committee||rtrim(canon_tail,'/')
+   ELSE raw_page_key END AS page_key,
+  banking_hearing_url,
+  parent_committee,
+  page_date,
+  page_text
+ FROM senate_pages_canonicalized
 ), senate_pages AS (
  SELECT
   g.record_sha_hex,
@@ -142,8 +192,7 @@ WITH stopwords AS (
   first_value(g.page_key) OVER (PARTITION BY g.page_date,g.parent_committee ORDER BY g.page_key ASC,g.record_sha_hex ASC)=
    first_value(g.page_key) OVER (PARTITION BY g.page_date,g.parent_committee ORDER BY g.page_key DESC,g.record_sha_hex ASC) AS single_page_on_date
  FROM stopwords sw
- CROSS JOIN senate_pages_grouped g
- WHERE g.page_date IS NOT NULL
+ CROSS JOIN senate_pages_resolved g
 ), meeting_committee_codes AS (
  SELECT event_id,meeting_date,title,chamber,substr(lower(c['system_code']),1,4)||'00' AS parent_committee
  FROM (
