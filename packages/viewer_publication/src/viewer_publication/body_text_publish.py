@@ -247,6 +247,45 @@ def _export_is_current(client, *, bucket: str, current_pointer: dict | None, rel
     return head.get('ContentLength') == expected_bytes
 
 
+def _live_text_proof(live_bt_pointer, accepted, selection_sha256):
+    """Build a partition-scoped validation proof from a valid v1 live pointer, or None."""
+    from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
+
+    if not isinstance(live_bt_pointer, dict) or live_bt_pointer.get('version') != 1:
+        return None
+    selection_meta = live_bt_pointer.get('selection')
+    if not isinstance(selection_meta, dict) or selection_meta.get('sha256') != selection_sha256:
+        return None
+    ptr_versions = live_bt_pointer.get('parser_versions')
+    if not isinstance(ptr_versions, dict) or any(
+        not isinstance(k, str) or not isinstance(v, str) or not v for k, v in ptr_versions.items()
+    ):
+        return None
+    if any(ptr_versions.get(p) != v for p, v in accepted['versions'].items()):
+        return None
+    covered_parsers = set(ptr_versions)
+    coverage = live_bt_pointer.get('coverage')
+    bodies_with_text = coverage.get('bodies_with_text') if isinstance(coverage, dict) else None
+    if isinstance(bodies_with_text, dict):
+        covered_parsers |= {
+            parser for parser, count in bodies_with_text.items()
+            if parser in WORD_TEXT_PARSERS and type(count) is int and count > 0
+        }
+    covered_partitions = {
+        (row['parser'], row['parser_version'])
+        for row in accepted['overrides']
+        if row['parser'] in covered_parsers
+    }
+    if not covered_partitions:
+        return None
+    return body_text_selection.validation_evidence(
+        accepted,
+        live_bt_pointer.get('body_text'),
+        validated_partitions=covered_partitions,
+        source='live_pointer',
+    )
+
+
 def sync_and_publish(
     *,
     work: Path,
@@ -326,14 +365,7 @@ def sync_and_publish(
         live_bt_pointer, _ = _read_optional_pointer(
             read_client, bucket=bucket, key=definition['pointer']
         )
-        live_text_proof = (
-            body_text_selection.validation_evidence(
-                accepted, live_bt_pointer.get('body_text'), source='live_pointer',
-            )
-            if (isinstance(live_bt_pointer, dict)
-                and (live_bt_pointer.get('selection') or {}).get('sha256') == selection_sha256)
-            else None
-        )
+        live_text_proof = _live_text_proof(live_bt_pointer, accepted, selection_sha256)
 
         stage_start = time.monotonic()
         reviewed_status = apply_reviewed_rows(
@@ -342,9 +374,6 @@ def sync_and_publish(
             engine=engine,
             work=work / 'reviewed-rows',
             tables=body_text_tables,
-            verified_text_pin=live_text_proof,
-            validation_storage_client=read_client,
-            validation_expected_bucket=bucket,
         )
         apply_reviewed_s = round(time.monotonic() - stage_start, 3)
 
@@ -536,7 +565,7 @@ def sync_and_publish(
         )
 
         export_work = work / 'export'
-        export_text_proof = plan_validated or live_text_proof
+        export_text_proofs = [proof for proof in (live_text_proof, plan_validated) if proof is not None]
         export_start = time.monotonic()
         pointer = body_text_export.export(
             engine=engine,
@@ -549,7 +578,7 @@ def sync_and_publish(
             release_id=release_id,
             selection=selection_path,
             incremental_versions=inc_versions,
-            validated_text_pin=export_text_proof,
+            validated_text_pin=export_text_proofs,
             validation_storage_client=read_client,
             validation_expected_bucket=bucket,
         )
@@ -557,11 +586,15 @@ def sync_and_publish(
         export_s = round(time.monotonic() - export_start, 3)
 
         export_job_spec = export_work / 'job/job.json'
-        export_skipped_text_scan = (
-            all(q.get('name') != 'invalid_selected_text'
-                for q in json.loads(export_job_spec.read_text()).get('queries', ()))
-            if export_job_spec.is_file() else None
-        )
+        if not accepted['overrides']:
+            export_skipped_text_scan = None
+        elif export_job_spec.is_file():
+            export_skipped_text_scan = all(
+                q.get('name') != 'invalid_selected_text'
+                for q in json.loads(export_job_spec.read_text()).get('queries', ())
+            )
+        else:
+            export_skipped_text_scan = None
 
         upload_start = time.monotonic()
         published = body_text_export.publish(

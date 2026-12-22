@@ -335,33 +335,153 @@ def test_iceberg_unchanged_partitions_since_detects_override_changes_and_fails_c
         p1, dict(p2, metadata_location=str(bad_meta_path)), guarded
     ) is False
 
+    def snap_entry(meta, snap_id):
+        return next(s for s in meta['snapshots'] if s['snapshot-id'] == snap_id)
+
     # Corrupt manifest bytes -> must fail closed.
     corrupt_meta = json.loads(Path(p2['metadata_location']).read_text())
     corrupt_ml = tmp_path / 'corrupt-ml.avro'
     corrupt_ml.write_bytes(b'not-avro')
-    corrupt_meta['snapshots'][-1]['manifest-list'] = str(corrupt_ml)
+    snap_entry(corrupt_meta, p2['snapshot'])['manifest-list'] = str(corrupt_ml)
     corrupt_meta_path = tmp_path / 'corrupt.metadata.json'
     corrupt_meta_path.write_text(json.dumps(corrupt_meta))
     assert body_text_selection.unchanged_partitions_since(
         p1, dict(p2, metadata_location=str(corrupt_meta_path)), guarded
     ) is False
 
-    # Verify s3:// URI routing + bucket boundary check with a fake S3 client using real rewritten metadata.
+    # Bad JSON shapes (null, list) -> must return False rather than raising.
+    for idx, payload in enumerate(('null', '[]')):
+        bad_shape = tmp_path / f'bad-shape-{idx}.metadata.json'
+        bad_shape.write_text(payload)
+        assert body_text_selection.unchanged_partitions_since(
+            p1, dict(p2, metadata_location=str(bad_shape)), guarded
+        ) is False
+
+    # Schema evolution (same schema_id with modified schema object) -> must return False even if ml matches!
+    evolved_meta = json.loads(Path(p2['metadata_location']).read_text())
+    evolved_meta['schemas'][0]['fields'].append({'id': 99, 'name': 'extra', 'required': False, 'type': 'string'})
+    evolved_meta_path = tmp_path / 'evolved.metadata.json'
+    evolved_meta_path.write_text(json.dumps(evolved_meta))
+    assert body_text_selection.unchanged_partitions_since(
+        p2, dict(p2, metadata_location=str(evolved_meta_path)), guarded
+    ) is False
+
+    # Schema ID mismatch between pins -> must return False.
+    assert body_text_selection.unchanged_partitions_since(
+        p1, dict(p2, schema_id=p1['schema_id'] + 1), guarded
+    ) is False
+
+    # Carried-forward delete manifest present in BOTH prior_ml and curr_ml -> must return False.
+    from pyiceberg.io.pyarrow import PyArrowFileIO
+    from pyiceberg.manifest import (
+        DataFile, DataFileContent, FileFormat, MANIFEST_LIST_FILE_STRUCTS,
+        ManifestContent, ManifestEntry, ManifestEntryStatus, ManifestFile,
+        read_manifest_list, write_manifest, write_manifest_list,
+    )
+    from pyiceberg.partitioning import PartitionSpec
+    from pyiceberg.schema import Schema
+    from pyiceberg.table.metadata import TableMetadataUtil
+    from pyiceberg.typedef import Record
+
+    def clone_mf(mf, **updates):
+        fields = {f.name: getattr(mf, f.name) for f in MANIFEST_LIST_FILE_STRUCTS[2].fields}
+        fields.update(updates)
+        return ManifestFile.from_args(**fields)
+
+    local_io = PyArrowFileIO()
+    p2_raw = json.loads(Path(p2['metadata_location']).read_text())
+    orig_ml = list(read_manifest_list(local_io.new_input(snap_entry(p2_raw, p2['snapshot'])['manifest-list'])))
+    del_ml_path = tmp_path / 'with-delete-ml.avro'
+    with write_manifest_list(2, local_io.new_output(str(del_ml_path)),
+                             snapshot_id=p2['snapshot'], parent_snapshot_id=p1['snapshot'],
+                             sequence_number=9, avro_compression='null') as writer:
+        for mf in orig_ml:
+            writer.add_manifests([mf])
+        delete_mf = clone_mf(
+            orig_ml[0],
+            manifest_path=str(tmp_path / 'carry-delete.avro'),
+            content=ManifestContent.DELETES,
+            added_snapshot_id=p1['snapshot'],
+        )
+        writer.add_manifests([delete_mf])
+    del_meta = json.loads(Path(p2['metadata_location']).read_text())
+    snap_entry(del_meta, p2['snapshot'])['manifest-list'] = str(del_ml_path)
+    del_meta_path = tmp_path / 'with-delete.metadata.json'
+    del_meta_path.write_text(json.dumps(del_meta))
+    # Write a second manifest-list carrying the exact same delete manifest so prior_ml_uri != curr_ml_uri.
+    del_ml_path_2 = tmp_path / 'with-delete-ml-2.avro'
+    with write_manifest_list(2, local_io.new_output(str(del_ml_path_2)),
+                             snapshot_id=p2['snapshot'], parent_snapshot_id=p1['snapshot'],
+                             sequence_number=10, avro_compression='null') as writer:
+        for mf in orig_ml:
+            writer.add_manifests([mf])
+        writer.add_manifests([delete_mf])
+    del_meta_2 = json.loads(Path(p2['metadata_location']).read_text())
+    snap_entry(del_meta_2, p2['snapshot'])['manifest-list'] = str(del_ml_path_2)
+    del_meta_copy = tmp_path / 'with-delete-2.metadata.json'
+    del_meta_copy.write_text(json.dumps(del_meta_2))
+    assert body_text_selection.unchanged_partitions_since(
+        dict(p2, metadata_location=str(del_meta_path)),
+        dict(p2, metadata_location=str(del_meta_copy)),
+        guarded,
+    ) is False
+
+    # True end-to-end s3:// Avro test: metadata JSON, manifest-list Avro, AND manifest Avro
+    # all use s3://test-bucket/... URIs fetched exclusively via FakeClient (zero local reads!).
     s3_objects = {}
-    root_prefix = str(cat.resolve()) + '/'
+    parsed_meta = TableMetadataUtil.parse_raw(Path(p1['metadata_location']).read_text())
+    ice_schema: Schema = parsed_meta.schemas[0]
+    ice_spec: PartitionSpec = parsed_meta.partition_specs[0]
 
-    def to_s3(local_path):
-        rel = str(Path(local_path).resolve()).removeprefix(root_prefix)
-        return f's3://test-bucket/{rel}'
-
-    # Copy all metadata and avro files under s3://test-bucket/ and rewrite references via pyiceberg schema.
-    for file_path in cat.rglob('*'):
-        if file_path.is_file() and (file_path.name.endswith('.metadata.json') or file_path.suffix == '.avro'):
-            rel = str(file_path.resolve()).removeprefix(root_prefix)
-            s3_objects[rel] = (
-                file_path.read_text().replace(root_prefix, 's3://test-bucket/').encode()
-                if file_path.name.endswith('.metadata.json') else file_path.read_bytes()
+    def build_s3_manifest(key, snap_id, parser, version, file_key):
+        tmp_out = tmp_path / Path(key).name
+        with write_manifest(2, ice_spec, ice_schema, local_io.new_output(str(tmp_out)),
+                            snapshot_id=snap_id, avro_compression='null') as mw:
+            entry = ManifestEntry.from_args(
+                status=ManifestEntryStatus.ADDED,
+                snapshot_id=snap_id,
+                data_file=DataFile.from_args(
+                    content=DataFileContent.DATA,
+                    file_path=f's3://test-bucket/{file_key}',
+                    file_format=FileFormat.PARQUET,
+                    partition=Record(parser, version),
+                    record_count=1,
+                    file_size_in_bytes=123,
+                ),
             )
+            mw.add_entry(entry)
+            mf = mw.to_manifest_file()
+        s3_objects[key] = tmp_out.read_bytes()
+        return clone_mf(mf, manifest_path=f's3://test-bucket/{key}')
+
+    def build_s3_ml(key, snap_id, parent_id, seq, manifests):
+        tmp_out = tmp_path / Path(key).name
+        with write_manifest_list(2, local_io.new_output(str(tmp_out)),
+                                 snapshot_id=snap_id, parent_snapshot_id=parent_id,
+                                 sequence_number=seq, avro_compression='null') as mlw:
+            mlw.add_manifests(manifests)
+        s3_objects[key] = tmp_out.read_bytes()
+        return f's3://test-bucket/{key}'
+
+    mf_ov = build_s3_manifest('bt/metadata/m-ov.avro', 101, 'pdf_text', 'ov-v1', 'bt/data/ov.parquet')
+    mf_other = build_s3_manifest('bt/metadata/m-other.avro', 102, 'pdf_text', 'other-v1', 'bt/data/other.parquet')
+    mf_ov2 = build_s3_manifest('bt/metadata/m-ov2.avro', 103, 'pdf_text', 'ov-v1', 'bt/data/ov2.parquet')
+    ml_1 = build_s3_ml('bt/metadata/ml-1.avro', 101, None, 1, [mf_ov])
+    ml_2 = build_s3_ml('bt/metadata/ml-2.avro', 102, 101, 2, [mf_ov, mf_other])
+    ml_3 = build_s3_ml('bt/metadata/ml-3.avro', 103, 102, 3, [mf_ov, mf_other, mf_ov2])
+
+    base_meta = json.loads(Path(p1['metadata_location']).read_text())
+    base_meta['snapshots'] = [
+        {'snapshot-id': 101, 'schema-id': 0, 'manifest-list': ml_1},
+        {'snapshot-id': 102, 'schema-id': 0, 'manifest-list': ml_2},
+        {'snapshot-id': 103, 'schema-id': 0, 'manifest-list': ml_3},
+    ]
+    s3_objects['bt/metadata/v1.metadata.json'] = json.dumps(base_meta).encode()
+    s3_objects['bt/metadata/v2.metadata.json'] = json.dumps(base_meta).encode()
+    # Local escape inside s3:// metadata MUST be rejected when expected_bucket is set!
+    escape_meta = json.loads(json.dumps(base_meta))
+    escape_meta['snapshots'][1]['manifest-list'] = str(tmp_path / 'corrupt-ml.avro')
+    s3_objects['bt/metadata/escape.metadata.json'] = json.dumps(escape_meta).encode()
 
     class FakeClient:
         def __init__(self):
@@ -373,46 +493,44 @@ def test_iceberg_unchanged_partitions_since_detects_override_changes_and_fails_c
                 raise FileNotFoundError(f'{Bucket}/{Key}')
             return {'Body': io.BytesIO(s3_objects[Key])}
 
-    s3_p1 = dict(p1, metadata_location=to_s3(p1['metadata_location']))
-    s3_p2 = dict(p2, metadata_location=to_s3(p2['metadata_location']))
-    # Bucket mismatch fails closed cleanly.
+    s3_p1 = dict(table_uuid=base_meta['table-uuid'], schema_id=0, snapshot=101,
+                 metadata_location='s3://test-bucket/bt/metadata/v1.metadata.json')
+    s3_p2 = dict(table_uuid=base_meta['table-uuid'], schema_id=0, snapshot=102,
+                 metadata_location='s3://test-bucket/bt/metadata/v2.metadata.json')
+    s3_p3 = dict(table_uuid=base_meta['table-uuid'], schema_id=0, snapshot=103,
+                 metadata_location='s3://test-bucket/bt/metadata/v2.metadata.json')
+    fake = FakeClient()
     assert body_text_selection.unchanged_partitions_since(
-        s3_p1, s3_p2, guarded, client=FakeClient(), expected_bucket='other-bucket'
+        s3_p1, s3_p2, guarded, client=fake, expected_bucket='test-bucket'
+    ) is True
+    assert ('test-bucket', 'bt/metadata/m-other.avro') in fake.gets
+    assert ('test-bucket', 'bt/metadata/m-ov.avro') not in fake.gets  # common manifest NOT re-fetched!
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, s3_p3, guarded, client=fake, expected_bucket='test-bucket'
     ) is False
-    # Exact pin match still returns True without issuing any S3 GET.
+    # Bucket mismatch, missing client, query string, and local path escape all fail closed.
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, s3_p2, guarded, client=fake, expected_bucket='other-bucket'
+    ) is False
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, s3_p2, guarded, client=None, expected_bucket='test-bucket'
+    ) is False
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, dict(s3_p2, metadata_location=s3_p2['metadata_location'] + '?versionId=1'),
+        guarded, client=fake, expected_bucket='test-bucket'
+    ) is False
+    assert body_text_selection.unchanged_partitions_since(
+        s3_p1, dict(s3_p2, metadata_location='s3://test-bucket/bt/metadata/escape.metadata.json'),
+        guarded, client=fake, expected_bucket='test-bucket'
+    ) is False
+    assert body_text_selection.unchanged_partitions_since(
+        p1, p2, guarded, client=fake, expected_bucket='test-bucket'
+    ) is False
     exact_client = FakeClient()
     assert body_text_selection.unchanged_partitions_since(
         s3_p1, s3_p1, guarded, client=exact_client, expected_bucket='test-bucket'
     ) is True
     assert exact_client.gets == []
-    # Missing storage client for s3:// URI fails closed cleanly.
-    assert body_text_selection.unchanged_partitions_since(
-        s3_p1, s3_p2, guarded, client=None, expected_bucket='test-bucket'
-    ) is False
-    # Rewrite test: valid s3:// metadata pointing to local manifests works through FakeClient
-    # for the metadata JSON reads while reading manifest paths cleanly.
-    s3_local_refs = {}
-    for file_path in cat.rglob('*.metadata.json'):
-        rel = str(file_path.resolve()).removeprefix(root_prefix)
-        s3_local_refs[rel] = file_path.read_bytes()
-
-    class MixedClient:
-        def __init__(self):
-            self.gets = []
-
-        def get_object(self, Bucket, Key):
-            self.gets.append((Bucket, Key))
-            return {'Body': io.BytesIO(s3_local_refs[Key])}
-
-    mixed_client = MixedClient()
-    assert body_text_selection.unchanged_partitions_since(
-        s3_p1, s3_p2, guarded, client=mixed_client, expected_bucket='test-bucket'
-    ) is True
-    assert len(mixed_client.gets) == 2
-    assert body_text_selection.unchanged_partitions_since(
-        s3_p1, dict(p3, metadata_location=to_s3(p3['metadata_location'])),
-        guarded, client=mixed_client, expected_bucket='test-bucket'
-    ) is False
 
 
 def test_plan_skips_invalid_selected_text_with_valid_proof_and_keeps_outcome_check(tmp_path):
@@ -506,3 +624,13 @@ def test_plan_skips_invalid_selected_text_with_valid_proof_and_keeps_outcome_che
             body_text.plan(captures=captures, engine=engine, work=tmp_path / 'plan-bad', decided_at=STAMP,
                            local_root=raw, existing=pins2['rd'], existing_text=pins2['bt'], selection=bad_sel,
                            validated_text_pin=first['validated_text'])
+
+        # Proof missing validated_partitions (or omitting ov_ver) MUST NOT skip invalid_selected_text.
+        incomplete_proof = dict(first['validated_text'], validated_partitions=[['pdf_text', 'unrelated-ver']])
+        third = body_text.plan(captures=captures, engine=engine, work=tmp_path / 'plan-uncovered', decided_at=STAMP,
+                               local_root=raw, existing=pins2['rd'], existing_text=pins2['bt'], selection=sel,
+                               validated_text_pin=incomplete_proof)
+        q3 = {q['name'] for q in json.loads((tmp_path / 'plan-uncovered/job.json').read_text())['queries']}
+        assert 'invalid_selected_text' in q3
+        assert third['validated_text']['skipped_text_scan'] is False
+        assert third['validated_text']['validated_partitions'] == [['pdf_text', ov_ver]]

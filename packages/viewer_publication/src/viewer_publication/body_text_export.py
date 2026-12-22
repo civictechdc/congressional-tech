@@ -138,8 +138,8 @@ def choose_queries(*, with_readings, with_unreadable):
 def export_queries():
     return [
         dict(name='rows', sql='''SELECT parser,count(*) AS rows,coalesce(sum(ocr_page_count),0) AS ocr_pages,
-            count(*) FILTER (WHERE ocr_page_count>0) AS ocr_bodies,count(*) FILTER (WHERE truncated) AS truncated,
-            max(json_bytes) AS max_computed_json_bytes FROM exported GROUP BY parser ORDER BY parser'''),
+            count(*) FILTER (WHERE ocr_page_count>0) AS ocr_bodies,count(*) FILTER (WHERE truncated) AS truncated
+            FROM exported GROUP BY parser ORDER BY parser'''),
         dict(name='max_json_bytes', sql=f'''WITH bounds AS (
             SELECT greatest(coalesce(max(json_bytes),0),coalesce(max(json_bytes_lb),0)) AS lb
             FROM exported)
@@ -210,6 +210,9 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
 
     ``body_text`` and ``readings_table`` are exact native pins (or Parquet stages in tests);
     ``detail`` is the release's local `detail.parquet`. Returns the pointer.
+    ``validated_text_pin`` is an optional proof dict (or sequence of proof dicts) from
+    ``body_text_selection.validation_evidence()``. Any uncovered override partitions
+    are verified directly against ``body_text`` before writing the pointer.
     """
     from congress_api.retention.provenance import field
     definition = load_definition() if definition is None else definition
@@ -261,12 +264,17 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
     output = work / 'export.parquet'
     export_inputs = [body_text_input, dict(name='chosen', kind='parquet', path=str(work / 'chosen.parquet')),
                      choices_input]
-    skip_text_validation = bool(accepted['overrides']) and body_text_selection.can_skip_text_validation(
-        accepted, body_text, validated_text_pin,
-        client=validation_storage_client, expected_bucket=validation_expected_bucket,
+    uncovered = (
+        body_text_selection.uncovered_partitions(
+            accepted, body_text, validated_text_pin,
+            client=validation_storage_client, expected_bucket=validation_expected_bucket,
+        )
+        if accepted['overrides'] else frozenset()
     )
-    text_checks = [] if skip_text_validation else [
-        q for q in body_text_selection.validation_queries(accepted, text_table='body_text')
+    text_checks = [] if (not accepted['overrides'] or not uncovered) else [
+        q for q in body_text_selection.validation_queries(
+            accepted, text_table='body_text', text_partitions=uncovered,
+        )
         if q['name'] == 'invalid_selected_text'
     ]
     export_counts = run_job(work / 'job', engine, inputs=export_inputs,

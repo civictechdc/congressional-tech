@@ -395,15 +395,20 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
         queries.append(dict(name='listing_conflicts', sql='''SELECT count(*) AS n FROM (
             SELECT key FROM body_listing WHERE key IS NULL OR size IS NULL OR size<0
             UNION ALL SELECT key FROM body_listing GROUP BY key HAVING count(*)>1)'''))
-    skip_text_validation = bool(
-        accepted['overrides']
-        and existing_text is not None
-        and body_text_selection.can_skip_text_validation(
+    uncovered = (
+        body_text_selection.uncovered_partitions(
             accepted, existing_text, validated_text_pin,
             client=validation_storage_client, expected_bucket=validation_expected_bucket,
         )
+        if accepted['overrides'] and existing_text is not None
+        else frozenset()
     )
-    selection_checks = body_text_selection.validation_queries(accepted, text_table='body_text' if existing_text else None)
+    skip_text_validation = bool(accepted['overrides'] and existing_text is not None and not uncovered)
+    selection_checks = body_text_selection.validation_queries(
+        accepted,
+        text_table='body_text' if existing_text else None,
+        text_partitions=(None if (not existing_text or not accepted['overrides']) else uncovered),
+    )
     if skip_text_validation:
         selection_checks = [q for q in selection_checks if q['name'] != 'invalid_selected_text']
     queries += selection_checks
@@ -424,7 +429,8 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
     validated_text = (
         body_text_selection.validation_evidence(
             accepted, existing_text,
-            source=(validated_text_pin.get('source', 'prior') if skip_text_validation else 'plan'),
+            validated_partitions=body_text_selection.override_partitions(accepted),
+            source=(validated_text_pin.get('source', 'prior') if isinstance(validated_text_pin, dict) and skip_text_validation else 'plan'),
             skipped_text_scan=skip_text_validation,
         )
         if accepted['overrides'] and existing_text is not None

@@ -680,7 +680,11 @@ def test_export_skips_invalid_selected_text_only_with_valid_matching_proof(tmp_p
             'excluded_bodies': [],
         }))
         accepted = body_text_selection.load(sel, VERSIONS)
-        proof1 = body_text_selection.validation_evidence(accepted, pins1['bt'], source='plan')
+        proof1 = body_text_selection.validation_evidence(
+            accepted, pins1['bt'],
+            validated_partitions=body_text_selection.override_partitions(accepted),
+            source='plan',
+        )
         detail = tmp_path / 'detail.parquet'
         pq.write_table(pa.table({'saved_body': pa.array([base_sha, ov_sha, other_sha], pa.binary(32))}), detail)
 
@@ -689,6 +693,14 @@ def test_export_skips_invalid_selected_text_only_with_valid_matching_proof(tmp_p
                       detail=detail, selection=sel, validated_text_pin=proof1)
         q1 = {q['name'] for q in json.loads((tmp_path / 'exp1/job/job.json').read_text())['queries']}
         assert 'invalid_selected_text' not in q1
+
+        # Proof missing validated_partitions MUST fail closed and run invalid_selected_text.
+        proof_no_parts = {k: v for k, v in proof1.items() if k != 'validated_partitions'}
+        export.export(engine=engine, work=tmp_path / 'exp-no-parts', body_text=pins1['bt'], readings_table=pins1['rd'],
+                      detail=detail, selection=sel, validated_text_pin=proof_no_parts)
+        assert 'invalid_selected_text' in {
+            q['name'] for q in json.loads((tmp_path / 'exp-no-parts/job/job.json').read_text())['queries']
+        }
 
         # 2. Unrelated partition append still skips invalid_selected_text.
         bt2 = tmp_path / 'bt2.parquet'
@@ -747,6 +759,46 @@ def test_export_skips_invalid_selected_text_only_with_valid_matching_proof(tmp_p
         with pytest.raises(ValueError, match='invalid_selected_text'):
             export.export(engine=engine, work=tmp_path / 'exp4', body_text=pins3['bt'], readings_table=pins3['rd'],
                           detail=detail, selection=sel_bad, validated_text_pin=proof1)
+
+
+def test_max_json_bytes_explain_keeps_bounds_on_build_side_without_decimal128(tmp_path):
+    """`max_json_bytes` CROSS JOIN keeps narrow `bounds` on build side, streams `exported`, and avoids Decimal128."""
+    from congress_api.retention.provenance import run_job
+
+    bt = tmp_path / 'bt.parquet'
+    pq.write_table(pa.table({
+        'body_sha': [b'\x01' * 32], 'parser': ['pdf_text'], 'parser_version': ['v1'],
+        'text': ['hello'], 'page_offsets': pa.array([[0]], type=pa.list_(pa.int32())),
+        'ocr_pages': pa.array([[]], type=pa.list_(pa.int32())), 'text_sha256': [sha256(b'hello').digest()],
+    }), bt)
+    ch = tmp_path / 'ch.parquet'
+    pq.write_table(pa.table({'body_sha': [b'\x01' * 32], 'parser': ['pdf_text'], 'parser_version': ['v1']}), ch)
+    steps = export.read_steps(max_json_bytes=1024)
+    q = next(q for q in export.export_queries() if q['name'] == 'max_json_bytes')
+    assert 'max_computed_json_bytes' not in next(x for x in export.export_queries() if x['name'] == 'rows')['sql']
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        res = run_job(
+            tmp_path / 'explain', engine,
+            inputs=[dict(name='body_text', kind='parquet', path=str(bt)),
+                    dict(name='chosen', kind='parquet', path=str(ch))],
+            steps=steps, outputs=[], queries=[dict(name='plan', sql='EXPLAIN ' + q['sql'])],
+        )
+    plan = next(r['plan'] for r in res['plan'] if r['plan_type'] == 'physical_plan')
+    assert 'NestedLoopJoinExec' in plan
+    assert 'Decimal128' not in plan
+    lines = plan.splitlines()
+    join_idx = next(i for i, line in enumerate(lines) if 'NestedLoopJoinExec:' in line)
+    first_child = lines[join_idx + 1]
+    child_indent = len(first_child) - len(first_child.lstrip())
+    siblings = [i for i in range(join_idx + 1, len(lines))
+                if len(lines[i]) - len(lines[i].lstrip()) == child_indent]
+    assert len(siblings) == 2
+    build_block = '\n'.join(lines[siblings[0]:siblings[1]])
+    probe_block = '\n'.join(lines[siblings[1]:])
+    assert 'projection=[json_bytes, json_bytes_lb]' in build_block
+    assert 'text' not in build_block
+    assert 'projection=[json_bytes, json_bytes_ub, text]' in probe_block
+    assert 'regexp_replace' not in '\n'.join(lines[join_idx:])
 
 
 

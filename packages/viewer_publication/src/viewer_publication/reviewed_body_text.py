@@ -7,32 +7,24 @@ import re
 
 import pyarrow.parquet as pq
 
-from congress_api.lake import body_text, body_text_selection
+from congress_api.lake import body_text
 from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 from congress_api.lake.tables import resolve_tables, table_input
 from congress_api.retention.provenance import durable_json, file_pin, run_job
 
 
-def apply_reviewed_rows(*, selection_path, accepted, engine, work, tables, catalog_root=None,
-                        verified_text_pin=None, validation_storage_client=None,
-                        validation_expected_bucket=None):
-    """Install reviewed rows; skip full-text `body_text` reads only when proven unchanged.
+def apply_reviewed_rows(*, selection_path, accepted, engine, work, tables, catalog_root=None):
+    """Install reviewed rows while sharing the initial `resolve_tables` call.
 
-    When ``verified_text_pin`` binds the exact ``accepted['identity']['sha256']`` and
-    Iceberg manifests show zero changed/added/deleted files for the reviewed
-    ``(parser, parser_version)`` partitions since that verified snapshot, a narrow
-    `readings`-only check confirms every expected row is committed and valid.
-    Any missing row, mismatch, or unverified pin falls back to the full `body_text`
-    hash and page-metadata verification.
+    Always verifies `prior_text_sha256`, `revised`, `page_offsets`, `ocr_pages`, and
+    `macos_build` directly against `body_text`: `current.json` only pins `selection.sha256`
+    (not `reviewed-rows.json` or its page metadata), and the reviewed partitions are tiny.
     """
     directory = Path(selection_path).parent
     work = Path(work)
     choices = [row for row in accepted['overrides']
                if row['parser'] in WORD_TEXT_PARSERS and row['status'] == 'completed']
-    options = dict(engine=engine, tables=tables, catalog_root=catalog_root,
-                   verified_text_pin=verified_text_pin,
-                   validation_storage_client=validation_storage_client,
-                   validation_expected_bucket=validation_expected_bucket)
+    options = dict(engine=engine, tables=tables, catalog_root=catalog_root)
     prefix = 'word' if (directory / 'reviewed-word-rows.json').is_file() else 'docx'
     word = _load_word_review(directory, prefix, choices) if choices else None
     has_pdf = (directory / 'reviewed-rows.json').is_file()
@@ -42,14 +34,12 @@ def apply_reviewed_rows(*, selection_path, accepted, engine, work, tables, catal
     pdf_status = _apply_pdf_review(directory, accepted, work=work, pins=pins, **options)
     if pdf_status == 'applied':
         pins = None
-    word_status = (_apply_word_review(word, accepted, work=work / prefix, pins=pins, **options)
+    word_status = (_apply_word_review(word, work=work / prefix, pins=pins, **options)
                    if word is not None else 'absent')
     return dict(pdf=pdf_status, word=word_status)
 
 
-def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root, pins=None,
-                      verified_text_pin=None, validation_storage_client=None,
-                      validation_expected_bucket=None):
+def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root, pins=None):
     manifest = directory / 'reviewed-rows.json'
     if not manifest.is_file():
         return 'absent'
@@ -75,38 +65,9 @@ def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root
     text_file = reviewed_file('body_text')
     reviewed_pages = pq.read_table(text_file, columns=['page_offsets', 'ocr_pages']).to_pylist()[0]
 
-    def resolve_phase(phase, current_pins):
-        if current_pins is not None:
-            return current_pins
-        return resolve_tables(engine=engine, work=work / phase / 'pins', catalog_root=catalog_root, tables=tables)
-
-    def validate_readings_rows(records):
-        seen = {r['parser_version'] for r in records}
-        if len(seen) != len(records):
-            raise ValueError('Expected one retained base row per version in readings')
-        for row in records:
-            _, size = expected[row['parser_version']]
-            if row['status'] != 'completed' or row['text_bytes'] != size:
-                raise ValueError('Retained readings differs from the reviewed PDF reading')
-        return seen
-
-    initial_pins = resolve_phase('before', pins)
-    reviewed_partitions = {('pdf_text', prior), ('pdf_text', revised)}
-    if body_text_selection.can_skip_text_validation(
-        accepted, initial_pins['body_text'], verified_text_pin,
-        client=validation_storage_client, expected_bucket=validation_expected_bucket,
-        partitions=reviewed_partitions,
-    ):
-        narrow = run_job(work / 'before' / 'readings-only', engine,
-            inputs=[table_input('readings', initial_pins['readings'])],
-            steps=[], outputs=[], queries=[
-                dict(name='readings', sql=f"SELECT parser_version,status,text_bytes FROM readings WHERE {where}")])
-        seen_readings = validate_readings_rows(narrow['readings'])
-        if prior in seen_readings and revised in seen_readings:
-            return 'skipped_text_scan'
-
     def stored_versions(phase, current_pins=None):
-        phase_pins = resolve_phase(phase, current_pins)
+        phase_pins = (current_pins if current_pins is not None else
+                      resolve_tables(engine=engine, work=work / phase / 'pins', catalog_root=catalog_root, tables=tables))
         rows = run_job(work / phase / 'read', engine, inputs=[table_input(name, pin) for name, pin in phase_pins.items()],
             steps=[], outputs=[], queries=[
                 dict(name='body_text', sql=f"SELECT parser_version,encode(text_sha256,'hex') AS declared,"
@@ -131,7 +92,7 @@ def _apply_pdf_review(directory, accepted, *, engine, work, tables, catalog_root
                     raise ValueError(f'Retained {name} differs from the reviewed PDF reading')
         return versions
 
-    recorded = stored_versions('before', initial_pins)
+    recorded = stored_versions('before', pins)
     missing = [name for name in ('body_text', 'readings') if revised not in recorded[name]]
     if not missing:
         return 'verified'
@@ -192,9 +153,7 @@ def _load_word_review(directory, prefix, choices):
     return expected, {name: path for name, (path, _) in sources.items()}
 
 
-def _apply_word_review(review, accepted, *, engine, work, tables, catalog_root, pins=None,
-                       verified_text_pin=None, validation_storage_client=None,
-                       validation_expected_bucket=None):
+def _apply_word_review(review, *, engine, work, tables, catalog_root, pins=None):
     expected, sources = review
     partitions = defaultdict(list)
     versions = defaultdict(set)
@@ -205,38 +164,10 @@ def _apply_word_review(review, accepted, *, engine, work, tables, catalog_root, 
     where = ' OR '.join(f"(parser='{parser}' AND parser_version='{version}' AND body_sha IN ({','.join(keys)}))"
                         for (parser, version), keys in partitions.items())
 
-    def resolve_phase(phase, current_pins):
-        if current_pins is not None:
-            return current_pins
-        return resolve_tables(engine=engine, work=work / phase / 'pins', catalog_root=catalog_root, tables=tables)
-
-    def validate_readings_rows(records):
-        keyed = {(row['body'], row['parser'], row['parser_version']): row for row in records}
-        if len(records) != len(keyed):
-            raise ValueError('Duplicate retained Word readings reading keys')
-        for reading_key, row in keyed.items():
-            _, size = expected[reading_key]
-            if row['status'] != 'completed' or row['error_type'] is not None or row['text_bytes'] != size:
-                raise ValueError('Retained Word readings differs from the reviewed reading')
-        return len(records)
-
-    initial_pins = resolve_phase('before', pins)
-    key_columns = "encode(body_sha,'hex') AS body,parser,parser_version"
-    if body_text_selection.can_skip_text_validation(
-        accepted, initial_pins['body_text'], verified_text_pin,
-        client=validation_storage_client, expected_bucket=validation_expected_bucket,
-        partitions=frozenset(partitions.keys()),
-    ):
-        narrow = run_job(work / 'before' / 'readings-only', engine,
-            inputs=[table_input('readings', initial_pins['readings'])],
-            steps=[], outputs=[], queries=[
-                dict(name='readings', sql=f"SELECT {key_columns},status,error_type,text_bytes "
-                     f"FROM readings WHERE {where}")])
-        if validate_readings_rows(narrow['readings']) == len(expected):
-            return 'skipped_text_scan'
-
     def stored_counts(phase, current_pins=None):
-        phase_pins = resolve_phase(phase, current_pins)
+        phase_pins = (current_pins if current_pins is not None else
+                      resolve_tables(engine=engine, work=work / phase / 'pins', catalog_root=catalog_root, tables=tables))
+        key_columns = "encode(body_sha,'hex') AS body,parser,parser_version"
         rows = run_job(work / phase / 'read', engine, inputs=[table_input(name, pin) for name, pin in phase_pins.items()],
             steps=[], outputs=[], queries=[
                 dict(name='body_text', sql=f"SELECT {key_columns},encode(text_sha256,'hex') AS declared,"
@@ -258,7 +189,7 @@ def _apply_word_review(review, accepted, *, engine, work, tables, catalog_root, 
                     raise ValueError(f'Retained Word {name} differs from the reviewed reading')
         return {name: len(records) for name, records in rows.items()}
 
-    recorded = stored_counts('before', initial_pins)
+    recorded = stored_counts('before', pins)
     missing = {name: len(expected) - recorded[name] for name in sources}
     if not any(missing.values()):
         return 'verified'
