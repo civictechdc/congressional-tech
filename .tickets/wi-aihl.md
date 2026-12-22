@@ -58,3 +58,7 @@ Keep wi-aihl open until the next scheduled publish clears unattended after this 
 **2026-12-22T18:00:00Z**
 
 PR #386 (symmetric Senate canonical connected components) and cause-record PR #387 promoted release 008428d4271f live in run 51112537873 (1h10m57s, all gates green). Verified live endpoints: manifest.json serves 008428d4271f, hosted MCP /ready serves 008428d4271f (v0.6.7), Pages /archive/ returns HTTP 200, event 338900 preserves page/witness/recording match, 474 CRPT chambers restored (#384), 0 broken live links, and 0 lost witness/person/org keys. ARCHIVE_NIGHTLY_DISABLED is unset and archive_publish automatically clears the completed 008428d4271f cause record on the next run. Keeping open only to confirm tonight's 2026-12-23 03:23 UTC scheduled capture-archive.yml -> archive-jobs.yml run clears unattended via data_only_night.py.
+
+**2026-12-22T18:25:00Z**
+
+Split Step 2 (SpicyEngine sync vars/secrets and live release alignment) to P1 ticket ct-8m30 after live health audit showed SpicyEngine serving 0e457cad6223 (three releases behind 008428d4271f) because SPICYENGINE_ORIGIN / SPICYENGINE_SYNC_URL / SPICYENGINE_SYNC_TOKEN are unset in GitHub Actions and run 51112537873 silently logged no_sync_url skip. wi-aihl remains open until tonight's 2026-12-23 03:23 UTC unattended scheduled publish passes and ct-8m30 resolves Step 2.
