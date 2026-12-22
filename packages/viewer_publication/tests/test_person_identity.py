@@ -839,6 +839,32 @@ def test_identity_hold_does_not_transfer_a_profile_when_parser_output_changes(tm
         'same': person, 'other': person, 'different-body': person, 'active': person}
 
 
+def test_identity_hold_withholds_superseded_child_inheritance_before_assignment(tmp_path):
+    """When a held canonical witness is withheld, its superseded child must not inherit the
+    changed person_key (even when that person still exists on another valid canonical witness)."""
+    person = _expected_person_v1('alex lee', 'policy institute')
+    prior = [
+        dict(witness_key='held-canonical', source='mods', record_sha=bytes.fromhex('a' * 64),
+             source_locator='mods:witness[1]', person_key='prior-other-person'),
+    ]
+    facts = [
+        dict(witness_key='held-canonical', name='Alex Lee', name_key='alex lee', org_key='policy institute',
+             middle_norm='', suffix_norm='', source='mods', record_sha_hex='a' * 64,
+             source_locator='mods:witness[1]', superseded_by=None),
+        dict(witness_key='child-of-held', name='Alex Lee', name_key='alex lee', org_key='policy institute',
+             middle_norm='', suffix_norm='', source='congress_gov', record_sha_hex='b' * 64,
+             source_locator='cg:witness[1]', superseded_by='held-canonical'),
+        dict(witness_key='other-valid', name='Alex Lee', name_key='alex lee', org_key='policy institute',
+             middle_norm='', suffix_norm='', source='house_xml', record_sha_hex='c' * 64,
+             source_locator='hxml:witness[1]', superseded_by=None),
+    ]
+    overrides = [
+        dict(source='mods', record_sha='a' * 64, base_locator='mods:witness[1]',
+             status='held_pending_identity_review'),
+    ]
+    assert _person_assignments(tmp_path, facts, [], prior, overrides) == {'other-valid': person}
+
+
 def test_reviewed_member_statements_keep_public_author_identity_and_count_only_rosters(tmp_path):
     from congress_api.retention.provenance import json_input, run_job
 

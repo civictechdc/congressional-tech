@@ -41,10 +41,14 @@ not apply on this path. The link rule, the model's invariants and completeness
 checks, and the contract and canary gates run as on any night.
 """
 from collections import Counter, defaultdict
+import gzip
 import hashlib
+from io import BytesIO
 import json
 from pathlib import Path
+import re
 
+BATCH_RECEIPT_KEY_RE = re.compile(r'-batch-(\d{6,})\.jsonl\.gz$')
 GROUP_SHARE, GROUP_FLOOR = 0.02, 50
 GROUP_ROWS_PER_RECEIPT, FILE_ROWS_PER_RECEIPT = 5, 15
 REMOVAL_SHARE = 0.0025
@@ -193,7 +197,62 @@ def _input_reasons(candidate, live_records):
                         if not _same_input(name, candidate[name], record[name]))]
 
 
-def _group_reasons(report, new_receipts, *, proven_groups=frozenset()):
+def _count_receipt_file_records(read_receipt, key):
+    """Count valid receipt JSON objects inside one gzipped receipt batch."""
+    with gzip.open(BytesIO(read_receipt(key)), 'rt', encoding='utf-8') as stream:
+        count = 0
+        for line in stream:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            obj = json.loads(stripped)
+            if not isinstance(obj, dict) or not (
+                (isinstance(obj.get('mode'), str) and bool(obj['mode'].strip()))
+                or (isinstance(obj.get('record'), dict) and bool(obj['record']))
+            ):
+                raise ValueError(f'invalid receipt record in {key}')
+            count += 1
+    if count == 0:
+        raise ValueError(f'empty receipt batch {key}')
+    return count
+
+
+def count_new_receipt_records(new_receipt_keys, read_receipt):
+    """Count capture receipt records across new receipt keys.
+
+    Legacy single-record receipts count as 1 without fetching objects; multi-line batched
+    receipts (`*-batch-NNNNNN.jsonl.gz`) are read in parallel and validated so per-record
+    caps scale with capture activity rather than batch file count.
+    """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from viewer_publication.release_gate import RECEIPT_FETCH_WORKERS
+
+    keys = sorted(set(new_receipt_keys))
+    batched = [key for key in keys if BATCH_RECEIPT_KEY_RE.search(key)]
+    if not batched or read_receipt is None:
+        return len(keys), []
+    total = len(keys) - len(batched)
+    reasons = []
+    workers = min(RECEIPT_FETCH_WORKERS, len(batched))
+    if workers <= 1:
+        for key in batched:
+            try:
+                total += _count_receipt_file_records(read_receipt, key)
+            except Exception as exc:
+                reasons.append(f'data-only night: could not count receipt records in {key}: {exc}')
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = {pool.submit(_count_receipt_file_records, read_receipt, key): key for key in batched}
+            for future in as_completed(futures):
+                key = futures[future]
+                try:
+                    total += future.result()
+                except Exception as exc:
+                    reasons.append(f'data-only night: could not count receipt records in {key}: {exc}')
+    return total, sorted(reasons)
+
+
+def _group_reasons(report, new_receipts, *, proven_groups=frozenset(), receipt_unit='new receipts'):
     """Every difference a data night may not carry, then every cap it passes.
 
     All of the comparison's groups but the re-fetch ones are read, verified or not: a verified
@@ -217,13 +276,13 @@ def _group_reasons(report, new_receipts, *, proven_groups=frozenset()):
             elif file == 'recordings.parquet' and group['group'] == 'added keys' and name in proven_groups:
                 cap = GROUP_ROWS_PER_RECEIPT * new_receipts
                 if count > cap:
-                    reasons.append(f'data-only night: {name} ({count}) exceeds {cap} rows for {new_receipts} new receipts')
+                    reasons.append(f'data-only night: {name} ({count}) exceeds {cap} rows for {new_receipts} {receipt_unit}')
             else:
                 cap = max(GROUP_FLOOR, min(int(base * GROUP_SHARE), GROUP_ROWS_PER_RECEIPT * new_receipts))
                 if count > cap:
                     reasons.append(f'data-only night: {name} ({count}) is more than the {cap} rows this night may add or change '
                                    f'(the lesser of {GROUP_SHARE:.0%} of {base} and {GROUP_ROWS_PER_RECEIPT} for each of its '
-                                   f'{new_receipts} new receipts)')
+                                   f'{new_receipts} {receipt_unit})')
             totals[file] = totals.get(file, 0) + abs(count)
     # A file's groups together: the same two bounds as one group, three times as wide.
     wider = FILE_ROWS_PER_RECEIPT // GROUP_ROWS_PER_RECEIPT
@@ -233,7 +292,7 @@ def _group_reasons(report, new_receipts, *, proven_groups=frozenset()):
         if total > allowed:
             reasons.append(f'data-only night: {file} moves {total} rows across its groups, more than the {allowed} this night may '
                            f'(the lesser of {GROUP_SHARE * wider:.0%} of the file and {FILE_ROWS_PER_RECEIPT} for each of its '
-                           f'{new_receipts} new receipts)')
+                           f'{new_receipts} {receipt_unit})')
     return reasons
 
 
@@ -584,7 +643,7 @@ def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *
 
 
 def added_recording_pages(added, pages, new):
-    """Attribute each unlinked addition to one admitted receipt, then count by that receipt."""
+    """Attribute each unlinked addition to one admitted receipt record, then count per record."""
     additions = {}
     for video in sorted(added):
         sources = pages.get(video, {})
@@ -595,9 +654,17 @@ def added_recording_pages(added, pages, new):
     missing = sorted(set(added) - additions.keys())
     if missing:
         return {}, [f'data-only night: {len(missing)} added recordings lack a linking page from a new receipt (first {missing[:3]})']
-    counts = Counter(source['receipt_key'] for source in additions.values())
-    return additions, [f'data-only night: {key} accounts for {n} added recordings, above the limit of {UNLINKED_PER_RECEIPT}'
-                       for key, n in sorted(counts.items()) if n > UNLINKED_PER_RECEIPT]
+    counts = Counter(
+        (source['receipt_key'], source['receipt_line'])
+        if type(source.get('receipt_line')) is int else (source['receipt_key'], None)
+        for source in additions.values()
+    )
+    return additions, [
+        f'data-only night: {f"{key}:{line}" if line is not None else key} accounts for {n} added recordings, '
+        f'above the limit of {UNLINKED_PER_RECEIPT}'
+        for (key, line), n in sorted(counts.items(), key=lambda item: (item[0][0], item[0][1] is not None, item[0][1] or 0))
+        if n > UNLINKED_PER_RECEIPT
+    ]
 
 
 def _linked_additions(base_dir, candidate_dir, linked, pages):
@@ -694,7 +761,8 @@ def _prove_recording_changes(base_dir, candidate_dir, *, removed, expected, expe
 
 
 def data_only_causes(report, *, candidate_record, live_records, candidate_receipt_keys, base_dir, candidate_dir, link_proof=None,
-                     qualification_files=None, unreadable_files=None, recording_page_proof=None):
+                     qualification_files=None, unreadable_files=None, recording_page_proof=None,
+                     read_receipt=None, new_receipt_records=None):
     """Cause entries for every failing group of a night only new receipts can explain.
 
     `live_records` are the live release's kept input records (`receipt_pins.kept_input_records`).
@@ -757,7 +825,16 @@ def data_only_causes(report, *, candidate_record, live_records, candidate_receip
     additions = [g for g in report['files'].get('recordings.parquet', {}).get('groups', ()) if g['group'] == 'added keys']
     empty_groups = {group_id(dict(g, file='recordings.parquet')) for g in additions if g['cause'].startswith('empty event_ids;')}
     tentative.update(empty_groups)
-    group_reasons = _group_reasons(report, len(new), proven_groups=tentative)
+    receipt_records = len(new)
+    if new_receipt_records is not None:
+        if type(new_receipt_records) is not int or new_receipt_records < 0:
+            raise ValueError(f'new_receipt_records must be a non-negative integer: {new_receipt_records!r}')
+        receipt_records = new_receipt_records
+    elif new and read_receipt is not None:
+        receipt_records, count_reasons = count_new_receipt_records(new, read_receipt)
+        reasons.extend(count_reasons)
+    receipt_unit = 'new receipt records' if receipt_records != len(new) else 'new receipts'
+    group_reasons = _group_reasons(report, receipt_records, proven_groups=tentative, receipt_unit=receipt_unit)
     lost, columns = _column_reasons(base_dir, candidate_dir)
     stopped, proven, link_facts = _link_reasons(report['link_rule'], link_proof if not (reasons or group_reasons or lost) else None, new)
     recording_facts = {}
@@ -771,12 +848,13 @@ def data_only_causes(report, *, candidate_record, live_records, candidate_receip
     if 'added_recording_pages' in recording_facts:
         proven_groups.update(empty_groups)
     if proven_groups != tentative:
-        group_reasons = _group_reasons(report, len(new), proven_groups=proven_groups)
+        group_reasons = _group_reasons(report, receipt_records, proven_groups=proven_groups, receipt_unit=receipt_unit)
     reasons = [*stopped, *reasons, *group_reasons, *lost]
     if reasons:
         return [], reasons, {}
     facts = dict(version=1, profile_sha256=version_digest(packages={}, files={}, values=candidate_record['profile']),
-                 live_input=same[-1]['key'], live_receipts=len(held), new_receipts=len(new), new_receipt_keys=sorted(new),
+                 live_input=same[-1]['key'], live_receipts=len(held), new_receipts=len(new),
+                 new_receipt_records=receipt_records, new_receipt_keys=sorted(new),
                  groups=len(groups), columns_compared=columns, proven_corrections=proven, **link_facts, **recording_facts,
                  **(dict(added_unreadable_files=added_u_keys) if added_u_keys else {}),
                  caps=dict(unlinked_recordings_per_receipt=UNLINKED_PER_RECEIPT, recaptured_pages=RECAPTURED_PAGES, removed_recording_matches=REMOVED_RECORDING_MATCHES,

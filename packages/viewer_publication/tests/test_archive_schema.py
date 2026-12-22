@@ -344,3 +344,44 @@ def test_required_column_counts_preserve_each_null_total_and_empty_exports(tmp_p
             queries=publication_checks(schema, set()))
     assert result['relationship_invariants'] == [dict(missing_primary_link=0, duplicate_document_key=0,
         null_sources_url=0 if empty else 1, null_sources_ordinal=0 if empty else 2)]
+
+
+def test_native_checks_refuse_lost_organization_keys(tmp_path):
+    from congress_api.retention.provenance import run_job
+    from docspec_client.client import NativeDatasets
+
+    engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
+    steps = [
+        dict(name='ordered', sql="SELECT 0 AS list_row,arrow_cast(make_array(),'List(Utf8)') AS witness_keys"),
+        dict(name='details', sql="SELECT 0 AS list_row,cast(NULL AS VARCHAR) AS link_key"),
+        dict(name='links', sql="SELECT 0 AS list_row,'present-link' AS link_key"),
+        dict(name='organizations_export', sql="SELECT 'org-kept' AS org_id"),
+        dict(name='organization_redirects_export', sql=(
+            "SELECT 'org-merged' AS old_org_id,'org-kept' AS org_id,'merged' AS event "
+            "UNION ALL SELECT 'org-unresolved',cast(NULL AS VARCHAR),'unresolved'"
+        )),
+        dict(name='prior_organizations', sql=(
+            "SELECT 'org-kept' AS org_id UNION ALL SELECT 'org-merged' "
+            "UNION ALL SELECT 'org-unresolved' UNION ALL SELECT 'org-dropped-live'"
+        )),
+        dict(name='prior_organization_redirects', sql=(
+            "SELECT 'org-unresolved' AS old_org_id UNION ALL SELECT 'org-dropped-redirect'"
+        )),
+    ]
+    schema = build_schema()
+    schema['files'] = [t for t in schema['files'] if t['name'] in ('organizations.parquet', 'organization_redirects.parquet')]
+    for t in schema['files']:
+        pk = set(t['identity']['fields'])
+        for column in t['columns']:
+            column['nullable'] = column['name'] not in pk
+    result = run_job(
+        tmp_path, engine, inputs=[], steps=steps, outputs=[],
+        queries=publication_checks(
+            schema, {'organizations', 'organization_redirects'},
+            keyed_documents=False, input_names={'prior_organizations', 'prior_organization_redirects'},
+        ),
+    )
+    found = result['relationship_invariants'][0]
+    assert found['missing_redirect_target_org_id'] == 0
+    assert found['non_one_hop_org_redirect'] == 0
+    assert found['lost_org_keys'] == 2

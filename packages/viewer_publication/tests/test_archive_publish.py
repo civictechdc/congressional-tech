@@ -759,3 +759,90 @@ def test_publish_matches_release_bytes_to_the_ordered_native_result(tmp_path, ch
         _, store, _ = launch(tmp_path, artifacts=artifacts)
         key = f"viewer-publications/releases/{manifest['release_id']}/list.parquet"
         assert store.objects[key] == (artifacts['release'] / 'list.parquet').read_bytes()
+
+
+def test_batched_data_only_night_publishes_via_publish_candidate_record_count(tmp_path, real_gates):
+    """publish_candidate passes read_receipt into data_only_causes so batched receipts
+    (`*-batch-NNNNNN.jsonl.gz`) scale caps by receipt record count rather than batch file count."""
+    import gzip, os
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    from docspec_client.client import NativeDatasets
+    from viewer_publication.archive_format import release_identity
+    from viewer_publication.receipt_pins import write_input_receipts
+    from test_archive_controller import Runtime
+
+    def release(root, n_docs, titles):
+        rdir = root / 'release'
+        rdir.mkdir(parents=True)
+        link_keys = [i.to_bytes(8, 'big') for i in range(n_docs)]
+        bodies = [k + bytes(24) for k in link_keys]
+        tables = {
+            'list': pa.table({'filename': [f'doc-{i:04d}.pdf' for i in range(n_docs)], 'title': titles}),
+            'detail': pa.table({'link_key': pa.array(link_keys, pa.binary(8)), 'saved_body': pa.array(bodies, pa.binary(32))}),
+            'links': pa.table({'link_key': pa.array(link_keys, pa.binary(8)), 'list_row': pa.array(list(range(n_docs)), pa.int32())}),
+            'urls': pa.table({'lookup_key': pa.array([], pa.binary(8)), 'list_row': pa.array([], pa.int32())}),
+            'sources': pa.table({'list_row': pa.array([], pa.int32()), 'url': pa.array([], pa.string()), 'member_path': pa.array([], pa.string())}),
+        }
+        files = []
+        for name, table in tables.items():
+            path = rdir / f'{name}.parquet'
+            pq.write_table(table, path)
+            data = path.read_bytes()
+            files.append(dict(name=path.name, sha256=sha256(data).hexdigest(), md5=md5(data).hexdigest(), size=len(data), rows=table.num_rows))
+        scope_bytes = json.dumps({'version': 1, 'entries': []}).encode()
+        (rdir / 'capture_scope.json').write_bytes(scope_bytes)
+        files.append(dict(name='capture_scope.json', sha256=sha256(scope_bytes).hexdigest(), md5=md5(scope_bytes).hexdigest(), size=len(scope_bytes), rows=0))
+        manifest = dict(schema_version=1, files=files, facet_counts=[], release_id=release_identity(1, files))
+        (rdir / 'manifest.json').write_text(json.dumps(manifest))
+        result = root / 'result.json'
+        result.write_bytes(encoded(dict(
+            outputs=native_outputs(root, manifest),
+            queries=[dict(name=name, data=[dict(violation=0)]) for name in ['invariants', 'model_invariants', 'url_state_invariants', 'profile_completeness']],
+        )))
+        return dict(release=rdir, manifest_pin=pin(rdir / 'manifest.json'), result_pin=pin(result)), manifest
+
+    # Build a 3,000-row base release and change 60 titles (> GROUP_FLOOR 50, <= 2% of 3000 = 60).
+    # With 1 batched receipt file holding 20 receipt records (5 * 20 = 100 >= 60), record counting passes;
+    # file-count scaling (5 * 1 -> floor 50 < 60) would refuse.
+    live_titles = [f'title {i}' for i in range(3000)]
+    next_titles = [f'retitled {i}' if i < 60 else f'title {i}' for i in range(3000)]
+    _, manifest = release(tmp_path / 'live', 3000, live_titles)
+    live = manifest['release_id']
+    store = Store()
+    for item in manifest['files'] + [dict(name='manifest.json')]:
+        store.objects['viewer-publications/releases/' + live + '/' + item['name']] = (tmp_path / 'live/release' / item['name']).read_bytes()
+    store.objects['viewer-publications/manifest.json'] = encoded(dict(release_id=live, previous_release_id=None))
+
+    def inputs(keys):
+        value = record()[0]
+        value.setdefault('unprofiled_inputs', dict(producer_versions={'captures': 'c' * 64}, job_pins={'daily': 'd' * 64}))
+        value['input_digest'] = input_digest(receipt_keys=keys, **{key: value[key] for key in ['provenance', 'profile', 'entity_digests']})
+        return value
+
+    held = ['receipts/documents/2026-12-21/live.jsonl.gz']
+    batch_key = 'receipts/senate/pages/2026-12-22/20261222T033057Z-b741e540efc8-batch-000001.jsonl.gz'
+    rec_line = json.dumps(dict(mode='fetch', outcome='stored', http_status=200, captures=[]))
+    store.objects[batch_key] = gzip.compress(('\n'.join([rec_line] * 20) + '\n').encode())
+    keys = sorted([*held, batch_key])
+    value = inputs(keys)
+    pq_path = tmp_path / 'captures.parquet'
+    pq.write_table(pa.table({'receipt_key': pa.array([], pa.string()), 'receipt_line': pa.array([], pa.int32()), 'sha256': pa.array([], pa.binary(32))}), pq_path)
+    artifacts, _ = release(tmp_path / 'next', 3000, next_titles)
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as native:
+        engine = Runtime(native, store)
+        write_input_receipts(NativeArchiveStore(client=store, engine=engine, bucket='derived-fixture', work=tmp_path / 'seed'),
+                             live, inputs(held)['input_digest'], inputs(held), held)
+        pointer, etag = read_pointer(store, bucket='derived-fixture')
+        def passed(**context): return dict(status='passed', releaseId=context['release_id'], targets='owner-approved')
+        result = publish_candidate(
+            client=store, engine=engine, bucket='derived-fixture', work=tmp_path / 'publish', **artifacts,
+            input_record=value, receipt_keys=keys, pointer=pointer, expected_etag=etag,
+            public_origin='https://archive.example.test', contract=passed, canary=passed,
+            base_release=tmp_path / 'base-release', automatic_captures=dict(kind='parquet', path=str(pq_path)),
+            receipt_client=store,
+        )
+    assert result['status'] == 'published'
+    facts = json.loads((tmp_path / 'publish/data-only-night.json').read_text())
+    assert facts['new_receipts'] == 1 and facts['new_receipt_records'] == 20

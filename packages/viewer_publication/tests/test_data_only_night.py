@@ -831,11 +831,14 @@ def test_nightly_recordings_refuse_unproven_changes(recording_sweep, fault):
         traces[0]['receipt_key'] = LIVE_KEYS[0]
     elif fault == 'concentrated':
         common = traces[1]['receipt_key']
-        lines = []
-        for i, trace in enumerate(traces[1:7], 1):
-            lines.append(gzip.decompress(raw[trace['receipt_key']]))
-            trace.update(receipt_key=common, receipt_line=i)
-        raw[common] = gzip.compress(b'\n'.join(lines))
+        merged = json.loads(gzip.decompress(raw[common]))
+        merged['captures'] = [
+            cap for trace in traces[1:7]
+            for cap in json.loads(gzip.decompress(raw[trace['receipt_key']]))['captures']
+        ]
+        for trace in traces[1:7]:
+            trace.update(receipt_key=common, receipt_line=1)
+        raw[common] = gzip.compress(json.dumps(merged).encode())
     elif fault == 'phantom':
         rows = pq.read_table(path).to_pylist()
         pq.write_table(pa.Table.from_pylist(rows[:-56]), path)  # remove the last unlinked key as well as all 55 linked keys
@@ -1419,3 +1422,77 @@ def test_recaptured_pages_reads_list_and_detail_once_across_multiple_pages(tmp_p
     # Each release's list.parquet and detail.parquet are loaded once, not once per page.
     assert sorted(read_calls) == [('candidate', 'detail.parquet'), ('candidate', 'list.parquet'),
                                   ('live', 'detail.parquet'), ('live', 'list.parquet')]
+
+
+def test_batched_receipts_scale_data_only_caps_by_record_count_and_fail_closed_on_corrupt_batch(releases):
+    """Batched capture receipts (`*-batch-NNNNNN.jsonl.gz`) count valid JSON receipt lines
+    so nightly caps scale with capture activity instead of batch file count, while failing
+    closed on corrupt/empty/non-receipt batch payloads."""
+    import gzip
+
+    base = releases('base', ['t'] * 1000, ['n'] * 200 + [None] * 800)
+    same = releases('same', ['t'] * 1000, ['n'] * 200 + [None] * 800)
+    batch_keys = [
+        f'receipts/senate/pages/2026-12-22/20261222T033057Z-b741e540efc8-batch-{i:06d}.jsonl.gz'
+        for i in range(1, 5)
+    ]
+    rec_line = json.dumps(dict(mode='fetch', outcome='stored', http_status=200, captures=[]))
+    raw_batches = {
+        key: gzip.compress(('\n'.join([rec_line] * 500) + '\n').encode())
+        for key in batch_keys
+    }
+    value = report(
+        group('detail.parquet', 'added rows', 277, 'no surviving link key'),
+        group('detail.parquet', 'changed title', 63),
+        group('url_state.parquet', 'changed attempts', 1970),
+        group('url_state.parquet', 'changed linked_from', 2302),
+    )
+
+    # Without read_receipt, 4 batch keys cap each group at GROUP_FLOOR (50) and refuse.
+    entries_uncounted, reasons_uncounted, _ = data_only_causes(
+        value, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, *batch_keys], base_dir=base, candidate_dir=same,
+    )
+    assert not entries_uncounted and any('50 rows this night may add or change' in r for r in reasons_uncounted)
+
+    # With read_receipt, 4 batch files x 500 lines = 2000 receipt records pass cleanly.
+    entries, reasons, facts = data_only_causes(
+        value, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, *batch_keys], base_dir=base, candidate_dir=same,
+        read_receipt=raw_batches.__getitem__,
+    )
+    assert reasons == [] and len(entries) == 4
+    assert facts['new_receipts'] == 4 and facts['new_receipt_records'] == 2000
+
+    # A corrupt/empty/non-receipt batch fails closed.
+    bad_batches = dict(raw_batches, **{batch_keys[0]: gzip.compress(b'{"not_a_receipt": 1}\n')})
+    bad_entries, bad_reasons, _ = data_only_causes(
+        value, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, *batch_keys], base_dir=base, candidate_dir=same,
+        read_receipt=bad_batches.__getitem__,
+    )
+    assert not bad_entries and any('could not count receipt records' in r for r in bad_reasons)
+
+
+def test_added_recording_pages_counts_unlinked_recordings_per_batched_receipt_line():
+    """Multiple committee pages packed into one batched receipt file each get the per-record
+    unlinked cap, while one single receipt line exceeding UNLINKED_PER_RECEIPT still refuses."""
+    from viewer_publication.data_only_night import UNLINKED_PER_RECEIPT, added_recording_pages
+
+    batch_key = 'receipts/senate/pages/2026-12-22/20261222T033057Z-b741e540efc8-batch-000001.jsonl.gz'
+    spread_pages = {
+        f'senate:v{i:03d}': {f'{i:064x}': dict(receipt_key=batch_key, receipt_line=(i // 4) + 1)}
+        for i in range(UNLINKED_PER_RECEIPT + 4)
+    }
+    additions, reasons = added_recording_pages(list(spread_pages), spread_pages, {batch_key})
+    assert reasons == [] and len(additions) == UNLINKED_PER_RECEIPT + 4
+
+    concentrated_pages = {
+        f'senate:c{i:03d}': {f'{i:064x}': dict(receipt_key=batch_key, receipt_line=1)}
+        for i in range(UNLINKED_PER_RECEIPT + 1)
+    }
+    _, conc_reasons = added_recording_pages(list(concentrated_pages), concentrated_pages, {batch_key})
+    assert conc_reasons == [
+        f'data-only night: {batch_key}:1 accounts for {UNLINKED_PER_RECEIPT + 1} added recordings, '
+        f'above the limit of {UNLINKED_PER_RECEIPT}'
+    ]

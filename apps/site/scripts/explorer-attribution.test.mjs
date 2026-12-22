@@ -106,6 +106,23 @@ test('pins bind every audit input and require the entire CT appearance set',asyn
   await assert.rejects(openDisclosures(dir,null,dir,release,stale),/pointer digest/);
 });
 
+test('a superseded statement links to its listing without inheriting its owner or claims',async t=>{
+  const {attribution}=await fixture(t);
+  const statement={witness_key:'old',person_key:null,superseded_by:key(1),witness_type:'member_statement'};
+  for(const witness_type of ['member_statement','statement_for_record','record_material']){
+    const scope=attribution.scope('witness',{...statement,witness_type});
+    assert.equal(scope.status,'held');
+    assert.equal(scope.id,null);
+    assert.equal(scope.publisherMember,null);
+    assert.deepEqual([...scope.allowed],[]);
+    assert.deepEqual(scope.keys,['old']);
+  }
+  for(const change of [{superseded_by:key(2)},{superseded_by:null},{witness_type:'member_appearance'},{person_key:'b'}]){
+    assert.throws(()=>attribution.scope('witness',{...statement,...change}),/assignment/);
+  }
+  assert.equal(attribution.scope('witness',{...statement,person_key:'a'}).status,'partial');
+});
+
 test('policySha256 accepts semantic audit versions while other pins stay 64-hex',async t=>{
   const {dir,release,disclosure,data}=await fixture(t);
   async function writeAttr(name,patch) {

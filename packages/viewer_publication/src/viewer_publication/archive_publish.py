@@ -1037,7 +1037,7 @@ def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pi
                     data_only=lambda value:data_only_causes(value,candidate_record=input_record,live_records=entries,
                         candidate_receipt_keys=receipt_keys,base_dir=base_release,candidate_dir=Path(release),
                         qualification_files=automatic_qualifications,unreadable_files=automatic_unreadable,
-                        recording_page_proof=recording_pages,
+                        recording_page_proof=recording_pages,read_receipt=read_object,
                         # A page captured again at its own address is proven from the raw receipt that stored it.
                         link_proof=lambda rule,new:recaptured_pages(rule,base_release,Path(release),new_receipts=new,read_receipt=read_object,
                             trace=lambda keys:capture_job(Path(work)/'recaptures',engine,automatic_captures,keys=keys)['trace'])))

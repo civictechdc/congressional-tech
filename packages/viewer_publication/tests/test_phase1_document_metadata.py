@@ -715,6 +715,62 @@ def test_recovery_only_document_reads_the_recovered_page_title_and_the_original_
                                      link_title='Original label', media_type='text/html')]
 
 
+def test_crpt_package_ids_derive_chambers_without_package_mods_facts(tmp_path):
+    """Committee reports (CRPT-*) infer house/senate/joint chambers from package_id when
+    package_mods_facts only holds CHRG- hearing rows, across both document-normalized and recovery."""
+    from congress_api.retention.provenance import list_of, struct
+    from viewer_publication.archive_model import registry_inputs
+
+    strings = list_of('Utf8')
+    cases = [('h', 'CRPT-119hrpt797', ['house']), ('s', 'CRPT-106srpt231', ['senate']),
+             ('e', 'CRPT-118erpt4', ['senate']), ('j', 'CRPT-118jrpt1', ['joint'])]
+    recoveries = [dict(component=c, saved_rank=1, can_download=True, id=c, body_sha=f'{i}' * 64,
+                       original_url=f'https://www.govinfo.gov/content/pkg/{pkg}/pdf/{pkg}.pdf', bytes=10,
+                       imported_at='2026-10-01T00:00:00Z') for i, (c, pkg, _) in enumerate(cases, start=1)]
+    annotation = dict(document_kind=[], document_family=[], committee_keys=[], chambers=[], congress=None, filename_date=None,
+                      meeting_keys=[], measure_keys=[], bioguide_ids=[], facts=[])
+    inputs = registry_inputs(tmp_path / 'registries') + [
+        json_input(tmp_path, 'saved_recoveries', recoveries, component='Utf8', saved_rank='Int64', id='Utf8', body_sha='Utf8',
+                   original_url='Utf8', bytes='Int64', imported_at='Utf8', role='Utf8', page_shown='Utf8', can_download='Boolean'),
+        json_input(tmp_path, 'document_identities', [dict(component=c, document_id='doc:' + c, has_real=False) for c, _, _ in cases],
+                   component='Utf8', document_id='Utf8', has_real='Boolean'),
+        json_input(tmp_path, 'effective_filenames', [dict(input_id='recovery:' + c, filename=pkg + '.pdf') for c, pkg, _ in cases],
+                   input_id='Utf8', filename='Utf8'),
+        json_input(tmp_path, 'source_files', [dict(source_id='s:' + c, body_sha=None,
+                   source_url=f'https://www.govinfo.gov/content/pkg/{pkg}/pdf/{pkg}.pdf', filename=pkg + '.pdf')
+                   for c, pkg, _ in cases], source_id='Utf8', body_sha='Utf8', source_url='Utf8', filename='Utf8'),
+        json_input(tmp_path, 'source_annotations', [dict(annotation, source_id='s:' + c, listing_title=pkg, package_id=pkg)
+                   for c, pkg, _ in cases], source_id='Utf8', listing_title='Utf8',
+                   document_kind=strings, document_family=strings, committee_keys=strings, chambers=strings, congress='Int32',
+                   filename_date='Date32', meeting_keys=strings, measure_keys=strings, bioguide_ids=strings, package_id='Utf8',
+                   facts=list_of(struct(field='Utf8', value='Utf8'))),
+        json_input(tmp_path, 'evidence', [dict(body_sha=f'{i}' * 64, format='pdf', suffix='.pdf') for i in range(1, len(cases) + 1)],
+                   body_sha='Utf8', format='Utf8', suffix='Utf8'),
+        json_input(tmp_path, 'pages', [], body_hex='Utf8', status='Utf8', title='Utf8', heading='Utf8'),
+        json_input(tmp_path, 'capture_rows', [], body_hex='Utf8', media_type='Utf8'),
+        json_input(tmp_path, 'component_meeting_links', [], component='Utf8', meeting_date='Date32', meeting_keys=strings, committee_keys=strings, chambers=strings, congress='Int16'),
+        json_input(tmp_path, 'document_witness_keys', [], component='Utf8', witness_keys=strings, witness_name='Utf8'),
+        json_input(tmp_path, 'package_mods_facts', [], package_id='Utf8', held_dates=strings, title='Utf8', committees=strings),
+    ]
+    steps = [
+        dict(name='body_evidence', sql='SELECT * FROM evidence'),
+        dict(name='page_facts', sql="SELECT decode(body_hex,'hex') AS body_sha,status,title,heading,cast(NULL AS DATE) AS content_date,cast(NULL AS VARCHAR) AS xml_root,cast(NULL AS VARCHAR) AS text_head FROM pages"),
+        dict(name='source_annotation_pages', sql=(ROOT / 'model/sql/source-annotations-pages.sql').read_text()),
+        dict(name='captures', sql="SELECT decode(body_hex,'hex') AS sha256,media_type FROM capture_rows"),
+        dict(name='recovery_rows', sql=(ROOT / 'model/sql/document-recovery-normalized.sql').read_text()),
+    ]
+    result = run_job(
+        tmp_path, NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']), inputs=inputs, steps=steps, outputs=[],
+        queries=[dict(name='r', sql='SELECT doc_key,chambers,congress FROM recovery_rows ORDER BY doc_key')],
+    )
+    got = {row['doc_key']: (row['chambers'], row['congress']) for row in result['r']}
+    assert got == {'doc:h': (['house'], 119), 'doc:s': (['senate'], 106), 'doc:e': (['senate'], 118), 'doc:j': (['joint'], 118)}
+    # Verify document-normalized.sql carries the exact same CRPT-* chamber pattern.
+    doc_norm_sql = (ROOT / 'model/sql/document-normalized.sql').read_text()
+    for pat in ('CRPT-[0-9]{1,3}hrpt', 'CRPT-[0-9]{1,3}(?:srpt|erpt)', 'CRPT-[0-9]{1,3}jrpt'):
+        assert pat in doc_norm_sql
+
+
 def test_a_blank_filename_needs_a_recorded_reason(tmp_path):
     """green-g/red-g: the reason reads every capture of the saved body and the published address."""
     from viewer_publication.archive_model import BLANK_FILENAMES_SQL

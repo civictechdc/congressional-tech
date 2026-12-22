@@ -537,11 +537,14 @@ SENATE_PAGE_CAPTURE_SQL = (
 # family when no completed reading exists. The producers' candidates and the model's
 # expected sets are both built from ROUTES, so they cannot disagree (ct-kn6d: the
 # producers once sent every docs.house.gov XML to both tables).
-def current_page_readings_sql(*, pinned: bool = False) -> str:
-    # The model already materializes the selected readings (minus links) as pinned_readings.
-    table = "pinned_readings" if pinned else "selected_readings"
+def current_page_readings_sql(*, pinned: bool = False, table: str | None = None) -> str:
+    # The model materializes a narrow xml_page_readings projection before pinned_readings
+    # releases at page_facts so final completeness queries never keep pinned_readings alive.
+    source = table or ("pinned_readings" if pinned else "selected_readings")
+    if source == "xml_page_readings":
+        return "SELECT r.body_sha, r.parser, r.status, r.xml_root FROM xml_page_readings r"
     return (
-        f"SELECT r.body_sha, r.parser, r.status, r.xml_root FROM {table} r "
+        f"SELECT r.body_sha, r.parser, r.status, r.xml_root FROM {source} r "
         "WHERE r.status IN ('completed', 'error', 'size_limit')"
     )
 

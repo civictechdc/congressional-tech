@@ -682,11 +682,13 @@ def test_entity_completeness_and_record_producer_candidates_agree_1_for_1(tmp_pa
             json_input(sub_dir, 'meeting_records_input', mr_rows, record_sha_hex='Utf8', source='Utf8', parser_version='Utf8', status='Utf8'),
             json_input(sub_dir, 'appearance_records_input', ar_rows, record_sha_hex='Utf8', source='Utf8', parser_version='Utf8', status='Utf8'),
         ]
+        from pathlib import Path
         steps = [
             dict(name='captures', sql="SELECT *,decode(body_hex,'hex') AS sha256 FROM capture_rows"),
             dict(name='readings', sql="SELECT *,decode(body_hex,'hex') AS body_sha FROM reading_rows"),
             *selected_readings_steps([]),
             dict(name='pinned_readings', sql='SELECT * FROM selected_readings', materialize=True),
+            dict(name='xml_page_readings', sql=(Path(__file__).resolve().parents[3] / 'model/sql/xml-page-readings.sql').read_text(), materialize=True),
             dict(name='current_page_readings', sql=CURRENT_PAGE_READINGS_SQL),
             dict(name='good_archive_containers', sql=GOOD_ARCHIVE_CONTAINERS_SQL, materialize=True),
             dict(name='sniff_facts', sql="SELECT decode(body_hex,'hex') AS body_sha,format FROM sniff_rows"),

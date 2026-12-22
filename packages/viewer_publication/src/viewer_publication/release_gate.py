@@ -451,10 +451,13 @@ def repository_evidence(pins, tracked, *, check_sources, require_relative=False)
 
 DECLARED_CHANGES_PATH = ROOT / 'model/jobs/declared-changes.json'
 ISO_DATE = re.compile(r'\d{4}-\d{2}-\d{2}')
-HARD_RELATIONSHIP_INVARIANTS = ('lost_witness_keys', 'lost_person_keys', 'mismatched_reviewed_person_sources')
+HARD_RELATIONSHIP_INVARIANTS = (
+    'lost_witness_keys', 'lost_person_keys', 'lost_org_keys', 'mismatched_reviewed_person_sources',
+)
 TABLE_RELATIONSHIP_INVARIANTS = {
     'witnesses.parquet': ('lost_witness_keys',),
     'people.parquet': ('lost_person_keys', 'mismatched_reviewed_person_sources'),
+    'organizations.parquet': ('lost_org_keys',),
 }
 
 

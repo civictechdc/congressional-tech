@@ -162,6 +162,12 @@ and pending work. See [reading version changes](docs/development.md#reading-vers
   query. Put the small side first (`RIGHT SEMI`/`RIGHT ANTI` where needed).
   Measurements and the ranked follow-ups: ct-6v77 and
   `.cache/archive-release/investigations/model-step-theory-20261104.md`.
+- **Final queries pin step lifetimes until teardown:** `retire_relations` keeps
+  every relation read by `outputs` or `queries` live until job teardown. Never
+  read wide early-released steps (such as `pinned_readings`) directly from a
+  final invariant or completeness query; materialize a narrow projection early
+  (e.g., `xml_page_readings`) so the wide step releases on schedule, and verify
+  lifetimes with `include_entities=True`.
 
 # Startup Engineering Guardrails
 

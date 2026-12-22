@@ -107,3 +107,45 @@ def test_dead_tables_released_early(tmp_path):
     assert releases.get('model_recovery_rows') == 'recovery_attachment_diagnostics', (
         "model_recovery_rows must be released by recovery_attachment_diagnostics"
     )
+    assert releases.get('pinned_readings') == 'page_facts', (
+        "pinned_readings must release after page_facts, never pinned by final completeness queries"
+    )
+
+
+def test_pinned_readings_releases_at_page_facts_when_include_entities_enabled(tmp_path):
+    """PR #379 regression guard: entity_profile_completeness reads narrow xml_page_readings so
+    pinned_readings still releases at page_facts even with include_entities=True."""
+    from archive_job_fixture import _Capture, _Submitted, real_model_spec, spicy_input
+    from congress_api.lake import appearance_records, meeting_records
+    from viewer_publication.archive_model import build_prepared_release, prepare_model_inputs
+
+    spec, _digest, _html = real_model_spec(tmp_path)
+    captured_job = tmp_path / 'submitted-job.json'
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        prepared = prepare_model_inputs(
+            captures=spec['captures']['path'],
+            readings=spec['readings']['path'],
+            filename_readings=spec['filename_readings']['path'],
+            parser_versions=dict(
+                spec['parser_versions'],
+                meeting_records=meeting_records.current_versions(),
+                appearance_records=appearance_records.current_versions(),
+            ),
+            catalog_version=spec['catalog_version'],
+            engine=engine,
+            scratch=tmp_path / 'prepared',
+            meeting_records=[],
+            appearance_records=[],
+            spicy_regs=spicy_input(),
+            include_entities=True,
+        )
+        with pytest.raises(_Submitted):
+            build_prepared_release(prepared, engine=_Capture(engine, captured_job), output=tmp_path / 'release')
+
+    job = json.loads(captured_job.read_text())
+    releases = {rel: st['name'] for st in job['steps'] for rel in st.get('release_after', [])}
+    assert any(q['name'] == 'entity_profile_completeness' for q in job['queries'])
+    assert releases.get('pinned_readings') == 'page_facts', (
+        f"pinned_readings must release at page_facts under include_entities=True; got {releases.get('pinned_readings')!r}"
+    )
+    assert any(st['name'] == 'xml_page_readings' and st.get('materialize') is True for st in job['steps'])
