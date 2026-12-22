@@ -1,4 +1,218 @@
 {
   "version": 1,
-  "changes": []
+  "changes": [
+    {
+      "id": "wi-aihl-mods-v5-cutover",
+      "ticket": "wi-aihl",
+      "reason": "The mods:v5 backfill includes qualified XML and ZIP members. The 72 active overrides correct listings. Updated parsing separates credentials and headings from names. Member matching and corrected affiliations regroup people. Keep all prior keys, including unresolved and ambiguous profiles, and leave eight identity holds in place.",
+      "applies_only_to_live_release": "8170b55d47167f7e158068b094ef9791db7edf5f3ff7eb47dd9fd37dadf0f067",
+      "expires_on": "2026-12-22",
+      "allowed_groups": [
+        {
+          "file": "people.parquet",
+          "group": "removed keys",
+          "cause": "person_aliases states the key ambiguous",
+          "max_count": 1
+        },
+        {
+          "file": "people.parquet",
+          "group": "removed keys",
+          "cause": "person_aliases states the key unresolved",
+          "max_count": 202
+        },
+        {
+          "file": "people.parquet",
+          "group": "added keys",
+          "cause": "no evidence given",
+          "max_count": 1090
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed appearance_count",
+          "cause": "value differs on matched key",
+          "max_count": 497
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed credentials",
+          "cause": "value differs on matched key",
+          "max_count": 12
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed first_seen_date",
+          "cause": "value differs on matched key",
+          "max_count": 263
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed hearing_count",
+          "cause": "value differs on matched key",
+          "max_count": 496
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed last_seen_date",
+          "cause": "value differs on matched key",
+          "max_count": 178
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed name",
+          "cause": "value differs on matched key",
+          "max_count": 383
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed name_variants",
+          "cause": "value differs on matched key",
+          "max_count": 450
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed organization",
+          "cause": "value differs on matched key",
+          "max_count": 113
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed organizations",
+          "cause": "value differs on matched key",
+          "max_count": 140
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed positions",
+          "cause": "value differs on matched key",
+          "max_count": 382
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed rank",
+          "cause": "value differs on matched key",
+          "max_count": 1
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed ranks",
+          "cause": "value differs on matched key",
+          "max_count": 2
+        },
+        {
+          "file": "people.parquet",
+          "group": "changed witness_keys",
+          "cause": "value differs on matched key",
+          "max_count": 500
+        },
+        {
+          "file": "person_aliases.parquet",
+          "group": "changed kind",
+          "cause": "value differs on matched key",
+          "max_count": 1
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "added keys",
+          "cause": "no evidence given",
+          "max_count": 1536
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed context_key",
+          "cause": "value differs on matched key",
+          "max_count": 106787
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed credentials",
+          "cause": "value differs on matched key",
+          "max_count": 58
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed display_order",
+          "cause": "value differs on matched key",
+          "max_count": 35
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed event_id",
+          "cause": "value differs on matched key",
+          "max_count": 12
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed match_basis",
+          "cause": "value differs on matched key",
+          "max_count": 521
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed matched_bioguide_id",
+          "cause": "value differs on matched key",
+          "max_count": 520
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed name",
+          "cause": "value differs on matched key",
+          "max_count": 1025
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed occasion",
+          "cause": "value differs on matched key",
+          "max_count": 12
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed organization",
+          "cause": "value differs on matched key",
+          "max_count": 494
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed person_key",
+          "cause": "value differs on matched key",
+          "max_count": 239
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed position",
+          "cause": "value differs on matched key",
+          "max_count": 599
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed rank",
+          "cause": "value differs on matched key",
+          "max_count": 5
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed record_sha",
+          "cause": "value differs on matched key",
+          "max_count": 557
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed superseded_by",
+          "cause": "value differs on matched key",
+          "max_count": 45
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed testified",
+          "cause": "value differs on matched key",
+          "max_count": 32
+        },
+        {
+          "file": "witnesses.parquet",
+          "group": "changed witness_type",
+          "cause": "value differs on matched key",
+          "max_count": 118
+        }
+      ]
+    }
+  ]
 }
