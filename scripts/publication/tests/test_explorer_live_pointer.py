@@ -401,6 +401,7 @@ def test_commit_remote_staged_promotes_explorer_live_pointer_and_fails_closed_wh
     spec = publish_spec(job_dir)
     spec['bucket'] = 'derived-fixture'
     spec['_model'] = {'captures': {'kind': 'parquet'}}
+    monkeypatch.delenv('GITHUB_STEP_SUMMARY', raising=False)
     res = archive_publish_job.commit_remote_staged(
         spec, expected_release_id=r_new, storage_factory=lambda **_: store,
         spicyengine_sync_mode='async',
