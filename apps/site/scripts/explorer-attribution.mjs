@@ -46,6 +46,15 @@ export async function readAttribution(path, expected, releaseId, disclosureSha25
     const person = record.person_key ?? null;
     const profile = person ? profiles[person] : null;
     const keys = disclosureWitnessKeys(kind, record);
+    // Match the ownership audit's _unassigned_record rule. Supersession links a
+    // statement to its preferred listing without identifying the speaker.
+    if (kind === 'witness' && record.person_key === null && record.superseded_by &&
+        ['statement_for_record', 'member_statement', 'record_material'].includes(record.witness_type)) {
+      const target = record.superseded_by;
+      assert(keys.length === 1 && Object.hasOwn(aliases, keys[0]) && aliases[keys[0]] === target && Object.hasOwn(witnesses, target),
+        'Witness assignment mismatch: '+record.witness_key);
+      return {kind, status:'held', keys, allowed:new Set(), id:null, publisherMember:null};
+    }
     const currentKeys = new Set(keys.map(current));
     if (person) assert(profile, 'Missing profile in witness attribution: '+person);
     if (kind === 'person') {

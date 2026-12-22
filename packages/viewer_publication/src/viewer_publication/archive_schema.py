@@ -399,6 +399,13 @@ def publication_checks(schema, auxiliary, published=None, *, keyed_documents=Tru
             ON o.org_id=r.org_id WHERE r.org_id IS NOT NULL) AS missing_redirect_target_org_id''')
         checks.append('''(SELECT count(*) FROM organizations_export o JOIN organization_redirects_export r
             ON o.org_id=r.old_org_id WHERE r.event<>'restored') AS non_one_hop_org_redirect''')
+        if input_names and 'prior_organizations' in input_names:
+            prior_ok_sql = 'SELECT org_id AS oid FROM prior_organizations WHERE org_id IS NOT NULL'
+            if 'prior_organization_redirects' in input_names:
+                prior_ok_sql += ' UNION SELECT old_org_id AS oid FROM prior_organization_redirects WHERE old_org_id IS NOT NULL'
+            checks.append(f'''(SELECT count(*) FROM organization_redirects_export r RIGHT ANTI JOIN (
+                organizations_export o RIGHT ANTI JOIN ({prior_ok_sql}) po ON o.org_id=po.oid
+            ) ON r.old_org_id=po.oid) AS lost_org_keys''')
     counts = ' CROSS JOIN '.join(f'({sql}) required_{i}' for i, sql in enumerate(required_counts))
     sql = 'SELECT ' + ',\n'.join(checks) + (' FROM ' + counts if counts else '')
     return [dict(name='relationship_invariants', sql=sql)] if checks else []

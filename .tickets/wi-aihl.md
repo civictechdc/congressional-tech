@@ -26,3 +26,31 @@ Keeps Congress Explorer deploys healthy on merge and lets bounded Wave 3 witness
 - Backfill and first post-backfill publish succeed with hard invariants at 0 and 72/72 active overrides matched.
 - Follow-up scheduled nightly publish succeeds unattended.
 
+
+## Notes
+
+**2026-12-22T00:56:38Z**
+
+Main validation 50823427089 and Pages deployment 50823427076 succeeded on 696518dc. One backfill (50830099414) produced 50,055 appearance records from 50,228 inputs, plus 627 meeting records. The 173 House XML parse errors were retained separately. No previously published witness relied on those bodies. PRs #379–#381 repaired source coverage, identity continuity, 132 report titles and missing organization redirects.
+
+PR #382 merged at 94a3bd5c. Main validation 50933983474 passed. All 72 active overrides matched the selected source rows and applied, with 94 replacement rows. The comparison preserved prior witness and person keys. The declaration in model/jobs/declared-changes.json covers 34 groups only against 8170b55d4716 through 2026-12-22 UTC. The separate record pins 105 explanations to 8170b55d4716 → c190b3e667fd. Gate 1 and both browser checks passed in publish 50934211745. Inspect with `gh run view 50934211745 -R civictechdc/congressional-tech`. Do not dispatch a duplicate.
+
+At 00:54 UTC on December 22 the workflow was staging document text. The archive manifest, explorer-live.json and hosted MCP still served 8170b55d4716. Keep nightly publication paused until this run succeeds and all three report c190b3e667fd. Verify the release-specific manifest against the reviewed hashes, query both CHRG-119hhrg64533 witnesses on hosted MCP, then remove ARCHIVE_NIGHTLY_DISABLED and confirm ARCHIVE_CAPTURE_ENABLED remains true. The next scheduled publish remains an acceptance check. Inspect with `gh run list -R civictechdc/congressional-tech -w archive-jobs.yml --event workflow_run -L 3`. For future cutovers, compare the new snapshot with the prior release before dispatch. Serial discovery of separate defects led to 5h 19m in code validation and 2h 12m in stopped publishes.
+
+**2026-12-22T03:34:11Z**
+
+Cutover live. Run 50934211745 attempt 2 passed on 94a3bd5c after the first attempt stopped on a single text read. Verified both the new XML result and the same text hash on retry. The archive manifest, explorer-live.json, hosted MCP and text release agree on c190b3e667fd. The published release matches all 38 reviewed file hashes. Hosted MCP returned both CHRG-119hhrg64533 citations and locators. Verified all three endpoints before removing ARCHIVE_NIGHTLY_DISABLED at 03:31 UTC on December 22 and again afterward. ARCHIVE_CAPTURE_ENABLED remains true. Pages 50963798537 refreshed the static files.
+
+The workflow accepted an absent Explorer catalog and initially left the old one live. Built the missing catalog from the exact release and the previously qualified v42 registry. Verified all 185,518 prepared witness rows, including 13 unassigned statements or record materials linked to a preferred listing. Local fix 3b7fd7ec on codex/wi-aihl-explorer-20261221 keeps their own disclosure keys and withholds the other listing’s identity. The Explorer suite passed 289 tests. The fix has independent review and remains local. Review it for upstream integration. Future publishes still need a matching Explorer build before promotion.
+
+Scheduled capture 50963455554 is the first follow-up. Confirm the unattended publish with `gh run list -R civictechdc/congressional-tech -w archive-jobs.yml --event workflow_run -L 3`, then check the manifest, Explorer and hosted MCP again. Keep the ticket open for that acceptance check. See the local archive-release evidence under wi-aihl-cutover-20261221/rca/rollout-rca.md.
+
+**2026-12-22T04:46:33Z**
+
+Closed superseded draft PRs #372-#375 after verifying #370/#371 fixes are live in c190b3e667fd. Folded local Explorer attribution fix 3b7fd7ec (289/289 tests passing) into the post-cutover hardening PR.
+
+First post-cutover unattended scheduled publish 50967039646 (triggered by capture 50963455554: 1,993 requests, 1,925 captures in 9 batched receipt files; peak 9.62 GiB RSS, 0 link failures) stopped at Gate 1 for two independent causes:
+1. Batched-receipt scaling bug in data_only_night.py: _group_reasons scaled caps by batch file count (9 -> floor 50 rows/group, 135/file) instead of receipt record count (~2,000), and added_recording_pages counted unlinked recordings per batch file instead of per (receipt_key, receipt_line). Fixed in data_only_night.py + archive_publish.py in this hardening PR.
+2. Duplicate Senate Banking WordPress alias URL (banking.senate.gov/hearings/hearings-protecting-americas-ai-advantage-oversight-of-us-export-controls/, same post ?p=33902 and rel=canonical as the canonical hearing URL) tied on event 338900 and removed 1 redundant committee_page recording match (publisher_link senate:banking120326 remains intact). Tracked in a dedicated follow-up ticket for same-host canonical URL resolution in senate-page-candidates.
+
+Keep wi-aihl open until the next scheduled publish clears unattended after this hardening PR and its code-change release land.

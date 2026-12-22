@@ -301,7 +301,7 @@ def completeness_checks(*,catalog_version,include_entities=False,
                 SELECT count(*) FROM selected_ar_versions WHERE version IS NULL OR trim(version)=''
             ) AS cnt
         ), current_page_readings AS (
-            {current_page_readings_sql(pinned=True)}
+            {current_page_readings_sql(table='xml_page_readings')}
         ), expected_mr AS (
             {expected_records_sql('meeting_records', include_containers_cte=False)}
         ), expected_ar AS (

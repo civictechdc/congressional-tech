@@ -27,11 +27,11 @@ SELECT d.document_id AS doc_key,false AS body_expected,r.can_download,n.filename
   array_concat(array_concat(a.chambers,coalesce(ml.chambers,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))),coalesce(pmf.chambers,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))),
   array_except(make_array(
    CASE WHEN regexp_like(array_to_string(array_concat(array_concat(a.committee_keys,coalesce(ml.committee_keys,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))),coalesce(pmf.committee_keys,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))),','),'(?:^|,)h')
-    OR regexp_like(coalesce(a.package_id,''),'(?i)^CHRG-[0-9]{1,3}hhrg') THEN 'house' ELSE '' END,
+    OR regexp_like(coalesce(a.package_id,''),'(?i)^(?:CHRG-[0-9]{1,3}hhrg|CRPT-[0-9]{1,3}hrpt)') THEN 'house' ELSE '' END,
    CASE WHEN regexp_like(array_to_string(array_concat(array_concat(a.committee_keys,coalesce(ml.committee_keys,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))),coalesce(pmf.committee_keys,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))),','),'(?:^|,)s')
-    OR regexp_like(coalesce(a.package_id,''),'(?i)^CHRG-[0-9]{1,3}shrg') THEN 'senate' ELSE '' END,
+    OR regexp_like(coalesce(a.package_id,''),'(?i)^(?:CHRG-[0-9]{1,3}shrg|CRPT-[0-9]{1,3}(?:srpt|erpt))') THEN 'senate' ELSE '' END,
    CASE WHEN regexp_like(array_to_string(array_concat(array_concat(a.committee_keys,coalesce(ml.committee_keys,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))),coalesce(pmf.committee_keys,arrow_cast(array_slice(make_array(cast(NULL AS VARCHAR)),1,0),'List(Utf8)'))),','),'(?:^|,)j')
-    OR regexp_like(coalesce(a.package_id,''),'(?i)^CHRG-[0-9]{1,3}jhrg') THEN 'joint' ELSE '' END
+    OR regexp_like(coalesce(a.package_id,''),'(?i)^(?:CHRG-[0-9]{1,3}jhrg|CRPT-[0-9]{1,3}jrpt)') THEN 'joint' ELSE '' END
   ),make_array(''))
  ))) AS chambers,
  cast(coalesce(

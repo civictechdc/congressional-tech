@@ -147,10 +147,20 @@ WITH active_decisions AS (
   d.kind AS decision_kind
  FROM active_decisions d
  RIGHT JOIN canonical_raw c ON d.witness_key=c.witness_key
+), held_profiles AS (
+ -- A parser change can redirect a profile even when its override is inactive.
+ -- Keep the witness citation, but withhold a changed assignment until review.
+ -- Apply before superseded_inherited so a child row never inherits a withheld canonical assignment.
+ SELECT p.witness_key,p.person_key
+ FROM appearance_overrides h
+ JOIN prior_witnesses p ON h.source=p.source AND h.record_sha=lower(encode(p.record_sha,'hex'))
+  AND h.base_locator=p.source_locator
+ WHERE h.status='held_pending_identity_review'
 ), canonical_kept AS (
- SELECT witness_key,person_key,grouping_basis,decision_id,decision_kind
- FROM canonical_assigned
- WHERE person_key IS NOT NULL
+ SELECT c.witness_key,c.person_key,c.grouping_basis,c.decision_id,c.decision_kind
+ FROM held_profiles h RIGHT JOIN canonical_assigned c ON h.witness_key=c.witness_key
+ WHERE c.person_key IS NOT NULL
+  AND (h.witness_key IS NULL OR c.person_key=h.person_key)
 ), superseded_inherited AS (
  SELECT
   f.witness_key,
@@ -166,14 +176,6 @@ WITH active_decisions AS (
  SELECT * FROM canonical_kept
  UNION ALL
  SELECT * FROM superseded_inherited
-), held_profiles AS (
- -- A parser change can redirect a profile even when its override is inactive.
- -- Keep the witness citation, but withhold a changed assignment until review.
- SELECT p.witness_key,p.person_key
- FROM appearance_overrides h
- JOIN prior_witnesses p ON h.source=p.source AND h.record_sha=lower(encode(p.record_sha,'hex'))
-  AND h.base_locator=p.source_locator
- WHERE h.status='held_pending_identity_review'
 )
 SELECT a.*
 FROM held_profiles h RIGHT JOIN assigned a ON h.witness_key=a.witness_key

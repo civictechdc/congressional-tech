@@ -22,3 +22,19 @@ Identify the missing keys and why the scheduled inputs or model lose them. Verif
 **2026-12-21T14:28:26Z**
 
 Probe verification on unmerged branch ct-lean/integrated-architecture (code HEAD 70cf8dae): root cause of the Dec 19-21 76,175 silent witness-key drop was _record_producer.py _routed() excluding retained-file House XML and ZIP-member MODS bodies (complete IS NOT TRUE) while both candidate and expected queries shared _routed(), masking the loss. Fixed via unified container qualification (ee95d2fd, 32367603), independent prior_source_coverage.py preflight over selected_appearance_records_raw (640427f6), and explicit semantic SOURCE_PARSER_VERSIONS (mods:v5, a681f570). Verified offline (6 shards, 15,626 passed at 37dc7b68 + targeted 14 GiB reruns green: 610 passed at cb97f24a, 363 passed at 7232984a, 19 passed at 70cf8dae), storage-loopback (45 passed), Explorer site tests (288 passed), and Neon APPROVE (70cf8dae). Keep open until Wave 3 live cutover and a passing scheduled workflow run confirm live witness and person keys are preserved.
+
+**2026-12-22T00:56:38Z**
+
+PRs #379–#381 reached main at ce5238d7. The first post-backfill run stopped on two witnesses from CHRG-119hhrg64533. The retained XML and its separate GovInfo receipt shared the same digest. The next run (50864256593) refused lost keys and a reviewed-source conflict. Replaying its inputs found 16 missing witness keys, 33 earlier redirects and 11 missing person keys. Identical ordered rosters on five refreshed sources now carry only unique locators. The model also preserves the reviewed Kevin Fay identity and withholds changed assignments on held profiles.
+
+The reviewed release c190b3e667fd preserves all prior witness and person keys including redirects. The production comparison from 50926907145 and the replay match on all 38 file hashes. No existing download changed its destination. See model/jobs/release-causes/evidence/8170b55d4716-c190b3e667fd.json at 94a3bd5c. The scheduled workflow still needs to pass unattended. Inspect with `gh run list -R civictechdc/congressional-tech -w archive-jobs.yml --event workflow_run -L 3` and verify the selected release, identity checks and links before closing.
+
+Non-blocking follow-up for wi-bymr. In model/sql/witness-people.sql, superseded_inherited copies assignments before the held profile filter. Apply the hold to the canonical assignment before inheritance and keep the secondary check. Add a regression in test_person_identity.py where that person is still valid on another witness. No row among 185,518 staged witnesses pointed to any of the eight held witnesses as its successor. All eight holds remain in effect.
+
+**2026-12-22T03:34:11Z**
+
+The production publish passed in 50934211745 attempt 2. The approved comparison and all 38 published file digests match the release with zero lost witness or person keys. Confirmed the live archive, Explorer and hosted MCP on c190b3e667fd before and after reactivating nightlies. Scheduled capture 50963455554 started. Confirm its unattended publication before closing. Inspect with `gh run list -R civictechdc/congressional-tech -w archive-jobs.yml --event workflow_run -L 3`. See wi-aihl for the prepared Explorer build and promotion.
+
+**2026-12-22T04:46:33Z**
+
+Landed the witness-people.sql pre-inheritance hold guard (held_profiles applied to canonical_kept before superseded_inherited) plus regression test in test_person_identity.py. Also diagnosed unattended scheduled publish 50967039646 (0 lost witness/person keys, 9.62 GiB peak RSS; refused at Gate 1 due to batched-receipt record counting in data_only_night.py — fixed here — and 1 removed committee_page recording match on event 338900 from a duplicate Senate Banking WordPress alias URL). Keep open until an unattended scheduled workflow clears green.

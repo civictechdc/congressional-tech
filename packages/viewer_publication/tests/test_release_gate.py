@@ -3401,6 +3401,7 @@ def test_validate_declared_changes_rejects_unbounded_or_legacy_expiry(bad_entry_
     (None, {'lost_witness_keys': 1, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}),
     (None, {'lost_witness_keys': 0, 'lost_person_keys': 2, 'mismatched_reviewed_person_sources': 0}),
     (None, {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 1}),
+    (None, {'lost_witness_keys': 0, 'lost_person_keys': 0, 'lost_org_keys': 1, 'mismatched_reviewed_person_sources': 0}),
 ])
 def test_declared_changes_refuse_when_hard_invariants_fail(bad_link, bad_rel):
     from viewer_publication import release_gate
@@ -3431,6 +3432,7 @@ def test_declared_changes_refuse_when_hard_invariants_fail(bad_link, bad_rel):
     ('witnesses.parquet', 'lost_witness_keys'),
     ('people.parquet', 'lost_person_keys'),
     ('people.parquet', 'mismatched_reviewed_person_sources'),
+    ('organizations.parquet', 'lost_org_keys'),
 ])
 def test_declared_changes_refuse_missing_table_relationship_invariants(table_name, missing_key):
     from viewer_publication import release_gate
@@ -3447,7 +3449,7 @@ def test_declared_changes_refuse_missing_table_relationship_invariants(table_nam
             ],
         }],
     }
-    rel = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'mismatched_reviewed_person_sources': 0}
+    rel = {'lost_witness_keys': 0, 'lost_person_keys': 0, 'lost_org_keys': 0, 'mismatched_reviewed_person_sources': 0}
     del rel[missing_key]
     report = _declared_report(
         failing=[dict(file='detail.parquet', group='changed title', cause='value differs on matched key', count=1)],
