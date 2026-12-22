@@ -1436,6 +1436,7 @@ def test_frozen_html_metadata_feeds_senate_page_canonicals_and_tolerates_missing
 
 def test_frozen_xml_hearing_has_production_page_facts_and_candidate_date(tmp_path, frozen_runner, frozen_reading_spec):
     from congress_api.lake import compatible_versions
+    from viewer_publication.archive_model import senate_page_components_step
 
     spec = frozen_reading_spec
     sha = XML_HEARING_SHA.hex()
@@ -1462,6 +1463,8 @@ def test_frozen_xml_hearing_has_production_page_facts_and_candidate_date(tmp_pat
         dict(name='meetings_resolved', sql="""SELECT event_id,meeting_date,'Hearing' AS title,'senate' AS chamber,
              false AS not_held,'ssaf00' AS committee_key,make_array(named_struct('system_code','ssaf00')) AS committees
              FROM (VALUES (9001, DATE '2020-02-12'),(9002, DATE '2020-02-03')) AS m(event_id,meeting_date)"""),
+        dict(name='senate_page_pages', sql=sql('senate-page-pages'), materialize=True),
+        senate_page_components_step(),
         dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),
     ]
     frozen_inputs = [dict(name='captures', kind='parquet', path=spec['captures']['path']),
