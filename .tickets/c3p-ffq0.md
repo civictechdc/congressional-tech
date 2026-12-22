@@ -38,3 +38,7 @@ The production publish passed in 50934211745 attempt 2. The approved comparison 
 **2026-12-22T04:46:33Z**
 
 Landed the witness-people.sql pre-inheritance hold guard (held_profiles applied to canonical_kept before superseded_inherited) plus regression test in test_person_identity.py. Also diagnosed unattended scheduled publish 50967039646 (0 lost witness/person keys, 9.62 GiB peak RSS; refused at Gate 1 due to batched-receipt record counting in data_only_night.py — fixed here — and 1 removed committee_page recording match on event 338900 from a duplicate Senate Banking WordPress alias URL). Keep open until an unattended scheduled workflow clears green.
+
+**2026-12-22T18:00:00Z**
+
+Promoted post-hardening baseline 008428d4271f live in run 51112537873 (PR #384 + PR #386 + cause-record PR #387) with 0 lost witness, person, or organization keys, link_rule.ok=true, and event 338900 cleanly preserved. Hosted MCP /ready and live manifest.json both serve 008428d4271f. Keeping open only to verify tonight's 2026-12-23 03:23 UTC unattended scheduled capture-archive.yml -> archive-jobs.yml (workflow_run) clears Gate 1 automatically via data_only_night.py before closing.
