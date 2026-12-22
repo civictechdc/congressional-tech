@@ -1092,3 +1092,42 @@ def test_sync_and_publish_scopes_validation_proof_to_validated_partitions(tmp_pa
         assert pdf_ov_ver not in export_q
         assert summary['validation']['plan_skipped_text_scan'] is True
         assert summary['validation']['export_skipped_text_scan'] is False
+
+
+def test_live_text_proof_rejects_boolean_version():
+    """`_live_text_proof` rejects `version: True` (Python bool == int) as a non-int pointer version."""
+    sel_sha = 'a' * 64
+    accepted = {
+        'identity': {'sha256': sel_sha},
+        'versions': {'pdf_text': 'v1'},
+        'overrides': [{'parser': 'pdf_text', 'parser_version': 'ov1'}],
+    }
+    pin = {'metadata_location': 's3://b/m.json', 'table_uuid': 'u', 'schema_id': 0, 'snapshot': 1}
+    base_ptr = {
+        'version': 1, 'body_text': pin, 'selection': {'sha256': sel_sha}, 'parser_versions': {'pdf_text': 'v1'},
+    }
+    assert body_text_publish._live_text_proof(base_ptr, accepted, sel_sha) is not None
+    assert body_text_publish._live_text_proof({**base_ptr, 'version': True}, accepted, sel_sha) is None
+    # `_export_is_current` rejects boolean schema_id / non-dict selection rather than equating False == 0 or raising.
+    detail_pin = {'sha256': 'b' * 64, 'size': 1}
+    assert body_text_publish._export_is_current(
+        None, bucket='b',
+        current_pointer={
+            'release_id': 'c' * 64, 'detail': detail_pin,
+            'body_text': {**pin, 'schema_id': False},
+            'selection': {'sha256': sel_sha}, 'incremental_versions': {},
+            'key': 'k', 'bytes': 1,
+        },
+        release_id='c' * 64, detail_pin=detail_pin, body_text_pin=pin,
+        selection_sha256=sel_sha, incremental_versions={},
+    ) is False
+    assert body_text_publish._export_is_current(
+        None, bucket='b',
+        current_pointer={
+            'release_id': 'c' * 64, 'detail': detail_pin, 'body_text': pin,
+            'selection': 'corrupt-non-dict', 'incremental_versions': {},
+            'key': 'k', 'bytes': 1,
+        },
+        release_id='c' * 64, detail_pin=detail_pin, body_text_pin=pin,
+        selection_sha256=sel_sha, incremental_versions={},
+    ) is False

@@ -186,9 +186,13 @@ def validation_queries(selection, *, text_table=None, text_partitions=None):
             part_filter = exception_versions(selection)
             choice_source = 'body_text_choices s'
         else:
+            if not isinstance(text_partitions, (list, tuple, set, frozenset)):
+                raise ValueError('Invalid text_partitions for body_text validation')
+            if not text_partitions:
+                return queries
             subset = _normalize_partitions(text_partitions)
             if subset is None:
-                return queries
+                raise ValueError('Invalid text_partitions for body_text validation')
             part_filter = '(' + ' OR '.join(at_versions({p: v}) for p, v in subset) + ')'
             choice_where = ' OR '.join(at_versions({p: v}, 's.') for p, v in subset)
             choice_source = f'(SELECT * FROM body_text_choices s WHERE {choice_where}) s'
@@ -278,7 +282,10 @@ def _schema_by_id(meta, schema_id):
     schemas = meta.get('schemas')
     if not isinstance(schemas, list):
         return None
-    matches = [item for item in schemas if isinstance(item, dict) and item.get('schema-id') == schema_id]
+    matches = [
+        item for item in schemas
+        if isinstance(item, dict) and type(item.get('schema-id')) is int and item.get('schema-id') == schema_id
+    ]
     if len(matches) != 1:
         return None
     schema = dict(matches[0])
@@ -295,7 +302,10 @@ def _identity_parser_spec_positions(meta, spec_id):
     schemas = meta.get('schemas')
     if not isinstance(specs, list) or not isinstance(schemas, list):
         return None
-    spec = next((item for item in specs if isinstance(item, dict) and item.get('spec-id') == spec_id), None)
+    spec = next((
+        item for item in specs
+        if isinstance(item, dict) and type(item.get('spec-id')) is int and item.get('spec-id') == spec_id
+    ), None)
     if spec is None:
         return None
     fields = spec.get('fields')
@@ -306,12 +316,14 @@ def _identity_parser_spec_positions(meta, spec_id):
         if not isinstance(pfield, dict) or pfield.get('transform') != 'identity':
             return None
         source_id = pfield.get('source-id')
+        if type(source_id) is not int:
+            return None
         matches = set()
         for schema in schemas:
             if not isinstance(schema, dict) or not isinstance(schema.get('fields'), list):
                 return None
             for sfield in schema['fields']:
-                if isinstance(sfield, dict) and sfield.get('id') == source_id:
+                if isinstance(sfield, dict) and type(sfield.get('id')) is int and sfield.get('id') == source_id:
                     matches.add((sfield.get('name'), sfield.get('type')))
         if len(matches) != 1:
             return None
@@ -325,13 +337,15 @@ def _identity_parser_spec_positions(meta, spec_id):
 
 
 def _snapshot_manifest_list_uri(meta, *, table_uuid, snapshot_id, schema_id):
-    if not isinstance(meta, dict) or meta.get('format-version') != 2 or meta.get('table-uuid') != table_uuid:
+    if (not isinstance(meta, dict)
+            or type(meta.get('format-version')) is not int or meta.get('format-version') != 2
+            or meta.get('table-uuid') != table_uuid):
         return None
     snapshots = meta.get('snapshots')
     if not isinstance(snapshots, list):
         return None
     for snap in snapshots:
-        if isinstance(snap, dict) and snap.get('snapshot-id') == snapshot_id:
+        if isinstance(snap, dict) and type(snap.get('snapshot-id')) is int and snap.get('snapshot-id') == snapshot_id:
             snap_schema_id = snap.get('schema-id')
             if type(snap_schema_id) is not int or snap_schema_id != schema_id:
                 return None
@@ -454,7 +468,9 @@ def unchanged_partitions_since(prior_pin, current_pin, partitions, *, client=Non
             return False
         prior_schema = _schema_by_id(prior_meta, schema_id)
         curr_schema = _schema_by_id(curr_meta, schema_id)
-        if prior_schema is None or curr_schema is None or prior_schema != curr_schema:
+        if (prior_schema is None or curr_schema is None
+                or json.dumps(prior_schema, sort_keys=True, separators=(',', ':'))
+                != json.dumps(curr_schema, sort_keys=True, separators=(',', ':'))):
             return False
         prior_ml_uri = _snapshot_manifest_list_uri(
             prior_meta, table_uuid=table_uuid, snapshot_id=prior_pin['snapshot'], schema_id=schema_id,

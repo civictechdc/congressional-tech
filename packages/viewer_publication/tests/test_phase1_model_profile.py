@@ -800,8 +800,9 @@ def test_unrelated_locked_package_leaves_model_profile_while_imported_package_mo
         'packages/congress_api/src/congress_api/lake/receipt_metadata.py',
         'packages/congress_api/src/congress_api/lake/playlist_records.py',
         'packages/congress_api/src/congress_api/lake/committee_records.py',
-        'packages/viewer_publication/src/viewer_publication/release_gate.py',
+        'packages/viewer_publication/src/viewer_publication/archive_ledger_inputs.py',
     } <= base_hashes.keys()
+    assert 'packages/viewer_publication/src/viewer_publication/release_gate.py' not in base_hashes
     checkout = tmp_path / 'checkout'
     for name in base_hashes:
         target = checkout / name
@@ -837,6 +838,16 @@ def test_unrelated_locked_package_leaves_model_profile_while_imported_package_mo
         record = bump(imported)
         assert record['profile']['file_hashes']['uv.lock'] != base_hashes['uv.lock'], imported
         assert record['profile_sha256'] != original_sha, imported
+
+    # ct-lg9x: editing release_gate.py must NOT move profile_sha256, while editing archive_ledger_inputs.py MUST.
+    (checkout / 'uv.lock').write_text(original_lock)
+    gate_copy = checkout / 'packages/viewer_publication/src/viewer_publication/release_gate.py'
+    gate_copy.parent.mkdir(parents=True, exist_ok=True)
+    gate_copy.write_text('# mutated gate policy\n')
+    assert profile_record(**common, root=checkout)['profile_sha256'] == original_sha
+    ledger_copy = checkout / 'packages/viewer_publication/src/viewer_publication/archive_ledger_inputs.py'
+    ledger_copy.write_text(ledger_copy.read_text() + '\n# mutated ledger schema\n')
+    assert profile_record(**common, root=checkout)['profile_sha256'] != original_sha
 
 
 def test_stage_record_table_chunking_matches_unchunked_and_bounds_cache(tmp_path):

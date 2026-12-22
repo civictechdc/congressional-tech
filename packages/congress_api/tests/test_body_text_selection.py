@@ -634,3 +634,42 @@ def test_plan_skips_invalid_selected_text_with_valid_proof_and_keeps_outcome_che
         assert 'invalid_selected_text' in q3
         assert third['validated_text']['skipped_text_scan'] is False
         assert third['validated_text']['validated_partitions'] == [['pdf_text', ov_ver]]
+
+
+def test_validation_queries_and_metadata_int_guards():
+    """Malformed text_partitions raises ValueError (empty skips), and JSON int guards reject booleans."""
+    selection = {
+        'overrides': [{'body_sha256': 'a' * 64, 'parser': 'pdf_text', 'parser_version': 'v1', 'status': 'completed'}],
+    }
+    assert [q['name'] for q in body_text_selection.validation_queries(selection, text_table='body_text', text_partitions=())] == [
+        'invalid_selected_outcomes'
+    ]
+    for malformed in ('pdf_text', [('pdf_text', '')], [('pdf_text',)], [123]):
+        with pytest.raises(ValueError, match='Invalid text_partitions'):
+            body_text_selection.validation_queries(selection, text_table='body_text', text_partitions=malformed)
+
+    # Booleans (True == 1, False == 0) must never match Iceberg integer IDs.
+    assert body_text_selection._schema_by_id({'schemas': [{'schema-id': False, 'fields': []}]}, 0) is None
+    assert body_text_selection._schema_by_id({'schemas': [{'schema-id': True, 'fields': []}]}, 1) is None
+    assert body_text_selection._identity_parser_spec_positions({
+        'partition-specs': [{'spec-id': False, 'fields': [
+            {'transform': 'identity', 'source-id': 1}, {'transform': 'identity', 'source-id': 2},
+        ]}],
+        'schemas': [{'fields': [
+            {'id': 1, 'name': 'parser', 'type': 'string'},
+            {'id': 2, 'name': 'parser_version', 'type': 'string'},
+        ]}],
+    }, 0) is None
+    assert body_text_selection._identity_parser_spec_positions({
+        'partition-specs': [{'spec-id': 0, 'fields': [
+            {'transform': 'identity', 'source-id': True}, {'transform': 'identity', 'source-id': 2},
+        ]}],
+        'schemas': [{'fields': [
+            {'id': 1, 'name': 'parser', 'type': 'string'},
+            {'id': 2, 'name': 'parser_version', 'type': 'string'},
+        ]}],
+    }, 0) is None
+    assert body_text_selection._snapshot_manifest_list_uri({
+        'format-version': 2, 'table-uuid': 'u',
+        'snapshots': [{'snapshot-id': True, 'schema-id': 0, 'manifest-list': 's3://b/ml.avro'}],
+    }, table_uuid='u', snapshot_id=1, schema_id=0) is None

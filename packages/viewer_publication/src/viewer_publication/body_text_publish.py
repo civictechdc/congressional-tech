@@ -230,10 +230,17 @@ def _export_is_current(client, *, bucket: str, current_pointer: dict | None, rel
                        incremental_versions: dict[str, str]) -> bool:
     if not isinstance(current_pointer, dict):
         return False
+    detail = current_pointer.get('detail')
+    bt_pin = current_pointer.get('body_text')
+    selection = current_pointer.get('selection')
     if (current_pointer.get('release_id') != release_id
-            or current_pointer.get('detail') != {'sha256': detail_pin['sha256'], 'size': detail_pin['size']}
-            or current_pointer.get('body_text') != body_text_pin
-            or (current_pointer.get('selection') or {}).get('sha256') != selection_sha256
+            or not isinstance(detail, dict)
+            or type(detail.get('size')) is not int
+            or detail != {'sha256': detail_pin['sha256'], 'size': detail_pin['size']}
+            or not body_text_selection.is_native_table_pin(bt_pin)
+            or bt_pin != body_text_pin
+            or not isinstance(selection, dict)
+            or selection.get('sha256') != selection_sha256
             or current_pointer.get('incremental_versions') != dict(sorted(incremental_versions.items()))):
         return False
     key = current_pointer.get('key')
@@ -251,7 +258,9 @@ def _live_text_proof(live_bt_pointer, accepted, selection_sha256):
     """Build a partition-scoped validation proof from a valid v1 live pointer, or None."""
     from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 
-    if not isinstance(live_bt_pointer, dict) or live_bt_pointer.get('version') != 1:
+    if (not isinstance(live_bt_pointer, dict)
+            or type(live_bt_pointer.get('version')) is not int
+            or live_bt_pointer.get('version') != 1):
         return None
     selection_meta = live_bt_pointer.get('selection')
     if not isinstance(selection_meta, dict) or selection_meta.get('sha256') != selection_sha256:
