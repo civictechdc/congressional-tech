@@ -148,7 +148,7 @@ WITH stopwords AS (
    g.*,
    CASE WHEN g.all_no_query AND c.canonical_url IS NOT NULL
      AND regexp_like(c.canonical_url,'(?i)^(?:https?://|/)')
-    THEN url_resolve(c.canonical_url,g.sample_url) END AS canon_parsed
+    THEN url_resolve(c.canonical_url,coalesce(url_resolve(nullif(c.base_href,''),g.sample_url),g.sample_url)) END AS canon_parsed
   FROM senate_page_canonicals c
   RIGHT JOIN senate_pages_grouped g ON c.record_sha_hex=g.record_sha_hex
   WHERE g.page_date IS NOT NULL
@@ -166,9 +166,12 @@ WITH stopwords AS (
     AND strpos(canon_tail,'?')=0
     AND regexp_like(rtrim(coalesce(canon_path,''),'/'),'^/[^/]+/[^/]+')
     AND lower(rtrim(coalesce(canon_path,''),'/')) NOT IN (
-     '/hearings/markups','/hearings/witness-list','/public/index.cfm','/public/index.cfm/hearings'
+     '/hearings/markups','/hearings/witness-list',
+     '/public/index.cfm','/public/index.cfm/hearings','/public/index.cfm/hearings-calendar',
+     '/committee-activity/hearings','/committee-activity/business-meetings',
+     '/hearings-briefings/hearings'
     )
-   THEN parent_committee||rtrim(split_part(canon_tail,'?',1),'/')
+   THEN parent_committee||rtrim(canon_tail,'/')
    ELSE raw_page_key END AS page_key,
   banking_hearing_url,
   parent_committee,

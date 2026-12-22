@@ -1352,6 +1352,88 @@ def test_frozen_page_facts_select_readings_before_filtering(tmp_path, frozen_run
                                            value='https://www.banking.senate.gov/hearings/canonical/')]
 
 
+def test_frozen_html_metadata_feeds_senate_page_canonicals_and_tolerates_missing_fields(tmp_path, frozen_runner):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    versions = json.loads((ROOT / 'model/jobs/publish-model.json').read_text())['parser_versions']
+    sha_done = bytes.fromhex('11' * 32)
+    sha_part = bytes.fromhex('22' * 32)
+    sha_err = bytes.fromhex('33' * 32)
+    sha_old = bytes.fromhex('44' * 32)
+    sha_other = bytes.fromhex('55' * 32)
+
+    def write_case(case_dir, rows, *, include_html_metadata_pin=True):
+        case_dir.mkdir(parents=True, exist_ok=True)
+        case_versions = dict(versions) if include_html_metadata_pin else {k: v for k, v in versions.items() if k != 'html_metadata'}
+        spec = dict(parser_versions=case_versions)
+        for name, data in [
+            ('readings', rows),
+            ('appearance_records', [dict(source='senate_page', record_sha=b) for b in (sha_done, sha_part, sha_err, sha_old)]),
+            ('captures', [dict(sha256=sha_done, sniffed_format='html', sniff_version=versions['sniff'], intact=True,
+                               mode='fetch', complete=True, outcome='stored', http_status=200,
+                               url='https://www.banking.senate.gov/hearings/a/', requested_url='https://www.banking.senate.gov/hearings/a/',
+                               context_url=None, bytes=100)]),
+        ]:
+            path = case_dir / (name + '.parquet')
+            pq.write_table(pa.Table.from_pylist(data), path)
+            spec[name] = dict(path=str(path))
+        out = case_dir / 'selected-readings.parquet'
+        frozen_runner.mods_page_facts(spec, case_dir, html_metadata_out=out)
+        return out
+
+    base_row = dict(parser_version=versions['html_metadata'], content_date=None, xml_root=None, heading='', title='',
+                    text_head='', named_meetings=[], fingerprint=b'ok', links=[dict(href='/h')], format=None,
+                    intact=True, error_type=None)
+    populated = write_case(tmp_path / 'populated', [
+        dict(base_row, body_sha=sha_done, parser='html_metadata', status='completed', base_href='https://www.banking.senate.gov/',
+             fields=[dict(field='fact:declared_url /head_links/0/href', value='https://www.banking.senate.gov/hearings/done/')]),
+        dict(base_row, body_sha=sha_part, parser='html_metadata', status='partial', base_href=None,
+             fields=[dict(field='fact:declared_url /head_links/0/href', value='https://www.banking.senate.gov/hearings/part/')]),
+        dict(base_row, body_sha=sha_err, parser='html_metadata', status='error', base_href=None,
+             fields=[dict(field='fact:declared_url /head_links/0/href', value='https://www.banking.senate.gov/hearings/err/')]),
+        dict(base_row, body_sha=sha_old, parser='html_metadata', parser_version='unpinned-old', status='completed', base_href=None,
+             fields=[dict(field='fact:declared_url /head_links/0/href', value='https://www.banking.senate.gov/hearings/old/')]),
+        dict(base_row, body_sha=sha_other, parser='html_metadata', status='completed', base_href=None,
+             fields=[dict(field='fact:declared_url /head_links/0/href', value='https://www.banking.senate.gov/hearings/other/')]),
+    ])
+    no_fields = write_case(tmp_path / 'no-fields', [
+        dict(base_row, body_sha=sha_done, parser='html', parser_version=versions['html'], status='completed'),
+    ])
+    empty_fields_list = write_case(tmp_path / 'empty-fields', [
+        dict(base_row, body_sha=sha_done, parser='html_metadata', status='completed', fields=[]),
+    ])
+    unpinned_meta = write_case(tmp_path / 'unpinned', [
+        dict(base_row, body_sha=sha_done, parser='html_metadata', status='completed',
+             fields=[dict(field='fact:declared_url /head_links/0/href', value='https://www.banking.senate.gov/hearings/done/')]),
+    ], include_html_metadata_pin=False)
+
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        rec_sql = ' UNION ALL '.join(
+            f"SELECT '{b.hex()}' AS record_sha_hex,arrow_cast(decode('{b.hex()}','hex'),'FixedSizeBinary(32)') AS sha256"
+            for b in (sha_done, sha_part, sha_err, sha_old, sha_other)
+        )
+        for label, sel_path, expected in [
+            ('populated', populated, [
+                dict(record_sha_hex=sha_done.hex(), canonical_url='https://www.banking.senate.gov/hearings/done/',
+                     base_href='https://www.banking.senate.gov/'),
+                dict(record_sha_hex=sha_part.hex(), canonical_url='https://www.banking.senate.gov/hearings/part/',
+                     base_href=None),
+            ]),
+            ('no-fields', no_fields, []),
+            ('empty-fields', empty_fields_list, []),
+            ('unpinned', unpinned_meta, []),
+        ]:
+            res = run_job(
+                tmp_path / ('run-' + label), engine,
+                inputs=[dict(name='selected_readings', kind='parquet', path=str(sel_path))],
+                steps=[dict(name='senate_page_records', sql=rec_sql, materialize=True)],
+                outputs=[],
+                queries=[dict(name='out', sql=sql('senate-page-canonicals') + ' ORDER BY record_sha_hex')],
+            )
+            assert res['out'] == expected, label
+
+
 def test_frozen_xml_hearing_has_production_page_facts_and_candidate_date(tmp_path, frozen_runner, frozen_reading_spec):
     from congress_api.lake import compatible_versions
 
@@ -1372,7 +1454,7 @@ def test_frozen_xml_hearing_has_production_page_facts_and_candidate_date(tmp_pat
     candidate_steps = [
         dict(name='senate_page_records', sql=f"""SELECT '{sha}' AS record_sha_hex,decode('{sha}','hex') AS sha256,
              'https://ag.senate.gov/hearings/session' AS context_url"""),
-        dict(name='senate_page_canonicals', sql="SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS VARCHAR) AS canonical_url WHERE false"),
+        dict(name='senate_page_canonicals', sql="SELECT cast(NULL AS VARCHAR) AS record_sha_hex,cast(NULL AS VARCHAR) AS canonical_url,cast(NULL AS VARCHAR) AS base_href WHERE false"),
         dict(name='appearance_people', sql=f"""SELECT '{sha}' AS record_sha_hex,'senate_page' AS source,
              'Doe' AS family,false AS statement"""),
         dict(name='spicy_committees', sql="""SELECT 'ssaf00' AS system_code,cast(NULL AS VARCHAR) AS parent_system_code,

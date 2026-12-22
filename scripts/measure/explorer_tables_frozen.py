@@ -121,11 +121,22 @@ def mods_page_facts(spec, work, *, html_metadata_out=None):
                OR body_sha IN (SELECT record_sha FROM appearances WHERE source='senate_page'))
             TO ? (FORMAT PARQUET)""", [str(path)])
         if html_metadata_out is not None:
-            db.execute("""COPY (SELECT body_sha,parser,status,fields
-                FROM selected_readings
-                WHERE parser='html_metadata' AND status='completed'
-                  AND body_sha IN (SELECT record_sha FROM appearances WHERE source='senate_page'))
-                TO ? (FORMAT PARQUET)""", [str(html_metadata_out)])
+            reading_cols = {row[0] for row in db.execute('DESCRIBE readings').fetchall()}
+            if 'html_metadata' in pins and 'fields' in reading_cols:
+                base_href_expr = 'base_href' if 'base_href' in reading_cols else 'CAST(NULL AS VARCHAR) AS base_href'
+                db.execute(f"""COPY (SELECT body_sha,parser,status,{base_href_expr},
+                    CAST(fields AS STRUCT(field VARCHAR, value VARCHAR)[]) AS fields
+                    FROM selected_readings
+                    WHERE parser='html_metadata'
+                      AND body_sha IN (SELECT record_sha FROM appearances WHERE source='senate_page'))
+                    TO ? (FORMAT PARQUET)""", [str(html_metadata_out)])
+            else:
+                db.execute("""COPY (SELECT CAST(NULL AS BLOB) AS body_sha,
+                    CAST(NULL AS VARCHAR) AS parser,
+                    CAST(NULL AS VARCHAR) AS status,
+                    CAST(NULL AS VARCHAR) AS base_href,
+                    CAST([] AS STRUCT(field VARCHAR, value VARCHAR)[]) AS fields
+                    WHERE false) TO ? (FORMAT PARQUET)""", [str(html_metadata_out)])
     return path
 
 
