@@ -1,0 +1,36 @@
+---
+id: ct-f5re
+status: open
+deps: []
+links: []
+created: 2026-12-22T18:25:00Z
+type: task
+priority: 2
+assignee: mikewolfd
+tags: [body-text, performance, archive-release, etl]
+---
+# Cut nightly body_text_publish runtime from 48-55 min by removing duplicate partition scans and redundant full-corpus work
+
+Nightly incremental `body_text` export takes 48-55 minutes (68% of total publish wall time: 54m44s in run `50934211745` and 48m12s in run `51112537873` for only +277 new documents), delaying newly captured hearings and testimony from becoming searchable and driving ~24 GiB local disk spill plus a full 6.33 GB R2 re-upload every night.
+
+## Measured Phase Breakdown (Run 51112537873, body-text-watchdog.timeline.jsonl)
+1. **0-26m44s (55.5%):** `model/jobs/inputs/body-text-selection-v15/selection.json.gz` holds 22,937 overrides across 269 Iceberg partitions (~261 single-row partitions). `body_text_selection.validation_queries(..., text_table='body_text')` hashes full `text` over R2 twice in one run (`body_text.py:396` and `body_text_export.py:243-248`), alongside 276-partition `choose-job` scans and `apply_reviewed_rows` re-reads (`reviewed_body_text.py:55-62,152-160`).
+2. **26m44s-38m08s (23.6%, -5.7 GiB disk):** `_export_is_current()` misses on any +1 row change and `read_steps()` scans all 320,524 bodies from R2, running 3 full-text `regexp_replace` passes (`json_bytes_sql`) per row even when `octet_length(text)*6 + 2 <= max_text_json_bytes` (<2.62 MB, >99% of corpus; max observed is 8.20 MB, 0 truncated).
+3. **38m08s-42m42s (9.5%, -18.8 GiB spill):** Full external sort of 320,524 rows and monolithic Parquet rewrite.
+4. **42m42s-48m11s (11.4%):** Full 6.33 GB multipart upload and retirement of the prior monolithic `export.parquet`.
+
+## Target Seams
+- `packages/viewer_publication/src/viewer_publication/body_text_publish.py`
+- `packages/viewer_publication/src/viewer_publication/body_text_export.py`
+- `packages/viewer_publication/src/viewer_publication/reviewed_body_text.py`
+- `packages/congress_api/src/congress_api/lake/body_text.py`
+- `packages/congress_api/src/congress_api/lake/body_text_selection.py`
+
+## Acceptance Criteria
+- **Part A (Wire-format-preserving drop-in wins):**
+  1. Emit per-stage wall-clock timings in `body_text_publish.py` summary JSON.
+  2. Eliminate the duplicate 269-partition `invalid_selected_text` full-text R2 hash scan between `body_text.plan()` and `body_text_export.export()`, and skip re-hashing unchanged immutable override partitions when `selection.sha256` and partition snapshots match the live pointer.
+  3. Short-circuit `json_bytes_sql` 3x `regexp_replace` passes whenever `octet_length(text)*6 + 2 <= max_text_json_bytes` (preserving exact `max_json_bytes` via cheap upper-bound + top-K exact check).
+  4. Skip full-text `apply_reviewed_rows` reads when reviewed versions already exist in narrow `readings` / live pointer.
+  - *Gate:* Byte-identical `export.parquet` SHA-256 on an unchanged snapshot and >=40% wall-time reduction on live CI Step 15.
+- **Part B (Optional architectural follow-up):** Evaluate delta-merge against prior sorted `export.parquet` or hash-sharded `body_text` export only after verifying full parity across `BodyTextSSOT`, `spicyengine_release.py`, and `publish-ddk-sidecar.py`.
