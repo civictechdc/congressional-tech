@@ -3079,10 +3079,36 @@ def senate_page_prelim_links_sql(*,root=ROOT):
         "cast(NULL AS BIGINT) AS event_id,false AS witness_eligible WHERE false), meeting_known_people AS (",1)
 
 
+def senate_page_components_step():
+    """Connected components of same-committee, same-date Senate hearing canonical aliases (hpc-q8aj)."""
+    return dict(
+        name='senate_page_components',
+        components=dict(
+            sql="""SELECT DISTINCT
+             parent_committee||'|'||cast(page_date AS VARCHAR)||'|'||raw_page_key AS left_node,
+             parent_committee||'|'||cast(page_date AS VARCHAR)||'|'||canon_page_key AS right_node
+            FROM senate_page_pages
+            WHERE canon_page_key IS NOT NULL AND raw_key_specific AND raw_page_key<>canon_page_key""",
+            left='left_node',
+            right='right_node',
+            node_limit=1_000_000,
+        ),
+    )
+
+
+def senate_page_candidate_steps(*,root=ROOT):
+    """Resolve Senate committee pages, canonical alias components, and candidate (page, meeting) pairs."""
+    return (
+        _sql_steps(['senate-page-records','senate-page-canonicals','senate-page-pages'],root=root)
+        +[senate_page_components_step()]
+        +_sql_steps(['senate-page-candidates'],root=root)
+    )
+
+
 def package_link_steps(*,root=ROOT):
     """Packages to meetings: the jacket and MODS links, then the ones a raw record justifies (ct-dx22, ct-uul8)."""
     return _sql_steps(['person-nicknames','appearance-people','person-same-family','person-given-tokens','person-given-matches',
-        'unrelated-mods-errata','package-mods-facts','senate-page-records','senate-page-canonicals','senate-page-candidates'],root=root)+[
+        'unrelated-mods-errata','package-mods-facts'],root=root)+senate_page_candidate_steps(root=root)+[
         dict(name='senate_page_prelim_links',sql=senate_page_prelim_links_sql(root=root),materialize=True)]+_sql_steps(
         ['print-meeting-agreement','meeting-mods-links','meeting-transcript-links','package-meeting-links'],root=root)
 

@@ -14,7 +14,7 @@ import pytest
 from congress_api.parsers.meeting_facts import stated_facts
 from congress_api.retention.provenance import json_input, list_of, parquet_output, run_job, struct
 from docspec_client.client import NativeDatasets
-from viewer_publication.archive_model import REGISTRIES, witness_key_steps
+from viewer_publication.archive_model import REGISTRIES, senate_page_components_step, witness_key_steps
 from viewer_publication.meeting_detail_observations import EMPTY_OBSERVATIONS
 
 ROOT = Path(__file__).parents[3]
@@ -377,6 +377,8 @@ def resolve(tmp_path, records, links, prints, paths=(), meetings=((9001, DAY, TI
              dict(name='good_archive_containers', sql=sql('good-archive-containers'), materialize=True),
              dict(name='senate_page_records', sql=sql('senate-page-records'), materialize=True),
              dict(name='senate_page_canonicals', sql='SELECT record_sha_hex,canonical_url,base_href FROM senate_page_canonicals_input', materialize=True),
+             dict(name='senate_page_pages', sql=sql('senate-page-pages'), materialize=True),
+             senate_page_components_step(),
              dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),
              dict(name='senate_page_prelim_links', sql=senate_page_prelim_links_sql(), materialize=True),
              dict(name='print_meeting_agreement', sql=sql('print-meeting-agreement'), materialize=True),
@@ -1898,6 +1900,8 @@ def test_senate_page_plan_is_linear_and_coverage_codes_and_generic_titles_hold(t
         dict(name='senate_page_records', sql=sql('senate-page-records'), materialize=True),
         dict(name='selected_readings', sql="SELECT arrow_cast(NULL,'FixedSizeBinary(32)') AS body_sha,cast(NULL AS VARCHAR) AS parser,cast(NULL AS VARCHAR) AS status,cast(NULL AS VARCHAR) AS base_href,make_array(named_struct('field',cast(NULL AS VARCHAR),'value',cast(NULL AS VARCHAR))) AS fields WHERE false", materialize=True),
         dict(name='senate_page_canonicals', sql=sql('senate-page-canonicals'), materialize=True),
+        dict(name='senate_page_pages', sql=sql('senate-page-pages'), materialize=True),
+        senate_page_components_step(),
         dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),
         dict(name='package_meeting_links', sql='SELECT cast(NULL AS VARCHAR) AS package_id,cast(NULL AS BIGINT) AS event_id,false AS witness_eligible WHERE false', materialize=True),
     ]
@@ -1908,27 +1912,35 @@ def test_senate_page_plan_is_linear_and_coverage_codes_and_generic_titles_hold(t
                             dict(name='senate_page_prelim_links', sql=senate_page_prelim_links_sql(root=ROOT), materialize=True),
                         ], outputs=[],
                         queries=[dict(name='canonicals_plan', sql='EXPLAIN ' + sql('senate-page-canonicals')),
+                                 dict(name='pages_plan', sql='EXPLAIN ' + sql('senate-page-pages')),
+                                 dict(name='components_plan', sql='EXPLAIN ' + senate_page_components_step()['components']['sql']),
                                  dict(name='candidates_plan', sql='EXPLAIN ' + sql('senate-page-candidates')),
                                  dict(name='plan', sql='EXPLAIN ' + sql('senate-page-meeting-links')),
                                  dict(name='print_agreement_plan', sql='EXPLAIN ' + sql('print-meeting-agreement'))])
-    for key in ('canonicals_plan', 'candidates_plan', 'plan', 'print_agreement_plan'):
+    for key in ('canonicals_plan', 'pages_plan', 'components_plan', 'candidates_plan', 'plan', 'print_agreement_plan'):
         phys = next(r['plan'] for r in explained[key] if r['plan_type'] == 'physical_plan')
         assert 'Decimal128' not in phys
         assert not any(line.lstrip().startswith('WindowAggExec:') for line in phys.splitlines())
     canon_logic = next(r['plan'] for r in explained['canonicals_plan'] if r['plan_type'] == 'logical_plan')
     canon_scans = [l.strip() for l in canon_logic.splitlines() if 'TableScan:' in l]
     assert len(canon_scans) >= 2 and canon_scans[0].startswith('TableScan: senate_page_records') and canon_scans[1].startswith('TableScan: selected_readings'), canon_logic
-    cand_logic = next(r['plan'] for r in explained['candidates_plan'] if r['plan_type'] == 'logical_plan')
-    assert 'TableScan: selected_appearance_records' not in cand_logic
-    assert 'TableScan: senate_page_records' in cand_logic
+    pages_logic = next(r['plan'] for r in explained['pages_plan'] if r['plan_type'] == 'logical_plan')
+    assert 'TableScan: selected_appearance_records' not in pages_logic
+    assert 'TableScan: senate_page_records' in pages_logic
     # P1-2 (ct-uul8): captures must never be the left (build) input of its join with senate_page_records,
     # and page_facts must join the candidate records before unmatched records are restored.
-    for idx, line in enumerate(cand_logic.splitlines()):
+    for idx, line in enumerate(pages_logic.splitlines()):
         if 'Inner Join:' in line and 'sha256' in line:
             # First TableScan beneath the join is its left (build) side; captures must come after the materialized candidate records.
-            sub_scans = [l.strip() for l in cand_logic.splitlines()[idx + 1:idx + 18] if 'TableScan:' in l]
-            assert sub_scans and not sub_scans[0].startswith('TableScan: captures'), cand_logic
-    assert 'Left Join: pf.body_sha' not in cand_logic and 'Left Join: sc.sha256 = pf.body_sha' not in cand_logic, cand_logic
+            sub_scans = [l.strip() for l in pages_logic.splitlines()[idx + 1:idx + 18] if 'TableScan:' in l]
+            assert sub_scans and not sub_scans[0].startswith('TableScan: captures'), pages_logic
+    assert 'Left Join: pf.body_sha' not in pages_logic and 'Left Join: sc.sha256 = pf.body_sha' not in pages_logic, pages_logic
+    cand_logic = next(r['plan'] for r in explained['candidates_plan'] if r['plan_type'] == 'logical_plan')
+    assert 'TableScan: selected_appearance_records' not in cand_logic
+    cand_scans = [l.strip() for l in cand_logic.splitlines() if 'TableScan:' in l]
+    comp_idx = next(i for i, s in enumerate(cand_scans) if s.startswith('TableScan: senate_page_components'))
+    pages_idx = next(i for i, s in enumerate(cand_scans) if s.startswith('TableScan: senate_page_pages'))
+    assert comp_idx < pages_idx, cand_logic
 
     print_logic = next(r['plan'] for r in explained['print_agreement_plan'] if r['plan_type'] == 'logical_plan')
     assert print_logic.count('TableScan: appearance_people') <= 4, print_logic
@@ -2189,6 +2201,8 @@ def test_senate_page_same_host_canonical_url_collapses_cms_alias_without_merging
     for case, bad_canon, base_href in [
         ('generic-dir', 'https://www.banking.senate.gov/hearings/', None),
         ('banking-dir', 'https://www.banking.senate.gov/hearings/witness-list', None),
+        ('banking-witness-dir', 'https://www.banking.senate.gov/hearings/witness-directory/', None),
+        ('banking-transcripts-dir', 'https://www.banking.senate.gov/hearings/transcripts/', None),
         ('committee-activity-dir', 'https://www.banking.senate.gov/committee-activity/hearings', None),
         ('calendar-dir', 'https://www.banking.senate.gov/public/index.cfm/hearings-calendar', None),
         ('query-canon', canon_url + '?foo=1', None),
@@ -2205,6 +2219,187 @@ def test_senate_page_same_host_canonical_url_collapses_cms_alias_without_merging
             details=True,
         )
         assert res['senate_links'] == [], case
+
+
+def test_senate_page_canonical_components_collapse_flipped_and_renamed_aliases_without_cross_date_or_listing_bridges(tmp_path):
+    """hpc-q8aj: Symmetric/transitive canonical equivalence per (parent_committee, page_date) collapses
+    temporarily flipped canonicals (event 338900: A->B on earlier capture, B->A on later capture),
+    historical slug renames with uncanonicalized copies, and multi-hop rename chains, while never
+    bridging across dates, generic listing paths, or multi-path bodies."""
+    day = '2026-12-03'
+    other_day = '2026-12-17'
+    meeting_title = 'Oversight hearings to examine United States export controls.'
+    page_title = "Protecting America's AI Advantage: Oversight of U.S. Export Controls"
+    url_a = 'https://www.banking.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls/'
+    url_b = 'https://www.banking.senate.gov/hearings/hearings-protecting-americas-ai-advantage-oversight-of-us-export-controls/'
+    url_c = 'https://www.banking.senate.gov/hearings/oversight-us-export-controls-ai/'
+    meetings = ((338900, day, meeting_title, False, 'senate', 'ssbk00'),)
+
+    # 1. Exact Banking 338900 flip-flop: pre-WP copy at A (no canonical), WP copy at A (canonical A),
+    # temporarily flipped WP copy at A (canonical B), and later capture at B (canonical A) all link.
+    rec_pre = record('flip-pre', 'senate_page', [witness('Jensen Huang')], context_url=url_a.rstrip('/'))
+    rec_wp = record('flip-wp', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+    rec_flip = record('flip-ab', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+    rec_b = record('flip-ba', 'senate_page', [witness('Jensen Huang')], context_url=url_b)
+    flip_recs = [rec_pre, rec_wp, rec_flip, rec_b]
+    flip_res = resolve(
+        tmp_path / 'flip-flop', flip_recs, [], {}, meetings=meetings,
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title=page_title, content_date=day) for r in flip_recs],
+        canonicals=[
+            dict(record_sha_hex=rec_wp['record_sha_hex'], canonical_url=url_a),
+            dict(record_sha_hex=rec_flip['record_sha_hex'], canonical_url=url_b),
+            dict(record_sha_hex=rec_b['record_sha_hex'], canonical_url=url_a),
+        ],
+        details=True,
+    )
+    assert {(r['record_sha_hex'], r['event_id']) for r in flip_res['senate_links']} == {
+        (r['record_sha_hex'], 338900) for r in flip_recs}
+
+    # 2. One-way historical rename A -> B: old uncanonicalized A, renamed A (canonical B), and
+    # uncanonicalized B all collapse into one component instead of splitting A from B.
+    rec_old_a = record('ren-old-a', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+    rec_ren_a = record('ren-a-to-b', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+    rec_raw_b = record('ren-raw-b', 'senate_page', [witness('Jensen Huang')], context_url=url_b)
+    ren_recs = [rec_old_a, rec_ren_a, rec_raw_b]
+    ren_res = resolve(
+        tmp_path / 'historical-rename', ren_recs, [], {}, meetings=meetings,
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title=page_title, content_date=day) for r in ren_recs],
+        canonicals=[dict(record_sha_hex=rec_ren_a['record_sha_hex'], canonical_url=url_b)],
+        details=True,
+    )
+    assert {(r['record_sha_hex'], r['event_id']) for r in ren_res['senate_links']} == {
+        (r['record_sha_hex'], 338900) for r in ren_recs}
+
+    # 3. Transitive 3-hop chain A -> B -> C collapses A, B, and C.
+    rec_c1 = record('chain-a', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+    rec_c2 = record('chain-b', 'senate_page', [witness('Jensen Huang')], context_url=url_b)
+    rec_c3 = record('chain-c', 'senate_page', [witness('Jensen Huang')], context_url=url_c)
+    chain_recs = [rec_c1, rec_c2, rec_c3]
+    chain_res = resolve(
+        tmp_path / 'chain-3', chain_recs, [], {}, meetings=meetings,
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title=page_title, content_date=day) for r in chain_recs],
+        canonicals=[
+            dict(record_sha_hex=rec_c1['record_sha_hex'], canonical_url=url_b),
+            dict(record_sha_hex=rec_c2['record_sha_hex'], canonical_url=url_c),
+        ],
+        details=True,
+    )
+    assert {(r['record_sha_hex'], r['event_id']) for r in chain_res['senate_links']} == {
+        (r['record_sha_hex'], 338900) for r in chain_recs}
+
+    # 4. Cross-date isolation: alias edge (A, B) on 2026-12-03 must NOT merge A and B on 2026-12-17.
+    rec_d3_a = record('d3-a', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+    rec_d17_a = record('d17-a', 'senate_page', [witness('Alice Control')], context_url=url_a)
+    rec_d17_b = record('d17-b', 'senate_page', [witness('Bob Control')], context_url=url_b)
+    xd_recs = [rec_d3_a, rec_d17_a, rec_d17_b]
+    xd_res = resolve(
+        tmp_path / 'cross-date', xd_recs, [], {},
+        meetings=((338900, day, meeting_title, False, 'senate', 'ssbk00'),
+                  (338964, other_day, meeting_title, False, 'senate', 'ssbk00')),
+        pages=[
+            dict(body_hex=rec_d3_a['record_sha_hex'], status='completed', title=page_title, content_date=day),
+            dict(body_hex=rec_d17_a['record_sha_hex'], status='completed', title=page_title, content_date=other_day),
+            dict(body_hex=rec_d17_b['record_sha_hex'], status='completed', title=page_title, content_date=other_day),
+        ],
+        canonicals=[dict(record_sha_hex=rec_d3_a['record_sha_hex'], canonical_url=url_b)],
+        details=True,
+    )
+    assert {(r['record_sha_hex'], r['event_id']) for r in xd_res['senate_links']} == {
+        (rec_d3_a['record_sha_hex'], 338900)}
+
+    # 5a. Listing path cannot adopt a specific hearing's canonical to inherit its event_id (asymmetric leak test):
+    # even when only one winning hearing exists on the date, captures at /hearings/markups/ or /hearings/
+    # declaring canonical url_a must NOT merge into url_a's page_key or inherit event 338900.
+    for case, listing_url in [
+        ('listing-markups-no-inherit', 'https://www.banking.senate.gov/hearings/markups/'),
+        ('listing-root-no-inherit', 'https://www.banking.senate.gov/hearings/'),
+    ]:
+        rec_win = record(case + '-win', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+        rec_dir = record(case + '-dir', 'senate_page', [witness('Stray Witness')], context_url=listing_url)
+        asym_res = resolve(
+            tmp_path / case, [rec_win, rec_dir], [], {}, meetings=meetings,
+            pages=[
+                dict(body_hex=rec_win['record_sha_hex'], status='completed', title=page_title, content_date=day),
+                dict(body_hex=rec_dir['record_sha_hex'], status='completed', title='Hearings', content_date=day),
+            ],
+            canonicals=[
+                dict(record_sha_hex=rec_win['record_sha_hex'], canonical_url=url_a),
+                dict(record_sha_hex=rec_dir['record_sha_hex'], canonical_url=url_a),
+            ],
+            details=True,
+        )
+        assert {(r['record_sha_hex'], r['event_id']) for r in asym_res['senate_links']} == {
+            (rec_win['record_sha_hex'], 338900)}, case
+
+    # 5b. Listing path cannot bridge two distinct hearings: copies captured at /hearings/markups pointing
+    # to url_a and url_b must NOT emit bridge edges merging url_a and url_b.
+    listing_url = 'https://www.banking.senate.gov/hearings/markups/'
+    rec_m1 = record('list-bridge-1', 'senate_page', [witness('Alice Export')], context_url=listing_url)
+    rec_m2 = record('list-bridge-2', 'senate_page', [witness('Bob Export')], context_url=listing_url)
+    rec_h1 = record('list-h1', 'senate_page', [witness('Alice Export')], context_url=url_a)
+    rec_h2 = record('list-h2', 'senate_page', [witness('Bob Export')], context_url=url_b)
+    lb_recs = [rec_m1, rec_m2, rec_h1, rec_h2]
+    lb_res = resolve(
+        tmp_path / 'listing-no-bridge', lb_recs, [], {}, meetings=meetings,
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title=page_title, content_date=day) for r in lb_recs],
+        canonicals=[
+            dict(record_sha_hex=rec_m1['record_sha_hex'], canonical_url=url_a),
+            dict(record_sha_hex=rec_m2['record_sha_hex'], canonical_url=url_b),
+        ],
+        details=True,
+    )
+    assert lb_res['senate_links'] == []
+
+    # 6a. Multi-path body (raw_page_key = body:<sha>, raw_key_specific = FALSE) captured at specific paths
+    # {url_a, url_b} declaring canonical url_a joins a non-empty component {url_a, url_b} emitted by single-path copies.
+    rec_comp_a = record('multi-comp-a', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+    rec_comp_b = record('multi-comp-b', 'senate_page', [witness('Jensen Huang')], context_url=url_b)
+    rec_comp_multi = record('multi-comp-shared', 'senate_page', [witness('Jensen Huang')], context_url=url_a)
+    comp_multi_caps = [
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=url_a, sha_hex=rec_comp_a['record_sha_hex']),
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=url_b, sha_hex=rec_comp_b['record_sha_hex']),
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=url_a, sha_hex=rec_comp_multi['record_sha_hex']),
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=url_b, sha_hex=rec_comp_multi['record_sha_hex']),
+    ]
+    comp_multi_recs = [rec_comp_a, rec_comp_b, rec_comp_multi]
+    comp_multi_res = resolve(
+        tmp_path / 'multi-joins-nonempty-comp', comp_multi_recs, [], {}, meetings=meetings,
+        capture_rows=comp_multi_caps,
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title=page_title, content_date=day)
+               for r in comp_multi_recs],
+        canonicals=[
+            dict(record_sha_hex=rec_comp_a['record_sha_hex'], canonical_url=url_b),
+            dict(record_sha_hex=rec_comp_multi['record_sha_hex'], canonical_url=url_a),
+        ],
+        details=True,
+    )
+    assert {(r['record_sha_hex'], r['event_id']) for r in comp_multi_res['senate_links']} == {
+        (r['record_sha_hex'], 338900) for r in comp_multi_recs}
+
+    # 6b. Multi-path body (raw_page_key = body:<sha>) declaring canonical url_a must NOT bridge url_b into url_a.
+    rec_multi = record('multi-ab', 'senate_page', [witness('Alice Export')], context_url=url_a)
+    rec_other_b = record('only-b', 'senate_page', [witness('Bob Export')], context_url=url_b)
+    multi_caps = [
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=url_a, sha_hex=rec_multi['record_sha_hex']),
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=url_b, sha_hex=rec_multi['record_sha_hex']),
+        dict(mode='fetch', family='senate/pages', complete=True, outcome='stored', http_status=200,
+             url=url_b, sha_hex=rec_other_b['record_sha_hex']),
+    ]
+    multi_res = resolve(
+        tmp_path / 'multi-no-bridge', [rec_multi, rec_other_b], [], {}, meetings=meetings,
+        capture_rows=multi_caps,
+        pages=[dict(body_hex=r['record_sha_hex'], status='completed', title=page_title, content_date=day)
+               for r in (rec_multi, rec_other_b)],
+        canonicals=[dict(record_sha_hex=rec_multi['record_sha_hex'], canonical_url=url_a)],
+        details=True,
+    )
+    assert multi_res['senate_links'] == []
 
 
 def test_senate_page_canonicals_sql_keeps_single_head_links_canonical_only(tmp_path):

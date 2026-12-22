@@ -19,7 +19,7 @@ from viewer_publication.archive_format import MEETING_DICTIONARY, _settings
 from viewer_publication.archive_model_lifetimes import retire_relations
 from viewer_publication.archive_model_profile import expand_parser_version_rows, readings_bundle_version
 from viewer_publication.archive_model import (EMPTY_RECORDING_PAGE_VIDEO_EVENTS_SQL, EXPLORER_TABLES, RECORDING_DECISION_FIELDS, ROOT, SPICY_SCHEMAS, TRANSCRIPT_HEADINGS_UNAVAILABLE, VIDEO_KEY_ALIASES_SQL, WITNESSES_SQL, appearance_records_have_rank_credentials, appearance_steps, channel_directory_rows, effective_appearance_step, known_meetings_sql, meeting_records_have_document_references,
-    meeting_steps, recording_match_prep_steps, registry_inputs, selected_record_step, selected_video_step, senate_page_prelim_links_sql)
+    meeting_steps, recording_match_prep_steps, registry_inputs, selected_record_step, selected_video_step, senate_page_candidate_steps, senate_page_prelim_links_sql)
 from viewer_publication.meeting_detail_observations import EMPTY_OBSERVATIONS
 from viewer_publication.release_gate import (BASE_PERSON_ALIASES, BASE_WITNESS_KEY_MAP, PRIOR_PEOPLE, PRIOR_WITNESSES,
     _write_prior_table)
@@ -224,9 +224,7 @@ def build_steps_and_outputs(*, output, has_document_references, has_caption_reso
         dict(name='person_given_matches', sql=sql('person-given-matches'), materialize=True),
         dict(name='unrelated_mods_errata', sql=sql('unrelated-mods-errata'), materialize=True),
         dict(name='package_mods_facts', sql=sql('package-mods-facts'), materialize=True),
-        dict(name='senate_page_records', sql=sql('senate-page-records'), materialize=True),
-        dict(name='senate_page_canonicals', sql=sql('senate-page-canonicals'), materialize=True),
-        dict(name='senate_page_candidates', sql=sql('senate-page-candidates'), materialize=True),
+        *senate_page_candidate_steps(root=ROOT),
         dict(name='senate_page_prelim_links', sql=senate_page_prelim_links_sql(), materialize=True),
         dict(name='print_meeting_agreement', sql=sql('print-meeting-agreement'), materialize=True),
         dict(name='meeting_mods_links', sql=sql('meeting-mods-links'), materialize=True),
