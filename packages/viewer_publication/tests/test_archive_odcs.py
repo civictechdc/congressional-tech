@@ -598,6 +598,16 @@ def _technical_notes(schema_object):
     return next(p['value'] for p in schema_object['customProperties'] if p['property'] == 'technicalNotes')
 
 
+def test_reader_wording_covers_every_published_table_outside_the_model_definition():
+    wording = json.loads((archive_odcs.ROOT / archive_odcs.READER_WORDING_PATH).read_text())
+    registry = json.loads((archive_odcs.ROOT / 'model/registries/release-schema.json').read_text())
+    assert set(wording) == {table['name'].removesuffix('.parquet') for table in registry['files']}
+    for name, entry in wording.items():
+        assert set(entry) == {'purpose', 'row_meaning', 'description', 'technical_notes'}, name
+        assert all(isinstance(text, str) and text.strip() for text in entry.values()), name
+    assert archive_odcs.READER_WORDING_PATH not in _definition_hashes(archive_odcs.ROOT)
+
+
 def test_contracts_lead_with_the_plain_description_and_keep_technical_notes_apart():
     exported = archive_odcs.export_odcs_contracts()
     detail_contract = exported['table_contracts']['detail']
