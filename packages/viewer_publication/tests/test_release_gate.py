@@ -1811,6 +1811,45 @@ def test_refetch_only_added_recording_must_be_in_captured_publisher_record(tmp_p
         "automatic causes: added recordings lack a captured Congress.gov listing for event 118340: ['youtube:WrongVid001']"]
 
 
+def test_publisher_recording_reasons_accepts_nochamber_congress_gov_endpoint(tmp_path):
+    """`_publisher_recording_reasons` accepts `nochamber` Congress.gov meeting detail URLs (e.g. CSCE)."""
+    import gzip
+    from viewer_publication.release_gate import _publisher_recording_reasons
+
+    base, cand = tmp_path / 'base', tmp_path / 'cand'
+    base.mkdir()
+    cand.mkdir()
+    event, video = 338969, 'youtube:ZZOt4CO6u-s'
+    body = json.dumps({'committeeMeeting': {'eventId': str(event), 'videos': [{'url': 'https://www.youtube.com/v/ZZOt4CO6u-s'}]}}).encode()
+    digest = sha256(body).hexdigest()
+    receipt_key = 'receipts/congress/meetings/2026-12-23/20261223T085633Z-batch-000001.jsonl.gz'
+    pq.write_table(pa.Table.from_pylist([], schema=RECORDINGS), base / 'recordings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(video_key=video, event_ids=[event], tracks=[])], schema=RECORDINGS),
+                   cand / 'recordings.parquet')
+    read_struct = pa.struct([
+        ('receipt_key', pa.string()), ('receipt_line', pa.int64()),
+        ('capture_index', pa.int64()), ('body_sha256', pa.string()),
+    ])
+    obs_struct = pa.struct([('successful_read', read_struct)])
+    m_schema = pa.schema([('event_id', pa.int64()), ('congress_gov_detail_observation', obs_struct)])
+    pq.write_table(pa.Table.from_pylist([dict(
+        event_id=event,
+        congress_gov_detail_observation=dict(successful_read=dict(
+            receipt_key=receipt_key, receipt_line=1, capture_index=0, body_sha256=digest,
+        )),
+    )], schema=m_schema), cand / 'meetings.parquet')
+    (base / 'manifest.json').write_text(json.dumps({'release_id': '1' * 64, 'files': [{'name': 'recordings.parquet'}]}))
+    (cand / 'manifest.json').write_text(json.dumps({'release_id': '2' * 64, 'files': [
+        {'name': 'recordings.parquet'}, {'name': 'meetings.parquet'},
+    ]}))
+    lines = {(receipt_key, 1, 0): dict(
+        receipt_key=receipt_key, successful_fetch=True, sha=digest, stored_suffix='.gz',
+        source_url=f'https://api.congress.gov/v3/committee-meeting/119/nochamber/{event}?format=json',
+    )}
+    objects = {f'bodies/sha256/{digest[:2]}/{digest}.gz': gzip.compress(body)}
+    assert _publisher_recording_reasons(base, cand, lines, {receipt_key}, objects.__getitem__) == []
+
+
 def captioned_recording_linked_case():
     """An updated meeting links a held video that already had caption tracks in `base`:
     `recordings.event_ids`, `meetings.transcripts` (`source='captions'`) and `meeting_coverage` move."""

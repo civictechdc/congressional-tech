@@ -41,14 +41,22 @@ not apply on this path. The link rule, the model's invariants and completeness
 checks, and the contract and canary gates run as on any night.
 """
 from collections import Counter, defaultdict
+from datetime import datetime, timedelta, timezone
 import gzip
 import hashlib
-from io import BytesIO
+from io import BytesIO, TextIOWrapper
 import json
 from pathlib import Path
 import re
 
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 BATCH_RECEIPT_KEY_RE = re.compile(r'-batch-(\d{6,})\.jsonl\.gz$')
+CONGRESS_MEETING_RECEIPT_PREFIX = 'receipts/congress/meetings/'
+CONGRESS_MEETING_DETAIL_RE = re.compile(
+    r'^https://api\.congress\.gov/v3/committee-meeting/[0-9]+/(?:house|senate|joint|nochamber)/([0-9]+)/?(?:\?[^#]*)?$',
+    re.I,
+)
+_HEX64_RE = re.compile(r'^[0-9a-f]{64}$')
 GROUP_SHARE, GROUP_FLOOR = 0.02, 50
 GROUP_ROWS_PER_RECEIPT, FILE_ROWS_PER_RECEIPT = 5, 15
 REMOVAL_SHARE = 0.0025
@@ -521,42 +529,330 @@ def _meeting_videos(directory, events):
             for r in meetings.to_pylist()}
 
 
-def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *, expected_removed, recaptures, new_receipts):
-    """Prove removed `committee_page` recording matches replaced on a data-only night (ct-618r).
+def _parse_utc_us(value):
+    """Parse an explicit timezone-aware ISO-8601 timestamp into UTC epoch microseconds, else None."""
+    if isinstance(value, datetime):
+        dt = value
+    elif isinstance(value, str) and value.strip():
+        try:
+            dt = datetime.fromisoformat(value.strip())
+        except ValueError:
+            return None
+    else:
+        return None
+    if dt.tzinfo is None:
+        return None
+    return int((dt.astimezone(timezone.utc) - EPOCH) // timedelta(microseconds=1))
+
+
+def _verified_congress_meeting_videos(body, event_id):
+    """Return verified video keys from a raw Congress.gov committee-meeting detail body, else None."""
+    from viewer_publication.recording_pages import video_keys
+    stripped = body.lstrip()
+    if stripped.startswith(b'\xef\xbb\xbf'):
+        stripped = stripped[3:].lstrip()
+    if stripped.startswith(b'<'):
+        from congress_api.parsers.congress import meeting_from_xml, parse_congress_xml
+        try:
+            meeting = meeting_from_xml(parse_congress_xml(stripped)).source_dict()
+        except Exception:
+            return None
+        if not isinstance(meeting, dict) or str(meeting.get('eventId')) != str(event_id):
+            return None
+        videos = meeting.get('videos')
+        if videos is None:
+            return frozenset()
+        if not isinstance(videos, list):
+            return None
+        return frozenset(video_keys(v['url'] for v in videos if isinstance(v, dict) and isinstance(v.get('url'), str)))
+    try:
+        payload = json.loads(body)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    meeting = payload.get('committeeMeeting') if isinstance(payload, dict) else None
+    if not isinstance(meeting, dict) or str(meeting.get('eventId')) != str(event_id):
+        return None
+    videos = meeting.get('videos')
+    if videos is None:
+        return frozenset()
+    if not isinstance(videos, list):
+        return None
+    return frozenset(video_keys(v['url'] for v in videos if isinstance(v, dict) and isinstance(v.get('url'), str)))
+
+
+def _match_congress_detail_event(record):
+    """Return event_id iff ``record`` targets one Congress.gov committee-meeting detail route."""
+    url = record.get('url')
+    req_url = record.get('requested_url')
+    if url is not None and not isinstance(url, str):
+        return None, None
+    if req_url is not None and not isinstance(req_url, str):
+        return None, None
+    primary = url or req_url or ''
+    if not primary:
+        return None, None
+    match = CONGRESS_MEETING_DETAIL_RE.fullmatch(primary)
+    if match is None:
+        return None, None
+    ev = int(match.group(1))
+    if url and req_url:
+        req_match = CONGRESS_MEETING_DETAIL_RE.fullmatch(req_url)
+        if req_match is None or int(req_match.group(1)) != ev:
+            return None, None
+    return ev, primary
+
+
+def _scan_congress_meeting_receipt(read_receipt, key, wanted):
+    """Stream one Congress.gov meeting receipt file, returning matching raw observations for ``wanted``."""
+    raw = read_receipt(key)
+    buf = BytesIO(raw)
+    stream = (gzip.open(buf, 'rt', encoding='utf-8') if raw[:2] == b'\x1f\x8b'
+              else TextIOWrapper(buf, encoding='utf-8'))
+    hits = []
+    with stream:
+        for number, line in enumerate(stream, 1):
+            stripped = line.strip()
+            if not stripped:
+                continue
+            receipt = json.loads(stripped)
+            if not isinstance(receipt, dict):
+                raise ValueError(f'invalid receipt line in {key}:{number}')
+            record = receipt if 'mode' in receipt else receipt.get('record')
+            if (not isinstance(record, dict) or record.get('mode') != 'fetch'
+                    or record.get('http_status') != 200
+                    or record.get('outcome') not in ('stored', 'unchanged')):
+                continue
+            ev, url = _match_congress_detail_event(record)
+            if ev is None or ev not in wanted:
+                continue
+            captures = receipt.get('captures') if 'captures' in receipt else record.get('captures')
+            hits.append((ev, key, number, url, record.get('retrieved_at'), captures))
+    return hits
+
+
+def _publisher_meeting_receipts(events, new_receipts, read_receipt):
+    """Read raw, digest-verified Congress.gov meeting detail bodies for ``events`` from ``new_receipts``.
+
+    Fails closed: any unreadable/corrupt Congress.gov meeting receipt file invalidates the batch,
+    only final non-member captures (`attempt == 0`, `member_path is None`) are accepted, and any
+    equal-or-newer matching fetch line whose timestamp, capture, digest, or payload fails validation
+    poisons that event so a stale earlier capture can never override it.
+    """
+    if not events or read_receipt is None:
+        return {}
+    wanted = {e for e in events if type(e) is int}
+    if not wanted:
+        return {}
+    receipt_keys = sorted(k for k in new_receipts if isinstance(k, str) and k.startswith(CONGRESS_MEETING_RECEIPT_PREFIX))
+    if not receipt_keys:
+        return {}
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from viewer_publication.recording_pages import captured_body
+    from viewer_publication.release_gate import RECEIPT_FETCH_WORKERS
+
+    all_hits = []
+    workers = min(RECEIPT_FETCH_WORKERS, len(receipt_keys))
+    try:
+        if workers <= 1:
+            for key in receipt_keys:
+                all_hits.extend(_scan_congress_meeting_receipt(read_receipt, key, wanted))
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as pool:
+                futures = [pool.submit(_scan_congress_meeting_receipt, read_receipt, key, wanted) for key in receipt_keys]
+                for future in as_completed(futures):
+                    all_hits.extend(future.result())
+    except Exception:
+        return {}
+
+    latest = {}
+    poisoned = set()
+    for ev, key, number, url, raw_retrieved_at, captures in all_hits:
+        retrieved_us = _parse_utc_us(raw_retrieved_at)
+        if retrieved_us is None:
+            poisoned.add(ev)
+            continue
+        order = (retrieved_us, key, number)
+        prev = latest.get(ev)
+        if prev is not None and order < prev[0]:
+            continue
+        final_caps = [
+            cap for cap in (captures if isinstance(captures, list) else ())
+            if isinstance(cap, dict)
+            and cap.get('attempt', 0) == 0 and type(cap.get('attempt', 0)) is int
+            and cap.get('member_path') is None
+        ]
+        snap = None
+        if len(final_caps) == 1 and final_caps[0].get('complete') is True:
+            cap = final_caps[0]
+            digest = cap.get('sha256')
+            if isinstance(digest, str) and _HEX64_RE.fullmatch(digest) is not None:
+                try:
+                    body = captured_body(cap, read_receipt)
+                    videos = _verified_congress_meeting_videos(body, ev)
+                except Exception:
+                    videos = None
+                if videos is not None:
+                    snap = dict(
+                        receipt_key=key,
+                        receipt_line=number,
+                        body_sha256=digest,
+                        retrieved_us=retrieved_us,
+                        url=url,
+                        videos=videos,
+                    )
+        latest[ev] = (order, snap)
+    return {ev: snap for ev, (_, snap) in latest.items() if ev not in poisoned and snap is not None}
+
+
+def _meeting_provenance(base_dir, candidate_dir, events):
+    """Read optional `congress_gov_detail_observation` and `house_xml_updated` for ``events``."""
+    import pyarrow.parquet as pq
+    if not events:
+        return {}
+    wanted = sorted(events)
+    out = {ev: {} for ev in wanted}
+    for side, directory in (('base', base_dir), ('candidate', candidate_dir)):
+        path = Path(directory) / 'meetings.parquet'
+        if not path.is_file():
+            continue
+        names = set(pq.read_schema(path).names)
+        cols = ['event_id']
+        if 'congress_gov_detail_observation' in names:
+            cols.append('congress_gov_detail_observation')
+        if 'house_xml_updated' in names:
+            cols.append('house_xml_updated')
+        if len(cols) == 1:
+            continue
+        for row in pq.read_table(path, columns=cols, filters=[('event_id', 'in', wanted)]).to_pylist():
+            ev = row.get('event_id')
+            if ev not in out:
+                continue
+            if 'house_xml_updated' in row:
+                out[ev][f'{side}_house_xml_updated'] = row['house_xml_updated']
+            if side == 'base' and isinstance(row.get('congress_gov_detail_observation'), dict):
+                read = row['congress_gov_detail_observation'].get('successful_read')
+                if isinstance(read, dict) and read.get('body_sha256'):
+                    out[ev]['base_sha'] = str(read['body_sha256']).lower()
+                    out[ev]['base_retrieved_us'] = _parse_utc_us(read.get('retrieved_at'))
+    return out
+
+
+def _fresh_publisher_snapshot(snap, prov, *, require_house_xml_unchanged=False):
+    """Check `snap` is strictly newer/distinct from `base`'s recorded Congress.gov read when present."""
+    if snap is None:
+        return False
+    if prov:
+        base_sha = prov.get('base_sha')
+        if base_sha is not None:
+            if snap['body_sha256'] == base_sha:
+                return False
+            base_us = prov.get('base_retrieved_us')
+            if base_us is not None and snap['retrieved_us'] <= base_us:
+                return False
+        if (require_house_xml_unchanged
+                and 'base_house_xml_updated' in prov
+                and 'candidate_house_xml_updated' in prov
+                and prov['base_house_xml_updated'] != prov['candidate_house_xml_updated']):
+            return False
+    return True
+
+
+def _load_recording_matches(base_dir, candidate_dir):
+    """Read `recording_matches.parquet` once per side when both files carry the required schema."""
+    import pyarrow.parquet as pq
+    base_rm_path = Path(base_dir) / 'recording_matches.parquet'
+    cand_rm_path = Path(candidate_dir) / 'recording_matches.parquet'
+    if not (base_rm_path.is_file() and cand_rm_path.is_file()):
+        return None, None
+    rm_cols = ['match_id', 'event_id', 'video_key', 'basis', 'decision', 'status', 'source_ref', 'note']
+    for path in (base_rm_path, cand_rm_path):
+        if not set(rm_cols).issubset(pq.read_schema(path).names):
+            return None, None
+    base_rows = {r['match_id']: r for r in pq.read_table(base_rm_path, columns=rm_cols).to_pylist() if r.get('match_id')}
+    cand_list = pq.read_table(cand_rm_path, columns=rm_cols).to_pylist()
+    return base_rows, cand_list
+
+
+def _load_candidate_linked_matches(candidate_dir, linked):
+    """Read only `candidate/recording_matches.parquet` rows for ``linked`` videos."""
+    import pyarrow.parquet as pq
+    path = Path(candidate_dir) / 'recording_matches.parquet'
+    columns = ['event_id', 'video_key', 'basis', 'source_ref', 'decision', 'status']
+    if not path.is_file() or not set(columns) <= set(pq.read_schema(path).names):
+        return None
+    names = set(pq.read_schema(path).names)
+    read_cols = [*columns, 'note'] if 'note' in names else columns
+    return pq.read_table(path, columns=read_cols, filters=[('video_key', 'in', sorted(linked))]).to_pylist()
+
+
+def _meeting_update_event_ids(base_dir, candidate_dir):
+    """Return matched Congress.gov `MEETING_UPDATE` event IDs matching `release_comparison.updated_meetings`."""
+    if not ((Path(base_dir) / 'manifest.json').is_file() and (Path(candidate_dir) / 'manifest.json').is_file()):
+        return set()
+    from viewer_publication.release_comparison import Diff, updated_meetings
+    d = Diff(Path(base_dir), Path(candidate_dir))
+    try:
+        if not updated_meetings(d):
+            return set()
+        return {row[0] for row in d.rows('SELECT event_id FROM meeting_update WHERE NOT added') if type(row[0]) is int}
+    finally:
+        d.con.close()
+
+
+def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *, expected_removed, recaptures, new_receipts,
+                                  publisher_receipts=None, meeting_prov=None, verified_publisher_removed=0,
+                                  updated_events=None, base_rows=None, cand_list=None):
+    """Prove removed recording matches replaced on a data-only night (ct-618r).
 
     A removed `recording_matches` row is proven only when `0 < expected_removed <= REMOVED_RECORDING_MATCHES`
-    and every removed row (`base_recording_matches` minus `candidate_recording_matches` on `match_id`,
-    excluding `publisher_link` rows already verified by `MEETING_UPDATE`) is a `committee_page` match
-    whose event still has an active linked match. Each removal must meet one of three conditions.
-      1. `recaptured_page`: its cited `committee_page:<live_body>` was proven recaptured at its own
-         address under an unchanged HTML title (`live_body -> candidate_body`), and `event_id` now has
-         a `committee_page` match citing `candidate_body`.
-      2. `event_ids_replaced`: its `video_key` changed `event_ids` in `recordings.parquet` to a non-empty
-         set (never dropping the video to `[]`), and every added `event_id` on `video_key` is backed by a
-         candidate `committee_page` match citing a newly added HTML body absent from `base` `detail.parquet`.
-      3. `publisher_corroborated`: a generic single-day match lost its event to a video the
-         publisher lists for the same meeting and a newly captured page confirms for that event.
+    and every unverified removed row (`base_recording_matches` minus `candidate_recording_matches` on
+    `match_id`, excluding `publisher_link` rows already verified by `MEETING_UPDATE`) has an active linked
+    replacement on its event. Each removal must meet one of four conditions.
+      1. `recaptured_page`: a `committee_page` match whose cited `committee_page:<live_body>` was proven
+         recaptured at its own address under an unchanged HTML title (`live_body -> candidate_body`), and
+         `event_id` now has a `committee_page` match citing `candidate_body`.
+      2. `event_ids_replaced`: a `committee_page` match whose `video_key` changed `event_ids` in
+         `recordings.parquet` to a non-empty set (never dropping the video to `[]`), and every added
+         `event_id` on `video_key` is backed by a candidate `committee_page` match citing a newly added
+         HTML body absent from `base` `detail.parquet`.
+      3. `publisher_corroborated`: a generic single-day `committee_page` match lost its event to a video
+         the publisher lists for the same meeting and a newly captured page confirms for that event.
+      4. `publisher_listing_updated`: an unverified `publisher_link` (`meetings.videos`) match whose
+         video left `meetings.videos` and is proven absent from a newly captured, digest-verified
+         Congress.gov meeting detail receipt that explicitly lists a replacement video linked in
+         `candidate`.
     Return None when any removed row lacks a replacement.
     """
     import pyarrow.parquet as pq
     if not (0 < expected_removed <= REMOVED_RECORDING_MATCHES):
         return None
-    base_rm_path = Path(base_dir) / 'recording_matches.parquet'
-    cand_rm_path = Path(candidate_dir) / 'recording_matches.parquet'
-    if not (base_rm_path.is_file() and cand_rm_path.is_file()):
-        return None
-    rm_cols = ['match_id', 'event_id', 'video_key', 'basis', 'decision', 'status', 'source_ref', 'note']
-    for path in (base_rm_path, cand_rm_path):
-        if not set(rm_cols).issubset(pq.read_schema(path).names):
+    if base_rows is None or cand_list is None:
+        base_rows, cand_list = _load_recording_matches(base_dir, candidate_dir)
+        if base_rows is None or cand_list is None:
             return None
-    base_rows = {r['match_id']: r for r in pq.read_table(base_rm_path, columns=rm_cols).to_pylist() if r.get('match_id')}
-    cand_list = pq.read_table(cand_rm_path, columns=rm_cols).to_pylist()
     cand_ids = {r['match_id'] for r in cand_list if r.get('match_id')}
     removed_ids = base_rows.keys() - cand_ids
     if len(removed_ids) > REMOVED_RECORDING_MATCHES:
         return None
-    removed = [base_rows[mid] for mid in sorted(removed_ids) if base_rows[mid].get('basis') != 'publisher_link']
-    if len(removed) != expected_removed:
+    all_removed = [base_rows[mid] for mid in sorted(removed_ids)]
+    non_publisher = [r for r in all_removed if r.get('basis') != 'publisher_link']
+    if len(non_publisher) == expected_removed:
+        removed = non_publisher
+    elif verified_publisher_removed == 0 and len(all_removed) == expected_removed:
+        removed = all_removed
+    elif verified_publisher_removed > 0 and len(all_removed) == expected_removed + verified_publisher_removed:
+        updated_evs = (
+            {e for e in updated_events if type(e) is int}
+            if updated_events is not None
+            else _meeting_update_event_ids(base_dir, candidate_dir)
+        )
+        removed = [
+            r for r in all_removed
+            if not (r.get('basis') == 'publisher_link' and r.get('event_id') in updated_evs)
+        ]
+        if len(removed) != expected_removed:
+            return None
+    else:
         return None
 
     recapture_map = {item['live_body']: item['candidate_body'] for item in (recaptures or ())
@@ -565,9 +861,16 @@ def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *
         r['event_id'] for r in cand_list
         if r.get('video_key') and r.get('event_id') is not None and r.get('decision') == 'linked' and r.get('status') in ('asserted', 'decided')
     }
-    official = _meeting_videos(candidate_dir, {r['event_id'] for r in removed
-                                              if (r.get('note') or '').split(' [via ', 1)[0].split(':', 1)[0] == 'house_single_day_generic'
-                                              and r['event_id'] is not None})
+    official_events = {
+        r['event_id'] for r in removed
+        if r['event_id'] is not None and (
+            r.get('basis') == 'publisher_link'
+            or (r.get('note') or '').split(' [via ', 1)[0].split(':', 1)[0] == 'house_single_day_generic'
+        )
+    }
+    official = _meeting_videos(candidate_dir, official_events)
+    base_official = _meeting_videos(base_dir, {r['event_id'] for r in removed
+                                               if r.get('basis') == 'publisher_link' and r['event_id'] is not None})
     publisher_links = {(r['event_id'], r['video_key']) for r in cand_list if r.get('video_key')
                        and r.get('basis') == 'publisher_link' and r.get('decision') == 'linked'
                        and r.get('status') == 'asserted' and r.get('source_ref') == 'meetings.videos'}
@@ -609,7 +912,39 @@ def _recording_match_replacements(base_dir, candidate_dir, base_rec, cand_rec, *
     proven = []
     for row in removed:
         ev, vk = row.get('event_id'), row.get('video_key')
-        if row.get('basis') != 'committee_page' or ev is None or ev not in covered_events:
+        if ev is None or ev not in covered_events:
+            return None
+        if row.get('basis') == 'publisher_link':
+            snap = (publisher_receipts or {}).get(ev)
+            prov = (meeting_prov or {}).get(ev)
+            if (row.get('source_ref') == 'meetings.videos'
+                    and row.get('decision') == 'linked'
+                    and row.get('status') == 'asserted'
+                    and bool(vk)
+                    and vk in base_official.get(ev, ())
+                    and vk not in official.get(ev, ())
+                    and _fresh_publisher_snapshot(snap, prov, require_house_xml_unchanged=True)
+                    and vk not in snap['videos']):
+                replacements = sorted(
+                    video for video in (snap['videos'] & official.get(ev, set()))
+                    if video != vk and (ev, video) in publisher_links and ev in cand_rec.get(video, ())
+                )
+                if replacements:
+                    proven.append(dict(
+                        match_id=row['match_id'], event_id=ev, video_key=vk,
+                        reason='publisher_listing_updated',
+                        replacement_video_keys=replacements,
+                        publisher_receipt=dict(
+                            receipt_key=snap['receipt_key'],
+                            receipt_line=snap['receipt_line'],
+                            body_sha256=snap['body_sha256'],
+                            videos=sorted(snap['videos']),
+                        ),
+                        claims={},
+                    ))
+                    continue
+            return None
+        if row.get('basis') != 'committee_page':
             return None
         sref = row.get('source_ref') or ''
         live_page = sref.removeprefix('committee_page:') if sref.startswith('committee_page:') else None
@@ -667,29 +1002,52 @@ def added_recording_pages(added, pages, new):
     ]
 
 
-def _linked_additions(base_dir, candidate_dir, linked, pages):
+def _linked_additions(base_dir, candidate_dir, linked, pages, *, publisher_receipts=None, meeting_prov=None,
+                      cand_rows=None):
     """Each event must have a linked match and independent publisher or raw committee-page evidence."""
     import pyarrow.parquet as pq
-    path = Path(candidate_dir) / 'recording_matches.parquet'
-    columns = ['event_id', 'video_key', 'basis', 'source_ref', 'decision', 'status']
     proven = defaultdict(dict)
-    if path.is_file() and set(columns) <= set(pq.read_schema(path).names):
-        names = set(pq.read_schema(path).names)
-        read_cols = [*columns, 'note'] if 'note' in names else columns
-        rows = pq.read_table(path, columns=read_cols, filters=[('video_key', 'in', sorted(linked))]).to_pylist()
-        publisher_events = {r['event_id'] for r in rows if r['basis'] == 'publisher_link' and r['source_ref'] == 'meetings.videos'}
+    rows = None
+    if cand_rows is not None:
+        rows = [r for r in cand_rows if r.get('video_key') in linked]
+    else:
+        path = Path(candidate_dir) / 'recording_matches.parquet'
+        columns = ['event_id', 'video_key', 'basis', 'source_ref', 'decision', 'status']
+        if path.is_file() and set(columns) <= set(pq.read_schema(path).names):
+            names = set(pq.read_schema(path).names)
+            read_cols = [*columns, 'note'] if 'note' in names else columns
+            rows = pq.read_table(path, columns=read_cols, filters=[('video_key', 'in', sorted(linked))]).to_pylist()
+    if rows is not None:
+        publisher_events = {
+            r['event_id'] for r in rows
+            if r['basis'] == 'publisher_link' and r['source_ref'] == 'meetings.videos'
+            and r['decision'] == 'linked' and r['status'] == 'asserted'
+        }
         listed = _meeting_videos(candidate_dir, publisher_events)
         held = _meeting_videos(base_dir, publisher_events)
         for row in rows:
             event, video = row['event_id'], row['video_key']
             if event not in linked[video] or row['decision'] != 'linked' or row['status'] not in ('asserted', 'decided'):
                 continue
+            if (row['basis'] == 'publisher_link' and row['source_ref'] == 'meetings.videos'
+                    and row['status'] == 'asserted' and video in listed.get(event, ())):
+                snap = (publisher_receipts or {}).get(event)
+                prov = (meeting_prov or {}).get(event)
+                if _fresh_publisher_snapshot(snap, prov) and video in snap['videos']:
+                    proven[video][event] = dict(
+                        corroboration='publisher_receipt',
+                        receipt_key=snap['receipt_key'],
+                        receipt_line=snap['receipt_line'],
+                        body_sha256=snap['body_sha256'],
+                    )
+                    continue
             note = row.get('note') or ''
             for body, source in sorted(pages.get(video, {}).items()):
                 page_names_event = event in source.get('event_ids', ())
                 # A new listing and a new match can share the same faulty model output.
                 # Confirm the event independently on the page or in the held publisher listing.
                 publisher = (row['basis'] == 'publisher_link' and row['source_ref'] == 'meetings.videos'
+                             and row['status'] == 'asserted'
                              and video in listed.get(event, ()) and (page_names_event or video in held.get(event, ())))
                 committee = (row['basis'] == 'committee_page' and page_names_event
                              and (row['source_ref'] == 'committee_page:' + body or f'[via committee_page:{body}]' in note))
@@ -702,7 +1060,8 @@ def _linked_additions(base_dir, candidate_dir, linked, pages):
                      f'committee-page corroboration (first {missing[:3]})'] if missing else [])
 
 
-def _prove_recording_changes(base_dir, candidate_dir, *, removed, expected, expected_unlinked, recaptures, new, page_proof):
+def _prove_recording_changes(base_dir, candidate_dir, *, removed, expected, expected_unlinked, recaptures, new, page_proof,
+                             read_receipt=None, verified_publisher_removed=0, updated_events=None):
     """Select added keys from the tables and verify their pages and every replacement in one scan."""
     base, candidate = _recording_events(base_dir), _recording_events(candidate_dir)
     if base is None and candidate is None and not (removed or expected):
@@ -714,8 +1073,42 @@ def _prove_recording_changes(base_dir, candidate_dir, *, removed, expected, expe
     if len(added) != expected or len(empty) != expected_unlinked or any(not video for video in added):
         return {}, [f'data-only night: expected {expected} added recordings ({expected_unlinked} unlinked), '
                     f'found {len(added)} ({len(empty)} unlinked) in the recording tables']
-    replacements = (_recording_match_replacements(base_dir, candidate_dir, base, candidate, expected_removed=removed,
-                    recaptures=recaptures, new_receipts=new) if removed else [])
+    linked = {video: events for video, events in added.items() if events}
+    base_rm_rows, cand_rm_list = _load_recording_matches(base_dir, candidate_dir) if removed else (None, None)
+    cand_linked_rows = (
+        [r for r in cand_rm_list if r.get('video_key') in linked]
+        if (linked and cand_rm_list is not None)
+        else (_load_candidate_linked_matches(candidate_dir, linked) if linked else None)
+    )
+    publisher_events = set()
+    if cand_linked_rows is not None:
+        for row in cand_linked_rows:
+            vk, ev = row.get('video_key'), row.get('event_id')
+            if (vk in linked and ev in linked[vk]
+                    and row.get('basis') == 'publisher_link'
+                    and row.get('source_ref') == 'meetings.videos'
+                    and row.get('decision') == 'linked'
+                    and row.get('status') == 'asserted'
+                    and type(ev) is int):
+                publisher_events.add(ev)
+    if removed and base_rm_rows is not None and cand_rm_list is not None:
+        cand_ids = {r['match_id'] for r in cand_rm_list if r.get('match_id')}
+        removed_ids = base_rm_rows.keys() - cand_ids
+        if len(removed_ids) <= REMOVED_RECORDING_MATCHES:
+            non_pub_count = sum(base_rm_rows[mid].get('basis') != 'publisher_link' for mid in removed_ids)
+            if non_pub_count != removed:
+                for mid in removed_ids:
+                    row = base_rm_rows[mid]
+                    if row.get('basis') == 'publisher_link' and type(row.get('event_id')) is int:
+                        publisher_events.add(row['event_id'])
+    publisher_receipts = _publisher_meeting_receipts(publisher_events, new, read_receipt) if publisher_events else {}
+    meeting_prov = _meeting_provenance(base_dir, candidate_dir, publisher_events) if publisher_receipts else {}
+    replacements = (_recording_match_replacements(
+        base_dir, candidate_dir, base, candidate, expected_removed=removed,
+        recaptures=recaptures, new_receipts=new, publisher_receipts=publisher_receipts,
+        meeting_prov=meeting_prov, verified_publisher_removed=verified_publisher_removed,
+        updated_events=updated_events, base_rows=base_rm_rows, cand_list=cand_rm_list,
+    ) if removed else [])
     # A replacement also claims a proceeding video, so its receipt must verify that scoped link.
     wanted = {video: events.copy() for video, events in added.items()}
     for row in replacements or ():
@@ -747,15 +1140,18 @@ def _prove_recording_changes(base_dir, candidate_dir, *, removed, expected, expe
             if row.get('reason') == 'publisher_corroborated':
                 row['candidate_page'] = proof['page_body']
             sources.append(proof)
-        row['page_receipts'] = sources
+        if row.get('reason') != 'publisher_listing_updated':
+            row['page_receipts'] = sources
     if replacements and not reasons:
         facts['replaced_recording_matches'] = replacements
     if empty:
         facts['added_recording_pages'], missing = added_recording_pages(empty, pages, new)
         reasons.extend(missing)
-    linked = {video: events for video, events in added.items() if events}
     if linked:
-        facts['added_recording_events'], missing = _linked_additions(base_dir, candidate_dir, linked, pages)
+        facts['added_recording_events'], missing = _linked_additions(
+            base_dir, candidate_dir, linked, pages,
+            publisher_receipts=publisher_receipts, meeting_prov=meeting_prov, cand_rows=cand_linked_rows,
+        )
         reasons.extend(missing)
     return facts, reasons
 
@@ -819,6 +1215,12 @@ def data_only_causes(report, *, candidate_record, live_records, candidate_receip
               for g in report['files'].get(file, {}).get('groups', ())
               if g['status'] == 'unverified' and not g.get('flag') and not g.get('refetch_only')}
     removed = -counts.get(RECORDING_MATCH_REMOVAL_ID, 0)
+    from viewer_publication.release_comparison import MEETING_UPDATE
+    verified_pub_removed = -sum(
+        g['count'] for g in report['files'].get('recording_matches.parquet', {}).get('groups', ())
+        if g.get('group') == 'removed keys' and g.get('status') == 'verified'
+        and g.get('refetch_only') and g.get('cause') == MEETING_UPDATE and g.get('count', 0) < 0
+    )
     tentative = set()
     if 0 < removed <= REMOVED_RECORDING_MATCHES:
         tentative.add(RECORDING_MATCH_REMOVAL_ID)
@@ -838,10 +1240,13 @@ def data_only_causes(report, *, candidate_record, live_records, candidate_receip
     lost, columns = _column_reasons(base_dir, candidate_dir)
     stopped, proven, link_facts = _link_reasons(report['link_rule'], link_proof if not (reasons or group_reasons or lost) else None, new)
     recording_facts = {}
+    updated_events = report['files'].get('meetings.parquet', {}).get('congress_gov_updates')
     if not (stopped or reasons or group_reasons or lost):
         recording_facts, reasons = _prove_recording_changes(base_dir, candidate_dir, removed=removed, expected=sum(g['count'] for g in additions),
             expected_unlinked=sum(g['count'] for g in additions if g['cause'].startswith('empty event_ids;')),
-            recaptures=link_facts.get('recaptures', ()), new=new, page_proof=recording_page_proof)
+            recaptures=link_facts.get('recaptures', ()), new=new, page_proof=recording_page_proof,
+            read_receipt=read_receipt, verified_publisher_removed=verified_pub_removed,
+            updated_events=updated_events)
     proven_groups = set()
     if 'replaced_recording_matches' in recording_facts:
         proven_groups.add(RECORDING_MATCH_REMOVAL_ID)
@@ -863,8 +1268,13 @@ def data_only_causes(report, *, candidate_record, live_records, candidate_receip
                            group_rows_per_receipt=GROUP_ROWS_PER_RECEIPT, file_rows_per_receipt=FILE_ROWS_PER_RECEIPT,
                            removal_share=REMOVAL_SHARE, removed_documents=REMOVED_DOCUMENTS,
                            column_loss_share=COLUMN_LOSS_SHARE, column_loss_floor=COLUMN_LOSS_FLOOR))
+    has_pub_replacement = any(
+        r.get('reason') == 'publisher_listing_updated' for r in recording_facts.get('replaced_recording_matches', ())
+    )
     recording_causes = {UNLINKED_RECORDINGS_ID: 'A page stored in a new receipt links to each added recording.',
-                        RECORDING_MATCH_REMOVAL_ID: 'Each removed committee-page match has a verified replacement.'}
+                        RECORDING_MATCH_REMOVAL_ID: ('Each removed recording match has a verified replacement.'
+                                                     if has_pub_replacement
+                                                     else 'Each removed committee-page match has a verified replacement.')}
     return [dict(id=group_id(group), count=group['count'], disposition='explained', automatic=True,
                  cause=recording_causes.get(group_id(group), DATA_ONLY_CAUSE),
                  tickets=['ct-618r', 'ct-pz32'] if group_id(group) == RECORDING_MATCH_REMOVAL_ID else ['ct-pz32'])
