@@ -215,6 +215,107 @@ TABLE_SCHEMAS = {kind: pa.schema([SCHEMA.field(name) for name in names])
 FILE_LIMIT = 100_000_000
 SOURCE_FILE_TARGET = 85_000_000
 SOURCE_ROW_GROUP = 512
+# Selective dictionary encoding for browser HTTP byte-range readers (hyparquet):
+# restrict dictionaries to low-cardinality Parquet leaf columns so high-cardinality
+# IDs, titles, URLs, search text, hashes, and free-text values stay PLAIN-encoded
+# instead of stalling range reads behind multi-hundred-KiB dictionary pages.
+DICTIONARY_PAGE_SIZE_LIMIT = 48 * 1024
+# PyArrow evaluates dictionary_pagesize_limit between write_batch_size batches
+# (default 1024); 128 ensures the 48 KiB cap fires inside both SOURCE_ROW_GROUP
+# (512) and 2,048-row detail row groups, matching viewer_publication.archive_parquet.
+WRITE_BATCH_SIZE = 128
+_DICTIONARY_LEAF_PATHS = frozenset({
+    # Scalar low-cardinality columns
+    'chamber',
+    'congress',
+    'committee_level',
+    'committee_type',
+    'source_committee_type',
+    'committee_code',
+    'date',
+    'type',
+    'status',
+    'access',
+    'provider',
+    'category',
+    'selection',
+    'severity',
+    'subject_kind',
+    'meeting_status',
+    'document_type',
+    'participation',
+    'kind',
+    'imported_at',
+    'input_snapshot_id',
+    'identifier_scheme',
+    'identifier_scope',
+    'source_modified_at',
+    # List<string> low-cardinality elements
+    'committee_ids.list.element',
+    'committee_types.list.element',
+    'roles.list.element',
+    'source_document_groups.list.element',
+    # Struct<...> low-cardinality fields
+    *(f'evidence_states.{aspect}' for aspect in ASPECTS),
+    # List<struct<...>> low-cardinality leaf fields
+    'facts.list.element.label',
+    'files.list.element.label',
+    'files.list.element.role',
+    'files.list.element.media_type',
+    'files.list.element.version',
+    'links.list.element.group',
+})
+
+
+def _schema_leaf_paths(schema):
+    """Yield Parquet dot-delimited leaf column paths in Arrow schema order.
+
+    PyArrow's default ``use_compliant_nested_type=True`` emits 3-level Parquet
+    list paths as ``<col>.list.element`` even when the Arrow list child field is
+    named ``item``, and matches ``use_dictionary`` entries against those Parquet
+    leaf paths.
+    """
+    def walk(arrow_type, prefix):
+        if pa.types.is_struct(arrow_type):
+            for idx in range(arrow_type.num_fields):
+                child = arrow_type.field(idx)
+                yield from walk(child.type, f'{prefix}.{child.name}')
+        elif pa.types.is_map(arrow_type):
+            yield from walk(arrow_type.key_type, f'{prefix}.key_value.key')
+            yield from walk(arrow_type.item_type, f'{prefix}.key_value.value')
+        elif (
+            pa.types.is_list(arrow_type)
+            or pa.types.is_large_list(arrow_type)
+            or pa.types.is_fixed_size_list(arrow_type)
+            or pa.types.is_list_view(arrow_type)
+            or pa.types.is_large_list_view(arrow_type)
+        ):
+            yield from walk(arrow_type.value_type, f'{prefix}.list.element')
+        elif pa.types.is_nested(arrow_type):
+            raise TypeError(f'Unsupported nested Arrow type for Parquet leaf path {prefix!r}: {arrow_type}')
+        else:
+            yield prefix
+
+    for field in schema:
+        yield from walk(field.type, field.name)
+
+
+def _dictionary_columns(schema):
+    """Return allowlisted low-cardinality Parquet leaf paths present in ``schema``."""
+    return [path for path in _schema_leaf_paths(schema) if path in _DICTIONARY_LEAF_PATHS]
+
+
+def _writer_kwargs(schema):
+    """Shared ParquetWriter options for browser tables."""
+    return {
+        'compression': 'zstd',
+        'compression_level': 3,
+        'write_statistics': True,
+        'use_dictionary': _dictionary_columns(schema),
+        'dictionary_pagesize_limit': DICTIONARY_PAGE_SIZE_LIMIT,
+        'write_batch_size': WRITE_BATCH_SIZE,
+        'write_page_index': True,
+    }
 
 
 def sources_of(record):
@@ -236,7 +337,7 @@ def _write_table(rows, schema, path, *, row_group_size, prepare_row=None, clear_
     """Convert one row group at a time instead of duplicating the full table."""
     has_files = 'files' in schema.names
     has_facts = 'facts' in schema.names and 'files' in schema.names
-    with pq.ParquetWriter(path, schema, compression='zstd', compression_level=3, write_statistics=True) as writer:
+    with pq.ParquetWriter(path, schema, **_writer_kwargs(schema)) as writer:
         # An empty table still needs the same empty row group as write_table.
         for start in range(0, max(1, len(rows)), row_group_size):
             raw_chunk = rows[start:start + row_group_size]
@@ -475,10 +576,11 @@ def _write_sources(rows, stage):
     if pending is None:  # An empty table still needs the same empty row group as write_table.
         pending = pa.Table.from_pylist([], schema=SOURCE_SCHEMA)
     files = []
+    source_writer_kwargs = _writer_kwargs(SOURCE_SCHEMA)
     while pending is not None:
         path, count = Path(stage) / f'sources-{len(files) + 1}.parquet', 0
         with pa.OSFile(str(path), 'wb') as sink, \
-                pq.ParquetWriter(sink, SOURCE_SCHEMA, compression='zstd', compression_level=3, write_statistics=True) as writer:
+                pq.ParquetWriter(sink, SOURCE_SCHEMA, **source_writer_kwargs) as writer:
             # Close the file before a row group whose in-memory size would take
             # it past the target; written row groups are smaller in practice.
             while pending is not None and (not count or sink.tell() + pending.nbytes <= SOURCE_FILE_TARGET):
