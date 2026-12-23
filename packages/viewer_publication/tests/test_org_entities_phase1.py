@@ -715,6 +715,7 @@ def test_org_sql_explain_plans_clean(tmp_path):
     inputs = [dict(name='appearance_records_resolved', kind='parquet', path=str(app_path))]
     wkm_inp = json_input(tmp_path, 'witness_key_map', [], old_key='Utf8', witness_key='Utf8', status='Utf8')
     inputs.append(wkm_inp)
+    inputs.append(json_input(tmp_path, 'witness_precedence', [], witness_key='Utf8', superseded_by='Utf8'))
     inputs += org_entity_inputs(tmp_path, root=ROOT)
 
     # Check EXPLAIN on org-strings.sql directly over appearance_records_resolved.
