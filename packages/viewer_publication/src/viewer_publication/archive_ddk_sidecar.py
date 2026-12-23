@@ -125,6 +125,20 @@ _LOOKUP_KEYS: tuple[dict[str, Any], ...] = (
     {'dataset': 'detail', 'fields': ['link_key'], 'cardinality': 'one-to-one', 'meaning': 'Lookup one archived document detail record by hex link_key.'},
 )
 
+# Tables whose rows only say that one thing goes with another. The viewer shows them inside
+# the connections of the tables they join, not in the list of datasets.
+_LINKING_TAG = 'kind:linking'
+_LINKING_TABLES = frozenset({
+    'organization_ids',
+    'organization_redirects',
+    'person_aliases',
+    'recording_matches',
+    'retired_links',
+    'url_variants',
+    'witness_key_map',
+    'witness_organizations',
+})
+
 _TABLE_SCOPE_GUIDANCE: dict[str, dict[str, str]] = {
     'nominations': {
         'usage': (
@@ -1913,6 +1927,8 @@ def build_sidecar_descriptor(
             if isinstance(desc_obj, dict):
                 desc_obj['usage'] = scope_guidance['usage']
                 desc_obj['limitations'] = scope_guidance['limitations']
+        if tname in _LINKING_TABLES:
+            contract_for_sidecar['tags'] = [*(contract_for_sidecar.get('tags') or ()), _LINKING_TAG]
         parity_by_table[tname] = table_parity
         table_descriptors.append({
             'table_name': tname,

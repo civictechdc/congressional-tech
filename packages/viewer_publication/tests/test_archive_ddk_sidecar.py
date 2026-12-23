@@ -349,6 +349,7 @@ def test_archive_table_layer_classifications_cover_all_canonical_tables(tmp_path
     canonical = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
     assert set(sidecar.ARCHIVE_TABLE_LAYERS) == set(canonical)
     assert len(sidecar.ARCHIVE_TABLE_LAYERS) == 35
+    assert sidecar._LINKING_TABLES <= set(canonical)
 
     counts = Counter(spec.layer for spec in sidecar.ARCHIVE_TABLE_LAYERS.values())
     assert dict(counts) == {'original': 6, 'source': 8, 'extracted': 2, 'linked': 15, 'answers': 4}
@@ -379,6 +380,24 @@ def test_archive_table_layer_classifications_cover_all_canonical_tables(tmp_path
         'sources': ('original', 'evidence', 'rule'),
         'urls': ('answers', 'application', 'rule'),
     }
+
+
+def test_only_linking_tables_are_marked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    rel_dir, _ = _build_fixture_five_table_dir(tmp_path)
+
+    def marked() -> list[str]:
+        return [
+            t['table_name']
+            for t in sidecar.build_sidecar_descriptor(rel_dir)['tables']
+            if 'kind:linking' in (t['contract'].get('tags') or ())
+        ]
+
+    assert marked() == []
+    monkeypatch.setattr(sidecar, '_LINKING_TABLES', frozenset({'committees'}))
+    assert marked() == ['committees']
+    # The published schema that every later run reads is not changed.
+    monkeypatch.undo()
+    assert marked() == []
 
 
 def test_archive_discovery_metadata(tmp_path: Path) -> None:
