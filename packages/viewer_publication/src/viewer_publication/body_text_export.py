@@ -205,7 +205,8 @@ def footer_sha256(path):
 
 def export(*, engine, work, body_text, detail, readings_table=None, unreadable_files=(), versions=None,
            definition=None, release_id=None, selection=None, incremental_versions=None,
-           validated_text_pin=None, validation_storage_client=None, validation_expected_bucket=None):
+           validated_text_pin=None, validation_storage_client=None, validation_expected_bucket=None,
+           validation_diagnostics=None):
     """Run the export job into ``work`` and write the pointer it would publish beside it.
 
     ``body_text`` and ``readings_table`` are exact native pins (or Parquet stages in tests);
@@ -268,6 +269,7 @@ def export(*, engine, work, body_text, detail, readings_table=None, unreadable_f
         body_text_selection.uncovered_partitions(
             accepted, body_text, validated_text_pin,
             client=validation_storage_client, expected_bucket=validation_expected_bucket,
+            diagnostics=validation_diagnostics,
         )
         if accepted['overrides'] else frozenset()
     )

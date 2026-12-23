@@ -532,6 +532,118 @@ def test_iceberg_unchanged_partitions_since_detects_override_changes_and_fails_c
     ) is True
     assert exact_client.gets == []
 
+    # R2 Data Catalog stores Iceberg table metadata gzipped (*.gz.metadata.json).
+    import gzip as _gzip
+    s3_objects['bt/metadata/00063.gz.metadata.json'] = _gzip.compress(json.dumps(base_meta).encode(), mtime=0)
+    s3_objects['bt/metadata/00064.gz.metadata.json'] = _gzip.compress(json.dumps(base_meta).encode(), mtime=0)
+    s3_objects['bt/metadata/corrupt.gz.metadata.json'] = b'\x1f\x8b\x08\x00corrupt-gzip-bytes'
+    gz_p1 = dict(s3_p1, metadata_location='s3://test-bucket/bt/metadata/00063.gz.metadata.json')
+    gz_p2 = dict(s3_p2, metadata_location='s3://test-bucket/bt/metadata/00064.gz.metadata.json')
+    gz_p3 = dict(s3_p3, metadata_location='s3://test-bucket/bt/metadata/00064.gz.metadata.json')
+    gz_diags = []
+    assert body_text_selection.unchanged_partitions_since(
+        gz_p1, gz_p2, guarded, client=fake, expected_bucket='test-bucket', diagnostics=gz_diags,
+    ) is True
+    assert gz_diags == []
+    assert body_text_selection.unchanged_partitions_since(
+        gz_p1, gz_p3, guarded, client=fake, expected_bucket='test-bucket', diagnostics=gz_diags,
+    ) is False
+    assert gz_diags == ['guarded_partition_changed']
+    corrupt_diags = []
+    assert body_text_selection.unchanged_partitions_since(
+        gz_p1, dict(gz_p2, metadata_location='s3://test-bucket/bt/metadata/corrupt.gz.metadata.json'),
+        guarded, client=fake, expected_bucket='test-bucket', diagnostics=corrupt_diags,
+    ) is False
+    assert len(corrupt_diags) == 1 and corrupt_diags[0].startswith('exception:')
+    # Oversized decompressed gzip payload fails closed via _read_iceberg_json size bound.
+    s3_objects['bt/metadata/huge.gz.metadata.json'] = _gzip.compress(b'{' + b' ' * 2048 + b'}', mtime=0)
+    with pytest.raises(ValueError, match='Decompressed Iceberg metadata exceeds size bound'):
+        body_text_selection._read_iceberg_json(
+            's3://test-bucket/bt/metadata/huge.gz.metadata.json',
+            client=fake, expected_bucket='test-bucket', max_bytes=1024,
+        )
+    # Truncated gzip, gzip with trailing garbage, and non-UTF-8 (plain & gzipped) all fail closed.
+    for name, payload in (
+        ('trunc.gz.metadata.json', _gzip.compress(b'{"ok":true}', mtime=0)[:-4]),
+        ('trail.gz.metadata.json', _gzip.compress(b'{"ok":true}', mtime=0) + b'trailing-garbage'),
+        ('badutf8.metadata.json', b'\xff\xfe\xfd'),
+        ('badutf8.gz.metadata.json', _gzip.compress(b'\xff\xfe\xfd', mtime=0)),
+    ):
+        s3_objects[f'bt/metadata/{name}'] = payload
+        diags = []
+        assert body_text_selection.unchanged_partitions_since(
+            gz_p1, dict(gz_p2, metadata_location=f's3://test-bucket/bt/metadata/{name}'),
+            guarded, client=fake, expected_bucket='test-bucket', diagnostics=diags,
+        ) is False
+        assert len(diags) == 1 and diags[0].startswith('exception:'), (name, diags)
+
+    # Raw size bounds on s3:// (ContentLength and stream), file://, bare path, and negative max_bytes.
+    raw_file = tmp_path / 'oversized.json'
+    raw_file.write_bytes(b'x' * 2048)
+    for uri in (str(raw_file), raw_file.as_uri()):
+        with pytest.raises(ValueError, match='Iceberg metadata exceeds size bound'):
+            body_text_selection._read_iceberg_bytes(uri, max_bytes=1024)
+    with pytest.raises(ValueError, match='nonnegative int'):
+        body_text_selection._read_iceberg_bytes(str(raw_file), max_bytes=-2)
+    s3_objects['bt/metadata/raw-big.json'] = b'x' * 2048
+    with pytest.raises(ValueError, match='Iceberg metadata exceeds size bound'):
+        body_text_selection._read_iceberg_bytes(
+            's3://test-bucket/bt/metadata/raw-big.json',
+            client=fake, expected_bucket='test-bucket', max_bytes=1024,
+        )
+
+    # Real botocore.response.StreamingBody: normal multi-chunk read, truncated ContentLength,
+    # upfront ContentLength > max_bytes, and mid-stream urllib3.exceptions.ReadTimeoutError.
+    from botocore.response import StreamingBody
+    from urllib3.exceptions import ReadTimeoutError as Urllib3ReadTimeoutError
+
+    class StreamingClient:
+        def __init__(self, *, mode='ok'):
+            self.mode = mode
+            self.closed = []
+
+        def get_object(self, Bucket, Key):
+            if Bucket != 'test-bucket' or Key not in s3_objects:
+                raise FileNotFoundError(f'{Bucket}/{Key}')
+            data = s3_objects[Key]
+            if self.mode == 'truncate' and Key.endswith('.avro'):
+                raw = io.BytesIO(data[: max(1, len(data) // 2)])
+                body = StreamingBody(raw, len(data))
+                return {'Body': body, 'ContentLength': len(data)}
+            if self.mode == 'timeout' and Key.endswith('.avro'):
+                class _TimeoutRaw:
+                    def read(self, _amt=None):
+                        raise Urllib3ReadTimeoutError(None, 'https://r2.invalid', 'Read timed out.')
+                    def close(self):
+                        pass
+                return {'Body': StreamingBody(_TimeoutRaw(), len(data)), 'ContentLength': len(data)}
+            if self.mode == 'oversized_header':
+                raw = io.BytesIO(data)
+                return {'Body': StreamingBody(raw, len(data)), 'ContentLength': 999_999_999}
+            return {'Body': StreamingBody(io.BytesIO(data), len(data)), 'ContentLength': len(data)}
+
+    assert body_text_selection.unchanged_partitions_since(
+        gz_p1, gz_p2, guarded, client=StreamingClient(mode='ok'), expected_bucket='test-bucket',
+    ) is True
+    trunc_diags = []
+    assert body_text_selection.unchanged_partitions_since(
+        gz_p1, gz_p2, guarded, client=StreamingClient(mode='truncate'),
+        expected_bucket='test-bucket', diagnostics=trunc_diags,
+    ) is False
+    assert trunc_diags == ['exception:IncompleteReadError']
+    timeout_diags = []
+    assert body_text_selection.unchanged_partitions_since(
+        gz_p1, gz_p2, guarded, client=StreamingClient(mode='timeout'),
+        expected_bucket='test-bucket', diagnostics=timeout_diags,
+    ) is False
+    assert timeout_diags == ['exception:ReadTimeoutError']
+    with pytest.raises(ValueError, match='Iceberg metadata exceeds size bound'):
+        body_text_selection._read_iceberg_bytes(
+            's3://test-bucket/bt/metadata/00063.gz.metadata.json',
+            client=StreamingClient(mode='oversized_header'),
+            expected_bucket='test-bucket', max_bytes=1024,
+        )
+
 
 def test_plan_skips_invalid_selected_text_with_valid_proof_and_keeps_outcome_check(tmp_path):
     """`body_text.plan()` omits `invalid_selected_text` on verified unchanged snapshots while keeping outcome checks."""
@@ -634,3 +746,42 @@ def test_plan_skips_invalid_selected_text_with_valid_proof_and_keeps_outcome_che
         assert 'invalid_selected_text' in q3
         assert third['validated_text']['skipped_text_scan'] is False
         assert third['validated_text']['validated_partitions'] == [['pdf_text', ov_ver]]
+
+
+def test_validation_queries_and_metadata_int_guards():
+    """Malformed text_partitions raises ValueError (empty skips), and JSON int guards reject booleans."""
+    selection = {
+        'overrides': [{'body_sha256': 'a' * 64, 'parser': 'pdf_text', 'parser_version': 'v1', 'status': 'completed'}],
+    }
+    assert [q['name'] for q in body_text_selection.validation_queries(selection, text_table='body_text', text_partitions=())] == [
+        'invalid_selected_outcomes'
+    ]
+    for malformed in ('pdf_text', [('pdf_text', '')], [('pdf_text',)], [123]):
+        with pytest.raises(ValueError, match='Invalid text_partitions'):
+            body_text_selection.validation_queries(selection, text_table='body_text', text_partitions=malformed)
+
+    # Booleans (True == 1, False == 0) must never match Iceberg integer IDs.
+    assert body_text_selection._schema_by_id({'schemas': [{'schema-id': False, 'fields': []}]}, 0) is None
+    assert body_text_selection._schema_by_id({'schemas': [{'schema-id': True, 'fields': []}]}, 1) is None
+    assert body_text_selection._identity_parser_spec_positions({
+        'partition-specs': [{'spec-id': False, 'fields': [
+            {'transform': 'identity', 'source-id': 1}, {'transform': 'identity', 'source-id': 2},
+        ]}],
+        'schemas': [{'fields': [
+            {'id': 1, 'name': 'parser', 'type': 'string'},
+            {'id': 2, 'name': 'parser_version', 'type': 'string'},
+        ]}],
+    }, 0) is None
+    assert body_text_selection._identity_parser_spec_positions({
+        'partition-specs': [{'spec-id': 0, 'fields': [
+            {'transform': 'identity', 'source-id': True}, {'transform': 'identity', 'source-id': 2},
+        ]}],
+        'schemas': [{'fields': [
+            {'id': 1, 'name': 'parser', 'type': 'string'},
+            {'id': 2, 'name': 'parser_version', 'type': 'string'},
+        ]}],
+    }, 0) is None
+    assert body_text_selection._snapshot_manifest_list_uri({
+        'format-version': 2, 'table-uuid': 'u',
+        'snapshots': [{'snapshot-id': True, 'schema-id': 0, 'manifest-list': 's3://b/ml.avro'}],
+    }, table_uuid='u', snapshot_id=1, schema_id=0) is None

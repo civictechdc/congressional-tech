@@ -3216,7 +3216,7 @@ def prepare_model_inputs(*,captures,readings,filename_readings,parser_versions,c
           **{p:parser_versions[p] for p in compatible_versions.DERIVED_PARSERS if p in parser_versions}}
     entries=compatible_versions.load_registry(current=pins,path=registry or Path(root)/'model/registries/compatible-versions.json')
     inputs.append(compatible_versions.accepted_versions_input(scratch,entries,pins=pins))
-    from viewer_publication.release_gate import ledger_inputs
+    from viewer_publication.archive_ledger_inputs import ledger_inputs
     inputs += ledger_inputs(scratch/'ledger',prior_links=prior_links,base_retired=base_retired,base_release_id=base_release_id)
     # Provenance is immutable input data; JSON columns with heterogeneous values
     # are projected once by the native reader before policy joins.

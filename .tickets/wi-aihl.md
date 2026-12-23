@@ -1,6 +1,6 @@
 ---
 id: wi-aihl
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-12-21T14:28:26Z
@@ -62,3 +62,7 @@ PR #386 (symmetric Senate canonical connected components) and cause-record PR #3
 **2026-12-22T18:25:00Z**
 
 Split Step 2 (SpicyEngine sync vars/secrets and live release alignment) to P1 ticket ct-8m30 after live health audit showed SpicyEngine serving 0e457cad6223 (three releases behind 008428d4271f) because SPICYENGINE_ORIGIN / SPICYENGINE_SYNC_URL / SPICYENGINE_SYNC_TOKEN are unset in GitHub Actions and run 51112537873 silently logged no_sync_url skip. wi-aihl remains open until tonight's 2026-12-23 03:23 UTC unattended scheduled publish passes and ct-8m30 resolves Step 2.
+
+**2026-12-23T06:25:00Z**
+
+Unattended scheduled publish 51241405747 (workflow_run on 356b57ca, triggered by scheduled capture 51238071818) succeeded end-to-end and promoted 830eb51d5abc0aea61a0aa0b5726e245c28d653abc5336765b1d2468a8a2543d live at 2026-12-23T06:02:51Z. data_only_night.py automatically cleared all 58 groups across 2,068 new receipt records from 9 batch receipts with reasons=[], link_rule.ok=true, and 0 lost witness/person/organization keys. Live manifest.json, derived/body_text/current.json, and hosted MCP /ready (v0.6.7) all agree on 830eb51d5abc, and Step 17's non-silent SpicyEngine drift probe (PR #390) fired cleanly. Closing wi-aihl; host-side SpicyEngine corpus alignment continues under ct-8m30.
