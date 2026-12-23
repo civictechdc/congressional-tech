@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from hashlib import file_digest, sha256
 import http.client
 import json
@@ -593,17 +594,220 @@ def _load_cached_manifest_fallback(
 # --- Local catalog / pack / publication discovery ---
 
 
+def _normalize_dir_arg(raw: str | Path | None) -> Path | None:
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text:
+        return None
+    return Path(text).expanduser()
+
+
+def _resolve_local_source_preference(
+    *,
+    pack_dir: str | Path | None = None,
+    catalog_dir: str | Path | None = None,
+) -> tuple[Path | None, Path | None, bool]:
+    """Return ``(explicit_pack, explicit_cat, prefer_catalog)`` with symmetric kwarg/env precedence."""
+    explicit_pack = _normalize_dir_arg(pack_dir)
+    explicit_cat = _normalize_dir_arg(catalog_dir)
+    env_pack = _normalize_dir_arg(os.environ.get('SPICYENTITIES_PACK_DIR'))
+    env_cat = _normalize_dir_arg(os.environ.get('SPICYENTITIES_CATALOG_DIR'))
+    prefer_catalog = (
+        (explicit_cat is not None and explicit_pack is None)
+        or (explicit_pack is None and explicit_cat is None and env_cat is not None and env_pack is None)
+    )
+    return explicit_pack, explicit_cat, prefer_catalog
+
+
+def _resolve_catalog_uri(root: Path, uri: Any) -> Path | None:
+    """Resolve a local ``file://`` or catalog-relative URI safely to an existing file."""
+    if not isinstance(uri, str):
+        return None
+    raw = uri.strip()
+    if not raw or '\x00' in raw:
+        return None
+    parsed = urlsplit(raw)
+    if parsed.query or parsed.fragment:
+        return None
+    path_str = unquote(parsed.path)
+    if not path_str or '\x00' in path_str:
+        return None
+
+    try:
+        if parsed.scheme == 'file':
+            if parsed.netloc.lower() not in ('', 'localhost'):
+                return None
+            file_path = Path(path_str)
+            if not file_path.is_absolute():
+                return None
+            candidate = file_path.resolve(strict=True)
+            return candidate if candidate.is_file() else None
+        if parsed.scheme != '' or parsed.netloc != '':
+            return None
+        rel_path = Path(path_str)
+        if rel_path.is_absolute():
+            return None
+        resolved_root = root.resolve(strict=True)
+        candidate = (resolved_root / rel_path).resolve(strict=True)
+        candidate.relative_to(resolved_root)
+        return candidate if candidate.is_file() else None
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def _is_parquet_rep(rep: dict[str, Any]) -> bool:
+    media = str(rep.get('mediaType') or rep.get('format') or '').strip().lower()
+    if media:
+        return 'parquet' in media
+    for key in ('location', 'uri'):
+        val = rep.get(key)
+        if isinstance(val, str) and unquote(urlsplit(val.strip()).path).lower().endswith('.parquet'):
+            return True
+    return False
+
+
+def _resolve_version_file(
+    root: Path,
+    ver: dict[str, Any],
+    reps_by_ver: dict[str, list[dict[str, Any]]],
+) -> Path | None:
+    if ver.get('retention') not in (None, 'present'):
+        return None
+    rep_candidates: list[dict[str, Any]] = []
+    ver_id = ver.get('id')
+    if isinstance(ver_id, str) and ver_id:
+        rep_candidates.extend(reps_by_ver.get(ver_id, ()))
+    inline_reps = ver.get('representations')
+    if isinstance(inline_reps, list):
+        rep_candidates.extend(r for r in inline_reps if isinstance(r, dict))
+
+    parquet_reps = [
+        r for r in rep_candidates
+        if r.get('availability') in (None, 'available') and _is_parquet_rep(r)
+    ]
+    for rep in parquet_reps:
+        for key in ('location', 'uri'):
+            p = _resolve_catalog_uri(root, rep.get(key))
+            if p is not None:
+                return p
+
+    ref = ver.get('reference')
+    if isinstance(ref, dict):
+        val = ref.get('value')
+        if isinstance(val, dict):
+            for key in ('location', 'uri'):
+                p = _resolve_catalog_uri(root, val.get(key))
+                if p is not None and p.suffix.lower() == '.parquet':
+                    return p
+    return None
+
+
+def _parse_observed_at(raw: Any) -> tuple[int, datetime]:
+    """Parse an ISO-8601 ``observedAt`` timestamp into a UTC sort key."""
+    min_utc = datetime.min.replace(tzinfo=timezone.utc)
+    if not isinstance(raw, str):
+        return (0, min_utc)
+    text = raw.strip()
+    if not text:
+        return (0, min_utc)
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return (0, min_utc)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        dt = dt.astimezone(timezone.utc)
+    return (1, dt)
+
+
+def _format_as_of(raw: Any) -> str | None:
+    if not isinstance(raw, str):
+        return None
+    clean = raw.strip()
+    if not clean:
+        return None
+    return clean[:10] if re.fullmatch(r'\d{4}-\d{2}-\d{2}(?:[T ].*)?', clean) else clean
+
+
+def _extract_selected_release(cat_doc: dict[str, Any]) -> tuple[set[str], str | None]:
+    """Return ``(selected_version_ids, as_of)`` from DDK catalog metadata."""
+    as_of: str | None = None
+    for key in ('asOf', 'as_of'):
+        raw_as_of = cat_doc.get(key)
+        if isinstance(raw_as_of, str) and raw_as_of.strip():
+            as_of = raw_as_of.strip()
+            break
+
+    releases_by_id: dict[str, dict[str, Any]] = {
+        rel['id']: rel
+        for rel in (cat_doc.get('releases') or ())
+        if isinstance(rel, dict) and isinstance(rel.get('id'), str)
+    }
+    selections = [sel for sel in (cat_doc.get('selections') or ()) if isinstance(sel, dict)]
+    cur_sel = cat_doc.get('currentSelection')
+    explicit_release = (
+        cur_sel['release'].strip()
+        if isinstance(cur_sel, dict) and isinstance(cur_sel.get('release'), str) and cur_sel['release'].strip()
+        else None
+    )
+
+    selected_release_id: str | None = None
+    if explicit_release is not None:
+        selected_release_id = explicit_release
+        if as_of is None:
+            rel_sels = [sel for sel in selections if sel.get('release') == explicit_release]
+            if rel_sels:
+                latest_rel_sel = sorted(rel_sels, key=lambda s: _parse_observed_at(s.get('observedAt')))[-1]
+                as_of = _format_as_of(latest_rel_sel.get('observedAt'))
+    else:
+        matched_selections: list[dict[str, Any]] = []
+        if cur_sel is None:
+            matched_selections = selections
+        elif isinstance(cur_sel, dict):
+            cur_auth = cur_sel.get('authority')
+            cur_purpose = cur_sel.get('purpose')
+            for sel in selections:
+                if cur_auth is not None and sel.get('authority') != cur_auth:
+                    continue
+                if cur_purpose is not None and sel.get('purpose') != cur_purpose:
+                    continue
+                matched_selections.append(sel)
+
+        if matched_selections:
+            latest_sel = sorted(matched_selections, key=lambda s: _parse_observed_at(s.get('observedAt')))[-1]
+            raw_rel = latest_sel.get('release')
+            if isinstance(raw_rel, str) and raw_rel.strip():
+                selected_release_id = raw_rel.strip()
+            if as_of is None:
+                as_of = _format_as_of(latest_sel.get('observedAt'))
+
+    selected_version_ids: set[str] = set()
+    if selected_release_id is not None:
+        rel = releases_by_id.get(selected_release_id)
+        if rel:
+            selected_version_ids.update(m for m in (rel.get('members') or ()) if isinstance(m, str))
+    elif cur_sel is None and not selections and len(releases_by_id) == 1:
+        sole_rel = next(iter(releases_by_id.values()))
+        selected_version_ids.update(m for m in (sole_rel.get('members') or ()) if isinstance(m, str))
+
+    return selected_version_ids, as_of
+
+
 def _discover_local_catalog(
     explicit_dir: str | Path | None = None,
     expected_lock: str | None = None,
 ) -> tuple[Path, str, dict[str, Path], str | None] | None:
-    candidates: list[Path] = []
-    if explicit_dir:
-        candidates.append(Path(explicit_dir).expanduser())
-    env_dir = os.environ.get('SPICYENTITIES_CATALOG_DIR', '').strip()
-    if env_dir:
-        candidates.append(Path(env_dir).expanduser())
-    candidates.append(Path.home() / 'Work' / 'artifacts' / 'spicyentities-cat-20261204' / 'spicyentities-cat')
+    explicit_path = _normalize_dir_arg(explicit_dir)
+    if explicit_path is not None:
+        candidates = [explicit_path]
+    else:
+        env_path = _normalize_dir_arg(os.environ.get('SPICYENTITIES_CATALOG_DIR'))
+        if env_path is not None:
+            candidates = [env_path]
+        else:
+            candidates = [Path.home() / 'Work' / 'artifacts' / 'spicyentities-cat-20261204' / 'spicyentities-cat']
 
     for raw in candidates:
         if not (raw / 'catalog.lock.json').is_file():
@@ -624,39 +828,96 @@ def _discover_local_catalog(
             if found is None:
                 continue
             root = found
-        cat_doc = json.loads((root / 'catalog.ddk.json').read_text(encoding='utf-8'))
+        ddk_path = root / 'catalog.ddk.json'
+        if not ddk_path.is_file():
+            continue
+        cat_doc = json.loads(ddk_path.read_text(encoding='utf-8'))
         if cat_doc.get('id') != 'urn:spicyentities:catalog':
             continue
-        as_of = None
+
+        selected_version_ids, as_of = _extract_selected_release(cat_doc)
+
+        reps_by_ver: dict[str, list[dict[str, Any]]] = {}
+        for rep in cat_doc.get('representations') or ():
+            if isinstance(rep, dict) and isinstance(rep.get('version'), str):
+                reps_by_ver.setdefault(rep['version'], []).append(rep)
+
+        top_versions_by_key: dict[str, list[dict[str, Any]]] = {}
+        raw_top_versions = cat_doc.get('versions')
+        if isinstance(raw_top_versions, list):
+            for ver in raw_top_versions:
+                if not isinstance(ver, dict):
+                    continue
+                keys = {
+                    ver[k]
+                    for k in ('dataset', 'datasetId', 'alias')
+                    if isinstance(ver.get(k), str) and ver[k]
+                }
+                for key in keys:
+                    top_versions_by_key.setdefault(key, []).append(ver)
+
         table_paths: dict[str, Path] = {}
         for ds in cat_doc.get('datasets', ()):
+            if not isinstance(ds, dict):
+                continue
             alias = ds.get('alias')
-            versions = ds.get('versions') or []
-            if not alias or not versions:
+            if not isinstance(alias, str) or not alias:
                 continue
-            reps = versions[0].get('representations') or []
-            if not reps:
-                continue
-            uri = reps[0].get('uri') or ''
-            if uri.startswith('file://'):
-                p = Path(unquote(urlsplit(uri).path))
+            ds_id = ds.get('id') if isinstance(ds.get('id'), str) else None
+
+            top_cands: list[dict[str, Any]] = []
+            seen_ver_objs: set[int] = set()
+            for lookup_key in (alias, ds_id):
+                if not lookup_key:
+                    continue
+                for ver in top_versions_by_key.get(lookup_key, ()):
+                    if id(ver) not in seen_ver_objs:
+                        seen_ver_objs.add(id(ver))
+                        top_cands.append(ver)
+
+            resolved_path: Path | None = None
+            if top_cands:
+                selected_cands = [
+                    v for v in top_cands
+                    if isinstance(v.get('id'), str) and v['id'] in selected_version_ids
+                ]
+                if selected_version_ids and selected_cands:
+                    cands_to_try = list(reversed(selected_cands))
+                else:
+                    cands_to_try = list(reversed(top_cands))
+                for ver in cands_to_try:
+                    resolved_path = _resolve_version_file(root, ver, reps_by_ver)
+                    if resolved_path is not None:
+                        break
             else:
-                p = (root / uri).resolve()
-            if p.is_file():
-                table_paths[alias] = p
+                # Legacy fallback to dataset-nested versions only when top-level versions
+                # are absent or contain no entries for this dataset.
+                legacy_versions = ds.get('versions')
+                if isinstance(legacy_versions, list):
+                    for ver in legacy_versions:
+                        if not isinstance(ver, dict):
+                            continue
+                        resolved_path = _resolve_version_file(root, ver, reps_by_ver)
+                        if resolved_path is not None:
+                            break
+
+            if resolved_path is not None:
+                table_paths[alias] = resolved_path
         if {'answers/entity-resolution', 'linked/entity-identifiers', 'linked/people', 'linked/organizations'} <= set(table_paths):
             return root, digest, table_paths, as_of
     return None
 
 
 def _discover_local_pack(explicit_dir: str | Path | None = None) -> tuple[Path, dict[str, Any]] | None:
-    candidates: list[Path] = []
-    if explicit_dir:
-        candidates.append(Path(explicit_dir).expanduser())
-    env_dir = os.environ.get('SPICYENTITIES_PACK_DIR', '').strip()
-    if env_dir:
-        candidates.append(Path(env_dir).expanduser())
-    candidates.append(Path.home() / 'Work' / 'artifacts' / 'spicyentities-public-lookup-pack')
+    explicit_path = _normalize_dir_arg(explicit_dir)
+    if explicit_path is not None:
+        candidates = [explicit_path]
+    else:
+        env_path = _normalize_dir_arg(os.environ.get('SPICYENTITIES_PACK_DIR'))
+        if env_path is not None:
+            candidates = [env_path]
+        else:
+            candidates = [Path.home() / 'Work' / 'artifacts' / 'spicyentities-public-lookup-pack']
     for d in candidates:
         mf = d / 'manifest.json'
         if mf.is_file():
@@ -669,10 +930,9 @@ def _discover_local_pack(explicit_dir: str | Path | None = None) -> tuple[Path, 
 def _discover_local_publication(
     explicit_dir: str | Path | None = None,
 ) -> tuple[VerifiedRelationshipsSource | None, str | None]:
-    raw_dir = explicit_dir or os.environ.get('SPICYENTITIES_PUBLICATION_DIR', '').strip() or None
-    if not raw_dir:
+    pub_dir = _normalize_dir_arg(explicit_dir) or _normalize_dir_arg(os.environ.get('SPICYENTITIES_PUBLICATION_DIR'))
+    if pub_dir is None:
         return None, None
-    pub_dir = Path(raw_dir).expanduser()
     if not pub_dir.is_dir():
         return None, f'SpicyEntities publication directory not found: {pub_dir}'
     pub_root = pub_dir.resolve()
@@ -730,21 +990,30 @@ def _acquire_relationships_source(
     cache_dir: str | Path | None = None,
     timeout: float = _DEFAULT_TIMEOUT_SECONDS,
 ) -> tuple[VerifiedRelationshipsSource | None, str | None]:
+    explicit_cat = _normalize_dir_arg(catalog_dir)
+    explicit_pub = _normalize_dir_arg(publication_dir)
+    explicit_pub_url = (
+        publication_manifest_url.strip()
+        if isinstance(publication_manifest_url, str) and publication_manifest_url.strip()
+        else None
+    )
+    env_pub_dir = _normalize_dir_arg(os.environ.get('SPICYENTITIES_PUBLICATION_DIR'))
+    env_pub_url = os.environ.get('SPICYENTITIES_PUBLICATION_URL', '').strip() or None
+
     # 1. Explicit or env local publication directory (verified against publication.v1.json)
-    if publication_dir is not None or (
-        catalog_dir is None
-        and publication_manifest_url is None
-        and os.environ.get('SPICYENTITIES_PUBLICATION_DIR', '').strip()
+    if explicit_pub is not None or (
+        explicit_cat is None
+        and explicit_pub_url is None
+        and env_pub_dir is not None
     ):
-        src, err = _discover_local_publication(publication_dir)
+        src, err = _discover_local_publication(explicit_pub)
         if src is not None or err is not None:
             return src, err
 
-    # 2. Local compiled SpicyEntities DDK catalog (unless a remote publication URL was explicitly configured)
-    env_pub_url = os.environ.get('SPICYENTITIES_PUBLICATION_URL', '').strip() or None
-    if publication_manifest_url is None and env_pub_url is None:
+    # 2. Local compiled SpicyEntities DDK catalog (unless a remote publication URL takes precedence)
+    if explicit_pub_url is None and (explicit_cat is not None or env_pub_url is None):
         pinned_lock = os.environ.get('SPICYENTITIES_LOCK_SHA256', '').strip() or None
-        local_cat = _discover_local_catalog(catalog_dir, expected_lock=pinned_lock)
+        local_cat = _discover_local_catalog(explicit_cat, expected_lock=pinned_lock)
         if local_cat is not None:
             _root, digest, paths, as_of = local_cat
             rel_path = paths.get('answers/projected-relationships')
@@ -763,13 +1032,10 @@ def _acquire_relationships_source(
                 )
 
     # 3. Remote published publication.v1.json (fail-closed SHA-256 + redirect/prefix verified + cached)
-    raw_url = (
-        publication_manifest_url
-        or os.environ.get('SPICYENTITIES_PUBLICATION_URL', '').strip()
-        or DEFAULT_PUBLICATION_MANIFEST_URL
-    )
-    is_default_temp = cache_dir is None and not os.environ.get('SPICYENTITIES_CACHE_DIR', '').strip()
-    cache_root = Path(cache_dir).expanduser() if cache_dir is not None else _default_cache_dir()
+    raw_url = explicit_pub_url or env_pub_url or DEFAULT_PUBLICATION_MANIFEST_URL
+    explicit_cache = _normalize_dir_arg(cache_dir)
+    is_default_temp = explicit_cache is None and _normalize_dir_arg(os.environ.get('SPICYENTITIES_CACHE_DIR')) is None
+    cache_root = explicit_cache if explicit_cache is not None else _default_cache_dir()
 
     try:
         validated_url = _validate_http_url(raw_url)
@@ -841,7 +1107,8 @@ def _resolve_entity_briefs(
     entity_ids: Sequence[str],
     *,
     rel_source: VerifiedRelationshipsSource,
-    pack_dir: Path | None = None,
+    pack_dir: str | Path | None = None,
+    catalog_dir: str | Path | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Resolve canonical names & kind details for counterparty entity IDs (publishable-only)."""
     wanted = sorted({str(eid).strip() for eid in entity_ids if str(eid or '').strip()})
@@ -850,7 +1117,8 @@ def _resolve_entity_briefs(
 
     briefs: dict[str, dict[str, Any]] = {}
     # 1. Prefer people/organizations from the same verified source (catalog or local publication)
-    if rel_source.people_path is not None and rel_source.people_path.is_file():
+    people_covered = rel_source.people_path is not None and rel_source.people_path.is_file()
+    if people_covered:
         ppl_ids = [e for e in wanted if e.startswith('person:')]
         if ppl_ids:
             pq_ppl = f"read_parquet('{_escape_sql(rel_source.people_path)}')"
@@ -860,7 +1128,8 @@ def _resolve_entity_briefs(
             ).fetchall():
                 briefs[str(pid)] = {'canonical_name': cname, 'entity_kind': 'person', 'kind_detail': role}
 
-    if rel_source.organizations_path is not None and rel_source.organizations_path.is_file():
+    orgs_covered = rel_source.organizations_path is not None and rel_source.organizations_path.is_file()
+    if orgs_covered:
         org_ids = [e for e in wanted if e.startswith('org:')]
         if org_ids:
             pq_org = f"read_parquet('{_escape_sql(rel_source.organizations_path)}')"
@@ -870,24 +1139,58 @@ def _resolve_entity_briefs(
             ).fetchall():
                 briefs[str(oid)] = {'canonical_name': cname, 'entity_kind': 'organization', 'kind_detail': okind}
 
-    missing = [e for e in wanted if e not in briefs]
+    missing = [
+        e for e in wanted
+        if e not in briefs
+        and not (people_covered and e.startswith('person:'))
+        and not (orgs_covered and e.startswith('org:'))
+    ]
     if not missing:
         return briefs
 
-    # 2. Fall back to local verified public lookup pack entities.parquet if present
-    local_pack = _discover_local_pack(pack_dir)
-    if local_pack is not None:
-        pdir, manifest = local_pack
-        ent_rel = manifest.get('files', {}).get('entities', {}).get('path')
-        if ent_rel:
-            ent_file = pdir / ent_rel
-            if ent_file.is_file():
-                pq_ent = f"read_parquet('{_escape_sql(ent_file)}')"
-                for eid, ekind, cname, kdetail in con.execute(
-                    f"SELECT entity_id, entity_kind, canonical_name, kind_detail FROM {pq_ent} WHERE list_contains(?, entity_id)",
-                    [missing],
+    # 2. Fall back to local verified public lookup pack or local catalog (with symmetric precedence)
+    explicit_pack, explicit_cat, prefer_catalog = _resolve_local_source_preference(
+        pack_dir=pack_dir,
+        catalog_dir=catalog_dir,
+    )
+    used_pack = False
+    if not prefer_catalog:
+        local_pack = _discover_local_pack(explicit_pack)
+        if local_pack is not None:
+            used_pack = True
+            pdir, manifest = local_pack
+            ent_rel = manifest.get('files', {}).get('entities', {}).get('path')
+            if ent_rel:
+                ent_file = pdir / ent_rel
+                if ent_file.is_file():
+                    pq_ent = f"read_parquet('{_escape_sql(ent_file)}')"
+                    for eid, ekind, cname, kdetail in con.execute(
+                        f"SELECT entity_id, entity_kind, canonical_name, kind_detail FROM {pq_ent} WHERE list_contains(?, entity_id)",
+                        [missing],
+                    ).fetchall():
+                        briefs[str(eid)] = {'canonical_name': cname, 'entity_kind': ekind, 'kind_detail': kdetail}
+
+    if not used_pack:
+        pinned_lock = os.environ.get('SPICYENTITIES_LOCK_SHA256', '').strip() or None
+        local_cat = _discover_local_catalog(explicit_cat, expected_lock=pinned_lock)
+        if local_cat is not None:
+            _root, _digest, paths, _as_of = local_cat
+            ppl_ids = [e for e in missing if e.startswith('person:')]
+            if ppl_ids and 'linked/people' in paths:
+                pq_ppl = f"read_parquet('{_escape_sql(paths['linked/people'])}')"
+                for pid, cname, role in con.execute(
+                    f"SELECT person_id, canonical_name, primary_role FROM {pq_ppl} WHERE audience = 'publishable' AND list_contains(?, person_id)",
+                    [ppl_ids],
                 ).fetchall():
-                    briefs[str(eid)] = {'canonical_name': cname, 'entity_kind': ekind, 'kind_detail': kdetail}
+                    briefs[str(pid)] = {'canonical_name': cname, 'entity_kind': 'person', 'kind_detail': role}
+            org_ids = [e for e in missing if e.startswith('org:')]
+            if org_ids and 'linked/organizations' in paths:
+                pq_org = f"read_parquet('{_escape_sql(paths['linked/organizations'])}')"
+                for oid, cname, okind in con.execute(
+                    f"SELECT org_id, canonical_name, org_kind FROM {pq_org} WHERE audience = 'publishable' AND list_contains(?, org_id)",
+                    [org_ids],
+                ).fetchall():
+                    briefs[str(oid)] = {'canonical_name': cname, 'entity_kind': 'organization', 'kind_detail': okind}
 
     return briefs
 
@@ -1101,23 +1404,28 @@ def resolve_spicy_entity(
 
     result: dict[str, Any] | None = None
 
-    # 1. Prefer local verified public lookup pack (fastest, guaranteed publishable-only)
-    local_pack = _discover_local_pack(pack_dir)
-    if local_pack is not None and catalog_dir is None:
-        pdir, manifest = local_pack
-        result = _resolve_from_pack(
-            system=system,
-            identifier=ident,
-            entity_kind=entity_kind,
-            limit=limit,
-            pack_dir=pdir,
-            manifest=manifest,
-        )
+    # 1. Prefer local verified public lookup pack unless a local catalog was explicitly selected
+    explicit_pack, explicit_cat, prefer_catalog = _resolve_local_source_preference(
+        pack_dir=pack_dir,
+        catalog_dir=catalog_dir,
+    )
+    if not prefer_catalog:
+        local_pack = _discover_local_pack(explicit_pack)
+        if local_pack is not None:
+            pdir, manifest = local_pack
+            result = _resolve_from_pack(
+                system=system,
+                identifier=ident,
+                entity_kind=entity_kind,
+                limit=limit,
+                pack_dir=pdir,
+                manifest=manifest,
+            )
 
     # 2. Local compiled SpicyEntities DDK catalog (digest-verified, publishable-only)
     if result is None:
         pinned_lock = os.environ.get('SPICYENTITIES_LOCK_SHA256', '').strip() or None
-        local_cat = _discover_local_catalog(catalog_dir, expected_lock=pinned_lock)
+        local_cat = _discover_local_catalog(explicit_cat, expected_lock=pinned_lock)
         if local_cat is not None:
             _root, digest, paths, as_of = local_cat
             con = duckdb.connect(':memory:')
@@ -1162,6 +1470,9 @@ def resolve_spicy_entity(
                             'rule': w[3], 'chamber': w[4], 'disposition': w[5], 'ruling': w[6],
                         })
 
+                id_cols = {c[0] for c in con.execute(f"DESCRIBE SELECT * FROM {pq_ids}").fetchall()}
+                ids_aud_sql = "AND audience = 'publishable'" if 'audience' in id_cols else ''
+
                 if norm == 'entity_id':
                     eids = [ident]
                 else:
@@ -1173,9 +1484,10 @@ def resolve_spicy_entity(
                     eids = [
                         r[0]
                         for r in con.execute(
-                            f"SELECT DISTINCT COALESCE(person_id, org_id) FROM {pq_ids} WHERE list_contains(?, source_system) AND source_identifier = ? {kind_sql} LIMIT ?",
+                            f"SELECT DISTINCT COALESCE(person_id, org_id) FROM {pq_ids} WHERE list_contains(?, source_system) AND source_identifier = ? {kind_sql} {ids_aud_sql} LIMIT ?",
                             params,
                         ).fetchall()
+                        if r[0] is not None
                     ]
 
                 entities: list[dict[str, Any]] = []
@@ -1202,7 +1514,7 @@ def resolve_spicy_entity(
                             'external_url': external_url(s_sys, s_val),
                         }
                         for s_sys, s_val, is_p in con.execute(
-                            f"SELECT source_system, source_identifier, COALESCE(is_primary, FALSE) FROM {pq_ids} WHERE COALESCE(person_id, org_id) = ? ORDER BY is_primary DESC, source_system, source_identifier LIMIT 25",
+                            f"SELECT source_system, source_identifier, COALESCE(is_primary, FALSE) FROM {pq_ids} WHERE COALESCE(person_id, org_id) = ? {ids_aud_sql} ORDER BY COALESCE(is_primary, FALSE) DESC, source_system, source_identifier LIMIT 25",
                             [eid],
                         ).fetchall()
                     ]
@@ -1466,7 +1778,13 @@ def get_spicy_entity_relationships(
             if row[10]:
                 name_ids.add(str(row[10]))
 
-        briefs = _resolve_entity_briefs(con, sorted(name_ids), rel_source=rel_source, pack_dir=Path(pack_dir) if pack_dir else None)
+        briefs = _resolve_entity_briefs(
+            con,
+            sorted(name_ids),
+            rel_source=rel_source,
+            pack_dir=_normalize_dir_arg(pack_dir),
+            catalog_dir=_normalize_dir_arg(catalog_dir),
+        )
 
         # Include any names already resolved during system+identifier lookup
         for ent in resolved_entities:
