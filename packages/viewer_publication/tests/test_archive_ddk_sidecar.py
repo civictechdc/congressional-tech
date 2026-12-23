@@ -445,7 +445,7 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
     assert any(k['dataset'] == 'organization-ids' and k['fields'] == ['scheme', 'value'] for k in lookup_keys)
     nom_table = next(t for t in descriptor['tables'] if t['table_name'] == 'nominations')
     assert 'spicygov' in nom_table['contract']['description']['usage'].lower()
-    assert '108-119' in nom_table['contract']['description']['limitations']
+    assert '118th and 119th' in nom_table['contract']['description']['limitations']
     subset = sidecar.build_sidecar_descriptor(manifest, tables=['meetings', 'bills'])
     assert set(subset['extensions']['urn:ddk:search:source-map']) == {'meetings', 'bills'}
     unindexed_subset = sidecar.build_sidecar_descriptor(manifest, tables=['url_state'])

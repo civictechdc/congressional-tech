@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Current and historical members",
-    "usage": "Look up current and historical congressional members by their Bioguide identifiers."
+    "purpose": "Current and former members of Congress, with the ID numbers Congress uses for them."
   },
   "authoritativeDefinitions": [
     {
@@ -42,9 +41,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "members.parquet",
-      "businessName": "Current and historical members",
-      "dataGranularityDescription": "One Bioguide member",
-      "description": "Look up current and historical congressional members by their Bioguide identifiers.",
+      "businessName": "Members of Congress, past and present",
+      "dataGranularityDescription": "One member.",
+      "description": "Current and former members of Congress, with the ID numbers Congress uses for them.",
       "properties": [
         {
           "name": "bioguide_id",
@@ -254,6 +253,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Current and historical members. Look up current and historical congressional members by their Bioguide identifiers. Row: One Bioguide member."
         },
         {
           "vendor": "spicy-regs",

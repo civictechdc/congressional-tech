@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Typed coverage facts per meeting",
-    "usage": "See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist."
+    "purpose": "Shows whether this catalog has a recording, transcript, documents, witnesses and captions for each meeting. \"Unknown\" doesn't mean that something doesn't exist."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "meeting_coverage.parquet",
-      "businessName": "Typed coverage facts per meeting",
-      "dataGranularityDescription": "One aspect of one meeting: recording, transcript, documents, witnesses or captions",
-      "description": "See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist.",
+      "businessName": "What we have for each meeting",
+      "dataGranularityDescription": "One kind of material for one meeting.",
+      "description": "Shows whether this catalog has a recording, transcript, documents, witnesses and captions for each meeting. \"Unknown\" doesn't mean that something doesn't exist.",
       "properties": [
         {
           "name": "event_id",
@@ -171,6 +170,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "The documents are silent; entity-meeting-coverage.sql always sets basis (a CASE with an else) and count (coalesced), so both are required; reason is stated only when known."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Typed coverage facts per meeting. See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist. Row: One aspect of one meeting: recording, transcript, documents, witnesses or captions."
         },
         {
           "vendor": "congressional-tech",

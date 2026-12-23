@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Referenced bills and embedded legislative facts",
-    "usage": "Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source."
+    "purpose": "Bills named in committee documents and meetings, plus bills that saw action or became law since the 113th Congress (2013). This isn't every bill."
   },
   "authoritativeDefinitions": [
     {
@@ -44,9 +43,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "bills.parquet",
-      "businessName": "Referenced bills and embedded legislative facts",
-      "dataGranularityDescription": "One bill referenced by documents, meetings, or committee activities, or a substantive/enacted bill (congress >= 113), plus 1-hop related bills of referenced bills; bounded by upstream retained data",
-      "description": "Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source.",
+      "businessName": "Bills linked to committee work",
+      "dataGranularityDescription": "One bill.",
+      "description": "Bills named in committee documents and meetings, plus bills that saw action or became law since the 113th Congress (2013). This isn't every bill.",
       "properties": [
         {
           "name": "bill_id",
@@ -597,6 +596,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Referenced bills and embedded legislative facts. Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source. Row: One bill referenced by documents, meetings, or committee activities, or a substantive/enacted bill (congress >= 113), plus 1-hop related bills of referenced bills; bounded by upstream retained data."
         },
         {
           "vendor": "congressional-tech",

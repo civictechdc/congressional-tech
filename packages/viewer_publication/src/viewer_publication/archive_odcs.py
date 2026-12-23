@@ -686,6 +686,10 @@ def _build_schema_object(
         {'vendor': 'congressional-tech', 'property': 'identity', 'value': deepcopy(identity)},
         {'vendor': 'congressional-tech', 'property': 'nullabilityBasis', 'value': table['nullability']},
     ]
+    if table.get('technical_notes'):
+        custom_props.append({
+            'vendor': 'congressional-tech', 'property': 'technicalNotes', 'value': table['technical_notes'],
+        })
     if table.get('gaps'):
         custom_props.append({'vendor': 'congressional-tech', 'property': 'gaps', 'value': list(table['gaps'])})
     if table.get('virtual_columns'):
@@ -708,17 +712,13 @@ def _build_schema_object(
             'value': archive_rels,
         })
 
-    concise_business_names = {
-        'detail': 'Archive document detail',
-        'historical_recording_matches': 'Historical recording matches',
-    }
     obj: dict[str, Any] = {
         'id': table_name,
         'name': table_name,
         'logicalType': 'object',
         'physicalType': 'table',
         'physicalName': table['name'],
-        'businessName': concise_business_names.get(table_name, table['purpose']),
+        'businessName': table['purpose'],
         'dataGranularityDescription': table['row_meaning'],
         'description': table.get('description') or table['purpose'],
         'properties': properties,
@@ -896,10 +896,6 @@ def export_odcs_contracts(
         'schema': schema_objects,
     }
 
-    table_purposes = {
-        table['name'].removesuffix('.parquet'): table['purpose']
-        for table in schema['files']
-    }
     table_contracts: dict[str, dict[str, Any]] = {}
     all_bindings: list[dict[str, Any]] = []
     for obj in schema_objects:
@@ -929,10 +925,7 @@ def export_odcs_contracts(
             'name': f"Congressional Tech Archive Table: {tname}",
             'status': 'active',
             'domain': 'congressional-archive',
-            'description': {
-                'purpose': table_purposes.get(tname, obj['businessName']),
-                'usage': obj['description'],
-            },
+            'description': {'purpose': obj['description']},
             'authoritativeDefinitions': [
                 {'type': 'definition', 'url': 'urn:congressional-tech:archive:release'},
             ],

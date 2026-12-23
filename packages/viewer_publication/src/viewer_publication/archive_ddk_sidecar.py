@@ -128,17 +128,12 @@ _LOOKUP_KEYS: tuple[dict[str, Any], ...] = (
 _TABLE_SCOPE_GUIDANCE: dict[str, dict[str, str]] = {
     'nominations': {
         'usage': (
-            'Referenced nominations and embedded legislative facts from published archive documents and '
-            'committee meetings (primarily Congresses 118-119). Each record includes the nomination part '
-            'when one is supplied. Absence here does not mean a nomination does not exist; for the full '
-            'Congress.gov series (Congresses 108-119, including historical names, split PN parts like '
-            '114-pn-230-1/-2, and successive source revisions), query SpicyGov nominations '
-            '(catalog: spicygov, dataset: nominations).'
+            'A nomination missing here may still exist. For every nomination since 2003, use the '
+            'nominations dataset in the SpicyGov catalog.'
         ),
         'limitations': (
-            'Referenced-only subset covering nominations cited by published Congressional Tech archive '
-            'documents or committee meetings (observed Congresses 118-119). Route unreferenced or '
-            'historical nomination questions to SpicyGov nominations (Congresses 108-119).'
+            'Covers only nominations named in the committee documents and meetings in this catalog, '
+            'mostly from the 118th and 119th Congresses (2023 onward).'
         ),
     },
 }
@@ -1918,9 +1913,6 @@ def build_sidecar_descriptor(
             if isinstance(desc_obj, dict):
                 desc_obj['usage'] = scope_guidance['usage']
                 desc_obj['limitations'] = scope_guidance['limitations']
-            for entry in contract_for_sidecar.get('schema') or ():
-                if isinstance(entry, dict):
-                    entry['description'] = scope_guidance['usage']
         parity_by_table[tname] = table_parity
         table_descriptors.append({
             'table_name': tname,

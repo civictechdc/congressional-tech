@@ -12,15 +12,17 @@ Paths use `[]` for list elements. Cardinality describes the relationship across 
 
 SQL examples use DuckDB and positional `?` parameters. They are guidance, never executed during discovery. Add `list_row` from zero-based physical position to list/detail, including shard offsets. Predicates such as `list_contains` preserve document grain; unnest only needed lists, and deduplicate before counting across multiple relationships.
 
-## `list` — Searchable documents
+## `list` — Congressional committee documents
 
-Browse and search document editions included in this release.
+Documents from congressional committees and their hearings, with titles, dates and links. Start here to search. Covers the documents this project has collected, not every one Congress has published.
 
-One document edition in this release.
+One row: One version of one document.
 
 Identity: `list_row` (row_position; release).
 
 list_row is virtual: zero-based physical row position, continued across manifest shard row ranges. Never reuse it across releases.
+
+Technical notes: Searchable documents. Browse and search document editions included in this release. Row: One document edition in this release.
 
 Coverage: Date bounds span accepted document dates only and Congress bounds skip suspect-dated documents; document_dates counts accepted, suspect and undated documents. Bounds are observed values, not evidence of complete coverage.
 
@@ -64,15 +66,17 @@ Outgoing: `document_detail`, `document_meetings`, `document_committees`, `docume
 
 Incoming: `links_document`, `urls_document`, `sources_document`, `recoveries_document`, `document_editions`, `meeting_transcript_documents`.
 
-## `detail` — The keyed document table: one row per document with its stable link_key, files and every list field; list is its no-ID browser projection
+## `detail` — Full details of committee documents
 
-Explore document details, associated files and repeated information for each document edition. Stable link keys identify document entries.
+Everything recorded about each committee document, including its files, web addresses and related bills. For searching, use Congressional committee documents.
 
-One document edition, in exactly the same order as list.
+One row: One version of one document.
 
 Identity: `link_key` (primary_key; release; a recovery-only document's key can move in a later release only as the data model section 8.2 states).
 
 list_row stays virtual: zero-based physical row position, continued across manifest shard row ranges; never reuse it across releases. Older releases carry only the detail columns; their rows pair with list by list_row.
+
+Technical notes: The keyed document table: one row per document with its stable link_key, files and every list field; list is its no-ID browser projection. Explore document details, associated files and repeated information for each document edition. Stable link keys identify document entries. Row: One document edition, in exactly the same order as list.
 
 Coverage: Date bounds span accepted document dates only and Congress bounds skip suspect-dated documents; document_dates counts accepted, suspect and undated documents. Bounds are observed values, not evidence of complete coverage.
 
@@ -175,13 +179,15 @@ Outgoing: `document_public_link`, `document_body`, `alternate_bodies`, `document
 
 Incoming: `document_detail`, `witness_transcript_documents`, `nomination_transcript_documents`.
 
-## `links` — Public document link lookup
+## `links` — Permanent links to committee documents
 
-Resolve a stable public document link key to a document entry in this release.
+Connects each document's permanent link to its current place in this catalog. Mainly for websites and tools that link here.
 
-One stable link key mapped to one release-local document row.
+One row: One permanent link.
 
 Identity: `link_key` (primary_key; published identifier).
+
+Technical notes: Public document link lookup. Resolve a stable public document link key to a document entry in this release. Row: One stable link key mapped to one release-local document row.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -196,13 +202,15 @@ Outgoing: `links_document`.
 
 Incoming: `document_public_link`, `retired_link_successor`.
 
-## `retired_links` — Redirects and removal notices for link keys no longer published
+## `retired_links` — Document links that no longer work
 
-Find a successor link or removal notice for a document link key no longer published.
+Permanent links to committee documents that have been withdrawn, with the replacement or a note that the document was removed.
 
-One retired link key with its successor or a removal notice.
+One row: One withdrawn link.
 
 Identity: `link_key` (primary_key; published identifier).
+
+Technical notes: Redirects and removal notices for link keys no longer published. Find a successor link or removal notice for a document link key no longer published. Row: One retired link key with its successor or a removal notice.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -222,13 +230,15 @@ Outgoing: `retired_link_successor`.
 
 Incoming: none.
 
-## `corrections` — Permanent recovery rejections that corrected dead-link answers
+## `corrections` — Recovered files that turned out to be wrong
 
-Inspect permanent recovery rejections recorded when dead-link answers were corrected. Each entry names the original address and rejected recovery copy.
+Copies that were offered as replacements for dead web links and then rejected. Each entry gives the original address and the wrong copy.
 
-One rejected recovery copy for an original dead address.
+One row: One wrong copy for one dead web address.
 
 Identity: `original_url, rejected_body` (primary_key; published identifier).
+
+Technical notes: Permanent recovery rejections that corrected dead-link answers. Inspect permanent recovery rejections recorded when dead-link answers were corrected. Each entry names the original address and rejected recovery copy. Row: One rejected recovery copy for an original dead address.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -246,13 +256,15 @@ Outgoing: none.
 
 Incoming: none.
 
-## `urls` — Normalized source address lookup
+## `urls` — Find a committee document by its web address
 
-Find document entries through normalized source-address lookup keys. One address can identify several document editions.
+Web addresses, written in a standard way, matched to documents. One address can lead to several versions of a document.
 
-One lookup key and document row pair; an address can identify several editions.
+One row: One web address and one document it leads to.
 
 Identity: `lookup_key, list_row` (primary_key; release).
+
+Technical notes: Normalized source address lookup. Find document entries through normalized source-address lookup keys. One address can identify several document editions. Row: One lookup key and document row pair; an address can identify several editions.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -267,13 +279,15 @@ Outgoing: `urls_document`.
 
 Incoming: none.
 
-## `sources` — Publisher addresses and listing context
+## `sources` — Where each committee document was found
 
-Inspect source addresses and listing context captured for each document. Each source occurrence remains separate.
+The web addresses where each document was listed, with the wording around the link.
 
-One source address/context occurrence within a document.
+One row: One place where one document was listed.
 
 Identity: `list_row, ordinal` (primary_key; release).
+
+Technical notes: Publisher addresses and listing context. Inspect source addresses and listing context captured for each document. Each source occurrence remains separate. Row: One source address/context occurrence within a document.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -297,13 +311,15 @@ Outgoing: `sources_document`, `source_address`, `source_listing_page`.
 
 Incoming: none.
 
-## `recoveries` — Recovered document files
+## `recoveries` — Files recovered for committee documents
 
-Inspect recovered files associated with document editions. Repeated file occurrences remain separate records.
+Copies of committee documents saved from other places, including files whose original web page is gone. The same file can appear more than once.
 
-One recovered file occurrence within a document.
+One row: One recovered file for one document.
 
 Identity: `list_row, ordinal` (primary_key; release).
+
+Technical notes: Recovered document files. Inspect recovered files associated with document editions. Repeated file occurrences remain separate records. Row: One recovered file occurrence within a document.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -324,13 +340,15 @@ Outgoing: `recoveries_document`, `recovery_body`, `recovery_address`.
 
 Incoming: none.
 
-## `meetings` — Congressional meetings and hearings
+## `meetings` — Congressional hearings and meetings
 
-Explore congressional meetings and hearings. Each record describes one event using the shared House and Senate event identifier system.
+Hearings, markups and other meetings held by House and Senate committees. Some details may be missing, so check What we have for each meeting before you say something didn't happen.
 
-One event, shared House/Senate event ID namespace.
+One row: One meeting.
 
 Identity: `event_id` (primary_key; published identifier).
+
+Technical notes: Congressional meetings and hearings. Explore congressional meetings and hearings. Each record describes one event using the shared House and Senate event identifier system. Row: One event, shared House/Senate event ID namespace.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -456,13 +474,15 @@ Outgoing: `meeting_bills`, `meeting_nominations`, `meeting_committees`, `meeting
 
 Incoming: `document_meetings`, `recording_meetings`, `witness_meeting`, `match_meeting`, `match_meeting_associations`, `committee_record_meeting`, `coverage_meeting`.
 
-## `witnesses` — Witness appearances
+## `witnesses` — Witnesses at congressional hearings
 
-Explore witness observations from meetings, packages and pages. Each record is a source occurrence, so repeated appearances do not identify a deduplicated person.
+People who testified before congressional committees, as named in each source. The same person can appear many times, so don't count rows as people.
 
-One source-occurrence witness observation at a meeting, package, or page; not a deduplicated person.
+One row: One mention of one witness.
 
 Identity: `witness_key` (primary_key; published identifier).
+
+Technical notes: Witness appearances. Explore witness observations from meetings, packages and pages. Each record is a source occurrence, so repeated appearances do not identify a deduplicated person. Row: One source-occurrence witness observation at a meeting, package, or page; not a deduplicated person.
 
 Coverage: Sitting Members the rules cannot read stay witnesses: on the 2026-11-10 release, at least 99 shown rows, of which about 31 state an office but give a first name the members data does not hold (initial-only or middle-name Members such as T. Slade Gorton or J. French Hill, typos such as 'Partick' Leahy), 13 are print headings garbled into names, 5 state a role the rules do not read, 49 give a name alone at an ordinary hearing, and 1 a name with another Member's state at a Member Day hearing; about 20 more are question-and-answer lines of committee Members..
 
@@ -528,13 +548,15 @@ Outgoing: `witness_meeting`, `witness_transcript_documents`, `witness_member`, `
 
 Incoming: `witness_submitted_documents`, `person_witnesses`, `witness_key_map_successor`, `witness_key_map_candidates`, `witness_organization_links`, `banking_directory_hearing_witness`, `banking_directory_hearing_statement`.
 
-## `witness_key_map` — Earlier witness keys and the current witness each resolves to
+## `witness_key_map` — Old witness IDs and their replacements
 
-Look up earlier witness keys and their recorded successors or candidates. Some earlier keys remain unresolved.
+Matches ID numbers used for witnesses in earlier versions to the current ones. Some have no clear replacement. Mainly for tools that saved the old IDs.
 
-One witness key this release no longer publishes, with its successor, its candidates, or neither.
+One row: One old witness ID.
 
 Identity: `old_key` (primary_key; published identifier).
+
+Technical notes: Earlier witness keys and the current witness each resolves to. Look up earlier witness keys and their recorded successors or candidates. Some earlier keys remain unresolved. Row: One witness key this release no longer publishes, with its successor, its candidates, or neither.
 
 Coverage: Five historical Senate page keys from pre-ledger releases whose pages no longer belong to any meeting carry reviewed status unresolved in model/registries/historical-witness-keys.json.
 
@@ -558,13 +580,15 @@ Outgoing: `witness_key_map_successor`, `witness_key_map_candidates`.
 
 Incoming: none.
 
-## `people` — Hearing people grouped across appearances
+## `people` — People at congressional hearings
 
-Explore congressional members and recurring hearing witnesses grouped across appearances. Non-member witnesses group only when normalized names and full normalized organizations agree under middle-initial and suffix guards.
+Members of Congress and witnesses, with their appearances grouped together. Witnesses are matched only when their name and organization agree, so one person may still appear more than once.
 
-One Member of Congress (by Bioguide) or one non-Member witness group sharing normalized name and full normalized organization under middle-initial and suffix guards (or one singleton appearance).
+One row: One member of Congress, or one witness as grouped by name and organization.
 
 Identity: `person_key` (primary_key; published identifier).
+
+Technical notes: Hearing people grouped across appearances. Explore congressional members and recurring hearing witnesses grouped across appearances. Non-member witnesses group only when normalized names and full normalized organizations agree under middle-initial and suffix guards. Row: One Member of Congress (by Bioguide) or one non-Member witness group sharing normalized name and full normalized organization under middle-initial and suffix guards (or one singleton appearance).
 
 Coverage: Non-Members merge only on exact normalized name plus full normalized organization with middle-initial and suffix guards; career moves across employers, sub-unit vs parent agency variants, and appearances with empty organizations remain separate person rows until reviewed cross-employer evidence ships.
 
@@ -599,13 +623,15 @@ Outgoing: `person_member`, `person_witnesses`.
 
 Incoming: `witness_person`, `person_alias_target`, `person_alias_candidates`.
 
-## `person_aliases` — Retired person_key redirects and split notices
+## `person_aliases` — Old person IDs and their replacements
 
-Look up retired person keys and their current successors or split candidates. Keys published in earlier releases carry forward here when groupings change.
+Matches ID numbers used for people in earlier versions to the current ones. An old ID can lead to several people if a group was split.
 
-One previously published person_key not in people.parquet, carried one hop per release.
+One row: One old person ID.
 
 Identity: `old_person_key` (primary_key; published identifier).
+
+Technical notes: Retired person_key redirects and split notices. Look up retired person keys and their current successors or split candidates. Keys published in earlier releases carry forward here when groupings change. Row: One previously published person_key not in people.parquet, carried one hop per release.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -626,13 +652,15 @@ Outgoing: `person_alias_target`, `person_alias_candidates`.
 
 Incoming: none.
 
-## `recordings` — Meeting recordings and captured tracks
+## `recordings` — Video and audio of congressional meetings
 
-Explore meeting recordings and captured tracks, identified by recording provider.
+Recordings of hearings and other committee meetings, with where each one is hosted. A meeting with no recording here may still have been recorded.
 
-One provider-prefixed recording.
+One row: One recording.
 
 Identity: `video_key` (primary_key; published identifier).
+
+Technical notes: Meeting recordings and captured tracks. Explore meeting recordings and captured tracks, identified by recording provider. Row: One provider-prefixed recording.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -655,13 +683,15 @@ Outgoing: `recording_meetings`, `recording_tracks`.
 
 Incoming: `meeting_recordings`, `caption_resource_recording`.
 
-## `caption_resources` — Archived caption roots and ordered playlist resources
+## `caption_resources` — Caption files for congressional recordings
 
-Inspect archived caption playlists and declared child caption segments for meeting recordings, including missing child segments.
+Saved caption files for recordings of committee meetings, including pieces that are missing. Captions are often made by software and can contain mistakes.
 
-One selected caption root or declared child, including a missing child.
+One row: One caption file, or one piece of one.
 
 Identity: `video_key, track_body, ordinal` (primary_key; published identifier).
+
+Technical notes: Archived caption roots and ordered playlist resources. Inspect archived caption playlists and declared child caption segments for meeting recordings, including missing child segments. Row: One selected caption root or declared child, including a missing child.
 
 Coverage: Only selected retained caption roots and their direct subtitle media-playlist segments; unsupported HLS features remain explicit at read time..
 
@@ -687,13 +717,15 @@ Outgoing: `caption_resource_recording`.
 
 Incoming: none.
 
-## `committees` — Current and historical committees
+## `committees` — Congressional committees, past and present
 
-Look up current and historical congressional committees by their Congress.gov system codes.
+House and Senate committees and subcommittees, with the codes Congress.gov uses for them.
 
-One Congress.gov system code.
+One row: One committee or subcommittee.
 
 Identity: `system_code` (primary_key; published identifier).
+
+Technical notes: Current and historical committees. Look up current and historical congressional committees by their Congress.gov system codes. Row: One Congress.gov system code.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -717,13 +749,15 @@ Outgoing: `committee_parent`, `committee_website`.
 
 Incoming: `document_committees`, `meeting_committees`, `committee_parent`, `roster_committee`, `bill_activity_committee`, `bills_committees`, `nominations_committees`, `channel_committee`.
 
-## `members` — Current and historical members
+## `members` — Members of Congress, past and present
 
-Look up current and historical congressional members by their Bioguide identifiers.
+Current and former members of Congress, with the ID numbers Congress uses for them.
 
-One Bioguide member.
+One row: One member.
 
 Identity: `bioguide_id` (primary_key; published identifier).
+
+Technical notes: Current and historical members. Look up current and historical congressional members by their Bioguide identifiers. Row: One Bioguide member.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -754,13 +788,15 @@ Outgoing: `member_lis`, `member_opensecrets`, `member_govtrack`, `member_icpsr`,
 
 Incoming: `document_members`, `witness_member`, `witness_matched_member`, `person_member`, `roster_member`, `bill_sponsor`, `amendment_sponsor`, `committee_record_sponsor`, `ballot_member`.
 
-## `rosters` — Committee and subcommittee seats across published Congresses
+## `rosters` — Who sat on each committee
 
-Explore member assignments to congressional committees and subcommittees for the Congresses included in the retained source snapshot.
+Members' seats on House and Senate committees and subcommittees in each Congress covered. Some Congresses aren't included, and each row says where the information came from.
 
-One member assignment to a committee or subcommittee in a Congress (keyed by congress, system_code, bioguide_id; only Congresses populated in the pinned upstream committee_assignments snapshot appear; congress_basis and edition_date say which source and date state it).
+One row: One member's seat on one committee in one Congress.
 
 Identity: `congress, system_code, bioguide_id` (primary_key; published identifier).
+
+Technical notes: Committee and subcommittee seats across published Congresses. Explore member assignments to congressional committees and subcommittees for the Congresses included in the retained source snapshot. Row: One member assignment to a committee or subcommittee in a Congress (keyed by congress, system_code, bioguide_id; only Congresses populated in the pinned upstream committee_assignments snapshot appear; congress_basis and edition_date say which source and date state it).
 
 Coverage: Committee seats cover only the Congresses populated in the pinned upstream committee_assignments snapshot; congress_start and congress_end bound the published Congresses, and any Congress without roster rows, including every Congress when both are null, is unavailable, not zero seats.
 
@@ -798,13 +834,15 @@ Outgoing: `roster_committee`, `roster_member`.
 
 Incoming: none.
 
-## `bills` — Referenced bills and embedded legislative facts
+## `bills` — Bills linked to committee work
 
-Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source.
+Bills named in committee documents and meetings, plus bills that saw action or became law since the 113th Congress (2013). This isn't every bill.
 
-One bill referenced by documents, meetings, or committee activities, or a substantive/enacted bill (congress >= 113), plus 1-hop related bills of referenced bills; bounded by upstream retained data.
+One row: One bill.
 
 Identity: `bill_id` (primary_key; published identifier).
+
+Technical notes: Referenced bills and embedded legislative facts. Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source. Row: One bill referenced by documents, meetings, or committee activities, or a substantive/enacted bill (congress >= 113), plus 1-hop related bills of referenced bills; bounded by upstream retained data.
 
 Coverage: Amendments cover the 119th Congress only until spicy-regs backfills.
 
@@ -868,13 +906,15 @@ Outgoing: `bill_sponsor`, `amendment_sponsor`, `bill_activity_committee`, `bills
 
 Incoming: `document_bills`, `meeting_bills`, `bill_action_bill`, `roll_call_bill`.
 
-## `nominations` — Referenced nominations and embedded legislative facts
+## `nominations` — Nominations linked to committee work
 
-Explore referenced nominations and their legislative facts. Each record includes the nomination part when one is supplied; coverage is limited to retained upstream data.
+People nominated for federal posts whose nominations appear in committee documents or meetings. This isn't every nomination.
 
-One nomination including its part when present, referenced by archive documents or meetings; bounded by upstream retained data.
+One row: One nomination, or one part of a nomination that covers several people.
 
 Identity: `nomination_id` (primary_key; published identifier).
+
+Technical notes: Referenced nominations and embedded legislative facts. Explore referenced nominations and their legislative facts. Each record includes the nomination part when one is supplied; coverage is limited to retained upstream data. Row: One nomination including its part when present, referenced by archive documents or meetings; bounded by upstream retained data.
 
 Coverage: Nominations cover the 119th Congress only until spicy-regs backfills.
 
@@ -916,13 +956,15 @@ Outgoing: `nominations_committees`, `nominations_votes`, `nomination_transcript_
 
 Incoming: `document_nominations`, `meeting_nominations`.
 
-## `url_state` — Capture scheduling state
+## `url_state` — Web addresses checked for documents
 
-Inspect the recorded capture state for each requested web address, including requests without a successful capture.
+A maintenance log of each web address this project tried to save, including those that failed.
 
-One exact requested URL, including requests without a successful capture.
+One row: One web address.
 
 Identity: `requested_url` (primary_key; published identifier).
+
+Technical notes: Capture scheduling state. Inspect the recorded capture state for each requested web address, including requests without a successful capture. Row: One exact requested URL, including requests without a successful capture.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -946,13 +988,15 @@ Outgoing: `capture_request_address`.
 
 Incoming: none.
 
-## `url_variants` — Active capture URL aliases
+## `url_variants` — Different web addresses for the same page
 
-Inspect canonical and alternate web-address pairs used by the capture policy.
+A maintenance list of web addresses that lead to the same page, and the one used for saving it.
 
-One canonical/variant URL pair used by capture policy.
+One row: One pair of web addresses.
 
 Identity: `canonical_url, variant_url` (primary_key; published identifier).
+
+Technical notes: Active capture URL aliases. Inspect canonical and alternate web-address pairs used by the capture policy. Row: One canonical/variant URL pair used by capture policy.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -967,13 +1011,15 @@ Outgoing: `capture_canonical_address`, `capture_variant_address`.
 
 Incoming: none.
 
-## `videos` — Collected committee channel uploads, matched or not
+## `videos` — Videos on committee YouTube channels
 
-Explore uploads listed in the retained committee YouTube cache, including uploads that have not been matched to a meeting.
+Videos found on congressional committees' YouTube channels, including those not yet matched to a meeting.
 
-One upload a retained YouTube cache lists.
+One row: One video.
 
 Identity: `video_key` (primary_key; published identifier).
+
+Technical notes: Collected committee channel uploads, matched or not. Explore uploads listed in the retained committee YouTube cache, including uploads that have not been matched to a meeting. Row: One upload a retained YouTube cache lists.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -1000,13 +1046,15 @@ Outgoing: `video_channel`.
 
 Incoming: `match_recording`.
 
-## `channels` — Curated committee YouTube channel directory
+## `channels` — Committee YouTube channels
 
-Find the curated YouTube channel handles for congressional committees.
+YouTube channels run by congressional committees, collected by hand.
 
-One curated channel handle.
+One row: One channel name.
 
 Identity: `handle` (primary_key; published identifier).
+
+Technical notes: Curated committee YouTube channel directory. Find the curated YouTube channel handles for congressional committees. Row: One curated channel handle.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -1028,13 +1076,15 @@ Outgoing: `channel_committee`.
 
 Incoming: `video_channel`.
 
-## `recording_matches` — Recording links and decisions with their basis
+## `recording_matches` — How recordings were matched to meetings
 
-Inspect recorded decisions about whether a subject has a recording, together with the basis for each decision.
+Decisions about whether a meeting or document has a recording, with the reason for each. Some matches were made by rules and may be wrong.
 
-One observation that a subject has, or lacks, a recording.
+One row: One decision about one meeting or document.
 
 Identity: `match_id` (primary_key; published identifier).
+
+Technical notes: Recording links and decisions with their basis. Inspect recorded decisions about whether a subject has a recording, together with the basis for each decision. Row: One observation that a subject has, or lacks, a recording.
 
 Coverage: Historical package matcher scores are available separately when historical_recording_matches is published.
 
@@ -1067,13 +1117,15 @@ Outgoing: `match_meeting`, `match_meeting_associations`, `match_recording`.
 
 Incoming: none.
 
-## `historical_recording_matches` — Retained package-level scores, methods and observations from the historical recording matcher
+## `historical_recording_matches` — Older recording matches and scores
 
-Inspect retained package-level scores, methods and observations from the historical recording matcher snapshot.
+Results from an earlier way of matching recordings to hearing documents, kept for checking. For current matches, use How recordings were matched to meetings.
 
-One original CSV record from one exact historical matcher snapshot.
+One row: One result from the earlier matching.
 
 Identity: `source_snapshot_sha256, source_record_ordinal` (primary_key; input snapshot and physical data record).
+
+Technical notes: Retained package-level scores, methods and observations from the historical recording matcher. Inspect retained package-level scores, methods and observations from the historical recording matcher snapshot. Row: One original CSV record from one exact historical matcher snapshot.
 
 Coverage: Historical package observations do not assign recordings to individual hearings or update meeting coverage..
 
@@ -1105,13 +1157,15 @@ Outgoing: none.
 
 Incoming: none.
 
-## `committee_records` — Amendment and vote documents House meeting XML lists
+## `committee_records` — Amendment and vote papers from House meetings
 
-Find amendment and vote document links listed in House meeting records. A vote document link is not a ballot or a vote tally.
+Links to amendments and vote papers listed with House committee meetings. A vote paper is a document. The votes themselves aren't counted here.
 
-One document link in a meeting record; a vote row is a document link, not a ballot or tally.
+One row: One document link for one meeting.
 
 Identity: `record_key` (primary_key; published identifier).
+
+Technical notes: Amendment and vote documents House meeting XML lists. Find amendment and vote document links listed in House meeting records. A vote document link is not a ballot or a vote tally. Row: One document link in a meeting record; a vote row is a document link, not a ballot or tally.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -1135,13 +1189,15 @@ Outgoing: `committee_record_meeting`, `committee_record_sponsor`.
 
 Incoming: none.
 
-## `meeting_coverage` — Typed coverage facts per meeting
+## `meeting_coverage` — What we have for each meeting
 
-See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist.
+Shows whether this catalog has a recording, transcript, documents, witnesses and captions for each meeting. "Unknown" doesn't mean that something doesn't exist.
 
-One aspect of one meeting: recording, transcript, documents, witnesses or captions.
+One row: One kind of material for one meeting.
 
 Identity: `event_id, aspect` (primary_key; published identifier).
+
+Technical notes: Typed coverage facts per meeting. See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist. Row: One aspect of one meeting: recording, transcript, documents, witnesses or captions.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -1160,13 +1216,15 @@ Outgoing: `coverage_meeting`.
 
 Incoming: none.
 
-## `bill_actions` — Recorded bill actions and derived stages
+## `bill_actions` — Steps taken on bills in Congress
 
-Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles.
+What happened to each bill, step by step. The stage shown is worked out from the wording of each step. Covers bills beyond those linked to committee work.
 
-One retained upstream row; no filter to local bill profiles.
+One row: One step in one bill's history.
 
 Identity: `bill_id, action_index` (primary_key; published identifier).
+
+Technical notes: Recorded bill actions and derived stages. Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles. Row: One retained upstream row; no filter to local bill profiles.
 
 Coverage: All rows of the selected upstream generation; publisher collection completeness is not established..
 
@@ -1195,13 +1253,15 @@ Outgoing: `bill_action_bill`.
 
 Incoming: none.
 
-## `roll_call_votes` — Full roll calls, including votes outside local bill profiles
+## `roll_call_votes` — House and Senate votes by roll call
 
-Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection.
+Votes in the U.S. House and Senate, with party totals and the bill where one is named. We don't know whether this list is complete.
 
-One retained upstream row; no filter to local bill profiles.
+One row: One vote held in one chamber.
 
 Identity: `vote_id` (primary_key; published identifier).
+
+Technical notes: Full roll calls, including votes outside local bill profiles. Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection. Row: One retained upstream row; no filter to local bill profiles.
 
 Coverage: All rows of the selected upstream generation; publisher collection completeness is not established..
 
@@ -1283,13 +1343,15 @@ Outgoing: `roll_call_bill`.
 
 Incoming: `ballot_roll_call`.
 
-## `member_votes` — Individual recorded member ballots
+## `member_votes` — How each member of Congress voted
 
-Explore individual recorded member ballots cast in House and Senate roll-call votes.
+Each member's recorded position on the House and Senate roll-call votes in this catalog. We don't know whether this list is complete.
 
-One retained upstream row; no filter to local bill profiles.
+One row: One member's position on one vote.
 
 Identity: `vote_id, member_key` (primary_key; published identifier).
+
+Technical notes: Individual recorded member ballots. Explore individual recorded member ballots cast in House and Senate roll-call votes. Row: One retained upstream row; no filter to local bill profiles.
 
 Coverage: All rows of the selected upstream generation; publisher collection completeness is not established..
 
@@ -1321,13 +1383,15 @@ Outgoing: `ballot_roll_call`, `ballot_member`.
 
 Incoming: none.
 
-## `organizations` — Resolved witness organizations
+## `organizations` — Organizations that witnesses spoke for
 
-Explore organizations resolved from witness affiliation and on-behalf-of strings, with Ban-Park-You categories and appearance counts.
+Companies, agencies and groups named by hearing witnesses, with how often each appears. Different spellings are grouped by rules and review, so check a surprising result.
 
-One resolved organization entity grouped by normalized token-bag key, registry anchor, or reviewed org decision.
+One row: One organization.
 
 Identity: `org_id` (primary_key; published identifier).
+
+Technical notes: Resolved witness organizations. Explore organizations resolved from witness affiliation and on-behalf-of strings, with Ban-Park-You categories and appearance counts. Row: One resolved organization entity grouped by normalized token-bag key, registry anchor, or reviewed org decision.
 
 Coverage: Identical generic sub-unit names without distinguishing registry or decision anchors share a token-bag group; parent_org_id is populated only where an authoritative registry establishes hierarchy.
 
@@ -1354,13 +1418,15 @@ Outgoing: `organization_parent`.
 
 Incoming: `witness_organization_org`, `organization_external_ids`, `organization_redirect_target`, `organization_parent`.
 
-## `organization_ids` — External and provenance identifiers for organizations
+## `organization_ids` — ID numbers for witness organizations
 
-Look up external registry, Wikidata, decision, and token-bag identifiers associated with published organizations.
+ID numbers that other sources use for organizations in this catalog, such as Wikidata. Use it to connect to other data.
 
-One (org_id, scheme, value) identifier binding for a published organization.
+One row: One ID number for one organization.
 
 Identity: `org_id, scheme, value` (primary_key; published identifier).
+
+Technical notes: External and provenance identifiers for organizations. Look up external registry, Wikidata, decision, and token-bag identifiers associated with published organizations. Row: One (org_id, scheme, value) identifier binding for a published organization.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -1375,13 +1441,15 @@ Outgoing: `organization_external_ids`.
 
 Incoming: none.
 
-## `witness_organizations` — Links between witness appearances and organizations
+## `witness_organizations` — Witnesses matched to organizations
 
-Join witness appearances (organization and on_behalf_of fields) to resolved organizations while preserving verbatim text.
+Connects each witness's appearance to the organization they named, and keeps the original wording.
 
-One affiliation link between a witness appearance field and its resolved organization.
+One row: One link between one appearance and one organization.
 
 Identity: `witness_key, field` (primary_key; published identifier).
+
+Technical notes: Links between witness appearances and organizations. Join witness appearances (organization and on_behalf_of fields) to resolved organizations while preserving verbatim text. Row: One affiliation link between a witness appearance field and its resolved organization.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |
@@ -1399,13 +1467,15 @@ Outgoing: `witness_organization_links`, `witness_organization_org`.
 
 Incoming: none.
 
-## `organization_redirects` — One-hop redirects for retired organization identifiers
+## `organization_redirects` — Old organization IDs and their replacements
 
-Resolve retired organization identifiers to their current live organization in one hop.
+Matches ID numbers used for organizations in earlier versions to the current ones. Mainly for tools that saved the old IDs.
 
-One prior org_id mapped directly to its current live org_id.
+One row: One old organization ID.
 
 Identity: `old_org_id` (primary_key; published identifier).
+
+Technical notes: One-hop redirects for retired organization identifiers. Resolve retired organization identifiers to their current live organization in one hop. Row: One prior org_id mapped directly to its current live org_id.
 
 | Field | Published type | Nullable | Meaning |
 | --- | --- | --- | --- |

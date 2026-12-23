@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Active capture URL aliases",
-    "usage": "Inspect canonical and alternate web-address pairs used by the capture policy."
+    "purpose": "A maintenance list of web addresses that lead to the same page, and the one used for saving it."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "url_variants.parquet",
-      "businessName": "Active capture URL aliases",
-      "dataGranularityDescription": "One canonical/variant URL pair used by capture policy",
-      "description": "Inspect canonical and alternate web-address pairs used by the capture policy.",
+      "businessName": "Different web addresses for the same page",
+      "dataGranularityDescription": "One pair of web addresses.",
+      "description": "A maintenance list of web addresses that lead to the same page, and the one used for saving it.",
       "properties": [
         {
           "name": "canonical_url",
@@ -88,6 +87,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Active capture URL aliases. Inspect canonical and alternate web-address pairs used by the capture policy. Row: One canonical/variant URL pair used by capture policy."
         },
         {
           "vendor": "congressional-tech",

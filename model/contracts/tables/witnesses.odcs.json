@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Witness appearances",
-    "usage": "Explore witness observations from meetings, packages and pages. Each record is a source occurrence, so repeated appearances do not identify a deduplicated person."
+    "purpose": "People who testified before congressional committees, as named in each source. The same person can appear many times, so don't count rows as people."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "witnesses.parquet",
-      "businessName": "Witness appearances",
-      "dataGranularityDescription": "One source-occurrence witness observation at a meeting, package, or page; not a deduplicated person",
-      "description": "Explore witness observations from meetings, packages and pages. Each record is a source occurrence, so repeated appearances do not identify a deduplicated person.",
+      "businessName": "Witnesses at congressional hearings",
+      "dataGranularityDescription": "One mention of one witness.",
+      "description": "People who testified before congressional committees, as named in each source. The same person can appear many times, so don't count rows as people.",
       "properties": [
         {
           "name": "witness_key",
@@ -568,6 +567,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Witness appearances. Explore witness observations from meetings, packages and pages. Each record is a source occurrence, so repeated appearances do not identify a deduplicated person. Row: One source-occurrence witness observation at a meeting, package, or page; not a deduplicated person."
         },
         {
           "vendor": "congressional-tech",

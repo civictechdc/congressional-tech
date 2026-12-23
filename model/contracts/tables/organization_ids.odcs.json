@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "External and provenance identifiers for organizations",
-    "usage": "Look up external registry, Wikidata, decision, and token-bag identifiers associated with published organizations."
+    "purpose": "ID numbers that other sources use for organizations in this catalog, such as Wikidata. Use it to connect to other data."
   },
   "authoritativeDefinitions": [
     {
@@ -99,9 +98,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "organization_ids.parquet",
-      "businessName": "External and provenance identifiers for organizations",
-      "dataGranularityDescription": "One (org_id, scheme, value) identifier binding for a published organization",
-      "description": "Look up external registry, Wikidata, decision, and token-bag identifiers associated with published organizations.",
+      "businessName": "ID numbers for witness organizations",
+      "dataGranularityDescription": "One ID number for one organization.",
+      "description": "ID numbers that other sources use for organizations in this catalog, such as Wikidata. Use it to connect to other data.",
       "properties": [
         {
           "name": "org_id",
@@ -185,6 +184,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "All columns are required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "External and provenance identifiers for organizations. Look up external registry, Wikidata, decision, and token-bag identifiers associated with published organizations. Row: One (org_id, scheme, value) identifier binding for a published organization."
         },
         {
           "vendor": "congressional-tech",

@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Permanent recovery rejections that corrected dead-link answers",
-    "usage": "Inspect permanent recovery rejections recorded when dead-link answers were corrected. Each entry names the original address and rejected recovery copy."
+    "purpose": "Copies that were offered as replacements for dead web links and then rejected. Each entry gives the original address and the wrong copy."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "corrections.parquet",
-      "businessName": "Permanent recovery rejections that corrected dead-link answers",
-      "dataGranularityDescription": "One rejected recovery copy for an original dead address",
-      "description": "Inspect permanent recovery rejections recorded when dead-link answers were corrected. Each entry names the original address and rejected recovery copy.",
+      "businessName": "Recovered files that turned out to be wrong",
+      "dataGranularityDescription": "One wrong copy for one dead web address.",
+      "description": "Copies that were offered as replacements for dead web links and then rejected. Each entry gives the original address and the wrong copy.",
       "properties": [
         {
           "name": "original_url",
@@ -116,6 +115,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "original_url, rejected_body, decision_id and decided_at are required on every active rejection decision; recovered_url and identity_note are optional provenance fields."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Permanent recovery rejections that corrected dead-link answers. Inspect permanent recovery rejections recorded when dead-link answers were corrected. Each entry names the original address and rejected recovery copy. Row: One rejected recovery copy for an original dead address."
         }
       ]
     }

@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Curated committee YouTube channel directory",
-    "usage": "Find the curated YouTube channel handles for congressional committees."
+    "purpose": "YouTube channels run by congressional committees, collected by hand."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "channels.parquet",
-      "businessName": "Curated committee YouTube channel directory",
-      "dataGranularityDescription": "One curated channel handle",
-      "description": "Find the curated YouTube channel handles for congressional committees.",
+      "businessName": "Committee YouTube channels",
+      "dataGranularityDescription": "One channel name.",
+      "description": "YouTube channels run by congressional committees, collected by hand.",
       "properties": [
         {
           "name": "handle",
@@ -174,6 +173,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Curated committee YouTube channel directory. Find the curated YouTube channel handles for congressional committees. Row: One curated channel handle."
         },
         {
           "vendor": "congressional-tech",

@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Hearing people grouped across appearances",
-    "usage": "Explore congressional members and recurring hearing witnesses grouped across appearances. Non-member witnesses group only when normalized names and full normalized organizations agree under middle-initial and suffix guards."
+    "purpose": "Members of Congress and witnesses, with their appearances grouped together. Witnesses are matched only when their name and organization agree, so one person may still appear more than once."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "people.parquet",
-      "businessName": "Hearing people grouped across appearances",
-      "dataGranularityDescription": "One Member of Congress (by Bioguide) or one non-Member witness group sharing normalized name and full normalized organization under middle-initial and suffix guards (or one singleton appearance)",
-      "description": "Explore congressional members and recurring hearing witnesses grouped across appearances. Non-member witnesses group only when normalized names and full normalized organizations agree under middle-initial and suffix guards.",
+      "businessName": "People at congressional hearings",
+      "dataGranularityDescription": "One member of Congress, or one witness as grouped by name and organization.",
+      "description": "Members of Congress and witnesses, with their appearances grouped together. Witnesses are matched only when their name and organization agree, so one person may still appear more than once.",
       "properties": [
         {
           "name": "person_key",
@@ -274,6 +273,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "person_key, name, grouping_basis, counts, and list columns are required; bioguide_id, rank, credentials, organization, and date bounds are nullable."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Hearing people grouped across appearances. Explore congressional members and recurring hearing witnesses grouped across appearances. Non-member witnesses group only when normalized names and full normalized organizations agree under middle-initial and suffix guards. Row: One Member of Congress (by Bioguide) or one non-Member witness group sharing normalized name and full normalized organization under middle-initial and suffix guards (or one singleton appearance)."
         },
         {
           "vendor": "congressional-tech",

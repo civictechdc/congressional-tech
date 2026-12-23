@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Recording links and decisions with their basis",
-    "usage": "Inspect recorded decisions about whether a subject has a recording, together with the basis for each decision."
+    "purpose": "Decisions about whether a meeting or document has a recording, with the reason for each. Some matches were made by rules and may be wrong."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "recording_matches.parquet",
-      "businessName": "Recording links and decisions with their basis",
-      "dataGranularityDescription": "One observation that a subject has, or lacks, a recording",
-      "description": "Inspect recorded decisions about whether a subject has a recording, together with the basis for each decision.",
+      "businessName": "How recordings were matched to meetings",
+      "dataGranularityDescription": "One decision about one meeting or document.",
+      "description": "Decisions about whether a meeting or document has a recording, with the reason for each. Some matches were made by rules and may be wrong.",
       "properties": [
         {
           "name": "match_id",
@@ -332,6 +331,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Recording links and decisions with their basis. Inspect recorded decisions about whether a subject has a recording, together with the basis for each decision. Row: One observation that a subject has, or lacks, a recording."
         },
         {
           "vendor": "congressional-tech",

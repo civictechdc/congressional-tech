@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Amendment and vote documents House meeting XML lists",
-    "usage": "Find amendment and vote document links listed in House meeting records. A vote document link is not a ballot or a vote tally."
+    "purpose": "Links to amendments and vote papers listed with House committee meetings. A vote paper is a document. The votes themselves aren't counted here."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "committee_records.parquet",
-      "businessName": "Amendment and vote documents House meeting XML lists",
-      "dataGranularityDescription": "One document link in a meeting record; a vote row is a document link, not a ballot or tally",
-      "description": "Find amendment and vote document links listed in House meeting records. A vote document link is not a ballot or a vote tally.",
+      "businessName": "Amendment and vote papers from House meetings",
+      "dataGranularityDescription": "One document link for one meeting.",
+      "description": "Links to amendments and vote papers listed with House committee meetings. A vote paper is a document. The votes themselves aren't counted here.",
       "properties": [
         {
           "name": "record_key",
@@ -217,6 +216,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Amendment and vote documents House meeting XML lists. Find amendment and vote document links listed in House meeting records. A vote document link is not a ballot or a vote tally. Row: One document link in a meeting record; a vote row is a document link, not a ballot or tally."
         },
         {
           "vendor": "congressional-tech",

@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Capture scheduling state",
-    "usage": "Inspect the recorded capture state for each requested web address, including requests without a successful capture."
+    "purpose": "A maintenance log of each web address this project tried to save, including those that failed."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "url_state.parquet",
-      "businessName": "Capture scheduling state",
-      "dataGranularityDescription": "One exact requested URL, including requests without a successful capture",
-      "description": "Inspect the recorded capture state for each requested web address, including requests without a successful capture.",
+      "businessName": "Web addresses checked for documents",
+      "dataGranularityDescription": "One web address.",
+      "description": "A maintenance log of each web address this project tried to save, including those that failed.",
       "properties": [
         {
           "name": "requested_url",
@@ -176,6 +175,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes data model §7.7."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Capture scheduling state. Inspect the recorded capture state for each requested web address, including requests without a successful capture. Row: One exact requested URL, including requests without a successful capture."
         },
         {
           "vendor": "congressional-tech",

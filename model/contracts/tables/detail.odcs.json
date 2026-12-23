@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "The keyed document table: one row per document with its stable link_key, files and every list field; list is its no-ID browser projection",
-    "usage": "Explore document details, associated files and repeated information for each document edition. Stable link keys identify document entries."
+    "purpose": "Everything recorded about each committee document, including its files, web addresses and related bills. For searching, use Congressional committee documents."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "detail.parquet",
-      "businessName": "Archive document detail",
-      "dataGranularityDescription": "One document edition, in exactly the same order as list",
-      "description": "Explore document details, associated files and repeated information for each document edition. Stable link keys identify document entries.",
+      "businessName": "Full details of committee documents",
+      "dataGranularityDescription": "One version of one document.",
+      "description": "Everything recorded about each committee document, including its files, web addresses and related bills. For searching, use Congressional committee documents.",
       "properties": [
         {
           "name": "link_key",
@@ -980,6 +979,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes data model §8.1 (list and detail bullets)."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "The keyed document table: one row per document with its stable link_key, files and every list field; list is its no-ID browser projection. Explore document details, associated files and repeated information for each document edition. Stable link keys identify document entries. Row: One document edition, in exactly the same order as list."
         },
         {
           "vendor": "congressional-tech",

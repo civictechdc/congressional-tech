@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Congressional meetings and hearings",
-    "usage": "Explore congressional meetings and hearings. Each record describes one event using the shared House and Senate event identifier system."
+    "purpose": "Hearings, markups and other meetings held by House and Senate committees. Some details may be missing, so check What we have for each meeting before you say something didn't happen."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "meetings.parquet",
-      "businessName": "Congressional meetings and hearings",
-      "dataGranularityDescription": "One event, shared House/Senate event ID namespace",
-      "description": "Explore congressional meetings and hearings. Each record describes one event using the shared House and Senate event identifier system.",
+      "businessName": "Congressional hearings and meetings",
+      "dataGranularityDescription": "One meeting.",
+      "description": "Hearings, markups and other meetings held by House and Senate committees. Some details may be missing, so check What we have for each meeting before you say something didn't happen.",
       "properties": [
         {
           "name": "event_id",
@@ -1115,6 +1114,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes data model §8.1 (meetings.parquet row); access fields, not_held and rescheduling are null with no record, as their meanings state. List columns are empty, never null, except document_references."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Congressional meetings and hearings. Explore congressional meetings and hearings. Each record describes one event using the shared House and Senate event identifier system. Row: One event, shared House/Senate event ID namespace."
         },
         {
           "vendor": "congressional-tech",

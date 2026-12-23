@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Public document link lookup",
-    "usage": "Resolve a stable public document link key to a document entry in this release."
+    "purpose": "Connects each document's permanent link to its current place in this catalog. Mainly for websites and tools that link here."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "links.parquet",
-      "businessName": "Public document link lookup",
-      "dataGranularityDescription": "One stable link key mapped to one release-local document row",
-      "description": "Resolve a stable public document link key to a document entry in this release.",
+      "businessName": "Permanent links to committee documents",
+      "dataGranularityDescription": "One permanent link.",
+      "description": "Connects each document's permanent link to its current place in this catalog. Mainly for websites and tools that link here.",
       "properties": [
         {
           "name": "link_key",
@@ -107,6 +106,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Both columns are required by data model §8.1."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Public document link lookup. Resolve a stable public document link key to a document entry in this release. Row: One stable link key mapped to one release-local document row."
         },
         {
           "vendor": "congressional-tech",

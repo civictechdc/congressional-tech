@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Searchable documents",
-    "usage": "Browse and search document editions included in this release."
+    "purpose": "Documents from congressional committees and their hearings, with titles, dates and links. Start here to search. Covers the documents this project has collected, not every one Congress has published."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "list.parquet",
-      "businessName": "Searchable documents",
-      "dataGranularityDescription": "One document edition in this release",
-      "description": "Browse and search document editions included in this release.",
+      "businessName": "Congressional committee documents",
+      "dataGranularityDescription": "One version of one document.",
+      "description": "Documents from congressional committees and their hearings, with titles, dates and links. Start here to search. Covers the documents this project has collected, not every one Congress has published.",
       "properties": [
         {
           "name": "filename",
@@ -460,6 +459,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes data model §8.1 (list.parquet bullet): a type without \"nullable\" there is required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Searchable documents. Browse and search document editions included in this release. Row: One document edition in this release."
         },
         {
           "vendor": "congressional-tech",

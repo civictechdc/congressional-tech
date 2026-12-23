@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Redirects and removal notices for link keys no longer published",
-    "usage": "Find a successor link or removal notice for a document link key no longer published."
+    "purpose": "Permanent links to committee documents that have been withdrawn, with the replacement or a note that the document was removed."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "retired_links.parquet",
-      "businessName": "Redirects and removal notices for link keys no longer published",
-      "dataGranularityDescription": "One retired link key with its successor or a removal notice",
-      "description": "Find a successor link or removal notice for a document link key no longer published.",
+      "businessName": "Document links that no longer work",
+      "dataGranularityDescription": "One withdrawn link.",
+      "description": "Permanent links to committee documents that have been withdrawn, with the replacement or a note that the document was removed.",
       "properties": [
         {
           "name": "link_key",
@@ -178,6 +177,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes data model §8.1 (retired_links.parquet row)."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Redirects and removal notices for link keys no longer published. Find a successor link or removal notice for a document link key no longer published. Row: One retired link key with its successor or a removal notice."
         },
         {
           "vendor": "congressional-tech",

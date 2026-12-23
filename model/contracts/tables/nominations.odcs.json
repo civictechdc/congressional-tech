@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Referenced nominations and embedded legislative facts",
-    "usage": "Explore referenced nominations and their legislative facts. Each record includes the nomination part when one is supplied; coverage is limited to retained upstream data."
+    "purpose": "People nominated for federal posts whose nominations appear in committee documents or meetings. This isn't every nomination."
   },
   "authoritativeDefinitions": [
     {
@@ -43,9 +42,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "nominations.parquet",
-      "businessName": "Referenced nominations and embedded legislative facts",
-      "dataGranularityDescription": "One nomination including its part when present, referenced by archive documents or meetings; bounded by upstream retained data",
-      "description": "Explore referenced nominations and their legislative facts. Each record includes the nomination part when one is supplied; coverage is limited to retained upstream data.",
+      "businessName": "Nominations linked to committee work",
+      "dataGranularityDescription": "One nomination, or one part of a nomination that covers several people.",
+      "description": "People nominated for federal posts whose nominations appear in committee documents or meetings. This isn't every nomination.",
       "properties": [
         {
           "name": "nomination_id",
@@ -342,6 +341,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes the phase-2 annex §3 file table, except description: upstream military promotion lists carry no description (in the pinned spicy-regs nominations generation, 1,349 of its 1,363 rows without one are military), so it is nullable, a legitimate upstream gap rather than a mapping loss."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Referenced nominations and embedded legislative facts. Explore referenced nominations and their legislative facts. Each record includes the nomination part when one is supplied; coverage is limited to retained upstream data. Row: One nomination including its part when present, referenced by archive documents or meetings; bounded by upstream retained data."
         },
         {
           "vendor": "congressional-tech",

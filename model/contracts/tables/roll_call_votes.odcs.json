@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Full roll calls, including votes outside local bill profiles",
-    "usage": "Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection."
+    "purpose": "Votes in the U.S. House and Senate, with party totals and the bill where one is named. We don't know whether this list is complete."
   },
   "authoritativeDefinitions": [
     {
@@ -42,9 +41,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "roll_call_votes.parquet",
-      "businessName": "Full roll calls, including votes outside local bill profiles",
-      "dataGranularityDescription": "One retained upstream row; no filter to local bill profiles",
-      "description": "Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection.",
+      "businessName": "House and Senate votes by roll call",
+      "dataGranularityDescription": "One vote held in one chamber.",
+      "description": "Votes in the U.S. House and Senate, with party totals and the bill where one is named. We don't know whether this list is complete.",
       "properties": [
         {
           "name": "vote_id",
@@ -584,6 +583,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Only source primary keys and release provenance are required; missing source values stay null."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Full roll calls, including votes outside local bill profiles. Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection. Row: One retained upstream row; no filter to local bill profiles."
         },
         {
           "vendor": "congressional-tech",
