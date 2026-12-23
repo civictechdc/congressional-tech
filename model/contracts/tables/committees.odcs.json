@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Current and historical committees",
-    "usage": "Look up current and historical congressional committees by their Congress.gov system codes."
+    "purpose": "House and Senate committees and subcommittees, with the codes Congress.gov uses for them."
   },
   "authoritativeDefinitions": [
     {
@@ -42,9 +41,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "committees.parquet",
-      "businessName": "Current and historical committees",
-      "dataGranularityDescription": "One Congress.gov system code",
-      "description": "Look up current and historical congressional committees by their Congress.gov system codes.",
+      "businessName": "Congressional committees, past and present",
+      "dataGranularityDescription": "One committee or subcommittee.",
+      "description": "House and Senate committees and subcommittees, with the codes Congress.gov uses for them.",
       "properties": [
         {
           "name": "system_code",
@@ -211,6 +210,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Current and historical committees. Look up current and historical congressional committees by their Congress.gov system codes. Row: One Congress.gov system code."
         },
         {
           "vendor": "spicy-regs",

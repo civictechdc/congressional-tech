@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Normalized source address lookup",
-    "usage": "Find document entries through normalized source-address lookup keys. One address can identify several document editions."
+    "purpose": "Web addresses, written in a standard way, matched to documents. One address can lead to several versions of a document."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "urls.parquet",
-      "businessName": "Normalized source address lookup",
-      "dataGranularityDescription": "One lookup key and document row pair; an address can identify several editions",
-      "description": "Find document entries through normalized source-address lookup keys. One address can identify several document editions.",
+      "businessName": "Find a committee document by its web address",
+      "dataGranularityDescription": "One web address and one document it leads to.",
+      "description": "Web addresses, written in a standard way, matched to documents. One address can lead to several versions of a document.",
       "properties": [
         {
           "name": "lookup_key",
@@ -94,6 +93,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Both columns are required by data model §8.1."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Normalized source address lookup. Find document entries through normalized source-address lookup keys. One address can identify several document editions. Row: One lookup key and document row pair; an address can identify several editions."
         },
         {
           "vendor": "congressional-tech",

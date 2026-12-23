@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Recorded bill actions and derived stages",
-    "usage": "Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles."
+    "purpose": "What happened to each bill, step by step. The stage shown is worked out from the wording of each step. Covers bills beyond those linked to committee work."
   },
   "authoritativeDefinitions": [
     {
@@ -42,9 +41,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "bill_actions.parquet",
-      "businessName": "Recorded bill actions and derived stages",
-      "dataGranularityDescription": "One retained upstream row; no filter to local bill profiles",
-      "description": "Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles.",
+      "businessName": "Steps taken on bills in Congress",
+      "dataGranularityDescription": "One step in one bill's history.",
+      "description": "What happened to each bill, step by step. The stage shown is worked out from the wording of each step. Covers bills beyond those linked to committee work.",
       "properties": [
         {
           "name": "bill_id",
@@ -189,6 +188,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Only source primary keys and release provenance are required; missing source values stay null."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Recorded bill actions and derived stages. Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles. Row: One retained upstream row; no filter to local bill profiles."
         },
         {
           "vendor": "congressional-tech",

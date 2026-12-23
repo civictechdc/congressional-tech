@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Committee and subcommittee seats across published Congresses",
-    "usage": "Explore member assignments to congressional committees and subcommittees for the Congresses included in the retained source snapshot."
+    "purpose": "Members' seats on House and Senate committees and subcommittees in each Congress covered. Some Congresses aren't included, and each row says where the information came from."
   },
   "authoritativeDefinitions": [
     {
@@ -42,9 +41,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "rosters.parquet",
-      "businessName": "Committee and subcommittee seats across published Congresses",
-      "dataGranularityDescription": "One member assignment to a committee or subcommittee in a Congress (keyed by congress, system_code, bioguide_id; only Congresses populated in the pinned upstream committee_assignments snapshot appear; congress_basis and edition_date say which source and date state it)",
-      "description": "Explore member assignments to congressional committees and subcommittees for the Congresses included in the retained source snapshot.",
+      "businessName": "Who sat on each committee",
+      "dataGranularityDescription": "One member's seat on one committee in one Congress.",
+      "description": "Members' seats on House and Senate committees and subcommittees in each Congress covered. Some Congresses aren't included, and each row says where the information came from.",
       "properties": [
         {
           "name": "congress",
@@ -285,6 +284,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Committee and subcommittee seats across published Congresses. Explore member assignments to congressional committees and subcommittees for the Congresses included in the retained source snapshot. Row: One member assignment to a committee or subcommittee in a Congress (keyed by congress, system_code, bioguide_id; only Congresses populated in the pinned upstream committee_assignments snapshot appear; congress_basis and edition_date say which source and date state it)."
         },
         {
           "vendor": "congressional-tech",

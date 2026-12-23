@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Retired person_key redirects and split notices",
-    "usage": "Look up retired person keys and their current successors or split candidates. Keys published in earlier releases carry forward here when groupings change."
+    "purpose": "Matches ID numbers used for people in earlier versions to the current ones. An old ID can lead to several people if a group was split."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "person_aliases.parquet",
-      "businessName": "Retired person_key redirects and split notices",
-      "dataGranularityDescription": "One previously published person_key not in people.parquet, carried one hop per release",
-      "description": "Look up retired person keys and their current successors or split candidates. Keys published in earlier releases carry forward here when groupings change.",
+      "businessName": "Old person IDs and their replacements",
+      "dataGranularityDescription": "One old person ID.",
+      "description": "Matches ID numbers used for people in earlier versions to the current ones. An old ID can lead to several people if a group was split.",
       "properties": [
         {
           "name": "old_person_key",
@@ -205,6 +204,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "person_key is set exactly when status is unambiguous; kind is null exactly when status is unresolved; candidate_keys has two or more entries exactly when status is ambiguous."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Retired person_key redirects and split notices. Look up retired person keys and their current successors or split candidates. Keys published in earlier releases carry forward here when groupings change. Row: One previously published person_key not in people.parquet, carried one hop per release."
         },
         {
           "vendor": "congressional-tech",

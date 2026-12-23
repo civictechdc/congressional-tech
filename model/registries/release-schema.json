@@ -128,8 +128,8 @@
       "gaps": [
         "Date bounds span accepted document dates only and Congress bounds skip suspect-dated documents; document_dates counts accepted, suspect and undated documents. Bounds are observed values, not evidence of complete coverage"
       ],
-      "purpose": "Searchable documents",
-      "row_meaning": "One document edition in this release",
+      "purpose": "Congressional committee documents",
+      "row_meaning": "One version of one document.",
       "identity": {
         "fields": [
           "list_row"
@@ -182,7 +182,8 @@
         ]
       },
       "nullability": "Nullability transcribes data model §8.1 (list.parquet bullet): a type without \"nullable\" there is required.",
-      "description": "Browse and search document editions included in this release."
+      "description": "Documents from congressional committees and their hearings, with titles, dates and links. Start here to search. Covers the documents this project has collected, not every one Congress has published.",
+      "technical_notes": "Searchable documents. Browse and search document editions included in this release. Row: One document edition in this release."
     },
     {
       "name": "detail.parquet",
@@ -461,8 +462,8 @@
       "gaps": [
         "Date bounds span accepted document dates only and Congress bounds skip suspect-dated documents; document_dates counts accepted, suspect and undated documents. Bounds are observed values, not evidence of complete coverage"
       ],
-      "purpose": "The keyed document table: one row per document with its stable link_key, files and every list field; list is its no-ID browser projection",
-      "row_meaning": "One document edition, in exactly the same order as list",
+      "purpose": "Full details of committee documents",
+      "row_meaning": "One version of one document.",
       "identity": {
         "fields": [
           "link_key"
@@ -526,7 +527,8 @@
         "main_content.evidence_limited": "Whether metadata declarations or address contexts exceeded the retained evidence budget."
       },
       "nullability": "Nullability transcribes data model §8.1 (list and detail bullets).",
-      "description": "Explore document details, associated files and repeated information for each document edition. Stable link keys identify document entries."
+      "description": "Everything recorded about each committee document, including its files, web addresses and related bills. For searching, use Congressional committee documents.",
+      "technical_notes": "The keyed document table: one row per document with its stable link_key, files and every list field; list is its no-ID browser projection. Explore document details, associated files and repeated information for each document edition. Stable link keys identify document entries. Row: One document edition, in exactly the same order as list."
     },
     {
       "name": "links.parquet",
@@ -545,8 +547,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Public document link lookup",
-      "row_meaning": "One stable link key mapped to one release-local document row",
+      "purpose": "Permanent links to committee documents",
+      "row_meaning": "One permanent link.",
       "identity": {
         "fields": [
           "link_key"
@@ -559,7 +561,8 @@
         "link_key": "First 8 body SHA-256 bytes, or first 8 SHA-256 bytes of url: plus exact original URL for recovery links. Binary key; hex is a display encoding."
       },
       "nullability": "Both columns are required by data model §8.1.",
-      "description": "Resolve a stable public document link key to a document entry in this release."
+      "description": "Connects each document's permanent link to its current place in this catalog. Mainly for websites and tools that link here.",
+      "technical_notes": "Public document link lookup. Resolve a stable public document link key to a document entry in this release. Row: One stable link key mapped to one release-local document row."
     },
     {
       "name": "retired_links.parquet",
@@ -596,8 +599,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Redirects and removal notices for link keys no longer published",
-      "row_meaning": "One retired link key with its successor or a removal notice",
+      "purpose": "Document links that no longer work",
+      "row_meaning": "One withdrawn link.",
       "identity": {
         "fields": [
           "link_key"
@@ -612,7 +615,8 @@
         "address_versions[]": "Eight-byte endpoint key associated with the retired document address."
       },
       "nullability": "Nullability transcribes data model §8.1 (retired_links.parquet row).",
-      "description": "Find a successor link or removal notice for a document link key no longer published."
+      "description": "Permanent links to committee documents that have been withdrawn, with the replacement or a note that the document was removed.",
+      "technical_notes": "Redirects and removal notices for link keys no longer published. Find a successor link or removal notice for a document link key no longer published. Row: One retired link key with its successor or a removal notice."
     },
     {
       "name": "corrections.parquet",
@@ -655,8 +659,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Permanent recovery rejections that corrected dead-link answers",
-      "row_meaning": "One rejected recovery copy for an original dead address",
+      "purpose": "Recovered files that turned out to be wrong",
+      "row_meaning": "One wrong copy for one dead web address.",
       "identity": {
         "fields": [
           "original_url",
@@ -667,7 +671,8 @@
         "kind": "primary_key"
       },
       "nullability": "original_url, rejected_body, decision_id and decided_at are required on every active rejection decision; recovered_url and identity_note are optional provenance fields.",
-      "description": "Inspect permanent recovery rejections recorded when dead-link answers were corrected. Each entry names the original address and rejected recovery copy."
+      "description": "Copies that were offered as replacements for dead web links and then rejected. Each entry gives the original address and the wrong copy.",
+      "technical_notes": "Permanent recovery rejections that corrected dead-link answers. Inspect permanent recovery rejections recorded when dead-link answers were corrected. Each entry names the original address and rejected recovery copy. Row: One rejected recovery copy for an original dead address."
     },
     {
       "name": "urls.parquet",
@@ -686,8 +691,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Normalized source address lookup",
-      "row_meaning": "One lookup key and document row pair; an address can identify several editions",
+      "purpose": "Find a committee document by its web address",
+      "row_meaning": "One web address and one document it leads to.",
       "identity": {
         "fields": [
           "lookup_key",
@@ -701,7 +706,8 @@
         "lookup_key": "Exact: first 8 SHA-256 bytes of lookup: plus fixed lookup_url(u): remove scheme, leading www, default port, fragment and one trailing path slash; lowercase host; preserve query bytes. Only after an exact miss, use lookup-alias:serialization-v1: plus that spelling with U+0020 serialized as %20 and valid percent triplets uppercased. Keep every matching edition. Both namespaces refuse different full hash inputs sharing eight bytes. This is not capture-profile url_key."
       },
       "nullability": "Both columns are required by data model §8.1.",
-      "description": "Find document entries through normalized source-address lookup keys. One address can identify several document editions."
+      "description": "Web addresses, written in a standard way, matched to documents. One address can lead to several versions of a document.",
+      "technical_notes": "Normalized source address lookup. Find document entries through normalized source-address lookup keys. One address can identify several document editions. Row: One lookup key and document row pair; an address can identify several editions."
     },
     {
       "name": "sources.parquet",
@@ -768,8 +774,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Publisher addresses and listing context",
-      "row_meaning": "One source address/context occurrence within a document",
+      "purpose": "Where each committee document was found",
+      "row_meaning": "One place where one document was listed.",
       "identity": {
         "fields": [
           "list_row",
@@ -784,7 +790,8 @@
         "url": "Required. A member of a ZIP keeps the ZIP URL here and its place in member_path; the ZIP itself is never a document when its contents were captured."
       },
       "nullability": "Nullability transcribes data model §8.1 (sources.parquet row).",
-      "description": "Inspect source addresses and listing context captured for each document. Each source occurrence remains separate."
+      "description": "The web addresses where each document was listed, with the wording around the link.",
+      "technical_notes": "Publisher addresses and listing context. Inspect source addresses and listing context captured for each document. Each source occurrence remains separate. Row: One source address/context occurrence within a document."
     },
     {
       "name": "recoveries.parquet",
@@ -845,8 +852,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Recovered document files",
-      "row_meaning": "One recovered file occurrence within a document",
+      "purpose": "Files recovered for committee documents",
+      "row_meaning": "One recovered file for one document.",
       "identity": {
         "fields": [
           "list_row",
@@ -857,7 +864,8 @@
         "kind": "primary_key"
       },
       "nullability": "Nullability transcribes data model §8.1 (recoveries.parquet row).",
-      "description": "Inspect recovered files associated with document editions. Repeated file occurrences remain separate records."
+      "description": "Copies of committee documents saved from other places, including files whose original web page is gone. The same file can appear more than once.",
+      "technical_notes": "Recovered document files. Inspect recovered files associated with document editions. Repeated file occurrences remain separate records. Row: One recovered file occurrence within a document."
     },
     {
       "name": "meetings.parquet",
@@ -1050,8 +1058,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Congressional meetings and hearings",
-      "row_meaning": "One event, shared House/Senate event ID namespace",
+      "purpose": "Congressional hearings and meetings",
+      "row_meaning": "One meeting.",
       "identity": {
         "fields": [
           "event_id"
@@ -1146,7 +1154,8 @@
         "congress_gov_detail_observation.has_undated_attempt": "Whether any Congress.gov detail attempt lacked a retrieval timestamp for chronological ordering."
       },
       "nullability": "Nullability transcribes data model §8.1 (meetings.parquet row); access fields, not_held and rescheduling are null with no record, as their meanings state. List columns are empty, never null, except document_references.",
-      "description": "Explore congressional meetings and hearings. Each record describes one event using the shared House and Senate event identifier system."
+      "description": "Hearings, markups and other meetings held by House and Senate committees. Some details may be missing, so check What we have for each meeting before you say something didn't happen.",
+      "technical_notes": "Congressional meetings and hearings. Explore congressional meetings and hearings. Each record describes one event using the shared House and Senate event identifier system. Row: One event, shared House/Senate event ID namespace."
     },
     {
       "name": "witnesses.parquet",
@@ -1368,8 +1377,8 @@
         "The congressional commissions in model/registries/congressional-commissions.json carry statute citations marked unverified until checked against the law's text.",
         "A committee member's opening statement stays a member_appearance when the rule cannot see it: before the 113th Congress when the print's own MODS member list omits the Member (it lists only some members); when neither the meeting nor the print names the hearing's committee; and when the print's line labels the statement only by a heading the parser does not keep in the row's fields ('OPENING STATEMENTS Crapo, Hon. Michael D.'). The print's own committee code and member list come from its MODS through the appearance records, which the lake's MODS producer does not yet fill."
       ],
-      "purpose": "Witness appearances",
-      "row_meaning": "One source-occurrence witness observation at a meeting, package, or page; not a deduplicated person",
+      "purpose": "Witnesses at congressional hearings",
+      "row_meaning": "One mention of one witness.",
       "identity": {
         "fields": [
           "witness_key"
@@ -1392,7 +1401,8 @@
         "statement_document_reviews[].reason": "Short reason explaining the review status for this Banking statement file."
       },
       "nullability": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required.",
-      "description": "Explore witness observations from meetings, packages and pages. Each record is a source occurrence, so repeated appearances do not identify a deduplicated person."
+      "description": "People who testified before congressional committees, as named in each source. The same person can appear many times, so don't count rows as people.",
+      "technical_notes": "Witness appearances. Explore witness observations from meetings, packages and pages. Each record is a source occurrence, so repeated appearances do not identify a deduplicated person. Row: One source-occurrence witness observation at a meeting, package, or page; not a deduplicated person."
     },
     {
       "name": "witness_key_map.parquet",
@@ -1443,8 +1453,8 @@
       "gaps": [
         "Five historical Senate page keys from pre-ledger releases whose pages no longer belong to any meeting carry reviewed status unresolved in model/registries/historical-witness-keys.json"
       ],
-      "purpose": "Earlier witness keys and the current witness each resolves to",
-      "row_meaning": "One witness key this release no longer publishes, with its successor, its candidates, or neither",
+      "purpose": "Old witness IDs and their replacements",
+      "row_meaning": "One old witness ID.",
       "identity": {
         "fields": [
           "old_key"
@@ -1459,7 +1469,8 @@
         "candidate_keys[]": "Possible current witness key for an ambiguous earlier key."
       },
       "nullability": "witness_key is set exactly when status is unambiguous; basis is null exactly when status is unresolved (ct-kb4w).",
-      "description": "Look up earlier witness keys and their recorded successors or candidates. Some earlier keys remain unresolved."
+      "description": "Matches ID numbers used for witnesses in earlier versions to the current ones. Some have no clear replacement. Mainly for tools that saved the old IDs.",
+      "technical_notes": "Earlier witness keys and the current witness each resolves to. Look up earlier witness keys and their recorded successors or candidates. Some earlier keys remain unresolved. Row: One witness key this release no longer publishes, with its successor, its candidates, or neither."
     },
     {
       "name": "people.parquet",
@@ -1564,8 +1575,8 @@
       "gaps": [
         "Non-Members merge only on exact normalized name plus full normalized organization with middle-initial and suffix guards; career moves across employers, sub-unit vs parent agency variants, and appearances with empty organizations remain separate person rows until reviewed cross-employer evidence ships"
       ],
-      "purpose": "Hearing people grouped across appearances",
-      "row_meaning": "One Member of Congress (by Bioguide) or one non-Member witness group sharing normalized name and full normalized organization under middle-initial and suffix guards (or one singleton appearance)",
+      "purpose": "People at congressional hearings",
+      "row_meaning": "One member of Congress, or one witness as grouped by name and organization.",
       "identity": {
         "fields": [
           "person_key"
@@ -1582,7 +1593,8 @@
         "witness_keys[]": "Canonical witness_key references into witnesses.parquet; superseded witness rows also carry person_key on witnesses.parquet."
       },
       "nullability": "person_key, name, grouping_basis, counts, and list columns are required; bioguide_id, rank, credentials, organization, and date bounds are nullable.",
-      "description": "Explore congressional members and recurring hearing witnesses grouped across appearances. Non-member witnesses group only when normalized names and full normalized organizations agree under middle-initial and suffix guards."
+      "description": "Members of Congress and witnesses, with their appearances grouped together. Witnesses are matched only when their name and organization agree, so one person may still appear more than once.",
+      "technical_notes": "Hearing people grouped across appearances. Explore congressional members and recurring hearing witnesses grouped across appearances. Non-member witnesses group only when normalized names and full normalized organizations agree under middle-initial and suffix guards. Row: One Member of Congress (by Bioguide) or one non-Member witness group sharing normalized name and full normalized organization under middle-initial and suffix guards (or one singleton appearance)."
     },
     {
       "name": "person_aliases.parquet",
@@ -1631,8 +1643,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Retired person_key redirects and split notices",
-      "row_meaning": "One previously published person_key not in people.parquet, carried one hop per release",
+      "purpose": "Old person IDs and their replacements",
+      "row_meaning": "One old person ID.",
       "identity": {
         "fields": [
           "old_person_key"
@@ -1646,7 +1658,8 @@
         "candidate_keys[]": "Current people.person_key values when status is ambiguous; empty otherwise."
       },
       "nullability": "person_key is set exactly when status is unambiguous; kind is null exactly when status is unresolved; candidate_keys has two or more entries exactly when status is ambiguous.",
-      "description": "Look up retired person keys and their current successors or split candidates. Keys published in earlier releases carry forward here when groupings change."
+      "description": "Matches ID numbers used for people in earlier versions to the current ones. An old ID can lead to several people if a group was split.",
+      "technical_notes": "Retired person_key redirects and split notices. Look up retired person keys and their current successors or split candidates. Keys published in earlier releases carry forward here when groupings change. Row: One previously published person_key not in people.parquet, carried one hop per release."
     },
     {
       "name": "recordings.parquet",
@@ -1677,8 +1690,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Meeting recordings and captured tracks",
-      "row_meaning": "One provider-prefixed recording",
+      "purpose": "Video and audio of congressional meetings",
+      "row_meaning": "One recording.",
       "identity": {
         "fields": [
           "video_key"
@@ -1697,7 +1710,8 @@
         "tracks[].production": "Production label of this track, when stated."
       },
       "nullability": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required.",
-      "description": "Explore meeting recordings and captured tracks, identified by recording provider."
+      "description": "Recordings of hearings and other committee meetings, with where each one is hosted. A meeting with no recording here may still have been recorded.",
+      "technical_notes": "Meeting recordings and captured tracks. Explore meeting recordings and captured tracks, identified by recording provider. Row: One provider-prefixed recording."
     },
     {
       "name": "caption_resources.parquet",
@@ -1767,8 +1781,8 @@
         "Only selected retained caption roots and their direct subtitle media-playlist segments; unsupported HLS features remain explicit at read time.",
         "Retained does not mean the body was verified by this reader, nor does a live playlist snapshot establish a complete hearing."
       ],
-      "purpose": "Archived caption roots and ordered playlist resources",
-      "row_meaning": "One selected caption root or declared child, including a missing child",
+      "purpose": "Caption files for congressional recordings",
+      "row_meaning": "One caption file, or one piece of one.",
       "identity": {
         "fields": [
           "video_key",
@@ -1780,7 +1794,8 @@
         "kind": "primary_key"
       },
       "nullability": "Root identity and source URL are required. Missing children have null body/suffix/format. Declared URI is null only for roots; direct caption files have no playlist parser version.",
-      "description": "Inspect archived caption playlists and declared child caption segments for meeting recordings, including missing child segments."
+      "description": "Saved caption files for recordings of committee meetings, including pieces that are missing. Captions are often made by software and can contain mistakes.",
+      "technical_notes": "Archived caption roots and ordered playlist resources. Inspect archived caption playlists and declared child caption segments for meeting recordings, including missing child segments. Row: One selected caption root or declared child, including a missing child."
     },
     {
       "name": "committees.parquet",
@@ -1835,8 +1850,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Current and historical committees",
-      "row_meaning": "One Congress.gov system code",
+      "purpose": "Congressional committees, past and present",
+      "row_meaning": "One committee or subcommittee.",
       "identity": {
         "fields": [
           "system_code"
@@ -1852,7 +1867,8 @@
         "names[].end": "End date of this committee-name period."
       },
       "nullability": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required.",
-      "description": "Look up current and historical congressional committees by their Congress.gov system codes."
+      "description": "House and Senate committees and subcommittees, with the codes Congress.gov uses for them.",
+      "technical_notes": "Current and historical committees. Look up current and historical congressional committees by their Congress.gov system codes. Row: One Congress.gov system code."
     },
     {
       "name": "members.parquet",
@@ -1883,8 +1899,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Current and historical members",
-      "row_meaning": "One Bioguide member",
+      "purpose": "Members of Congress, past and present",
+      "row_meaning": "One member.",
       "identity": {
         "fields": [
           "bioguide_id"
@@ -1911,7 +1927,8 @@
         "cross_ids.fec[]": "One Federal Election Commission identifier retained for this member."
       },
       "nullability": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required.",
-      "description": "Look up current and historical congressional members by their Bioguide identifiers."
+      "description": "Current and former members of Congress, with the ID numbers Congress uses for them.",
+      "technical_notes": "Current and historical members. Look up current and historical congressional members by their Bioguide identifiers. Row: One Bioguide member."
     },
     {
       "name": "rosters.parquet",
@@ -2001,8 +2018,8 @@
         "A Ranking Member with position_basis inferred is the first minority-column entry of a list printing no minority leader, not a stated title",
         "Printed directory entries that are not seats (vacancies, party organizations, unread lines) are not in this release; they are SpicyRegs committee_directory_entries rows"
       ],
-      "purpose": "Committee and subcommittee seats across published Congresses",
-      "row_meaning": "One member assignment to a committee or subcommittee in a Congress (keyed by congress, system_code, bioguide_id; only Congresses populated in the pinned upstream committee_assignments snapshot appear; congress_basis and edition_date say which source and date state it)",
+      "purpose": "Who sat on each committee",
+      "row_meaning": "One member's seat on one committee in one Congress.",
       "identity": {
         "fields": [
           "congress",
@@ -2021,7 +2038,8 @@
         "system_code": "hsba00-tf-terrorism-financing is directory-defined: that House Financial Services task force has no Congress.gov code; its committees row is synthesized with parent hsba00."
       },
       "nullability": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required.",
-      "description": "Explore member assignments to congressional committees and subcommittees for the Congresses included in the retained source snapshot."
+      "description": "Members' seats on House and Senate committees and subcommittees in each Congress covered. Some Congresses aren't included, and each row says where the information came from.",
+      "technical_notes": "Committee and subcommittee seats across published Congresses. Explore member assignments to congressional committees and subcommittees for the Congresses included in the retained source snapshot. Row: One member assignment to a committee or subcommittee in a Congress (keyed by congress, system_code, bioguide_id; only Congresses populated in the pinned upstream committee_assignments snapshot appear; congress_basis and edition_date say which source and date state it)."
     },
     {
       "name": "bills.parquet",
@@ -2150,8 +2168,8 @@
       "gaps": [
         "Amendments cover the 119th Congress only until spicy-regs backfills"
       ],
-      "purpose": "Referenced bills and embedded legislative facts",
-      "row_meaning": "One bill referenced by documents, meetings, or committee activities, or a substantive/enacted bill (congress >= 113), plus 1-hop related bills of referenced bills; bounded by upstream retained data",
+      "purpose": "Bills linked to committee work",
+      "row_meaning": "One bill.",
       "identity": {
         "fields": [
           "bill_id"
@@ -2193,7 +2211,8 @@
         "committee_activities[].date": "Calendar date of this committee activity."
       },
       "nullability": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required.",
-      "description": "Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source."
+      "description": "Bills named in committee documents and meetings, plus bills that saw action or became law since the 113th Congress (2013). This isn't every bill.",
+      "technical_notes": "Referenced bills and embedded legislative facts. Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source. Row: One bill referenced by documents, meetings, or committee activities, or a substantive/enacted bill (congress >= 113), plus 1-hop related bills of referenced bills; bounded by upstream retained data."
     },
     {
       "name": "nominations.parquet",
@@ -2269,8 +2288,8 @@
         "Nominations cover the 119th Congress only until spicy-regs backfills",
         "Local nomination profiles include only nominations referenced by published archive documents or meetings; other retained upstream nominations are outside this collection"
       ],
-      "purpose": "Referenced nominations and embedded legislative facts",
-      "row_meaning": "One nomination including its part when present, referenced by archive documents or meetings; bounded by upstream retained data",
+      "purpose": "Nominations linked to committee work",
+      "row_meaning": "One nomination, or one part of a nomination that covers several people.",
       "identity": {
         "fields": [
           "nomination_id"
@@ -2297,7 +2316,8 @@
         "floor_votes[].nay": "Recorded number of nay votes."
       },
       "nullability": "Nullability transcribes the phase-2 annex §3 file table, except description: upstream military promotion lists carry no description (in the pinned spicy-regs nominations generation, 1,349 of its 1,363 rows without one are military), so it is nullable, a legitimate upstream gap rather than a mapping loss.",
-      "description": "Explore referenced nominations and their legislative facts. Each record includes the nomination part when one is supplied; coverage is limited to retained upstream data."
+      "description": "People nominated for federal posts whose nominations appear in committee documents or meetings. This isn't every nomination.",
+      "technical_notes": "Referenced nominations and embedded legislative facts. Explore referenced nominations and their legislative facts. Each record includes the nomination part when one is supplied; coverage is limited to retained upstream data. Row: One nomination including its part when present, referenced by archive documents or meetings; bounded by upstream retained data."
     },
     {
       "name": "url_state.parquet",
@@ -2358,8 +2378,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Capture scheduling state",
-      "row_meaning": "One exact requested URL, including requests without a successful capture",
+      "purpose": "Web addresses checked for documents",
+      "row_meaning": "One web address.",
       "identity": {
         "fields": [
           "requested_url"
@@ -2374,7 +2394,8 @@
         "linked_from[]": "Eight-byte page key (first 8 bytes of the linking page body's SHA-256) for a read page that links to this queued address."
       },
       "nullability": "Nullability transcribes data model §7.7.",
-      "description": "Inspect the recorded capture state for each requested web address, including requests without a successful capture."
+      "description": "A maintenance log of each web address this project tried to save, including those that failed.",
+      "technical_notes": "Capture scheduling state. Inspect the recorded capture state for each requested web address, including requests without a successful capture. Row: One exact requested URL, including requests without a successful capture."
     },
     {
       "name": "url_variants.parquet",
@@ -2393,8 +2414,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Active capture URL aliases",
-      "row_meaning": "One canonical/variant URL pair used by capture policy",
+      "purpose": "Different web addresses for the same page",
+      "row_meaning": "One pair of web addresses.",
       "identity": {
         "fields": [
           "canonical_url",
@@ -2408,7 +2429,8 @@
         "canonical_url": "Capture-profile aliases only. Do not use this table to reproduce the fixed public URL lookup hash."
       },
       "nullability": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null.",
-      "description": "Inspect canonical and alternate web-address pairs used by the capture policy."
+      "description": "A maintenance list of web addresses that lead to the same page, and the one used for saving it.",
+      "technical_notes": "Active capture URL aliases. Inspect canonical and alternate web-address pairs used by the capture policy. Row: One canonical/variant URL pair used by capture policy."
     },
     {
       "name": "videos.parquet",
@@ -2499,8 +2521,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Collected committee channel uploads, matched or not",
-      "row_meaning": "One upload a retained YouTube cache lists",
+      "purpose": "Videos on committee YouTube channels",
+      "row_meaning": "One video.",
       "identity": {
         "fields": [
           "video_key"
@@ -2513,7 +2535,8 @@
         "stated_event_ids[]": "A claim the video makes, not a verified link; recording_matches keeps it as claimed."
       },
       "nullability": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null.",
-      "description": "Explore uploads listed in the retained committee YouTube cache, including uploads that have not been matched to a meeting."
+      "description": "Videos found on congressional committees' YouTube channels, including those not yet matched to a meeting.",
+      "technical_notes": "Collected committee channel uploads, matched or not. Explore uploads listed in the retained committee YouTube cache, including uploads that have not been matched to a meeting. Row: One upload a retained YouTube cache lists."
     },
     {
       "name": "channels.parquet",
@@ -2580,8 +2603,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Curated committee YouTube channel directory",
-      "row_meaning": "One curated channel handle",
+      "purpose": "Committee YouTube channels",
+      "row_meaning": "One channel name.",
       "identity": {
         "fields": [
           "handle"
@@ -2592,7 +2615,8 @@
       },
       "notes": {},
       "nullability": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null.",
-      "description": "Find the curated YouTube channel handles for congressional committees."
+      "description": "YouTube channels run by congressional committees, collected by hand.",
+      "technical_notes": "Curated committee YouTube channel directory. Find the curated YouTube channel handles for congressional committees. Row: One curated channel handle."
     },
     {
       "name": "recording_matches.parquet",
@@ -2691,8 +2715,8 @@
       "gaps": [
         "Historical package matcher scores are available separately when historical_recording_matches is published"
       ],
-      "purpose": "Recording links and decisions with their basis",
-      "row_meaning": "One observation that a subject has, or lacks, a recording",
+      "purpose": "How recordings were matched to meetings",
+      "row_meaning": "One decision about one meeting or document.",
       "identity": {
         "fields": [
           "match_id"
@@ -2708,7 +2732,8 @@
         "meeting_links[].event_id": "Event identifier of the supported meeting."
       },
       "nullability": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null.",
-      "description": "Inspect recorded decisions about whether a subject has a recording, together with the basis for each decision."
+      "description": "Decisions about whether a meeting or document has a recording, with the reason for each. Some matches were made by rules and may be wrong.",
+      "technical_notes": "Recording links and decisions with their basis. Inspect recorded decisions about whether a subject has a recording, together with the basis for each decision. Row: One observation that a subject has, or lacks, a recording."
     },
     {
       "name": "historical_recording_matches.parquet",
@@ -2825,8 +2850,8 @@
       "gaps": [
         "Historical package observations do not assign recordings to individual hearings or update meeting coverage."
       ],
-      "purpose": "Retained package-level scores, methods and observations from the historical recording matcher",
-      "row_meaning": "One original CSV record from one exact historical matcher snapshot",
+      "purpose": "Older recording matches and scores",
+      "row_meaning": "One result from the earlier matching.",
       "identity": {
         "fields": [
           "source_snapshot_sha256",
@@ -2837,7 +2862,8 @@
         "kind": "primary_key"
       },
       "nullability": "A blank score becomes null. Other empty CSV fields remain empty strings.",
-      "description": "Inspect retained package-level scores, methods and observations from the historical recording matcher snapshot."
+      "description": "Results from an earlier way of matching recordings to hearing documents, kept for checking. For current matches, use How recordings were matched to meetings.",
+      "technical_notes": "Retained package-level scores, methods and observations from the historical recording matcher. Inspect retained package-level scores, methods and observations from the historical recording matcher snapshot. Row: One original CSV record from one exact historical matcher snapshot."
     },
     {
       "name": "committee_records.parquet",
@@ -2916,8 +2942,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Amendment and vote documents House meeting XML lists",
-      "row_meaning": "One document link in a meeting record; a vote row is a document link, not a ballot or tally",
+      "purpose": "Amendment and vote papers from House meetings",
+      "row_meaning": "One document link for one meeting.",
       "identity": {
         "fields": [
           "record_key"
@@ -2928,7 +2954,8 @@
       },
       "notes": {},
       "nullability": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null.",
-      "description": "Find amendment and vote document links listed in House meeting records. A vote document link is not a ballot or a vote tally."
+      "description": "Links to amendments and vote papers listed with House committee meetings. A vote paper is a document. The votes themselves aren't counted here.",
+      "technical_notes": "Amendment and vote documents House meeting XML lists. Find amendment and vote document links listed in House meeting records. A vote document link is not a ballot or a vote tally. Row: One document link in a meeting record; a vote row is a document link, not a ballot or tally."
     },
     {
       "name": "meeting_coverage.parquet",
@@ -2971,8 +2998,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Typed coverage facts per meeting",
-      "row_meaning": "One aspect of one meeting: recording, transcript, documents, witnesses or captions",
+      "purpose": "What we have for each meeting",
+      "row_meaning": "One kind of material for one meeting.",
       "identity": {
         "fields": [
           "event_id",
@@ -2986,7 +3013,8 @@
         "state": "confirmed_absent only from an undisputed curated negative verdict with event scope; package context alone does not establish absence and zero rows never prove absence. partial means excerpts only; claimed means only a video’s own text; for captions, no observation is unknown, never empty. States rank present > unresolved > empty > unknown > not_stated: unknown, never not_stated, where held evidence is not yet linked. A Senate meeting is unknown for documents and witnesses until Senate committee-page links land (ct-gi01 R2). Captions are not_stated only when the recording is confirmed_absent or not_public."
       },
       "nullability": "The documents are silent; entity-meeting-coverage.sql always sets basis (a CASE with an else) and count (coalesced), so both are required; reason is stated only when known.",
-      "description": "See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist."
+      "description": "Shows whether this catalog has a recording, transcript, documents, witnesses and captions for each meeting. \"Unknown\" doesn't mean that something doesn't exist.",
+      "technical_notes": "Typed coverage facts per meeting. See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist. Row: One aspect of one meeting: recording, transcript, documents, witnesses or captions."
     },
     {
       "name": "bill_actions.parquet",
@@ -3070,8 +3098,8 @@
           "meaning": "Selected upstream Parquet path; identify a source row using this table primary key"
         }
       ],
-      "purpose": "Recorded bill actions and derived stages",
-      "row_meaning": "One retained upstream row; no filter to local bill profiles",
+      "purpose": "Steps taken on bills in Congress",
+      "row_meaning": "One step in one bill's history.",
       "identity": {
         "kind": "primary_key",
         "fields": [
@@ -3087,7 +3115,8 @@
         "All rows of the selected upstream generation; publisher collection completeness is not established.",
         "Action dates and member vote dates preserve source spelling and precision; voice votes are actions, never individual ballots."
       ],
-      "description": "Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles."
+      "description": "What happened to each bill, step by step. The stage shown is worked out from the wording of each step. Covers bills beyond those linked to committee work.",
+      "technical_notes": "Recorded bill actions and derived stages. Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles. Row: One retained upstream row; no filter to local bill profiles."
     },
     {
       "name": "roll_call_votes.parquet",
@@ -3285,8 +3314,8 @@
           "meaning": "All pinned bill-action references matching this roll call by congress/chamber/session/roll number; null means no matching source reference. Raw bill_id remains separate."
         }
       ],
-      "purpose": "Full roll calls, including votes outside local bill profiles",
-      "row_meaning": "One retained upstream row; no filter to local bill profiles",
+      "purpose": "House and Senate votes by roll call",
+      "row_meaning": "One vote held in one chamber.",
       "identity": {
         "kind": "primary_key",
         "fields": [
@@ -3336,7 +3365,8 @@
         "All rows of the selected upstream generation; publisher collection completeness is not established.",
         "member_key remains authoritative when bioguide_id is missing; vote totals do not imply recorded individual ballots."
       ],
-      "description": "Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection."
+      "description": "Votes in the U.S. House and Senate, with party totals and the bill where one is named. We don't know whether this list is complete.",
+      "technical_notes": "Full roll calls, including votes outside local bill profiles. Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection. Row: One retained upstream row; no filter to local bill profiles."
     },
     {
       "name": "member_votes.parquet",
@@ -3438,8 +3468,8 @@
           "meaning": "Selected upstream Parquet path; identify a source row using this table primary key"
         }
       ],
-      "purpose": "Individual recorded member ballots",
-      "row_meaning": "One retained upstream row; no filter to local bill profiles",
+      "purpose": "How each member of Congress voted",
+      "row_meaning": "One member's position on one vote.",
       "identity": {
         "kind": "primary_key",
         "fields": [
@@ -3455,7 +3485,8 @@
         "All rows of the selected upstream generation; publisher collection completeness is not established.",
         "member_key remains authoritative when bioguide_id is missing; vote totals do not imply recorded individual ballots."
       ],
-      "description": "Explore individual recorded member ballots cast in House and Senate roll-call votes."
+      "description": "Each member's recorded position on the House and Senate roll-call votes in this catalog. We don't know whether this list is complete.",
+      "technical_notes": "Individual recorded member ballots. Explore individual recorded member ballots cast in House and Senate roll-call votes. Row: One retained upstream row; no filter to local bill profiles."
     },
     {
       "name": "organizations.parquet",
@@ -3530,8 +3561,8 @@
       "gaps": [
         "Identical generic sub-unit names without distinguishing registry or decision anchors share a token-bag group; parent_org_id is populated only where an authoritative registry establishes hierarchy"
       ],
-      "purpose": "Resolved witness organizations",
-      "row_meaning": "One resolved organization entity grouped by normalized token-bag key, registry anchor, or reviewed org decision",
+      "purpose": "Organizations that witnesses spoke for",
+      "row_meaning": "One organization.",
       "identity": {
         "fields": [
           "org_id"
@@ -3545,7 +3576,8 @@
         "string_keys[]": "Normalized L2 affiliation string keys belonging to this organization; provenance keys, not foreign keys."
       },
       "nullability": "All identity, display, grouping, and count columns are required; kind, taxonomy_parent, taxonomy_category, and parent_org_id are nullable.",
-      "description": "Explore organizations resolved from witness affiliation and on-behalf-of strings, with Ban-Park-You categories and appearance counts."
+      "description": "Companies, agencies and groups named by hearing witnesses, with how often each appears. Different spellings are grouped by rules and review, so check a surprising result.",
+      "technical_notes": "Resolved witness organizations. Explore organizations resolved from witness affiliation and on-behalf-of strings, with Ban-Park-You categories and appearance counts. Row: One resolved organization entity grouped by normalized token-bag key, registry anchor, or reviewed org decision."
     },
     {
       "name": "organization_ids.parquet",
@@ -3570,8 +3602,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "External and provenance identifiers for organizations",
-      "row_meaning": "One (org_id, scheme, value) identifier binding for a published organization",
+      "purpose": "ID numbers for witness organizations",
+      "row_meaning": "One ID number for one organization.",
       "identity": {
         "fields": [
           "org_id",
@@ -3584,7 +3616,8 @@
       },
       "notes": {},
       "nullability": "All columns are required.",
-      "description": "Look up external registry, Wikidata, decision, and token-bag identifiers associated with published organizations."
+      "description": "ID numbers that other sources use for organizations in this catalog, such as Wikidata. Use it to connect to other data.",
+      "technical_notes": "External and provenance identifiers for organizations. Look up external registry, Wikidata, decision, and token-bag identifiers associated with published organizations. Row: One (org_id, scheme, value) identifier binding for a published organization."
     },
     {
       "name": "witness_organizations.parquet",
@@ -3627,8 +3660,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "Links between witness appearances and organizations",
-      "row_meaning": "One affiliation link between a witness appearance field and its resolved organization",
+      "purpose": "Witnesses matched to organizations",
+      "row_meaning": "One link between one appearance and one organization.",
       "identity": {
         "fields": [
           "witness_key",
@@ -3640,7 +3673,8 @@
       },
       "notes": {},
       "nullability": "All columns are required.",
-      "description": "Join witness appearances (organization and on_behalf_of fields) to resolved organizations while preserving verbatim text."
+      "description": "Connects each witness's appearance to the organization they named, and keeps the original wording.",
+      "technical_notes": "Links between witness appearances and organizations. Join witness appearances (organization and on_behalf_of fields) to resolved organizations while preserving verbatim text. Row: One affiliation link between a witness appearance field and its resolved organization."
     },
     {
       "name": "organization_redirects.parquet",
@@ -3671,8 +3705,8 @@
         }
       ],
       "gaps": [],
-      "purpose": "One-hop redirects for retired organization identifiers",
-      "row_meaning": "One prior org_id mapped directly to its current live org_id",
+      "purpose": "Old organization IDs and their replacements",
+      "row_meaning": "One old organization ID.",
       "identity": {
         "fields": [
           "old_org_id"
@@ -3685,7 +3719,8 @@
         "old_org_id": "Every redirect target org_id is live in organizations.parquet, resolving historical IDs in a single hop."
       },
       "nullability": "Only org_id can be null, for retired or unresolved keys.",
-      "description": "Resolve retired organization identifiers to their current live organization in one hop."
+      "description": "Matches ID numbers used for organizations in earlier versions to the current ones. Mainly for tools that saved the old IDs.",
+      "technical_notes": "One-hop redirects for retired organization identifiers. Resolve retired organization identifiers to their current live organization in one hop. Row: One prior org_id mapped directly to its current live org_id."
     }
   ],
   "relationships_version": 1,

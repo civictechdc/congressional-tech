@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "One-hop redirects for retired organization identifiers",
-    "usage": "Resolve retired organization identifiers to their current live organization in one hop."
+    "purpose": "Matches ID numbers used for organizations in earlier versions to the current ones. Mainly for tools that saved the old IDs."
   },
   "authoritativeDefinitions": [
     {
@@ -99,9 +98,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "organization_redirects.parquet",
-      "businessName": "One-hop redirects for retired organization identifiers",
-      "dataGranularityDescription": "One prior org_id mapped directly to its current live org_id",
-      "description": "Resolve retired organization identifiers to their current live organization in one hop.",
+      "businessName": "Old organization IDs and their replacements",
+      "dataGranularityDescription": "One old organization ID.",
+      "description": "Matches ID numbers used for organizations in earlier versions to the current ones. Mainly for tools that saved the old IDs.",
       "properties": [
         {
           "name": "old_org_id",
@@ -221,6 +220,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Only org_id can be null, for retired or unresolved keys."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "One-hop redirects for retired organization identifiers. Resolve retired organization identifiers to their current live organization in one hop. Row: One prior org_id mapped directly to its current live org_id."
         },
         {
           "vendor": "congressional-tech",

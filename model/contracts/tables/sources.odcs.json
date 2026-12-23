@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Publisher addresses and listing context",
-    "usage": "Inspect source addresses and listing context captured for each document. Each source occurrence remains separate."
+    "purpose": "The web addresses where each document was listed, with the wording around the link."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "sources.parquet",
-      "businessName": "Publisher addresses and listing context",
-      "dataGranularityDescription": "One source address/context occurrence within a document",
-      "description": "Inspect source addresses and listing context captured for each document. Each source occurrence remains separate.",
+      "businessName": "Where each committee document was found",
+      "dataGranularityDescription": "One place where one document was listed.",
+      "description": "The web addresses where each document was listed, with the wording around the link.",
       "properties": [
         {
           "name": "list_row",
@@ -163,6 +162,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes data model §8.1 (sources.parquet row)."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Publisher addresses and listing context. Inspect source addresses and listing context captured for each document. Each source occurrence remains separate. Row: One source address/context occurrence within a document."
         },
         {
           "vendor": "congressional-tech",

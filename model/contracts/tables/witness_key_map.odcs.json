@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Earlier witness keys and the current witness each resolves to",
-    "usage": "Look up earlier witness keys and their recorded successors or candidates. Some earlier keys remain unresolved."
+    "purpose": "Matches ID numbers used for witnesses in earlier versions to the current ones. Some have no clear replacement. Mainly for tools that saved the old IDs."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "witness_key_map.parquet",
-      "businessName": "Earlier witness keys and the current witness each resolves to",
-      "dataGranularityDescription": "One witness key this release no longer publishes, with its successor, its candidates, or neither",
-      "description": "Look up earlier witness keys and their recorded successors or candidates. Some earlier keys remain unresolved.",
+      "businessName": "Old witness IDs and their replacements",
+      "dataGranularityDescription": "One old witness ID.",
+      "description": "Matches ID numbers used for witnesses in earlier versions to the current ones. Some have no clear replacement. Mainly for tools that saved the old IDs.",
       "properties": [
         {
           "name": "old_key",
@@ -209,6 +208,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "witness_key is set exactly when status is unambiguous; basis is null exactly when status is unresolved (ct-kb4w)."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Earlier witness keys and the current witness each resolves to. Look up earlier witness keys and their recorded successors or candidates. Some earlier keys remain unresolved. Row: One witness key this release no longer publishes, with its successor, its candidates, or neither."
         },
         {
           "vendor": "congressional-tech",

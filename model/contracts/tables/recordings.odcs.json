@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Meeting recordings and captured tracks",
-    "usage": "Explore meeting recordings and captured tracks, identified by recording provider."
+    "purpose": "Recordings of hearings and other committee meetings, with where each one is hosted. A meeting with no recording here may still have been recorded."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "recordings.parquet",
-      "businessName": "Meeting recordings and captured tracks",
-      "dataGranularityDescription": "One provider-prefixed recording",
-      "description": "Explore meeting recordings and captured tracks, identified by recording provider.",
+      "businessName": "Video and audio of congressional meetings",
+      "dataGranularityDescription": "One recording.",
+      "description": "Recordings of hearings and other committee meetings, with where each one is hosted. A meeting with no recording here may still have been recorded.",
       "properties": [
         {
           "name": "video_key",
@@ -213,6 +212,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes the phase-2 annex §3 file table (docs/plans/phase-2-annex-20261028.md): a type without \"nullable\" there is required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Meeting recordings and captured tracks. Explore meeting recordings and captured tracks, identified by recording provider. Row: One provider-prefixed recording."
         },
         {
           "vendor": "congressional-tech",

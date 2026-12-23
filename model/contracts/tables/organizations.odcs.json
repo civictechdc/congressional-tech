@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Resolved witness organizations",
-    "usage": "Explore organizations resolved from witness affiliation and on-behalf-of strings, with Ban-Park-You categories and appearance counts."
+    "purpose": "Companies, agencies and groups named by hearing witnesses, with how often each appears. Different spellings are grouped by rules and review, so check a surprising result."
   },
   "authoritativeDefinitions": [
     {
@@ -99,9 +98,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "organizations.parquet",
-      "businessName": "Resolved witness organizations",
-      "dataGranularityDescription": "One resolved organization entity grouped by normalized token-bag key, registry anchor, or reviewed org decision",
-      "description": "Explore organizations resolved from witness affiliation and on-behalf-of strings, with Ban-Park-You categories and appearance counts.",
+      "businessName": "Organizations that witnesses spoke for",
+      "dataGranularityDescription": "One organization.",
+      "description": "Companies, agencies and groups named by hearing witnesses, with how often each appears. Different spellings are grouped by rules and review, so check a surprising result.",
       "properties": [
         {
           "name": "org_id",
@@ -301,6 +300,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "All identity, display, grouping, and count columns are required; kind, taxonomy_parent, taxonomy_category, and parent_org_id are nullable."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Resolved witness organizations. Explore organizations resolved from witness affiliation and on-behalf-of strings, with Ban-Park-You categories and appearance counts. Row: One resolved organization entity grouped by normalized token-bag key, registry anchor, or reviewed org decision."
         },
         {
           "vendor": "congressional-tech",

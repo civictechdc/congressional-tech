@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Collected committee channel uploads, matched or not",
-    "usage": "Explore uploads listed in the retained committee YouTube cache, including uploads that have not been matched to a meeting."
+    "purpose": "Videos found on congressional committees' YouTube channels, including those not yet matched to a meeting."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "videos.parquet",
-      "businessName": "Collected committee channel uploads, matched or not",
-      "dataGranularityDescription": "One upload a retained YouTube cache lists",
-      "description": "Explore uploads listed in the retained committee YouTube cache, including uploads that have not been matched to a meeting.",
+      "businessName": "Videos on committee YouTube channels",
+      "dataGranularityDescription": "One video.",
+      "description": "Videos found on congressional committees' YouTube channels, including those not yet matched to a meeting.",
       "properties": [
         {
           "name": "video_key",
@@ -258,6 +257,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "The documents are silent; decided from the row meaning: the key and the fields that define the row are required, descriptive fields from upstream records can be absent, and list columns are empty, never null."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Collected committee channel uploads, matched or not. Explore uploads listed in the retained committee YouTube cache, including uploads that have not been matched to a meeting. Row: One upload a retained YouTube cache lists."
         },
         {
           "vendor": "congressional-tech",

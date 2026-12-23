@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Individual recorded member ballots",
-    "usage": "Explore individual recorded member ballots cast in House and Senate roll-call votes."
+    "purpose": "Each member's recorded position on the House and Senate roll-call votes in this catalog. We don't know whether this list is complete."
   },
   "authoritativeDefinitions": [
     {
@@ -42,9 +41,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "member_votes.parquet",
-      "businessName": "Individual recorded member ballots",
-      "dataGranularityDescription": "One retained upstream row; no filter to local bill profiles",
-      "description": "Explore individual recorded member ballots cast in House and Senate roll-call votes.",
+      "businessName": "How each member of Congress voted",
+      "dataGranularityDescription": "One member's position on one vote.",
+      "description": "Each member's recorded position on the House and Senate roll-call votes in this catalog. We don't know whether this list is complete.",
       "properties": [
         {
           "name": "vote_id",
@@ -222,6 +221,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Only source primary keys and release provenance are required; missing source values stay null."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Individual recorded member ballots. Explore individual recorded member ballots cast in House and Senate roll-call votes. Row: One retained upstream row; no filter to local bill profiles."
         },
         {
           "vendor": "congressional-tech",

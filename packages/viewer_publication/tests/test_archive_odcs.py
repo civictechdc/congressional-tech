@@ -594,14 +594,18 @@ def test_verify_live_release_parity_security_and_range_hardening(monkeypatch, tm
     assert archive_odcs.main(['--verify-live', valid_id]) == 1
 
 
-def test_detail_and_historical_matches_use_concise_business_name_and_preserve_purpose():
+def _technical_notes(schema_object):
+    return next(p['value'] for p in schema_object['customProperties'] if p['property'] == 'technicalNotes')
+
+
+def test_contracts_lead_with_the_plain_description_and_keep_technical_notes_apart():
     exported = archive_odcs.export_odcs_contracts()
     detail_contract = exported['table_contracts']['detail']
     detail_obj = detail_contract['schema'][0]
-    assert detail_obj['businessName'] == 'Archive document detail'
-    assert detail_contract['description']['purpose'].startswith('The keyed document table:')
-    assert detail_obj['description']
+    assert detail_obj['businessName'] == 'Full details of committee documents'
+    assert detail_contract['description']['purpose'] == detail_obj['description']
+    assert _technical_notes(detail_obj).startswith('The keyed document table:')
 
     hist_contract = exported['table_contracts']['historical_recording_matches']
-    assert hist_contract['schema'][0]['businessName'] == 'Historical recording matches'
-    assert 'historical recording matcher' in hist_contract['description']['purpose']
+    assert hist_contract['schema'][0]['businessName'] == 'Older recording matches and scores'
+    assert 'historical recording matcher' in _technical_notes(hist_contract['schema'][0])

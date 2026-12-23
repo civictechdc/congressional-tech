@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Recovered document files",
-    "usage": "Inspect recovered files associated with document editions. Repeated file occurrences remain separate records."
+    "purpose": "Copies of committee documents saved from other places, including files whose original web page is gone. The same file can appear more than once."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "recoveries.parquet",
-      "businessName": "Recovered document files",
-      "dataGranularityDescription": "One recovered file occurrence within a document",
-      "description": "Inspect recovered files associated with document editions. Repeated file occurrences remain separate records.",
+      "businessName": "Files recovered for committee documents",
+      "dataGranularityDescription": "One recovered file for one document.",
+      "description": "Copies of committee documents saved from other places, including files whose original web page is gone. The same file can appear more than once.",
       "properties": [
         {
           "name": "list_row",
@@ -159,6 +158,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Nullability transcribes data model §8.1 (recoveries.parquet row)."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Recovered document files. Inspect recovered files associated with document editions. Repeated file occurrences remain separate records. Row: One recovered file occurrence within a document."
         },
         {
           "vendor": "congressional-tech",

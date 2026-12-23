@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Links between witness appearances and organizations",
-    "usage": "Join witness appearances (organization and on_behalf_of fields) to resolved organizations while preserving verbatim text."
+    "purpose": "Connects each witness's appearance to the organization they named, and keeps the original wording."
   },
   "authoritativeDefinitions": [
     {
@@ -99,9 +98,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "witness_organizations.parquet",
-      "businessName": "Links between witness appearances and organizations",
-      "dataGranularityDescription": "One affiliation link between a witness appearance field and its resolved organization",
-      "description": "Join witness appearances (organization and on_behalf_of fields) to resolved organizations while preserving verbatim text.",
+      "businessName": "Witnesses matched to organizations",
+      "dataGranularityDescription": "One link between one appearance and one organization.",
+      "description": "Connects each witness's appearance to the organization they named, and keeps the original wording.",
       "properties": [
         {
           "name": "witness_key",
@@ -221,6 +220,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "All columns are required."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Links between witness appearances and organizations. Join witness appearances (organization and on_behalf_of fields) to resolved organizations while preserving verbatim text. Row: One affiliation link between a witness appearance field and its resolved organization."
         },
         {
           "vendor": "congressional-tech",

@@ -7,8 +7,7 @@
   "status": "active",
   "domain": "congressional-archive",
   "description": {
-    "purpose": "Archived caption roots and ordered playlist resources",
-    "usage": "Inspect archived caption playlists and declared child caption segments for meeting recordings, including missing child segments."
+    "purpose": "Saved caption files for recordings of committee meetings, including pieces that are missing. Captions are often made by software and can contain mistakes."
   },
   "authoritativeDefinitions": [
     {
@@ -35,9 +34,9 @@
       "logicalType": "object",
       "physicalType": "table",
       "physicalName": "caption_resources.parquet",
-      "businessName": "Archived caption roots and ordered playlist resources",
-      "dataGranularityDescription": "One selected caption root or declared child, including a missing child",
-      "description": "Inspect archived caption playlists and declared child caption segments for meeting recordings, including missing child segments.",
+      "businessName": "Caption files for congressional recordings",
+      "dataGranularityDescription": "One caption file, or one piece of one.",
+      "description": "Saved caption files for recordings of committee meetings, including pieces that are missing. Captions are often made by software and can contain mistakes.",
       "properties": [
         {
           "name": "video_key",
@@ -188,6 +187,11 @@
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
           "value": "Root identity and source URL are required. Missing children have null body/suffix/format. Declared URI is null only for roots; direct caption files have no playlist parser version."
+        },
+        {
+          "vendor": "congressional-tech",
+          "property": "technicalNotes",
+          "value": "Archived caption roots and ordered playlist resources. Inspect archived caption playlists and declared child caption segments for meeting recordings, including missing child segments. Row: One selected caption root or declared child, including a missing child."
         },
         {
           "vendor": "congressional-tech",
