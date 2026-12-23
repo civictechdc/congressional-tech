@@ -30,6 +30,7 @@ CONTRACTS_DIR = ROOT / 'model/contracts'
 BUNDLE_CONTRACT_PATH = CONTRACTS_DIR / 'archive-release.odcs.json'
 TABLE_CONTRACTS_DIR = CONTRACTS_DIR / 'tables'
 URN_BINDINGS_PATH = CONTRACTS_DIR / 'refspec-urn-bindings.json'
+READER_WORDING_PATH = 'model/contracts/reader-wording.json'
 REFSPEC_MANIFEST_PATH = ROOT / 'model/jobs/refspec/refspec.json'
 REFSPEC_VIEW_MANIFEST_PATH = ROOT / 'model/jobs/refspec/agency-registry-view/view-manifest.json'
 SPICY_REGS_MANIFEST_PATH = ROOT / 'model/jobs/spicy-regs/spicy-regs.json'
@@ -827,6 +828,17 @@ def _add_published_producer_fields(schema: dict[str, Any]) -> None:
             table.setdefault('notes', {})[f'{struct_column}[].{name}'] = meaning
 
 
+def _apply_reader_wording(schema: dict[str, Any], root: Path) -> None:
+    """Replace each table's title, description and row meaning with the catalog's plain wording.
+
+    The wording lives outside model/registries because every registry is part of the nightly's model
+    definition: editing one stops the next night at gate 1 for a cause record, which text cannot need.
+    """
+    wording = json.loads((root / READER_WORDING_PATH).read_text(encoding='utf-8'))
+    for table in schema['files']:
+        table.update(wording.get(table['name'].removesuffix('.parquet'), {}))
+
+
 def export_odcs_contracts(
     *,
     registry: dict[str, Any] | None = None,
@@ -836,6 +848,7 @@ def export_odcs_contracts(
 ) -> dict[str, Any]:
     """Build deterministic ODCS v3.2.0 contracts and RefSpec URN bindings from archive_schema."""
     schema = build_schema(registry=registry)
+    _apply_reader_wording(schema, root)
     if include_published_producer_fields:
         _add_published_producer_fields(schema)
     if include_capture_eligibility:
