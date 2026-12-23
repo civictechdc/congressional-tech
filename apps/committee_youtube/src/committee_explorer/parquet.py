@@ -338,8 +338,13 @@ def _write_table(rows, schema, path, *, row_group_size, prepare_row=None, clear_
     has_files = 'files' in schema.names
     has_facts = 'facts' in schema.names and 'files' in schema.names
     with pq.ParquetWriter(path, schema, **_writer_kwargs(schema)) as writer:
-        # An empty table still needs the same empty row group as write_table.
-        for start in range(0, max(1, len(rows)), row_group_size):
+        # Omit empty 0-row row groups: with selective PLAIN columns
+        # (use_dictionary=[...]), PyArrow writes data_page_offset=0,
+        # total_compressed_size=0 on non-dictionary columns in a 0-row group,
+        # which violates Parquet framing (< 4 past PAR1) and fails DocSpec
+        # export_read admission. A 0-row-group Parquet file preserves the exact
+        # Arrow schema and matches archive_parquet.py.
+        for start in range(0, len(rows), row_group_size):
             raw_chunk = rows[start:start + row_group_size]
             chunk = [prepare_row(r) for r in raw_chunk] if prepare_row is not None else raw_chunk
             for r in chunk:
@@ -573,23 +578,31 @@ def _write_sources(rows, stage):
 
     batches = _batch_tables()
     pending = next(batches, None)
-    if pending is None:  # An empty table still needs the same empty row group as write_table.
-        pending = pa.Table.from_pylist([], schema=SOURCE_SCHEMA)
     files = []
     source_writer_kwargs = _writer_kwargs(SOURCE_SCHEMA)
-    while pending is not None:
-        path, count = Path(stage) / f'sources-{len(files) + 1}.parquet', 0
+    if pending is None:
+        # Omit empty 0-row row groups for the same reason as _write_table:
+        # selective PLAIN columns in a 0-row group emit data_page_offset=0,
+        # which fails DocSpec export_read framing checks.
+        path = Path(stage) / 'sources.parquet'
         with pa.OSFile(str(path), 'wb') as sink, \
-                pq.ParquetWriter(sink, SOURCE_SCHEMA, **source_writer_kwargs) as writer:
-            # Close the file before a row group whose in-memory size would take
-            # it past the target; written row groups are smaller in practice.
-            while pending is not None and (not count or sink.tell() + pending.nbytes <= SOURCE_FILE_TARGET):
-                writer.write_table(pending, row_group_size=max(1, pending.num_rows))
-                count += pending.num_rows
-                pending = next(batches, None)
-        files.append((path, count))
-    if len(files) == 1:
-        files = [(files[0][0].rename(Path(stage) / 'sources.parquet'), files[0][1])]
+                pq.ParquetWriter(sink, SOURCE_SCHEMA, **source_writer_kwargs):
+            pass
+        files.append((path, 0))
+    else:
+        while pending is not None:
+            path, count = Path(stage) / f'sources-{len(files) + 1}.parquet', 0
+            with pa.OSFile(str(path), 'wb') as sink, \
+                    pq.ParquetWriter(sink, SOURCE_SCHEMA, **source_writer_kwargs) as writer:
+                # Close the file before a row group whose in-memory size would take
+                # it past the target; written row groups are smaller in practice.
+                while pending is not None and (not count or sink.tell() + pending.nbytes <= SOURCE_FILE_TARGET):
+                    writer.write_table(pending, row_group_size=max(1, pending.num_rows))
+                    count += pending.num_rows
+                    pending = next(batches, None)
+            files.append((path, count))
+        if len(files) == 1:
+            files = [(files[0][0].rename(Path(stage) / 'sources.parquet'), files[0][1])]
     for path, _ in files:
         if path.stat().st_size >= FILE_LIMIT:
             raise ValueError('Source table exceeds GitHub file limit')
