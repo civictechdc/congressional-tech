@@ -836,6 +836,8 @@ def _discover_local_catalog(
             continue
 
         selected_version_ids, as_of = _extract_selected_release(cat_doc)
+        if cat_doc.get('currentSelection') is not None and not selected_version_ids:
+            continue
 
         reps_by_ver: dict[str, list[dict[str, Any]]] = {}
         for rep in cat_doc.get('representations') or ():
@@ -857,7 +859,7 @@ def _discover_local_catalog(
                     top_versions_by_key.setdefault(key, []).append(ver)
 
         table_paths: dict[str, Path] = {}
-        for ds in cat_doc.get('datasets', ()):
+        for ds in cat_doc.get('datasets') or ():
             if not isinstance(ds, dict):
                 continue
             alias = ds.get('alias')
@@ -881,7 +883,7 @@ def _discover_local_catalog(
                     v for v in top_cands
                     if isinstance(v.get('id'), str) and v['id'] in selected_version_ids
                 ]
-                if selected_version_ids and selected_cands:
+                if selected_version_ids:
                     cands_to_try = list(reversed(selected_cands))
                 else:
                     cands_to_try = list(reversed(top_cands))
@@ -889,9 +891,9 @@ def _discover_local_catalog(
                     resolved_path = _resolve_version_file(root, ver, reps_by_ver)
                     if resolved_path is not None:
                         break
-            else:
-                # Legacy fallback to dataset-nested versions only when top-level versions
-                # are absent or contain no entries for this dataset.
+            elif not selected_version_ids:
+                # Legacy fallback to dataset-nested versions only when no release
+                # is selected and top-level versions contain no entries for this dataset.
                 legacy_versions = ds.get('versions')
                 if isinstance(legacy_versions, list):
                     for ver in legacy_versions:

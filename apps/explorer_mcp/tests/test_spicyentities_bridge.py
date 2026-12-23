@@ -254,6 +254,28 @@ def _write_catalog_tables(
             'valid_through': None,
             'audience': 'publishable',
         },
+        {
+            'entity_kind': 'organization',
+            'source_system': 'wikidata_org',
+            'source_identifier': 'Q777001',
+            'person_id': None,
+            'org_id': 'org:pub001',
+            'is_primary': False,
+            'valid_from': None,
+            'valid_through': None,
+            'audience': 'publishable',
+        },
+        {
+            'entity_kind': 'organization',
+            'source_system': 'wikidata_org',
+            'source_identifier': 'Q777999',
+            'person_id': None,
+            'org_id': 'org:pub001',
+            'is_primary': False,
+            'valid_from': None,
+            'valid_through': None,
+            'audience': 'internal_evidence_only',
+        },
     ]
     if include_identifier_audience:
         id_fields.append(('audience', pa.string()))
@@ -1061,12 +1083,22 @@ def test_local_catalog_top_level_versions_offline(tmp_path, monkeypatch):
     assert via_env['entities'][0]['relationships']['summary']['total'] == 1
     assert via_env['entities'][0]['relationships']['items'][0]['counterparty_name'] == 'Civic Data Office'
 
-    # Resolve via explicit catalog_dir (also test org + witness + name search + relationships)
+    # Resolve via explicit catalog_dir (also test org + wikidata->wikidata_org + witness + name search + relationships)
     via_arg = resolve_spicy_entity(system='uei', identifier='UEI000000001', catalog_dir=cat_dir)
     assert via_arg['status'] == 'ok' and via_arg['resolved'] is True
     assert via_arg['source'] == 'spicyentities-catalog'
     assert via_arg['entities'][0]['entity_id'] == 'org:pub001'
     assert via_arg['entities'][0]['canonical_name'] == 'Civic Data Office'
+
+    for wd_kwargs in (
+        {'system': 'wikidata', 'identifier': 'Q777001', 'entity_kind': 'organization'},
+        {'system': 'wikidata', 'identifier': 'Q777001'},
+    ):
+        wd_res = resolve_spicy_entity(catalog_dir=cat_dir, **wd_kwargs)
+        assert wd_res['status'] == 'ok' and wd_res['resolved'] is True
+        assert wd_res['source'] == 'spicyentities-catalog'
+        assert wd_res['entities'][0]['entity_id'] == 'org:pub001'
+        assert wd_res['entities'][0]['canonical_name'] == 'Civic Data Office'
 
     witness = resolve_spicy_entity(system='witness_key', identifier='aaaa1111bbbb2222', catalog_dir=cat_dir)
     assert witness['status'] == 'ok' and witness['resolved'] is True
@@ -1116,11 +1148,23 @@ def test_local_catalog_filters_internal_and_null_audience_identifiers(tmp_path, 
     assert held_wit_rel['entity_ids'] == []
     assert held_wit_rel['relationships'] == []
 
-    # 3. Lookup by NULL-audience SEC CIK on publishable person must NOT resolve
+    # 3. Lookup by NULL-audience SEC CIK or held wikidata_org ID must NOT resolve
     null_aud = resolve_spicy_entity(system='sec', identifier='0000999999', catalog_dir=cat_dir)
     assert null_aud['status'] == 'ok'
     assert null_aud['resolved'] is False
     assert null_aud['entities'] == []
+
+    held_wd = resolve_spicy_entity(system='wikidata', identifier='Q777999', entity_kind='organization', catalog_dir=cat_dir)
+    assert held_wd['status'] == 'ok'
+    assert held_wd['source'] == 'spicyentities-catalog'
+    assert held_wd['resolved'] is False
+    assert held_wd['entities'] == []
+
+    org_res = resolve_spicy_entity(system='entity_id', identifier='org:pub001', catalog_dir=cat_dir)
+    assert org_res['status'] == 'ok' and org_res['resolved'] is True
+    org_id_pairs = {(item['source_system'], item['source_identifier']) for item in org_res['entities'][0]['identifiers']}
+    assert ('wikidata_org', 'Q777001') in org_id_pairs
+    assert ('wikidata_org', 'Q777999') not in org_id_pairs
 
     # 4. Lookup by publishable bioguide or entity_id must omit held and NULL-audience identifiers & cross-links
     for query in (
@@ -1283,6 +1327,44 @@ def test_local_catalog_does_not_fallback_on_torn_release_or_failed_top_versions(
             ds['versions'] = [{'representations': [{'uri': 'tables/linked/people.parquet'}]}]
     doc_path2.write_text(json.dumps(cat_doc2), encoding='utf-8')
     assert _discover_local_catalog(cat_dir_legacy) is None
+
+    # 3. Unmatched currentSelection or dangling currentSelection.release fails closed (never falls back to trailing versions)
+    cat_dir_unmatched, _ = _build_v68_catalog(tmp_path / 'unmatched-selection')
+    doc_path3 = cat_dir_unmatched / 'catalog.ddk.json'
+    cat_doc3 = json.loads(doc_path3.read_text(encoding='utf-8'))
+    cat_doc3['currentSelection'] = {'authority': 'urn:other', 'purpose': 'prod'}
+    doc_path3.write_text(json.dumps(cat_doc3), encoding='utf-8')
+    assert _discover_local_catalog(cat_dir_unmatched) is None
+
+    cat_doc3['currentSelection'] = {'authority': 'urn:spicyentities', 'purpose': 'illustrative', 'release': 'urn:spicyentities:release:missing'}
+    doc_path3.write_text(json.dumps(cat_doc3), encoding='utf-8')
+    assert _discover_local_catalog(cat_dir_unmatched) is None
+
+    # 4. Selected release member missing from versions[] must NOT fall back to unselected v67 version
+    cat_dir_missing_ver, _ = _build_v68_catalog(tmp_path / 'missing-required-ver')
+    doc_path4 = cat_dir_missing_ver / 'catalog.ddk.json'
+    cat_doc4 = json.loads(doc_path4.read_text(encoding='utf-8'))
+    cat_doc4['versions'] = [v for v in cat_doc4['versions'] if v['id'] != 'urn:spicyentities:version:linked:people:v68']
+    doc_path4.write_text(json.dumps(cat_doc4), encoding='utf-8')
+    assert _discover_local_catalog(cat_dir_missing_ver) is None
+
+    # 5. Optional dataset omitted from rel['members'] is excluded from table_paths instead of loading trailing v67
+    cat_dir_opt, _ = _build_v68_catalog(tmp_path / 'omitted-optional', include_projected_relationships=True)
+    doc_path5 = cat_dir_opt / 'catalog.ddk.json'
+    cat_doc5 = json.loads(doc_path5.read_text(encoding='utf-8'))
+    rel_ver_id = 'urn:spicyentities:version:answers:projected-relationships:v68'
+    cat_doc5['releases'][0]['members'] = [m for m in cat_doc5['releases'][0]['members'] if m != rel_ver_id]
+    doc_path5.write_text(json.dumps(cat_doc5), encoding='utf-8')
+    discovered_opt = _discover_local_catalog(cat_dir_opt)
+    assert discovered_opt is not None
+    _, _, opt_paths, _ = discovered_opt
+    assert 'answers/projected-relationships' not in opt_paths
+    assert {'answers/entity-resolution', 'linked/entity-identifiers', 'linked/people', 'linked/organizations'} <= set(opt_paths)
+
+    # 6. Null datasets field fails closed cleanly without raising TypeError
+    cat_doc5['datasets'] = None
+    doc_path5.write_text(json.dumps(cat_doc5), encoding='utf-8')
+    assert _discover_local_catalog(cat_dir_opt) is None
 
 
 def test_local_catalog_legacy_nested_versions_and_pre_v68_identifiers(tmp_path, monkeypatch):
@@ -1628,6 +1710,55 @@ def test_relationships_brief_resolution_respects_catalog_precedence_and_audience
     by_subj_env = {r['subject_entity_id']: r for r in res_env['relationships']}
     assert by_subj_env['person:pub001']['subject_name'] == 'Catalog Jane'
     assert by_subj_env['person:int001']['subject_name'] is None
+
+    # 3. When rel_source already includes people.parquet (people_covered=True), an internal_evidence_only
+    #    person MUST NOT fall back to SPICYENTITIES_PACK_DIR (decoy_pack) even when the pack is active
+    #    for uncovered kinds (organizations).
+    pub_with_people = tmp_path / 'pub-with-people'
+    p_rel_dir = pub_with_people / 'releases' / 'r1'
+    p_rel_dir.mkdir(parents=True, exist_ok=True)
+    (p_rel_dir / 'projected_relationships.parquet').write_bytes(rel_bytes)
+    pq.write_table(
+        pa.Table.from_pylist([
+            {'person_id': 'person:pub001', 'canonical_name': 'Publication Jane', 'primary_role': 'legislator', 'status': 'active', 'audience': 'publishable'},
+            {'person_id': 'person:int001', 'canonical_name': 'Hidden Person', 'primary_role': 'witness', 'status': 'active', 'audience': 'internal_evidence_only'},
+        ]),
+        p_rel_dir / 'people.parquet',
+    )
+    (pub_with_people / 'publication.v1.json').write_text(
+        json.dumps({
+            'schemaVersion': 'spicyentities.publication.v1',
+            'releaseId': 'urn:spicyentities:release:test-people',
+            'publishedAt': '2026-11-22T00:00:00Z',
+            'lockSha256': 'a' * 64,
+            'privacyAudit': {'passed': True},
+            'tables': {
+                'projected_relationships': {
+                    'audience': 'publishable',
+                    'path': 'releases/r1/projected_relationships.parquet',
+                    'bytes': len(rel_bytes),
+                    'sha256': sha256(rel_bytes).hexdigest(),
+                },
+                'people': {
+                    'audience': 'publishable',
+                    'path': 'releases/r1/people.parquet',
+                },
+            },
+        }),
+        encoding='utf-8',
+    )
+    monkeypatch.delenv('SPICYENTITIES_CATALOG_DIR', raising=False)
+    monkeypatch.setenv('SPICYENTITIES_PACK_DIR', str(decoy_pack))
+    res_cov = get_spicy_entity_relationships(
+        entity_id='org:pub001',
+        direction='incoming',
+        publication_dir=pub_with_people,
+    )
+    assert res_cov['status'] == 'ok' and res_cov['source'] == 'spicyentities-publication'
+    by_subj_cov = {r['subject_entity_id']: r for r in res_cov['relationships']}
+    assert by_subj_cov['person:pub001']['subject_name'] == 'Publication Jane'
+    assert by_subj_cov['person:pub001']['object_name'] == 'Decoy Pack Org'
+    assert by_subj_cov['person:int001']['subject_name'] is None
 
 
 @pytest.mark.skipif(not (LOCAL_PACK.is_file() or LOCAL_CAT.is_file()), reason='Local SpicyEntities pack/catalog not present')
