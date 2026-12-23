@@ -498,12 +498,13 @@ def test_no_live_release_refuses_unless_a_first_release_is_declared(tmp_path,poi
     assert json.loads(store.objects['viewer-publications/status.json'])['first_release'] is True
 
 
-@pytest.mark.parametrize('pinned',[None,'spent','other'])
+@pytest.mark.parametrize('pinned',[None,'spent','spent_previous','spent_ancestor','rollback_prev','other','same_base_wrong_cand'])
 def test_nightly_additions_from_new_receipts_publish_through_the_real_path(tmp_path,real_gates,pinned):
     """ct-ud0b end to end in publish_candidate: live input records give the receipt set, raw
     receipts come from the bucket, captures from its pin; no cause record is supplied.
-    ct-pz32: a record still pinned from the release that is now live is spent and changes nothing;
-    a record bound to any other release still refuses."""
+    ct-pz32: a record still pinned from the live release or a verified live ancestor is spent and
+    changes nothing; a record bound to today's live base, a rolled-back pointer descendant, or an
+    unverified release still refuses."""
     import gzip,os
     import pyarrow as pa
     import pyarrow.parquet as pq
@@ -511,11 +512,22 @@ def test_nightly_additions_from_new_receipts_publish_through_the_real_path(tmp_p
     from viewer_publication.receipt_pins import write_input_receipts
     from test_archive_controller import Runtime
     store,live=live_store(tmp_path)
-    old,old_keys=record()
+    prev_rel='a'*64
+    grandparent_rel='b'*64
+    rolled_back_rel='c'*64
+    old_overrides={}
+    if pinned in ('spent_previous','spent_ancestor','rollback_prev','same_base_wrong_cand'):
+        ptr_prev=rolled_back_rel if pinned=='rollback_prev' else prev_rel
+        store.objects['viewer-publications/manifest.json']=encoded(dict(release_id=live,previous_release_id=ptr_prev))
+        old_overrides=dict(base_release=dict(release_id=prev_rel))
+    old,old_keys=record(**old_overrides)
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as native:
         engine=Runtime(native,store)
-        write_input_receipts(NativeArchiveStore(client=store,engine=engine,bucket='derived-fixture',work=tmp_path/'seed'),
-            live,old['input_digest'],old,['receipts/documents/2026-11-01/live.jsonl.gz'])
+        seed_store=NativeArchiveStore(client=store,engine=engine,bucket='derived-fixture',work=tmp_path/'seed')
+        write_input_receipts(seed_store,live,old['input_digest'],old,['receipts/documents/2026-11-01/live.jsonl.gz'])
+        if pinned=='spent_ancestor':
+            prev_rec,_=record(run={'id':'prev'},base_release=dict(release_id=grandparent_rel))
+            write_input_receipts(seed_store,prev_rel,prev_rec['input_digest'],prev_rec,['receipts/documents/2026-10-31/prev.jsonl.gz'])
         body=b'N'*8+sha256(b'N').digest()[:24];receipt='receipts/documents/2026-11-03/nightly.jsonl.gz'
         # Raw receipts are read through their own client (the job's retrying reader), never the
         # single-attempt publication client: the receipt exists only there.
@@ -534,19 +546,150 @@ def test_nightly_additions_from_new_receipts_publish_through_the_real_path(tmp_p
         causes=None
         if pinned:
             from test_release_gate import record_for
-            causes=record_for('f'*64,live if pinned=='spent' else 'e'*64,tmp_path,groups=[])
+            cause_base=live if pinned=='same_base_wrong_cand' else 'f'*64
+            cause_cand={'spent':live,'spent_previous':prev_rel,'spent_ancestor':grandparent_rel,
+                        'rollback_prev':rolled_back_rel,'same_base_wrong_cand':prev_rel,'other':'e'*64}[pinned]
+            causes=record_for(cause_base,cause_cand,tmp_path,groups=[])
         publish=lambda:publish_candidate(client=store,engine=engine,bucket='derived-fixture',work=tmp_path/'publish',**artifacts,
             input_record=value,receipt_keys=keys,pointer=pointer,expected_etag=etag,public_origin='https://archive.example.test',
             contract=passed,canary=passed,base_release=tmp_path/'base-release',release_causes=causes,
             automatic_captures=dict(kind='parquet',path=str(tmp_path/'captures.parquet')),receipt_client=receipts)
-        if pinned=='other':
-            with pytest.raises(ValueError,match='cause record: bound to base'):publish()
+        if pinned in ('rollback_prev','other','same_base_wrong_cand'):
+            expected_err='cause record: bound to candidate' if pinned=='same_base_wrong_cand' else 'cause record: bound to base'
+            with pytest.raises(ValueError,match=expected_err):publish()
             assert json.loads(store.objects['viewer-publications/manifest.json'])['release_id']==live
             return
         result=publish()
     assert result['status']=='published' and receipts.read==[receipt]
     report=json.loads((tmp_path/'publish/release-gate.json').read_text())
     assert report['automatic_causes'] and all(e['tickets']==['ct-ud0b'] for e in report['automatic_causes'])
+
+
+def test_is_spent_cause_record_edge_cases():
+    """Unit checks for _is_spent_cause_record: fast paths, rollbacks, cycles, depth cap, and errors."""
+    from viewer_publication.archive_publish import PREFIX, _is_spent_cause_record
+    live, prev, gp, ggp, cur = '1'*64, '2'*64, '3'*64, '5'*64, '4'*64
+    other = '9'*64
+
+    class NotFoundError(Exception):
+        def __init__(self):
+            self.response = {'ResponseMetadata': {'HTTPStatusCode': 404}, 'Error': {'Code': 'NoSuchKey'}}
+
+    class FakeStore:
+        def __init__(self, objs, *, keys_err=None, get_err=None):
+            self.objs = objs
+            self.keys_err = keys_err or {}
+            self.get_err = get_err or {}
+            self.calls = []
+        def keys(self, prefix):
+            self.calls.append(('keys', prefix))
+            if prefix in self.keys_err:
+                raise self.keys_err[prefix]
+            return [k for k in self.objs if k.startswith(prefix)]
+        def get(self, key):
+            self.calls.append(('get', key))
+            if key in self.get_err:
+                raise self.get_err[key]
+            return self.objs[key]
+
+    # Zero-R2-read fast paths: None, non-dict, base==live, base==cand==live, cand==release_id, cand==live, cand in live_entries.
+    s = FakeStore({})
+    assert not _is_spent_cause_record(None, live=live, release_id=cur, store=s)
+    assert not _is_spent_cause_record('not-a-dict', live=live, release_id=cur, store=s)
+    assert not _is_spent_cause_record({'base_release_id': live, 'candidate_release_id': live}, live=live, release_id=cur, store=s)
+    assert not _is_spent_cause_record({'base_release_id': gp, 'candidate_release_id': cur}, live=live, release_id=cur, store=s)
+    assert not _is_spent_cause_record({'base_release_id': live, 'candidate_release_id': prev}, live=live, release_id=cur, store=s)
+    assert _is_spent_cause_record({'base_release_id': gp, 'candidate_release_id': live}, live=live, release_id=cur, store=s)
+    assert _is_spent_cause_record(
+        {'base_release_id': gp, 'candidate_release_id': prev},
+        live=live, release_id=cur, store=s,
+        live_entries=['bad', {'record': {'base_release': {'release_id': prev}}}],
+    )
+    assert s.calls == []
+
+    # Rollback safety: an uncorroborated rolled-back release is NOT treated as an ancestor when live's immutable inputs point elsewhere.
+    d1, d2, d3 = 'a'*64, 'b'*64, 'c'*64
+    rb = FakeStore({
+        f'{PREFIX}{prev}/inputs/{d1}.json': json.dumps({'input_digest': d1, 'base_release': {'release_id': gp}}).encode(),
+        f'{PREFIX}{prev}/inputs/receipts/{d1}.json.gz': b'should-never-be-read',
+    })
+    assert not _is_spent_cause_record(
+        {'base_release_id': gp, 'candidate_release_id': other},
+        live=live, release_id=cur, store=rb,
+        live_entries=[{'record': {'base_release': {'release_id': prev}}}],
+    )
+    # Receipt list .json.gz must NEVER be fetched during ancestry traversal.
+    assert all(not (op == 'get' and key.endswith('.json.gz')) for op, key in rb.calls)
+
+    # Cycle in base_release pointers terminates cleanly and fails closed for unrelated candidate.
+    cyc = FakeStore({
+        f'{PREFIX}{prev}/inputs/{d1}.json': json.dumps({'input_digest': d1, 'base_release': {'release_id': gp}}).encode(),
+        f'{PREFIX}{gp}/inputs/{d2}.json': json.dumps({'input_digest': d2, 'base_release': {'release_id': prev}}).encode(),
+    })
+    assert not _is_spent_cause_record(
+        {'base_release_id': '0'*64, 'candidate_release_id': other},
+        live=live, release_id=cur, store=cyc,
+        live_entries=[{'record': {'base_release': {'release_id': prev}}}],
+    )
+    assert _is_spent_cause_record(
+        {'base_release_id': '0'*64, 'candidate_release_id': gp},
+        live=live, release_id=cur, store=cyc,
+        live_entries=[{'record': {'base_release': {'release_id': prev}}}],
+    )
+
+    # max_depth cutoff fails closed when target sits beyond the scan cap.
+    deep = FakeStore({
+        f'{PREFIX}{prev}/inputs/{d1}.json': json.dumps({'input_digest': d1, 'base_release': {'release_id': gp}}).encode(),
+        f'{PREFIX}{gp}/inputs/{d2}.json': json.dumps({'input_digest': d2, 'base_release': {'release_id': ggp}}).encode(),
+    })
+    assert not _is_spent_cause_record(
+        {'base_release_id': '0'*64, 'candidate_release_id': ggp},
+        live=live, release_id=cur, store=deep,
+        live_entries=[{'record': {'base_release': {'release_id': prev}}}], max_depth=1,
+    )
+    assert _is_spent_cause_record(
+        {'base_release_id': '0'*64, 'candidate_release_id': ggp},
+        live=live, release_id=cur, store=deep,
+        live_entries=[{'record': {'base_release': {'release_id': prev}}}], max_depth=2,
+    )
+
+    # Tampered input_digest, corrupt JSON, and 404/pruned inputs are ignored (fail-closed).
+    tampered = FakeStore(
+        {
+            f'{PREFIX}{prev}/inputs/{d1}.json': json.dumps({'input_digest': d3, 'base_release': {'release_id': gp}}).encode(),
+            f'{PREFIX}{prev}/inputs/{d2}.json': b'{not-json',
+            f'{PREFIX}{prev}/inputs/{d3}.json': b'unused',
+        },
+        get_err={f'{PREFIX}{prev}/inputs/{d3}.json': NotFoundError()},
+    )
+    assert not _is_spent_cause_record(
+        {'base_release_id': '0'*64, 'candidate_release_id': gp},
+        live=live, release_id=cur, store=tampered,
+        live_entries=[{'record': {'base_release': {'release_id': prev}}}],
+    )
+    pruned = FakeStore({}, keys_err={f'{PREFIX}{prev}/inputs/': NotFoundError()})
+    assert not _is_spent_cause_record(
+        {'base_release_id': '0'*64, 'candidate_release_id': gp},
+        live=live, release_id=cur, store=pruned,
+        live_entries=[{'record': {'base_release': {'release_id': prev}}}],
+    )
+
+    # Transient transport/framing errors on keys() or get() propagate rather than turning into false cause mismatches.
+    for err in (ConnectionResetError('reset'), TimeoutError('timed out'), ValueError('oversized'), RuntimeError('503')):
+        with pytest.raises(type(err)):
+            _is_spent_cause_record(
+                {'base_release_id': '0'*64, 'candidate_release_id': gp},
+                live=live, release_id=cur,
+                store=FakeStore({}, keys_err={f'{PREFIX}{prev}/inputs/': err}),
+                live_entries=[{'record': {'base_release': {'release_id': prev}}}],
+            )
+        with pytest.raises(type(err)):
+            _is_spent_cause_record(
+                {'base_release_id': '0'*64, 'candidate_release_id': gp},
+                live=live, release_id=cur,
+                store=FakeStore({f'{PREFIX}{prev}/inputs/{d1}.json': b'x'}, get_err={f'{PREFIX}{prev}/inputs/{d1}.json': err}),
+                live_entries=[{'record': {'base_release': {'release_id': prev}}}],
+            )
 
 
 @pytest.mark.parametrize('night',['data_only','definition_changed','producer_changed','receipt_dropped'])

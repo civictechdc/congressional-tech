@@ -5,6 +5,7 @@ to the caller. This module accepts pinned actual model artifacts, never a passed
 flag or an injectable model-policy implementation. Reader probes are external.
 """
 from base64 import b64decode
+from collections import deque
 from datetime import datetime,timezone
 import fcntl
 from hashlib import md5,sha256
@@ -928,6 +929,78 @@ def _invoke_post_flip_sidecar(post_flip_sidecar,status:dict,*,client,bucket:str,
     except Exception as error:
         status['ddk_sidecar']={'status':'failed','error_type':type(error).__name__,'error':str(error)}
 
+def _is_spent_cause_record(release_causes, *, live, release_id, store, live_entries=None, max_depth=64):
+    """Return True only when a pinned cause record's candidate is live or a verified live ancestor.
+
+    A record targeting today's candidate (`cand == release_id`) or today's live base (`base == live`)
+    is never treated as spent. Ancestry is rooted strictly in immutable `base_release.release_id`
+    links under `viewer-publications/releases/<id>/inputs/<digest>.json` (never mutable pointer
+    fields such as `previous_release_id`), recognizing records left pinned 2+ unattended nights
+    after a gated cutover while staying fail-closed on rollbacks, unrelated releases, and storage
+    transport errors (ct-pz32).
+    """
+    if not isinstance(release_causes, dict) or live is None:
+        return False
+    cand = release_causes.get('candidate_release_id')
+    if not isinstance(cand, str) or DIGEST.fullmatch(cand) is None:
+        return False
+    if cand == release_id or release_causes.get('base_release_id') == live:
+        return False
+    if cand == live:
+        return True
+    visited = {live}
+    queue = deque()
+
+    def _enqueue_base(rec):
+        base_rec = rec.get('base_release') if isinstance(rec, dict) else None
+        parent = base_rec.get('release_id') if isinstance(base_rec, dict) else None
+        if isinstance(parent, str) and DIGEST.fullmatch(parent) is not None and parent not in visited:
+            visited.add(parent)
+            queue.append(parent)
+            return parent == cand
+        return False
+
+    if live_entries is not None:
+        for item in live_entries:
+            if isinstance(item, dict) and _enqueue_base(item.get('record')):
+                return True
+    else:
+        queue.append(live)
+
+    scanned = 0
+    while queue and scanned < max_depth:
+        rid = queue.popleft()
+        if rid == cand:
+            return True
+        scanned += 1
+        prefix = PREFIX + rid + '/inputs/'
+        try:
+            keys = sorted({
+                key for key in store.keys(prefix)
+                if re.fullmatch(re.escape(prefix) + '[a-f0-9]{64}[.]json', key)
+            })
+        except Exception as error:
+            if _is_not_found(error):
+                continue
+            raise
+        for key in keys:
+            try:
+                raw = store.get(key)
+            except Exception as error:
+                if _is_not_found(error):
+                    continue
+                raise
+            try:
+                rec = json.loads(raw)
+            except (ValueError, UnicodeError):
+                continue
+            if not isinstance(rec, dict) or rec.get('input_digest') != key[len(prefix):-5]:
+                continue
+            if _enqueue_base(rec):
+                return True
+    return False
+
+
 def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pin,
                       input_record,receipt_keys,pointer,expected_etag,public_origin,contract,canary,measured_release_id=None,comparison_acceptance=None,asset_journal=None,
                       base_release=None,release_causes=None,link_history_dirs=(),first_release=False,automatic_captures=None,
@@ -1009,12 +1082,14 @@ def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pi
                 if not page.get('IsTruncated') or not token:break
             status['first_release']=True
         automatic=None
+        live_entries=None
         if automatic_captures is not None and live is not None:
             # ct-ud0b: unattended nightly publication. The live receipt set comes from the live
             # release's own input records; raw lines are read from the raw bucket, never the model.
             from viewer_publication.receipt_pins import kept_input_records
             from viewer_publication.release_gate import automatic_causes, cause_evidence_pin
             entries,_=kept_input_records(store,[live])
+            live_entries=entries
             held={key for entry in entries for key in entry['receipt_keys']}
             def read_object(key):
                 body=(receipt_client or client).get_object(Bucket=bucket,Key=key)['Body']
@@ -1048,9 +1123,12 @@ def publish_candidate(*,client,engine,bucket,work,release,manifest_pin,result_pi
                 write_atomic_bytes(evidence,(json.dumps(facts,indent=1)+'\n').encode())
                 report['data_only_night']=cause_evidence_pin(evidence)
                 return [dict(entry,evidence=[report['data_only_night']]) for entry in found],[]
-        # A cause record whose candidate is already live is spent: it names no later comparison,
-        # and left pinned it would refuse every unattended night after a gated release (ct-pz32).
-        if release_causes is not None and release_causes.get('candidate_release_id')==live:release_causes=None
+        # A cause record whose candidate is already live or a verified ancestor of live is spent:
+        # it names no later comparison, and left pinned it would refuse unattended nights after a
+        # gated release (ct-pz32).
+        if _is_spent_cause_record(release_causes,live=live,release_id=release_id,
+                store=store,live_entries=live_entries):
+            release_causes=None
         rel_invariants=_extract_relationship_invariants(native_result)
         active_declared=declared_changes if declared_changes is not None else load_declared_changes()
         require_release_gates(Path(base_release) if live is not None else None,Path(release),release_causes,
