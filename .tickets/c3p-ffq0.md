@@ -1,6 +1,6 @@
 ---
 id: c3p-ffq0
-status: open
+status: closed
 deps: []
 links: []
 created: 2026-12-05T12:55:54Z
@@ -42,3 +42,7 @@ Landed the witness-people.sql pre-inheritance hold guard (held_profiles applied 
 **2026-12-22T18:00:00Z**
 
 Promoted post-hardening baseline 008428d4271f live in run 51112537873 (PR #384 + PR #386 + cause-record PR #387) with 0 lost witness, person, or organization keys, link_rule.ok=true, and event 338900 cleanly preserved. Hosted MCP /ready and live manifest.json both serve 008428d4271f. Keeping open only to verify tonight's 2026-12-23 03:23 UTC unattended scheduled capture-archive.yml -> archive-jobs.yml (workflow_run) clears Gate 1 automatically via data_only_night.py before closing.
+
+**2026-12-23T06:25:00Z**
+
+Unattended scheduled publish 51241405747 (workflow_run on 356b57ca) cleared Gate 1 automatically via data_only_night.py (58 groups, 2,068 new receipt records, reasons=[], link_rule.ok=true, 0 lost witness/person/org keys) and promoted 830eb51d5abc0aea61a0aa0b5726e245c28d653abc5336765b1d2468a8a2543d live. Verified live manifest.json, derived/body_text/current.json, and hosted MCP /ready all serve 830eb51d5abc. Closing c3p-ffq0.

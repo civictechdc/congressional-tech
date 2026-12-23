@@ -7,6 +7,7 @@ Version 2 can also exclude reviewed source bodies from document-text publication
 without changing the reading keys used by the planner or their completion status.
 """
 from collections import Counter
+from contextlib import closing
 import gzip
 from hashlib import sha256
 import io
@@ -24,6 +25,7 @@ import pyarrow.parquet as pq
 from congress_api.lake.reading_versions import WORD_TEXT_PARSERS
 
 _PIN_KEYS = frozenset({'metadata_location', 'table_uuid', 'snapshot', 'schema_id'})
+_ICEBERG_METADATA_BYTES = 64 << 20
 
 
 def at_versions(versions, prefix=''):
@@ -258,7 +260,30 @@ def validation_evidence(selection, body_text_pin, *, validated_partitions, sourc
     )
 
 
-def _read_iceberg_bytes(uri, *, client=None, expected_bucket=None):
+def _read_bounded(stream, max_bytes, *, chunk_size=1 << 20):
+    """Read ``stream`` completely to EOF while enforcing a strict ``max_bytes`` ceiling.
+
+    Draining until ``b''`` ensures `botocore.response.StreamingBody` runs its
+    Content-Length and checksum verifiers and handles short reads cleanly.
+    """
+    if type(max_bytes) is not int or max_bytes < 0:
+        raise ValueError('Iceberg metadata size bound must be a nonnegative int')
+    buf = bytearray()
+    limit = max_bytes + 1
+    while True:
+        remaining = limit - len(buf)
+        chunk = stream.read(min(chunk_size, remaining))
+        if not chunk:
+            break
+        buf.extend(chunk)
+        if len(buf) > max_bytes:
+            raise ValueError('Iceberg metadata exceeds size bound')
+    return bytes(buf)
+
+
+def _read_iceberg_bytes(uri, *, client=None, expected_bucket=None, max_bytes=_ICEBERG_METADATA_BYTES):
+    if type(max_bytes) is not int or max_bytes < 0:
+        raise ValueError('Iceberg metadata size bound must be a nonnegative int')
     parsed = urlsplit(uri)
     if parsed.scheme == 's3':
         if (client is None or not parsed.netloc or not parsed.path or parsed.path == '/'
@@ -267,15 +292,38 @@ def _read_iceberg_bytes(uri, *, client=None, expected_bucket=None):
         if expected_bucket is not None and parsed.netloc != expected_bucket:
             raise ValueError('S3 Iceberg metadata bucket differs from expected bucket')
         response = client.get_object(Bucket=parsed.netloc, Key=parsed.path.lstrip('/'))
-        with response['Body'] as stream:
-            return stream.read()
+        content_length = response.get('ContentLength')
+        with closing(response['Body']) as stream:
+            if content_length is not None:
+                if type(content_length) is not int or content_length < 0:
+                    raise ValueError('S3 Iceberg metadata has invalid ContentLength')
+                if content_length > max_bytes:
+                    raise ValueError('Iceberg metadata exceeds size bound')
+            data = _read_bounded(stream, max_bytes)
+        if content_length is not None and len(data) != content_length:
+            raise ValueError('S3 Iceberg metadata was truncated before ContentLength')
+        return data
     if expected_bucket is not None:
         raise ValueError('Local Iceberg metadata URI is forbidden when expected_bucket is set')
     if parsed.scheme == 'file':
-        return Path(url2pathname(parsed.path)).read_bytes()
+        with Path(url2pathname(parsed.path)).open('rb') as stream:
+            return _read_bounded(stream, max_bytes)
     if not parsed.scheme:
-        return Path(uri).read_bytes()
+        with Path(uri).open('rb') as stream:
+            return _read_bounded(stream, max_bytes)
     raise ValueError(f'Unsupported Iceberg metadata URI scheme: {parsed.scheme}')
+
+
+def _read_iceberg_json(uri, *, client=None, expected_bucket=None, max_bytes=_ICEBERG_METADATA_BYTES):
+    """Read an Iceberg table metadata JSON file, transparently decompressing `.gz.metadata.json`."""
+    raw = _read_iceberg_bytes(uri, client=client, expected_bucket=expected_bucket, max_bytes=max_bytes)
+    if raw[:2] == b'\x1f\x8b':
+        with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gz:
+            try:
+                raw = _read_bounded(gz, max_bytes)
+            except ValueError as exc:
+                raise ValueError('Decompressed Iceberg metadata exceeds size bound') from exc
+    return json.loads(raw)
 
 
 def _schema_by_id(meta, schema_id):
@@ -355,7 +403,7 @@ def _snapshot_manifest_list_uri(meta, *, table_uuid, snapshot_id, schema_id):
 
 
 def unchanged_partitions_since(prior_pin, current_pin, partitions, *, client=None,
-                               expected_bucket=None, max_changed_manifests=64):
+                               expected_bucket=None, max_changed_manifests=64, diagnostics=None):
     """True iff Iceberg proves identical live DATA files for ``partitions`` between two snapshots.
 
     Compares ``table_uuid``, ``schema_id`` + exact schema definition, and immutable Iceberg
@@ -364,17 +412,22 @@ def unchanged_partitions_since(prior_pin, current_pin, partitions, *, client=Non
     pin, mismatch, non-identity partition spec, delete manifest/file, duplicate manifest key,
     excess manifest churn, missing metadata, or read/parse error.
     """
-    if not is_native_table_pin(prior_pin) or not is_native_table_pin(current_pin):
+    def fail(reason):
+        if diagnostics is not None:
+            diagnostics.append(reason)
         return False
+
+    if not is_native_table_pin(prior_pin) or not is_native_table_pin(current_pin):
+        return fail('invalid_pin')
     if prior_pin == current_pin:
         return True
     if prior_pin['table_uuid'] != current_pin['table_uuid']:
-        return False
+        return fail('table_uuid_mismatch')
     if prior_pin['schema_id'] != current_pin['schema_id']:
-        return False
+        return fail('schema_id_mismatch')
     normalized = _normalize_partitions(partitions)
     if normalized is None:
-        return False
+        return fail('invalid_partitions')
     guarded = frozenset(normalized)
 
     from botocore.exceptions import BotoCoreError, ClientError
@@ -457,21 +510,21 @@ def unchanged_partitions_since(prior_pin, current_pin, partitions, *, client=Non
     try:
         table_uuid = current_pin['table_uuid']
         schema_id = current_pin['schema_id']
-        prior_meta = json.loads(_read_iceberg_bytes(
+        prior_meta = _read_iceberg_json(
             prior_pin['metadata_location'], client=client, expected_bucket=expected_bucket,
-        ))
+        )
         curr_meta = (prior_meta if current_pin['metadata_location'] == prior_pin['metadata_location']
-                     else json.loads(_read_iceberg_bytes(
+                     else _read_iceberg_json(
                          current_pin['metadata_location'], client=client, expected_bucket=expected_bucket,
-                     )))
+                     ))
         if not isinstance(prior_meta, dict) or not isinstance(curr_meta, dict):
-            return False
+            return fail('metadata_not_dict')
         prior_schema = _schema_by_id(prior_meta, schema_id)
         curr_schema = _schema_by_id(curr_meta, schema_id)
         if (prior_schema is None or curr_schema is None
                 or json.dumps(prior_schema, sort_keys=True, separators=(',', ':'))
                 != json.dumps(curr_schema, sort_keys=True, separators=(',', ':'))):
-            return False
+            return fail('schema_changed')
         prior_ml_uri = _snapshot_manifest_list_uri(
             prior_meta, table_uuid=table_uuid, snapshot_id=prior_pin['snapshot'], schema_id=schema_id,
         )
@@ -479,43 +532,45 @@ def unchanged_partitions_since(prior_pin, current_pin, partitions, *, client=Non
             curr_meta, table_uuid=table_uuid, snapshot_id=current_pin['snapshot'], schema_id=schema_id,
         )
         if prior_ml_uri is None or curr_ml_uri is None:
-            return False
+            return fail('snapshot_missing_in_metadata')
         if prior_ml_uri == curr_ml_uri:
             return True
         fio = _ReadOnlyFileIO()
         prior_ml = list(read_manifest_list(fio.new_input(prior_ml_uri)))
         curr_ml = list(read_manifest_list(fio.new_input(curr_ml_uri)))
         if any(m.content != ManifestContent.DATA for m in prior_ml):
-            return False
+            return fail('prior_delete_manifest')
         if any(m.content != ManifestContent.DATA for m in curr_ml):
-            return False
+            return fail('current_delete_manifest')
         prior_keys = [manifest_key(m) for m in prior_ml]
         curr_keys = [manifest_key(m) for m in curr_ml]
         prior_key_set = set(prior_keys)
         curr_key_set = set(curr_keys)
         if len(prior_key_set) != len(prior_keys) or len(curr_key_set) != len(curr_keys):
-            return False
+            return fail('duplicate_manifest_key')
         prior_only = [m for m, key in zip(prior_ml, prior_keys) if key not in curr_key_set]
         curr_only = [m for m, key in zip(curr_ml, curr_keys) if key not in prior_key_set]
         if not prior_only and not curr_only:
             return True
         if len(prior_only) + len(curr_only) > max_changed_manifests:
-            return False
+            return fail('excess_manifest_churn')
         prior_files = collect_guarded_files(prior_only, prior_meta, fio)
         if prior_files is None:
-            return False
+            return fail('prior_manifest_unverifiable')
         curr_files = collect_guarded_files(curr_only, curr_meta, fio)
         if curr_files is None:
-            return False
-        return prior_files == curr_files
+            return fail('current_manifest_unverifiable')
+        if prior_files != curr_files:
+            return fail('guarded_partition_changed')
+        return True
     except (OSError, EOFError, ValueError, KeyError, IndexError, AttributeError, TypeError,
             NotImplementedError, json.JSONDecodeError, struct.error, zlib.error,
-            ResolveError, ValidationError, BotoCoreError, ClientError):
-        return False
+            ResolveError, ValidationError, BotoCoreError, ClientError) as exc:
+        return fail(f'exception:{type(exc).__name__}')
 
 
 def uncovered_partitions(selection, body_text_pin, proofs, *,
-                         client=None, expected_bucket=None, partitions=None):
+                         client=None, expected_bucket=None, partitions=None, diagnostics=None):
     """Return ``(parser, parser_version)`` partitions NOT proved unchanged by ``proofs``.
 
     Accepts a single proof dict, ``None``, or a sequence of proof dicts (checked in order).
@@ -553,6 +608,7 @@ def uncovered_partitions(selection, body_text_pin, proofs, *,
             candidate,
             client=client,
             expected_bucket=expected_bucket,
+            diagnostics=diagnostics,
         ):
             remaining -= candidate
     return frozenset(remaining)

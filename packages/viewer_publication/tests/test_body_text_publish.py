@@ -823,6 +823,7 @@ def test_sync_and_publish_emits_durations_and_eliminates_duplicate_text_scans(tm
     assert all(isinstance(v, float) and v >= 0.0 for v in summary1['durations_seconds'].values())
     assert summary1['validation']['plan_skipped_text_scan'] is False
     assert summary1['validation']['export_skipped_text_scan'] is True
+    assert 'export_text_scan_reasons' not in summary1['validation']
 
     # Run 2: Append an unrelated partition + new release_id -> BOTH plan and export skip invalid_selected_text!
     rel_id2 = 'b' * 64
@@ -850,6 +851,7 @@ def test_sync_and_publish_emits_durations_and_eliminates_duplicate_text_scans(tm
     assert summary2['status'] == 'published'
     assert summary2['validation']['plan_skipped_text_scan'] is True
     assert summary2['validation']['export_skipped_text_scan'] is True
+    assert 'export_text_scan_reasons' not in summary2['validation']
     assert json.loads((tmp_path / 'run2/summary.json').read_text())['durations_seconds'] == summary2['durations_seconds']
 
     # Partial return path also emits durations_seconds and validation cleanly.
@@ -1092,6 +1094,7 @@ def test_sync_and_publish_scopes_validation_proof_to_validated_partitions(tmp_pa
         assert pdf_ov_ver not in export_q
         assert summary['validation']['plan_skipped_text_scan'] is True
         assert summary['validation']['export_skipped_text_scan'] is False
+        assert summary['validation']['export_text_scan_reasons'] == ['guarded_partition_changed']
 
 
 def test_live_text_proof_rejects_boolean_version():

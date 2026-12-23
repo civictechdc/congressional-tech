@@ -575,6 +575,7 @@ def sync_and_publish(
 
         export_work = work / 'export'
         export_text_proofs = [proof for proof in (live_text_proof, plan_validated) if proof is not None]
+        export_text_diagnostics: list[str] = []
         export_start = time.monotonic()
         pointer = body_text_export.export(
             engine=engine,
@@ -590,6 +591,7 @@ def sync_and_publish(
             validated_text_pin=export_text_proofs,
             validation_storage_client=read_client,
             validation_expected_bucket=bucket,
+            validation_diagnostics=export_text_diagnostics,
         )
         verify_ssot_export(export_work, require_pointer=True, verify_file_sha256=False)
         export_s = round(time.monotonic() - export_start, 3)
@@ -648,6 +650,8 @@ def sync_and_publish(
                 apply_reviewed=reviewed_status,
                 plan_skipped_text_scan=plan_skipped_text_scan,
                 export_skipped_text_scan=export_skipped_text_scan,
+                **({'export_text_scan_reasons': export_text_diagnostics}
+                   if export_skipped_text_scan is False and export_text_diagnostics else {}),
             ),
         )
         durable_json(work / 'summary.json', summary)
