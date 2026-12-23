@@ -21,8 +21,12 @@ def test_batched_parquet_preserves_file_bytes(tmp_path, count):
     rows = [dict(id=str(i), provider='test', payload=json.dumps({'text': 'évidence' * (i % 13)}))
             for i in range(count)]
     expected, actual = tmp_path / 'expected.parquet', tmp_path / 'actual.parquet'
-    pq.write_table(pa.Table.from_pylist(rows, schema=SOURCE_SCHEMA), expected,
-                   row_group_size=512, **_writer_kwargs(SOURCE_SCHEMA))
+    if count == 0:
+        with pq.ParquetWriter(expected, SOURCE_SCHEMA, **_writer_kwargs(SOURCE_SCHEMA)):
+            pass
+    else:
+        pq.write_table(pa.Table.from_pylist(rows, schema=SOURCE_SCHEMA), expected,
+                       row_group_size=512, **_writer_kwargs(SOURCE_SCHEMA))
     _write_table(rows, SOURCE_SCHEMA, actual, row_group_size=512)
     assert actual.read_bytes() == expected.read_bytes()
 
@@ -1403,8 +1407,8 @@ def test_long_strings_over_4096_bytes_keep_offset_index_when_column_index_omitte
     assert pq.read_table(sources_path).equals(pa.Table.from_pylist(sources, schema=SOURCE_SCHEMA))
 
 
-def test_empty_tables_preserve_empty_row_group_and_exact_schema(tmp_path):
-    """Empty 0-row tables still write cleanly with 1 empty row group and exact round-trip schema."""
+def test_empty_tables_omit_empty_row_group_and_preserve_exact_schema(tmp_path):
+    """Empty 0-row tables omit 0-row groups (avoiding PLAIN data_page_offset=0) and preserve exact schema."""
     from committee_explorer.parquet import (
         SOURCE_SCHEMA, TABLE_SCHEMAS, TABLES,
         _write_sources, _write_table, write_tables,
@@ -1415,7 +1419,7 @@ def test_empty_tables_preserve_empty_row_group_and_exact_schema(tmp_path):
         _write_table([], schema, out_path, row_group_size=2048)
         pf = pq.ParquetFile(out_path)
         assert pf.metadata.num_rows == 0
-        assert pf.metadata.num_row_groups == 1
+        assert pf.metadata.num_row_groups == 0
         assert pq.read_table(out_path).equals(pa.Table.from_pylist([], schema=schema))
 
     src_stage = tmp_path / 'empty_sources'
@@ -1424,7 +1428,7 @@ def test_empty_tables_preserve_empty_row_group_and_exact_schema(tmp_path):
     assert written == [('sources.parquet', 0)]
     pf_src = pq.ParquetFile(src_stage / 'sources.parquet')
     assert pf_src.metadata.num_rows == 0
-    assert pf_src.metadata.num_row_groups == 1
+    assert pf_src.metadata.num_row_groups == 0
     assert pq.read_table(src_stage / 'sources.parquet').equals(pa.Table.from_pylist([], schema=SOURCE_SCHEMA))
 
     e2e_stage = tmp_path / 'empty_e2e'
@@ -1435,7 +1439,9 @@ def test_empty_tables_preserve_empty_row_group_and_exact_schema(tmp_path):
     for kind, table_name in TABLES.items():
         path = e2e_stage / f'{table_name}.parquet'
         expected_schema = SOURCE_SCHEMA if kind == 'source_record' else TABLE_SCHEMAS[kind]
-        assert pq.ParquetFile(path).metadata.num_rows == 0
+        pf = pq.ParquetFile(path)
+        assert pf.metadata.num_rows == 0
+        assert pf.metadata.num_row_groups == 0
         assert pq.read_table(path).equals(pa.Table.from_pylist([], schema=expected_schema))
 
 

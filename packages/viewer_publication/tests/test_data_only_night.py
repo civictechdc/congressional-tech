@@ -1496,3 +1496,411 @@ def test_added_recording_pages_counts_unlinked_recordings_per_batched_receipt_li
         f'data-only night: {batch_key}:1 accounts for {UNLINKED_PER_RECEIPT + 1} added recordings, '
         f'above the limit of {UNLINKED_PER_RECEIPT}'
     ]
+
+
+def test_congress_gov_publisher_video_replacement_and_addition_proven_from_raw_receipt(tmp_path):
+    """A Congress.gov meeting receipt (including `nochamber`, e.g. CSCE event 338969) proves both
+    a removed `publisher_link` match and its added replacement video, and fails closed without
+    matching digest-verified raw receipt evidence."""
+    import gzip
+    from hashlib import sha256
+    from viewer_publication.data_only_night import (
+        RECORDING_MATCH_REMOVAL_ID,
+        _publisher_meeting_receipts,
+        _verified_congress_meeting_videos,
+        data_only_causes,
+    )
+
+    base, candidate = tmp_path / 'base', tmp_path / 'candidate'
+    base.mkdir()
+    candidate.mkdir()
+    event = 338969
+    old_vk, new_vk = 'senate:csce121726', 'youtube:ZZOt4CO6u-s'
+    old_url = 'https://www.senate.gov/isvp/?comm=csce&filename=csce121726'
+    new_url = 'https://www.youtube.com/v/ZZOt4CO6u-s'
+    detail_url = f'https://api.congress.gov/v3/committee-meeting/119/nochamber/{event}?format=json'
+
+    rm_schema = pa.schema([
+        ('match_id', pa.string()), ('event_id', pa.int64()), ('video_key', pa.string()),
+        ('basis', pa.string()), ('source_ref', pa.string()), ('decision', pa.string()),
+        ('status', pa.string()), ('note', pa.string()),
+    ])
+    pq.write_table(pa.Table.from_pylist([dict(event_id=event, videos=[dict(video_key=old_vk, url=old_url)])]),
+                   base / 'meetings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(event_id=event, videos=[dict(video_key=new_vk, url=new_url)])]),
+                   candidate / 'meetings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(video_key=old_vk, event_ids=[event])]),
+                   base / 'recordings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(video_key=old_vk, event_ids=[]), dict(video_key=new_vk, event_ids=[event])]),
+                   candidate / 'recordings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(
+        match_id='m-old', event_id=event, video_key=old_vk, basis='publisher_link',
+        source_ref='meetings.videos', decision='linked', status='asserted', note=None,
+    )], schema=rm_schema), base / 'recording_matches.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(
+        match_id='m-new', event_id=event, video_key=new_vk, basis='publisher_link',
+        source_ref='meetings.videos', decision='linked', status='asserted', note=None,
+    )], schema=rm_schema), candidate / 'recording_matches.parquet')
+
+    receipt_key = 'receipts/congress/meetings/2026-12-23/20261223T085633Z-dc943156c748-batch-000001.jsonl.gz'
+    groups = [
+        ('meetings.parquet', 'changed videos', 'value differs on matched key', 1, {'value': True}),
+        ('recordings.parquet', 'changed event_ids', 'value differs on matched key', 1, {'value': True}),
+        ('recordings.parquet', 'added keys', 'no evidence given', 1, {}),
+        ('recording_matches.parquet', 'added keys', 'no evidence given', 1, {}),
+        ('recording_matches.parquet', 'removed keys', 'no evidence given', -1, {}),
+    ]
+    files = {}
+    for filename, grp, cause, count, extra in groups:
+        entry = files.setdefault(filename, {'rows': {'base': 1000, 'candidate': 1000}, 'groups': []})
+        entry['groups'].append(dict(group=grp, cause=cause, count=count, status='unverified', **extra))
+    report = dict(
+        files=files,
+        failing=[dict(file=f, **g) for f, d in files.items() for g in d['groups']],
+        link_rule=dict(ok=True, missing=0, dangling=0, changed=0, lookup_changed=0,
+                       address_changed=0, demoted=0, unchecked=[]),
+    )
+
+    def make_entry(payload_bytes, *, body_override=None, receipt_url=detail_url, requested_url=None,
+                   retrieved_at='2026-12-23T08:56:40Z', http_status=200, captures_override=None):
+        digest = sha256(payload_bytes).hexdigest()
+        caps = ([dict(sha256=digest, complete=True, stored_suffix='.gz', attempt=0, member_path=None)]
+                if captures_override is None else captures_override)
+        rec = dict(mode='fetch', outcome='stored', http_status=http_status, url=receipt_url,
+                   retrieved_at=retrieved_at, captures=caps)
+        if requested_url is not None:
+            rec['requested_url'] = requested_url
+        return json.dumps(rec), {
+            f'bodies/sha256/{digest[:2]}/{digest}.gz': gzip.compress(payload_bytes if body_override is None else body_override),
+        }
+
+    def make_store(payload_dict, **kw):
+        line, objs = make_entry(json.dumps(payload_dict).encode(), **kw)
+        return {receipt_key: gzip.compress((line + '\n').encode()), **objs}
+
+    # Happy path: raw digest-verified Congress.gov nochamber detail body proves both swap and addition.
+    good_store = make_store({'committeeMeeting': {'eventId': str(event), 'videos': [{'url': new_url}]}})
+    entries, reasons, facts = data_only_causes(
+        report, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+        base_dir=base, candidate_dir=candidate,
+        read_receipt=good_store.__getitem__,
+    )
+    assert reasons == [] and len(entries) == len(groups)
+    repl, = facts['replaced_recording_matches']
+    assert (repl['match_id'], repl['reason'], repl['replacement_video_keys']) == ('m-old', 'publisher_listing_updated', [new_vk])
+    assert repl['publisher_receipt']['receipt_key'] == receipt_key
+    assert facts['added_recording_events'][new_vk][event]['corroboration'] == 'publisher_receipt'
+    assert any(e['id'] == RECORDING_MATCH_REMOVAL_ID and e['cause'] == 'Each removed recording match has a verified replacement.' for e in entries)
+
+    # XML Congress.gov payload (with UTF-8 BOM and videos, plus omitted <videos>).
+    xml_with_vid = (
+        b'\xef\xbb\xbf<?xml version="1.0" encoding="UTF-8"?>'
+        b'<api-root><committeeMeeting><congress>119</congress><chamber>NoChamber</chamber><eventId>338969</eventId>'
+        b'<videos><item><url>https://www.youtube.com/v/ZZOt4CO6u-s</url></item></videos>'
+        b'</committeeMeeting></api-root>'
+    )
+    assert _verified_congress_meeting_videos(xml_with_vid, event) == frozenset({new_vk})
+    xml_no_vid = (
+        b'<api-root><committeeMeeting><congress>119</congress><chamber>NoChamber</chamber>'
+        b'<eventId>338969</eventId></committeeMeeting></api-root>'
+    )
+    assert _verified_congress_meeting_videos(xml_no_vid, event) == frozenset()
+    xml_line, xml_objs = make_entry(xml_with_vid)
+    xml_store = {receipt_key: gzip.compress((xml_line + '\n').encode()), **xml_objs}
+    e_xml, r_xml, _ = data_only_causes(
+        report, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+        base_dir=base, candidate_dir=candidate,
+        read_receipt=xml_store.__getitem__,
+    )
+    assert r_xml == [] and len(e_xml) == len(groups)
+
+    # Fail-closed 1: no read_receipt, still has old_vk, empty videos, wrong eventId, tampered digest, bad/redirected URL, non-200.
+    for store in (
+        None,
+        make_store({'committeeMeeting': {'eventId': str(event), 'videos': [{'url': old_url}, {'url': new_url}]}}),
+        make_store({'committeeMeeting': {'eventId': str(event), 'videos': []}}),
+        make_store({'committeeMeeting': {'eventId': '999999', 'videos': [{'url': new_url}]}}),
+        make_store({'committeeMeeting': {'eventId': str(event), 'videos': [{'url': new_url}]}},
+                   body_override=b'{"committeeMeeting":{"eventId":"338969","videos":[]}}'),
+        make_store({'committeeMeeting': {'eventId': str(event), 'videos': [{'url': new_url}]}},
+                   receipt_url='https://api.congress.gov/v3/committee-meeting/119/nochamber'),
+        make_store({'committeeMeeting': {'eventId': str(event), 'videos': [{'url': new_url}]}},
+                   requested_url='https://api.congress.gov/v3/committee-meeting/119/nochamber/999999?format=json'),
+        make_store({'committeeMeeting': {'eventId': str(event), 'videos': [{'url': new_url}]}},
+                   http_status=500),
+    ):
+        ent, reas, _ = data_only_causes(
+            report, candidate_record=INPUTS, live_records=[live()],
+            candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+            base_dir=base, candidate_dir=candidate,
+            read_receipt=None if store is None else store.__getitem__,
+        )
+        assert not ent and reas
+
+    # Fail-closed 2: newer capture omitting JSON "videos", newer corrupt body, missing/malformed retrieved_at,
+    # and failed attempt=0 with valid attempt=1 MUST poison/refuse rather than falling back to stale captures.
+    good_bytes = json.dumps({'committeeMeeting': {'eventId': str(event), 'videos': [{'url': new_url}]}}).encode()
+    omitted_bytes = json.dumps({'committeeMeeting': {'eventId': str(event)}}).encode()
+    assert _verified_congress_meeting_videos(omitted_bytes, event) == frozenset()
+
+    l_early, o_early = make_entry(good_bytes, retrieved_at='2026-12-23T08:56:40Z')
+    l_omitted, o_omitted = make_entry(omitted_bytes, retrieved_at='2026-12-23T08:56:40.500000+00:00')
+    store_omitted = {receipt_key: gzip.compress(f'{l_early}\n{l_omitted}\n'.encode()), **o_early, **o_omitted}
+    snaps = _publisher_meeting_receipts({event}, {receipt_key}, store_omitted.__getitem__)
+    assert snaps[event]['videos'] == frozenset()  # newer fractional +00:00 beats earlier Z!
+
+    l_corrupt, o_corrupt = make_entry(good_bytes, body_override=b'corrupt', retrieved_at='2026-12-23T09:00:00+00:00')
+    store_corrupt = {receipt_key: gzip.compress(f'{l_early}\n{l_corrupt}\n'.encode()), **o_early, **o_corrupt}
+    assert _publisher_meeting_receipts({event}, {receipt_key}, store_corrupt.__getitem__) == {}
+
+    l_bad_ts, o_bad_ts = make_entry(good_bytes, retrieved_at='unknown')
+    store_bad_ts = {receipt_key: gzip.compress(f'{l_early}\n{l_bad_ts}\n'.encode()), **o_early, **o_bad_ts}
+    assert _publisher_meeting_receipts({event}, {receipt_key}, store_bad_ts.__getitem__) == {}
+
+    good_sha = sha256(good_bytes).hexdigest()
+    l_prior_attempt, o_prior = make_entry(
+        good_bytes,
+        captures_override=[
+            dict(sha256=good_sha, complete=False, stored_suffix='.gz', attempt=0, member_path=None),
+            dict(sha256=good_sha, complete=True, stored_suffix='.gz', attempt=1, member_path=None),
+        ],
+    )
+    store_prior = {receipt_key: gzip.compress((l_prior_attempt + '\n').encode()), **o_prior}
+    assert _publisher_meeting_receipts({event}, {receipt_key}, store_prior.__getitem__) == {}
+
+    # Non-publisher committee_page additions MUST NOT read receipts/congress/meetings/ at all.
+    called_keys = []
+    def spy_read(k):
+        called_keys.append(k)
+        return good_store[k]
+    cp_base, cp_cand = tmp_path / 'cp_base', tmp_path / 'cp_cand'
+    cp_base.mkdir()
+    cp_cand.mkdir()
+    cp_body = 'a' * 64
+    pq.write_table(pa.Table.from_pylist([dict(video_key=old_vk, event_ids=[event])]), cp_base / 'recordings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(video_key=old_vk, event_ids=[event]), dict(video_key=new_vk, event_ids=[event])]),
+                   cp_cand / 'recordings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(
+        match_id='m-cp', event_id=event, video_key=new_vk, basis='committee_page',
+        source_ref=f'committee_page:{cp_body}', decision='linked', status='asserted', note=None,
+    )], schema=rm_schema), cp_cand / 'recording_matches.parquet')
+    cp_report = dict(
+        files={'recordings.parquet': {'rows': {'base': 1000, 'candidate': 1001}, 'groups': [
+            dict(group='added keys', cause='no evidence given', count=1, status='unverified'),
+        ]}},
+        failing=[dict(file='recordings.parquet', group='added keys', cause='no evidence given', count=1, status='unverified')],
+        link_rule=dict(ok=True, missing=0, dangling=0, changed=0, lookup_changed=0,
+                       address_changed=0, demoted=0, unchecked=[]),
+    )
+    e_cp, r_cp, _ = data_only_causes(
+        cp_report, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+        base_dir=cp_base, candidate_dir=cp_cand,
+        recording_page_proof=lambda _w, _n: {new_vk: {cp_body: dict(receipt_key=receipt_key, event_ids=[event])}},
+        read_receipt=spy_read, new_receipt_records=1,
+    )
+    assert r_cp == [] and len(e_cp) == 1
+    assert called_keys == []
+
+    # status='decided' on publisher_link must be rejected (status must be 'asserted').
+    pq.write_table(pa.Table.from_pylist([dict(
+        match_id='m-new', event_id=event, video_key=new_vk, basis='publisher_link',
+        source_ref='meetings.videos', decision='linked', status='decided', note=None,
+    )], schema=rm_schema), candidate / 'recording_matches.parquet')
+    e_dec, r_dec, _ = data_only_causes(
+        report, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+        base_dir=base, candidate_dir=candidate,
+        read_receipt=good_store.__getitem__,
+    )
+    assert not e_dec and r_dec
+
+    # Freshness & house_xml_updated guards when base/meetings.parquet carries provenance columns.
+    pq.write_table(pa.Table.from_pylist([dict(
+        match_id='m-new', event_id=event, video_key=new_vk, basis='publisher_link',
+        source_ref='meetings.videos', decision='linked', status='asserted', note=None,
+    )], schema=rm_schema), candidate / 'recording_matches.parquet')
+    read_s = pa.struct([('body_sha256', pa.string()), ('retrieved_at', pa.string())])
+    obs_s = pa.struct([('successful_read', read_s)])
+    v_s = pa.list_(pa.struct([('video_key', pa.string()), ('url', pa.string())]))
+    m_prov_schema = pa.schema([
+        ('event_id', pa.int64()), ('videos', v_s),
+        ('congress_gov_detail_observation', obs_s), ('house_xml_updated', pa.string()),
+    ])
+    # Same body_sha256 as base successful_read -> must refuse!
+    pq.write_table(pa.Table.from_pylist([dict(
+        event_id=event, videos=[dict(video_key=old_vk, url=old_url)],
+        congress_gov_detail_observation=dict(successful_read=dict(body_sha256=good_sha, retrieved_at='2026-12-22T00:00:00Z')),
+        house_xml_updated='2026-12-22T00:00:00Z',
+    )], schema=m_prov_schema), base / 'meetings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(
+        event_id=event, videos=[dict(video_key=new_vk, url=new_url)],
+        congress_gov_detail_observation=dict(successful_read=None),
+        house_xml_updated='2026-12-22T00:00:00Z',
+    )], schema=m_prov_schema), candidate / 'meetings.parquet')
+    e_same_sha, r_same_sha, _ = data_only_causes(
+        report, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+        base_dir=base, candidate_dir=candidate,
+        read_receipt=good_store.__getitem__,
+    )
+    assert not e_same_sha and r_same_sha
+
+    # Changed house_xml_updated on publisher_listing_updated -> must refuse!
+    pq.write_table(pa.Table.from_pylist([dict(
+        event_id=event, videos=[dict(video_key=old_vk, url=old_url)],
+        congress_gov_detail_observation=dict(successful_read=None),
+        house_xml_updated='2026-12-22T00:00:00Z',
+    )], schema=m_prov_schema), base / 'meetings.parquet')
+    pq.write_table(pa.Table.from_pylist([dict(
+        event_id=event, videos=[dict(video_key=new_vk, url=new_url)],
+        congress_gov_detail_observation=dict(successful_read=None),
+        house_xml_updated='2026-12-23T08:00:00Z',
+    )], schema=m_prov_schema), candidate / 'meetings.parquet')
+    e_hxml, r_hxml, _ = data_only_causes(
+        report, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+        base_dir=base, candidate_dir=candidate,
+        read_receipt=good_store.__getitem__,
+    )
+    assert not e_hxml and any('removed keys' in r for r in r_hxml)
+
+
+def test_mixed_night_meeting_update_verified_plus_unverified_publisher_removal(tmp_path):
+    """A mixed night with 1 MEETING_UPDATE-verified publisher_link removal (emptying videos) and
+    1 unverified nochamber publisher_link replacement proves only the unverified removal cleanly."""
+    import gzip
+    from hashlib import sha256
+    from viewer_publication.data_only_night import data_only_causes
+    from viewer_publication.release_comparison import MEETING_UPDATE
+
+    base, candidate = tmp_path / 'base', tmp_path / 'candidate'
+    base.mkdir()
+    candidate.mkdir()
+    ev_verif, ev_unverif = 118340, 338969
+    old_v_url = 'https://www.youtube.com/watch?v=OldVerif001'
+    old_u_url = 'https://www.senate.gov/isvp/?comm=csce&filename=csce121726'
+    new_u_url = 'https://www.youtube.com/v/ZZOt4CO6u-s'
+    old_v_vk, old_u_vk, new_u_vk = 'youtube:OldVerif001', 'senate:csce121726', 'youtube:ZZOt4CO6u-s'
+
+    read_s = pa.struct([
+        ('body_sha256', pa.string()), ('receipt_key', pa.string()),
+        ('source_url', pa.string()), ('retrieved_at', pa.timestamp('us', tz='UTC')),
+    ])
+    obs_s = pa.struct([('successful_read', read_s), ('latest_attempt', pa.struct([('evidence', pa.struct([('body_sha256', pa.string())]))]))])
+    v_s = pa.list_(pa.struct([('video_key', pa.string()), ('url', pa.string())]))
+    m_schema = pa.schema([('event_id', pa.int64()), ('videos', v_s), ('congress_gov_detail_observation', obs_s)])
+    rm_schema = pa.schema([
+        ('match_id', pa.string()), ('event_id', pa.int64()), ('video_key', pa.string()),
+        ('basis', pa.string()), ('source_ref', pa.string()), ('decision', pa.string()),
+        ('status', pa.string()), ('note', pa.string()),
+    ])
+    from datetime import datetime, timezone
+    t1, t2 = datetime(2026, 12, 22, 1, 0, tzinfo=timezone.utc), datetime(2026, 12, 23, 8, 56, tzinfo=timezone.utc)
+    pq.write_table(pa.Table.from_pylist([
+        dict(event_id=ev_verif, videos=[dict(video_key=old_v_vk, url=old_v_url)],
+             congress_gov_detail_observation=dict(
+                 successful_read=dict(body_sha256='1' * 64, receipt_key='old-r', source_url=f'https://api.congress.gov/v3/committee-meeting/119/house/{ev_verif}', retrieved_at=t1),
+                 latest_attempt=dict(evidence=dict(body_sha256='1' * 64)),
+             )),
+        dict(event_id=ev_unverif, videos=[dict(video_key=old_u_vk, url=old_u_url)],
+             congress_gov_detail_observation=dict(successful_read=None, latest_attempt=None)),
+    ], schema=m_schema), base / 'meetings.parquet')
+    pq.write_table(pa.Table.from_pylist([
+        dict(event_id=ev_verif, videos=[],
+             congress_gov_detail_observation=dict(
+                 successful_read=dict(body_sha256='2' * 64, receipt_key='new-r', source_url=f'https://api.congress.gov/v3/committee-meeting/119/house/{ev_verif}', retrieved_at=t2),
+                 latest_attempt=dict(evidence=dict(body_sha256='2' * 64)),
+             )),
+        dict(event_id=ev_unverif, videos=[dict(video_key=new_u_vk, url=new_u_url)],
+             congress_gov_detail_observation=dict(successful_read=None, latest_attempt=None)),
+    ], schema=m_schema), candidate / 'meetings.parquet')
+    pq.write_table(pa.Table.from_pylist([
+        dict(video_key=old_v_vk, event_ids=[ev_verif]),
+        dict(video_key=old_u_vk, event_ids=[ev_unverif]),
+    ]), base / 'recordings.parquet')
+    pq.write_table(pa.Table.from_pylist([
+        dict(video_key=old_v_vk, event_ids=[]),
+        dict(video_key=old_u_vk, event_ids=[]),
+        dict(video_key=new_u_vk, event_ids=[ev_unverif]),
+    ]), candidate / 'recordings.parquet')
+    pq.write_table(pa.Table.from_pylist([
+        dict(match_id='m-verif-old', event_id=ev_verif, video_key=old_v_vk, basis='publisher_link',
+             source_ref='meetings.videos', decision='linked', status='asserted', note=None),
+        dict(match_id='m-unverif-old', event_id=ev_unverif, video_key=old_u_vk, basis='publisher_link',
+             source_ref='meetings.videos', decision='linked', status='asserted', note=None),
+    ], schema=rm_schema), base / 'recording_matches.parquet')
+    pq.write_table(pa.Table.from_pylist([
+        dict(match_id='m-unverif-new', event_id=ev_unverif, video_key=new_u_vk, basis='publisher_link',
+             source_ref='meetings.videos', decision='linked', status='asserted', note=None),
+    ], schema=rm_schema), candidate / 'recording_matches.parquet')
+
+    receipt_key = 'receipts/congress/meetings/2026-12-23/20261223T085633Z-dc943156c748-batch-000001.jsonl.gz'
+    body = json.dumps({'committeeMeeting': {'eventId': str(ev_unverif), 'videos': [{'url': new_u_url}]}}).encode()
+    digest = sha256(body).hexdigest()
+    line = json.dumps(dict(
+        mode='fetch', outcome='stored', http_status=200,
+        url=f'https://api.congress.gov/v3/committee-meeting/119/nochamber/{ev_unverif}?format=json',
+        retrieved_at='2026-12-23T08:56:40Z',
+        captures=[dict(sha256=digest, complete=True, stored_suffix='.gz', attempt=0, member_path=None)],
+    ))
+    store = {
+        receipt_key: gzip.compress((line + '\n').encode()),
+        f'bodies/sha256/{digest[:2]}/{digest}.gz': gzip.compress(body),
+    }
+    rm_groups = [
+        dict(group='removed keys', cause=MEETING_UPDATE, count=-1, status='verified', refetch_only=True),
+        dict(group='removed keys', cause='no evidence given', count=-1, status='unverified'),
+        dict(group='added keys', cause='no evidence given', count=1, status='unverified'),
+    ]
+    rec_groups = [
+        dict(group='added keys', cause='no evidence given', count=1, status='unverified'),
+        dict(group='changed event_ids', cause='value differs on matched key', count=2, status='unverified', value=True),
+    ]
+    report = dict(
+        files={
+            'recording_matches.parquet': {'rows': {'base': 1000, 'candidate': 1000}, 'groups': rm_groups},
+            'recordings.parquet': {'rows': {'base': 1000, 'candidate': 1000}, 'groups': rec_groups},
+        },
+        failing=[
+            dict(file='recording_matches.parquet', **g) for g in rm_groups if not g.get('refetch_only')
+        ] + [dict(file='recordings.parquet', **g) for g in rec_groups],
+        link_rule=dict(ok=True, missing=0, dangling=0, changed=0, lookup_changed=0,
+                       address_changed=0, demoted=0, unchecked=[]),
+    )
+    (base / 'manifest.json').write_text(json.dumps({'release_id': '1' * 64, 'files': [
+        {'name': 'meetings.parquet'}, {'name': 'recordings.parquet'}, {'name': 'recording_matches.parquet'},
+    ]}))
+    (candidate / 'manifest.json').write_text(json.dumps({'release_id': '2' * 64, 'files': [
+        {'name': 'meetings.parquet'}, {'name': 'recordings.parquet'}, {'name': 'recording_matches.parquet'},
+    ]}))
+    entries, reasons, facts = data_only_causes(
+        report, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+        base_dir=base, candidate_dir=candidate,
+        read_receipt=store.__getitem__,
+    )
+    assert reasons == [] and len(entries) == 4
+    repl, = facts['replaced_recording_matches']
+    assert repl['match_id'] == 'm-unverif-old' and repl['reason'] == 'publisher_listing_updated'
+
+    # Also succeeds directly from report['files']['meetings.parquet']['congress_gov_updates'] without Diff.
+    (base / 'manifest.json').unlink()
+    (candidate / 'manifest.json').unlink()
+    report_with_updates = dict(
+        report,
+        files={
+            **report['files'],
+            'meetings.parquet': {'rows': {'base': 2, 'candidate': 2}, 'groups': [], 'congress_gov_updates': [ev_verif]},
+        },
+    )
+    e_fast, r_fast, f_fast = data_only_causes(
+        report_with_updates, candidate_record=INPUTS, live_records=[live()],
+        candidate_receipt_keys=[*LIVE_KEYS, receipt_key],
+        base_dir=base, candidate_dir=candidate,
+        read_receipt=store.__getitem__,
+    )
+    assert r_fast == [] and len(e_fast) == 4
+    assert f_fast['replaced_recording_matches'][0]['match_id'] == 'm-unverif-old'

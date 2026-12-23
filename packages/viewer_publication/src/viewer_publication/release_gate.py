@@ -865,7 +865,7 @@ def _publisher_recording_reasons(base_dir, candidate_dir, lines, new_receipts, r
     for event, videos, read in claims:
         listed = set()
         line = lines.get((read['receipt_key'], read['receipt_line'], read['capture_index'])) if read else None
-        endpoint = rf'https://api\.congress\.gov/v3/committee-meeting/[0-9]+/(house|senate|joint)/{event}/?(?:\?[^#]*)?'
+        endpoint = rf'https://api\.congress\.gov/v3/committee-meeting/[0-9]+/(house|senate|joint|nochamber)/{event}/?(?:\?[^#]*)?'
         if (line and line['receipt_key'] in new_receipts and line['successful_fetch'] and read_object is not None
                 and line['sha'] == read['body_sha256'] and re.fullmatch(endpoint, line['source_url'] or '', re.I)):
             body = captured_body(dict(sha256=line['sha'], stored_suffix=line['stored_suffix']), read_object)
