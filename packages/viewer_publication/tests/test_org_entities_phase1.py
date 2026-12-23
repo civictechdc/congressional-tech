@@ -530,6 +530,39 @@ def test_org_fuzzy_queue_decisions_wikidata_witness_overrides_and_conflicts(tmp_
     assert queue[1]['lev_ratio'] >= 0.85
 
 
+def test_organization_appearance_count_leaves_out_replaced_records(tmp_path):
+    """A record replaced by another stays linked to its organization without counting twice."""
+    from viewer_publication.archive_model import build_org_entities
+
+    engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
+    first, second, replaced, statement, elsewhere = (digit * 16 for digit in '12345')
+    source = _write_appearance_parquet(tmp_path / 'appearance_records_resolved.parquet', [
+        _app_row(first, 'Harbor Audit Office'),
+        _app_row(second, 'Harbor Audit Office'),
+        _app_row(replaced, 'Harbor Audit Office'),
+        # Excluded for two reasons at once: it must not be subtracted, or counted, twice.
+        dict(_app_row(statement, 'Harbor Audit Office'), witness_type='written_statement'),
+        _app_row(elsewhere, 'Summit Ridge Logistics Group'),
+    ])
+    precedence = tmp_path / 'witness_precedence.parquet'
+    pq.write_table(pa.table({
+        'witness_key': [replaced, statement, second, elsewhere],
+        'superseded_by': [first, first, None, first],
+    }, schema=pa.schema([('witness_key', pa.string()), ('superseded_by', pa.string())])), precedence)
+
+    def counts(name, **inputs):
+        built = build_org_entities(appearance_records_resolved=source, engine=engine, output=tmp_path / name,
+                                   scratch=tmp_path / f'{name}-scratch', **inputs)
+        rows = pq.read_table(built['outputs']['organizations.parquet']).to_pylist()
+        links = pq.read_table(built['outputs']['witness_organizations.parquet']).to_pylist()
+        return {row['display_name']: row['appearance_count'] for row in rows}, {link['witness_key'] for link in links}
+
+    everyone = {first, second, replaced, statement, elsewhere}
+    assert counts('without') == ({'Harbor Audit Office': 3, 'Summit Ridge Logistics Group': 1}, everyone)
+    assert counts('with', witness_precedence=precedence) == (
+        {'Harbor Audit Office': 2, 'Summit Ridge Logistics Group': 0}, everyone)
+
+
 def test_org_redirects_merge_split_equal_tie_and_restore_one_hop(tmp_path):
     """Test multi-release 1-hop organization_redirects for merged, split_from (equal-count
     inherited spellings tie-broken by ascending UTF-8 bag_key in BOTH forward & reversed input
