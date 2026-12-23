@@ -220,6 +220,10 @@ SOURCE_ROW_GROUP = 512
 # IDs, titles, URLs, search text, hashes, and free-text values stay PLAIN-encoded
 # instead of stalling range reads behind multi-hundred-KiB dictionary pages.
 DICTIONARY_PAGE_SIZE_LIMIT = 48 * 1024
+# PyArrow evaluates dictionary_pagesize_limit between write_batch_size batches
+# (default 1024); 128 ensures the 48 KiB cap fires inside both SOURCE_ROW_GROUP
+# (512) and 2,048-row detail row groups, matching viewer_publication.archive_parquet.
+WRITE_BATCH_SIZE = 128
 _DICTIONARY_LEAF_PATHS = frozenset({
     # Scalar low-cardinality columns
     'chamber',
@@ -276,8 +280,19 @@ def _schema_leaf_paths(schema):
             for idx in range(arrow_type.num_fields):
                 child = arrow_type.field(idx)
                 yield from walk(child.type, f'{prefix}.{child.name}')
-        elif pa.types.is_list(arrow_type) or pa.types.is_large_list(arrow_type):
+        elif pa.types.is_map(arrow_type):
+            yield from walk(arrow_type.key_type, f'{prefix}.key_value.key')
+            yield from walk(arrow_type.item_type, f'{prefix}.key_value.value')
+        elif (
+            pa.types.is_list(arrow_type)
+            or pa.types.is_large_list(arrow_type)
+            or pa.types.is_fixed_size_list(arrow_type)
+            or pa.types.is_list_view(arrow_type)
+            or pa.types.is_large_list_view(arrow_type)
+        ):
             yield from walk(arrow_type.value_type, f'{prefix}.list.element')
+        elif pa.types.is_nested(arrow_type):
+            raise TypeError(f'Unsupported nested Arrow type for Parquet leaf path {prefix!r}: {arrow_type}')
         else:
             yield prefix
 
@@ -298,6 +313,7 @@ def _writer_kwargs(schema):
         'write_statistics': True,
         'use_dictionary': _dictionary_columns(schema),
         'dictionary_pagesize_limit': DICTIONARY_PAGE_SIZE_LIMIT,
+        'write_batch_size': WRITE_BATCH_SIZE,
         'write_page_index': True,
     }
 
