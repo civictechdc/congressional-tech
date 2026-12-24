@@ -196,7 +196,7 @@
           },
           "physicalType": "Int64",
           "required": false,
-          "description": "Literal selected upstream roll_call_votes.member_vote_count"
+          "description": "How many members the official vote file lists with a position, such as yes, no or not voting. It is not the number who voted yes."
         },
         {
           "name": "bill_id",

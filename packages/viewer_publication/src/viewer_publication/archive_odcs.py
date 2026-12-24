@@ -831,12 +831,18 @@ def _add_published_producer_fields(schema: dict[str, Any]) -> None:
 def _apply_reader_wording(schema: dict[str, Any], root: Path) -> None:
     """Replace each table's title, description and row meaning with the catalog's plain wording.
 
+    A table's optional `columns` gives the notes of single columns the same way.
     The wording lives outside model/registries because every registry is part of the nightly's model
     definition: editing one stops the next night at gate 1 for a cause record, which text cannot need.
     """
     wording = json.loads((root / READER_WORDING_PATH).read_text(encoding='utf-8'))
     for table in schema['files']:
-        table.update(wording.get(table['name'].removesuffix('.parquet'), {}))
+        entry = dict(wording.get(table['name'].removesuffix('.parquet'), {}))
+        notes = entry.pop('columns', {})
+        table.update(entry)
+        table['columns'] = [
+            {**col, 'meaning': notes[col['name']]} if col['name'] in notes else col for col in table['columns']
+        ]
 
 
 def export_odcs_contracts(

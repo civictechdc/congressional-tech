@@ -188,7 +188,7 @@
           },
           "physicalType": "Int32",
           "required": false,
-          "description": "Published cosponsor count"
+          "description": "How many cosponsors the bill's official status file lists, including any who later withdrew. For older bills with no status file, it is the total that Congress.gov states, and this catalog doesn't record whether that includes withdrawals. Blank when neither was read."
         },
         {
           "name": "related_bills",
