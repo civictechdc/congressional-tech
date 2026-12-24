@@ -1,0 +1,895 @@
+{
+ "version": 1,
+ "base_release_id": "437e1c34d5e779689246ab098d7723cda97e20db4f555445d14d9ea94263f2b8",
+ "candidate_release_id": "860001a94d5b7c2695ceb301218e46cf04432a4bbab851218ae9ef6222e560a2",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "Two model fixes, PR #402 and PR #406, published with one night's additions and updates. The maintainer approved publishing on 2026-12-24 after the changed organization counts were reported.",
+    "decision": "ct-oc24"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "detail.parquet|added rows|no surviving link key",
+   "count": 156,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title|value differs on matched key",
+   "count": 153,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title_source|value differs on matched key",
+   "count": 153,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "links.parquet|added keys|no evidence given",
+   "count": 156,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|added rows|no surviving link key",
+   "count": 156,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed title|value differs on matched key",
+   "count": 153,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome|value differs on matched key",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_basis|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_reason|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "meetings.parquet|changed outcome_source_reference|value differs on matched key",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "organization_ids.parquet|added keys|no evidence given",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|added keys|no evidence given",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 16530,
+   "disposition": "explained",
+   "cause": "PR #402 leaves witness records that another record of the same appearance replaced out of appearance_count. Before it, 13 counts changed on the night; with it, 16,530 do. All 5 sampled counts go down. A count can still rise where the night adds a witness record. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed bag_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed string_keys|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|added keys|no evidence given",
+   "count": 16,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 19,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed credentials|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 19,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed last_seen_date|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed name_variants|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 19,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|added keys|no evidence given",
+   "count": 17,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed note|value differs on matched key",
+   "count": 14,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+   "count": 15,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|with event_ids; source not traced",
+   "count": 15,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|empty event_ids; source not traced",
+   "count": 19,
+   "disposition": "explained",
+   "cause": "New recordings from the night's receipts. PR #406 stops a senator's member ID (senate:g000386) from being read as a stream name, so one fewer is added than in the run before it. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "PR #402 rewords one description, organizations.appearance_count, in the release schema. The group was absent from the run before that change. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|new URLs|no previous row has this address",
+   "count": 156,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed link_text|value differs on matched key",
+   "count": 545,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed listed_on|value differs on matched key",
+   "count": 545,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 11,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 663,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 2060,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 2060,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 1520,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 1927,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_status|value differs on matched key",
+   "count": 1925,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed linked_from|value differs on matched key",
+   "count": 1936,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 2060,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 10,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "urls.parquet|keys new|key absent from the previous release",
+   "count": 224,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 19,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|added keys|no evidence given",
+   "count": 31,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed event_id|value differs on matched key",
+   "count": 20,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed occasion|value differs on matched key",
+   "count": 20,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed person_key|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed superseded_by|value differs on matched key",
+   "count": 20,
+   "disposition": "explained",
+   "cause": "Additions and updates from the receipts new since the live release. The same group, with the same count, was in the run before PR #402 and PR #406. Run 51619423657, compared with run 51506158274 the night before on the same live release.",
+   "tickets": [
+    "ct-oc24"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/437e1c34d5e7-860001a94d5b.json",
+     "sha256": "01c32d87aefeaab93e969e5b6a443ca144e220f7098c6a952a9ff54fe4124f8e",
+     "size": 8308
+    }
+   ]
+  }
+ ]
+}
