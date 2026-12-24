@@ -83,7 +83,7 @@
     "id": "senate-generic-stream-path",
     "kind": "video_url",
     "provider": "senate",
-    "pattern": "(?i)^https?://[^/?#]*senate[^/?#]*/(?:[^?#]*/)?([a-z]+[a-z0-9]*[0-9]{6})(?:_1)?(?:/|[.](?:vtt|srt|m3u8|ttml|xml|ts|m4s|mp4))",
+    "pattern": "(?i)^https?://[^/?#]*senate[^/?#]*/(?:[^?#]*/)?([a-z][a-z0-9]+[0-9]{6})(?:_1)?(?:/|[.](?:vtt|srt|m3u8|ttml|xml|ts|m4s|mp4))",
     "key_template": "senate:$1",
     "format": null,
     "default_language": "en",

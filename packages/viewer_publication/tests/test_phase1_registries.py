@@ -6,6 +6,8 @@ from pathlib import Path
 from docspec_client.client import NativeDatasets
 from congress_api.retention.provenance import json_input,run_job
 
+from viewer_publication.recording_pages import video_keys
+
 ROOT=Path(__file__).parents[3]
 
 
@@ -118,3 +120,10 @@ def test_recording_sources_resolves_malformed_youtube_embeds(tmp_path):
     actual = {r['target_url']: r['extracted_key'] for r in res['links']}
     assert actual == dict(malformed)
 
+
+def test_a_senate_member_id_in_an_address_is_not_a_recording():
+    """Senate stream names carry a committee name and a date. G000386 is a senator's Bioguide ID."""
+    host = 'https://www.senate.gov'
+    assert video_keys([f'{host}/a/{name}{end}' for name in ('g000386', 'G000386') for end in ('/', '.xml', '_1/')]) == set()
+    streams = {'ag012325', 'ag020525p012325', 'judiciary011525', 'appropsA071025'}
+    assert video_keys(f'{host}/a/{name}/x.vtt' for name in streams) == {f'senate:{name}' for name in streams}
