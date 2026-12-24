@@ -3025,7 +3025,7 @@ def _empty_wikidata_inputs(scratch):
 
 
 def build_org_entities(*,appearance_records_resolved,engine,output,scratch,
-                       witness_key_map=None,org_decision_files=(),
+                       witness_key_map=None,witness_precedence=None,org_decision_files=(),
                        prior_org_release=None,release_label='current',refspec=None,
                        spicyentities_identifiers=None,
                        captures=None,selected_readings=None,
@@ -3046,6 +3046,10 @@ def build_org_entities(*,appearance_records_resolved,engine,output,scratch,
         inputs.append(_table_input('witness_key_map',witness_key_map))
     else:
         inputs.append(json_input(scratch,'witness_key_map',[],old_key='Utf8',witness_key='Utf8',status='Utf8'))
+    if witness_precedence is not None:
+        inputs.append(_table_input('witness_precedence',witness_precedence))
+    else:
+        inputs.append(json_input(scratch,'witness_precedence',[],witness_key='Utf8',superseded_by='Utf8'))
     empty_cap,empty_read=_empty_wikidata_inputs(scratch) if (captures is None or selected_readings is None) else (None,None)
     inputs.append(_table_input('captures',captures if captures is not None else empty_cap))
     inputs.append(_table_input('selected_readings',selected_readings if selected_readings is not None else empty_read))
