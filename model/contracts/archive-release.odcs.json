@@ -7330,7 +7330,7 @@
           },
           "physicalType": "Int32",
           "required": false,
-          "description": "Published cosponsor count"
+          "description": "How many cosponsors the bill's official status file lists, including any who later withdrew. For older bills with no status file, it is the total that Congress.gov states, and this catalog doesn't record whether that includes withdrawals. Blank when neither was read."
         },
         {
           "name": "related_bills",
@@ -10176,7 +10176,7 @@
           },
           "physicalType": "Int32",
           "required": true,
-          "description": "Rows behind present"
+          "description": "How many items of this kind the catalog has for the meeting. 0 doesn't mean that none exist, so check the state column. For recordings, it counts full ones, or excerpts if there are no full ones, or ones known only from a video's text if there are neither. For captions, it counts recordings that have them. Witnesses leave out sitting members of Congress and people who only sent something for the record."
         },
         {
           "name": "reason",
@@ -10375,7 +10375,7 @@
           },
           "physicalType": "Int64",
           "required": false,
-          "description": "Literal selected upstream bill_actions.recorded_vote_count"
+          "description": "How many roll-call votes the official record links to this action, not how many members voted."
         },
         {
           "name": "is_latest_action",
@@ -10665,7 +10665,7 @@
           },
           "physicalType": "Int64",
           "required": false,
-          "description": "Literal selected upstream roll_call_votes.member_vote_count"
+          "description": "How many members the official vote file lists with a position, such as yes, no or not voting. It is not the number who voted yes."
         },
         {
           "name": "bill_id",

@@ -130,7 +130,7 @@
           },
           "physicalType": "Int32",
           "required": true,
-          "description": "Rows behind present"
+          "description": "How many items of this kind the catalog has for the meeting. 0 doesn't mean that none exist, so check the state column. For recordings, it counts full ones, or excerpts if there are no full ones, or ones known only from a video's text if there are neither. For captions, it counts recordings that have them. Witnesses leave out sitting members of Congress and people who only sent something for the record."
         },
         {
           "name": "reason",

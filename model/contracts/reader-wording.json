@@ -111,7 +111,10 @@
     "purpose": "Bills linked to committee work",
     "row_meaning": "One bill.",
     "description": "Bills named in committee documents and meetings, plus bills that saw action or became law since the 113th Congress (2013). This isn't every bill.",
-    "technical_notes": "Referenced bills and embedded legislative facts. Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source. Row: One bill referenced by documents, meetings, or committee activities, or a substantive/enacted bill (congress >= 113), plus 1-hop related bills of referenced bills; bounded by upstream retained data."
+    "technical_notes": "Referenced bills and embedded legislative facts. Explore bills referenced by documents, meetings and committee activities, plus substantive or enacted bills from the 113th Congress onward and directly related bills. The collection is limited to data retained by the upstream source. Row: One bill referenced by documents, meetings, or committee activities, or a substantive/enacted bill (congress >= 113), plus 1-hop related bills of referenced bills; bounded by upstream retained data.",
+    "columns": {
+      "cosponsor_count": "How many cosponsors the bill's official status file lists, including any who later withdrew. For older bills with no status file, it is the total that Congress.gov states, and this catalog doesn't record whether that includes withdrawals. Blank when neither was read."
+    }
   },
   "nominations": {
     "purpose": "Nominations linked to committee work",
@@ -165,19 +168,28 @@
     "purpose": "What we have for each meeting",
     "row_meaning": "One kind of material for one meeting.",
     "description": "Shows whether this catalog has a recording, transcript, documents, witnesses and captions for each meeting. \"Unknown\" doesn't mean that something doesn't exist.",
-    "technical_notes": "Typed coverage facts per meeting. See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist. Row: One aspect of one meeting: recording, transcript, documents, witnesses or captions."
+    "technical_notes": "Typed coverage facts per meeting. See what the catalog records about recordings, transcripts, documents, witnesses and captions for each meeting. Unknown and not-stated values do not mean that materials do not exist. Row: One aspect of one meeting: recording, transcript, documents, witnesses or captions.",
+    "columns": {
+      "count": "How many items of this kind the catalog has for the meeting. 0 doesn't mean that none exist, so check the state column. For recordings, it counts full ones, or excerpts if there are no full ones, or ones known only from a video's text if there are neither. For captions, it counts recordings that have them. Witnesses leave out sitting members of Congress and people who only sent something for the record."
+    }
   },
   "bill_actions": {
     "purpose": "Steps taken on bills in Congress",
     "row_meaning": "One step in one bill's history.",
     "description": "What happened to each bill, step by step. The stage shown is worked out from the wording of each step. Covers bills beyond those linked to committee work.",
-    "technical_notes": "Recorded bill actions and derived stages. Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles. Row: One retained upstream row; no filter to local bill profiles."
+    "technical_notes": "Recorded bill actions and derived stages. Explore recorded legislative actions and derived stages across upstream bills, without filtering to locally referenced bill profiles. Row: One retained upstream row; no filter to local bill profiles.",
+    "columns": {
+      "recorded_vote_count": "How many roll-call votes the official record links to this action, not how many members voted."
+    }
   },
   "roll_call_votes": {
     "purpose": "House and Senate votes by roll call",
     "row_meaning": "One vote held in one chamber.",
     "description": "Votes in the U.S. House and Senate, with party totals and the bill where one is named. We don't know whether this list is complete.",
-    "technical_notes": "Full roll calls, including votes outside local bill profiles. Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection. Row: One retained upstream row; no filter to local bill profiles."
+    "technical_notes": "Full roll calls, including votes outside local bill profiles. Explore House and Senate roll-call votes, party totals and linked measures across the retained upstream vote collection. Row: One retained upstream row; no filter to local bill profiles.",
+    "columns": {
+      "member_vote_count": "How many members the official vote file lists with a position, such as yes, no or not voting. It is not the number who voted yes."
+    }
   },
   "member_votes": {
     "purpose": "How each member of Congress voted",

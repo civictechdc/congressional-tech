@@ -602,10 +602,20 @@ def test_reader_wording_covers_every_published_table_outside_the_model_definitio
     wording = json.loads((archive_odcs.ROOT / archive_odcs.READER_WORDING_PATH).read_text())
     registry = json.loads((archive_odcs.ROOT / 'model/registries/release-schema.json').read_text())
     assert set(wording) == {table['name'].removesuffix('.parquet') for table in registry['files']}
+    columns = {t['name'].removesuffix('.parquet'): {c['name'] for c in t['columns']} for t in registry['files']}
     for name, entry in wording.items():
+        notes = entry.pop('columns', {})
+        assert set(notes) <= columns[name], name
+        assert all(isinstance(text, str) and text.strip() for text in notes.values()), name
         assert set(entry) == {'purpose', 'row_meaning', 'description', 'technical_notes'}, name
         assert all(isinstance(text, str) and text.strip() for text in entry.values()), name
     assert archive_odcs.READER_WORDING_PATH not in _definition_hashes(archive_odcs.ROOT)
+
+
+def test_a_column_note_replaces_the_technical_one_only_in_the_contracts():
+    column = archive_odcs.export_odcs_contracts()['table_contracts']['roll_call_votes']['schema'][0]['properties']
+    note = next(prop['description'] for prop in column if prop['name'] == 'member_vote_count')
+    assert note.startswith('How many members the official vote file lists')
 
 
 def test_contracts_lead_with_the_plain_description_and_keep_technical_notes_apart():

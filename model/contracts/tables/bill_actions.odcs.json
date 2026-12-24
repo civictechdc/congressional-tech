@@ -134,7 +134,7 @@
           },
           "physicalType": "Int64",
           "required": false,
-          "description": "Literal selected upstream bill_actions.recorded_vote_count"
+          "description": "How many roll-call votes the official record links to this action, not how many members voted."
         },
         {
           "name": "is_latest_action",
