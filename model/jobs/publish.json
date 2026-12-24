@@ -47,5 +47,10 @@
     "video_records": {
       "path": "producers/video_records.json"
     }
+  },
+  "release_causes": {
+    "path": "release-causes/437e1c34d5e7-860001a94d5b.json",
+    "sha256": "9bcdc8e102480de626c69b5340c7ba62e1a3852a05310ea41ab0aa1157d438c5",
+    "size": 28723
   }
 }
