@@ -651,7 +651,7 @@
                 "name": "listing_status",
                 "logicalType": "string",
                 "physicalType": "Utf8",
-                "description": "listed when present on the current Congress.gov read; no_longer_listed when an earlier Congress.gov read of this meeting listed the URL and a later read omitted it (ct-960v)."
+                "description": "listed when present on the current Congress.gov read; no_longer_listed when an earlier Congress.gov read of this meeting listed the URL and a later read omitted it."
               },
               {
                 "name": "last_listed_on",
@@ -746,7 +746,7 @@
                 "description": "Hexadecimal SHA-256 digest of the Congress.gov meeting body that first omitted this subject."
               }
             ],
-            "description": "Measures and nominations an earlier Congress.gov read of this meeting listed that are absent from the current subject_keys list (ct-960v)."
+            "description": "Measures and nominations an earlier Congress.gov read of this meeting listed that are absent from the current subject_keys list."
           },
           "required": true,
           "description": "Bills and nominations that an earlier Congress.gov read of this meeting listed and the current read omits, with the date last seen listed and the date and SHA-256 of the read that stopped listing each"
