@@ -61,14 +61,26 @@ WITH single_successors AS (
 ), distinct_witnesses AS (
  SELECT DISTINCT group_key,witness_key
  FROM org_resolved_mentions
-), witness_counts AS (
- SELECT d.group_key,cast(count(*) FILTER (WHERE e.witness_key IS NULL) AS BIGINT) AS appearance_count
+), excluded_records AS (
+ SELECT witness_key FROM appearance_records_resolved WHERE witness_type IN ('directory_evidence','postponed_listing','written_statement')
+), counted_records AS (
+ -- Records that repeat one appearance share its canonical key, so they count once for each organization any of them names.
+ -- Dropping the replaced records instead would lose an organization that only a replaced record names.
+ SELECT DISTINCT d.group_key,coalesce(p.superseded_by,d.witness_key) AS appearance_key
  FROM distinct_witnesses d
- -- A replaced record repeats an appearance that its canonical record already counts, as in entity-people.sql.
- LEFT JOIN (SELECT witness_key FROM appearance_records_resolved WHERE witness_type IN ('directory_evidence','postponed_listing','written_statement')
-  UNION SELECT witness_key FROM witness_precedence WHERE superseded_by IS NOT NULL) e
-  ON e.witness_key=d.witness_key
- GROUP BY group_key
+ LEFT JOIN excluded_records e ON e.witness_key=d.witness_key
+ LEFT JOIN witness_precedence p ON p.witness_key=d.witness_key
+ WHERE e.witness_key IS NULL
+), organization_appearances AS (
+ SELECT c.group_key,cast(count(*) AS BIGINT) AS appearances
+ FROM counted_records c
+ LEFT JOIN excluded_records e ON e.witness_key=c.appearance_key
+ WHERE e.witness_key IS NULL
+ GROUP BY c.group_key
+), witness_counts AS (
+ SELECT g.group_key,coalesce(a.appearances,cast(0 AS BIGINT)) AS appearance_count
+ FROM (SELECT DISTINCT group_key FROM distinct_witnesses) g
+ LEFT JOIN organization_appearances a ON a.group_key=g.group_key
 ), distinct_bags AS (
  SELECT DISTINCT group_key,bag_key
  FROM org_resolved_mentions

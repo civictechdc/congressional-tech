@@ -1339,7 +1339,7 @@ Coverage: Identical generic sub-unit names without distinguishing registry or de
 | `taxonomy_parent` | `dict` | yes | Ban, Park & You (APSR 2023, doi:10.1017/S0003055422000405) 9-parent witness organization category; null when unclassified |
 | `taxonomy_category` | `dict` | yes | Ban, Park & You (APSR 2023, doi:10.1017/S0003055422000405) 18-child witness organization category; null when unclassified |
 | `parent_org_id` | `string` | yes | Parent organization org_id when established by an authoritative registry; null otherwise |
-| `appearance_count` | `int64` | no | Count of distinct witness_key appearances linked to this organization. The count excludes replaced records (superseded_by is set in witnesses.parquet), Banking directory cards, reviewed written submissions and verified postponed listings. |
+| `appearance_count` | `int64` | no | Count of distinct witness appearances linked to this organization. Records of the same appearance count once: a replaced record counts as the record named in its superseded_by (witnesses.parquet). The count excludes Banking directory cards, reviewed written submissions and verified postponed listings. |
 | `bag_keys` | `list<string>` | no | Sorted normalized token-bag keys grouped into this organization |
 | `string_keys` | `list<string>` | no | Sorted normalized L2 string keys grouped into this organization |
 | `anchor` | `string` | no | Winning anchor string used to derive org_id |

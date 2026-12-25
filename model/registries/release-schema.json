@@ -3500,7 +3500,7 @@
           "name": "appearance_count",
           "type": "int64",
           "nullable": false,
-          "meaning": "Count of distinct witness_key appearances linked to this organization. The count excludes replaced records (superseded_by is set in witnesses.parquet), Banking directory cards, reviewed written submissions and verified postponed listings."
+          "meaning": "Count of distinct witness appearances linked to this organization. Records of the same appearance count once: a replaced record counts as the record named in its superseded_by (witnesses.parquet). The count excludes Banking directory cards, reviewed written submissions and verified postponed listings."
         },
         {
           "name": "bag_keys",
