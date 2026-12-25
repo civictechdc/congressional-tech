@@ -1,0 +1,27 @@
+{
+  "name": "congress",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SpicyGov Congress: a static site written each day from the live DDK tables",
+  "scripts": {
+    "build": "node src/build.ts",
+    "preview": "node src/preview.ts",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts",
+    "test:browser": "node test/browser.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "6.0.0",
+    "@fontsource-variable/source-serif-4": "6.0.0",
+    "@fontsource/ibm-plex-mono": "6.0.0",
+    "hyparquet": "1.31.2",
+    "hyparquet-compressors": "1.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  },
+  "engines": { "node": ">=22.18" },
+  "packageManager": "npm@11.19.1"
+}
