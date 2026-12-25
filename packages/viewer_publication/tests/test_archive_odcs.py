@@ -4,6 +4,7 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import date, datetime, timezone
 import json
+import re
 from pathlib import Path
 import shutil
 from typing import Any
@@ -616,6 +617,14 @@ def test_a_column_note_replaces_the_technical_one_only_in_the_contracts():
     column = archive_odcs.export_odcs_contracts()['table_contracts']['roll_call_votes']['schema'][0]['properties']
     note = next(prop['description'] for prop in column if prop['name'] == 'member_vote_count')
     assert note.startswith('How many members the official vote file lists')
+
+
+def test_contracts_leave_out_ticket_codes_and_decision_dates():
+    exported = archive_odcs.export_odcs_contracts()
+    text = json.dumps([exported['bundle_contract'], exported['table_contracts']])
+    assert not re.findall(r'owner decision|\bct-[a-z0-9]{4}\b', text)
+    rank = next(p for p in exported['table_contracts']['witnesses']['schema'][0]['properties'] if p['name'] == 'rank')
+    assert rank['description'].endswith('extracted from the witness heading rather than left in name')
 
 
 def test_contracts_lead_with_the_plain_description_and_keep_technical_notes_apart():

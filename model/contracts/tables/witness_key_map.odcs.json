@@ -56,7 +56,7 @@
             {
               "vendor": "congressional-tech",
               "property": "fieldNote",
-              "value": "Disjoint from witnesses.witness_key. Carried witness keys stay in witnesses.parquet across re-fetches and parser splits; only edited names (locator), ambiguous multiplicity changes, carried 1-hop ledger entries, and reviewed historical Senate keys enter witness_key_map (ct-46f3). Any unmapped live key refuses export (lost_witness_keys). A name alone never maps (ct-30fp)."
+              "value": "Disjoint from witnesses.witness_key. Carried witness keys stay in witnesses.parquet across re-fetches and parser splits; only edited names (locator), ambiguous multiplicity changes, carried 1-hop ledger entries, and reviewed historical Senate keys enter witness_key_map. Any unmapped live key refuses export (lost_witness_keys). A name alone never maps."
             }
           ],
           "authoritativeDefinitions": [
@@ -207,7 +207,7 @@
         {
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
-          "value": "witness_key is set exactly when status is unambiguous; basis is null exactly when status is unresolved (ct-kb4w)."
+          "value": "witness_key is set exactly when status is unambiguous; basis is null exactly when status is unresolved."
         },
         {
           "vendor": "congressional-tech",

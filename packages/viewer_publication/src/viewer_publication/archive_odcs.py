@@ -845,6 +845,24 @@ def _apply_reader_wording(schema: dict[str, Any], root: Path) -> None:
         ]
 
 
+# A ticket code or a decision's date in brackets, as the registry's notes cite them: "(owner decision 2026-11-10, ct-17op)".
+_INTERNAL_REFERENCE = re.compile(r'\s*\((?:owner decision\b|ct-[a-z0-9]{4}\b)[^()]*\)')
+
+
+def _drop_internal_references(value: Any) -> Any:
+    """Leave the maintainers' ticket codes and decision dates out of the text that readers see.
+
+    The registry keeps them, because they say why a rule exists and editing it changes the model definition.
+    """
+    if isinstance(value, str):
+        return _INTERNAL_REFERENCE.sub('', value)
+    if isinstance(value, list):
+        return [_drop_internal_references(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _drop_internal_references(item) for key, item in value.items()}
+    return value
+
+
 def export_odcs_contracts(
     *,
     registry: dict[str, Any] | None = None,
@@ -855,6 +873,7 @@ def export_odcs_contracts(
     """Build deterministic ODCS v3.2.0 contracts and RefSpec URN bindings from archive_schema."""
     schema = build_schema(registry=registry)
     _apply_reader_wording(schema, root)
+    schema['files'] = _drop_internal_references(schema['files'])
     if include_published_producer_fields:
         _add_published_producer_fields(schema)
     if include_capture_eligibility:

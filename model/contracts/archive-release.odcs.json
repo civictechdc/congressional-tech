@@ -3380,7 +3380,7 @@
                 "name": "listing_status",
                 "logicalType": "string",
                 "physicalType": "Utf8",
-                "description": "listed when present on the current Congress.gov read; no_longer_listed when an earlier Congress.gov read of this meeting listed the URL and a later read omitted it (ct-960v)."
+                "description": "listed when present on the current Congress.gov read; no_longer_listed when an earlier Congress.gov read of this meeting listed the URL and a later read omitted it."
               },
               {
                 "name": "last_listed_on",
@@ -3475,7 +3475,7 @@
                 "description": "Hexadecimal SHA-256 digest of the Congress.gov meeting body that first omitted this subject."
               }
             ],
-            "description": "Measures and nominations an earlier Congress.gov read of this meeting listed that are absent from the current subject_keys list (ct-960v)."
+            "description": "Measures and nominations an earlier Congress.gov read of this meeting listed that are absent from the current subject_keys list."
           },
           "required": true,
           "description": "Bills and nominations that an earlier Congress.gov read of this meeting listed and the current read omits, with the date last seen listed and the date and SHA-256 of the read that stopped listing each"
@@ -4187,14 +4187,14 @@
           "logicalType": "string",
           "physicalType": "Utf8",
           "required": false,
-          "description": "Military rank of the witness when stated (e.g. Lt. Gen., Rear Adm.); extracted from the witness heading rather than left in name (owner decision 2026-11-10, ct-17op)"
+          "description": "Military rank of the witness when stated (e.g. Lt. Gen., Rear Adm.); extracted from the witness heading rather than left in name"
         },
         {
           "name": "credentials",
           "logicalType": "string",
           "physicalType": "Utf8",
           "required": false,
-          "description": "Academic, professional, or service credentials of the witness when stated (e.g. M.D., M.P.H., Ph.D., USAF (Ret.)); extracted rather than dropped or left in name (owner decision 2026-11-10, ct-17op)"
+          "description": "Academic, professional, or service credentials of the witness when stated (e.g. M.D., M.P.H., Ph.D., USAF (Ret.)); extracted rather than dropped or left in name"
         },
         {
           "name": "position",
@@ -4264,7 +4264,7 @@
             {
               "vendor": "congressional-tech",
               "property": "fieldNote",
-              "value": "A sitting Member of Congress acting officially is a Member appearance, not a witness (ct-kw85): witness_type member_appearance, kept in the hearing's list with that label and left out of witness counts. An archive match needs the row's own state, chamber or committee role and an agreeing first name, a stated House seat whose holder's family name the row gives, a bare initial only one sitting Member in the stated chamber and state shares, or a name alone at a Member Day hearing that only one sitting Member's name fits (match_basis); several fitting Members, a former Member, a state legislator, a congressional employee and the hearing's own nominee stay witnesses, and a row that names a Member with nothing else stays a witness. A committee member's own opening statement at the hearing is a member_statement with its matched Member, not a Member appearance (owner decision 2026-11-10): the row says opening statement and the Member is seated, in the Congress of the hearing date, on the hearing's committee (the meeting's, else the print's: its own documents' committees and its own MODS committee code) or on its parent committee (a subcommittee code's first four letters and '00', since a full committee's chair and ranking member open its subcommittees' hearings but rosters seat them on the full committee only). Seated means the pinned rosters, or, for a Congress they do not hold (before the 113th), the print's own MODS committee member list."
+              "value": "A sitting Member of Congress acting officially is a Member appearance, not a witness: witness_type member_appearance, kept in the hearing's list with that label and left out of witness counts. An archive match needs the row's own state, chamber or committee role and an agreeing first name, a stated House seat whose holder's family name the row gives, a bare initial only one sitting Member in the stated chamber and state shares, or a name alone at a Member Day hearing that only one sitting Member's name fits (match_basis); several fitting Members, a former Member, a state legislator, a congressional employee and the hearing's own nominee stay witnesses, and a row that names a Member with nothing else stays a witness. A committee member's own opening statement at the hearing is a member_statement with its matched Member, not a Member appearance: the row says opening statement and the Member is seated, in the Congress of the hearing date, on the hearing's committee (the meeting's, else the print's: its own documents' committees and its own MODS committee code) or on its parent committee (a subcommittee code's first four letters and '00', since a full committee's chair and ranking member open its subcommittees' hearings but rosters seat them on the full committee only). Seated means the pinned rosters, or, for a Congress they do not hold (before the 113th), the print's own MODS committee member list."
             }
           ],
           "required": false,
@@ -4404,7 +4404,7 @@
             }
           ],
           "required": false,
-          "description": "Published person identifier in people.parquet (Bioguide ID for matched/publisher sitting and former Members; 16-hex person-v1 or person-singleton-v1 key for non-Members; inherited across superseded_by for non-record rows); null on record entries, non-person document/report titles, unnamed rows, and unmatched member_appearance rows (ct-ha10)"
+          "description": "Published person identifier in people.parquet (Bioguide ID for matched/publisher sitting and former Members; 16-hex person-v1 or person-singleton-v1 key for non-Members; inherited across superseded_by for non-record rows); null on record entries, non-person document/report titles, unnamed rows, and unmatched member_appearance rows"
         },
         {
           "name": "listing_status",
@@ -4418,7 +4418,7 @@
             }
           ],
           "required": true,
-          "description": "listed when present on the source's current record; no_longer_listed when an earlier Congress.gov read of this meeting listed the witness and a later Congress.gov read omitted them (ct-960v)"
+          "description": "listed when present on the source's current record; no_longer_listed when an earlier Congress.gov read of this meeting listed the witness and a later Congress.gov read omitted them"
         },
         {
           "name": "last_listed_on",
@@ -4907,7 +4907,7 @@
             {
               "vendor": "congressional-tech",
               "property": "fieldNote",
-              "value": "Disjoint from witnesses.witness_key. Carried witness keys stay in witnesses.parquet across re-fetches and parser splits; only edited names (locator), ambiguous multiplicity changes, carried 1-hop ledger entries, and reviewed historical Senate keys enter witness_key_map (ct-46f3). Any unmapped live key refuses export (lost_witness_keys). A name alone never maps (ct-30fp)."
+              "value": "Disjoint from witnesses.witness_key. Carried witness keys stay in witnesses.parquet across re-fetches and parser splits; only edited names (locator), ambiguous multiplicity changes, carried 1-hop ledger entries, and reviewed historical Senate keys enter witness_key_map. Any unmapped live key refuses export (lost_witness_keys). A name alone never maps."
             }
           ],
           "authoritativeDefinitions": [
@@ -5058,7 +5058,7 @@
         {
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
-          "value": "witness_key is set exactly when status is unambiguous; basis is null exactly when status is unresolved (ct-kb4w)."
+          "value": "witness_key is set exactly when status is unambiguous; basis is null exactly when status is unresolved."
         },
         {
           "vendor": "congressional-tech",
@@ -8464,7 +8464,7 @@
             {
               "vendor": "congressional-tech",
               "property": "fieldNote",
-              "value": "A page key resolves in links.parquet only when the page is itself a listed document; wrapper and listing pages are kept as evidence, not listed. Published, with recheck_meeting_date, so the release gate can trace a scheduling change to the receipts that caused it (ct-9j3z)."
+              "value": "A page key resolves in links.parquet only when the page is itself a listed document; wrapper and listing pages are kept as evidence, not listed. Published, with recheck_meeting_date, so the release gate can trace a scheduling change to the receipts that caused it."
             }
           ]
         }
@@ -10148,7 +10148,7 @@
             {
               "vendor": "congressional-tech",
               "property": "fieldNote",
-              "value": "confirmed_absent only from an undisputed curated negative verdict with event scope; package context alone does not establish absence and zero rows never prove absence. partial means excerpts only; claimed means only a video’s own text; for captions, no observation is unknown, never empty. States rank present > unresolved > empty > unknown > not_stated: unknown, never not_stated, where held evidence is not yet linked. A Senate meeting is unknown for documents and witnesses until Senate committee-page links land (ct-gi01 R2). Captions are not_stated only when the recording is confirmed_absent or not_public."
+              "value": "confirmed_absent only from an undisputed curated negative verdict with event scope; package context alone does not establish absence and zero rows never prove absence. partial means excerpts only; claimed means only a video’s own text; for captions, no observation is unknown, never empty. States rank present > unresolved > empty > unknown > not_stated: unknown, never not_stated, where held evidence is not yet linked. A Senate meeting is unknown for documents and witnesses until Senate committee-page links land. Captions are not_stated only when the recording is confirmed_absent or not_public."
             }
           ],
           "required": true,
@@ -11561,7 +11561,7 @@
           },
           "physicalType": "Int64",
           "required": true,
-          "description": "Count of distinct witness_key appearances linked to this organization. The count excludes replaced records (superseded_by is set in witnesses.parquet), Banking directory cards, reviewed written submissions and verified postponed listings."
+          "description": "Count of distinct witness appearances linked to this organization. Records of the same appearance count once: a replaced record counts as the record named in its superseded_by (witnesses.parquet). The count excludes Banking directory cards, reviewed written submissions and verified postponed listings."
         },
         {
           "name": "bag_keys",
