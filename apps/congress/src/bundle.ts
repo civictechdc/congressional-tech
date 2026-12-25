@@ -53,7 +53,8 @@ export function bundle(root: string): string {
   const json = (data: unknown): string => JSON.stringify(data).replace(/</g, '\\u003c');
   const records = Object.fromEntries(['bills.json', 'hearings.json'].map((f) => [f, JSON.parse(read(`data/${f}`)) as unknown]));
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpicyGov Congress, preview</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpicyGov Congress preview</title>
+<meta name="claude:search" content="A preview of a site about the U.S. Congress: bills, votes, hearings and lobbying. Holds the home page, search, lists and a few hundred records.">
 <style>${styles}</style></head><body><div id="app"></div>
 <script type="application/json" id="pages">${json(pages)}</script>
 <script type="application/json" id="records">${json(records)}</script>

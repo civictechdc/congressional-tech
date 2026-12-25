@@ -255,3 +255,5 @@ td a.t:hover{text-decoration-color:currentColor}
 .reclist .s:last-child{color:var(--ink)}
 .reclist.two-col li{grid-template-columns:minmax(0,1fr)}
 .reclist.two-col a{font:400 15px/1.5 'Inter Variable',sans-serif}
+a.s{white-space:nowrap}
+.lead+.reclist{margin-top:20px}

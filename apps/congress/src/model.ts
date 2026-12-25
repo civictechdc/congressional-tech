@@ -19,6 +19,8 @@ export interface Bill {
   title: string;
   /** Set when `title` is the short name instead. */
   officialTitle?: string;
+  /** Set when the other chamber put different text under this number. */
+  replaced?: boolean;
   /** Every title the bill has had, to check that a filing means this bill. */
   otherTitles: string[];
   introduced: string;

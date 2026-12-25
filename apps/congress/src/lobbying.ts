@@ -32,6 +32,9 @@ export function namesAnother(description: string, bill: string, titles: readonly
   for (const m of flat.matchAll(BILL)) {
     if (m[1]!.toLowerCase().replace(/[^a-z]/g, '') !== type || String(Number(m[2])) !== number) continue;
     const title = /^[\s,:\-–—("“]*((?:the )?[A-Z][A-Za-z'’&,\- ]{3,100}? Act)\b/.exec(flat.slice(m.index + m[0].length))?.[1];
+    // Some filings put the name first: "CIRCUIT Act HR 4128".
+    const before = / Act[\s,(–—-]*$/.test(flat.slice(0, m.index)) ? wordsOf(flat.slice(Math.max(0, m.index - 80), m.index).split(/[;.]/).at(-1)!) : [];
+    if (before.some((w) => known.has(w))) return false;
     const words = title ? wordsOf(title) : [];
     if (!words.length || words.some((w) => known.has(w))) return false;
     other = true;
@@ -45,7 +48,7 @@ export type LobbyingByBill = Record<string, { groups: number; list: Lobbying[] }
 /** The most filings first. A page lists this many groups and states the total. */
 export const GROUPS_LISTED = 60;
 /** Raise this when the rules above change, so saved results are worked out again. */
-const RULES = 2;
+const RULES = 3;
 
 const text = (v: unknown): string => String(v ?? '').trim();
 /** Filings give most client names in capitals. They are shown as filed. */

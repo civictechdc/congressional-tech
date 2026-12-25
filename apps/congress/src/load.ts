@@ -1,11 +1,11 @@
 /** Reads the live tables into the one shape the pages use. */
 import { Catalog, type Row } from './ddk.ts';
-import { canBeLaw, congressYears, dayWithin, decode, isPassage, opening, STATES } from './facts.ts';
+import { canBeLaw, congressYears, dayWithin, decode, isPassage, STATES } from './facts.ts';
 import { lobbyingByBill } from './lobbying.ts';
 import type { Action, Bill, Chamber, Hearing, HearingDocument, Member, Records, SenatorVotes, TextVersion, Vote, Witness } from './model.ts';
 
 type Struct = Record<string, unknown>;
-const text = (v: unknown): string => decode(String(v ?? '')).replace(/\s+/g, ' ').trim();
+const text = (v: unknown): string => decode(String(v ?? '')).replace(/\s+/g, ' ').replace(/,(?:\s*,)+/g, ',').trim();
 const some = (v: unknown): string | undefined => text(v) || undefined;
 const list = (v: unknown): Struct[] => (Array.isArray(v) ? v as Struct[] : []);
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.map(text).filter(Boolean) : []);
@@ -27,12 +27,15 @@ export interface Tables {
 }
 
 /** The name people know. After amendments, the official title can lose it, as with H.R. 1. */
-export function titlesOf(row: Row): { title: string; officialTitle?: string } {
+export function titlesOf(row: Row): { title: string; officialTitle?: string; replaced?: boolean } {
   const title = text(row.title).replace(/\.$/, '') || 'Untitled bill';
   if (!/^(?:an act|a bill|a joint resolution|to) /i.test(title)) return { title };
   const short = list(row.title_history)
     .filter((t) => /short title/i.test(text(t.title_type)) && !/portion/i.test(text(t.title_type)))
     .sort((a, b) => text(b.update_date).localeCompare(text(a.update_date)))[0];
+  // The other chamber can put a different bill under the same number. The old short name is then wrong.
+  const second = text(row.bill_type).toLowerCase().startsWith('h') ? 'Senate' : 'House';
+  if (list(row.title_history).some((t) => text(t.title_type) === `Official Titles as Amended by ${second}` && text(t.update_date) > text(short?.update_date))) return { title, replaced: true };
   return text(short?.title) ? { title: text(short!.title), officialTitle: title } : { title };
 }
 
@@ -92,7 +95,7 @@ export function billsFrom(t: Tables, congress: number, today: string): Bill[] {
 
 /** Summaries open with the bill's title in bold, which the page already shows. */
 export const withoutTitle = (summary: string): string =>
-  (summary.replace(/^\s*(?:<p>)?(?:\s|<em>|<\/em>)*<(strong|b)>.*?<\/\1>(?:\s|<\/p>|<br\s*\/?>)*/is, '') || summary)
+  (summary.replace(/^\s*<p>(?:\s|&nbsp;|<(strong|b|em)>[^<]*<\/\1>)+<\/p>\s*/i, '').replace(/^\s*(?:<p>)?(?:\s|<em>|<\/em>)*<(strong|b)>.*?<\/\1>(?:\s|<\/p>|<br\s*\/?>)*/is, '') || summary)
     // A title can be split in two, which leaves "of 2025" behind.
     .replace(/^(?:\s|<[^>]+>)*(?:of )?(?:19|20)\d\d\b(?=\s*(?:<|This|The|A))(?:\s|<[^>]+>)*/, '');
 
@@ -131,7 +134,7 @@ const plainKind = (kinds: string[]): string => {
   const first = kinds[0] ?? 'document';
   return kinds.map((k) => DOCUMENT_KIND[k]).find(Boolean) ?? OTHER_KIND[first] ?? (first.startsWith('bill-') ? 'Bill text' : titleCase(first.replace(/-/g, ' ')));
 };
-const isFileName = (title: string): boolean => /^(?:https?:\/\/\S+|\S+\.(?:pdf|docx?|xml|html?))$/i.test(title);
+const isFileName = (title: string): boolean => /^(?:https?:\/\/\S+|.+\.(?:pdf|docx?|xml|html?))$/i.test(title);
 /** A few archive rows hold the text of a memo where a name should be. */
 const isName = (name: string): boolean => name !== '' && name.length <= 60 && !/^(?:to|subject|from):|@/i.test(name);
 
@@ -150,9 +153,12 @@ const clock = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', h
 const MIDNIGHT = new Date('2026-01-01T05:00:00Z');
 const timeOf = (v: unknown): string | undefined => (v instanceof Date && clock.format(v) !== clock.format(MIDNIGHT) ? clock.format(v).replace(/\s/g, ' ').replace('AM', 'a.m.').replace('PM', 'p.m.') : undefined);
 
+/** A long title ends at a whole word. Ending at a period would stop inside "H.R." or an initial. */
+const cut = (title: string, limit: number): string => (title.length <= limit ? title : `${title.slice(0, limit).replace(/[\s,;:]+\S*$/, '')}…`);
+
 /** Some titles hold a whole agenda, and "Various Measures" says nothing. */
 const meetingTitle = (title: string, bills: number): string =>
-  /^various measures\.?$/i.test(title) && bills ? `Committee session on ${bills} ${bills === 1 ? 'bill' : 'bills'}` : opening(title.replace(/\.$/, ''), 240) || 'Untitled meeting';
+  /^various measures\.?$/i.test(title) && bills ? `Committee session on ${bills} ${bills === 1 ? 'bill' : 'bills'}` : cut(title.replace(/\.$/, ''), 240) || 'Untitled meeting';
 
 export interface HearingTables {
   meetings: Row[]; coverage: Row[]; witnesses: Row[]; committees: Row[]; recordings: Row[];

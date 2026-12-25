@@ -24,7 +24,7 @@ export function billIndex(view: View): IndexRow[] {
 
 export function hearingIndex(view: View): IndexRow[] {
   return view.records.hearings
-    .map((h): IndexRow => [hearingPath(h), h.title, [wasHeld(h) ? '' : h.status, h.committees.join(' and '), h.witnesses.length ? plural(h.witnesses.length, 'witness', 'witnesses') : ''].filter(Boolean).join('. '), h.date, h.type, h.witnesses.map((w) => `${w.name} ${w.organization ?? ''}`).join(' | ')])
+    .map((h): IndexRow => [hearingPath(h), h.title, [wasHeld(h) ? '' : h.status, h.committees.join(' and '), h.witnesses.length ? plural(h.witnesses.length, 'witness', 'witnesses') : ''].filter(Boolean).join('. '), h.date, h.type, h.witnesses.map((w) => [w.name, w.organization].filter(Boolean).join(', ')).join(' | ')])
     .sort((a, b) => b[3].localeCompare(a[3]) || a[0].localeCompare(b[0]));
 }
 

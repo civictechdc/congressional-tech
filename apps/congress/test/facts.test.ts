@@ -84,3 +84,10 @@ test('a level Senate vote that passed was settled by the vice president', () => 
   assert.ok(!tieBroken({ chamber: 'House', result: 'Failed', yes: 210, no: 210 }));
 });
 test('text escaped twice is read once', () => assert.equal(decode('CBO&amp;#039;s'), 'CBO\'s'));
+test('the steps agree with the sentence when a chamber sets a measure aside or falls short', () => {
+  const held = withActions('s', ['2026-07-14', 'Cloture on the motion to proceed to the measure not invoked in Senate by Yea-Nay Vote. 52 - 46.'], ['2026-12-20', 'Upon reconsideration, cloture on the motion to proceed to the measure not invoked in Senate by Yea-Nay Vote. 56 - 42.']);
+  assert.match(held.sentence, /December 20, 2026/);
+  assert.equal(held.steps[1]!.text, 'Held up');
+  const aside = withActions('hres', ['2026-12-09', 'On motion to table Agreed to by the Yeas and Nays: 232 - 149, 44 Present (Roll no. 344).']);
+  assert.equal(aside.steps[1]!.state, 'stopped');
+});
