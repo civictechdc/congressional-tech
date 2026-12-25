@@ -7,6 +7,7 @@
   "scripts": {
     "build": "node src/build.ts",
     "preview": "node src/preview.ts",
+    "bundle": "node src/bundle.ts",
     "check": "tsc --noEmit",
     "test": "node --test test/*.test.ts",
     "test:browser": "node test/browser.ts"
