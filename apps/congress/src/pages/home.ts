@@ -1,7 +1,7 @@
-import { billLabel, billPath, congressGovUrl, congressYears, didPass, findings, hearingPath, isPassage, longDate, opening, ordinal, shortDate, STATES, voteQuestion, wasHeld } from '../facts.ts';
+import { billLabel, billPath, congressGovUrl, congressYears, didPass, findings, hearingPath, isPassage, longDate, opening, ordinal, shortDate, STATES, tieBroken, voteQuestion, wasHeld } from '../facts.ts';
 import { html, jsonScript, raw, type Html } from '../html.ts';
 import type { Bill, Hearing, Vote } from '../model.ts';
-import { nameOf, type View } from '../view.ts';
+import { nameOf, roleOf, type View } from '../view.ts';
 import { BAR_KEY, out, page, plural, rows, steps, type Site } from './layout.ts';
 
 const daysBefore = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
@@ -31,7 +31,7 @@ export function movingBills(view: View, count = 7): Bill[] {
 
 /** The newest hearing that has a bill, witnesses and something they handed in. */
 export function featuredHearing(view: View): Hearing | undefined {
-  const complete = view.records.hearings.filter((h) => wasHeld(h) && h.date <= view.records.asOf && h.witnesses.length > 1
+  const complete = view.records.hearings.filter((h) => wasHeld(h) && h.date <= view.records.asOf && h.witnesses.filter((w) => w.position !== 'Member of Congress' && w.organization !== 'Member of Congress').length > 1
     && h.witnesses.some((w) => w.documents.length) && h.recordings.length && h.billIds.some((id) => view.bills.has(id)));
   return complete.sort((a, b) => b.date.localeCompare(a.date) || b.witnesses.length - a.witnesses.length)[0];
 }
@@ -49,7 +49,7 @@ export function voteRows(site: Site, view: View, votes: readonly Vote[]): Html {
   return html`${votes.map((v) => {
     const bill = v.billId ? view.bills.get(v.billId) : undefined;
     const passed = didPass(v);
-    return html`<tr data-kind="${v.chamber}${passed ? '' : ' Failed'}"><td class="nw">${shortDate(v.date)}</td><td>${v.chamber}</td><td>${bill ? html`<a class="t" href="${site.base}${billPath(bill)}">${voteTitle(view, v)}</a>` : out(v.url, voteTitle(view, v), 't') ?? voteTitle(view, v)}</td><td class="nw">${v.yes} to ${v.no}</td><td><i class="sq${passed ? ' y' : ''}"></i>${v.result} ${bill && out(v.url, 'Vote record', 's')}</td></tr>`;
+    return html`<tr data-kind="${v.chamber}${passed ? '' : ' Failed'}"><td class="nw">${shortDate(v.date)}</td><td>${v.chamber}</td><td>${bill ? html`<a class="t" href="${site.base}${billPath(bill)}">${nameOf(view, v.billId)}</a>` : html`<span class="t">${v.subject && v.subject !== v.question ? v.subject : voteQuestion(v)}</span>`}${(bill || (v.subject && v.subject !== v.question)) && html`<span class="s ask">${voteQuestion(v)}</span>`}</td><td class="nw">${v.yes} to ${v.no}</td><td><i class="sq${passed ? ' y' : ''}"></i>${passed ? 'Passed' : 'Failed'}${tieBroken(v) && ', on a tie the vice president broke'} ${out(v.url, 'Vote record', 's')}</td></tr>`;
   })}`;
 }
 
@@ -84,15 +84,15 @@ export function homePage(site: Site, view: View): string {
 <form role="search" class="srch" action="${site.base}search/" data-search><label class="hide" for="q">Search bills, hearings and witnesses</label><input id="q" name="q" type="search" autocomplete="off" placeholder="Bill, witness, committee or topic"><button type="submit" class="btn">Search</button></form>
 <div data-hits></div>
 <div class="doors"><div><h2>Start with a bill</h2><p class="soft">See what it does, where it stands and who spoke about it.</p><dl>${figure('passed the House', passed('House'))}${figure('passed the Senate', passed('Senate'))}${figure('became law', laws)}</dl><a class="lk" href="${site.base}bills/">All ${count(records.bills.length)} bills</a></div>
-<div><h2>Start with a hearing</h2><p class="soft">See who spoke, who they spoke for and what they handed in.</p><dl>${figure('committee meetings', held.length)}${figure('had witnesses', held.filter((h) => h.witnesses.length).length)}${figure('witness appearances', held.reduce((n, h) => n + h.witnesses.length, 0))}</dl><a class="lk" href="${site.base}hearings/">All hearings and meetings</a></div></div>
+<div><h2>Start with a hearing</h2><p class="soft">See who the witnesses were, who they spoke for and what they handed in.</p><dl>${figure('committee meetings', held.length)}${figure('had witnesses', held.filter((h) => h.witnesses.length).length)}${figure('witness appearances', held.reduce((n, h) => n + h.witnesses.length, 0))}</dl><a class="lk" href="${site.base}hearings/">All hearings and meetings</a></div></div>
 <p class="s after">Totals for the ${ordinal(records.congress)} Congress, from ${longDate(congressYears(records.congress).start)} to ${longDate(records.asOf)}. Passage counts are bills and joint resolutions.</p></section>
 ${bills.length > 0 && html`<section class="sunk" id="bills"><div class="k band">${top('Bills that moved in the last three weeks', 'Pick one to see how far it got. The most lobbied and most voted on come first.', html`<span class="s">As of ${longDate(records.asOf)}</span>`)}${picker(site, view, bills)}</div></section>`}
 <section class="k band" id="hearings">${top('Who Congress heard from', 'A hearing is where a committee questions people in public.')}
-${featured && html`<div class="feat"><div><p class="s">${featured.committees[0]}, ${longDate(featured.date)}</p><h3>${featured.title}</h3><p class="soft">${plural(featured.witnesses.length, 'witness', 'witnesses')} on the list, and ${plural(featured.billIds.length, 'bill')} on the agenda.</p><a class="btn" href="${site.base}${hearingPath(featured)}">Open this hearing</a></div><div><ul>${featured.witnesses.slice(0, 6).map((w) => html`<li><b>${w.name}</b><span>${[w.position, w.organization].filter(Boolean).join(', ')}</span></li>`)}</ul></div></div>`}
+${featured && html`<p class="s sub">The newest hearing with a bill, witness papers and a recording all on file:</p><div class="feat"><div><p class="s">${featured.committees[0]}, ${longDate(featured.date)}</p><h3>${featured.title}</h3><p class="soft">${plural(featured.witnesses.length, 'witness', 'witnesses')} on the list, and ${plural(featured.billIds.length, 'bill')} on the agenda.</p><a class="btn" href="${site.base}${hearingPath(featured)}">Open this hearing</a></div><div><ul>${featured.witnesses.slice(0, 6).map((w) => html`<li><b>${w.name}</b><span>${roleOf(w)}</span></li>`)}</ul></div></div>`}
 <h3 class="sub">Latest hearings</h3><ul class="hr">${recent.map((h) => html`<li><span class="s">${shortDate(h.date)}</span><div><b><a href="${site.base}${hearingPath(h)}">${h.title}</a></b><span class="s">${h.committees.join(' and ')}. ${plural(h.witnesses.length, 'witness', 'witnesses')}.</span></div><div class="nw">${out(h.recordings[0]?.url, 'Watch')}</div></li>`)}</ul></section>
 ${stood.length > 0 && html`<section class="sunk"><div class="k band"><h2>What stood out in the last week of votes</h2><p class="lead">${span}. Picked by fixed rules: vetoes overridden, measures that failed with a majority, nominees rejected and the closest vote.</p><ol class="fl">${stood.map((f) => html`<li><h3>${f.title}</h3><div><p class="soft">${f.text}</p>${f.voteIds.slice(0, 3).map((id) => { const v = view.votes.get(id)!; return out(v.url, `${v.chamber} vote ${v.number}`); })}</div><p class="fn">${f.figure}</p></li>`)}</ol></div></section>`}
 ${week && html`<section class="k band" id="votes">${top('Every recorded vote in that week', 'Some bills pass without a recorded vote, so they aren’t in this list.', html`<div class="pills" role="group" aria-label="Show" data-filter="week">${['All', 'House', 'Senate', 'Failed'].map((k, i) => html`<button type="button" aria-pressed="${i ? 'false' : 'true'}" data-show="${k}">${k}</button>`)}</div>`)}
-<table class="stk" id="week">${VOTE_HEAD}<tbody>${voteRows(site, view, week.votes)}</tbody></table><button type="button" class="btn o after" data-more="week" hidden>Show all votes</button> <a class="lk" href="${site.base}votes/">All ${count(records.votes.length)} votes this Congress</a></section>`}
+<table class="stk votes" id="week">${VOTE_HEAD}<tbody>${voteRows(site, view, week.votes)}</tbody></table><p class="acts"><button type="button" class="btn o" data-more="week" hidden>Show all votes</button><a class="lk" href="${site.base}votes/">All ${count(records.votes.length)} votes this Congress</a></p></section>`}
 ${senatorVotes.length > 0 && html`<section class="sunk"><div class="k band sen"><div><h2>How your senators voted</h2><p class="lead">The latest Senate votes on passing a bill.</p><label for="st">Your state</label><select id="st" data-state>${Object.entries(STATES).map(([k, v]) => html`<option value="${k}">${v}</option>`)}</select><p class="s">A vote shows what a senator did, not why.</p></div><div data-senators><p class="s">Choose a state to see its two senators.</p></div></div></section>`}`;
 
   const scripts = html`${jsonScript('senators', { votes: senatorVotes.map((v) => ({ title: voteTitle(view, v), url: v.url })), states: records.senators.states })}`;

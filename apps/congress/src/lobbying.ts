@@ -20,20 +20,39 @@ export function billsNamed(text: string, congress: number): string[] {
   return [...found];
 }
 
+const PLAIN_WORDS = new Set(['act', 'the', 'of', 'and', 'for', 'to', 'in', 'a', 'an', 'on', 'by', 'with', 'our', 'america', 'american', 'national', 'federal']);
+const wordsOf = (title: string): string[] => title.toLowerCase().match(/[a-z]{2,}/g)?.filter((w) => !PLAIN_WORDS.has(w)) ?? [];
+
+/** True when the filing gives this number a title that shares no word with any the bill has had. */
+export function namesAnother(description: string, bill: string, titles: readonly string[]): boolean {
+  const flat = description.replace(/\s+/g, ' ');
+  const [, type, number] = bill.split('-');
+  const known = new Set(titles.flatMap(wordsOf));
+  let other = false;
+  for (const m of flat.matchAll(BILL)) {
+    if (m[1]!.toLowerCase().replace(/[^a-z]/g, '') !== type || String(Number(m[2])) !== number) continue;
+    const title = /^[\s,:\-–—("“]*((?:the )?[A-Z][A-Za-z'’&,\- ]{3,100}? Act)\b/.exec(flat.slice(m.index + m[0].length))?.[1];
+    const words = title ? wordsOf(title) : [];
+    if (!words.length || words.some((w) => known.has(w))) return false;
+    other = true;
+  }
+  return other;
+}
+
 interface Filing { client: string; posted: string; url: string; period: string; }
 export type LobbyingByBill = Record<string, { groups: number; list: Lobbying[] }>;
 
 /** The most filings first. A page lists this many groups and states the total. */
 export const GROUPS_LISTED = 60;
 /** Raise this when the rules above change, so saved results are worked out again. */
-const RULES = 1;
+const RULES = 2;
 
 const text = (v: unknown): string => String(v ?? '').trim();
 /** Filings give most client names in capitals. They are shown as filed. */
 const clientKey = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(?:the|inc|llc|corp|corporation|ltd|co|company)\b/g, '').replace(/\s+/g, ' ').trim();
 
-export async function lobbyingByBill(gov: Catalog, congress: number, years: number[], introduced: ReadonlyMap<string, string>, cache: string): Promise<LobbyingByBill> {
-  const key = [RULES, congress, gov.version('lobbying_filings').slice(0, 16), gov.version('lobbying_activities').slice(0, 16)].join('-');
+export async function lobbyingByBill(gov: Catalog, congress: number, years: number[], bills: ReadonlyMap<string, { introduced: string; titles: string[] }>, cache: string): Promise<LobbyingByBill> {
+  const key = [RULES, congress, gov.version('lobbying_filings').slice(0, 16), gov.version('lobbying_activities').slice(0, 16), gov.version('congress_bills').slice(0, 16)].join('-');
   const saved = join(cache, `lobbying-${key}.json`);
   if (existsSync(saved)) return JSON.parse(readFileSync(saved, 'utf8')) as LobbyingByBill;
 
@@ -61,9 +80,9 @@ export async function lobbyingByBill(gov: Catalog, congress: number, years: numb
       if (!filing) continue;
       const description = text(row.description);
       for (const bill of billsNamed(description, congress)) {
-        const start = introduced.get(bill);
+        const known = bills.get(bill);
         // A filing cannot be about a bill that did not exist yet.
-        if (start === undefined || filing.posted.slice(0, 10) < start) continue;
+        if (!known || filing.posted.slice(0, 10) < known.introduced || namesAnother(description, bill, known.titles)) continue;
         let clients = groups.get(bill);
         if (!clients) groups.set(bill, clients = new Map());
         const clientId = clientKey(filing.client);

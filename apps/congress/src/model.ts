@@ -17,6 +17,10 @@ export interface Bill {
   type: string;
   number: number;
   title: string;
+  /** Set when `title` is the short name instead. */
+  officialTitle?: string;
+  /** Every title the bill has had, to check that a filing means this bill. */
+  otherTitles: string[];
   introduced: string;
   sponsor?: Member;
   policyArea?: string;
@@ -53,7 +57,7 @@ export interface Witness {
   documents: { kind: string; url: string }[];
 }
 
-export interface HearingDocument { title: string; kind: string; url: string; pages?: number; }
+export interface HearingDocument { title: string; kind: string; url: string; }
 
 export interface Hearing {
   id: string;

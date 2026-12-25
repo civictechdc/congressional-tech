@@ -1,6 +1,6 @@
 /** The records with the lookups and standings that more than one page needs. */
 import { billLabel, standingOf, wasHeld, type Standing } from './facts.ts';
-import type { Bill, Hearing, Records, Vote } from './model.ts';
+import type { Bill, Hearing, Records, Vote, Witness } from './model.ts';
 
 export interface View {
   records: Records;
@@ -35,6 +35,9 @@ export function viewOf(records: Records): View {
     standings: new Map(records.bills.map((b) => [b.id, standingOf(b, votesOf.get(b.id))])),
   };
 }
+
+/** A person's title and group, once when the record gives the same words for both. */
+export const roleOf = (w: Witness): string => [...new Set([w.position, w.organization].filter(Boolean))].join(', ');
 
 export const nameOf = (view: View, id?: string): string | undefined => {
   const bill = id ? view.bills.get(id) : undefined;

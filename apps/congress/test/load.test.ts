@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { around, billsNamed } from '../src/lobbying.ts';
-import { bestSource, billsFrom, hearingsFrom, memberFrom, votesFrom, withoutTitle } from '../src/load.ts';
+import { around, billsNamed, namesAnother } from '../src/lobbying.ts';
+import { bestSource, billsFrom, hearingsFrom, memberFrom, titlesOf, votesFrom, withoutTitle } from '../src/load.ts';
 
 const TODAY = '2026-12-25';
 const NONE = { members: [], actions: [], cosponsors: [], versions: [], summaries: [], estimates: [] };
@@ -57,4 +57,18 @@ test('a filing names a bill only when its words say so', () => {
   assert.deepEqual(billsNamed('U.S. 2026 budget; H.R. 1234 (118th Congress); FY2027; $5 million for S. 5 million', 119), []);
   assert.deepEqual(billsNamed('H.R. 1, One Big Bill (119th Congress)', 119), ['119-hr-1']);
   assert.match(around(`${'word '.repeat(100)}H.R. 7866 lending ${'word '.repeat(100)}`, '119-hr-7866'), /^….*H\.R\. 7866 lending/);
+});
+
+test('a filing that gives the number another title is about another bill', () => {
+  const titles = ['To codify Executive Order 14319 relating to preventing woke AI'];
+  assert.ok(namesAnother('H. R. 4873 Food Supply Chain Capacity and Resiliency Act', '119-hr-4873', titles));
+  assert.ok(!namesAnother('H.R. 7866 - American Lending Fairness Act of 2026', '119-hr-7866', ['American Lending Fairness Act of 2026']));
+  assert.ok(!namesAnother('H.R. 4873, H.R. 12', '119-hr-4873', titles));
+});
+test('a bill known by a short name keeps it when its official title is a description', () => {
+  assert.deepEqual(titlesOf({ title: 'An act to provide for reconciliation pursuant to title II of H. Con. Res. 14.', title_history: [{ title: 'One Big Beautiful Bill Act', title_type: 'Short Title(s) as Passed House', update_date: '2025-05-22' }, { title: 'Part of it Act', title_type: 'Short Title(s) as Passed House for portions of this bill', update_date: '2025-06-01' }] }),
+    { title: 'One Big Beautiful Bill Act', officialTitle: 'An act to provide for reconciliation pursuant to title II of H. Con. Res. 14' });
+});
+test('a stray year left from a split title is dropped', () => {
+  assert.equal(withoutTitle('<p><strong>Some Act of </strong><strong>2025</strong></p><p>This bill bans it.</p>').replace(/<[^>]+>/g, ''), 'This bill bans it.');
 });

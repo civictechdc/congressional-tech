@@ -2,7 +2,7 @@
 import type { Bill, Hearing, Records, Vote } from '../src/model.ts';
 
 const bill = (b: Partial<Bill> & Pick<Bill, 'type' | 'number' | 'title'>): Bill => ({
-  id: `119-${b.type}-${b.number}`, congress: 119, introduced: '', actions: [], cosponsors: [], versions: [], lobbying: { groups: 0, list: [] }, costEstimates: [], ...b,
+  id: `119-${b.type}-${b.number}`, congress: 119, introduced: '', otherTitles: [], actions: [], cosponsors: [], versions: [], lobbying: { groups: 0, list: [] }, costEstimates: [], ...b,
 });
 const vote = (v: Partial<Vote> & Pick<Vote, 'chamber' | 'number' | 'date' | 'question' | 'result' | 'yes' | 'no' | 'required'>): Vote => ({
   id: `${v.chamber.toLowerCase()}-2-${v.number}`, subject: '', ...v,
@@ -59,7 +59,7 @@ export const hearing: Hearing = {
     { key: 'a', name: 'Kathleen Kraninger', position: 'President and CEO', organization: 'Florida Bankers Association', documents: [{ kind: 'Written statement', url: 'https://docs.house.gov/x.pdf' }] },
     { key: 'b', name: 'Heath Tarbert', documents: [] },
   ],
-  documents: [{ title: 'Committee memo', kind: 'Support document', url: 'https://docs.house.gov/m.pdf', pages: 1 }],
+  documents: [{ title: 'Committee memo', kind: 'Support document', url: 'https://docs.house.gov/m.pdf' }],
   recordings: [{ url: 'https://www.youtube.com/watch?v=kXMzTThB06o', name: '' }], coverage: { recording: 'present', documents: 'present', witnesses: 'present', transcript: 'unknown' },
 };
 export const records: Records = {

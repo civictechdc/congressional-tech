@@ -132,6 +132,8 @@ for (const picker of document.querySelectorAll('[data-picker]')) {
     if (!button) return;
     for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
     for (const panel of picker.querySelectorAll('[data-panel]')) panel.hidden = panel.dataset.panel !== button.dataset.pick;
+    // On a phone the panel sits below the list, out of sight.
+    if (matchMedia('(max-width: 820px)').matches) picker.querySelector('.pb').scrollIntoView({ block: 'start' });
   });
 }
 
@@ -171,8 +173,8 @@ if (select) {
     box.replaceChildren(el('table', {},
       el('thead', {}, el('tr', {}, el('th', {}, 'Vote'), ...pair.map((p) => el('th', {}, p.name)))),
       el('tbody', {}, ...votes.map((v, i) => el('tr', {}, el('td', {}, v.url ? el('a', { className: 't', href: v.url }, v.title) : v.title), ...pair.map((p) => {
-        const [className, text] = mark[p.votes[i]] ?? ['sq a', p.votes[i] ? 'Did not vote' : 'Not on record'];
-        return el('td', {}, el('i', { className }), text);
+        const [className, text] = mark[p.votes[i]] ?? ['sq a', p.votes[i] ? 'Did not vote' : 'Not in office'];
+        return el('td', {}, el('span', { className: 'nw' }, el('i', { className }), text));
       }))))));
   };
   select.addEventListener('change', draw);

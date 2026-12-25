@@ -117,9 +117,9 @@ select{display:block;width:100%;min-height:50px;margin:6px 0 10px;padding:0 12px
 .crumb{font-size:14px;padding-top:26px;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;color:var(--mut)}
 .crumb a{min-height:44px;display:inline-flex;align-items:center}
 .ph{padding-block:6px 44px}
-.ph h1{margin:6px 0 0;max-width:22ch}
+.ph h1{margin:6px 0 0;max-width:30ch}
 .ph.w h1{max-width:34ch;font-size:clamp(30px,3.3vw,44px)}
-.ph .rows{max-width:980px;margin-top:26px}
+.ph .rows{margin-top:26px}
 .pg{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:56px;align-items:start;padding-block:56px}
 .pg section+section{margin-top:60px}
 .side{display:grid;gap:16px}
@@ -209,7 +209,8 @@ details.more>summary{display:inline-flex;align-items:center;min-height:48px;padd
 details.more>summary::-webkit-details-marker{display:none}
 details.more>summary:hover{background:#E6F0E8}
 details.more[open]>summary{margin-bottom:14px}
-.rows dd,.soft,h1,h3,td{overflow-wrap:anywhere}
+.rows dd,.soft,h1,h3{overflow-wrap:anywhere}
+td{overflow-wrap:break-word}
 .names{columns:2;column-gap:40px;list-style:none;margin:0;padding:0}
 .names li{padding:4px 0;break-inside:avoid}
 .box .names{columns:1;padding:0}
@@ -236,12 +237,21 @@ details.more[open]>summary{margin-bottom:14px}
 .sen label{display:block;font-weight:600;font-size:14px;margin-top:20px}
 .plain{list-style:none;margin:0;padding:0}
 .plain li+li{margin-top:8px}
-.unit{display:none}
 .hr b a{color:var(--ink)}
 .hr b a:hover{color:var(--g)}
 .wit+*,.tl+.s{margin-top:12px}
 .pg table{margin-top:18px}
 .pg .hr{margin-top:18px}
 @media(max-width:640px){
-  .unit{display:inline}
+  .votes td{display:inline;padding-right:10px}
+  .votes td:nth-child(3){display:block}
+  .tl .v{order:-1}
+  .pills button{padding-inline:12px}
 }
+td a.t{text-decoration-color:var(--line)}
+td a.t:hover{text-decoration-color:currentColor}
+.ask{display:block}
+[data-count]{margin-bottom:12px}
+.reclist .s:last-child{color:var(--ink)}
+.reclist.two-col li{grid-template-columns:minmax(0,1fr)}
+.reclist.two-col a{font:400 15px/1.5 'Inter Variable',sans-serif}

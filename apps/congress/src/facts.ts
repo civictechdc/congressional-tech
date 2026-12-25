@@ -13,6 +13,8 @@ const TYPE_PATH: Record<string, string> = {
 /** Only these can become law. The rest state a chamber's view or set its rules. */
 const CAN_BE_LAW = new Set(['hr', 's', 'hjres', 'sjres']);
 
+export const canBeLaw = (billId?: string): boolean => CAN_BE_LAW.has(billId?.split('-')[1] ?? '');
+
 export const billLabel = (b: { type: string; number: number }): string => `${TYPE_LABEL[b.type] ?? b.type.toUpperCase()} ${b.number}`;
 export const billPath = (b: { congress: number; type: string; number: number }): string => `bills/${b.congress}/${b.type}${b.number}/`;
 export const hearingPath = (h: { id: string }): string => `hearings/${h.id}/`;
@@ -74,8 +76,8 @@ function newestFirst(actions: readonly Action[]): Action[] {
 }
 
 const PASSED: Record<Chamber, RegExp> = {
-  House: /^passed\/agreed to in house\b|\bpassed house\b(?! over veto)|^(?:on (?:passage|agreeing to the resolution)|on motion to suspend the rules and (?:pass|agree)).*\b(?:passed|agreed to)\b/i,
-  Senate: /^passed\/agreed to in senate\b|^passed senate\b(?! over veto)|^(?:resolution agreed to in|passed) senate\b/i,
+  House: /^passed\/agreed to in house\b|^passed house\b(?! over veto)|^agreed to in house\b|\bis considered passed house\b|^(?:on (?:passage|agreeing to the resolution)|on motion to suspend the rules and (?:pass|agree)).*\b(?:passed|agreed to)\b/i,
+  Senate: /^passed\/agreed to in senate\b|^passed senate\b(?! over veto)|^agreed to in senate\b|^(?:resolution agreed to in|passed) senate\b/i,
 };
 const FAILED: Record<Chamber, RegExp> = {
   House: /^failed of passage\/not agreed to in house\b|^on (?:passage|motion to suspend the rules and (?:pass|agree)).*\bfailed\b/i,
@@ -83,7 +85,11 @@ const FAILED: Record<Chamber, RegExp> = {
 };
 const REPORTED = /^(?:reported\b|committee on .*\breported by\b|the committee on .* reported|committee on .*\. (?:original measure )?reported\b)/i;
 const ORDERED = /^(?:ordered to be reported|committee on .*\bordered to be reported)\b/i;
-const CALENDAR = /^placed on (?:the )?(?:union|house|senate legislative) calendar/i;
+const CALENDAR = /\bplaced on (?:the )?(?:union|house|senate legislative) calendar(?! under read the first time)/i;
+const SENT_BACK = /^(?:referred sequentially|re-?referred|recommitted)\b/i;
+const VOTED_DOWN = /^motion to report measure defeated\b(?:.*?(\d+)\s*[-–]\s*(\d+))?/i;
+const TABLED = /^on motion to table agreed to\b/i;
+const NOT_INVOKED = /^cloture\b.*\bnot invoked\b/i;
 const HELD_AT_DESK = /^(?:held at the desk|received in the (?:house|senate))/i;
 const PRESENTED = /^presented to president\b/i;
 const SIGNED = /^signed by president\b/i;
@@ -137,7 +143,9 @@ export function standingOf(bill: Bill, votes: readonly Vote[] = []): Standing {
   const signed = first(SIGNED);
   const presented = first(PRESENTED);
   const reported = first(REPORTED);
-  const calendar = first(CALENDAR);
+  const onCalendar = first(CALENDAR);
+  const sentBack = first(SENT_BACK);
+  const calendar = onCalendar && sentBack && sentBack.date > onCalendar.date ? undefined : onCalendar;
   const ordered = first(ORDERED);
   const tally = committeeTally(actions);
   const introduced = bill.introduced || actions.at(-1)?.date || '';
@@ -146,6 +154,9 @@ export function standingOf(bill: Bill, votes: readonly Vote[] = []): Standing {
   const [inOrigin, inSecond] = [passed(origin), passed(second)];
   const steps: Step[] = [];
   const committeeDone = reported ?? ordered;
+  const down = committeeDone ? undefined : first(VOTED_DOWN);
+  const downTally = down && VOTED_DOWN.exec(down.text);
+  const downText = downTally?.[1] ? `Voted down ${downTally[1]} to ${downTally[2]}` : 'Voted down';
   steps.push(
     committeeDone || inOrigin || calendar || failed(origin)
       ? {
@@ -153,15 +164,17 @@ export function standingOf(bill: Bill, votes: readonly Vote[] = []): Standing {
           text: tally ? `Approved ${tally.yes} to ${tally.no}` : committeeDone ? 'Approved' : 'No committee vote on record',
           detail: tally ? longDate(tally.date) : committeeDone ? longDate(committeeDone.date) : 'It went to the full chamber',
         }
+      : down ? { name: `${origin} committee`, state: 'stopped', text: downText, detail: longDate(down.date) }
       : { name: `${origin} committee`, state: 'waiting', text: 'In committee', detail: introduced ? `Since ${longDate(introduced)}` : undefined },
   );
   const chamberStep = (c: Chamber, got: Find, reached: boolean): Step => {
     const vote = passageVote(c);
     if (got) {
-      const own = vote && didPass(vote) ? vote : undefined;
+      const own = votes.filter((v) => v.chamber === c && isPassage(v) && didPass(v))
+        .sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number)[0];
       return {
         name: c, state: 'done',
-        text: own ? `${isOverride(own) ? 'Overrode the veto,' : 'Passed'} ${own.yes} to ${own.no}` : 'Passed without a recorded vote',
+        text: own ? `${isOverride(own) ? 'Overrode the veto,' : isConcurrence(own) ? `Accepted the ${other(c)}’s changes,` : 'Passed'} ${own.yes} to ${own.no}` : 'Passed without a recorded vote',
         detail: longDate(own?.date ?? got.date), voteId: own?.id,
       };
     }
@@ -186,13 +199,15 @@ export function standingOf(bill: Bill, votes: readonly Vote[] = []): Standing {
   }
 
   const say = (group: Standing['group'], label: string, sentence: string, since: string): Standing => ({ group, label, sentence, since, law, steps });
-  if (law) return say('law', vetoed ? 'Law, over a veto' : 'Law', `It became ${law} on ${longDate(lawAction!.date)}.`, lawAction!.date);
+  if (law) return say('law', vetoed ? 'Law, over a veto' : 'Law', `It became ${law} on ${longDate(lawAction!.date)}${vetoed ? ', after both chambers overrode a veto' : ''}.`, lawAction!.date);
   if (signed) return say('law', 'Signed', `The president signed it on ${longDate(signed.date)}. No law number is on record yet.`, signed.date);
   if (vetoed) return say('stopped', 'Vetoed', `The president vetoed it on ${longDate(vetoed.date)}.`, vetoed.date);
   if (presented) return say('president', 'Sent to the president', `It went to the president on ${longDate(presented.date)}. No signature or veto is on record.`, presented.date);
   if (inOrigin && inSecond) {
     const when = inOrigin.date > inSecond.date ? inOrigin.date : inSecond.date;
     // Passing twice is not the same as agreeing: the second chamber may have changed the text.
+    const refused = votes.filter((v) => isConcurrence(v) && v.date >= when).sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number)[0];
+    if (refused && !didPass(refused)) return say('both', 'The chambers disagree', `Both chambers passed it, in different versions. The ${refused.chamber} then voted down the ${other(refused.chamber)}’s changes, ${refused.yes} to ${refused.no}, on ${longDate(refused.date)}.`, refused.date);
     const agreed = first(AGREED_AMENDMENT) ?? first(CLEARED);
     return say('both', 'Passed both chambers', lawful
       ? agreed ? 'Both chambers passed it. It isn’t on record as sent to the president yet.' : 'Both chambers passed it. If the second one changed the text, the first must agree before it goes to the president.'
@@ -206,8 +221,12 @@ export function standingOf(bill: Bill, votes: readonly Vote[] = []): Standing {
   }
   const lost = failed(origin);
   if (lost) return say('stopped', `Failed in the ${origin}`, `It failed in the ${origin} on ${longDate(lost.date)}.`, lost.date);
+  const blocked = origin === 'Senate' ? first(NOT_INVOKED) : undefined;
+  if (single && first(TABLED)) return say('stopped', `Set aside in the ${origin}`, `The ${origin} voted to set it aside on ${longDate(first(TABLED)!.date)}.`, first(TABLED)!.date);
+  if (blocked) return say('floor', 'Held up in the Senate', `The Senate didn’t get the votes it needed to move ahead on ${longDate(blocked.date)}.`, blocked.date);
   if (calendar) return say('floor', `Waiting for a ${origin} vote`, `It is waiting for a vote in the full ${origin}, on the calendar since ${longDate(calendar.date)}.`, calendar.date);
   if (reported || ordered) return say('floor', 'Approved in committee', `A ${origin} committee approved it on ${longDate((reported ?? ordered)!.date)}.`, (reported ?? ordered)!.date);
+  if (down) return say('stopped', 'Voted down in committee', `A ${origin} committee voted not to send it to the full ${origin} on ${longDate(down.date)}${downTally?.[1] ? `, ${downTally[1]} to ${downTally[2]}` : ''}.`, down.date);
   if (first(HELD_AT_DESK) && !bill.introduced) return say('one', 'Received', 'It was received by the other chamber.', latest);
   return say('committee', 'In committee', introduced ? `It was introduced on ${longDate(introduced)} and is still in committee.` : 'It is in committee.', introduced || latest);
 }
@@ -219,8 +238,13 @@ export function isPassage(v: Pick<Vote, 'question'>): boolean {
   return /\bpassage\b|suspend the rules and (?:pass|agree)|on the (?:joint |concurrent )?resolution|agreeing to the (?:joint |concurrent )?resolution|concur|objections of the president|veto/i.test(q);
 }
 const isOverride = (v: Pick<Vote, 'question'>): boolean => /veto|objections of the president/i.test(v.question);
+/** Agreeing to the other chamber’s changes. */
+const isConcurrence = (v: Pick<Vote, 'question'>): boolean => /\bconcur\b/i.test(v.question);
 export const didPass = (v: Pick<Vote, 'result'>): boolean =>
-  !/\b(?:failed|rejected|not agreed|not sustained|defeated)\b/i.test(v.result) && /\b(?:passed|agreed|confirmed|adopted|sustained|overridden)\b/i.test(v.result);
+  !/\b(?:failed|rejected|not agreed|not sustained|defeated)\b/i.test(v.result) && /\b(?:passed|agreed|confirmed|adopted|sustained|overridden|well taken)\b/i.test(v.result);
+
+/** The Senate passes nothing on a level vote unless the vice president votes yes. */
+export const tieBroken = (v: Pick<Vote, 'chamber' | 'result' | 'yes' | 'no'>): boolean => v.chamber === 'Senate' && v.yes > 0 && v.yes === v.no && didPass(v);
 
 /** Yes votes needed among those cast, or nothing when the record does not state the rule. */
 export function votesNeeded(v: Pick<Vote, 'chamber' | 'required' | 'yes' | 'no'>): number | undefined {
@@ -258,8 +282,8 @@ export function findings(votes: readonly Vote[], titleOf: (billId?: string) => s
     const need = votesNeeded(top);
     out.push({
       title: `${listed(lostWithMajority.length, 'measure', 'measures')} failed with a majority in favor`,
-      text: 'They came up under a rule that asks for more than half, usually two-thirds.',
-      figure: `${name(top)}: ${top.yes} to ${top.no}.${need ? ` It needed ${need}.` : ''}`, voteIds: [top.id],
+      text: `They came up under a rule that asks for more than half, usually two-thirds. The one with the most support was ${name(top)}.`,
+      figure: `${top.yes} to ${top.no}.${need ? ` It needed ${need}.` : ''}`, voteIds: [top.id],
     });
   }
   const nominees = votes.filter((v) => /nomination/i.test(v.question) && !/cloture/i.test(v.question));
@@ -269,10 +293,10 @@ export function findings(votes: readonly Vote[], titleOf: (billId?: string) => s
     out.push({
       title: `The Senate rejected ${rejected.length === 1 ? 'a nominee' : `${listed(rejected.length, '', 'nominees').toLowerCase()}`}`,
       text: `${rejected.map((v) => v.subject).join('. ')}.${approved ? ` ${listed(approved, 'other confirmation vote', 'other confirmation votes')} passed.` : ''}`,
-      figure: rejected.map((v) => `${v.yes} to ${v.no}`).join('. ') + '.', voteIds: rejected.map((v) => v.id),
+      figure: rejected.map((v) => `${v.subject.split(',')[0]} ${v.yes} to ${v.no}`).join('. ') + '.', voteIds: rejected.map((v) => v.id),
     });
   }
-  const close = votes.filter((v) => isPassage(v) && v.yes + v.no > 0).sort((a, b) => Math.abs(a.yes - a.no) - Math.abs(b.yes - b.no))[0];
+  const close = votes.filter((v) => isPassage(v) && v.yes + v.no > 0 && canBeLaw(v.billId)).sort((a, b) => Math.abs(a.yes - a.no) - Math.abs(b.yes - b.no))[0];
   if (close && Math.abs(close.yes - close.no) <= 15 && !out.some((f) => f.voteIds.includes(close.id))) {
     out.push({ title: 'The closest vote on a bill', text: `${name(close)} ${didPass(close) ? 'passed' : 'failed'} in the ${close.chamber}.`, figure: `${close.yes} to ${close.no}.`, voteIds: [close.id] });
   }
@@ -282,20 +306,34 @@ export function findings(votes: readonly Vote[], titleOf: (billId?: string) => s
 /** Meetings that took place or are on record, without those called off. */
 export const wasHeld = (h: Pick<Hearing, 'status'>): boolean => !/cancel|postpone|not held/i.test(h.status);
 
+const NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Some records were escaped twice, so "&amp;#039;" must become an apostrophe. */
+export function decode(text: string): string {
+  const once = (t: string): string => t.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (whole, dec, hex, name) =>
+    dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : NAMED[name.toLowerCase()] ?? whole);
+  return text.includes('&') ? once(once(text)) : text;
+}
+
 /** The start of a longer text, cut at the end of a sentence. */
 export function opening(text: string, limit = 320): string {
-  const clean = text.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  const clean = decode(text.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').replace(/ ([.,;:)])/g, '$1').trim();
   if (clean.length <= limit) return clean;
   const cut = clean.slice(0, limit);
   const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '));
+  const later = clean.slice(0, limit * 1.6).indexOf('. ', limit);
+  if (end <= limit * 0.4 && later > 0) return clean.slice(0, later + 1);
   return end > limit * 0.4 ? cut.slice(0, end + 1).replace(/;$/, '.') : `${cut.slice(0, cut.lastIndexOf(' '))}…`;
 }
 
 /** A vote's question in plain words. Anything not listed keeps the chamber's own wording. */
 const PLAIN: [RegExp, string][] = [
   [/objections of the president|overriding the veto|veto/i, 'Override the veto'],
-  [/suspend the rules and (?:pass|agree)/i, 'Pass it under a faster rule that needs two-thirds'],
   [/suspend the rules and concur/i, 'Accept the Senate’s changes, under a faster rule that needs two-thirds'],
+  [/concur in the house\b.*\bwith\b/i, 'Accept the House’s changes, with more changes'],
+  [/concur in the senate\b.*\bwith\b/i, 'Accept the Senate’s changes, with more changes'],
+  [/concur in the house\b/i, 'Accept the House’s changes'],
+  [/concur in the senate\b/i, 'Accept the Senate’s changes'],
+  [/suspend the rules and (?:pass|agree)/i, 'Pass it under a faster rule that needs two-thirds'],
   [/recommit/i, 'Send it back to committee'],
   [/previous question/i, 'End debate on the rules for a bill'],
   [/cloture on the motion to proceed/i, 'End debate on starting the bill'],

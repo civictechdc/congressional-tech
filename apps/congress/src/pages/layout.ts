@@ -2,7 +2,7 @@ import { html, raw, safeUrl, type Html } from '../html.ts';
 import type { Standing } from '../facts.ts';
 import { longDate } from '../facts.ts';
 import type { Vote } from '../model.ts';
-import { votesNeeded } from '../facts.ts';
+import { tieBroken, votesNeeded } from '../facts.ts';
 
 export interface Site {
   /** The path the site is served under, with a slash at each end. */
@@ -16,7 +16,7 @@ export interface Site {
 
 export type NavName = 'Home' | 'Bills' | 'Hearings' | 'Votes';
 
-export interface PageInfo { title: string; description: string; path: string; nav: NavName; body: Html; scripts?: Html; }
+export interface PageInfo { title: string; description: string; path: string; nav?: NavName; body: Html; scripts?: Html; }
 
 const MARK = raw('<svg width="17" height="17" viewBox="6 5 20 22" aria-hidden="true"><path d="M16 7v18M8.2 11.5l15.6 9M8.2 20.5l15.6-9" stroke="#F3C75F" stroke-width="2.6" stroke-linecap="round"/></svg>');
 const NAV: [NavName, string][] = [['Home', ''], ['Bills', 'bills/'], ['Hearings', 'hearings/'], ['Votes', 'votes/']];
@@ -57,12 +57,13 @@ export function out(url: string | undefined, label: string, className = 'lk'): H
 export const rows = (...pairs: ([string, Html | string] | false | undefined)[]): Html =>
   html`<dl class="rows">${pairs.map((p) => p && html`<div><dt>${p[0]}</dt><dd>${p[1]}</dd></div>`)}</dl>`;
 
-export function bar(vote: Pick<Vote, 'chamber' | 'required' | 'yes' | 'no'>): Html {
+export function bar(vote: Pick<Vote, 'chamber' | 'required' | 'result' | 'yes' | 'no'>): Html {
   const cast = vote.yes + vote.no;
   if (!cast) return html``;
-  const need = votesNeeded(vote);
+  const tied = tieBroken(vote);
+  const need = tied ? undefined : votesNeeded(vote);
   const share = (n: number): string => ((n / cast) * 100).toFixed(2);
-  return html`<div class="bar" role="img" aria-label="${vote.yes} yes, ${vote.no} no.${need ? ` ${need} needed.` : ''}"><i style="width:${share(vote.yes)}%"></i>${need && html`<u style="left:${Math.min(Number(share(need)), 99)}%"></u>`}</div>${need && html`<small>${need} yes votes needed</small>`}`;
+  return html`<div class="bar" role="img" aria-label="${vote.yes} yes, ${vote.no} no.${need ? ` ${need} needed.` : ''}"><i style="width:${share(vote.yes)}%"></i>${need && html`<u style="left:${Math.min(Number(share(need)), 99)}%"></u>`}</div>${tied ? html`<small>The vice president broke the tie</small>` : need && html`<small>${need} yes votes needed</small>`}`;
 }
 
 const STEP_CLASS = { done: 'y', waiting: 'n', stopped: 'n', ahead: '' } as const;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { committeeTally, dayWithin, didPass, findings, isPassage, opening, ordinal, standingOf, voteQuestion, votesNeeded } from '../src/facts.ts';
+import { committeeTally, dayWithin, decode, didPass, findings, isPassage, opening, ordinal, standingOf, tieBroken, voteQuestion, votesNeeded } from '../src/facts.ts';
 import { defense, files, lending, nasa, votes } from './records.ts';
 
 const of = (b: typeof lending) => standingOf(b, votes.filter((v) => v.billId === b.id));
@@ -57,3 +57,30 @@ test('text helpers', () => {
   assert.equal(opening('<p>One &amp; two.</p>'), 'One & two.');
   assert.ok(opening('word '.repeat(200)).length < 325);
 });
+
+const withActions = (type: string, ...actions: [string, string][]) => standingOf({ ...lending, type, actions: actions.map(([date, text]) => ({ date, text })) });
+test('official wording seen in the live tables is read the right way', () => {
+  assert.equal(withActions('s', ['2026-06-11', 'Read the second time. Placed on Senate Legislative Calendar under General Orders. Calendar No. 433.']).label, 'Waiting for a Senate vote');
+  assert.equal(withActions('hr', ['2026-06-03', 'Rule H. Res. 1333 passed House.']).label, 'In committee');
+  assert.equal(withActions('hr', ['2026-05-20', 'Rule H. Res. 1300 passed House.'], ['2026-05-21', 'Failed of passage/not agreed to in House On passage Failed by the Yeas and Nays: 204 - 216 (Roll no. 188).']).label, 'Failed in the House');
+  assert.equal(withActions('sres', ['2026-12-20', 'Agreed to in Senate: Submitted in the Senate, considered, and agreed to without amendment by Unanimous Consent.']).label, 'Agreed to in the Senate');
+  assert.equal(withActions('hres', ['2025-06-10', 'Pursuant to the provisions of H. Res. 499, H. Res. 492 is considered passed House.']).label, 'Agreed to in the House');
+  assert.equal(withActions('s', ['2026-03-11', 'Placed on Senate Legislative Calendar under General Orders. Calendar No. 350.'], ['2026-03-20', 'Referred sequentially to the Committee on Commerce, Science, and Transportation.']).group, 'committee');
+  assert.match(withActions('hr', ['2026-09-16', 'Motion to Report Measure Defeated by the Yeas and Nays: 21 - 28.']).sentence, /voted not to send it .* 21 to 28/);
+  assert.equal(withActions('hres', ['2026-12-09', 'On motion to table Agreed to by the Yeas and Nays: 232 - 149, 44 Present (Roll no. 344).']).group, 'stopped');
+});
+test('a refused change does not hide the vote that passed the bill', () => {
+  const bill = { ...lending, id: '119-hr-6504', number: 6504, actions: [{ date: '2026-01-12', text: 'Passed/agreed to in House: On passage Passed by recorded vote: 345 - 45 (Roll no. 15).' }, { date: '2026-12-10', text: 'Passed/agreed to in Senate: Passed Senate with an amendment by Unanimous Consent.' }] };
+  const vote = { ...votes[0]!, billId: bill.id };
+  const standing = standingOf(bill, [
+    { ...vote, id: 'a', number: 15, date: '2026-01-12', question: 'On Passage', yes: 345, no: 45 },
+    { ...vote, id: 'b', number: 383, date: '2026-12-21', question: 'On Motion to Suspend the Rules and Concur in the Senate Amendment', result: 'Failed', yes: 182, no: 150 },
+  ]);
+  assert.equal(standing.label, 'The chambers disagree');
+  assert.equal(standing.steps[1]!.text, 'Passed 345 to 45');
+});
+test('a level Senate vote that passed was settled by the vice president', () => {
+  assert.ok(tieBroken({ chamber: 'Senate', result: 'Bill Passed', yes: 50, no: 50 }));
+  assert.ok(!tieBroken({ chamber: 'House', result: 'Failed', yes: 210, no: 210 }));
+});
+test('text escaped twice is read once', () => assert.equal(decode('CBO&amp;#039;s'), 'CBO\'s'));
