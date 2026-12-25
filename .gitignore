@@ -373,6 +373,7 @@ vite.config.ts.timestamp-*
 ## ignore lock file modifications
 **/package-lock.json
 !apps/site/package-lock.json
+!apps/congress/package-lock.json
 
 # The generic `lib/` rule above is a Python rule; keep the website app source lib dir.
 !apps/website/src/lib/
