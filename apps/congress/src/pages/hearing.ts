@@ -1,4 +1,4 @@
-import { billLabel, billPath, hearingPath, longDate, shortDate, wasHeld } from '../facts.ts';
+import { billLabel, billPath, hearingPath, longDate, ordinal, shortDate, wasHeld } from '../facts.ts';
 import { html, safeUrl, type Html } from '../html.ts';
 import type { Hearing, Witness } from '../model.ts';
 import type { View } from '../view.ts';
@@ -23,7 +23,7 @@ function billRow(site: Site, view: View, h: Hearing): Html {
 }
 
 export function hearingPage(site: Site, view: View, h: Hearing): string {
-  const official = `https://www.congress.gov/event/${view.records.congress}th-congress/${h.chamber === 'Senate' ? 'senate' : 'house'}-event/${h.id}`;
+  const official = h.chamber ? `https://www.congress.gov/event/${ordinal(view.records.congress)}-congress/${h.chamber.toLowerCase()}-event/${h.id}` : undefined;
   const committee = h.committees.join(' and ') || 'Committee not on record';
   const known = h.billIds.filter((id) => view.bills.has(id));
   const watch = h.recordings.map((r) => ({ ...r, url: safeUrl(r.url) })).filter((r) => r.url);
@@ -51,7 +51,7 @@ ${rows(
 ${next.length > 0 && html`<section><h2>What happened to the bills since</h2><ol class="tl">${next.slice(0, 12).map(({ bill, standing }) => html`<li><span class="s">${shortDate(standing.since)}</span><div><h3><a href="${site.base}${billPath(bill)}">${bill.title}</a></h3><p class="soft">${standing.sentence}</p></div><span class="v">${billLabel(bill)}</span></li>`)}</ol></section>`}
 <section><h2>${h.documents.length ? (h.documents.length === 1 ? 'One document' : `All ${h.documents.length} documents`) : 'Documents'}</h2>${h.documents.length
     ? html`<p class="lead">These links go to the originals.</p>${folded(h.documents, 8, `Show all ${h.documents.length} documents`, (items) => html`<table class="stk"><thead><tr><th>Document</th><th>Kind</th><th>Pages</th></tr></thead><tbody>${items.map((d) => html`<tr><td>${out(d.url, d.title, 't')}</td><td>${d.kind}</td><td>${d.pages ? html`${d.pages}<span class="unit"> ${d.pages === 1 ? 'page' : 'pages'}</span>` : ''}</td></tr>`)}</tbody></table>`)}`
-    : html`<p class="lead">No documents are saved for this meeting yet. ${out(official, 'The official page may list some', '')}.</p>`}</section>
+    : html`<p class="lead">No documents are saved for this meeting yet. ${official && html`${out(official, 'The official page may list some', '')}.`}</p>`}</section>
 </div><aside class="side">
 ${absent.length > 0 && html`<div class="box d"><h2>Not in our records</h2><ul>${absent.map((t) => html`<li>${t}</li>`)}</ul><p class="s">It may exist elsewhere. Check the official record.</p></div>`}
 <div class="box"><h2>Words Congress uses</h2><p><b>Hearing.</b> A committee questions people in public.</p><p><b>Markup.</b> A committee debates, changes and votes on bills.</p><p><b>Disclosure form.</b> Witnesses list federal grants, contracts and foreign payments tied to their topic. Congress calls it “Truth in Testimony”.</p></div>

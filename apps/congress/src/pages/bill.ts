@@ -44,7 +44,7 @@ export function missing(bill: Bill, standing: Standing, hearings: number): strin
   if (!bill.summary) list.push('An official plain summary.');
   if (!bill.costEstimates.length && standing.group !== 'committee') list.push('A cost estimate from the budget office.');
   if (!hearings) list.push('A hearing linked to this bill.');
-  if (!bill.lobbying.length) list.push('A lobbying filing that names this bill.');
+  if (!bill.lobbying.groups) list.push('A lobbying filing that names this bill.');
   if (standing.group === 'floor') list.push('A date for a vote.');
   return list;
 }
@@ -73,9 +73,9 @@ ${stepRow}${stepRow.text.includes('class="bar"') && BAR_KEY}</div>
     ? html`<p class="lead">${plural(hearings.length, 'committee meeting', 'committee meetings')} had this bill on the agenda. A bill can be on the agenda without anyone speaking about it.</p>
 ${folded(hearings, 5, `Show all ${hearings.length} meetings`, (items) => html`<ul class="hr">${items.map((h) => html`<li><span class="s">${shortDate(h.date)}</span><div><b><a href="${site.base}${hearingPath(h)}">${h.title}</a></b><span class="s">${[h.committees.join(' and '), h.witnesses.length ? plural(h.witnesses.length, 'witness', 'witnesses') : 'No witnesses on record'].filter(Boolean).join('. ')}.</span></div></li>`)}</ul>`)}`
     : html`<p class="lead">No hearing in the archive lists this bill. A committee may still have discussed it under another title.</p>`}</section>
-<section><h2>Who lobbied on it</h2>${bill.lobbying.length
-    ? html`<p class="lead">${plural(bill.lobbying.length, 'group')} reported lobbying on this bill. A filing shows that a group lobbied. It rarely says which side the group took. Bill numbers are read from the filing’s own words, so open a filing before you cite it.</p>
-${folded(bill.lobbying, 6, `Show all ${bill.lobbying.length} groups`, (items) => html`<table class="stk"><thead><tr><th>Group</th><th>Filings</th><th>What its latest filing says</th></tr></thead><tbody>${items.map((l) => html`<tr><td><span class="t">${l.client}</span></td><td class="nw">${plural(l.filings, 'filing')}</td><td>“${opening(l.text, 260)}” ${out(l.url, 'Read the filing', 's')}</td></tr>`)}</tbody></table>`)}`
+<section><h2>Who lobbied on it</h2>${bill.lobbying.groups
+    ? html`<p class="lead">${plural(bill.lobbying.groups, 'group')} reported lobbying on this bill. A filing shows that a group lobbied. It rarely says which side the group took. Bill numbers are read from the filing’s own words, so open a filing before you cite it.${bill.lobbying.groups > bill.lobbying.list.length ? ` The ${bill.lobbying.list.length} groups with the most filings are listed.` : ''}</p>
+${folded(bill.lobbying.list, 6, `Show ${bill.lobbying.list.length - 6} more groups`, (items) => html`<table class="stk"><thead><tr><th>Group</th><th>Filings</th><th>What its latest filing says</th></tr></thead><tbody>${items.map((l) => html`<tr><td><span class="t">${l.client}</span></td><td class="nw">${plural(l.filings, 'filing')}</td><td>“${opening(l.text, 260)}” ${out(l.url, 'Read the filing', 's')}</td></tr>`)}</tbody></table>`)}`
     : html`<p class="lead">No lobbying filing in the tables names this bill.</p>`}</section>
 ${votes.length > 0 && html`<section><h2>Recorded votes</h2><p class="lead">Some steps pass without a recorded vote, so they aren’t in this list.</p><ol class="tl">${votes.map((v) => html`<li id="vote-${v.id}"><span class="s">${shortDate(v.date)}</span><div><h3>${voteQuestion(v)}</h3>${bar(v)}<p class="soft">${v.chamber}. ${v.result}. <span class="s">Official wording: “${v.question}”</span></p>${out(v.url, 'Official vote record')}</div><span class="v">${v.yes} to ${v.no}</span></li>`)}</ol></section>`}
 <section><h2>How it got here</h2>${tally && html`<p class="lead">The committee approved it ${tally.yes} to ${tally.no} on ${longDate(tally.date)}.</p>`}

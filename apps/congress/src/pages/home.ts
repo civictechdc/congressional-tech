@@ -18,7 +18,7 @@ export function latestWeek(votes: readonly Vote[]): { from: string; to: string; 
 export function movingBills(view: View, count = 7): Bill[] {
   const since = daysBefore(view.records.asOf, 21);
   const weight = (b: Bill): number =>
-    b.lobbying.reduce((n, l) => n + l.filings, 0) + 10 * (view.votesOf.get(b.id)?.length ?? 0) + 5 * (view.hearingsOf.get(b.id)?.length ?? 0);
+    b.lobbying.list.reduce((n, l) => n + l.filings, 0) + 10 * (view.votesOf.get(b.id)?.length ?? 0) + 5 * (view.hearingsOf.get(b.id)?.length ?? 0);
   return view.records.bills
     .filter((b) => ['hr', 's', 'hjres', 'sjres'].includes(b.type))
     .filter((b) => {
@@ -98,6 +98,3 @@ ${senatorVotes.length > 0 && html`<section class="sunk"><div class="k band sen">
   const scripts = html`${jsonScript('senators', { votes: senatorVotes.map((v) => ({ title: voteTitle(view, v), url: v.url })), states: records.senators.states })}`;
   return page(site, { title: 'What Congress did, and who it heard from | SpicyGov Congress', description: 'Follow a bill to the hearings behind it, or a hearing to the bill that came next. Every record links to its source.', path: '', nav: 'Home', body, scripts });
 }
-/** Passage votes in the Senate with members' names on record, the newest first. */
-export const senatePassage = (votes: readonly Vote[], count = 4): Vote[] =>
-  votes.filter((v) => v.chamber === 'Senate' && v.billId && isPassage(v)).sort((a, b) => b.date.localeCompare(a.date) || b.number - a.number).slice(0, count);

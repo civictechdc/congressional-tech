@@ -280,7 +280,7 @@ export function findings(votes: readonly Vote[], titleOf: (billId?: string) => s
 }
 
 /** Meetings that took place or are on record, without those called off. */
-export const wasHeld = (h: Pick<Hearing, 'status'>): boolean => !/cancel|postpone/i.test(h.status);
+export const wasHeld = (h: Pick<Hearing, 'status'>): boolean => !/cancel|postpone|not held/i.test(h.status);
 
 /** The start of a longer text, cut at the end of a sentence. */
 export function opening(text: string, limit = 320): string {

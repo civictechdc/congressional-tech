@@ -2,7 +2,7 @@
 import type { Bill, Hearing, Records, Vote } from '../src/model.ts';
 
 const bill = (b: Partial<Bill> & Pick<Bill, 'type' | 'number' | 'title'>): Bill => ({
-  id: `119-${b.type}-${b.number}`, congress: 119, introduced: '', actions: [], cosponsors: [], versions: [], lobbying: [], costEstimates: [], ...b,
+  id: `119-${b.type}-${b.number}`, congress: 119, introduced: '', actions: [], cosponsors: [], versions: [], lobbying: { groups: 0, list: [] }, costEstimates: [], ...b,
 });
 const vote = (v: Partial<Vote> & Pick<Vote, 'chamber' | 'number' | 'date' | 'question' | 'result' | 'yes' | 'no' | 'required'>): Vote => ({
   id: `${v.chamber.toLowerCase()}-2-${v.number}`, subject: '', ...v,
@@ -20,7 +20,7 @@ export const lending = bill({
   ],
   cosponsors: [{ id: 'B001282', name: 'Andy Barr', party: 'R', state: 'KY' }, { id: 'H001066', name: 'Steven Horsford', party: 'D', state: 'NV' }],
   versions: [{ code: 'rh', name: 'Reported in House', date: '2026-11-24' }, { code: 'ih', name: 'Introduced in House', date: '2026-03-09' }],
-  lobbying: [{ client: 'Example & Sons <Bankers>', filings: 2, latest: '2026-10-20', text: 'H.R. 7866, American Lending Fairness Act', url: 'https://lda.senate.gov/filings/public/filing/x/print/' }],
+  lobbying: { groups: 1, list: [{ client: 'Example & Sons <Bankers>', filings: 2, latest: '2026-10-20', text: 'H.R. 7866, American Lending Fairness Act', url: 'https://lda.senate.gov/filings/public/filing/x/print/' }] },
 });
 export const files = bill({
   type: 'hr', number: 185, title: 'Epstein Files Transparency Act II', introduced: '2025-01-03',

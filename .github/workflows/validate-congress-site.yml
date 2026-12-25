@@ -1,0 +1,54 @@
+name: Validate Congress site
+
+# Builds apps/congress from the live DDK tables, the same way a daily publish would.
+# It publishes nothing.
+on:
+  pull_request:
+    paths:
+      - "apps/congress/**"
+      - ".github/workflows/validate-congress-site.yml"
+      - ".github/actions/setup-node-project/**"
+      - ".node-version"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # Also installs apps/site, whose pinned Playwright the browser check uses.
+      - uses: ./.github/actions/setup-node-project
+      - name: Install the frozen Congress site dependencies
+        working-directory: apps/congress
+        run: npm ci --workspaces=false --no-audit --no-fund
+      - name: Check types and test
+        working-directory: apps/congress
+        run: |
+          npm run check
+          npm test
+      - name: Build from the live tables
+        working-directory: apps/congress
+        run: npm run build
+      - uses: ./.github/actions/setup-publication-browser
+      - name: Check the built pages in a browser
+        working-directory: apps/congress
+        env:
+          SCREENSHOTS: ${{ runner.temp }}/screenshots
+        run: npm run test:browser
+      - name: Keep the built site and screenshots for review
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: congress-site
+          path: |
+            apps/congress/dist
+            ${{ runner.temp }}/screenshots
+          retention-days: 7

@@ -24,7 +24,8 @@ export interface Bill {
   actions: Action[];
   cosponsors: Member[];
   versions: TextVersion[];
-  lobbying: Lobbying[];
+  /** Every group is counted, and the ones with the most filings are listed. */
+  lobbying: { groups: number; list: Lobbying[] };
   costEstimates: { title: string; date: string; url?: string }[];
 }
 
