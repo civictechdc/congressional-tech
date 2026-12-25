@@ -73,3 +73,17 @@ inputs and acquisition receipts before refetching.
 
 See [development and validation](../docs/development.md) for the shared suite
 inventory and the separate native and frozen research lanes.
+
+## Editor defaults
+
+The tracked VS Code workspace settings and container defaults disable formatting,
+import organization and ESLint fixes on save. Several producers hash source bytes,
+so even a formatting-only edit can change a parser fingerprint. Keep byte-hashed
+files unchanged unless intentionally changing extraction semantics; follow the
+[parser-pin instructions](../AGENTS.md#byte-hashed-parser-pins) for such changes.
+
+For other files, run **Format Document With...**, **Organize Imports** or an
+extension's fix command deliberately, then inspect the diff. The container keeps
+the Black, Prettier and Pylint extensions and the workspace `.venv` interpreter.
+Language-specific overrides can change save behavior; check the
+effective settings before editing byte-hashed sources.
