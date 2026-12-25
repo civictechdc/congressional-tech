@@ -49,8 +49,8 @@
     }
   },
   "release_causes": {
-    "path": "release-causes/437e1c34d5e7-860001a94d5b.json",
-    "sha256": "64c9cb8ea8533603b0700f0575f81d9c549f2c9d845c1be31f653cb63ec66a89",
-    "size": 35702
+    "path": "release-causes/ddd8390cdfb0-ee2bd468a339.json",
+    "sha256": "b60224fa403d4b21a9935effd9b816d06df785b5bdf240f81005d79ba204a6d0",
+    "size": 1895
   }
 }

@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "base_release_id": "ddd8390cdfb0903365d21646727fe46a49f1accd626d6c0d1d44ba393f23d7a5",
+ "candidate_release_id": "ee2bd468a3395f6ccda81887535cd17f9655686290f1b5411b68010bf0935cef",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "PR #409 counts each witness appearance once for every organization that any of its records names. Records that repeat one appearance no longer lose the organization that only a replaced record names.",
+    "decision": "ct-hwvu"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 7962,
+   "disposition": "explained",
+   "cause": "PR #409 counts each witness appearance once for every organization that any of its records names. Records that repeat one appearance no longer lose the organization that only a replaced record names. Run 51737093606 read no new receipt. A recount from the live release's public files gives the same 7,962 changes, none goes down, and organizations with no appearance fall from 5,929 to 4.",
+   "tickets": [
+    "ct-hwvu"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ddd8390cdfb0-ee2bd468a339.json",
+     "sha256": "8de2f178784928d16640cf8271956881f17a120cb73eb22ad7d502f648650802",
+     "size": 1691
+    }
+   ]
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "PR #409 also rewrites the description of organizations.appearance_count to say what it counts now. That is its only edit to the registry behind schema.json; no column, type or key changes.",
+   "tickets": [
+    "ct-hwvu"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ddd8390cdfb0-ee2bd468a339.json",
+     "sha256": "8de2f178784928d16640cf8271956881f17a120cb73eb22ad7d502f648650802",
+     "size": 1691
+    }
+   ]
+  }
+ ]
+}

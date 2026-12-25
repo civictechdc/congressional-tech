@@ -1,0 +1,39 @@
+{
+ "version": 1,
+ "base_release_id": "ddd8390cdfb0903365d21646727fe46a49f1accd626d6c0d1d44ba393f23d7a5",
+ "candidate_release_id": "ee2bd468a3395f6ccda81887535cd17f9655686290f1b5411b68010bf0935cef",
+ "stopped_for": [
+  "data-only night: the candidate differs from the live release in profile.file_hashes.model/registries/release-schema.json",
+  "data-only night: the candidate read no receipt the live release did not, so nothing explains a difference",
+  "data-only night: organizations.parquet|changed appearance_count|value differs on matched key (7962) is more than the 50 rows this night may add or change (the lesser of 2% of 50838 and 5 for each of its 0 new receipts)",
+  "data-only night: schema.json|changed file without a comparison|unexplained (0) is not a difference new receipts alone explain; it needs a cause record",
+  "data-only night: organizations.parquet moves 7962 rows across its groups, more than the 50 this night may (the lesser of 6% of the file and 15 for each of its 0 new receipts)",
+  "automatic causes: 2 differences are not additions the traced proof reads, so it ran no check"
+ ],
+ "failing_groups": [
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 7962,
+   "status": "unverified"
+  },
+  {
+   "id": "schema.json|changed file without a comparison|unexplained",
+   "count": 0,
+   "status": "unexplained"
+  }
+ ],
+ "link_rule": {
+  "missing": 0,
+  "dangling": 0,
+  "published_and_retired": 0,
+  "changed": 0,
+  "changed_answers": [],
+  "lookup_changed": 0,
+  "lookup_changed_answers": [],
+  "address_changed": 0,
+  "address_changed_answers": [],
+  "demoted": 0,
+  "demoted_answers": [],
+  "ok": true
+ }
+}
