@@ -15,7 +15,7 @@
    "id": "organizations.parquet|changed appearance_count|value differs on matched key",
    "count": 7962,
    "disposition": "explained",
-   "cause": "PR #409 counts each witness appearance once for every organization that any of its records names. Records that repeat one appearance no longer lose the organization that only a replaced record names.",
+   "cause": "PR #409 counts each witness appearance once for every organization that any of its records names. Records that repeat one appearance no longer lose the organization that only a replaced record names. Run 51737093606 read no new receipt. A recount from the live release's public files gives the same 7,962 changes, none goes down, and organizations with no appearance fall from 5,929 to 4.",
    "tickets": [
     "ct-hwvu"
    ],
@@ -31,7 +31,7 @@
    "id": "schema.json|changed file without a comparison|unexplained",
    "count": 0,
    "disposition": "explained",
-   "cause": "PR #409 counts each witness appearance once for every organization that any of its records names. Records that repeat one appearance no longer lose the organization that only a replaced record names.",
+   "cause": "PR #409 also rewrites the description of organizations.appearance_count to say what it counts now. That is its only edit to the registry behind schema.json; no column, type or key changes.",
    "tickets": [
     "ct-hwvu"
    ],
