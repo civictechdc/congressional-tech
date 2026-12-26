@@ -1297,13 +1297,40 @@ def _downgrade_ct_cardinality(
     return card
 
 
+#: Links that only the catalog states. ``release-schema.json`` is part of the nightly's model definition, so a link
+#: added there would stop the next full publish; these add no column and no check to the release. Counted on the live
+#: release on 2026-12-26, as different values found: 440,457 of 551,164 source addresses, 69 of 69 corrected
+#: addresses, 34,636 of 34,641 packages and 59 of 59 committee codes.
+_CATALOG_ONLY_RELATIONSHIPS: tuple[dict[str, Any], ...] = tuple(
+    {
+        'id': rel_id,
+        'source': {'table': source, 'fields': [field]},
+        'target': {'table': target, 'fields': [key]},
+        'cardinality': cardinality,
+        'resolution': 'unresolved_allowed',
+        'match': 'equal',
+        'meaning': meaning,
+    }
+    for rel_id, source, field, target, key, cardinality, meaning in (
+        ('source_capture_state', 'sources', 'url', 'url_state', 'requested_url', 'many-to-one',
+         'What happened when this project tried to save the address. Some listed addresses were never tried.'),
+        ('correction_capture_state', 'corrections', 'original_url', 'url_state', 'requested_url', 'many-to-one',
+         'What happened when this project tried to save the original address.'),
+        ('historical_match_document', 'historical_recording_matches', 'package_id', 'detail', 'package_id',
+         'many-to-many', 'The hearing documents in the package that the recording was compared with.'),
+        ('historical_match_committee', 'historical_recording_matches', 'committee_code', 'committees', 'system_code',
+         'many-to-one', 'The committee that held the hearing.'),
+    )
+)
+
+
 def _build_ddk_relationships(
     selected_tables: Sequence[str] | set[str],
     *,
     contracts_by_table: Mapping[str, Mapping[str, Any]],
     registry: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Translate DDK-compatible relationships from canonical ``archive_schema`` for selected tables."""
+    """Translate the relationships of ``archive_schema``, and the catalog's own, for selected tables."""
     selected_set = set(selected_tables)
     schema = archive_schema.build_schema(registry=registry)
     pks_by_table = {
@@ -1312,7 +1339,7 @@ def _build_ddk_relationships(
         if tname in contracts_by_table
     }
     ddk_rels: list[dict[str, Any]] = []
-    for rel in schema.get('relationships', ()):
+    for rel in (*schema.get('relationships', ()), *_CATALOG_ONLY_RELATIONSHIPS):
         src = rel.get('source') or {}
         tgt = rel.get('target') or {}
         src_table = src.get('table')
