@@ -140,6 +140,33 @@ _LINKING_TABLES = frozenset({
 })
 
 _TABLE_SCOPE_GUIDANCE: dict[str, dict[str, str]] = {
+    'bills': {
+        'usage': (
+            "To find what became law, use stage = 'law', not a bill type. Joint resolutions (hjres and sjres) "
+            'can become law, just like bills. The stages passed_both, cleared and presented mean both chambers '
+            "have passed it but it isn't law yet."
+        ),
+        'limitations': (
+            'Covers bills named in committee documents and meetings, bills related to those, and bills since the '
+            '113th Congress (2013) that became law or had committee action beyond a referral, a cost estimate, a '
+            'recorded vote or at least 10 cosponsors. The newest laws and actions can be missing. For a fuller and '
+            'newer list, use the bills dataset in the SpicyGov catalog.'
+        ),
+    },
+    'roll_call_votes': {
+        'usage': (
+            'Sort and filter by vote_day, which is written year first. The vote_date column is text as each '
+            'chamber printed it, so sorting by it gives the wrong order.'
+        ),
+        'limitations': 'Covers House votes since 1990 and Senate votes since 2003. A few votes are missing.',
+    },
+    'member_votes': {
+        'usage': (
+            'To sort or filter by date, join to roll_call_votes on vote_id and use its vote_day column. The '
+            'vote_date column here is text as each chamber printed it, so sorting by it gives the wrong order.'
+        ),
+        'limitations': 'Covers House votes since 1990 and Senate votes since 2003. A few votes are missing.',
+    },
     'nominations': {
         'usage': (
             'A nomination missing here may still exist. For every nomination since 2003, use the '
@@ -191,8 +218,8 @@ _READ_PRESETS = (
     {
         'id': 'recent-roll-calls', 'dataset': 'roll_call_votes',
         'title': 'Recent recorded roll-call votes',
-        'columns': ['vote_id', 'congress', 'chamber', 'vote_date', 'question', 'result'],
-        'sort': [{'column': 'vote_date', 'direction': 'desc'}], 'limit': 25,
+        'columns': ['vote_id', 'congress', 'chamber', 'vote_day', 'question', 'result'],
+        'sort': [{'column': 'vote_day', 'direction': 'desc'}], 'limit': 25,
     },
     {
         'id': 'member-roster', 'dataset': 'members',

@@ -465,6 +465,14 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
     nom_table = next(t for t in descriptor['tables'] if t['table_name'] == 'nominations')
     assert 'spicygov' in nom_table['contract']['description']['usage'].lower()
     assert '118th and 119th' in nom_table['contract']['description']['limitations']
+    by_name = {t['table_name']: t for t in descriptor['tables']}
+    for name, guidance in sidecar._TABLE_SCOPE_GUIDANCE.items():
+        description = by_name[name]['contract']['description']
+        assert description['purpose']
+        assert {key: description[key] for key in guidance} == guidance
+    # vote_date is text as each chamber printed it, so only vote_day puts votes in order.
+    votes_view = next(p for p in presets if p['id'] == 'recent-roll-calls')
+    assert votes_view['sort'] == [{'column': 'vote_day', 'direction': 'desc'}]
     subset = sidecar.build_sidecar_descriptor(manifest, tables=['meetings', 'bills'])
     assert set(subset['extensions']['urn:ddk:search:source-map']) == {'meetings', 'bills'}
     unindexed_subset = sidecar.build_sidecar_descriptor(manifest, tables=['url_state'])
