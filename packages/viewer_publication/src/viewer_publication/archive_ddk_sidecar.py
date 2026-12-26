@@ -144,7 +144,8 @@ _TABLE_SCOPE_GUIDANCE: dict[str, dict[str, str]] = {
         'usage': (
             "To find what became law, use stage = 'law', not a bill type. Joint resolutions (hjres and sjres) "
             'can become law, just like bills. The stages passed_both, cleared and presented mean both chambers '
-            "have passed it but it isn't law yet."
+            "have passed it but it isn't law yet. Don't go by public_law_number alone: H.R. 766 (119th "
+            "Congress) shows law 119-120 but didn't become law. That law is S. 766."
         ),
         'limitations': (
             'Covers bills named in committee documents and meetings, bills related to those, and bills since the '
