@@ -38,20 +38,124 @@ _SAFE_PART_RE = re.compile(r'^[A-Za-z0-9._-]+$')
 _RESERVED_ARCHIVE_PREFIXES = ('viewer-publications', 'derived')
 _SENTINEL = object()
 
-# Selected direct reads of published tables in model/sql/entity-*.sql.
+# Published tables that another published table is built from: its SQL in model/sql, archive_model.py or
+# archive_format.py reads the table, or the step the table is exported from.
 _DERIVATIONS = (
     ('videos', 'recording_matches'),
     ('recording_matches', 'recordings'),
     ('videos', 'recordings'),
     ('recordings', 'meetings'),
+    ('caption_resources', 'meetings'),
+    ('witnesses', 'meetings'),
+    ('detail', 'meetings'),
     ('meetings', 'bills'),
+    ('roll_call_votes', 'bills'),
     ('meetings', 'nominations'),
+    ('roll_call_votes', 'nominations'),
     ('meetings', 'meeting_coverage'),
     ('witnesses', 'meeting_coverage'),
     ('recording_matches', 'meeting_coverage'),
     ('recordings', 'meeting_coverage'),
     ('videos', 'meeting_coverage'),
+    ('detail', 'meeting_coverage'),
+    ('detail', 'list'),
+    ('detail', 'links'),
+    ('sources', 'urls'),
+    ('recoveries', 'urls'),
+    ('detail', 'retired_links'),
+    ('links', 'retired_links'),
+    ('sources', 'retired_links'),
+    ('witnesses', 'people'),
+    ('members', 'people'),
+    ('witnesses', 'witness_key_map'),
+    ('people', 'person_aliases'),
+    ('witness_key_map', 'person_aliases'),
+    ('witnesses', 'organizations'),
+    ('witnesses', 'witness_organizations'),
+    ('organizations', 'organization_ids'),
+    ('organizations', 'witness_organizations'),
+    ('organizations', 'organization_redirects'),
 )
+
+# The original publishers of each table's facts, as the capture rules (model/registries/capture-scope.json,
+# meeting-sources.json, recording-sources.json) and the pinned inputs (model/jobs) name them.
+_DISCOVERY = 'urn:ddk:publisher:discovery'
+_PUBLISHERS = {
+    'house_repository': ('House Committee Repository', 'https://docs.house.gov/'),
+    'congress_gov': ('Congress.gov', 'https://www.congress.gov/'),
+    'govinfo': ('U.S. Government Publishing Office (GovInfo)', 'https://www.govinfo.gov/app/collection/CHRG'),
+    'house_sites': ('House committee websites', 'https://www.house.gov/committees'),
+    'senate_sites': ('Senate committee websites', 'https://www.senate.gov/committees/'),
+    'youtube': ('Congressional committees on YouTube', 'https://www.youtube.com/'),
+    'senate_video': ('U.S. Senate video player', 'https://www.senate.gov/'),
+    'billstatus': ('GovInfo BILLSTATUS', 'https://www.govinfo.gov/bulkdata/BILLSTATUS'),
+    'house_votes': ('House Clerk roll calls', 'https://clerk.house.gov/Votes'),
+    'senate_votes': ('Senate roll calls', 'https://www.senate.gov/legislative/votes_new.htm'),
+    'house_members': ('House Clerk member records', 'https://clerk.house.gov/xml/lists/MemberData.xml'),
+    'senate_members': ('Senate member records', 'https://www.senate.gov/legislative/LIS_MEMBER/cvc_member_data.xml'),
+    'directory': ('GovInfo Congressional Directory', 'https://www.govinfo.gov/app/collection/CDIR'),
+    'cbo': ('Congressional Budget Office', 'https://www.cbo.gov/cost-estimates'),
+    'legislators': ('United States project', 'https://github.com/unitedstates/congress-legislators'),
+    'wikidata': ('Wikidata', 'https://www.wikidata.org/'),
+    'refspec': ('RefSpec agency list', 'https://github.com/Formspec-Labs/RefSpec'),
+    'spicygov': ('SpicyGov (the copy this catalog reads)', 'https://github.com/mikewolfd/spicy-regs'),
+    'internet_archive': ('Internet Archive Wayback Machine', 'https://web.archive.org/'),
+    'web_harvest': ('National Archives congressional web harvest', 'https://www.webharvest.gov/'),
+    'project': ('Congressional Tech', 'https://github.com/civictechdc/congressional-tech'),
+}
+_DOCUMENT_SOURCES = ('house_repository', 'congress_gov', 'govinfo', 'house_sites', 'senate_sites')
+_WITNESS_SOURCES = ('house_repository', 'congress_gov', 'senate_sites', 'govinfo')
+_RECORDING_SOURCES = ('youtube', 'senate_video')
+_ORGANIZATION_SOURCES = (*_WITNESS_SOURCES, 'refspec', 'wikidata')
+_TABLE_SOURCES: dict[str, tuple[str, ...]] = {
+    **dict.fromkeys(('list', 'detail', 'links', 'sources', 'urls', 'retired_links'), _DOCUMENT_SOURCES),
+    **dict.fromkeys(('recoveries', 'corrections'), (*_DOCUMENT_SOURCES, 'internet_archive', 'web_harvest')),
+    'meetings': (*_DOCUMENT_SOURCES, *_RECORDING_SOURCES),
+    'meeting_coverage': (*_DOCUMENT_SOURCES, *_RECORDING_SOURCES),
+    'committee_records': ('house_repository',),
+    **dict.fromkeys(('witnesses', 'witness_key_map'), _WITNESS_SOURCES),
+    **dict.fromkeys(('people', 'person_aliases'), (*_WITNESS_SOURCES, 'legislators')),
+    **dict.fromkeys(
+        ('organizations', 'organization_ids', 'organization_redirects', 'witness_organizations'),
+        _ORGANIZATION_SOURCES,
+    ),
+    'videos': ('youtube',),
+    'channels': ('project', 'youtube'),
+    'caption_resources': _RECORDING_SOURCES,
+    'recordings': (*_RECORDING_SOURCES, *_DOCUMENT_SOURCES),
+    'recording_matches': (*_RECORDING_SOURCES, *_DOCUMENT_SOURCES, 'project'),
+    'historical_recording_matches': ('youtube', 'govinfo', 'project'),
+    'url_state': ('project',),
+    'url_variants': ('project',),
+    'bills': ('billstatus', 'congress_gov', 'cbo', 'house_votes', 'senate_votes', 'spicygov'),
+    'bill_actions': ('billstatus', 'spicygov'),
+    'roll_call_votes': ('house_votes', 'senate_votes', 'billstatus', 'spicygov'),
+    'member_votes': ('house_votes', 'senate_votes', 'spicygov'),
+    'nominations': ('congress_gov', 'senate_votes', 'spicygov'),
+    'committees': ('congress_gov', 'spicygov'),
+    'members': ('legislators', 'spicygov'),
+    'rosters': ('house_members', 'senate_members', 'directory', 'legislators', 'spicygov'),
+}
+
+
+def _build_publisher_discovery(selected_tables: Sequence[str] | set[str]) -> dict[str, Any]:
+    """Name each table's original publishers. DDK fills in the contract fingerprint."""
+    selected = set(selected_tables)
+    return {
+        'schemaVersion': 1,
+        'records': [
+            {
+                'target': {'kind': 'dataset', 'dataset': _normalize_port_alias(table)},
+                'publishers': [
+                    {'name': name, 'url': url} for name, url in (_PUBLISHERS[key] for key in _TABLE_SOURCES[table])
+                ],
+            }
+            for table in sorted(ARCHIVE_TABLE_LAYERS)
+            if table in selected
+        ],
+    }
+
+
 _LINEAGE = 'urn:ddk:lineage:derivations'
 _PRESETS = 'urn:ddk:read-presets'
 _SEARCH_SOURCE_MAP = 'urn:ddk:search:source-map'
@@ -2074,6 +2178,7 @@ def build_sidecar_descriptor(
     lookup_keys = _build_lookup_keys(table_descriptors)
     if lookup_keys:
         extensions[_LOOKUP_KEYS_EXT] = lookup_keys
+    extensions[_DISCOVERY] = _build_publisher_discovery(grouped_members)
 
     product = _build_odps_product(
         release_id=eff_release_id,
@@ -2385,10 +2490,23 @@ def _extract_catalog_table_classifications(catalog: Mapping[str, Any]) -> dict[s
             None,
         )
         out[alias] = {
-            'layer': layer,
+            # DDK moved the level from a tag to its own field; read either.
+            'layer': ds['layer'] if isinstance(ds.get('layer'), str) else layer,
             'role': ds.get('role') if isinstance(ds.get('role'), str) else None,
             'origin': ds.get('origin') if isinstance(ds.get('origin'), str) else None,
         }
+    return out
+
+
+def _stated_publishers(discovery: Any, catalog: Mapping[str, Any]) -> dict[str, Any]:
+    """Publishers by table alias, without the contract fingerprint DDK adds to each published target."""
+    if not isinstance(discovery, Mapping):
+        return {}
+    aliases = {ds.get('id'): ds.get('alias') for ds in catalog.get('datasets') or () if isinstance(ds, Mapping)}
+    out: dict[str, Any] = {}
+    for record in discovery.get('records') or ():
+        target = record.get('target') or {}
+        out[target.get('dataset') or aliases.get(target.get('datasetId')) or ''] = record.get('publishers')
     return out
 
 
@@ -2503,7 +2621,9 @@ def inspect_live_sidecar_pointer(
                 imports_match = (live_imports or {}) == dict(expected_imports)
             if (
                 all(
-                    root_extensions.get(k, [] if isinstance(v, list) else {}) == v
+                    _stated_publishers(root_extensions.get(k), catalog) == _stated_publishers(v, catalog)
+                    if k == _DISCOVERY
+                    else root_extensions.get(k, [] if isinstance(v, list) else {}) == v
                     for k, v in (expected_project_extensions or {}).items()
                 )
                 and live_archive_id == archive_release_id
