@@ -487,6 +487,36 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
         project, = catalog['extensions']['urn:ddk:catalog:assembly']['projectExtensions']
         assert project['extensions']['urn:ddk:read-presets'] == presets
         assert project['extensions']['urn:ddk:lineage:derivations'] == descriptor['derivations']
+        bound, = [
+            entry['extensions']['urn:ddk:publisher:discovery']
+            for entry in catalog['extensions']['urn:ddk:catalog:assembly']['projectExtensions']
+        ]
+        digests = {row['id']: row['definition']['source']['sha256'] for row in catalog['datasets']}
+        assert len(bound['records']) == len(descriptor['tables'])
+        assert sidecar._stated_publishers(bound, catalog) == sidecar._stated_publishers(
+            descriptor['extensions']['urn:ddk:publisher:discovery'], catalog
+        )
+        for record in bound['records']:
+            target = record['target']
+            assert target['definition']['sourceSha256'] == digests[target['datasetId']]
+
+
+def test_every_table_names_its_original_publishers() -> None:
+    assert set(sidecar._TABLE_SOURCES) == set(sidecar.ARCHIVE_TABLE_LAYERS)
+    named = {key for keys in sidecar._TABLE_SOURCES.values() for key in keys}
+    assert named == set(sidecar._PUBLISHERS)
+    records = sidecar._build_publisher_discovery({'meetings', 'committee_records'})['records']
+    assert [record['target'] for record in records] == [
+        {'kind': 'dataset', 'dataset': 'committee-records'},
+        {'kind': 'dataset', 'dataset': 'meetings'},
+    ]
+    assert records[0]['publishers'] == [
+        {'name': 'House Committee Repository', 'url': 'https://docs.house.gov/'},
+    ]
+    assert all(
+        publisher['url'].startswith('https://')
+        for record in records for publisher in record['publishers']
+    )
 
 
 def test_validate_public_origin_and_manifest_edge_guards(tmp_path: Path) -> None:
@@ -1513,6 +1543,7 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     }
     fixture_datasets_with_layers = [
         {
+            'id': f'urn:test:{name}',
             'alias': sidecar._normalize_port_alias(name),
             'role': sidecar.classify_table_layer(name).role,
             'origin': sidecar.classify_table_layer(name).origin,
@@ -1545,6 +1576,25 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
                         'urn:ddk:lookup-keys': sidecar._build_lookup_keys([
                             {'table_name': t, 'contract': contracts_bundle[t]} for t in five_tables
                         ]),
+                        'urn:ddk:lineage:derivations': [
+                            {'upstream': up, 'downstream': down}
+                            for up, down in sidecar._DERIVATIONS if up in five_tables and down in five_tables
+                        ],
+                        # DDK publishes each target with the dataset's id and its contract's fingerprint.
+                        'urn:ddk:publisher:discovery': {
+                            'schemaVersion': 1,
+                            'records': [
+                                {
+                                    'target': {
+                                        'kind': 'dataset',
+                                        'datasetId': f'urn:test:{name}',
+                                        'definition': {'sourceSha256': 'a' * 64},
+                                    },
+                                    'publishers': sidecar._build_publisher_discovery({name})['records'][0]['publishers'],
+                                }
+                                for name in five_tables
+                            ],
+                        },
                     },
                 }],
             },
