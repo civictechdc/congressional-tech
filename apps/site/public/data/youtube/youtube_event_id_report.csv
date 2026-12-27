@@ -96,7 +96,7 @@ Armed Services,@armedservices8789,0,0,115,Republican,house,0,hsas00
 Armed Services,@armedservices8789,0,0,116,Democratic,house,0,hsas00
 Armed Services,@armedservices8789,0,0,117,Democratic,house,0,hsas00
 Armed Services,@armedservices8789,2,0,118,Republican,house,1,hsas00
-Armed Services,@armedservices8789,378,373,119,Republican,house,217,hsas00
+Armed Services,@armedservices8789,380,375,119,Republican,house,219,hsas00
 Armed Services,@armedservicesGOP,0,0,106,Republican,house,0,hsas00
 Armed Services,@armedservicesGOP,0,0,107,Republican,house,0,hsas00
 Armed Services,@armedservicesGOP,0,0,108,Republican,house,0,hsas00
@@ -110,7 +110,7 @@ Armed Services,@armedservicesGOP,0,0,115,Republican,house,0,hsas00
 Armed Services,@armedservicesGOP,0,0,116,Democratic,house,0,hsas00
 Armed Services,@armedservicesGOP,0,0,117,Democratic,house,0,hsas00
 Armed Services,@armedservicesGOP,0,0,118,Republican,house,0,hsas00
-Armed Services,@armedservicesGOP,12,12,119,Republican,house,12,hsas00
+Armed Services,@armedservicesGOP,13,13,119,Republican,house,13,hsas00
 Armed Services,@HASCRepublicans,0,0,106,Republican,house,0,hsas00
 Armed Services,@HASCRepublicans,0,0,107,Republican,house,0,hsas00
 Armed Services,@HASCRepublicans,0,0,108,Republican,house,0,hsas00
@@ -432,7 +432,7 @@ Judiciary,@JudiciaryDems,156,127,115,Republican,house,0,hsju00
 Judiciary,@JudiciaryDems,138,20,116,Democratic,house,0,hsju00
 Judiciary,@JudiciaryDems,131,27,117,Democratic,house,1,hsju00
 Judiciary,@JudiciaryDems,215,92,118,Republican,house,28,hsju00
-Judiciary,@JudiciaryDems,352,261,119,Republican,house,100,hsju00
+Judiciary,@JudiciaryDems,353,262,119,Republican,house,100,hsju00
 Judiciary,@housejudiciarydemocrats8939,0,0,106,Republican,house,0,hsju00
 Judiciary,@housejudiciarydemocrats8939,0,0,107,Republican,house,0,hsju00
 Judiciary,@housejudiciarydemocrats8939,0,0,108,Republican,house,0,hsju00
@@ -530,7 +530,7 @@ Oversight and Government Reform,@OversightDems,54,54,115,Republican,house,0,hsgo
 Oversight and Government Reform,@OversightDems,673,673,116,Democratic,house,1,hsgo00
 Oversight and Government Reform,@OversightDems,369,369,117,Democratic,house,0,hsgo00
 Oversight and Government Reform,@OversightDems,142,142,118,Republican,house,1,hsgo00
-Oversight and Government Reform,@OversightDems,440,440,119,Republican,house,5,hsgo00
+Oversight and Government Reform,@OversightDems,442,442,119,Republican,house,5,hsgo00
 Oversight and Government Reform,@COVIDOversight,0,0,106,Republican,house,0,hsgo00
 Oversight and Government Reform,@COVIDOversight,0,0,107,Republican,house,0,hsgo00
 Oversight and Government Reform,@COVIDOversight,0,0,108,Republican,house,0,hsgo00
@@ -684,7 +684,7 @@ Small Business,@HouseSmallBiz,110,110,115,Republican,house,0,hssm00
 Small Business,@HouseSmallBiz,44,44,116,Democratic,house,0,hssm00
 Small Business,@HouseSmallBiz,1,1,117,Democratic,house,0,hssm00
 Small Business,@HouseSmallBiz,216,216,118,Republican,house,16,hssm00
-Small Business,@HouseSmallBiz,192,192,119,Republican,house,35,hssm00
+Small Business,@HouseSmallBiz,193,193,119,Republican,house,35,hssm00
 Small Business,@HouseSmallBizCommitteeDems,0,0,106,Republican,house,0,hssm00
 Small Business,@HouseSmallBizCommitteeDems,0,0,107,Republican,house,0,hssm00
 Small Business,@HouseSmallBizCommitteeDems,0,0,108,Republican,house,0,hssm00
@@ -824,7 +824,7 @@ Transportation and Infrastructure,@transportdems,746,745,115,Republican,house,85
 Transportation and Infrastructure,@transportdems,1102,1018,116,Democratic,house,5,hspw00
 Transportation and Infrastructure,@transportdems,375,259,117,Democratic,house,3,hspw00
 Transportation and Infrastructure,@transportdems,305,302,118,Republican,house,1,hspw00
-Transportation and Infrastructure,@transportdems,188,188,119,Republican,house,1,hspw00
+Transportation and Infrastructure,@transportdems,191,191,119,Republican,house,1,hspw00
 Intelligence,@HouseIntel,0,0,106,Republican,house,0,hlig00
 Intelligence,@HouseIntel,0,0,107,Republican,house,0,hlig00
 Intelligence,@HouseIntel,0,0,108,Republican,house,0,hlig00
@@ -852,7 +852,7 @@ Intelligence,@gophouseintelligencecommit715,0,0,115,Republican,house,0,hlig00
 Intelligence,@gophouseintelligencecommit715,0,0,116,Democratic,house,0,hlig00
 Intelligence,@gophouseintelligencecommit715,23,23,117,Democratic,house,0,hlig00
 Intelligence,@gophouseintelligencecommit715,36,36,118,Republican,house,4,hlig00
-Intelligence,@gophouseintelligencecommit715,120,120,119,Republican,house,59,hlig00
+Intelligence,@gophouseintelligencecommit715,121,121,119,Republican,house,60,hlig00
 Intelligence,@selectcommitteeonintellige289,0,0,106,Republican,house,0,hlig00
 Intelligence,@selectcommitteeonintellige289,0,0,107,Republican,house,0,hlig00
 Intelligence,@selectcommitteeonintellige289,0,0,108,Republican,house,0,hlig00
@@ -908,7 +908,7 @@ Select Committee on the CCP,@ChinaSelect,0,0,115,Republican,house,0,hlzs00
 Select Committee on the CCP,@ChinaSelect,0,0,116,Democratic,house,0,hlzs00
 Select Committee on the CCP,@ChinaSelect,0,0,117,Democratic,house,0,hlzs00
 Select Committee on the CCP,@ChinaSelect,304,303,118,Republican,house,0,hlzs00
-Select Committee on the CCP,@ChinaSelect,263,261,119,Republican,house,100,hlzs00
+Select Committee on the CCP,@ChinaSelect,265,263,119,Republican,house,100,hlzs00
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,106,Republican,house,0,hlzs00
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,107,Republican,house,0,hlzs00
 Select Committee on the CCP,@SelectCommitteeontheCCPDems,0,0,108,Republican,house,0,hlzs00
@@ -1132,7 +1132,7 @@ Helsinki Commission,@HelsinkiCommission,19,19,115,,joint,0,jcse00
 Helsinki Commission,@HelsinkiCommission,29,29,116,,joint,0,jcse00
 Helsinki Commission,@HelsinkiCommission,62,62,117,,joint,3,jcse00
 Helsinki Commission,@HelsinkiCommission,522,521,118,,joint,0,jcse00
-Helsinki Commission,@HelsinkiCommission,145,144,119,,joint,23,jcse00
+Helsinki Commission,@HelsinkiCommission,148,147,119,,joint,26,jcse00
 Congressional-Executive Commission on China,@ChinaCommission,0,0,106,,joint,0,jcpk00
 Congressional-Executive Commission on China,@ChinaCommission,0,0,107,,joint,0,jcpk00
 Congressional-Executive Commission on China,@ChinaCommission,0,0,108,,joint,0,jcpk00
