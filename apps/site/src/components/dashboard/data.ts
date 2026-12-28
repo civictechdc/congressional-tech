@@ -111,6 +111,61 @@ export function groupBy<K extends string | number>(
   return out;
 }
 
+export interface ConsistencyEntry {
+  key: string;
+  committee: string;
+  chamber: string;
+  systemCode: string;
+  congresses: number; // Congresses with uploaded videos
+  meanCoverage: number; // mean of the per-Congress coverage %
+  spread: number; // population std-dev of per-Congress coverage %, in points
+}
+
+/**
+ * Per-committee steadiness of Event ID coverage across Congresses. For each
+ * committee (one YouTube system code) we take its coverage % in every Congress
+ * where it uploaded videos, then measure how little that % swings (population
+ * standard deviation). Lower spread = more consistent. Committees with fewer
+ * than `minCongresses` Congresses of videos are dropped: a spread over one or
+ * two data points is noise, not a trend. Committees whose mean coverage is
+ * below `minMeanCoverage` are dropped too: a committee that effectively never
+ * tags is steady at ~0% but is not a "consistent performer", so ranking it
+ * only crowds out committees that actually adopted Event IDs. Sorted most
+ * consistent first.
+ */
+export function committeeConsistency(
+  rows: ReportRow[],
+  minCongresses = 3,
+  minMeanCoverage = 0,
+): ConsistencyEntry[] {
+  const out: ConsistencyEntry[] = [];
+  for (const [key, group] of groupBy(
+    rows,
+    (r) => r.systemCode || `${r.chamber}:${r.committee}`,
+  )) {
+    const coverages: number[] = [];
+    for (const [, perCongress] of groupBy(group, (r) => r.congress)) {
+      const { total, withId } = sumTotals(perCongress);
+      if (total > 0) coverages.push(pct(withId, total));
+    }
+    if (coverages.length < minCongresses) continue;
+    const mean = coverages.reduce((a, b) => a + b, 0) / coverages.length;
+    if (mean < minMeanCoverage) continue;
+    const variance =
+      coverages.reduce((a, b) => a + (b - mean) ** 2, 0) / coverages.length;
+    out.push({
+      key,
+      committee: group[0].committee,
+      chamber: group[0].chamber,
+      systemCode: group[0].systemCode,
+      congresses: coverages.length,
+      meanCoverage: mean,
+      spread: Math.sqrt(variance),
+    });
+  }
+  return out.sort((a, b) => a.spread - b.spread);
+}
+
 export const formatInt = new Intl.NumberFormat('en-US');
 
 export function pct(part: number, whole: number): number {

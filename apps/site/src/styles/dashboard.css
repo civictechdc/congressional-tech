@@ -286,6 +286,73 @@ a.dash-board-name {
   color: var(--ctdc-ink-muted);
 }
 
+/* ---- Consistency board ---- */
+.dash-consistency {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--ctdc-space-lg);
+}
+
+.dash-consist-title {
+  font-size: var(--ctdc-text-sm);
+  color: var(--ctdc-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--ctdc-tracking-wider);
+  margin-bottom: var(--ctdc-space-2xs);
+}
+
+.dash-consist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--ctdc-space-2xs);
+}
+
+.dash-consist-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--ctdc-space-sm);
+  border-top: 1px solid var(--ctdc-hairline-on-light);
+  padding-top: var(--ctdc-space-2xs);
+}
+
+.dash-consist-name {
+  font-size: var(--ctdc-text-sm);
+  color: var(--ctdc-ink);
+  overflow-wrap: anywhere;
+}
+
+a.dash-consist-name {
+  color: var(--ctdc-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.dash-consist-fig {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: var(--ctdc-text-sm);
+  font-weight: var(--ctdc-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--ctdc-leading-tight);
+  white-space: nowrap;
+}
+
+.dash-consist-fig small {
+  font-size: var(--ctdc-text-2xs);
+  font-weight: var(--ctdc-weight-normal);
+  color: var(--ctdc-ink-muted);
+}
+
+@media (max-width: 640px) {
+  .dash-consistency {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---- Congress columns ---- */
 .dash-columns {
   width: 100%;
