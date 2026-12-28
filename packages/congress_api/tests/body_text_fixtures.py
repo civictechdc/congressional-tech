@@ -65,12 +65,12 @@ def warc_member(payload, *, content_type='text/html', target='https://example.ho
     return out.getvalue()
 
 
-def raw_inputs(root, bodies, *, sniff_version, gzip_stored=(), captured_sniff=True, urls=None):
+def raw_inputs(root, bodies, *, sniff_version, gzip_stored=(), captured_sniff=True, urls=None, cut_off=()):
     """A local raw root, a captures file and sniff readings for ``{name: (bytes, format)}``.
 
     With ``captured_sniff`` the captures record each format at ``sniff_version`` (the fetcher's
     sniff); the sniff rows are returned either way. ``urls`` names a body's fetched URL (one
-    fetch capture each). Returns (captures, sniff rows, raw, digests).
+    fetch capture each) and ``cut_off`` names the bodies whose download stopped early. Returns (captures, sniff rows, raw, digests).
     """
     raw = root / 'raw'
     captures, sniff, digests = [], [], {}
@@ -86,7 +86,7 @@ def raw_inputs(root, bodies, *, sniff_version, gzip_stored=(), captured_sniff=Tr
                              url=(urls or {}).get(name),
                              sha256=digest, bytes=len(data), stored_bytes=len(stored), stored_suffix=suffix,
                              stored_md5=hashlib.md5(stored).digest(),
-                             retrieved_at=1_700_000_000_000_000 + position,
+                             retrieved_at=1_700_000_000_000_000 + position, complete=name not in cut_off,
                              **(dict(sniffed_format=fmt, sniff_version=sniff_version) if captured_sniff else {})))
         sniff.append(dict(body_sha=digest, parser='sniff', parser_version=sniff_version,
                           status='completed', format=fmt))
@@ -97,7 +97,8 @@ def raw_inputs(root, bodies, *, sniff_version, gzip_stored=(), captured_sniff=Tr
                         ('sha256', pa.binary(32)), ('bytes', pa.int64()), ('stored_bytes', pa.int64()),
                         ('stored_suffix', pa.string()), ('stored_md5', pa.binary(16)),
                         ('retrieved_at', pa.timestamp('us', tz='UTC')),
-                        ('sniffed_format', pa.string()), ('sniff_version', pa.string()), ('intact', pa.bool_())])
+                        ('sniffed_format', pa.string()), ('sniff_version', pa.string()), ('intact', pa.bool_()),
+                        ('complete', pa.bool_())])
     path = root / 'captures.parquet'
     pq.write_table(pa.Table.from_pylist(captures, schema=schema), path)
     return path, sniff, raw, digests

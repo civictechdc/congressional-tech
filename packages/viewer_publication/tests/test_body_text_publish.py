@@ -344,7 +344,7 @@ def test_portable_incremental_pipeline_separates_sniff_table_and_exports_mixed_i
             context_url=None,
             sniff_version=None,
             sniffed_format=None,
-            intact=True,
+            intact=True, complete=True,
         ))
         sniff_rows.append(dict(
             body_hex=bsha.hex(), parser='sniff', parser_version=sniff_ver,
@@ -359,7 +359,7 @@ def test_portable_incremental_pipeline_separates_sniff_table_and_exports_mixed_i
         ('stored_bytes', pa.int64()), ('stored_md5', pa.binary(16)), ('retrieved_at', pa.string()),
         ('mode', pa.string()), ('url', pa.string()), ('requested_url', pa.string()),
         ('member_path', pa.string()), ('h_content_disposition', pa.string()), ('context_url', pa.string()),
-        ('sniff_version', pa.string()), ('sniffed_format', pa.string()), ('intact', pa.bool_()),
+        ('sniff_version', pa.string()), ('sniffed_format', pa.string()), ('intact', pa.bool_()), ('complete', pa.bool_()),
     ])
     pq.write_table(pa.Table.from_pylist(cap_rows, schema=cap_schema), captures_pq)
 

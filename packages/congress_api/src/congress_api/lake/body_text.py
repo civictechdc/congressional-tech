@@ -3,7 +3,8 @@
 Data model §6.6 (and §6.2 for the narrow readings row). The work list is every body whose
 pinned sniff format is `pdf`, `html`, `xml`, `docx` or `doc` with no `readings` row at that format's
 declared body-text version and no active `unreadable` decision; an `error` or `size_limit`
-row settles a body too. Per batch, `body_text` commits first and `readings` second, each
+row settles a body too. A body every capture of which stopped before the end of the file (the
+nightly's 16 MiB limit) is part of a document, so it is left out: no text is read from it. Per batch, `body_text` commits first and `readings` second, each
 through `append_rows`' PK anti-join, so a crash between the commits leaves the body on the
 list and its retry appends no second text row.
 
@@ -234,7 +235,8 @@ def copy_selection_steps(*, with_listing=False):
             max(c.bytes) AS decoded_bytes,max(c.stored_bytes) AS stored_bytes,max(c.retrieved_at) AS latest,
             max(encode(c.stored_md5,'hex')) AS stored_md5,
             min(c.bytes)<>max(c.bytes) OR min(c.stored_bytes)<>max(c.stored_bytes)
-                OR min(encode(c.stored_md5,'hex'))<>max(encode(c.stored_md5,'hex')) AS conflict
+                OR min(encode(c.stored_md5,'hex'))<>max(encode(c.stored_md5,'hex')) AS conflict,
+            bool_and(coalesce(c.complete=false,false)) AS cut_off
             FROM candidates k RIGHT SEMI JOIN captures c ON k.body_sha=c.sha256
             GROUP BY c.sha256,coalesce(c.stored_suffix,'.gz')"""),
     ]
@@ -259,7 +261,8 @@ def copy_selection_steps(*, with_listing=False):
             s.stored_bytes IS NOT NULL AND NOT coalesce(s.conflict,false) AS copy_usable
             FROM body_storage s'''))
     steps.append(dict(name='body_copies', materialize=True, sql='''SELECT * FROM (
-        SELECT *,row_number() OVER (
+        SELECT *,bool_and(cut_off) OVER (PARTITION BY body_sha) AS body_cut_off,
+            row_number() OVER (
             PARTITION BY body_sha
             ORDER BY copy_usable DESC,stored_bytes IS NULL,
                 CASE stored_suffix WHEN '' THEN 0 WHEN '.gz' THEN 1 ELSE 2 END) AS choice
@@ -381,7 +384,8 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
         coalesce(s.conflict,false) AS conflict,{congress[0]} AS congress,
         cast(row_number() OVER (ORDER BY {congress[0]} DESC NULLS LAST,s.latest DESC NULLS LAST,k.body_sha) AS BIGINT)
             AS position
-        FROM candidates k LEFT JOIN body_copies s ON k.body_sha=s.body_sha{congress[1]}'''))
+        FROM candidates k LEFT JOIN body_copies s ON k.body_sha=s.body_sha{congress[1]}
+        WHERE NOT coalesce(s.body_cut_off,false)'''))
     queries = [dict(name='work_items', sql='SELECT count(*) AS n,count(congress) AS with_congress FROM pending_bodies'),
                dict(name='unselected_current_attempts', sql='''SELECT count(*) AS n FROM selected_body_readings s
                    RIGHT ANTI JOIN current_body_attempts r ON s.body_sha=r.body_sha AND s.parser=r.parser
