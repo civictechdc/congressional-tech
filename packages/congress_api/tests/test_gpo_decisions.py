@@ -27,6 +27,20 @@ def test_greedy_assignment_keeps_the_stronger_hearing_on_another_day():
     assert rows["later"]["score"] == 95
     assert rows["early"]["video_ids"] == ""
     assert rows["early"]["status"] == "no_video_found"
+    assert rows["early"]["score"] is None
+
+
+def test_offsite_recordings_keep_the_url_without_a_youtube_score():
+    day, url = "2015-03-19", "https://www.senate.gov/video"
+    meetings = {"hsju00": {day: [{"eventId": "117681", "videos": [], "offsite": [url]}]}}
+    official, = decide([hearing("official", day, event_id="117681")], {}, meetings)
+    research, = decide([hearing("research", day)], {}, {}, {
+        "research": {"verdict": "found_offsite", "video_ids": url, "channel": "senate.gov"},
+    })
+    for row in (official, research):
+        assert row["status"] == "full_recording_offsite"
+        assert row["video_ids"] == url
+        assert row["score"] is None
 
 
 def test_negative_override_yields_only_to_strong_evidence_unless_locked():

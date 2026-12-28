@@ -116,6 +116,7 @@ export function HearingDetail({
   const {players:recordings,eventPages,unavailable}=hearingMedia(meeting);
   const observations:any[]=meeting.recording_observations??[];
   const allTranscripts:any[]=Array.isArray(meeting.transcripts)?meeting.transcripts:[];
+  const spicyGovUrl=spicyGovHearingUrl(meeting);
   const transcripts=uniqueDocuments(allTranscripts.filter(t=>!publicationId(t)));
   const sittings=(meeting.sittings??[]).map((s:any)=>{
     const bldgRoom=[s.building,s.room].filter(Boolean).join(' ');
@@ -177,7 +178,7 @@ export function HearingDetail({
         {onClose&&<button type="button" className="archive-measure-pill" onClick={onClose}>{closeLabel||'Close hearing details'}</button>}
       </div>
       <details className="archive-profile-sources"><summary>Sources</summary>
-        {spicyGovHearingUrl(meeting)&&<a href={spicyGovHearingUrl(meeting)!} target="_blank" rel="noreferrer">Explore on SpicyGov →</a>}
+        {spicyGovUrl&&<PublicLink url={spicyGovUrl}>Explore on SpicyGov →</PublicLink>}
         {eventId&&<p>Hearing event ID · {eventId}</p>}
         <p className="archive-source-meta">{statusParts.join(' · ')}</p>
         {meeting.outcome_reason&&<p>{meeting.outcome_reason}</p>}

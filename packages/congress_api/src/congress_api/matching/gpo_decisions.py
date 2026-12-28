@@ -41,15 +41,14 @@ def _prepare(hearings):
 
 
 def _evidence(hearings, videos_by_code, meetings, on_day, titles):
-    pairs, clips, offsite = [], collections.defaultdict(list), collections.defaultdict(dict)
+    pairs, clips, offsite = [], collections.defaultdict(list), collections.defaultdict(set)
     for hearing in hearings:
         if not hearing["_dates"]:
             continue
         videos = videos_by_code.get(hearing["committee_code"], [])
         for score, method, video in candidates(hearing, videos, meetings, on_day, titles):
             if video.get("offsite"):
-                urls = offsite[hearing["package_id"]]
-                urls[video["videoId"]] = max(score, urls.get(video["videoId"], 0))
+                offsite[hearing["package_id"]].add(video["videoId"])
             elif score < 90 and is_clip(video):
                 clips[hearing["package_id"]].append(video)
             else:
@@ -136,7 +135,7 @@ def _verdict(hearing, assigned, clips, offsite, video_days, override, tracked_co
             offsite_urls, offsite_method, offsite_host = override["video_ids"], "research", override["channel"]
         elif offsite.get(package_id):
             status, offsite_method = "full_recording_offsite", "congress.gov link (senate.gov)"
-            offsite_urls, offsite_host, best = " ".join(sorted(offsite[package_id])), "senate.gov", max(offsite[package_id].values())
+            offsite_urls, offsite_host = " ".join(sorted(offsite[package_id])), "senate.gov"
     videos = [item[2] for item in got] if status == "full_recording" else []
     if any(video.get("audio_only") for video in videos):
         flags.append("audio_only")
@@ -155,7 +154,7 @@ def _verdict(hearing, assigned, clips, offsite, video_days, override, tracked_co
         "video_ids": offsite_urls if status == "full_recording_offsite" else " ".join(video["videoId"] for video in videos),
         "channels": offsite_host if status == "full_recording_offsite" else " ".join(sorted({video["channel"] for video in videos if video.get("channel")})),
         "method": offsite_method if status == "full_recording_offsite" else "; ".join(sorted({item[1] for item in got})) if videos else "",
-        "score": best if videos or status == "full_recording_offsite" else "",
+        "score": best if videos else None,
         "video_minutes": minutes, "flags": " ".join(flags), "source": source, "note": note,
     }
 

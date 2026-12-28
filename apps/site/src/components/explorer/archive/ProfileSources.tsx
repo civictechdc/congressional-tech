@@ -22,7 +22,7 @@ const recordLabels: Record<string, string> = {
   lda_client: 'Lobbying filings',
 };
 
-type SourceEntity = Pick<ResolvedSpicyEntity, 'identifiers' | 'spicyGovLinks'>;
+type SourceEntity = Pick<ResolvedSpicyEntity, 'entity_id' | 'kind_detail' | 'identifiers' | 'spicyGovLinks'>;
 
 function sourceRecords(native: readonly Identifier[], entity?: SourceEntity) {
   const ids = entity ? [...native, ...entityIds(entity)] : native;
@@ -36,7 +36,12 @@ function sourceRecords(native: readonly Identifier[], entity?: SourceEntity) {
     if (!href || records.has(href)) continue;
     records.set(href, {label: recordLabels[scheme] ?? info.label, value, href, biography: scheme === 'bioguide'});
   }
-  for (const {href, value, label} of [...buildSpicyGovLinks(native), ...(entity?.spicyGovLinks ?? [])]) {
+  // Prebuilt profiles can outlive a router change. Keep their agency
+  // coverage, but construct destinations from the current identifiers.
+  const coverage = entity && {
+    regulations_gov_agency: (code: string) => entity.spicyGovLinks.some(link => link.value === code),
+  };
+  for (const {href, value, label} of buildSpicyGovLinks(ids, coverage, entity)) {
     records.set(href, {href, value, label, biography: false});
   }
   return [...records.values()];

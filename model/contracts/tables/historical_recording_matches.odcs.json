@@ -153,13 +153,13 @@
         },
         {
           "name": "score",
-          "logicalType": "integer",
+          "logicalType": "number",
           "logicalTypeOptions": {
-            "format": "i16"
+            "format": "f64"
           },
-          "physicalType": "Int16",
+          "physicalType": "Float64",
           "required": false,
-          "description": "Original aggregate package score; null means blank. Zero is a supplied score"
+          "description": "YouTube match score for full_recording or clips_only when supplied"
         },
         {
           "name": "video_minutes",
@@ -233,7 +233,7 @@
         {
           "vendor": "congressional-tech",
           "property": "nullabilityBasis",
-          "value": "A blank score becomes null. Other empty CSV fields remain empty strings."
+          "value": "Scores are null for offsite and unmatched records and when blank. Other empty CSV fields remain empty strings."
         },
         {
           "vendor": "congressional-tech",

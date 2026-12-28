@@ -61,8 +61,8 @@ export function SubjectDetail({
   const gpoUrl=isNom?null:gpoBillUrl(subject);
   const regsUrl=isNom?null:spicyRegsUrl(label);
   const billId=isNom?'':String(subject.bill_id??key).trim().toLowerCase();
-  const spicyGovUrl=isNom && subject.spicyGovRevision
-    ? spicyGovProfileUrl('nominations',subject.spicyGovRevision)
+  const spicyGovUrl=isNom && subject.spicyGovRevision && /^\d{2,3}-pn-\d+(-\d+)?$/.test(key)
+    ? spicyGovProfileUrl('nomination',key)
     : spicyGovBillUrl(billId);
   const cboEstimates:any[]=Array.isArray(subject.cbo_estimates)?subject.cbo_estimates:[];
   const votes:any[]=Array.isArray(subject.votes)?subject.votes:Array.isArray(subject.floor_votes)?subject.floor_votes:[];
@@ -158,12 +158,12 @@ export function SubjectDetail({
           const cboDate=day(cbo.pub_date||cbo.date||cbo.published_date);
           const publicationId=String(cbo.publication_id??'').trim();
           const estimateUrl=hasSpicyGovEstimate(billId,publicationId)
-            ?spicyGovProfileUrl('cbo_cost_estimates',{bill_id:billId,publication_id:publicationId})
+            ?spicyGovUrl
             :null;
           return <li key={i}>
             {cboUrl?<PublicLink url={cboUrl}>{cboLabel}</PublicLink>:<strong>{cboLabel}</strong>}
             {cboDate&&<span className="archive-source-meta"> · {cboDate}</span>}
-            {estimateUrl&&estimateUrl!==cboUrl&&<span> · <PublicLink url={estimateUrl}>Estimate on SpicyGov</PublicLink></span>}
+            {estimateUrl&&estimateUrl!==cboUrl&&<span> · <PublicLink url={estimateUrl}>Bill and estimates on SpicyGov</PublicLink></span>}
           </li>;
         })}
       </ul>
@@ -175,7 +175,7 @@ export function SubjectDetail({
         {votes.map((v:any,i:number)=>{
           const voteId=String(v.vote_id??'').trim();
           const voteUrl=hasSpicyGovVote(voteId)
-            ?spicyGovProfileUrl('roll_call_votes',{vote_id:voteId}):null;
+            ?spicyGovProfileUrl('roll-call-vote',voteId):null;
           return <li key={voteId||i}>
             <strong>{[formatChamber(v.chamber)||v.chamber,v.roll_number!=null?`Roll #${v.roll_number}`:null,v.result].filter(Boolean).join(' · ')||`Vote ${i+1}`}</strong>
             {v.date&&<span className="archive-source-meta"> · {day(v.date)}</span>}

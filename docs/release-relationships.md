@@ -1090,7 +1090,7 @@ Coverage: Historical package observations do not assign recordings to individual
 | `video_ids` | `string` | no | Original video identifiers or URLs in their supplied order and spacing |
 | `channels` | `string` | no | Original channel text |
 | `method` | `string` | no | Original package-level method text, which can name several methods |
-| `score` | `int16` | yes | Original aggregate package score; null means blank. Zero is a supplied score |
+| `score` | `float64` | yes | YouTube match score for full_recording or clips_only when supplied |
 | `video_minutes` | `string` | no | Original duration text |
 | `flags` | `string` | no | Original flags text |
 | `source` | `string` | no | Original matcher or research source label |
@@ -1098,7 +1098,7 @@ Coverage: Historical package observations do not assign recordings to individual
 | `source_snapshot_sha256` | `string` | no | SHA-256 of the exact input CSV |
 | `source_record_ordinal` | `int64` | no | One-based CSV data record ordinal, excluding the header |
 
-Nullability: A blank score becomes null. Other empty CSV fields remain empty strings. A required column is refused at write time.
+Nullability: Scores are null for offsite and unmatched records and when blank. Other empty CSV fields remain empty strings. A required column is refused at write time.
 
 
 Outgoing: none.

@@ -556,35 +556,22 @@ test('Wave 2 SpicyEngine passage search parses hits, clamps limit to 10, detects
   assert.equal(sec.content, 'Full passage text');
 });
 
-test('Wave 2 cross-branch deep links use verified SpicyGov table+where params and omit unsupported URL parameters', () => {
-  assert.equal('spicyGovOrganizationUrl' in archiveMeta, false);
-  assert.equal('deltaTrackBillUrl' in archiveMeta, false);
-
-  const hearingHref = archiveMeta.spicyGovHearingUrl({congress:118,chamber:'House',event_id:115538});
-  assert(hearingHref);
-  const hearingUrl = new URL(hearingHref);
-  assert.equal(hearingUrl.origin, 'https://spicygov.ai');
-  assert.equal(hearingUrl.searchParams.get('table'), 'committee_meetings');
-  assert.deepEqual(JSON.parse(hearingUrl.searchParams.get('where') ?? '[]'), [
-    {column:'congress',value:'118'}, {column:'chamber',value:'house'}, {column:'event_id',value:'115538'},
-  ]);
-  assert.equal(hearingUrl.searchParams.get('view'), 'profile');
-  assert.equal(archiveMeta.spicyGovHearingUrl({event_id:115538}), null);
-  assert.equal(archiveMeta.spicyGovHearingUrl({event_id:115538,congress:118,chamber:'joint'}), null);
-  assert.equal(archiveMeta.spicyGovHearingUrl({title: 'Missing ID'}), null);
-
-  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,chamber:'senate',event_id:115538}),null);
-  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,chamber:'house',event_id:999999}),null);
-  assert.equal(archiveMeta.spicyGovHearingUrl({congress:118,event_id:333708}),null);
-  assert.match(archiveMeta.spicyGovHearingUrl({congress:118,event_id:333708,chamber_basis:'source_chamber_unknown'})!,/nochamber/);
-
-  const billHref = archiveMeta.spicyGovBillUrl('119-hr-475');
-  assert(billHref);
-  const billUrl = new URL(billHref);
-  assert.equal(billUrl.searchParams.get('view'), 'profile');
-  assert.equal(billUrl.origin, 'https://spicygov.ai');
-  assert.equal(billUrl.searchParams.get('table'), 'congress_bills');
-  assert.deepEqual(JSON.parse(billUrl.searchParams.get('where') ?? '[]'), [{column: 'bill_id', value: '119-hr-475'}]);
+test('SpicyGov hearing links require one print from the covered meeting and Congress', () => {
+  const meeting = {congress:119, chamber:'House', event_id:119508};
+  const print = {package_id:'CHRG-119hhrg65790'};
+  const link = (patch = {}) => archiveMeta.spicyGovHearingUrl({...meeting, transcripts:[print], ...patch});
+  assert.equal(link(), 'https://spicygov.ai/#/entity/hearing-video/CHRG-119hhrg65790');
+  assert.equal(link({transcripts:[print, print]}), link());
+  assert.equal(link({transcripts:[print, {package_id:'CHRG-119hhrg64429'}]}), null);
+  assert.equal(link({transcripts:[{package_id:'CHRG-118hhrg50896'}]}), null);
+  assert.equal(link({transcripts:print}), null);
+  assert.equal(archiveMeta.spicyGovHearingUrl(meeting), null);
+  assert.equal(link({chamber:'senate'}), null);
+  assert.equal(link({event_id:999999}), null);
+  assert.equal(link({chamber_basis:'meeting_detail_missing'}), null);
+  const unknown = {congress:118, event_id:333708, chamber:'', transcripts:[{package_id:'CHRG-118shrg50896'}]};
+  assert.equal(link(unknown), null);
+  assert.equal(archiveMeta.spicyGovBillUrl('119-hr-475'), 'https://spicygov.ai/#/entity/bill-diff/119-hr-475');
   assert.equal(archiveMeta.spicyGovBillUrl('119-pn-730-2'), null);
 });
 

@@ -1,14 +1,22 @@
 /** CSV parsing + aggregation for the YouTube coverage dashboard. */
 
-export interface ReportRow {
+export interface CommitteeRow {
   committee: string;
   systemCode: string;
-  handle: string;
-  totalVideos: number;
-  missing: number;
   congress: number;
   control: string;
   chamber: string;
+}
+
+export interface HearingCount extends CommitteeRow {
+  hearings: number;
+}
+
+export interface ReportRow extends CommitteeRow {
+  handle: string;
+  totalVideos: number;
+  missing: number;
+  captioned: number | null;
 }
 
 export interface CongressInfo {
@@ -67,6 +75,7 @@ export function toReportRows(csv: string): ReportRow[] {
   const handle = col('handle');
   const total = col('total_videos');
   const missing = col('missing_event_id');
+  const captioned = col('with_captions');
   const congress = col('congress_number');
   const control = col('control');
   const chamber = col('chamber');
@@ -76,13 +85,43 @@ export function toReportRows(csv: string): ReportRow[] {
       committee: cells[committee] ?? '',
       systemCode: cells[systemCode] ?? '',
       handle: cells[handle] ?? '',
-      totalVideos: Number(cells[total] ?? 0),
-      missing: Number(cells[missing] ?? 0),
-      congress: Number(cells[congress] ?? 0),
+      totalVideos: Number(cells[total]?.trim() || NaN),
+      missing: Number(cells[missing]?.trim() || NaN),
+      captioned: cells[captioned]?.trim() ? Number(cells[captioned]) : null,
+      congress: Number(cells[congress]),
       control: cells[control] ?? '',
       chamber: cells[chamber] ?? '',
     }))
-    .filter((row) => row.committee !== '' && Number.isFinite(row.congress));
+    .filter((row) => row.committee !== '' && Number.isSafeInteger(row.congress) && row.congress > 0 &&
+      Number.isSafeInteger(row.totalVideos) && Number.isSafeInteger(row.missing) &&
+      row.missing >= 0 && row.missing <= row.totalVideos);
+}
+
+export function share(part: number | null, total: number): string {
+  return part === null || !total ? '—' : `${pct(part, total).toFixed(1)}%`;
+}
+
+/** A fixed two-Congress baseline. Weight by uploads, including channels with no tags. */
+export function coverageHeadline(rows: ReportRow[]) {
+  const recent = rows.filter(row => (row.congress === 118 || row.congress === 119) && row.totalVideos > 0);
+  const {total, missing} = sumTotals(recent);
+  const chamberShare = (chamber: string) => {
+    const group = sumTotals(recent.filter(row => row.chamber === chamber));
+    return share(group.missing, group.total);
+  };
+  let captions: number | null = 0;
+  for (const row of recent) {
+    if (row.captioned == null || !Number.isSafeInteger(row.captioned) ||
+        row.captioned < 0 || row.captioned > row.totalVideos) {
+      captions = null;
+      break;
+    }
+    captions += row.captioned;
+  }
+  return {
+    total, missing: share(missing, total), senate: chamberShare('senate'),
+    joint: chamberShare('joint'), captioned: share(captions, total),
+  };
 }
 
 export interface Totals {
@@ -95,6 +134,28 @@ export function sumTotals(rows: ReportRow[]): Totals {
   const total = rows.reduce((acc, r) => acc + r.totalVideos, 0);
   const missing = rows.reduce((acc, r) => acc + r.missing, 0);
   return { total, missing, withId: total - missing };
+}
+
+interface CommitteeRank extends Pick<CommitteeRow, 'committee' | 'systemCode' | 'chamber'> {
+  key: string;
+  total: number;
+  missing: number | null;
+}
+
+export function rankCommittees(rows: ReportRow[] | HearingCount[]) {
+  const committees = new Map<string, CommitteeRank>();
+  for (const row of rows) {
+    const { committee, systemCode, chamber } = row;
+    const key = systemCode || `${chamber}:${committee}`;
+    const entry = committees.get(key) ?? { key, committee, systemCode, chamber, total: 0, missing: null };
+    if ('hearings' in row) entry.total += row.hearings;
+    else {
+      entry.total += row.totalVideos;
+      entry.missing = (entry.missing ?? 0) + row.missing;
+    }
+    committees.set(key, entry);
+  }
+  return [...committees.values()].filter(entry => entry.total > 0).sort((a, b) => b.total - a.total).slice(0, 12);
 }
 
 export function groupBy<K extends string | number>(
