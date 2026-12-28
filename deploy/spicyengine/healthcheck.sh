@@ -2,10 +2,44 @@
 # Strictly read-only health check for SpicyEngine; logs structured alerts without restarting services.
 set -eu
 
+_etc_dir=${SPICYENGINE_ETC_DIR:-/etc/spicyengine}
+_caller_backend=${SPICYENGINE_BACKEND-}
+_caller_backend_set=${SPICYENGINE_BACKEND+set}
+_caller_health_url=${SPICYENGINE_HEALTH_URL-}
+_caller_health_url_set=${SPICYENGINE_HEALTH_URL+set}
+_caller_host=${SPICYENGINE_HOST-}
+_caller_host_set=${SPICYENGINE_HOST+set}
+_caller_port=${SPICYENGINE_PORT-}
+_caller_port_set=${SPICYENGINE_PORT+set}
+_caller_unit=${SPICYENGINE_HEALTHCHECK_UNIT-}
+_caller_unit_set=${SPICYENGINE_HEALTHCHECK_UNIT+set}
+_caller_collection=${SPICYENGINE_DEFAULT_COLLECTION-}
+_caller_collection_set=${SPICYENGINE_DEFAULT_COLLECTION+set}
+_caller_expected_rel=${SPICYENGINE_EXPECTED_RELEASE_ID-}
+_caller_expected_rel_set=${SPICYENGINE_EXPECTED_RELEASE_ID+set}
+_caller_expected_st=${SPICYENGINE_EXPECTED_SEARCH_TYPE-}
+_caller_expected_st_set=${SPICYENGINE_EXPECTED_SEARCH_TYPE+set}
+set -a
+if [ -f "$_etc_dir/search.env" ]; then . "$_etc_dir/search.env"; fi
+if [ "$_caller_backend" != "serenedb" ] && [ -f "$_etc_dir/vpack-server.env" ]; then
+    if [ -z "${SPICYENGINE_BACKEND:-}" ] || [ "${SPICYENGINE_BACKEND:-}" = "vpack-server" ]; then
+        . "$_etc_dir/vpack-server.env"
+    fi
+fi
+if [ "$_caller_backend_set" = set ]; then SPICYENGINE_BACKEND=$_caller_backend; fi
+if [ "$_caller_health_url_set" = set ]; then SPICYENGINE_HEALTH_URL=$_caller_health_url; fi
+if [ "$_caller_host_set" = set ]; then SPICYENGINE_HOST=$_caller_host; fi
+if [ "$_caller_port_set" = set ]; then SPICYENGINE_PORT=$_caller_port; fi
+if [ "$_caller_unit_set" = set ]; then SPICYENGINE_HEALTHCHECK_UNIT=$_caller_unit; fi
+if [ "$_caller_collection_set" = set ]; then SPICYENGINE_DEFAULT_COLLECTION=$_caller_collection; fi
+if [ "$_caller_expected_rel_set" = set ]; then SPICYENGINE_EXPECTED_RELEASE_ID=$_caller_expected_rel; fi
+if [ "$_caller_expected_st_set" = set ]; then SPICYENGINE_EXPECTED_SEARCH_TYPE=$_caller_expected_st; fi
+set +a
+
 BACKEND=${SPICYENGINE_BACKEND:-serenedb}
 case "$BACKEND" in
     vpack-server)
-        DEFAULT_HEALTH_URL="http://127.0.0.1:18090/v1/health"
+        DEFAULT_HEALTH_URL="http://${SPICYENGINE_HOST:-172.18.0.1}:${SPICYENGINE_PORT:-18090}/v1/health"
         DEFAULT_SERVICE_UNIT="spicyengine-vpack-server.service"
         ;;
     serenedb)
@@ -109,7 +143,7 @@ try:
                 if expected_search_type and top_search_type != expected_search_type:
                     payload["health_ok"] = False
                     alerts.append("search_type_mismatch")
-                if expected_collection and "collection" in data and top_collection != expected_collection:
+                if expected_collection and top_collection != expected_collection:
                     payload["health_ok"] = False
                     alerts.append("collection_mismatch")
             else:

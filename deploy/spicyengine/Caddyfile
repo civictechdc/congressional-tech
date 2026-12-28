@@ -14,7 +14,6 @@ spicyengine.45.55.61.191.sslip.io {
 			Access-Control-Allow-Methods POST
 			Access-Control-Allow-Headers Content-Type
 			Access-Control-Max-Age 600
-			+Vary Origin
 		}
 		respond 204
 	}
@@ -31,7 +30,6 @@ spicyengine.45.55.61.191.sslip.io {
 			Access-Control-Allow-Methods POST
 			Access-Control-Allow-Headers Content-Type
 			Access-Control-Max-Age 600
-			+Vary Origin
 		}
 		respond 204
 	}
