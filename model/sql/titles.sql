@@ -9,6 +9,9 @@
 -- title-rules.json kind 'label') names no document (ct-ccsi): the first candidate that is not one wins; when
 -- every candidate is a label, the first takes the witness's name, else it stays only when there is no filename
 -- to show. title_source names the winner; label_witness marks an assembled title.
+-- Text over 4,096 bytes is a page's own words, not its title, so the next candidate is tried. One hearing's
+-- HTML copy gave 20,110 bytes of a speech as its title. PyArrow also omits the title column's index when a longer
+-- value sorts first or last in a page, and the publisher refuses that file. A hand correction is not measured.
 -- Each candidate is judged once; every input is read once.
 WITH rendition AS (
  SELECT r.component,CASE WHEN r.body_sha=s.body_sha THEN a.listing_title ELSE a.reading_title END AS text,
@@ -40,6 +43,7 @@ WITH rendition AS (
   source
  FROM raw_candidates
  WHERE CASE WHEN rank=0 THEN text ELSE nullif(trim(regexp_replace(text,'^\s*[-–—]+\s+','')),'') END IS NOT NULL
+  AND (rank=0 OR octet_length(text)<=4096)
 ), candidates AS (
  SELECT c.*
  FROM (SELECT pattern FROM title_rules WHERE kind='link_word') lw
