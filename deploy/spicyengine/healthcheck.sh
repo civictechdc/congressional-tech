@@ -2,14 +2,32 @@
 # Strictly read-only health check for SpicyEngine; logs structured alerts without restarting services.
 set -eu
 
-HEALTH_URL=${SPICYENGINE_HEALTH_URL:-http://127.0.0.1:8090/v1/health}
+BACKEND=${SPICYENGINE_BACKEND:-serenedb}
+case "$BACKEND" in
+    vpack-server)
+        DEFAULT_HEALTH_URL="http://127.0.0.1:18090/v1/health"
+        DEFAULT_SERVICE_UNIT="spicyengine-vpack-server.service"
+        ;;
+    serenedb)
+        DEFAULT_HEALTH_URL="http://127.0.0.1:8090/v1/health"
+        DEFAULT_SERVICE_UNIT="spicyengine.service"
+        ;;
+    *)
+        echo "Invalid SPICYENGINE_BACKEND='$BACKEND'; expected serenedb or vpack-server" >&2
+        exit 2
+        ;;
+esac
+HEALTH_URL=${SPICYENGINE_HEALTH_URL:-$DEFAULT_HEALTH_URL}
 LOOKBACK=${SPICYENGINE_HEALTHCHECK_LOOKBACK:-15 minutes ago}
 MIN_SWAP_FREE_MIB=${SPICYENGINE_HEALTHCHECK_MIN_SWAP_FREE_MIB:-2048}
 MIN_DISK_FREE_GIB=${SPICYENGINE_HEALTHCHECK_MIN_DISK_FREE_GIB:-15}
 MAX_429_COUNT=${SPICYENGINE_HEALTHCHECK_MAX_429_COUNT:-20}
 DISK_PATH=${SPICYENGINE_HEALTHCHECK_DISK_PATH:-/}
 MEMINFO_PATH=${SPICYENGINE_HEALTHCHECK_MEMINFO_PATH:-/proc/meminfo}
-SERVICE_UNIT=${SPICYENGINE_HEALTHCHECK_UNIT:-spicyengine.service}
+SERVICE_UNIT=${SPICYENGINE_HEALTHCHECK_UNIT:-$DEFAULT_SERVICE_UNIT}
+EXPECTED_RELEASE_ID=${SPICYENGINE_EXPECTED_RELEASE_ID:-}
+EXPECTED_SEARCH_TYPE=${SPICYENGINE_EXPECTED_SEARCH_TYPE:-}
+EXPECTED_COLLECTION=${SPICYENGINE_DEFAULT_COLLECTION:-}
 QUERY_PACK_ENV=${SPICYENGINE_HEALTHCHECK_QUERY_PACK_ENV:-/etc/spicyengine/query-pack.env}
 VOCAB_ENV=${SPICYENGINE_HEALTHCHECK_VOCAB_ENV:-/etc/spicyengine/vocab.env}
 CATALOGS_URL=${SPICYENGINE_HEALTHCHECK_CATALOGS_URL:-}
@@ -25,7 +43,8 @@ fi
 
 result=$("$PYTHON_BIN" - "$HEALTH_URL" "$LOOKBACK" "$MIN_SWAP_FREE_MIB" "$MIN_DISK_FREE_GIB" "$MAX_429_COUNT" \
     "$DISK_PATH" "$MEMINFO_PATH" "$SERVICE_UNIT" "$JOURNALCTL_BIN" \
-    "$QUERY_PACK_ENV" "$VOCAB_ENV" "$CATALOGS_URL" <<'PY'
+    "$QUERY_PACK_ENV" "$VOCAB_ENV" "$CATALOGS_URL" \
+    "$BACKEND" "$EXPECTED_RELEASE_ID" "$EXPECTED_SEARCH_TYPE" "$EXPECTED_COLLECTION" <<'PY'
 import json
 import os
 import re
@@ -48,13 +67,17 @@ from urllib.request import Request, urlopen
     query_pack_env_path,
     vocab_env_path,
     catalogs_url,
-) = sys.argv[1:13]
+    backend,
+    expected_release_id,
+    expected_search_type,
+    expected_collection,
+) = sys.argv[1:17]
 min_swap_free_mib = int(min_swap_free_mib)
 min_disk_free_gib = float(min_disk_free_gib)
 max_429_count = int(max_429_count)
 
 alerts = []
-payload = {"event": "spicyengine_healthcheck", "health_ok": False}
+payload = {"event": "spicyengine_healthcheck", "backend": backend, "unit": unit, "health_ok": False}
 
 try:
     req = Request(health_url, headers={"User-Agent": "spicyengine-healthcheck/1"})
@@ -65,14 +88,38 @@ try:
         status_ok = (http_status == 200) if health_url.startswith(("http://", "https://")) else True
         if isinstance(data, dict):
             index = data.get("index") if isinstance(data.get("index"), dict) else {}
-            serenedb = data.get("serenedb") if isinstance(data.get("serenedb"), dict) else {}
-            db_ok = (serenedb.get("connected") is True) if "connected" in serenedb else True
             index_ok = (index.get("ready") is True) if "ready" in index else True
-            payload["health_ok"] = bool(status_ok and data.get("ok") is True and db_ok and index_ok)
-            payload["release_id"] = data.get("release_id") or index.get("release_id")
-            payload["search_type"] = data.get("searchType") or index.get("searchType")
-            payload["documents"] = index.get("documents") if "documents" in index else data.get("documents")
-            payload["sections"] = index.get("sections") if "sections" in index else data.get("sections")
+            if backend == "vpack-server":
+                top_release_id = data.get("release_id")
+                top_search_type = data.get("searchType")
+                top_collection = data.get("collection")
+                has_top_release = isinstance(top_release_id, str) and bool(top_release_id.strip())
+                has_top_search = isinstance(top_search_type, str) and bool(top_search_type.strip())
+                payload["release_id"] = top_release_id
+                payload["search_type"] = top_search_type
+                payload["collection"] = top_collection
+                payload["documents"] = index.get("documents") if "documents" in index else data.get("num_docs")
+                payload["sections"] = index.get("sections") if "sections" in index else data.get("sections")
+                payload["health_ok"] = bool(
+                    status_ok and data.get("ok") is True and index_ok and has_top_release and has_top_search
+                )
+                if expected_release_id and top_release_id != expected_release_id:
+                    payload["health_ok"] = False
+                    alerts.append("release_id_mismatch")
+                if expected_search_type and top_search_type != expected_search_type:
+                    payload["health_ok"] = False
+                    alerts.append("search_type_mismatch")
+                if expected_collection and "collection" in data and top_collection != expected_collection:
+                    payload["health_ok"] = False
+                    alerts.append("collection_mismatch")
+            else:
+                serenedb = data.get("serenedb") if isinstance(data.get("serenedb"), dict) else {}
+                db_ok = (serenedb.get("connected") is True) if "connected" in serenedb else True
+                payload["health_ok"] = bool(status_ok and data.get("ok") is True and db_ok and index_ok)
+                payload["release_id"] = data.get("release_id") or index.get("release_id")
+                payload["search_type"] = data.get("searchType") or index.get("searchType")
+                payload["documents"] = index.get("documents") if "documents" in index else data.get("documents")
+                payload["sections"] = index.get("sections") if "sections" in index else data.get("sections")
         if not payload["health_ok"]:
             alerts.append("health_not_ok")
 except (OSError, URLError, ValueError) as exc:

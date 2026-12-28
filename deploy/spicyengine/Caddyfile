@@ -1,36 +1,66 @@
 spicyengine.45.55.61.191.sslip.io {
 	encode zstd gzip
 
-	# Pages sends JSON, so browsers check permission before the search POST.
-	@preflight {
+	# Pages and congress.spicygov.ai send JSON, so browsers check permission before the search POST.
+	@preflight_pages {
 		path /v1/search
 		method OPTIONS
 		header Origin https://civictechdc.github.io
 		header Access-Control-Request-Method POST
 	}
-	handle @preflight {
+	handle @preflight_pages {
 		header {
 			Access-Control-Allow-Origin https://civictechdc.github.io
 			Access-Control-Allow-Methods POST
 			Access-Control-Allow-Headers Content-Type
 			Access-Control-Max-Age 600
+			+Vary Origin
 		}
 		respond 204
 	}
 
-	@search {
+	@preflight_spicygov {
+		path /v1/search
+		method OPTIONS
+		header Origin https://congress.spicygov.ai
+		header Access-Control-Request-Method POST
+	}
+	handle @preflight_spicygov {
+		header {
+			Access-Control-Allow-Origin https://congress.spicygov.ai
+			Access-Control-Allow-Methods POST
+			Access-Control-Allow-Headers Content-Type
+			Access-Control-Max-Age 600
+			+Vary Origin
+		}
+		respond 204
+	}
+
+	@search_pages {
 		method POST
 		path /v1/search
 		header Origin https://civictechdc.github.io
 	}
-	@section {
+	@section_pages {
 		method GET
 		path /v1/section
 		header Origin https://civictechdc.github.io
 	}
+	@search_spicygov {
+		method POST
+		path /v1/search
+		header Origin https://congress.spicygov.ai
+	}
+	@section_spicygov {
+		method GET
+		path /v1/section
+		header Origin https://congress.spicygov.ai
+	}
 	@browserRoutes path /v1/search /v1/section
 	header @browserRoutes +Vary Origin
-	header @search Access-Control-Allow-Origin https://civictechdc.github.io
-	header @section Access-Control-Allow-Origin https://civictechdc.github.io
+	header @search_pages Access-Control-Allow-Origin https://civictechdc.github.io
+	header @section_pages Access-Control-Allow-Origin https://civictechdc.github.io
+	header @search_spicygov Access-Control-Allow-Origin https://congress.spicygov.ai
+	header @section_spicygov Access-Control-Allow-Origin https://congress.spicygov.ai
 	reverse_proxy 172.18.0.1:18090
 }

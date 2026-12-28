@@ -721,6 +721,178 @@ _COMPATIBLE_METADATA_KEYS = ("excerpt_key", "facet_labels", "facet_aliases", "fa
 _PASSAGE_MANIFEST_REQUIRED = frozenset({"release_id", "model", "dimensions", "passages", "documents", "parquet"})
 _PASSAGE_MANIFEST_ALLOWED = _PASSAGE_MANIFEST_REQUIRED | {"config_version", "keyword_parquet", "layout", "passage_fields"}
 DEFAULT_SWAP_WARN_GIB = 2.0
+VALID_BACKENDS = ("serenedb", "vpack-server")
+DEFAULT_BACKEND = "serenedb"
+DEFAULT_VPACK_COLLECTION = "ct"
+DEFAULT_VPACK_HEALTH_URL = "http://127.0.0.1:18090/v1/health"
+DEFAULT_VPACK_EXACT_MODE = "fsek2"
+DEFAULT_VPACK_LEXICAL_MODE = "fshi1"
+DEFAULT_VPACK_HEALTH_WAIT_SEC = 15.0
+
+
+def resolve_backend(backend=None, environ=None):
+    """Resolve and validate the target serving backend (``serenedb`` or ``vpack-server``)."""
+    env = os.environ if environ is None else environ
+    raw = env.get("SPICYENGINE_BACKEND", "") if backend is None else backend
+    if not isinstance(raw, str):
+        raise ValueError(f"Invalid backend {raw!r}; expected one of {VALID_BACKENDS}")
+    normalized = raw.strip() or DEFAULT_BACKEND
+    if normalized not in VALID_BACKENDS:
+        raise ValueError(f"Invalid backend {normalized!r}; expected one of {VALID_BACKENDS}")
+    return normalized
+
+
+def _resolve_vpack_release_seq(pointer_path):
+    path = Path(pointer_path)
+    if not path.is_file():
+        return 1
+    try:
+        current = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError(f"Existing vpack release pointer is unreadable ({path}): {error}") from error
+    prev = current.get("releaseSeq") if isinstance(current, dict) else None
+    if isinstance(prev, int) and not isinstance(prev, bool) and prev >= 0:
+        return prev + 1
+    return 1
+
+
+def verify_vpack_health(health_url, *, expected_release_id, expected_search_type=None,
+                        expected_collection=None, timeout=15, wait_seconds=0.0,
+                        poll_interval=0.5, opener=urlopen):
+    """Verify top-level ``GET /v1/health`` from ``vpack-server`` fails closed on mismatch."""
+    import time
+
+    if wait_seconds < 0:
+        raise ValueError("wait_seconds must be non-negative")
+    deadline = time.monotonic() + float(wait_seconds)
+    last_error = "health check did not run"
+    while True:
+        try:
+            req = Request(health_url, headers={"User-Agent": "congressional-tech-release-gate/1"})
+            with opener(req, timeout=timeout) as response:
+                status = getattr(response, "status", None)
+                if health_url.startswith(("http://", "https://")) and status != 200:
+                    raise RuntimeError(f"vpack-server /v1/health returned HTTP {status}")
+                data = json.loads(response.read().decode("utf-8"))
+            if not isinstance(data, dict):
+                raise RuntimeError("vpack-server /v1/health did not return a JSON object")
+            if data.get("ok") is not True:
+                raise RuntimeError(f"vpack-server /v1/health ok is not true: {data.get('ok')!r}")
+            top_release_id = data.get("release_id")
+            if top_release_id != expected_release_id:
+                raise RuntimeError(
+                    f"vpack-server /v1/health top-level release_id {top_release_id!r} "
+                    f"differs from expected {expected_release_id!r}"
+                )
+            top_search_type = data.get("searchType")
+            if not isinstance(top_search_type, str) or not top_search_type.strip():
+                raise RuntimeError(
+                    f"vpack-server /v1/health missing top-level searchType: {top_search_type!r}"
+                )
+            if expected_search_type is not None and top_search_type != expected_search_type:
+                raise RuntimeError(
+                    f"vpack-server /v1/health top-level searchType {top_search_type!r} "
+                    f"differs from expected {expected_search_type!r}"
+                )
+            if expected_collection is not None and "collection" in data:
+                if data.get("collection") != expected_collection:
+                    raise RuntimeError(
+                        f"vpack-server /v1/health collection {data.get('collection')!r} "
+                        f"differs from expected {expected_collection!r}"
+                    )
+            return data
+        except (OSError, URLError, ValueError, RuntimeError) as error:
+            last_error = str(error)
+        if time.monotonic() >= deadline:
+            raise RuntimeError(f"vpack-server health verification failed ({health_url}): {last_error}")
+        remaining = deadline - time.monotonic()
+        time.sleep(min(poll_interval, max(0.01, remaining)))
+
+
+def _publish_vpack(work, definition, *, release, text_sha256, engine=None,
+                   validated_passages=None, vpack_pointer=None, vpack_archive_dir=None,
+                   vpack_migrate_script=None, vpack_health_url=None,
+                   default_collection=DEFAULT_VPACK_COLLECTION,
+                   expected_search_type=None, vpack_health_wait_sec=DEFAULT_VPACK_HEALTH_WAIT_SEC,
+                   recycle_db_if_swapped=False, runner=None, health_opener=urlopen):
+    """Pack prepared shards via ``migrate_to_fast_search.py``, swap pointer, and verify ``/v1/health``."""
+    raw_migrate = vpack_migrate_script or os.environ.get("SPICYENGINE_MIGRATE_SCRIPT")
+    if raw_migrate is None and engine and Path(str(engine)).name == "migrate_to_fast_search.py":
+        raw_migrate = engine
+    if not raw_migrate:
+        raise ValueError(
+            "Pass --vpack-migrate-script (or set SPICYENGINE_MIGRATE_SCRIPT) with --backend vpack-server"
+        )
+    raw_pointer = vpack_pointer or os.environ.get("SPICYENGINE_VPACK_POINTER")
+    if not raw_pointer:
+        raise ValueError(
+            "Pass --vpack-pointer (or set SPICYENGINE_VPACK_POINTER) with --backend vpack-server"
+        )
+    pointer_path = Path(raw_pointer).resolve()
+    pointer_path.parent.mkdir(parents=True, exist_ok=True)
+    archive_out = (
+        Path(vpack_archive_dir).resolve()
+        if vpack_archive_dir is not None
+        else pointer_path.parent / f"{default_collection}-{release[:12]}-{text_sha256[:12]}"
+    )
+    vpack_fields = {"key": "member_key"} | dict(definition.get("fields") or {})
+    vpack_definition = dict(definition) | {
+        "input": {"parquet": str(work / "prepared" / "archive-*.parquet")},
+        "fields": vpack_fields,
+    }
+    vpack_manifest = work / "vpack-dataset.json"
+    save(vpack_manifest, vpack_definition)
+
+    release_seq = _resolve_vpack_release_seq(pointer_path)
+    cmd = [
+        sys.executable,
+        str(Path(raw_migrate)),
+        "pack",
+        "--dataset", str(vpack_manifest),
+        "--out", str(archive_out),
+        "--exact-mode", DEFAULT_VPACK_EXACT_MODE,
+        "--lexical-mode", DEFAULT_VPACK_LEXICAL_MODE,
+        "--pointer", str(pointer_path),
+        "--release-seq", str(release_seq),
+    ]
+    if validated_passages is not None:
+        vpack_passages = work / "vpack-passages.json"
+        save(vpack_passages, validated_passages)
+        cmd.extend(["--passages", str(vpack_passages)])
+
+    run = runner or subprocess.run
+    run(cmd, check=True)
+
+    if recycle_db_if_swapped:
+        print(
+            json.dumps(
+                {
+                    "event": "spicyengine_vpack_skip_db_recycle",
+                    "reason": "vpack-server does not use spicyengine-db.service",
+                },
+                sort_keys=True,
+            ),
+            file=sys.stderr,
+        )
+
+    eff_health_url = (
+        vpack_health_url
+        or os.environ.get("SPICYENGINE_HEALTH_URL")
+        or DEFAULT_VPACK_HEALTH_URL
+    )
+    eff_search_type = (
+        expected_search_type
+        if expected_search_type is not None
+        else ("hybrid" if validated_passages is not None else "fulltext")
+    )
+    return verify_vpack_health(
+        eff_health_url,
+        expected_release_id=release,
+        expected_search_type=eff_search_type,
+        expected_collection=default_collection,
+        wait_seconds=vpack_health_wait_sec,
+        opener=health_opener,
+    )
 
 
 def has_passage_keywords(passages):
@@ -867,6 +1039,10 @@ def keyword_directory(manifest):
 
 
 def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_query=None,
+           backend=None, vpack_pointer=None, vpack_archive_dir=None, vpack_migrate_script=None,
+           vpack_health_url=None, default_collection=DEFAULT_VPACK_COLLECTION,
+           expected_search_type=None, vpack_health_wait_sec=DEFAULT_VPACK_HEALTH_WAIT_SEC,
+           vpack_runner=None, vpack_health_opener=urlopen,
            staged=False, prefer_staged=False, expected_release_id=None,
            allow_drop_passages=False, passages_manifest=None,
            ensure_keywords=False, previous_keywords=None, allow_drop_passage_keywords=False,
@@ -878,6 +1054,9 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
            citation_triage_report=None, citation_act_names=None,
            citation_archive_fields=False, citation_caption_roots=(), citation_bill_titles=None, citation_enacted_index=None,
            bill_purpose_index=None, citation_original_act_sections=None, citation_bill_sponsors=None):
+    eff_backend = resolve_backend(backend)
+    if vpack_health_wait_sec < 0:
+        raise ValueError("--vpack-health-wait-sec must be non-negative")
     if ensure_keywords and unified_passages:
         raise ValueError("Cannot combine --ensure-keywords with --unified-passages")
     if (ensure_keywords or unified_passages) and passages_manifest is None:
@@ -1075,12 +1254,26 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
         manifest = work / "dataset.json"
         if not manifest.exists() or json.loads(manifest.read_text()) != definition:
             save(manifest, definition)
-        if engine:
+        should_publish = bool(engine) or (
+            eff_backend == "vpack-server"
+            and bool(
+                vpack_pointer
+                or os.environ.get("SPICYENGINE_VPACK_POINTER")
+                or vpack_migrate_script
+                or os.environ.get("SPICYENGINE_MIGRATE_SCRIPT")
+            )
+        )
+        if should_publish:
             live_status = []
 
             def live():
                 if not live_status:
-                    live_status.append(engine_status(engine))
+                    if eff_backend == "vpack-server" and (
+                        not engine or Path(str(engine)).name == "migrate_to_fast_search.py"
+                    ):
+                        live_status.append(None)
+                    else:
+                        live_status.append(engine_status(engine))
                 return live_status[0]
 
             validated_passages = (
@@ -1174,25 +1367,45 @@ def update(root, *, origin=ORIGIN, saved=None, local=None, engine=None, check_qu
                         f"{str(live_release)[:12]}. Pass --passages-manifest <path> to attach matching passages "
                         f"or --allow-drop-passages to publish full-text only."
                     )
-            args = [engine, "publish", str(manifest), "--shards-from", str(work / "prepared"),
-                    "--expected-rows", str(ready["records"] + field_records)]
-            if check_query:
-                args.extend(["--check-query", check_query])
-            if validated_passages is not None:
-                published = subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True)
-                try:
-                    config = json.loads(published.stdout)
-                except json.JSONDecodeError as error:
-                    raise RuntimeError(f"SpicyEngine publish did not return JSON config: {error}") from error
-                revision = config.get("revision") if isinstance(config, dict) else None
-                if not isinstance(revision, str) or not re.fullmatch("[0-9a-f]{64}", revision):
-                    raise RuntimeError("SpicyEngine publish output did not include a 64-hex revision")
-                stamped = work / "passages-attach.json"
-                save(stamped, validated_passages | {"config_version": revision})
-                subprocess.run([engine, "attach-passages", str(stamped)], check=True)
-                check_post_attach_swap(threshold_gib=swap_warn_gib, recycle_db=recycle_db_if_swapped)
+            if eff_backend == "vpack-server":
+                _publish_vpack(
+                    work,
+                    definition,
+                    release=release,
+                    text_sha256=pin["text"]["sha256"],
+                    engine=engine,
+                    validated_passages=validated_passages,
+                    vpack_pointer=vpack_pointer,
+                    vpack_archive_dir=vpack_archive_dir,
+                    vpack_migrate_script=vpack_migrate_script,
+                    vpack_health_url=vpack_health_url,
+                    default_collection=default_collection,
+                    expected_search_type=expected_search_type,
+                    vpack_health_wait_sec=vpack_health_wait_sec,
+                    recycle_db_if_swapped=recycle_db_if_swapped,
+                    runner=vpack_runner,
+                    health_opener=vpack_health_opener,
+                )
             else:
-                subprocess.run(args, check=True)
+                args = [engine, "publish", str(manifest), "--shards-from", str(work / "prepared"),
+                        "--expected-rows", str(ready["records"] + field_records)]
+                if check_query:
+                    args.extend(["--check-query", check_query])
+                if validated_passages is not None:
+                    published = subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True)
+                    try:
+                        config = json.loads(published.stdout)
+                    except json.JSONDecodeError as error:
+                        raise RuntimeError(f"SpicyEngine publish did not return JSON config: {error}") from error
+                    revision = config.get("revision") if isinstance(config, dict) else None
+                    if not isinstance(revision, str) or not re.fullmatch("[0-9a-f]{64}", revision):
+                        raise RuntimeError("SpicyEngine publish output did not include a 64-hex revision")
+                    stamped = work / "passages-attach.json"
+                    save(stamped, validated_passages | {"config_version": revision})
+                    subprocess.run([engine, "attach-passages", str(stamped)], check=True)
+                    check_post_attach_swap(threshold_gib=swap_warn_gib, recycle_db=recycle_db_if_swapped)
+                else:
+                    subprocess.run(args, check=True)
         return work
 
 
@@ -1204,6 +1417,22 @@ def main():
     parser.add_argument("--pin", type=Path, help="Replay a saved pin.json, including after the upstream pointer moves")
     parser.add_argument("--source-dir", type=Path, help="Reuse matching local detail, sources and body_text Parquet")
     parser.add_argument("--engine", help="Installed spicyengine executable; omit to prepare only")
+    parser.add_argument("--backend", choices=VALID_BACKENDS, default=None,
+                        help="Serving backend: serenedb (default) or vpack-server (or SPICYENGINE_BACKEND)")
+    parser.add_argument("--vpack-pointer", type=Path, default=None,
+                        help="Atomic release_pointer JSON path for --backend vpack-server (or SPICYENGINE_VPACK_POINTER)")
+    parser.add_argument("--vpack-archive-dir", type=Path, default=None,
+                        help="Optional output archive directory for --backend vpack-server")
+    parser.add_argument("--vpack-migrate-script", type=Path, default=None,
+                        help="Path to migrate_to_fast_search.py for --backend vpack-server (or SPICYENGINE_MIGRATE_SCRIPT)")
+    parser.add_argument("--vpack-health-url", default=None,
+                        help=f"Health URL for --backend vpack-server (default: {DEFAULT_VPACK_HEALTH_URL})")
+    parser.add_argument("--default-collection", default=DEFAULT_VPACK_COLLECTION,
+                        help=f"Default collection name verified on /v1/health (default: {DEFAULT_VPACK_COLLECTION})")
+    parser.add_argument("--expected-search-type", default=None,
+                        help="Expected top-level searchType on /v1/health (default: hybrid with passages, fulltext otherwise)")
+    parser.add_argument("--vpack-health-wait-sec", type=float, default=DEFAULT_VPACK_HEALTH_WAIT_SEC,
+                        help=f"Seconds to poll /v1/health after pointer swap (default: {DEFAULT_VPACK_HEALTH_WAIT_SEC})")
     parser.add_argument("--hearing-editions", action="store_true",
                         help="Prepare reviewed hearing groups and aliases for a compatible SpicyEngine")
     parser.add_argument("--cited-authorities", action="store_true",
@@ -1274,6 +1503,12 @@ def main():
         parser.error("--ensure-keywords and --unified-passages require --passages-manifest")
     if args.swap_warn_gib <= 0:
         parser.error("--swap-warn-gib must be positive")
+    if args.vpack_health_wait_sec < 0:
+        parser.error("--vpack-health-wait-sec must be non-negative")
+    try:
+        eff_backend = resolve_backend(args.backend)
+    except ValueError as error:
+        parser.error(str(error))
     if args.write_input_pin is not None:
         if args.engine or args.source_dir:
             parser.error("--write-input-pin records the selected inputs without preparing or publishing a dataset")
@@ -1290,7 +1525,16 @@ def main():
         save(args.write_input_pin, pin)
         return
     print(update(args.root, saved=args.pin, local=args.source_dir, engine=args.engine,
-                 check_query=args.check_query, staged=args.staged, prefer_staged=args.prefer_staged,
+                 check_query=args.check_query,
+                 backend=eff_backend,
+                 vpack_pointer=args.vpack_pointer,
+                 vpack_archive_dir=args.vpack_archive_dir,
+                 vpack_migrate_script=args.vpack_migrate_script,
+                 vpack_health_url=args.vpack_health_url,
+                 default_collection=args.default_collection,
+                 expected_search_type=args.expected_search_type,
+                 vpack_health_wait_sec=args.vpack_health_wait_sec,
+                 staged=args.staged, prefer_staged=args.prefer_staged,
                  expected_release_id=args.release_id, allow_drop_passages=args.allow_drop_passages,
                  passages_manifest=args.passages_manifest, ensure_keywords=args.ensure_keywords,
                  previous_keywords=args.previous_keywords,
