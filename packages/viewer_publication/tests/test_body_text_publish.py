@@ -1134,3 +1134,14 @@ def test_live_text_proof_rejects_boolean_version():
         release_id='c' * 64, detail_pin=detail_pin, body_text_pin=pin,
         selection_sha256=sel_sha, incremental_versions={},
     ) is False
+
+
+def test_a_night_of_scans_commits_in_parts_and_small_pages_in_one():
+    """December 27 brought 38 scanned hearings, 206 MB together, and a time limit lost them all."""
+    from congress_api.lake import body_text
+    pages = [dict(parser='html_text', stored_bytes=6_000, decoded_bytes=6_000)] * 340
+    scans = [dict(parser='pdf_text', stored_bytes=5_400_000, decoded_bytes=5_400_000)] * 38
+    sizes = [len(b) for b in body_text.batches(iter(pages + scans),
+                                               max_cache_bytes=body_text_publish.BODY_TEXT_BATCH_BYTES)]
+    assert sum(sizes) == 378 and len(sizes) == 4
+    assert sizes[0] >= 340 and max(sizes[1:]) <= 12

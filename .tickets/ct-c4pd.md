@@ -18,7 +18,16 @@ The plan now leaves out a body when every capture of it is incomplete. The same 
 
 Not changed here: the capture queue tries `size_limit` addresses first (priority 1 in `capture_scheduler.py`), so the same 223 files are downloaded again every night, and use most of the 4 GiB budget. Both nights stopped at that budget with other pages still due.
 
+## Update, December 28, 20:05 UTC
+
+Leaving out the cut-off files was not enough. Run 52350386397, which has that change, had been in the text step for two hours at 20:00 UTC and had written nothing to `body_text`.
+
+The 38 complete PDFs of December 27 are hearings of the 105th Congress. They hold 5,690 pages and 4,885 page images; in 27 of them (4,343 pages) every page after the first is a scan. Each scanned page goes through Tesseract with three workers. At 5 seconds a page that is over two hours. The speed is an estimate; the logs give none.
+
+All of them were in one batch, which commits only at the end, so each cancelled run lost its work and the next one started again. The publish now cuts batches at 64 MiB, so about 12 scans commit at a time and a later run continues from there. The publish job's limit goes from 180 to 300 minutes, so one run can also read them and export.
+
 ## Acceptance Criteria
 
 1. `test_a_download_that_stopped_early_is_not_read` passes.
-2. A publish on main finishes the text step inside the job's limit.
+2. `test_a_night_of_scans_commits_in_parts_and_small_pages_in_one` passes.
+3. A publish on main finishes the text step inside the job's limit.

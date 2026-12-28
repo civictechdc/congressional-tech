@@ -229,7 +229,8 @@ def test_workflow_installation_preserves_execution_gates_and_secret_boundaries()
         assert '--github-env "$GITHUB_ENV"' in step['run']
         assert 'DOCSPEC_RUNTIME_CONFIG' not in job.get('env', {})
         assert job['runs-on'] == 'ubuntu-24.04'
-    assert archive['publish']['timeout-minutes'] == archive['maintenance']['timeout-minutes'] == '180'
+    assert archive['publish']['timeout-minutes'] == '300'
+    assert archive['maintenance']['timeout-minutes'] == '180'
     assert archive['backfill']['timeout-minutes'] == '360'
     for job in archive.values():
         for step in job['steps']:
