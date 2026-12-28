@@ -54,6 +54,9 @@ BODY_TEXT_ENGINE_LIMITS = dict(
     max_batch_bytes=16 << 20,
     max_metadata_bytes=64 << 20,
 )
+# Each batch commits before the next is read, so a publish stopped at its time limit keeps the
+# scans it already read. 64 MiB is the smallest budget `body_text.batches` accepts.
+BODY_TEXT_BATCH_BYTES = body_text.MAX_DECODED_BYTES
 TRANSIENT_UPLOAD_CODES = frozenset({
     '429', '500', '502', '503', '504',
     'InternalError', 'RequestTimeout', 'ServiceUnavailable', 'SlowDown', 'Throttling',
@@ -414,6 +417,7 @@ def sync_and_publish(
             parser_workers=parser_workers,
             parser_memory_bytes=parser_workers * body_text.WORKER_MEMORY_BYTES,
             max_batches=max_batches,
+            max_cache_bytes=BODY_TEXT_BATCH_BYTES,
             validated_text_pin=live_text_proof,
             validation_storage_client=read_client,
             validation_expected_bucket=bucket,
