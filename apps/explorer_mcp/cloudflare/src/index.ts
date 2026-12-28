@@ -1,4 +1,5 @@
 import { Container, getContainer } from "@cloudflare/containers";
+import { handleEdgeRequest } from "./edge_router.ts";
 import { handleRequest } from "./gateway.ts";
 import {
   followPointer,
@@ -47,7 +48,7 @@ let publication: PointerResolver | undefined;
 export default {
   async fetch(request, env): Promise<Response> {
     publication ??= followPointer(env.ARCHIVE_POINTER);
-    return handleRequest(request, { MCP_RATE_LIMITER: env.MCP_RATE_LIMITER, publication }, async (boundedRequest) => {
+    const forwardContainer = async (boundedRequest: Request): Promise<Response> => {
       return forwardWithReleaseSync(boundedRequest, publication!, async (attempt, selected) => {
         // A release change must not reach a still-running replica of the old data.
         const pathname = new URL(attempt.url).pathname;
@@ -57,6 +58,21 @@ export default {
         pinned.headers.set(PUBLICATION_HEADER, selected);
         return container.fetch(pinned);
       });
-    });
+    };
+    return handleRequest(
+      request,
+      { MCP_RATE_LIMITER: env.MCP_RATE_LIMITER, publication },
+      forwardContainer,
+      (boundedRequest) =>
+        handleEdgeRequest(
+          boundedRequest,
+          {
+            EDGE_BUCKET: env.EDGE_BUCKET,
+            EDGE_RELEASE_PREFIX: env.EDGE_RELEASE_PREFIX,
+            publication: publication!,
+          },
+          forwardContainer,
+        ),
+    );
   },
 } satisfies ExportedHandler<Env>;

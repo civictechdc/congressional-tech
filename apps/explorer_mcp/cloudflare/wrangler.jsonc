@@ -27,9 +27,17 @@
   "exports": {
     "CongressExplorer": { "type": "durable-object", "storage": "sqlite" }
   },
+  "r2_buckets": [
+    {
+      "binding": "EDGE_BUCKET",
+      "bucket_name": "congressional-tech-raw"
+    }
+  ],
   "vars": {
     "ARCHIVE_POINTER": "https://congressional-data.spicygov.ai/viewer-publications/manifest.json",
-    "SPICYENGINE_ORIGIN": "https://spicyengine.45.55.61.191.sslip.io"
+    "SPICYENGINE_ORIGIN": "https://spicyengine.45.55.61.191.sslip.io",
+    "EDGE_RELEASE_PREFIX": "viewer-publications/releases",
+    "EDGE_METADATA_MODE": "fshi0001_lexical"
   },
   "ratelimits": [
     {

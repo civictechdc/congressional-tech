@@ -124,22 +124,50 @@ test("gateway route matrix drives from single GATEWAY_ROUTE_SURFACE table and ve
     }
   }
   const expectedLocal = GATEWAY_ROUTE_SURFACE
-    .filter((entry) => entry.action !== "forward")
+    .filter((entry) => entry.action === "discovery" || entry.action === "preflight")
     .map((entry) => `${entry.method} ${entry.path}`)
     .sort();
   const expectedForwarded = GATEWAY_ROUTE_SURFACE
-    .filter((entry) => entry.action === "forward")
+    .filter((entry) => entry.action === "forward" || entry.action === "edge")
     .map((entry) => `${entry.method} ${entry.path}`)
     .sort();
   assert.deepEqual(acceptedLocal.sort(), expectedLocal);
-  assert.deepEqual(acceptedLocal.sort(), ["GET /", "OPTIONS /mcp"]);
+  assert.deepEqual(acceptedLocal.sort(), [
+    "GET /",
+    "OPTIONS /mcp",
+    "OPTIONS /v1/graph/macro",
+    "OPTIONS /v1/graph/neighbors",
+    "OPTIONS /v1/graph/paths",
+    "OPTIONS /v1/resolve",
+    "OPTIONS /v1/search",
+  ]);
   assert.deepEqual(forwardedToContainer.sort(), expectedForwarded);
   assert.deepEqual(forwardedToContainer.sort(), [
     "DELETE /mcp",
     "GET /mcp",
     "GET /ready",
     "POST /mcp",
+    "POST /v1/graph/macro",
+    "POST /v1/graph/neighbors",
+    "POST /v1/graph/paths",
+    "POST /v1/resolve",
+    "POST /v1/search",
   ]);
+  // Verify edge routes dispatch to edgeHandler (not container) when wired and preserve immutable Cache-Control.
+  let containerCalls = 0;
+  const edgeRes = await handleRequest(
+    new Request("https://congress.example/v1/resolve", { method: "POST", body: JSON.stringify({ key: "members:M1" }) }),
+    env,
+    async () => {
+      containerCalls += 1;
+      return Response.json({ source: "container" });
+    },
+    async () =>
+      Response.json({ source: "edge" }, { headers: { "Cache-Control": "public, max-age=300, immutable" } }),
+  );
+  assert.equal(containerCalls, 0);
+  assert.equal(edgeRes.headers.get("Cache-Control"), "public, max-age=300, immutable");
+  assert.deepEqual(await edgeRes.json(), { source: "edge" });
   // Verify exact rejection statuses and Allow / preflight headers derived from GATEWAY_ROUTE_SURFACE.
   const rootPost = await handleRequest(new Request("https://congress.example/", { method: "POST" }), env, mustNotForward);
   assert.equal(rootPost.status, 405);
