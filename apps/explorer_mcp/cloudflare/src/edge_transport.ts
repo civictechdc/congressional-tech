@@ -394,7 +394,8 @@ export function releasePinnedHeaders(
   pinnedByCaller: boolean,
   stats: { subrequests: number; memoryBytes: number },
 ): Headers {
-  const etag = STRONG_ETAG_RE.test(etagSeed) ? etagSeed : `"${releaseId}:${etagSeed}"`;
+  const cleanSeed = etagSeed.replace(/"/g, "");
+  const etag = STRONG_ETAG_RE.test(etagSeed) ? etagSeed : `"${releaseId}:${cleanSeed}"`;
   return new Headers({
     "Cache-Control": pinnedByCaller ? "public, max-age=300, immutable" : "no-store",
     ETag: etag,

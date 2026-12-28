@@ -405,6 +405,9 @@ function parseFshiMeta(bytes: Uint8Array): ParsedFshiMeta {
   if (hdr.audienceScope === "enclave_private") {
     throw new EdgeDisclosureError("FSHI0001 audienceScope=enclave_private refused");
   }
+  if (hdr.tokenizer !== undefined && hdr.tokenizer !== "plain") {
+    throw new EdgeIntegrityError(`Unsupported FSHI0001 tokenizer='${String(hdr.tokenizer)}' (edge supports 'plain' only)`);
+  }
   const numDocs = Number(hdr.numDocs);
   const vocabSize = Number(hdr.vocabSize);
   const hotHeadSize = Number(hdr.hotHeadSize ?? 0);
@@ -571,6 +574,9 @@ export async function handleLexicalMetadataSearch(
     throw new EdgeReleaseMismatchError(
       `ct_metadata search manifest serves ${String(manifest.release_id)}, expected ${releaseId}`,
     );
+  }
+  if (manifest.audienceScope === "enclave_private" || manifest.audience_scope === "enclave_private") {
+    throw new EdgeDisclosureError("ct_metadata search manifest audienceScope=enclave_private refused");
   }
   if (manifest.format !== "FSHI0001") {
     throw new EdgeIntegrityError(`Unsupported ct_metadata edge format '${String(manifest.format)}'`);

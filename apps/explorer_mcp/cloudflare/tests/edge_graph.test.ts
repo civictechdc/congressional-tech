@@ -40,7 +40,7 @@ class FakeR2Bucket implements EdgeR2BucketLike {
 
   put(key: string, data: Uint8Array | string, meta: { etag?: string; contentEncoding?: string } = {}): void {
     const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
-    this.objects.set(key, { bytes, etag: meta.etag ?? `"etag-${key}"`, contentEncoding: meta.contentEncoding });
+    this.objects.set(key, { bytes, etag: meta.etag ?? `"etag-${crc32c(bytes).toString(16).padStart(8, "0")}"`, contentEncoding: meta.contentEncoding });
   }
 
   async get(key: string, options?: { range?: { offset: number; length: number } }) {
@@ -152,6 +152,8 @@ test("cross-language Python -> Worker parity for binary FSEK0002, csr-v2, FSGX00
   assert.equal(resResolve.headers.get("Cache-Control"), "public, max-age=300, immutable");
   const resolveEtag1 = resResolve.headers.get("ETag");
   assert.ok(resolveEtag1);
+  assert.match(resolveEtag1, /^"[^"]+"$/, "ETag must be a valid single-quoted RFC 9110 strong ETag");
+  assert.equal(resolveEtag1.split(RELEASE_ID).length - 1, 1, "ETag must contain release_id exactly once");
   assert.ok(bucket.rangeLog.some((r) => r.key.endsWith(".pages.bin") && r.length === 4096));
   const resolveBody = await resResolve.json() as { hits: Array<{ nodeId: number }> };
   assert.equal(resolveBody.hits[0].nodeId, nodeIds["members:M000001"]);
@@ -212,8 +214,9 @@ test("cross-language Python -> Worker parity for binary FSEK0002, csr-v2, FSGX00
     }),
     env,
     noFallback,
-  )).json() as { neighbors: Array<{ reprint: boolean }> };
+  )).json() as { truncated: boolean; neighbors: Array<{ reprint: boolean }> };
   assert.ok(d1NoRep.neighbors.every((n) => !n.reprint));
+  assert.equal(d1NoRep.truncated, false, "Filtering out reprint edges must not falsely mark truncated=true");
 
   // P1-1: /v1/graph/paths conduit blocking uses 1-byte Range reads (never downloads whole node_hub_class_u8)
   bucket.rangeLog.length = 0;
@@ -394,6 +397,47 @@ test("enforces P0-6 missing/enclave_private 403, release 409, fallback, Content-
     fallback,
   );
   assert.equal(mismatch.status, 409);
+
+  // FSHI0001 manifest enclave_private refusal returns 403
+  const privSearchBucket = new FakeR2Bucket();
+  privSearchBucket.put(`${RELEASE_PREFIX}/ct_metadata/edge_search_manifest.json`, JSON.stringify({
+    release_id: RELEASE_ID,
+    format: "FSHI0001",
+    audienceScope: "enclave_private",
+    metaUrl: "sparse_hi.meta.bin",
+  }));
+  const privSearchRes = await handleEdgeRequest(
+    new Request("https://edge.example/v1/search", { method: "POST", body: JSON.stringify({ release_id: RELEASE_ID, query: "hearing" }) }),
+    { EDGE_BUCKET: privSearchBucket, publication: async () => PUB_URL },
+    fallback,
+  );
+  assert.equal(privSearchRes.status, 403);
+  assert.equal(((await privSearchRes.json()) as { error: string }).error, "disclosure_refused");
+
+  // FSHI0001 non-plain tokenizer fails closed with 503
+  const stemBucket = new FakeR2Bucket();
+  const stemHdr = new TextEncoder().encode(JSON.stringify({
+    schemaVersion: 1, tokenizer: "en_stem", numDocs: 1, vocabSize: 0, hotHeadSize: 0,
+    numBuckets: 0, bucketBytes: 4096, valCodec: "impact_global_u8", hashSeed: "0x0000000000000001",
+    sections: {
+      hot_fp64_u64: { offset: 256, nbytes: 0 }, hot_ext_offset_u64: { offset: 256, nbytes: 0 },
+      hot_ext_len_u32: { offset: 256, nbytes: 0 }, hot_df_u32: { offset: 256, nbytes: 0 }, hot_idf_f16: { offset: 256, nbytes: 0 },
+    },
+  }));
+  const stemMeta = new Uint8Array(16 + stemHdr.byteLength);
+  stemMeta.set(new TextEncoder().encode("FSHI0001"), 0);
+  new DataView(stemMeta.buffer).setBigUint64(8, BigInt(stemHdr.byteLength), true);
+  stemMeta.set(stemHdr, 16);
+  stemBucket.put(`${RELEASE_PREFIX}/ct_metadata/edge_search_manifest.json`, JSON.stringify({
+    release_id: RELEASE_ID, format: "FSHI0001", metaUrl: "sparse_hi.meta.bin",
+  }));
+  stemBucket.put(`${RELEASE_PREFIX}/ct_metadata/sparse_hi.meta.bin`, stemMeta);
+  const stemRes = await handleEdgeRequest(
+    new Request("https://edge.example/v1/search", { method: "POST", body: JSON.stringify({ release_id: RELEASE_ID, query: "hearing" }) }),
+    { EDGE_BUCKET: stemBucket, publication: async () => PUB_URL },
+    fallback,
+  );
+  assert.equal(stemRes.status, 503);
 
   // P0-6: missing or enclave_private audienceScope fails closed with 403 at manifest, meta, and FSMA layers
   for (const [mScope, gScope, fScope] of [

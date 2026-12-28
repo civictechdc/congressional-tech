@@ -518,6 +518,9 @@ async function lookupFsek2BinaryShard(
     const eOff = Number(edv.getBigUint64(1, true));
     const eLen = edv.getUint32(9, true);
     rec = (await transport.getRangeBytes(extKey, eOff, eLen)).bytes;
+    if (rec.byteLength !== eLen) {
+      throw new EdgeIntegrityError(`Short FSEK0002 ext.bin read (${rec.byteLength} B != ${eLen} B)`);
+    }
   }
   const flags = rec[0];
   const pos = { i: 1 };
@@ -684,7 +687,7 @@ export async function handleGraphNeighbors(
     truncated = res.truncated;
   }
   const capped = neighbors.slice(0, Math.min(limitRaw, maxHubDegree));
-  if (neighbors.length > capped.length || totalDegree > capped.length) truncated = true;
+  if (neighbors.length > capped.length) truncated = true;
   return {
     release_id: manifest.releaseId,
     nodeId,

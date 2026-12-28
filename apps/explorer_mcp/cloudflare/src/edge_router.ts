@@ -119,7 +119,7 @@ export async function handleEdgeRequest(
       const { result, etag } = await handleLexicalMetadataSearch(transport, releasePrefix, releaseId, bodyObj);
       const headers = releasePinnedHeaders(
         releaseId,
-        `${releaseId}:${bodyHash}:${etag ?? "ct_metadata"}`,
+        `${bodyHash}:${(etag ?? "ct_metadata").replace(/"/g, "")}`,
         pinnedByCaller,
         transport,
       );
@@ -141,7 +141,7 @@ export async function handleEdgeRequest(
     }
     const headers = releasePinnedHeaders(
       releaseId,
-      `${releaseId}:${bodyHash}:${etag ?? pathname}`,
+      `${bodyHash}:${(etag ?? pathname).replace(/"/g, "")}`,
       pinnedByCaller,
       transport,
     );
