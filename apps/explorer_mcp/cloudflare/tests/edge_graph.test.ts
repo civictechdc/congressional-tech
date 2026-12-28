@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
@@ -25,7 +25,23 @@ const PUB_URL = `https://congressional-data.spicygov.ai/viewer-publications/rele
 const RELEASE_PREFIX = `viewer-publications/releases/${RELEASE_ID}`;
 const FAST_SEARCH_SRC = path.join(homedir(), "Work/fast-silicon/packages/fast-search/src");
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
-const PYTHON_BIN = path.join(REPO_ROOT, ".venv/bin/python");
+const VIEWER_PUB_SRC = path.join(REPO_ROOT, "packages/viewer_publication/src");
+
+function resolvePythonBin(): string {
+  const candidates = [
+    process.env.PYTHON,
+    path.join(REPO_ROOT, ".venv/bin/python"),
+    "python3",
+  ].filter((candidate): candidate is string => Boolean(candidate));
+  for (const candidate of candidates) {
+    if (candidate.includes(path.sep) && !existsSync(candidate)) continue;
+    const probe = spawnSync(candidate, ["--version"], { stdio: "ignore" });
+    if (!probe.error && probe.status === 0) return candidate;
+  }
+  throw new Error(`No usable Python 3 interpreter found (checked: ${candidates.join(", ")})`);
+}
+
+const PYTHON_BIN = resolvePythonBin();
 
 interface StoredObject {
   bytes: Uint8Array;
@@ -113,7 +129,11 @@ g = build_edge_graph(tables, release_id='${RELEASE_ID}')
 export_edge_graph(g, out, shard_count=4)
 print(json.dumps({k: i for i, k in enumerate(g.node_keys)}))
 `;
-    const stdout = execFileSync(PYTHON_BIN, ["-c", script, dir], { encoding: "utf8" });
+    const pythonPath = [VIEWER_PUB_SRC, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter);
+    const stdout = execFileSync(PYTHON_BIN, ["-c", script, dir], {
+      encoding: "utf8",
+      env: { ...process.env, PYTHONPATH: pythonPath },
+    });
     const nodeIds = JSON.parse(stdout.trim()) as Record<string, number>;
     const bucket = new FakeR2Bucket();
     loadDirIntoBucket(dir, bucket, RELEASE_PREFIX);

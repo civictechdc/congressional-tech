@@ -1,8 +1,9 @@
 """Deterministic CT entity/legislative edge-graph exporter (`csr-v2` + `FSGX0001` + `FSMA0001` + sharded `FSEK0002`).
 
-Reuses the canonical 13-table ``_LOOKUP_KEYS`` definitions from ``archive_ddk_sidecar`` without
-modifying that module, and uses Python stdlib (+ ``pyarrow`` only when reading Parquet releases)
-so ``viewer_publication`` gains zero dependency on ``fast_search`` or paid services.
+Reuses the canonical 13-table ``_LOOKUP_KEYS`` definitions from ``archive_lookup_keys`` (re-exported
+by ``archive_ddk_sidecar``) without importing heavy sidecar dependencies, and uses Python stdlib
+(+ ``pyarrow`` only when reading Parquet releases) so ``viewer_publication`` gains zero dependency
+on ``fast_search`` or paid services.
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ from typing import Any, Literal
 import unicodedata
 import zlib
 
-from .archive_ddk_sidecar import _LOOKUP_KEYS
+from .archive_lookup_keys import LOOKUP_KEYS as _LOOKUP_KEYS
 from .archive_edge_fsek2 import encode_fsek2_shard
 from . import hearing_editions
 
