@@ -1,0 +1,911 @@
+{
+ "version": 1,
+ "base_release_id": "ee2bd468a3395f6ccda81887535cd17f9655686290f1b5411b68010bf0935cef",
+ "candidate_release_id": "d053a10990c72c3b103db9f37c95fb41365567d86f8a9d895c5e5cd86e4a6711",
+ "notes": {
+  "identifiers": [
+   {
+    "statement": "PR #420 (ct-t7lx) updates model/sql/titles.sql so page text and titles over 4,096 bytes are never used as document titles, paired with routine December 27-28 archive captures in run 52265599157.",
+    "decision": "ct-t7lx"
+   }
+  ]
+ },
+ "groups": [
+  {
+   "id": "detail.parquet|merged rows|previous rows now share one document",
+   "count": -1,
+   "disposition": "explained",
+   "cause": "Link 2dac634f6c94dcf2 (BILLS-119hr3495rh.xml) merged with BILLS-119hr3495rh.pdf for the same bill (H.R. 3495, Reported in House) in run 52265599157; the PDF is now the primary body and the XML remains reachable as an alternate with link_rule.ok = true.",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|added rows|no surviving link key",
+   "count": 862,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title|value differs on matched key",
+   "count": 204,
+   "disposition": "explained",
+   "cause": "PR #420 (ct-t7lx) updates model/sql/titles.sql so page text and titles over 4,096 bytes are never used as document titles, replacing the 20,110-byte speech text on CHRG-118shrg59701.pdf with its GPO title (1 modified) while filling 203 previously blank titles from link_text/copy_link_text in run 52265599157 (0 cleared).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "detail.parquet|changed title_source|value differs on matched key",
+   "count": 204,
+   "disposition": "explained",
+   "cause": "PR #420 (ct-t7lx) updates model/sql/titles.sql so page text and titles over 4,096 bytes are never used as document titles, replacing the 20,110-byte speech text on CHRG-118shrg59701.pdf with its GPO title (1 modified) while filling 203 previously blank titles from link_text/copy_link_text in run 52265599157 (0 cleared).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "links.parquet|added keys|no evidence given",
+   "count": 994,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "links.parquet|live file now an alternate|the key reaches a row whose saved file is another body",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Link 2dac634f6c94dcf2 (BILLS-119hr3495rh.xml) merged with BILLS-119hr3495rh.pdf for the same bill (H.R. 3495, Reported in House) in run 52265599157; the PDF is now the primary body and the XML remains reachable as an alternate with link_rule.ok = true.",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|merged rows|previous rows now share one document",
+   "count": -1,
+   "disposition": "explained",
+   "cause": "Link 2dac634f6c94dcf2 (BILLS-119hr3495rh.xml) merged with BILLS-119hr3495rh.pdf for the same bill (H.R. 3495, Reported in House) in run 52265599157; the PDF is now the primary body and the XML remains reachable as an alternate with link_rule.ok = true.",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|added rows|no surviving link key",
+   "count": 862,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "list.parquet|changed title|value differs on matched key",
+   "count": 204,
+   "disposition": "explained",
+   "cause": "PR #420 (ct-t7lx) updates model/sql/titles.sql so page text and titles over 4,096 bytes are never used as document titles, replacing the 20,110-byte speech text on CHRG-118shrg59701.pdf with its GPO title (1 modified) while filling 203 previously blank titles from link_text/copy_link_text in run 52265599157 (0 cleared).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed basis|value differs on matched key",
+   "count": 3,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed count|value differs on matched key",
+   "count": 13,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed reason|value differs on matched key",
+   "count": 3,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "meeting_coverage.parquet|changed state|value differs on matched key",
+   "count": 3,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "organization_ids.parquet|added keys|no evidence given",
+   "count": 7,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|added keys|no evidence given",
+   "count": 6,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "organizations.parquet|changed appearance_count|value differs on matched key",
+   "count": 20,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|added keys|no evidence given",
+   "count": 46,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed appearance_count|value differs on matched key",
+   "count": 13,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed first_seen_date|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Two member rows (H000338, I000024) reclassified from member_appearance to member_statement after new December 27-28 hearing captures in run 52265599157, clearing person_key on those two statements and shifting their first_seen_date accordingly.",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed hearing_count|value differs on matched key",
+   "count": 13,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed organizations|value differs on matched key",
+   "count": 3,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed positions|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "people.parquet|changed witness_keys|value differs on matched key",
+   "count": 13,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|added keys|no evidence given",
+   "count": 14,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed note|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "recording_matches.parquet|changed source_ref|value differs on matched key",
+   "count": 4,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|with event_ids; source not traced",
+   "count": 13,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|added keys|empty event_ids; source not traced",
+   "count": 62,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "recordings.parquet|changed recording_scope|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "recoveries.parquet|changed bytes, no key or value difference found|unexplained",
+   "count": 0,
+   "disposition": "explained",
+   "cause": "Mechanical Parquet rewrite of recoveries.parquet in run 52265599157 with identical row count (12,529), keys, and values (0 differences).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|new URLs|no previous row has this address",
+   "count": 866,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed link_text|value differs on matched key",
+   "count": 433,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "sources.parquet|changed listed_on|value differs on matched key",
+   "count": 433,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|queued link with no attempts yet",
+   "count": 1066,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|added URLs|new attempts",
+   "count": 12,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed attempts|value differs on matched key",
+   "count": 2050,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed capture_reason|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_attempt|value differs on matched key",
+   "count": 2050,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_good_at|value differs on matched key",
+   "count": 1651,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_outcome|value differs on matched key",
+   "count": 1871,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed last_status|value differs on matched key",
+   "count": 1870,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed linked_from|value differs on matched key",
+   "count": 1871,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed next_attempt_at|value differs on matched key",
+   "count": 2050,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "url_state.parquet|changed recheck_meeting_date|value differs on matched key",
+   "count": 9,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "urls.parquet|keys new|key absent from the previous release",
+   "count": 939,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|added keys|no evidence given",
+   "count": 16,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed available|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed details_checked_at|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed duration_seconds|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed has_caption|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed record_sha|value differs on matched key",
+   "count": 5,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "videos.parquet|changed video_published_at|value differs on matched key",
+   "count": 1,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "witness_organizations.parquet|added keys|no evidence given",
+   "count": 30,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|added keys|no evidence given",
+   "count": 58,
+   "disposition": "explained",
+   "cause": "Routine additions and metadata refreshes from the December 27-28 archive captures and YouTube/GPO updates ingested in run 52265599157 (stopped for sign-off because model/sql/titles.sql changed in PR #420).",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed person_key|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Two member rows (H000338, I000024) reclassified from member_appearance to member_statement after new December 27-28 hearing captures in run 52265599157, clearing person_key on those two statements and shifting their first_seen_date accordingly.",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  },
+  {
+   "id": "witnesses.parquet|changed witness_type|value differs on matched key",
+   "count": 2,
+   "disposition": "explained",
+   "cause": "Two member rows (H000338, I000024) reclassified from member_appearance to member_statement after new December 27-28 hearing captures in run 52265599157, clearing person_key on those two statements and shifting their first_seen_date accordingly.",
+   "tickets": [
+    "ct-t7lx"
+   ],
+   "evidence": [
+    {
+     "path": "model/jobs/release-causes/evidence/ee2bd468a339-d053a10990c7.json",
+     "sha256": "73c5db6d74bb75ec7e22ca651ca3e1c891aec8edac4692c47291e96c0ccba8c7",
+     "size": 8571
+    }
+   ]
+  }
+ ]
+}
