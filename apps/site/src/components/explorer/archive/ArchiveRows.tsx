@@ -2,6 +2,7 @@ import {witnessLabel, type RelationState} from '../reader/archive-entities.ts';
 import {ExplorerLink} from './ExplorerLink.tsx';
 import {dateLabels} from '../reader/archive-display.ts';
 import {validUrl} from '../browse/provenance.ts';
+import {SPICYGOV_ORIGIN} from './search-config.ts';
 import {formatLabel} from './ArchiveFormats.tsx';
 import {
   effectiveFormat,
@@ -28,7 +29,9 @@ export const siteBase = () => {
 };
 
 export function PublicLink({url,children,download}:{url:any;children?:any;download?:boolean}){
-  const target=validUrl(url);return target?<a href={target.href} target="_blank" rel="noreferrer" download={download}>{children||target.href}</a>:null;
+  const target=validUrl(url);
+  return target?<a className={target.origin===SPICYGOV_ORIGIN?'archive-measure-pill':undefined}
+    href={target.href} target="_blank" rel="noreferrer" download={download}>{children||target.href}</a>:null;
 }
 
 export function ArchiveRows({

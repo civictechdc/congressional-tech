@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { MeetingCoverage } from './recordings';
 import { withBase } from '../../lib/paths';
 import { allFilters, filtersFromUrl, matches, urlForFilters, type Filters } from './coverage-filters';
 import congressMetadata from '../../data/congress_metadata.json';
 import { createCsvReportSource, type CoverageReportSource } from './report-source';
 import {
+  coverageHeadline,
   formatInt,
   groupBy,
   ordinal,
   pct,
+  rankCommittees,
+  share,
   sumTotals,
   type CongressInfo,
+  type HearingCount,
   type ReportRow,
 } from './data';
 
@@ -39,13 +44,19 @@ const defaultReportSource = createCsvReportSource({
   url: withBase('/data/youtube/youtube_event_id_report.csv'),
 });
 
-export default function Dashboard() {
-  return <CoverageDashboard source={defaultReportSource} />;
+interface RecordingReports {
+  hearings?: HearingCount[];
+  meetings?: MeetingCoverage | null;
 }
 
-export function CoverageDashboard({ source }: { source: CoverageReportSource }) {
+export default function Dashboard(reports: RecordingReports) {
+  return <CoverageDashboard source={defaultReportSource} {...reports} />;
+}
+
+export function CoverageDashboard({ source, hearings = [], meetings }: RecordingReports & { source: CoverageReportSource }) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [filters, setFilters] = useState<Filters>(allFilters);
+  const [fullOnly, setFullOnly] = useState(hearings.length > 0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -118,6 +129,7 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
     );
   }
 
+  const headline = coverageHeadline(allRows);
   const totals = sumTotals(rows);
   const set = (patch: Partial<Filters>) => {
     const next = { ...filters, ...patch };
@@ -128,7 +140,29 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
 
   return (
     <div className="dash">
-      {/* One filter row above the charts; filters scope everything below. */}
+      <section className="dash-headline" aria-label="118th–119th Congress YouTube coverage">
+        <h2 className="dash-card-title">
+          118th–119th Congress
+          {headline.total > 0 && <span> · {formatInt.format(headline.total)} videos</span>}
+        </h2>
+        <div className="dash-kpis">
+          <div className="dash-stat">
+            <strong>{headline.missing}</strong>
+            <span>Missing an official Event ID</span>
+          </div>
+          <div className="dash-stat">
+            <div className="dash-chambers">
+              <strong>{headline.senate} <small>Senate</small></strong>
+              <strong>{headline.joint} <small>Joint</small></strong>
+            </div>
+            <span>Missing an Event ID</span>
+          </div>
+          <div className="dash-stat">
+            <strong>{headline.captioned}</strong>
+            <span>Videos with captions</span>
+          </div>
+        </div>
+      </section>
       <form className="dash-filters" aria-label="Filter the report">
         <label className="dash-filter">
           <span className="dash-filter-label">Congress</span>
@@ -193,13 +227,6 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
         </label>
       </form>
 
-      {/* KPI row */}
-      <div className="dash-kpis">
-        <StatTile label="Total videos" value={totals.total} />
-        <StatTile label="With an Event ID" value={totals.withId} />
-        <StatTile label="Missing an Event ID" value={totals.missing} />
-      </div>
-
       {rows.length === 0 ? (
         <div className="dash-empty">
           <p className="dash-status">
@@ -228,9 +255,9 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
               className="dash-card"
               aria-label="Coverage by congress and party control"
             >
-              <h2 className="dash-card-title">By congress</h2>
+              <h2 className="dash-card-title">By Congress</h2>
               <p className="dash-card-sub">
-                Videos per congress, split by Event ID coverage. Letters mark
+                Videos per Congress, split by Event ID coverage. Letters mark
                 the chamber's party control (D/R).
               </p>
               <CongressColumns rows={rows} />
@@ -238,23 +265,61 @@ export function CoverageDashboard({ source }: { source: CoverageReportSource }) 
           </div>
           <section className="dash-card" aria-label="Committee leaderboard">
             <h2 className="dash-card-title">Committee leaderboard</h2>
+            <div className="dash-switch" role="group" aria-label="Rank committees by">
+              <button type="button" aria-pressed={fullOnly} disabled={!hearings.length}
+                onClick={() => setFullOnly(true)}>Full hearings only</button>
+              <button type="button" aria-pressed={!fullOnly}
+                onClick={() => setFullOnly(false)}>All channel videos</button>
+            </div>
             <p className="dash-card-sub">
-              Ranked by video uploads. Select a committee to explore its hearings.
+              {fullOnly
+                ? 'Ranked by published hearings with a full recording on YouTube or elsewhere. Each hearing counts once.'
+                : 'Ranked by all committee channel uploads, including clips, floor speeches and Shorts.'}
             </p>
-            <Leaderboard rows={rows} />
+            <Leaderboard rows={rows} hearings={fullOnly ? hearings.filter(row => matches(row, filters)) : null} />
           </section>
         </>
       )}
+      {meetings && <ClosedMeetings report={meetings} />}
     </div>
   );
 }
 
-function StatTile({ label, value }: { label: string; value: number }) {
+function ClosedMeetings({ report }: { report: MeetingCoverage }) {
+  const { series, senateStart, closed119, security, withRecording, open, additional } = report;
+  const max = Math.max(...series.map(([, count]) => count));
   return (
-    <div className="dash-stat">
-      <span className="dash-stat-label">{label}</span>
-      <span className="dash-stat-value">{formatInt.format(value)}</span>
-    </div>
+    <section className="dash-card dash-closed" aria-label="Closed meetings by Congress">
+      <figure>
+        <h2 className="dash-card-title">Closed meetings by Congress</h2>
+        <p className="dash-card-sub">All committees, independent of the video filters.</p>
+        <ol className="dash-closed-chart">
+          {series.map(([congress, count]) => (
+            <li key={congress} className={congress === senateStart ? 'dash-senate-start' : undefined}>
+              <span>{ordinal(congress)}</span>
+              <span className="dash-closed-track" aria-hidden="true">
+                <span style={{ width: `${pct(count, max)}%` }} />
+              </span>
+              <strong>{count}</strong>
+            </li>
+          ))}
+        </ol>
+        <figcaption>
+          The line marks the start of Senate coverage.
+          {additional > 0 && ` A separate search found video for ${additional} more open ${additional === 1 ? 'meeting' : 'meetings'} in the 119th.`}
+        </figcaption>
+      </figure>
+      <aside>
+        <h3 className="dash-card-title">Myth We Checked &amp; Killed</h3>
+        <p>
+          Senate tracking began in the {ordinal(senateStart)}, so comparing the 113th and
+          119th alone can’t establish a surge in secrecy. In the 119th, Senate Intelligence (SLIN)
+          and Armed Services (SSAS) held about {Math.round(pct(security, closed119) / 10) * 10}%
+          of closed meetings ({security} of {closed119}), including classified briefings, while
+          <strong> {share(withRecording, open)}</strong> of open meetings had recordings.
+        </p>
+      </aside>
+    </section>
   );
 }
 
@@ -360,30 +425,21 @@ function CoverageDonut({ withId, missing }: { withId: number; missing: number })
   );
 }
 
-/** Committee leaderboard: horizontal stacked bars, values always visible. */
-function Leaderboard({ rows }: { rows: ReportRow[] }) {
-  const committees = [...groupBy(rows, (r) => r.systemCode || `${r.chamber}:${r.committee}`)]
-    .map(([key, group]) => ({
-      key,
-      committee: group[0].committee,
-      chamber: group[0].chamber,
-      systemCode: group[0].systemCode,
-      ...sumTotals(group),
-    }))
-    .filter((entry) => entry.total > 0)
-    .sort((a, b) => b.total - a.total)
-    .slice(0, 12);
+/** The two populations share committee keys, but only uploads have Event ID counts. */
+function Leaderboard({ rows, hearings }: { rows: ReportRow[]; hearings: HearingCount[] | null }) {
+  const committees = rankCommittees(hearings ?? rows);
   const max = committees[0]?.total ?? 0;
 
-  if (committees.length === 0) {
-    return <p className="dash-status">No videos in this slice.</p>;
+  if (!committees.length) {
+    return <p className="dash-status">{hearings ? 'No full hearing recordings' : 'No uploads'} match these filters.</p>;
   }
 
   return (
-    <div>
-      <Legend />
+    <div aria-live="polite">
+      {!hearings && <Legend />}
       <ol className="dash-board">
         {committees.map((entry) => {
+          const withId = entry.missing === null ? null : entry.total - entry.missing;
           const name = entry.committee.replace(/,(?=\S)/g, ', ');
           const displayName = entry.chamber === 'house' && !name.startsWith('House ')
             ? `House ${name}` : name;
@@ -401,17 +457,19 @@ function Leaderboard({ rows }: { rows: ReportRow[] }) {
                 <span className="dash-board-name">{displayName}</span>
               )}
               <span className="dash-board-bar" aria-hidden="true">
-                {entry.withId > 0 && (
+                {withId === null ? (
+                  <span className="dash-board-seg" style={{ width: `${pct(entry.total, max)}%`, background: COLOR_WITH }} />
+                ) : withId > 0 && (
                   <span
                     className="dash-board-seg"
                     style={{
-                      width: `${pct(entry.withId, max)}%`,
+                      width: `${pct(withId, max)}%`,
                       background: COLOR_WITH,
                     }}
-                    title={`Has Event ID: ${formatInt.format(entry.withId)}`}
+                    title={`Has Event ID: ${formatInt.format(withId)}`}
                   />
                 )}
-                {entry.missing > 0 && (
+                {entry.missing !== null && entry.missing > 0 && (
                   <span
                     className="dash-board-seg"
                     style={{
@@ -424,7 +482,7 @@ function Leaderboard({ rows }: { rows: ReportRow[] }) {
               </span>
               <span className="dash-board-value">
                 {formatInt.format(entry.total)}
-                <small>{Math.round(pct(entry.withId, entry.total))}% tagged</small>
+                <small>{withId === null ? 'full hearings' : `${Math.round(pct(withId, entry.total))}% tagged`}</small>
               </span>
             </li>
           );

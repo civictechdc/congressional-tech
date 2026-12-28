@@ -1023,6 +1023,7 @@ export function resolvedIdentity(
     spicyGovLinks: buildSpicyGovLinks(
       identifiers.map((c) => ({scheme: c.source_system, value: c.source_identifier})),
       coverage,
+      {entity_id: cleanString(row.entity_id), kind_detail: cleanString(row.kind_detail)},
     ),
     relationships: enrichedRels,
     relationshipsSummary: summary,

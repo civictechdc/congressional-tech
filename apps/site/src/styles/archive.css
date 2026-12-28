@@ -389,6 +389,16 @@
     border-color var(--ctdc-duration-fast) var(--ctdc-ease);
 }
 
+a.archive-measure-pill {
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.archive-profile-sources li a.archive-measure-pill {
+  margin-block: 2px;
+}
+
 button.archive-measure-pill:hover,
 a.archive-measure-pill:hover {
   background: rgba(16, 67, 120, 0.08);
@@ -772,6 +782,7 @@ span.archive-measure-pill {
 
 .archive-pill-group {
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
   gap: 0.25rem;
   flex-wrap: wrap;

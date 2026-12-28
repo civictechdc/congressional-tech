@@ -436,6 +436,7 @@ def test_explorer_inputs_come_together(tmp_path):
 
 def test_model_job_publishes_pinned_historical_matcher_rows(tmp_path):
     import csv
+    import pyarrow as pa
     import pyarrow.parquet as pq
     from congress_api.retention.provenance import file_pin
     from viewer_publication.archive_model_job import execute, validate_spec
@@ -450,6 +451,9 @@ def test_model_job_publishes_pinned_historical_matcher_rows(tmp_path):
                              method='date window + title', score='60', video_ids='-AxBVdmECic'))
         writer.writerow(dict(package_id='CHRG-114hhrg93915', status='no_video_found', score=''))
         writer.writerow(dict(package_id='CHRG-114hhrg93915', status='not_public', score='0'))
+        for status, score in [('full_recording_offsite', '0.0'), ('full_recording_offsite', '100'),
+                              ('before_channel', '0'), ('no_video_found', '0'), ('clips_only', '42.5')]:
+            writer.writerow(dict(package_id='CHRG-114hhrg93915', status=status, score=score))
     pin = file_pin(source)
     value['historical_recording_matcher'] = dict(path=str(source), **pin)
     pinned = validate_spec(value, base=tmp_path)
@@ -459,12 +463,18 @@ def test_model_job_publishes_pinned_historical_matcher_rows(tmp_path):
     built = execute(pinned)
     output = Path(built['output'])
     artifact = pq.read_table(output / 'historical_recording_matches.parquet')
+    assert artifact.schema.field('score') == pa.field('score', pa.float64(), nullable=True)
     assert artifact.column_names==[*SOURCE_FIELDS,'source_snapshot_sha256','source_record_ordinal']
     rows = artifact.to_pylist()
     assert [(row['source_record_ordinal'],row['package_id'],row['status'],row['score']) for row in rows] == [
         (1,'CHRG-111hhrg54388','full_recording',60),
         (2,'CHRG-114hhrg93915','no_video_found',None),
-        (3,'CHRG-114hhrg93915','not_public',0),
+        (3,'CHRG-114hhrg93915','not_public',None),
+        (4,'CHRG-114hhrg93915','full_recording_offsite',None),
+        (5,'CHRG-114hhrg93915','full_recording_offsite',None),
+        (6,'CHRG-114hhrg93915','before_channel',None),
+        (7,'CHRG-114hhrg93915','no_video_found',None),
+        (8,'CHRG-114hhrg93915','clips_only',42.5),
     ]
     assert all(row['source_snapshot_sha256'] == pin['sha256'] for row in rows)
     assert rows[0]['method'] == 'date window + title' and rows[1]['method'] == ''

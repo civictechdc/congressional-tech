@@ -528,9 +528,9 @@ test('Phase-2 entity detail components render hearings, committees, witnesses, m
     cbo_estimates:[{publication_id:'61570'},{publication_id:'111111111'}],
     floor_votes:[{vote_id:'119-senate-1-337'},{vote_id:'119-senate-1-999999'}],
   }}));
-  assert.equal((dashboardHtml.match(/table=roll_call_votes/g) ?? []).length,1);
-  assert.equal((dashboardHtml.match(/table=cbo_cost_estimates/g) ?? []).length,1);
-  assert.match(dashboardHtml,/61570.*Estimate on SpicyGov/);
+  assert.equal((dashboardHtml.match(/#\/entity\/roll-call-vote\//g) ?? []).length,1);
+  assert.equal((dashboardHtml.match(/Bill and estimates on SpicyGov/g) ?? []).length,1);
+  assert.match(dashboardHtml,/61570.*bill-diff\/119-hr-1.*Bill and estimates on SpicyGov/);
   assert.match(dashboardHtml,/119-senate-1-337.*Vote on SpicyGov/);
   assert(!billHtml.includes('Individual nominee details are unavailable in this release.'));
   const pendingBillHtml=renderToStaticMarkup(React.createElement(SubjectDetail,{
@@ -1066,7 +1066,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
     'detail-00001.parquet',
     'd.file_row_number + 1000 = k.list_row',
     'Explore on SpicyGov →',
-    'congress_bills',
+    '#/entity/bill-diff/119-hr-475',
   ]){
     assert(docHtml.includes(expected),`Missing in ArchiveDetail: ${expected}`);
   }
@@ -1076,9 +1076,9 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
   const hearingHtml=renderToStaticMarkup(React.createElement(HearingDetail,{
     releaseId:relId,
     rawBase:'https://congressional-data.spicygov.ai/',
-    meeting:{event_id:'115538',congress:118,chamber:'house',title:'Oversight Hearing',committees:[],sittings:[],coverage:[],witnesses:[],subjects:[{subject_key:'119-hr-475',bill_id:'119-hr-475'}],transcripts:[],videos:[],documents:[]},
+    meeting:{event_id:'119508',congress:119,chamber:'house',title:'Oversight Hearing',committees:[],sittings:[],coverage:[],witnesses:[],subjects:[{subject_key:'119-hr-475',bill_id:'119-hr-475'}],transcripts:[{package_id:'CHRG-119hhrg65790'}],videos:[],documents:[]},
   }));
-  for(const expected of ['Citable Receipt',relId,'115538','meetings.parquet','Explore on SpicyGov →','committee_meetings']){
+  for(const expected of ['Citable Receipt',relId,'119508','meetings.parquet','Explore on SpicyGov →','#/entity/hearing-video/CHRG-119hhrg65790']){
     assert(hearingHtml.includes(expected),`Missing in HearingDetail: ${expected}`);
   }
   assert(!hearingHtml.includes('Diff in DeltaTrack'));
@@ -1092,7 +1092,7 @@ test('Wave 2 renders citable receipt cards, verified SpicyGov links, accountabil
   for(const expected of ['Citable Receipt',relId,'e5b88f10d3d5a5ea','organizations.parquet']){
     assert(orgReceiptHtml.includes(expected),`Missing in OrganizationDetail: ${expected}`);
   }
-  assert(!orgReceiptHtml.includes('Explore on SpicyGov'),'Organizations have no supported SpicyGov URL filter route');
+  assert.ok(orgReceiptHtml.includes('#/entity/federal-agency/urn%3Aref%3Afederal-register-agency%3A145'));
 
   const {AccountabilityView}=await compile('AccountabilityView.tsx');
   const accHtml=renderToStaticMarkup(React.createElement(AccountabilityView,{
@@ -1772,15 +1772,18 @@ test('profile sources keep a single biography, deduplicate record links and omit
     [],summarizeStandingRelationships([]),coverage);
   const single = renderToStaticMarkup(React.createElement(ProfileSources,{entities:[missing]}));
   assert.match(single,/www\.fec\.gov\/data\/candidate\/H9PA12018/);
-  assert(!single.includes('fec_candidate_history'));
+  assert(!single.includes('https://spicygov.ai/'));
+  // A previously published profile can still carry a retired URL.
+  entities[0].spicyGovLinks = [{value:'P000034', href:'https://spicygov.ai/?table=members', label:'Old profile'}];
   const html = renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:native,entities}));
+  assert(!html.includes('?table='));
   assert.equal((html.match(/bioguide\.congress\.gov/g) ?? []).length,1);
   assert.match(html, /Congressional biography<\/a>.*<summary>Sources<\/summary>.*Bioguide ID.*P000034/s);
   assert.match(html, /www\.fec\.gov\/data\/candidate\/H8NJ03073\/.*Candidate campaign finances/s);
   assert.equal((html.match(/Member profile on SpicyGov/g) ?? []).length, 1);
-  assert.match(html, /table=members.*view=profile.*Member profile on SpicyGov/s);
-  assert.equal((html.match(/Election history on SpicyGov/g) ?? []).length,2);
-  assert.match(html, /table=fec_candidate_history.*view=collection.*Election history on SpicyGov/s);
+  assert.match(html, /#\/entity\/member-of-congress\/P000034.*Member profile on SpicyGov/s);
+  assert.match(html, /www\.fec\.gov\/data\/candidate\/S6NJ00263\//);
+  assert.equal((html.match(/https:\/\/spicygov\.ai\//g) ?? []).length, 1);
   assert(!html.includes('internal-key'));
   assert.equal(renderToStaticMarkup(React.createElement(ProfileSources,{identifiers:[native[1]]})), '');
 });

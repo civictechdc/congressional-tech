@@ -1091,8 +1091,14 @@ export function spicyGovHearingUrl(meeting: any): string | null {
   const chamber = String(meeting.chamber ?? '').trim().toLowerCase();
   if ((!chamber && meeting.chamber_basis !== 'source_chamber_unknown')
       || meeting.chamber_basis === 'meeting_detail_missing') return null;
-  const key = spicyGovMeetingKey(congress, chamber, event_id);
-  return key && spicyGovProfileUrl('committee_meetings', key);
+  if (!spicyGovMeetingKey(congress, chamber, event_id) || !Array.isArray(meeting.transcripts)) return null;
+  // The hearing page is keyed by the printed hearing, never the meeting ID.
+  const packages = new Set<string>();
+  for (const transcript of meeting.transcripts) {
+    const id = String(transcript?.package_id ?? '');
+    if (/^CHRG-(\d{3})[hsj]hrg\d+$/.exec(id)?.[1] === congress) packages.add(id);
+  }
+  return packages.size === 1 ? spicyGovProfileUrl('hearing-video', [...packages][0]) : null;
 }
 
 export function spicyGovBillUrl(billOrKey: any): string | null {
@@ -1100,7 +1106,7 @@ export function spicyGovBillUrl(billOrKey: any): string | null {
   const bill_id = String(typeof billOrKey === 'object'
     ? billOrKey.bill_id ?? billOrKey.subject_key ?? '' : billOrKey).trim().toLowerCase();
   if (!/^[1-9][0-9]{0,2}-(?:hr|s|[hs](?:j|con)?res)-[1-9][0-9]*$/.test(bill_id)) return null;
-  return spicyGovProfileUrl('congress_bills', {bill_id});
+  return spicyGovProfileUrl('bill-diff', bill_id);
 }
 
 export function formatDuration(seconds: number | null | undefined): string | null {

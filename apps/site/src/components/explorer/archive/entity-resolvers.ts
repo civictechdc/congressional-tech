@@ -11,59 +11,68 @@
 import {hasSpicyGovCommittee} from './spicygov-coverage.ts';
 import {SPICYGOV_ORIGIN} from './search-config.ts';
 
+type Archetype =
+  | 'member-of-congress' | 'congressional-committee' | 'federal-agency'
+  | 'corporate-family' | 'pac-committee' | 'federal-judge' | 'healthcare-provider'
+  | 'nonprofit' | 'hospital-research' | 'lobbyist-witness'
+  | 'hearing-video' | 'bill-diff' | 'nomination' | 'roll-call-vote';
+
 export interface EntitySchemeInfo {
   readonly label: string;
   readonly concept: string;
   readonly multiplicity: 'once_per_entity' | 'multiple';
   readonly resolver?: string;
-  readonly dashboard?: {table: string; column: string; label: string; format: RegExp; collection?: boolean};
+  readonly dashboard?: {
+    archetype: Archetype;
+    label: string;
+    format: RegExp;
+    key?: (value: string) => string;
+  };
 }
 
-// SpicyGov's collection routes accept a single grouping key. Every other
-// dashboard needs the complete record identity in declared column order.
-export function spicyGovProfileUrl(
-  table: string, key: Record<string, string>, view: 'profile' | 'collection' = 'profile',
-): string {
-  const where = Object.entries(key).map(([column, value]) => ({column, value}));
-  return `${SPICYGOV_ORIGIN}/?${new URLSearchParams({table, where: JSON.stringify(where), view})}`;
+export function spicyGovProfileUrl(archetype: Archetype, key: string): string {
+  return `${SPICYGOV_ORIGIN}/#/entity/${archetype}/${encodeURIComponent(key)}`;
 }
 
 export const ENTITY_SCHEMES: Readonly<Record<string, EntitySchemeInfo>> = {
   bioguide: {
-    dashboard: {table: 'members', column: 'bioguide_id', label: 'Member profile', format: /^[A-Z][0-9]{6}$/},
+    dashboard: {archetype: 'member-of-congress', label: 'Member profile', format: /^[A-Z][0-9]{6}$/},
     label: 'Bioguide ID',
     concept: 'urn:ddk:legislative:concept:bioguide-id',
     multiplicity: 'once_per_entity',
     resolver: 'https://bioguide.congress.gov/search/bio/$1',
   },
   fec_candidate: {
-    dashboard: {table: 'fec_candidate_history', column: 'candidate_id', label: 'Election history', format: /^[A-Z][A-Z0-9]{8}$/, collection: true},
     label: 'FEC Candidate ID',
     concept: 'urn:ddk:fec:concept:candidate-id',
     multiplicity: 'multiple',
     resolver: 'https://www.fec.gov/data/candidate/$1/',
   },
   fec_committee: {
-    dashboard: {table: 'fec_committees', column: 'committee_id', label: 'Campaign committee', format: /^C[0-9]{8}$/},
+    dashboard: {archetype: 'pac-committee', label: 'Campaign committee', format: /^C[0-9]{8}$/},
     label: 'FEC Committee ID',
     concept: 'urn:ddk:fec:concept:committee-id',
     multiplicity: 'once_per_entity',
     resolver: 'https://www.fec.gov/data/committee/$1/',
   },
   sam: {
-    dashboard: {table: 'sam_entities', column: 'uei', label: 'Federal registrations', format: /^[A-Z0-9]{12}$/, collection: true},
+    dashboard: {archetype: 'corporate-family', label: 'Company profile', format: /^[A-Z0-9]{12}$/},
     label: 'SAM.gov UEI',
     concept: 'urn:ddk:entity:concept:uei',
     multiplicity: 'once_per_entity',
     resolver: 'https://sam.gov/search/?index=ei&q=$1',
   },
   sec: {
+    dashboard: {archetype: 'corporate-family', label: 'Company profile', format: /^(?!0+$)[0-9]{1,10}$/,
+      key: value => `cik:${value.padStart(10, '0')}`},
     label: 'SEC CIK',
     concept: 'urn:ddk:corporate:concept:sec-cik',
     multiplicity: 'once_per_entity',
     resolver: 'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=$1',
   },
   ein: {
+    dashboard: {archetype: 'corporate-family', label: 'Company profile', format: /^(?!00-?0{7}$)[0-9]{2}-?[0-9]{7}$/,
+      key: value => value.replace('-', '')},
     label: 'IRS EIN',
     concept: 'urn:ddk:entity:concept:ein',
     multiplicity: 'multiple',
@@ -81,6 +90,7 @@ export const ENTITY_SCHEMES: Readonly<Record<string, EntitySchemeInfo>> = {
     resolver: 'https://banks.data.fdic.gov/bankfind-suite/bankfind/details/$1',
   },
   nppes: {
+    dashboard: {archetype: 'healthcare-provider', label: 'Provider profile', format: /^[12][0-9]{9}$/},
     label: 'CMS NPI',
     concept: 'urn:ddk:healthcare:concept:npi',
     multiplicity: 'once_per_entity',
@@ -92,32 +102,32 @@ export const ENTITY_SCHEMES: Readonly<Record<string, EntitySchemeInfo>> = {
     multiplicity: 'multiple',
   },
   lda_registrant: {
-    dashboard: {table: 'lobbying_registrants', column: 'registrant_id', label: 'Lobbying registrant', format: /^[0-9]+$/},
     label: 'LDA Registrant ID',
     concept: 'urn:ddk:lobbying:concept:lda-registrant-id',
     multiplicity: 'multiple',
   },
   lda_client: {
-    dashboard: {table: 'lobbying_clients', column: 'client_id', label: 'Lobbying client', format: /^[0-9]+$/},
     label: 'LDA Client ID',
     concept: 'urn:ddk:lobbying:concept:lda-client-id',
     multiplicity: 'multiple',
   },
   federal_register_agency: {
+    dashboard: {archetype: 'federal-agency', label: 'Agency profile', format: /^[1-9][0-9]*$/,
+      key: value => `urn:ref:federal-register-agency:${value}`},
     label: 'Federal Register Agency',
     concept: 'urn:ddk:regulatory:concept:federal-register-agency-id',
     multiplicity: 'once_per_entity',
     resolver: 'https://www.federalregister.gov/agencies/$1',
   },
   regulations_gov_agency: {
-    dashboard: {table: 'agency_stats', column: 'agency_code', label: 'Agency rulemaking', format: /^[A-Z0-9-]+$/},
+    dashboard: {archetype: 'federal-agency', label: 'Agency profile', format: /^[A-Z][A-Z0-9-]*$/},
     label: 'Regulations.gov Agency',
     concept: 'urn:ddk:regulatory:concept:agency-code',
     multiplicity: 'multiple',
     resolver: 'https://www.regulations.gov/search?filter=$1',
   },
   house_committee: {
-    dashboard: {table: 'committees', column: 'system_code', label: 'Committee profile', format: /^[a-z]{4}[a-z0-9]{2}$/},
+    dashboard: {archetype: 'congressional-committee', label: 'Committee profile', format: /^[a-z]{4}[a-z0-9]{2}$/},
     label: 'Committee Code',
     concept: 'urn:ddk:legislative:concept:committee-code',
     multiplicity: 'once_per_entity',
@@ -189,6 +199,7 @@ export const ENTITY_SCHEMES: Readonly<Record<string, EntitySchemeInfo>> = {
     resolver: 'https://nces.ed.gov/collegenavigator/?id=$1',
   },
   fjc: {
+    dashboard: {archetype: 'federal-judge', label: 'Judge profile', format: /^[1-9][0-9]*$/},
     label: 'FJC Judge NID',
     concept: 'urn:ddk:judicial:concept:fjc-nid',
     multiplicity: 'once_per_entity',
@@ -202,6 +213,9 @@ const SCHEME_ALIASES: Readonly<Record<string, string>> = {
   sec_cik: 'sec',
   npi: 'nppes',
   bioguide_id: 'bioguide',
+  fjc_nid: 'fjc',
+  committee_code: 'house_committee',
+  senate_committee: 'house_committee',
   fr_agency: 'federal_register_agency',
   fr_id: 'federal_register_agency',
   federal_register: 'federal_register_agency',
@@ -240,33 +254,66 @@ export function externalEntityIdUrl(scheme: string, value: string): string | nul
 
 export interface SpicyGovDeepLink {
   readonly label: string;
-  readonly dataset: string;
-  readonly column: string;
   readonly value: string;
   readonly href: string;
 }
 
 export type DashboardCoverage = {
-  fec_candidate: (id: string) => boolean;
   regulations_gov_agency: (code: string) => boolean;
 };
+
+type DirectoryIdentity = {entity_id: string | null; kind_detail?: string | null};
+
+// An EIN does not by itself distinguish a business from a school or charity.
+function einRoute(kind?: string | null) {
+  switch (kind) {
+    case 'irs_exempt_organization':
+    case 'nonprofit':
+      return {archetype: 'nonprofit', label: 'Nonprofit profile'} as const;
+    case 'postsecondary_institution':
+    case 'postsecondary_system':
+    case 'education_organization':
+    case 'healthcare_organization':
+      return {archetype: 'hospital-research', label: 'Institution profile'} as const;
+  }
+}
 
 export function buildSpicyGovLinks(
   identifiers: ReadonlyArray<{ scheme: string; value: string }>,
   coverage?: DashboardCoverage,
+  identity?: DirectoryIdentity,
 ): SpicyGovDeepLink[] {
   const links = new Map<string, SpicyGovDeepLink>();
+  const id = identity?.entity_id;
+  const entityId = id && /^(?:org|person|gov_unit|ref_org|ref_person):[A-Za-z0-9._-]{1,64}$/.test(id) ? id : null;
+  let needsDirectory = false;
   for (const item of identifiers) {
     const scheme = normalizeEntityScheme(item.scheme);
-    const route = ENTITY_SCHEMES[scheme]?.dashboard;
-    if (!route) continue;
+    const info = ENTITY_SCHEMES[scheme];
     const value = scheme === 'house_committee' ? item.value.trim().toLowerCase() : item.value.trim();
-    if (!route.format.test(value) || (scheme === 'house_committee' && !hasSpicyGovCommittee(value))) continue;
-    // An issuer can assign an ID even when SpicyGov has no corresponding rows.
-    if ((scheme === 'fec_candidate' || scheme === 'regulations_gov_agency') && !coverage?.[scheme](value)) continue;
-    const {table, column, label, collection} = route;
-    const href = spicyGovProfileUrl(table, {[column]: value}, collection ? 'collection' : 'profile');
-    links.set(href, {label: `${label} on SpicyGov`, dataset: table, column, value, href});
+    if (!value || !info) continue;
+    const route = info.dashboard;
+    if (!route) {
+      // The lobbyist page accepts a resolved person ID, not the numeric filing ID.
+      if (scheme === 'lda_lobbyist' && entityId?.startsWith('person:')) {
+        const href = spicyGovProfileUrl('lobbyist-witness', entityId);
+        links.set(href, {label: 'Lobbyist profile on SpicyGov', value, href});
+      }
+      needsDirectory = true;
+      continue;
+    }
+    if (!route.format.test(value)) continue;
+    if (scheme === 'house_committee' && !hasSpicyGovCommittee(value)) continue;
+    if (scheme === 'regulations_gov_agency' && coverage && !coverage[scheme](value)) continue;
+    const {archetype, label} = scheme === 'ein' ? einRoute(identity?.kind_detail) ?? route : route;
+    const href = spicyGovProfileUrl(archetype, route.key?.(value) ?? value);
+    links.set(href, {label: `${label} on SpicyGov`, value, href});
+  }
+  // Only a resolved public crosswalk row can supply this ID. Multiple unsupported
+  // identifiers for the same entity still lead to a single directory entry.
+  if (!links.size && needsDirectory && entityId) {
+    const href = `${SPICYGOV_ORIGIN}/entities/?id=${encodeURIComponent(entityId)}`;
+    links.set(href, {label: 'Entity profile on SpicyGov', value: entityId, href});
   }
   return [...links.values()];
 }

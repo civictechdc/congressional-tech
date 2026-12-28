@@ -1,4 +1,4 @@
-import type { ReportRow } from './data.ts';
+import type { CommitteeRow, ReportRow } from './data.ts';
 
 export interface Filters {
   congress: string;
@@ -8,7 +8,7 @@ export interface Filters {
 
 export const allFilters: Filters = { congress: 'all', chamber: 'all', control: 'all' };
 
-export function matches(row: ReportRow, filters: Filters) {
+export function matches(row: CommitteeRow, filters: Filters) {
   return (filters.congress === 'all' || String(row.congress) === filters.congress) &&
     (filters.chamber === 'all' || row.chamber === filters.chamber) &&
     (filters.control === 'all' || row.control === filters.control);

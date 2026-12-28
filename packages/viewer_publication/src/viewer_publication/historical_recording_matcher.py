@@ -17,7 +17,7 @@ SOURCE_FIELDS = (
 
 
 def matcher_input(scratch, pin):
-    """Preserve physical row order and all source values, including empty strings."""
+    """Keep source order and provenance. Only YouTube matches have a rank."""
     raw = Path(pin['path']).read_bytes()
     digest = sha256(raw).hexdigest()
     if len(raw) != pin['size'] or digest != pin['sha256']:
@@ -30,13 +30,16 @@ def matcher_input(scratch, pin):
         if None in row or None in row.values() or not row['package_id'].strip():
             raise ValueError(f'Invalid historical recording matcher CSV record {ordinal}')
         score = row['score']
-        if score and not re.fullmatch(r'-?(0|[1-9][0-9]{0,4})', score):
+        if score and not re.fullmatch(r'-?(0|[1-9][0-9]{0,4})(\.[0-9]+)?', score):
             raise ValueError(f'Invalid historical recording matcher score at record {ordinal}')
-        value = int(score) if score else None
-        if value is not None and (not -32768 <= value <= 32767 or str(value) != score):
+        value = float(score) if score else None
+        if value is not None and not -32768 <= value <= 32767:
             raise ValueError(f'Invalid historical recording matcher score at record {ordinal}')
+        # Older snapshots include both zero placeholders and offsite link ranks.
+        if row['status'] not in ('full_recording', 'clips_only'):
+            value = None
         rows.append(dict(row, score=value, source_snapshot_sha256=digest,
                          source_record_ordinal=ordinal))
-    fields = {name: 'Int16' if name == 'score' else 'Utf8' for name in SOURCE_FIELDS}
+    fields = {name: 'Float64' if name == 'score' else 'Utf8' for name in SOURCE_FIELDS}
     return json_input(scratch, 'historical_recording_matcher_input', rows,
                       **fields, source_snapshot_sha256='Utf8', source_record_ordinal='Int64')
