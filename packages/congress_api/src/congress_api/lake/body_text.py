@@ -261,7 +261,8 @@ def copy_selection_steps(*, with_listing=False):
             s.stored_bytes IS NOT NULL AND NOT coalesce(s.conflict,false) AS copy_usable
             FROM body_storage s'''))
     steps.append(dict(name='body_copies', materialize=True, sql='''SELECT * FROM (
-        SELECT *,row_number() OVER (
+        SELECT *,bool_and(cut_off) OVER (PARTITION BY body_sha) AS body_cut_off,
+            row_number() OVER (
             PARTITION BY body_sha
             ORDER BY copy_usable DESC,stored_bytes IS NULL,
                 CASE stored_suffix WHEN '' THEN 0 WHEN '.gz' THEN 1 ELSE 2 END) AS choice
@@ -384,7 +385,7 @@ def plan(*, captures, engine, work, decided_at, local_root=None, existing=None, 
         cast(row_number() OVER (ORDER BY {congress[0]} DESC NULLS LAST,s.latest DESC NULLS LAST,k.body_sha) AS BIGINT)
             AS position
         FROM candidates k LEFT JOIN body_copies s ON k.body_sha=s.body_sha{congress[1]}
-        WHERE NOT coalesce(s.cut_off,false)'''))
+        WHERE NOT coalesce(s.body_cut_off,false)'''))
     queries = [dict(name='work_items', sql='SELECT count(*) AS n,count(congress) AS with_congress FROM pending_bodies'),
                dict(name='unselected_current_attempts', sql='''SELECT count(*) AS n FROM selected_body_readings s
                    RIGHT ANTI JOIN current_body_attempts r ON s.body_sha=r.body_sha AND s.parser=r.parser
