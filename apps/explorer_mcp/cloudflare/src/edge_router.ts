@@ -24,6 +24,7 @@ import {
   isPlainObject,
   parseStrictJson,
   releasePinnedHeaders,
+  sha256Hex,
   type EdgeR2BucketLike,
   type EdgeTransportOptions,
 } from "./edge_transport.ts";
@@ -104,12 +105,21 @@ export async function handleEdgeRequest(
   const releasePrefix = `${basePrefix}/${releaseId}`;
   const transport = new EdgeR2Transport(env.EDGE_BUCKET, transportOptions);
 
+  const canonicalBody = (value: unknown): string => {
+    if (Array.isArray(value)) return `[${value.map(canonicalBody).join(",")}]`;
+    if (isPlainObject(value)) {
+      return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonicalBody(value[k])}`).join(",")}}`;
+    }
+    return JSON.stringify(value);
+  };
+  const bodyHash = (await sha256Hex(new TextEncoder().encode(`${pathname}\0${canonicalBody(bodyObj)}`))).slice(0, 16);
+
   try {
     if (pathname === "/v1/search") {
       const { result, etag } = await handleLexicalMetadataSearch(transport, releasePrefix, releaseId, bodyObj);
       const headers = releasePinnedHeaders(
         releaseId,
-        etag ?? `${releaseId}:ct_metadata`,
+        `${releaseId}:${bodyHash}:${etag ?? "ct_metadata"}`,
         pinnedByCaller,
         transport,
       );
@@ -131,7 +141,7 @@ export async function handleEdgeRequest(
     }
     const headers = releasePinnedHeaders(
       releaseId,
-      etag ?? `${releaseId}:${pathname}`,
+      `${releaseId}:${bodyHash}:${etag ?? pathname}`,
       pinnedByCaller,
       transport,
     );

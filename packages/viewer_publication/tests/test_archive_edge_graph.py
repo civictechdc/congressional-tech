@@ -1,8 +1,12 @@
-"""Tests for deterministic CT edge-graph pack builder (`csr-v2` + `FSGX0001` + `FSMA0001` + sharded `FSEK0002`)."""
+"""Tests for deterministic CT edge-graph pack builder (`csr-v2` + `FSGX0001` + `FSMA0001` + binary `FSEK0002`)."""
 from __future__ import annotations
 
 import json
-import struct
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -30,10 +34,15 @@ from viewer_publication.archive_edge_graph import (
     export_edge_graph,
     export_edge_graph_from_release,
     find_paths,
+    main as edge_graph_main,
     parse_fsgx_header,
     parse_fsma_bytes,
     traverse_neighbors,
 )
+
+_FAST_SEARCH_ROOT = Path.home() / 'Work' / 'fast-silicon' / 'packages' / 'fast-search'
+_FAST_SEARCH_SRC = _FAST_SEARCH_ROOT / 'src'
+_MACRO_ROUTES_MJS = _FAST_SEARCH_ROOT / 'examples' / 'cloudflare-worker' / 'macro_routes.mjs'
 
 
 def _sample_tables() -> dict[str, list[dict]]:
@@ -67,7 +76,7 @@ def _sample_tables() -> dict[str, list[dict]]:
                 'sponsor_bioguide_id': 'M000001',
                 'introduced': '2023-02-01',
                 'committees': ['hsag00'],
-                'related_bills': [{'bill_id': '118-s-1', 'type': 'identical'}],
+                'related_bills': [{'bill_id': '118-s-1', 'relationship_types': [{'type': 'Identical bill'}]}],
             },
             {'bill_id': '118-s-1', 'sponsor_bioguide_id': 'M000002', 'introduced': '2023-02-02', 'committees': []},
         ],
@@ -139,10 +148,17 @@ def test_build_and_export_round_trip_with_wire_invariants(tmp_path):
         release_id=release_id,
         cited_authorities=[{'link_key': 'd2', 'cited_reference': 'cfr:40-50'}],
     )
-    assert graph.reprint_edge_count >= 2  # bill identical reprint + detail duplicate edition
+    # Real CT `related_bills.relationship_types: [{'type': 'Identical bill'}]` flags reprint edge!
+    assert graph.reprint_edge_count >= 2
     assert graph.cited_authority_edge_count == 3
-    assert graph.conduit_node_count == 3  # state:CA, chamber:house, chamber:senate
-    assert len(graph.quarantined_edge_indices) == 2  # orgA <-> orgB cycle
+    assert graph.conduit_node_count == 3
+    assert len(graph.quarantined_edge_indices) == 2
+    hr1 = graph.node_keys.index('bills:118-hr-1')
+    s1 = graph.node_keys.index('bills:118-s-1')
+    assert any(
+        e.source == hr1 and e.target == s1 and (e.edge_flags & EDGE_FLAG_REPRINT_LINK)
+        for e in graph.edges
+    )
 
     # Verify csr-v2 wire layout and strict inverse polarity (`ATTR_ASSERTED == 0` on inverse half)
     csr_bytes, csr_meta = encode_csr_v2_bytes(graph)
@@ -158,11 +174,9 @@ def test_build_and_export_round_trip_with_wire_invariants(tmp_path):
             target, attrs, _, _, _, quarantined = CSR_RECORD_STRUCT.unpack_from(csr_bytes, base + dir_bytes + rec_i * 33)
             assert 0 <= target < nodes
             assert quarantined in (0, 1)
-            is_inv = bool(attrs & ATTR_INVERSE)
-            is_asrt = bool(attrs & ATTR_ASSERTED)
-            assert is_inv == bool(inv_idx)
+            assert bool(attrs & ATTR_INVERSE) == bool(inv_idx)
             if inv_idx == 1:
-                assert not is_asrt
+                assert not (attrs & ATTR_ASSERTED)
 
     # Export twice and assert byte-identical determinism across all artifacts
     out1 = tmp_path / 'run1'
@@ -198,26 +212,82 @@ def test_build_and_export_round_trip_with_wire_invariants(tmp_path):
     with pytest.raises(PermissionError, match='enclave_private'):
         parse_fsma_bytes((private_dir / 'graph.fsma').read_bytes())
 
-    # FSMA0001 round-trip (plain + zlib compressed)
+    # FSMA0001 exact STPGC beta_1 invariance + zlib round-trip
     fsma_plain = parse_fsma_bytes((out1 / 'graph.fsma').read_bytes())
+    stpgc = fsma_plain['meta']['stpgc']
+    assert stpgc['beta1_full'] == stpgc['beta1_2core'] == stpgc['beta1_quotient']
+    assert stpgc['beta1_full'] >= 0
     assert not fsma_plain['compressed']
-    assert fsma_plain['meta']['nodes'] == nodes
     fsma_zlib = parse_fsma_bytes(encode_fsma_bytes(graph, compress=True))
     assert fsma_zlib['compressed']
     assert fsma_zlib['supernodes'] == fsma_plain['supernodes']
 
-    # Sharded FSEK0002 manifest checks
+    # True binary FSEK0002 shard manifest checks (4096 B FSP2 slotted pages)
     ek_manifest, shard_blobs = build_exact_key_shard_manifest(graph, shard_count=4)
     assert ek_manifest['hashAlgorithm'] == 'sha256_compact_be_u32_mod'
     assert ek_manifest['shardCount'] == 4
-    assert sum(len(blob.splitlines()) for blob in shard_blobs.values()) == ek_manifest['totalKeys']
+    for shard in ek_manifest['shards']:
+        meta_url = shard['assets']['exactKeysV2Meta']['url']
+        pages_url = shard['assets']['exactKeysV2Pages']['url']
+        meta_b = shard_blobs[shard['shardId']][meta_url]
+        pages_b = shard_blobs[shard['shardId']][pages_url]
+        assert meta_b[:8] == b'FSEK0002'
+        assert pages_b[:4] == b'FSP2'
+        assert len(pages_b) % 4096 == 0
+
+
+@pytest.mark.skipif(not _MACRO_ROUTES_MJS.is_file() or shutil.which('node') is None, reason='fast-search or node unavailable')
+def test_fsma_and_fsek2_cross_engine_parity_with_fast_search(tmp_path):
+    graph = build_edge_graph(_sample_tables(), release_id='d' * 64)
+    export_edge_graph(graph, tmp_path, shard_count=4)
+
+    # 1. Parse exported graph.fsma directly via fast-search macro_routes.mjs::parseFsmaBytesJs()
+    script = (
+        f"import fs from 'node:fs';"
+        f"import {{ parseFsmaBytesJs }} from {_MACRO_ROUTES_MJS.as_uri()!r};"
+        f"const bytes = new Uint8Array(fs.readFileSync({str(tmp_path / 'graph.fsma')!r}));"
+        f"const parsed = await parseFsmaBytesJs(bytes);"
+        f"console.log(JSON.stringify({{ nodes: parsed.nodes, stpgc: parsed.stpgc }}));"
+    )
+    res = subprocess.run(['node', '--input-type=module', '-e', script], check=True, capture_output=True, text=True)
+    out = json.loads(res.stdout.strip())
+    assert out['nodes'] == len(graph.node_keys)
+    assert out['stpgc']['beta1_full'] == out['stpgc']['beta1_2core'] == out['stpgc']['beta1_quotient']
+
+    # 2. Open exported binary FSEK0002 shard directly via fast_search.exact_fsek2.MmapExactKeyV2Index
+    ek_manifest = json.loads((tmp_path / 'exact_keys_manifest.json').read_text())
+    target_shard = ek_manifest['shards'][0]
+    meta_path = tmp_path / target_shard['assets']['exactKeysV2Meta']['url']
+    pages_path = tmp_path / target_shard['assets']['exactKeysV2Pages']['url']
+    env = {**os.environ, 'PYTHONPATH': str(_FAST_SEARCH_SRC)}
+    py_code = (
+        'import json, sys; from pathlib import Path; '
+        'from fast_search.exact_fsek2 import MmapExactKeyV2Index; '
+        'idx = MmapExactKeyV2Index.open(Path(sys.argv[1]), verify_sha256=True, verify_page_crc=True); '
+        'print(json.dumps({"num_docs": idx.num_docs, "num_pages": idx.num_pages})); idx.close()'
+    )
+    py_res = subprocess.run([sys.executable, '-c', py_code, str(meta_path)], env=env, check=True, capture_output=True, text=True)
+    fsek_info = json.loads(py_res.stdout.strip())
+    assert fsek_info['num_docs'] == len(graph.node_keys)
+    assert fsek_info['num_pages'] >= 1
+
+
+def test_dedup_edges_preserves_conflict_regardless_of_arrival_order():
+    base_org = {'org_id': 'orgX', 'parent_org_id': 'orgY'}
+    t1 = {**{k: [] for k in EDGE_GRAPH_TABLES}, 'organizations': [{**base_org, 'has_conflict': False}, {**base_org, 'has_conflict': True}]}
+    t2 = {**{k: [] for k in EDGE_GRAPH_TABLES}, 'organizations': [{**base_org, 'has_conflict': True}, {**base_org, 'has_conflict': False}]}
+    g1 = build_edge_graph(t1, release_id='e' * 64)
+    g2 = build_edge_graph(t2, release_id='e' * 64)
+    assert g1.edges == g2.edges
+    assert len(g1.edges) == 1
+    assert g1.edges[0].conflict is True
+    assert g1.edges[0].provenance == 'ASSERTED'
 
 
 def test_planted_negative_controls_cycle_hub_cap_conduit_and_inverse():
     graph = build_edge_graph(_sample_tables(), release_id='b' * 64)
     idx_of = graph.node_keys.index
 
-    # Cycle termination & quarantine flag
     org_a = idx_of('organizations:orgA')
     org_nbrs = traverse_neighbors(graph, org_a, include_quarantined=False)
     assert all(n['predicate'] != Predicate.ORG_PARENT.name for n in org_nbrs['neighbors'])
@@ -225,14 +295,12 @@ def test_planted_negative_controls_cycle_hub_cap_conduit_and_inverse():
     assert any(n['predicate'] == Predicate.ORG_PARENT.name and n['quarantined'] for n in org_all['neighbors'])
     assert any(n['direction'] == 'inverse' and not n['asserted'] for n in org_all['neighbors'])
 
-    # Hub cap truncation indicator
     hub = idx_of('members:M000001')
     capped = traverse_neighbors(graph, hub, max_hub_degree=2)
     assert capped['truncated'] is True
     assert capped['total_degree'] > 2
     assert capped['returned_count'] == 2
 
-    # Unilateral cited_authority inverse direction polarity
     cited_target = idx_of('authority:public_law:117-58')
     inv = traverse_neighbors(graph, cited_target, direction='inverse')
     assert len(inv['neighbors']) == 1
@@ -240,7 +308,6 @@ def test_planted_negative_controls_cycle_hub_cap_conduit_and_inverse():
     assert inv['neighbors'][0]['asserted'] is False
     assert inv['neighbors'][0]['provenance'] == 'DERIVED'
 
-    # Conduit transit blocking (M000001 -> state:CA -> M000002 blocked)
     m2 = idx_of('members:M000002')
     blocked = find_paths(graph, hub, m2, max_hops=2, block_conduit_transit=True)
     assert blocked['paths'] == []
@@ -248,15 +315,12 @@ def test_planted_negative_controls_cycle_hub_cap_conduit_and_inverse():
     allowed = find_paths(graph, hub, m2, max_hops=2, block_conduit_transit=False)
     assert any(idx_of('state:CA') in p for p in allowed['paths'])
 
-    # Reprint exclusion hides duplicate edition edge
     d1, d2 = idx_of('detail:d1'), idx_of('detail:d2')
-    with_rep = find_paths(graph, d1, d2, max_hops=1, exclude_reprints=False)
-    without_rep = find_paths(graph, d1, d2, max_hops=1, exclude_reprints=True)
-    assert [d1, d2] in with_rep['paths']
-    assert without_rep['paths'] == []
+    assert [d1, d2] in find_paths(graph, d1, d2, max_hops=1, exclude_reprints=False)['paths']
+    assert find_paths(graph, d1, d2, max_hops=1, exclude_reprints=True)['paths'] == []
 
 
-def test_export_edge_graph_from_parquet_release(tmp_path):
+def test_export_edge_graph_from_parquet_release_and_cli_cited_authorities(tmp_path, monkeypatch):
     release_dir = tmp_path / 'release'
     release_dir.mkdir()
     for name, rows in _sample_tables().items():
@@ -268,3 +332,13 @@ def test_export_edge_graph_from_parquet_release(tmp_path):
     manifest = export_edge_graph_from_release(release_dir, release_id='c' * 64, out_dir=out_dir, shard_count=2)
     assert manifest['format'] == 'ct-edge-graph/v1'
     assert json.loads((out_dir / 'edge_graph_manifest.json').read_text())['nodes'] == manifest['nodes']
+
+    cited_path = tmp_path / 'cited.jsonl'
+    cited_path.write_text(json.dumps({'link_key': 'd2', 'cited_reference': 'cfr:40-50'}) + '\n', encoding='utf-8')
+    cli_out = tmp_path / 'cli_out'
+    monkeypatch.setattr(sys, 'argv', [
+        'archive_edge_graph', '--release-dir', str(release_dir), '--release-id', 'c' * 64,
+        '--out-dir', str(cli_out), '--shards', '2', '--cited-authorities', str(cited_path),
+    ])
+    edge_graph_main()
+    assert json.loads((cli_out / 'edge_graph_manifest.json').read_text())['citedAuthorityEdges'] == 1

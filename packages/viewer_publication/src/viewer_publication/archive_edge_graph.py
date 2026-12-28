@@ -23,6 +23,7 @@ import unicodedata
 import zlib
 
 from .archive_ddk_sidecar import _LOOKUP_KEYS
+from .archive_edge_fsek2 import encode_fsek2_shard
 from . import hearing_editions
 
 # ---------------------------------------------------------------------------
@@ -653,8 +654,20 @@ def build_edge_graph(
                 continue
             rel_id = _key_text(rel.get('bill_id') or rel.get('related_bill_id'))
             rel_type = (_key_text(rel.get('type') or rel.get('relationship_type') or '') or '').lower()
+            rel_types: set[str] = set()
+            for rt in _as_list(rel.get('relationship_types')):
+                rt_text = _key_text(
+                    rt.get('type') or rt.get('relationship_type') or rt.get('name')
+                    if isinstance(rt, Mapping) else rt
+                )
+                if rt_text:
+                    rel_types.add(rt_text.lower())
             if rel_id and rel_id != bill_id:
-                is_reprint = rel_type in _REPRINT_BILL_TYPES or bool(rel.get('is_reprint'))
+                is_reprint = (
+                    bool(rel_types & _REPRINT_BILL_TYPES)
+                    or rel_type in _REPRINT_BILL_TYPES
+                    or bool(rel.get('is_reprint'))
+                )
                 add_edge(
                     nk,
                     ensure_node('bills', rel_id),
@@ -829,7 +842,7 @@ def build_edge_graph(
         t_id = key_to_id[dst_k]
         sig = (s_id, t_id, pred_i, sy, ey, flags)
         prev = dedup_edges.get(sig)
-        if prev is None or (prev.provenance != 'ASSERTED' and prov == 'ASSERTED'):
+        if prev is None:
             dedup_edges[sig] = GraphEdge(
                 source=s_id,
                 target=t_id,
@@ -838,11 +851,28 @@ def build_edge_graph(
                 start_year=sy,
                 end_year=ey,
                 current=True,
-                conflict=conflict or (prev.conflict if prev else False),
-                edge_flags=flags | (prev.edge_flags if prev else 0),
+                conflict=bool(conflict),
+                edge_flags=flags,
                 time_precision=TIME_PRECISION_YEAR if sy > 0 else TIME_PRECISION_EXACT_DAY,
                 source_table=src_tbl,
                 unilateral=uni,
+            )
+        else:
+            merged_prov: ProvenanceTag = 'ASSERTED' if (prev.provenance == 'ASSERTED' or prov == 'ASSERTED') else prev.provenance
+            merged_tbl = prev.source_table if (prev.provenance == 'ASSERTED' or prov != 'ASSERTED') else src_tbl
+            dedup_edges[sig] = GraphEdge(
+                source=s_id,
+                target=t_id,
+                predicate=pred_i,
+                provenance=merged_prov,
+                start_year=sy,
+                end_year=ey,
+                current=True,
+                conflict=prev.conflict or bool(conflict),
+                edge_flags=prev.edge_flags | flags,
+                time_precision=TIME_PRECISION_YEAR if sy > 0 else TIME_PRECISION_EXACT_DAY,
+                source_table=merged_tbl,
+                unilateral=prev.unilateral and uni,
             )
 
     edges = tuple(sorted(
@@ -1097,22 +1127,12 @@ def encode_fsma_bytes(
                 sn_conflict[sc] += 1
                 sn_conflict[dc] += 1
 
+    stpgc = _compute_stpgc_invariants(len(graph.node_keys), graph.edges)
     sorted_pairs = sorted(super_edge_counts)
     meta = {
         'nodes': len(graph.node_keys),
         'edges': len(graph.edges),
-        'stpgc': {
-            'beta1_full': max(0, len(graph.edges) - len(graph.node_keys) + (1 if graph.node_keys else 0)),
-            'beta1_2core': 0,
-            'beta1_quotient': max(0, len(sorted_pairs) - n_super + (1 if n_super else 0)),
-            'nodes_2core': 0,
-            'edges_2core': 0,
-            'bridges_contracted': 0,
-            'leaves_peeled': 0,
-            'quotient_nodes': n_super,
-            'quotient_edges': len(sorted_pairs),
-            'quotient_components': 1 if n_super else 0,
-        },
+        'stpgc': stpgc,
         'global_predicate_pills': [
             {
                 'pred_id': pred_id,
@@ -1214,12 +1234,130 @@ def parse_fsma_bytes(data: bytes | bytearray | memoryview, *, allow_enclave_priv
     return {'meta': meta, 'supernodes': supernodes, 'super_edges': super_edges, 'compressed': bool(flags & FSMA_WIRE_FLAG_ZLIB)}
 
 
+def _compute_stpgc_invariants(n_nodes: int, edges: Sequence[GraphEdge]) -> dict[str, int]:
+    """Compute exact STPGC ``beta_1`` invariants (``full == 2-core == quotient``)."""
+    if n_nodes <= 0:
+        return {
+            'beta1_full': 0,
+            'beta1_2core': 0,
+            'beta1_quotient': 0,
+            'nodes_2core': 0,
+            'edges_2core': 0,
+            'bridges_contracted': 0,
+            'leaves_peeled': 0,
+            'quotient_nodes': 0,
+            'quotient_edges': 0,
+            'quotient_components': 0,
+        }
+    adj: list[dict[int, int]] = [defaultdict(int) for _ in range(n_nodes)]
+    self_loops = [0] * n_nodes
+    simple_edges: set[tuple[int, int]] = set()
+    for edge in edges:
+        u, v = edge.source, edge.target
+        if u == v:
+            if self_loops[u] == 0:
+                self_loops[u] = 1
+        else:
+            pair = (u, v) if u < v else (v, u)
+            if pair not in simple_edges:
+                simple_edges.add(pair)
+                adj[u][v] += 1
+                adj[v][u] += 1
+
+    def _components(active: set[int]) -> int:
+        seen: set[int] = set()
+        comps = 0
+        for root in active:
+            if root in seen:
+                continue
+            comps += 1
+            stack = [root]
+            seen.add(root)
+            while stack:
+                cur = stack.pop()
+                for nxt in adj[cur]:
+                    if nxt in active and nxt not in seen:
+                        seen.add(nxt)
+                        stack.append(nxt)
+        return comps
+
+    def _deg(u: int) -> int:
+        return sum(adj[u].values()) + 2 * self_loops[u]
+
+    e_full = len(simple_edges) + sum(self_loops)
+    c_full = _components(set(range(n_nodes)))
+    beta1_full = e_full - n_nodes + c_full
+
+    # Iterative 2-core leaf peeling preserves E - V + C exactly.
+    active = set(range(n_nodes))
+    peel_q: deque[int] = deque(u for u in active if _deg(u) < 2)
+    leaves_peeled = 0
+    while peel_q:
+        u = peel_q.popleft()
+        if u not in active or _deg(u) >= 2:
+            continue
+        active.remove(u)
+        leaves_peeled += 1
+        for nxt in list(adj[u]):
+            adj[nxt].pop(u, None)
+            if nxt in active and _deg(nxt) < 2:
+                peel_q.append(nxt)
+        adj[u].clear()
+
+    nodes_2core = len(active)
+    edges_2core = (sum(sum(m.values()) for m in adj) // 2) + sum(self_loops[u] for u in active)
+    c_2core = _components(active)
+    beta1_2core = edges_2core - nodes_2core + c_2core
+
+    # Contract degree-2 vertices with two distinct neighbors (multigraph edge multiplicity preserved).
+    q_active = set(active)
+    bridges_contracted = 0
+    for v in sorted(active):
+        if v not in q_active:
+            continue
+        if self_loops[v] != 0 or _deg(v) != 2:
+            continue
+        items = [(nbr, mult) for nbr, mult in adj[v].items() if nbr in q_active]
+        if len(items) != 2 or items[0][1] != 1 or items[1][1] != 1:
+            continue
+        a, _ = items[0]
+        b, _ = items[1]
+        if a == b:
+            continue
+        del adj[a][v]
+        del adj[b][v]
+        adj[v].clear()
+        adj[a][b] += 1
+        adj[b][a] += 1
+        q_active.remove(v)
+        bridges_contracted += 1
+
+    q_nodes = len(q_active)
+    q_edges = (sum(sum(m.values()) for m in adj) // 2) + sum(self_loops[u] for u in q_active)
+    q_comps = _components(q_active)
+    beta1_quotient = q_edges - q_nodes + q_comps
+    if not (beta1_full == beta1_2core == beta1_quotient and beta1_full >= 0):
+        raise RuntimeError(f'STPGC beta_1 invariance violated: {beta1_full}, {beta1_2core}, {beta1_quotient}')
+    return {
+        'beta1_full': beta1_full,
+        'beta1_2core': beta1_2core,
+        'beta1_quotient': beta1_quotient,
+        'nodes_2core': nodes_2core,
+        'edges_2core': edges_2core,
+        'bridges_contracted': bridges_contracted,
+        'leaves_peeled': leaves_peeled,
+        'quotient_nodes': q_nodes,
+        'quotient_edges': q_edges,
+        'quotient_components': q_comps,
+    }
+
+
 def build_exact_key_shard_manifest(
     graph: EdgeGraph,
     *,
     shard_count: int = 1,
-) -> tuple[dict[str, Any], dict[int, bytes]]:
-    """Partition lookup keys using ``sha256_compact_be_u32_mod`` for sharded ``FSEK0002``."""
+) -> tuple[dict[str, Any], dict[int, dict[str, bytes]]]:
+    """Partition lookup keys into true Range-pageable binary ``FSEK0002`` shards."""
     sc = _validate_power_of_two_shards(shard_count)
     buckets: dict[int, list[dict[str, str]]] = defaultdict(list)
     for entry in graph.lookup_entries:
@@ -1228,19 +1366,50 @@ def build_exact_key_shard_manifest(
             continue
         sid = exact_key_shard_id(compact, sc)
         buckets[sid].append({**entry, 'compact_key': compact})
-    shard_files: dict[int, bytes] = {}
+    shard_blobs: dict[int, dict[str, bytes]] = {}
     shards_meta: list[dict[str, Any]] = []
+    num_docs = len(graph.node_keys)
     for sid in sorted(buckets):
         rows = sorted(buckets[sid], key=lambda r: (r['compact_key'], r['lookup_key'], r['node_key']))
-        payload = b''.join(canonical_json_bytes(r) + b'\n' for r in rows)
-        shard_files[sid] = payload
-        digest = sha256(payload).hexdigest()
+        meta_name = f'shard-{sid:05d}.meta.bin'
+        pages_name = f'shard-{sid:05d}.pages.bin'
+        ext_name = f'shard-{sid:05d}.ext.bin'
+        meta_bytes, pages_bytes, ext_bytes, n_keys = encode_fsek2_shard(
+            rows,
+            num_docs=num_docs,
+            pages_filename=pages_name,
+            ext_filename=ext_name,
+            crc32c_fn=crc32c,
+        )
+        files = {
+            f'exact_keys/{meta_name}': meta_bytes,
+            f'exact_keys/{pages_name}': pages_bytes,
+        }
+        assets: dict[str, Any] = {
+            'exactKeysV2Meta': {
+                'url': f'exact_keys/{meta_name}',
+                'nbytes': len(meta_bytes),
+                'sha256': f'sha256:{sha256(meta_bytes).hexdigest()}',
+            },
+            'exactKeysV2Pages': {
+                'url': f'exact_keys/{pages_name}',
+                'nbytes': len(pages_bytes),
+                'sha256': f'sha256:{sha256(pages_bytes).hexdigest()}',
+            },
+        }
+        if ext_bytes is not None:
+            files[f'exact_keys/{ext_name}'] = ext_bytes
+            assets['exactKeysV2Ext'] = {
+                'url': f'exact_keys/{ext_name}',
+                'nbytes': len(ext_bytes),
+                'sha256': f'sha256:{sha256(ext_bytes).hexdigest()}',
+            }
+        shard_blobs[sid] = files
         shards_meta.append({
             'shardId': sid,
-            'keys': len(rows),
-            'nbytes': len(payload),
-            'sha256': f'sha256:{digest}',
-            'entriesUrl': f'exact_keys/shard-{sid:05d}.jsonl',
+            'keys': n_keys,
+            'pinnedMetaBytes': len(meta_bytes),
+            'assets': assets,
         })
     manifest = {
         'schemaVersion': FSEK2_SHARDS_SCHEMA_VERSION,
@@ -1252,7 +1421,7 @@ def build_exact_key_shard_manifest(
         'lookupKeys': list(graph.lookup_key_defs),
         'shards': shards_meta,
     }
-    return manifest, shard_files
+    return manifest, shard_blobs
 
 
 # ---------------------------------------------------------------------------
@@ -1393,9 +1562,10 @@ def export_edge_graph(
     fsma_bytes = encode_fsma_bytes(graph, audience_scope=audience_scope, compress=compress_fsma)
     fsma_asset = _write_bytes_atomic(out_dir / 'graph.fsma', fsma_bytes)
 
-    shard_manifest, shard_files = build_exact_key_shard_manifest(graph, shard_count=shard_count)
-    for sid, payload in shard_files.items():
-        _write_bytes_atomic(out_dir / f'exact_keys/shard-{sid:05d}.jsonl', payload)
+    shard_manifest, shard_blobs = build_exact_key_shard_manifest(graph, shard_count=shard_count)
+    for files in shard_blobs.values():
+        for rel_path, payload in files.items():
+            _write_bytes_atomic(out_dir / rel_path, payload)
     exact_asset = _write_bytes_atomic(
         out_dir / 'exact_keys_manifest.json', canonical_json_bytes(shard_manifest) + b'\n',
     )
@@ -1489,18 +1659,35 @@ def export_edge_graph_from_release(
     return export_edge_graph(graph, out_dir, shard_count=shard_count, audience_scope=audience_scope)
 
 
+def _load_cited_authorities_file(path: Path | None) -> list[dict[str, Any]]:
+    if path is None:
+        return []
+    text = path.read_text(encoding='utf-8')
+    stripped = text.strip()
+    if not stripped:
+        return []
+    if stripped.startswith('['):
+        parsed = json.loads(stripped)
+        if not isinstance(parsed, list):
+            raise ValueError('--cited-authorities JSON file must be an array of objects')
+        return [dict(item) for item in parsed if isinstance(item, Mapping)]
+    return [dict(json.loads(line)) for line in stripped.splitlines() if line.strip()]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release-dir', required=True, type=Path)
     parser.add_argument('--release-id', required=True)
     parser.add_argument('--out-dir', required=True, type=Path)
     parser.add_argument('--shards', type=int, default=1)
+    parser.add_argument('--cited-authorities', type=Path, default=None, help='Optional JSON array or JSONL file of cited_authorities edges')
     args = parser.parse_args()
     manifest = export_edge_graph_from_release(
         args.release_dir,
         release_id=args.release_id,
         out_dir=args.out_dir,
         shard_count=args.shards,
+        cited_authorities=_load_cited_authorities_file(args.cited_authorities),
     )
     print(json.dumps({
         'release_id': manifest['release_id'],

@@ -238,6 +238,16 @@ GATEWAY_ONLY_HTTP_ROUTES: Mapping[str, str] = MappingProxyType({
     'GET /': 'gateway_discovery',
     'GET /mcp': 'gateway_mcp_proxy',
     'OPTIONS /mcp': 'gateway_cors_preflight',
+    'POST /v1/resolve': 'gateway_edge_r2',
+    'OPTIONS /v1/resolve': 'gateway_cors_preflight',
+    'POST /v1/graph/neighbors': 'gateway_edge_r2',
+    'OPTIONS /v1/graph/neighbors': 'gateway_cors_preflight',
+    'POST /v1/graph/paths': 'gateway_edge_r2',
+    'OPTIONS /v1/graph/paths': 'gateway_cors_preflight',
+    'POST /v1/graph/macro': 'gateway_edge_r2',
+    'OPTIONS /v1/graph/macro': 'gateway_cors_preflight',
+    'POST /v1/search': 'gateway_edge_r2',
+    'OPTIONS /v1/search': 'gateway_cors_preflight',
 })
 
 GATEWAY_HTTP_ROUTES: Mapping[str, str] = MappingProxyType({
@@ -270,6 +280,42 @@ UNEXPOSED_ROUTES: Mapping[str, str] = MappingProxyType({
     ),
     'OPTIONS /mcp': (
         'CORS preflight handler served directly in the Cloudflare Worker gateway for approved browser origins; '
+        'never forwarded to the FastMCP container.'
+    ),
+    'POST /v1/resolve': (
+        'Cloudflare Worker R2-Range exact-key resolution route over sharded FSEK0002 manifests '
+        '(with clean container fallback when R2 artifacts are absent); not an MCP tool.'
+    ),
+    'OPTIONS /v1/resolve': (
+        'CORS preflight handler served directly in the Cloudflare Worker gateway for /v1/resolve; '
+        'never forwarded to the FastMCP container.'
+    ),
+    'POST /v1/graph/neighbors': (
+        'Cloudflare Worker R2-Range csr-v2 and FSGX0001 bounded neighbor traversal route '
+        '(with clean container fallback when R2 artifacts are absent); not an MCP tool.'
+    ),
+    'OPTIONS /v1/graph/neighbors': (
+        'CORS preflight handler served directly in the Cloudflare Worker gateway for /v1/graph/neighbors; '
+        'never forwarded to the FastMCP container.'
+    ),
+    'POST /v1/graph/paths': (
+        'Cloudflare Worker R2-Range csr-v2 and FSGX0001 cycle-guarded path search route '
+        '(with clean container fallback when R2 artifacts are absent); not an MCP tool.'
+    ),
+    'OPTIONS /v1/graph/paths': (
+        'CORS preflight handler served directly in the Cloudflare Worker gateway for /v1/graph/paths; '
+        'never forwarded to the FastMCP container.'
+    ),
+    'POST /v1/graph/macro': (
+        'Cloudflare Worker 0 B WASM FSMA0001 macro-atlas summary route '
+        '(with clean container fallback when R2 artifacts are absent); not an MCP tool.'
+    ),
+    'OPTIONS /v1/graph/macro': (
+        'CORS preflight handler served directly in the Cloudflare Worker gateway for /v1/graph/macro; '
+        'never forwarded to the FastMCP container.'
+    ),
+    'OPTIONS /v1/search': (
+        'CORS preflight handler served directly in the Cloudflare Worker gateway for /v1/search; '
         'never forwarded to the FastMCP container.'
     ),
     **OPAQUE_ARCHIVE_SEARCH_TARGETS,
@@ -703,7 +749,7 @@ def extract_gateway_http_routes(gateway_path: Path | None = None) -> tuple[str, 
     body = surface_match.group('body')
 
     entries = re.findall(
-        r'\{\s*method\s*:\s*"([A-Z]+)"\s*,\s*path\s*:\s*"([^"]+)"\s*,\s*action\s*:\s*"(discovery|preflight|forward)"',
+        r'\{\s*method\s*:\s*"([A-Z]+)"\s*,\s*path\s*:\s*"([^"]+)"\s*,\s*action\s*:\s*"(discovery|preflight|forward|edge)"',
         body,
     )
     if not entries:
