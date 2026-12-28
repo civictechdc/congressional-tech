@@ -1,7 +1,7 @@
 const MAX_REQUEST_BYTES = 64 * 1024;
 const BROWSER_ORIGINS = new Set(["https://chatgpt.com", "https://platform.openai.com"]);
 
-export type GatewayRouteAction = "discovery" | "preflight" | "forward";
+export type GatewayRouteAction = "discovery" | "preflight" | "forward" | "edge";
 
 export interface GatewayRouteEntry {
   readonly method: string;
@@ -16,6 +16,16 @@ export const GATEWAY_ROUTE_SURFACE: readonly GatewayRouteEntry[] = [
   { method: "DELETE", path: "/mcp", action: "forward" },
   { method: "OPTIONS", path: "/mcp", action: "preflight" },
   { method: "GET", path: "/ready", action: "forward" },
+  { method: "POST", path: "/v1/resolve", action: "edge" },
+  { method: "OPTIONS", path: "/v1/resolve", action: "preflight" },
+  { method: "POST", path: "/v1/graph/neighbors", action: "edge" },
+  { method: "OPTIONS", path: "/v1/graph/neighbors", action: "preflight" },
+  { method: "POST", path: "/v1/graph/paths", action: "edge" },
+  { method: "OPTIONS", path: "/v1/graph/paths", action: "preflight" },
+  { method: "POST", path: "/v1/graph/macro", action: "edge" },
+  { method: "OPTIONS", path: "/v1/graph/macro", action: "preflight" },
+  { method: "POST", path: "/v1/search", action: "edge" },
+  { method: "OPTIONS", path: "/v1/search", action: "preflight" },
 ] as const;
 
 export function allowedMethodsForPath(pathname: string): readonly string[] {
@@ -39,6 +49,7 @@ export async function handleRequest(
   request: Request,
   env: Pick<Env, "MCP_RATE_LIMITER"> & { publication: () => Promise<string> },
   forward: (request: Request) => Promise<Response>,
+  edgeHandler?: (request: Request) => Promise<Response>,
 ): Promise<Response> {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
@@ -49,7 +60,10 @@ export async function handleRequest(
   if (origin) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Vary", "Origin");
-    headers.set("Access-Control-Expose-Headers", "Mcp-Session-Id, Mcp-Protocol-Version, Retry-After");
+    headers.set(
+      "Access-Control-Expose-Headers",
+      "Mcp-Session-Id, Mcp-Protocol-Version, Retry-After, ETag, X-Congress-Edge-Source, X-Congress-Release-Id, X-Congress-Subrequests",
+    );
   }
   const reply = (message: string, status: number) => new Response(message, { status, headers });
   const dispatch = dispatchGatewayRoute(request.method, url.pathname);
@@ -107,15 +121,22 @@ export async function handleRequest(
   upstreamHeaders.delete("Cookie");
   upstreamHeaders.delete("X-Forwarded-For");
   try {
-    const response = await forward(new Request(request.url, {
+    const dispatchRequest = new Request(request.url, {
       method: request.method,
       headers: upstreamHeaders,
       body: size ? body : undefined,
       redirect: "manual",
       signal: request.signal,
-    }));
+    });
+    const isEdge = dispatch.entry.action === "edge" && edgeHandler !== undefined;
+    const response = isEdge ? await edgeHandler(dispatchRequest) : await forward(dispatchRequest);
     const responseHeaders = new Headers(response.headers);
-    headers.forEach((value, key) => responseHeaders.set(key, value));
+    headers.forEach((value, key) => {
+      if (isEdge && key.toLowerCase() === "cache-control" && responseHeaders.has("Cache-Control")) {
+        return;
+      }
+      responseHeaders.set(key, value);
+    });
     return new Response(response.body, { status: response.status, headers: responseHeaders });
   } catch (error) {
     console.error(JSON.stringify({ event: "congress_mcp_upstream_failed", message: String(error) }));
