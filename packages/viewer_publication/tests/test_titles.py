@@ -29,6 +29,10 @@ def test_titles_keep_each_rule_and_name_the_winning_candidate(tmp_path):
             doc('hearing', package_id='CHRG-119hhrg1'),
             doc('official'), doc('formats'), doc('both'), doc('edition'), doc('rendition_label'),
             doc('copy'), doc('copy_label', link='Witness Testimony'),
+            doc('page_text_then_mods', mods='NOMINATION TO THE AMTRAK BOARD'),
+            doc('page_text_then_link', own='x' * 4097, link='Statement of the Chairman'),
+            doc('page_text_only', own='é' * 2049),                               # 4,098 bytes in 2,049 characters
+            doc('longest_title', own='y' * 4096, link='Not reached'),
             doc('corrected', own='Hearing as listed')]
     def saved(component, source_id, body, rank, fmt='pdf'):
         return dict(component=component, source_id=source_id, body_sha=body * 64, format=fmt, saved_rank=rank)
@@ -38,10 +42,12 @@ def test_titles_keep_each_rule_and_name_the_winning_candidate(tmp_path):
              saved('formats', 'pdf', '3', 1), saved('formats', 'html', '4', 2, 'html'),
              saved('both', 'chrg', '5', 1), saved('both', 'transcript', '5', 2), saved('both', 'htm', '6', 3, 'html'),
              saved('edition', 'new', '7', 1), saved('edition', 'old', '8', 2),
-             saved('rendition_label', 'r1', '9', 1), saved('rendition_label', 'r2', 'a', 2, 'html'), saved('rendition_label', 'r3', 'b', 3, 'xml')]
+             saved('rendition_label', 'r1', '9', 1), saved('rendition_label', 'r2', 'a', 2, 'html'), saved('rendition_label', 'r3', 'b', 3, 'xml'),
+             saved('page_text_then_mods', 'print', 'c', 1), saved('page_text_then_mods', 'speech', 'd', 2, 'html')]
     readings = dict(site=(None, 'Mr. Steve Mathison'), mirror=(None, 'Mathison testimony'), html=('H.R. 5376', None),
                     transcript=(None, 'GPO_FINAL_5.19.21.pdf (10.25 MB)'), htm=('- HEARING ON PENDING NOMINATIONS', None),
-                    old=(None, 'An earlier edition'), r2=('Testimony', None), r3=('Named only by a later file', None))
+                    old=(None, 'An earlier edition'), r2=('Testimony', None), r3=('Named only by a later file', None),
+                    speech=('Yet striking the right balance ' * 700, None))
     annotations = [dict(source_id=s, reading_title=r, reading_source=None if r is None else 'page_title', listing_title=l)
                    for s, (r, l) in readings.items()]
     rules = json.loads((ROOT / 'model/registries/title-rules.json').read_text())
@@ -89,8 +95,12 @@ def test_titles_keep_each_rule_and_name_the_winning_candidate(tmp_path):
         'both': ('HEARING ON PENDING NOMINATIONS', 'other_format_page_title'),
         'copy': ('Recovered copy title', 'recovered_copy'),
         'copy_label': ('Witness Testimony - Ms. Ada Park', 'label_witness'),  # the first label takes the name
+        'page_text_then_mods': ('NOMINATION TO THE AMTRAK BOARD', 'mods_title'),  # a speech in <title> names nothing
+        'page_text_then_link': ('Statement of the Chairman', 'link_text'),
+        'longest_title': ('y' * 4096, 'page_title'),
         'corrected': ('Hearing on Rural Lands, Part 2', 'correction')}
     # label_named_file: the filename shows instead. edition: other bytes of one format title nothing.
+    # page_text_only: text over 4,096 bytes with no other candidate leaves the filename to show.
     # rendition_label: the first other-format title is a label, so the later file's title is not read.
 
 

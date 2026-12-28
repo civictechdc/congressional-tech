@@ -715,7 +715,8 @@ title          := the applying title_override (§7.9), else the saved file's rea
                   a reading title or as link text; a reading title or heading of more than
                   64 characters is never a link word, and the gate uses the same bound (the
                   Aging hearing "Click Here: Accessible Federal Technolog… | Senate
-                  Committee On Aging", 71); a recovery-only document takes its
+                  Committee On Aging", 71); text over 4,096 bytes is a page's own words, never a
+                  title, and the next source is tried; a recovery-only document takes its
                   recovered body's reading title (the dead page's, when the page is what it showed, §7.8), else its original link's text. The
                   model invariant `generic_titles` is 0. `sources.link_text` stays as written.
                   A text with no letter ("12", "_3", ".", "16-4"), a numbering word and a
