@@ -14,7 +14,7 @@ import {SPICYGOV_ORIGIN} from './search-config.ts';
 type Archetype =
   | 'member-of-congress' | 'congressional-committee' | 'federal-agency'
   | 'corporate-family' | 'pac-committee' | 'federal-judge' | 'healthcare-provider'
-  | 'nonprofit' | 'hospital-research' | 'lobbyist-witness'
+  | 'nonprofit' | 'nonprofit-527' | 'hospital-research' | 'lobbyist-witness'
   | 'hearing-video' | 'bill-diff' | 'nomination' | 'roll-call-vote';
 
 export interface EntitySchemeInfo {
@@ -64,7 +64,7 @@ export const ENTITY_SCHEMES: Readonly<Record<string, EntitySchemeInfo>> = {
   },
   sec: {
     dashboard: {archetype: 'corporate-family', label: 'Company profile', format: /^(?!0+$)[0-9]{1,10}$/,
-      key: value => `cik:${value.padStart(10, '0')}`},
+      key: value => value.padStart(10, '0')},
     label: 'SEC CIK',
     concept: 'urn:ddk:corporate:concept:sec-cik',
     multiplicity: 'once_per_entity',
@@ -264,17 +264,28 @@ export type DashboardCoverage = {
 
 type DirectoryIdentity = {entity_id: string | null; kind_detail?: string | null};
 
-// An EIN does not by itself distinguish a business from a school or charity.
-function einRoute(kind?: string | null) {
+// UEIs and EINs identify organizations across several SpicyGov record types.
+function orgRoute(scheme: 'sam' | 'ein', kind?: string | null) {
+  // Public bodies need an agency or committee key, or their directory entry.
+  if (kind?.startsWith('federal_agency') || kind === 'federal_government_registration' ||
+      kind === 'court' || kind === 'congressional_committee') return null;
+  // A standalone Form 990 filing has only an EIN. Directory records use nonprofit-527.
+  if (scheme === 'ein' && kind === 'nonprofit') {
+    return {archetype: 'nonprofit', label: 'Nonprofit profile'} as const;
+  }
   switch (kind) {
     case 'irs_exempt_organization':
-    case 'nonprofit':
-      return {archetype: 'nonprofit', label: 'Nonprofit profile'} as const;
+      return {archetype: 'nonprofit-527', label: 'Nonprofit profile'} as const;
+    case 'political_committee':
+    case 'fec_noncommittee_filer':
+      return {archetype: 'pac-committee', label: 'Campaign committee'} as const;
     case 'postsecondary_institution':
     case 'postsecondary_system':
     case 'education_organization':
     case 'healthcare_organization':
       return {archetype: 'hospital-research', label: 'Institution profile'} as const;
+    default:
+      return ENTITY_SCHEMES[scheme].dashboard;
   }
 }
 
@@ -305,9 +316,13 @@ export function buildSpicyGovLinks(
     if (!route.format.test(value)) continue;
     if (scheme === 'house_committee' && !hasSpicyGovCommittee(value)) continue;
     if (scheme === 'regulations_gov_agency' && coverage && !coverage[scheme](value)) continue;
-    const {archetype, label} = scheme === 'ein' ? einRoute(identity?.kind_detail) ?? route : route;
-    const href = spicyGovProfileUrl(archetype, route.key?.(value) ?? value);
-    links.set(href, {label: `${label} on SpicyGov`, value, href});
+    const destination = scheme === 'sam' || scheme === 'ein' ? orgRoute(scheme, identity?.kind_detail) : route;
+    if (!destination) {
+      needsDirectory = true;
+      continue;
+    }
+    const href = spicyGovProfileUrl(destination.archetype, route.key?.(value) ?? value);
+    links.set(href, {label: `${destination.label} on SpicyGov`, value, href});
   }
   // Only a resolved public crosswalk row can supply this ID. Multiple unsupported
   // identifiers for the same entity still lead to a single directory entry.

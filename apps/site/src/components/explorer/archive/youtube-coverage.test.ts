@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { coverageHeadline, parseCsv, rankCommittees, toReportRows } from '../../dashboard/data.ts';
-import { allFilters, filtersFromUrl, matches, urlForFilters } from '../../dashboard/coverage-filters.ts';
+import { allFilters, filtersFromUrl, hasCoverage, matches, urlForFilters } from '../../dashboard/coverage-filters.ts';
 import { fullHearings, meetingCoverage } from '../../dashboard/recordings.ts';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -43,6 +43,30 @@ test('shared links skip unknown and disabled filters while retaining usable sele
   assert.deepEqual(filtersFromUrl(url, rows), { congress: '119', chamber: 'senate', control: 'all' });
   url.searchParams.set('congress', 'invalid');
   assert.deepEqual(filtersFromUrl(url, rows), { congress: 'all', chamber: 'senate', control: 'Democratic' });
+});
+
+test('full hearing filters retain offsite-only selections even when there are no channel uploads', () => {
+  const hearings = fullHearings([
+    'congress,committee_code,committee_name,status,hearings',
+    '119,ssas00,,full_recording_offsite,2',
+    '119,hsag00,,clips_only,5',
+  ].join('\n'));
+  const channels = toReportRows([
+    'committee_name,congress_number,chamber,control,total_videos,missing_event_id',
+    'Armed Services,119,senate,Republican,0,0',
+    'Agriculture,118,house,Republican,5,1',
+  ].join('\n'));
+  const filters = {congress:'119', chamber:'senate', control:'Republican'};
+  assert.equal(hasCoverage(filters, channels, hearings), true);
+  assert.equal(hasCoverage(filters, channels), false);
+  assert.equal(hasCoverage({...filters, chamber:'house'}, channels, hearings), false);
+  assert.equal(hasCoverage({...filters, congress:'118', chamber:'house'}, channels, hearings), true);
+  const url = urlForFilters(new URL('https://example.org/'), filters);
+  assert.deepEqual(filtersFromUrl(url, channels, hearings), filters);
+  assert.deepEqual(filtersFromUrl(url, [], hearings), filters);
+  assert.deepEqual(filtersFromUrl(url, channels), {...allFilters, control:'Republican'});
+  url.searchParams.set('chamber', 'house');
+  assert.deepEqual(filtersFromUrl(url, channels, hearings), {...filters, chamber:'all'});
 });
 
 test('the headline weights uploads across the 118th and 119th only and keeps unavailable shares distinct from zero', () => {

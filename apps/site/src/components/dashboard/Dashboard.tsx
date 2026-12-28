@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { MeetingCoverage } from './recordings';
 import { withBase } from '../../lib/paths';
-import { allFilters, filtersFromUrl, matches, urlForFilters, type Filters } from './coverage-filters';
+import { allFilters, filtersFromUrl, hasCoverage, matches, urlForFilters, type Filters } from './coverage-filters';
 import congressMetadata from '../../data/congress_metadata.json';
 import { createCsvReportSource, type CoverageReportSource } from './report-source';
 import {
@@ -57,18 +57,20 @@ export function CoverageDashboard({ source, hearings = [], meetings }: Recording
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [filters, setFilters] = useState<Filters>(allFilters);
   const [fullOnly, setFullOnly] = useState(hearings.length > 0);
+  const activeHearings = fullOnly ? hearings : undefined;
+
+  const restore = useEffectEvent((rows: ReportRow[]) => {
+    const url = new URL(window.location.href);
+    const next = filtersFromUrl(url, rows, activeHearings);
+    const canonical = urlForFilters(url, next);
+    if (canonical.href !== url.href) history.replaceState(history.state, '', canonical);
+    setFilters(next);
+  });
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
     setState({ status: 'loading' });
-    const restore = (rows: ReportRow[]) => {
-      const url = new URL(window.location.href);
-      const next = filtersFromUrl(url, rows);
-      const canonical = urlForFilters(url, next);
-      if (canonical.href !== url.href) history.replaceState(history.state, '', canonical);
-      setFilters(next);
-    };
     source.load({ signal: controller.signal })
       .then((rows) => {
         if (cancelled) return;
@@ -91,32 +93,22 @@ export function CoverageDashboard({ source, hearings = [], meetings }: Recording
 
   const allRows = state.status === 'ready' ? state.rows : [];
 
-  const options = useMemo(
-    () => ({
-      congresses: [...new Set(allRows.map((r) => r.congress))].sort(
-        (a, b) => b - a,
-      ),
-      chambers: [...new Set(allRows.map((r) => r.chamber))].sort(),
-      controls: [...new Set(allRows.map((r) => r.control))].sort(),
-    }),
-    [allRows],
-  );
+  const options = useMemo(() => {
+    const choices = [...allRows, ...hearings];
+    return {
+      congresses: [...new Set(choices.map(r => r.congress))].sort((a, b) => b - a),
+      chambers: [...new Set(choices.map(r => r.chamber))].sort(),
+      controls: [...new Set(choices.map(r => r.control))].sort(),
+    };
+  }, [allRows, hearings]);
 
   const rows = useMemo(
     () => allRows.filter((r) => matches(r, filters)),
     [allRows, filters],
   );
 
-  /**
-   * Cooperative filters: an option is disabled when combining it with the
-   * other current selections would yield zero videos (e.g. a Republican-
-   * control congress while "Democratic" is selected, or a pre-YouTube
-   * congress). Prevents dead-end combinations instead of failing silently.
-   */
-  const isDead = (patch: Partial<Filters>) => {
-    const candidate = { ...filters, ...patch };
-    return !allRows.some((r) => r.totalVideos > 0 && matches(r, candidate));
-  };
+  const isDead = (patch: Partial<Filters>) =>
+    !hasCoverage({ ...filters, ...patch }, allRows, activeHearings);
 
   if (state.status === 'loading') {
     return <p className="dash-status">Loading the coverage report…</p>;
@@ -131,6 +123,7 @@ export function CoverageDashboard({ source, hearings = [], meetings }: Recording
 
   const headline = coverageHeadline(allRows);
   const totals = sumTotals(rows);
+  const selectedHearings = hearings.filter(row => matches(row, filters));
   const set = (patch: Partial<Filters>) => {
     const next = { ...filters, ...patch };
     const url = urlForFilters(new URL(window.location.href), next);
@@ -227,7 +220,7 @@ export function CoverageDashboard({ source, hearings = [], meetings }: Recording
         </label>
       </form>
 
-      {rows.length === 0 ? (
+      {rows.length === 0 && selectedHearings.length === 0 ? (
         <div className="dash-empty">
           <p className="dash-status">
             No videos match that combination of filters.
@@ -276,7 +269,7 @@ export function CoverageDashboard({ source, hearings = [], meetings }: Recording
                 ? 'Ranked by published hearings with a full recording on YouTube or elsewhere. Each hearing counts once.'
                 : 'Ranked by all committee channel uploads, including clips, floor speeches and Shorts.'}
             </p>
-            <Leaderboard rows={rows} hearings={fullOnly ? hearings.filter(row => matches(row, filters)) : null} />
+            <Leaderboard rows={rows} hearings={fullOnly ? selectedHearings : null} />
           </section>
         </>
       )}

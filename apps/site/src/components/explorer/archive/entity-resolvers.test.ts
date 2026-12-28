@@ -33,7 +33,7 @@ test('every scheme uses its exact dossier key or a resolved directory ID', () =>
     federal_register_agency: ['145', 'federal-agency/urn%3Aref%3Afederal-register-agency%3A145'],
     regulations_gov_agency: ['EPA', 'federal-agency/EPA'],
     sam: ['ZFN2JJXBLZT3', 'corporate-family/ZFN2JJXBLZT3'],
-    sec: ['320193', 'corporate-family/cik%3A0000320193'],
+    sec: ['320193', 'corporate-family/0000320193'],
     ein: ['94-2404110', 'corporate-family/942404110'],
     fec_committee: ['C00401224', 'pac-committee/C00401224'],
     fjc: ['1388686', 'federal-judge/1388686'],
@@ -59,12 +59,47 @@ test('every scheme uses its exact dossier key or a resolved directory ID', () =>
   }
 });
 
-test('resolved institution and lobbyist records use their own archetypes', () => {
+test('UEIs follow the resolved organization kind, including SAM aliases', () => {
+  const uei = 'AB12CD34EF56';
+  for (const [kind_detail, archetype] of Object.entries({
+    postsecondary_institution: 'hospital-research',
+    postsecondary_system: 'hospital-research',
+    education_organization: 'hospital-research',
+    healthcare_organization: 'hospital-research',
+    irs_exempt_organization: 'nonprofit-527',
+    political_committee: 'pac-committee',
+    fec_noncommittee_filer: 'pac-committee',
+    sam_registrant: 'corporate-family',
+  })) {
+    const links = buildSpicyGovLinks([{scheme:'sam', value:uei}, {scheme:'uei', value:uei}],
+      undefined, {entity_id:null, kind_detail});
+    assert.deepEqual(links.map(link => link.href), [`https://spicygov.ai/#/entity/${archetype}/${uei}`], kind_detail);
+  }
+});
+
+test('government UEIs defer to an official identifier or one resolved directory entry', () => {
+  const sam = {scheme:'sam', value:'AB12CD34EF56'};
+  const hrefs = (kind_detail: string, ids = [sam], entity_id: string | null = 'gov_unit:example') =>
+    buildSpicyGovLinks(ids, undefined, {entity_id, kind_detail}).map(link => link.href);
+  for (const kind of ['federal_agency', 'federal_agency_unit', 'federal_agency_registration',
+    'federal_government_registration', 'court', 'congressional_committee']) {
+    assert.deepEqual(hrefs(kind), ['https://spicygov.ai/entities/?id=gov_unit%3Aexample'], kind);
+    assert.deepEqual(hrefs(kind, [sam], null), [], kind);
+  }
+  assert.deepEqual(hrefs('federal_agency', [sam, {scheme:'federal_register_agency', value:'145'}]),
+    ['https://spicygov.ai/#/entity/federal-agency/urn%3Aref%3Afederal-register-agency%3A145']);
+  assert.deepEqual(hrefs('congressional_committee', [{scheme:'house_committee', value:'HSAG00'}, sam]),
+    ['https://spicygov.ai/#/entity/congressional-committee/hsag00']);
+});
+
+test('resolved institution, tax-exempt and lobbyist records use their own archetypes', () => {
   const route = (scheme: string, value: string, kind_detail: string, entity_id: string | null = null) =>
     buildSpicyGovLinks([{scheme, value}], undefined, {entity_id, kind_detail})[0].href;
   assert.equal(route('ein', '042103580', 'postsecondary_institution'),
     'https://spicygov.ai/#/entity/hospital-research/042103580');
-  assert.equal(route('ein', '53-0196605', 'irs_exempt_organization'),
+  assert.equal(route('ein', '42-0179650', 'irs_exempt_organization', 'org:d74b96dfb30d3ef2'),
+    'https://spicygov.ai/#/entity/nonprofit-527/420179650');
+  assert.equal(route('ein', '53-0196605', 'nonprofit'),
     'https://spicygov.ai/#/entity/nonprofit/530196605');
   assert.equal(route('lda_lobbyist', '100', 'lobbyist', 'person:b66e5c6090ed706b'),
     'https://spicygov.ai/#/entity/lobbyist-witness/person%3Ab66e5c6090ed706b');
@@ -82,7 +117,7 @@ test('SpicyGov deduplicates aliases and refuses unknown committees, malformed ke
   ], {regulations_gov_agency: code => code === 'EPA'});
   assert.deepEqual(links.map(link => new URL(link.href).hash), [
     '#/entity/member-of-congress/P000034', '#/entity/congressional-committee/hsag00',
-    '#/entity/federal-agency/EPA', '#/entity/corporate-family/cik%3A0000320193',
+    '#/entity/federal-agency/EPA', '#/entity/corporate-family/0000320193',
   ]);
 });
 

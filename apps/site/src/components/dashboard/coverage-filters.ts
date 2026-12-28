@@ -1,4 +1,4 @@
-import type { CommitteeRow, ReportRow } from './data.ts';
+import type { CommitteeRow, HearingCount, ReportRow } from './data.ts';
 
 export interface Filters {
   congress: string;
@@ -14,9 +14,15 @@ export function matches(row: CommitteeRow, filters: Filters) {
     (filters.control === 'all' || row.control === filters.control);
 }
 
+/** Full hearings can be available offsite even when the channel has no uploads. */
+export function hasCoverage(filters: Filters, rows: ReportRow[], hearings: HearingCount[] = []) {
+  return rows.some(row => row.totalVideos > 0 && matches(row, filters)) ||
+    hearings.some(row => row.hearings > 0 && matches(row, filters));
+}
+
 const keys = ['congress', 'chamber', 'control'] as const;
 
-export function filtersFromUrl(url: URL, rows: ReportRow[]): Filters {
+export function filtersFromUrl(url: URL, rows: ReportRow[], hearings?: HearingCount[]): Filters {
   // Treat a shared URL like making the same selections in order. Skip stale
   // values and combinations the form would disable, retaining useful filters.
   const filters = { ...allFilters };
@@ -25,7 +31,7 @@ export function filtersFromUrl(url: URL, rows: ReportRow[]): Filters {
     if (!value || value === 'all') continue;
     const selection = key === 'control' && value === 'joint' ? '' : value;
     const candidate = { ...filters, [key]: selection };
-    if (rows.some(row => row.totalVideos > 0 && matches(row, candidate))) {
+    if (hasCoverage(candidate, rows, hearings)) {
       filters[key] = selection;
     }
   }
