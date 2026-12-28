@@ -264,6 +264,25 @@ def test_the_work_list_runs_newest_congress_first_then_newest_capture(tmp_path):
     assert [by_digest[r['body_sha']] for r in pq.read_table(unordered['work_list']).to_pylist()] == names[::-1]
 
 
+def test_a_download_that_stopped_early_is_not_read(tmp_path):
+    """The first 16 MiB of a larger scan is not the document. The same bytes captured whole, or a
+    capture that does not say, still are."""
+    import pyarrow as pa
+    names = ['cut_off', 'whole', 'both', 'unstated']
+    args, by_digest = lake(tmp_path, {n: (b'<doc><p>' + n.encode() + b'</p></doc>', 'xml') for n in names},
+                           cut_off=['cut_off', 'both'])
+    captures = pq.read_table(args['captures'])
+    rows = [dict(r, complete=None) if by_digest[r['sha256']] == 'unstated' else r for r in captures.to_pylist()]
+    whole = dict(next(r for r in rows if by_digest[r['sha256']] == 'both'), receipt_key='receipts/again.jsonl',
+                 complete=True)
+    pq.write_table(pa.Table.from_pylist(rows + [whole], schema=captures.schema), args['captures'])
+    planned = body_text.plan(captures=args['captures'], engine=args['engine'], work=tmp_path / 'plan',
+                             decided_at=STAMP)
+    assert {by_digest[r['body_sha']] for r in pq.read_table(planned['work_list']).to_pylist()} == {
+        'whole', 'both', 'unstated'}
+    assert planned['work_items'] == 3
+
+
 def test_the_command_plans_and_executes_from_a_spec(tmp_path, capsys):
     from congress_api.cli import body_text as command
     args, _ = lake(tmp_path, dict(pdf=(two_page_pdf(), 'pdf'), xml=(XML, 'xml')))
