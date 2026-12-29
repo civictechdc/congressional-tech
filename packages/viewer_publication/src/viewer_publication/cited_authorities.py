@@ -654,11 +654,11 @@ def _filter_narrow_selectors(entries, selector_set, *, track_register_outside=Fa
 
 def _serialize_cache_payload(evidence, *, want_misses):
     occurrences = [dict(occ) for occ in evidence.occurrences]
-    if not want_misses:
+    if not want_misses and not evidence.truncated:
         return dumps(occurrences)
     return dumps({
         "occurrences": occurrences,
-        "misses": [miss.to_dict() for miss in evidence.misses],
+        "misses": [miss.to_dict() for miss in evidence.misses] if want_misses else [],
         "truncated": evidence.truncated,
         "dropped_occurrences": evidence.dropped_occurrences,
         "dropped_references": evidence.dropped_references,
@@ -667,11 +667,11 @@ def _serialize_cache_payload(evidence, *, want_misses):
 
 def _deserialize_cache_payload(encoded, *, want_misses):
     decoded = json.loads(encoded)
-    if not want_misses:
+    if isinstance(decoded, list):
         return decoded, (), False, 0, 0
     return (
         decoded["occurrences"],
-        tuple(decoded["misses"]),
+        tuple(decoded.get("misses", ())) if want_misses else (),
         bool(decoded.get("truncated", False)),
         int(decoded.get("dropped_occurrences", 0)),
         int(decoded.get("dropped_references", 0)),
@@ -713,8 +713,9 @@ def _init_parallel_reader(kinds, policy_dict, act_names, act_names_digest, expec
 
 
 def _read_parallel_text(candidate):
-    digest, text = candidate
+    read_key, digest, text, doc_ctx = candidate
     extract, kinds, policy, act_names, act_names_digest, want_misses = _worker_config
+    contextual = {"document_context": doc_ctx} if doc_ctx is not None else {}
     try:
         evidence = extract(
             {"body": text},
@@ -723,11 +724,30 @@ def _read_parallel_text(candidate):
             policy=policy,
             act_names=act_names,
             act_names_digest=act_names_digest,
+            **contextual,
         )
-        return digest, _serialize_cache_payload(evidence, want_misses=want_misses)
+        return read_key, digest, _serialize_cache_payload(evidence, want_misses=want_misses)
     except Exception:
         # The normal writer retries this body and retains its exact failure.
-        return digest, None
+        return read_key, digest, None
+
+
+def _batch_document_contexts(batch):
+    """Build per-row DocumentContext tuples matching add_batch provenance columns."""
+    names = batch.schema.names
+    dates = batch.column("document_date").to_pylist() if "document_date" in names else None
+    statuses = batch.column("document_date_status").to_pylist() if "document_date_status" in names else None
+    chambers_col = batch.column("chambers").to_pylist() if "chambers" in names else None
+    committees_col = batch.column("committee_keys").to_pylist() if "committee_keys" in names else None
+    contexts = []
+    for row_idx in range(batch.num_rows):
+        day = dates[row_idx] if (dates is not None and statuses is not None and statuses[row_idx] == "accepted") else None
+        contexts.append(_build_document_context(
+            document_date=day,
+            chambers=chambers_col[row_idx] if chambers_col is not None else None,
+            committee_keys=committees_col[row_idx] if committees_col is not None else None,
+        ))
+    return contexts
 
 
 def _empty_shard_triage():
@@ -1016,30 +1036,43 @@ class CitationGeneration:
         return schema.append(pa.field("cited_reference", pa.list_(pa.string()))).append(
             pa.field("citation_occurrences", pa.string()))
 
-    def warm_parallel_reads(self, batch, *, digests=None, bodies=None):
+    def warm_parallel_reads(self, batch, *, digests=None, bodies=None, contexts=None):
         if digests is None:
             digests = batch.column("text_sha256").to_pylist()
         if bodies is None:
             bodies = batch.column("body").to_pylist()
-        existing = {digest for digest, in self.db.execute(
-            "SELECT text_sha256 FROM cache.reads WHERE reader_version=? "
-            "AND text_sha256 IN (SELECT value FROM json_each(?))", (self.read_key, dumps(digests)),
-        )}
+        if contexts is None:
+            contexts = _batch_document_contexts(batch)
+        read_keys = [self.read_key + _context_cache_suffix(ctx) for ctx in contexts]
+        digests_by_read_key = {}
+        for rk, digest in zip(read_keys, digests, strict=True):
+            if digest:
+                digests_by_read_key.setdefault(rk, set()).add(digest)
+        existing = set()
+        for rk, rk_digests in digests_by_read_key.items():
+            for digest, in self.db.execute(
+                "SELECT text_sha256 FROM cache.reads WHERE reader_version=? "
+                "AND text_sha256 IN (SELECT value FROM json_each(?))",
+                (rk, dumps(sorted(rk_digests))),
+            ):
+                existing.add((rk, digest))
         candidates = {}
         verified_by_row = {}
         verified_text_by_digest = {}
-        for row_idx, (digest, text) in enumerate(zip(digests, bodies, strict=True)):
-            if not digest or text is None or digest in existing:
+        for row_idx, (rk, digest, text, doc_ctx) in enumerate(zip(read_keys, digests, bodies, contexts, strict=True)):
+            if not digest or text is None or (rk, digest) in existing:
                 continue
             seen = verified_text_by_digest.get(digest)
             if seen is not None and seen == text:
                 verified_by_row[row_idx] = True
-                continue
-            ok = sha256(text.encode("utf-8")).hexdigest() == digest
-            verified_by_row[row_idx] = ok
-            if ok and digest not in candidates:
-                candidates[digest] = text
-                verified_text_by_digest[digest] = text
+                ok = True
+            else:
+                ok = sha256(text.encode("utf-8")).hexdigest() == digest
+                verified_by_row[row_idx] = ok
+                if ok:
+                    verified_text_by_digest[digest] = text
+            if ok and (rk, digest) not in candidates:
+                candidates[(rk, digest)] = (rk, digest, text, doc_ctx)
         if not candidates:
             return verified_by_row
         if self.reader_pool is None:
@@ -1054,11 +1087,11 @@ class CitationGeneration:
                     self.reader_version,
                 ),
             )
-        pending = iter(candidates.items())
+        pending = iter(candidates.values())
         while window := list(islice(pending, 2 * self.read_workers)):
-            self.db.executemany("INSERT INTO cache.reads VALUES (?, ?, ?)", (
-                (self.read_key, digest, encoded)
-                for digest, encoded in self.reader_pool.map(_read_parallel_text, window)
+            self.db.executemany("INSERT OR IGNORE INTO cache.reads VALUES (?, ?, ?)", (
+                (rk, digest, encoded)
+                for rk, digest, encoded in self.reader_pool.map(_read_parallel_text, window)
                 if encoded is not None
             ))
         return verified_by_row
@@ -1089,8 +1122,41 @@ class CitationGeneration:
         read_key = base_read_key + _context_cache_suffix(document_context)
 
         try:
-            if extras:
-                # XML native legal links are per-member; run engine_evidence directly without polluting text cache.
+            found = self.db.execute(
+                "SELECT occurrences FROM cache.reads WHERE reader_version=? AND text_sha256=?",
+                (read_key, digest),
+            ).fetchone()
+            if found is None:
+                evidence = self.extractor(
+                    {"body": text},
+                    kinds=self.kinds,
+                    page_offsets=None,
+                    policy=self.policy,
+                    act_names=self.act_names,
+                    act_names_digest=self.act_names_digest,
+                    **contextual,
+                )
+                self.db.execute(
+                    "INSERT OR IGNORE INTO cache.reads VALUES (?, ?, ?)",
+                    (read_key, digest, _serialize_cache_payload(evidence, want_misses=self.want_misses)),
+                )
+                cached_entries = [dict(occ) for occ in evidence.occurrences]
+                misses = evidence.misses
+                truncated = evidence.truncated
+                dropped_occ = evidence.dropped_occurrences
+                dropped_ref = evidence.dropped_references
+            else:
+                cached_entries, misses, truncated, dropped_occ, dropped_ref = _deserialize_cache_payload(
+                    found[0], want_misses=self.want_misses,
+                )
+            reentry_unsafe = any(
+                ref.startswith(("regulations_gov_comment:", "regulations_gov_document:"))
+                for entry in cached_entries
+                for ref in (entry["cited_reference"], *entry.get("cited_reference_aliases", ()))
+            )
+            if (extras and truncated) or ((extras or page_map is not None) and reentry_unsafe):
+                # Rare truncated prose scan or Regulations.gov occurrences that cannot re-enter
+                # _normalize_extra_occurrence: run full extraction with extras/pagination directly.
                 evidence = self.extractor(
                     {"body": text},
                     kinds=self.kinds,
@@ -1106,49 +1172,24 @@ class CitationGeneration:
                 truncated = evidence.truncated
                 dropped_occ = evidence.dropped_occurrences
                 dropped_ref = evidence.dropped_references
+            elif extras or (page_map is not None and cached_entries):
+                # Merge per-member extras and/or compute UTF-8 page coordinates with zero prose rescan.
+                merged = self.extractor(
+                    {"body": text},
+                    kinds=(),
+                    page_offsets=page_map,
+                    extra_occurrences=(*cached_entries, *extras),
+                    policy=self.policy,
+                    record_misses=self.want_misses,
+                )
+                raw_entries = [dict(occ) for occ in merged.occurrences]
+                if merged.misses:
+                    misses = (*misses, *merged.misses)
+                truncated = truncated or merged.truncated
+                dropped_occ += merged.dropped_occurrences
+                dropped_ref += merged.dropped_references
             else:
-                found = self.db.execute(
-                    "SELECT occurrences FROM cache.reads WHERE reader_version=? AND text_sha256=?",
-                    (read_key, digest),
-                ).fetchone()
-                if found is None:
-                    evidence = self.extractor(
-                        {"body": text},
-                        kinds=self.kinds,
-                        page_offsets=None,
-                        policy=self.policy,
-                        act_names=self.act_names,
-                        act_names_digest=self.act_names_digest,
-                        **contextual,
-                    )
-                    self.db.execute(
-                        "INSERT INTO cache.reads VALUES (?, ?, ?)",
-                        (read_key, digest, _serialize_cache_payload(evidence, want_misses=self.want_misses)),
-                    )
-                    cached_entries = [dict(occ) for occ in evidence.occurrences]
-                    misses = evidence.misses
-                    truncated = evidence.truncated
-                    dropped_occ = evidence.dropped_occurrences
-                    dropped_ref = evidence.dropped_references
-                else:
-                    cached_entries, misses, truncated, dropped_occ, dropped_ref = _deserialize_cache_payload(
-                        found[0], want_misses=self.want_misses,
-                    )
-                if page_map is not None and cached_entries:
-                    # Delegate UTF-8 page-byte bisect coordinate computation to engine_evidence with zero prose rescan.
-                    paginated = self.extractor(
-                        {"body": text},
-                        kinds=(),
-                        page_offsets=page_map,
-                        extra_occurrences=cached_entries,
-                        policy=self.policy,
-                    )
-                    raw_entries = [dict(occ) for occ in paginated.occurrences]
-                    truncated = truncated or paginated.truncated
-                    dropped_occ += paginated.dropped_occurrences
-                    dropped_ref += paginated.dropped_references
-                else:
-                    raw_entries = [dict(occ) for occ in cached_entries]
+                raw_entries = [dict(occ) for occ in cached_entries]
         except Exception as exc:
             return "failed", f"{type(exc).__name__}: {exc}", [], (), False, 0, 0
 
@@ -1179,7 +1220,11 @@ class CitationGeneration:
     def add_batch(self, batch, shard, schema):
         digests = batch.column("text_sha256").to_pylist()
         bodies = batch.column("body").to_pylist()
-        verified_by_row = self.warm_parallel_reads(batch, digests=digests, bodies=bodies) if self.read_workers > 1 else {}
+        contexts = _batch_document_contexts(batch)
+        verified_by_row = (
+            self.warm_parallel_reads(batch, digests=digests, bodies=bodies, contexts=contexts)
+            if self.read_workers > 1 else {}
+        )
         verified_texts = {}
         for row_idx, (digest, text) in enumerate(zip(digests, bodies, strict=True)):
             if verified_by_row.get(row_idx) is True and digest and text is not None:
@@ -1253,11 +1298,7 @@ class CitationGeneration:
                 report_extras = bill_evidence.body_report_occurrences(
                     text, package_id, batch.column("congress")[row_idx].as_py(), url,
                 )
-            doc_ctx = _build_document_context(
-                document_date=day,
-                chambers=row_value("chambers"),
-                committee_keys=row_value("committee_keys"),
-            )
+            doc_ctx = contexts[row_idx]
             status, error, entries, misses, truncated, dropped_occ, dropped_ref = self._find_with_triage(
                 text, saved, digest, pages, pdf=fmt == "pdf", verified_digest=verified,
                 extra_occurrences=(*xml_extras, *bill_extras, *report_extras, *heading_extras, *name_extras),
