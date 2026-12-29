@@ -1181,17 +1181,30 @@ def test_public_law_page_headers_preserve_substantive_statutes_references():
 
 def test_warm_parallel_reads_matches_document_context_and_reuses_cache_with_extras(tmp_path):
     from spicy_docs_citations.engine_evidence import extract_document_citation_evidence
+    from viewer_publication import act_evidence
 
-    text = "Pursuant to 42 U.S.C. 1983 and Section 111(d) of the Clean Air Act, see H.R. 1."
+    # Contains BOTH a chamber-sensitive report citation ("[Report No. 118-10]") AND a section
+    # heading that generates non-empty act_evidence.section_heading_occurrences heading_extras.
+    text = (
+        'The Endangered Species Act ("ESA") applies; see [Report No. 118-10].\n\n'
+        'F. Section 7 Consultation\n\n\n'
+        'Once a species is listed, for actions with a federal nexus, ESA section 7\n'
+        'consultation applies. Section 7 of the ESA provides that each Federal agency\n'
+        'must consult under 42 U.S.C. 1983.'
+    )
     digest = sha256(text.encode()).hexdigest()
+    act_names = frozenset({"endangered species act"})
+    # Verify non-vacuously that heading_extras is actually non-empty for these rows!
+    assert act_evidence.section_heading_occurrences(text, act_names)
+
     rows = [
         {
             "source_id": "archive-documents",
             "member_key": "m-house",
             "edition_id": "m-house",
-            "identifiers": ["HHRG-118-1"],
-            "source_url": "https://example.gov/house.pdf",
-            "pdf_url": "https://example.gov/house.pdf",
+            "identifiers": ["CRPT-118hrpt99"],
+            "source_url": "https://www.govinfo.gov/content/pkg/CRPT-118hrpt99/pdf/CRPT-118hrpt99.pdf",
+            "pdf_url": "https://www.govinfo.gov/content/pkg/CRPT-118hrpt99/pdf/CRPT-118hrpt99.pdf",
             "body": text,
             "format": "pdf",
             "member_path": None,
@@ -1205,15 +1218,15 @@ def test_warm_parallel_reads_matches_document_context_and_reuses_cache_with_extr
             "chambers": ["House"],
             "committee_keys": ["hsag00"],
             "congress": 118,
-            "archive_title": "Hearing",
+            "archive_title": "Committee Report",
         },
         {
             "source_id": "archive-documents",
             "member_key": "m-senate",
             "edition_id": "m-senate",
-            "identifiers": ["SHRG-118-1"],
-            "source_url": "https://example.gov/senate.pdf",
-            "pdf_url": "https://example.gov/senate.pdf",
+            "identifiers": ["CRPT-118srpt99"],
+            "source_url": "https://www.govinfo.gov/content/pkg/CRPT-118srpt99/pdf/CRPT-118srpt99.pdf",
+            "pdf_url": "https://www.govinfo.gov/content/pkg/CRPT-118srpt99/pdf/CRPT-118srpt99.pdf",
             "body": text,
             "format": "pdf",
             "member_path": None,
@@ -1227,7 +1240,7 @@ def test_warm_parallel_reads_matches_document_context_and_reuses_cache_with_extr
             "chambers": ["Senate"],
             "committee_keys": ["ssju00"],
             "congress": 118,
-            "archive_title": "Hearing",
+            "archive_title": "Committee Report",
         },
     ]
     batch = pa.RecordBatch.from_pylist(rows)
@@ -1240,7 +1253,9 @@ def test_warm_parallel_reads_matches_document_context_and_reuses_cache_with_extr
         tmp_path / "serial-cache.sqlite",
         {"coverage": {"truncated": 0}},
         {},
-        kinds=("usc_section", "act_relative", "bill_number"),
+        kinds=("usc_section", "act_relative", "committee_report"),
+        act_names=act_names,
+        act_names_digest="test-esa",
         read_workers=1,
     )
     try:
@@ -1250,8 +1265,15 @@ def test_warm_parallel_reads_matches_document_context_and_reuses_cache_with_extr
     finally:
         serial_gen.close()
 
-    # 2. Parallel run (read_workers=2): warm_parallel_reads must warm BOTH distinct contextual
-    # cache keys so main-thread _find_with_triage performs 0 prose rescans (kinds != ()).
+    # Non-vacuity: House vs Senate contexts MUST resolve distinct committee_report selectors,
+    # AND heading_extras must have contributed the Section 7 heading occurrence.
+    assert serial_out[0]["cited_reference"] != serial_out[1]["cited_reference"]
+    assert "committee_report:118-hrpt-10" in serial_out[0]["cited_reference"]
+    assert "committee_report:118-srpt-10" in serial_out[1]["cited_reference"]
+    assert "act_relative:endangered species act:7" in serial_out[0]["cited_reference"]
+
+    # 2. Parallel run (read_workers=2): warm_parallel_reads warms BOTH contextual cache keys
+    # so main-thread _find_with_triage performs 0 prose rescans even with non-empty heading_extras!
     main_prose_calls = []
 
     def counting_extractor(fields, **kwargs):
@@ -1266,7 +1288,9 @@ def test_warm_parallel_reads_matches_document_context_and_reuses_cache_with_extr
         tmp_path / "par-cache.sqlite",
         {"coverage": {"truncated": 0}},
         {},
-        kinds=("usc_section", "act_relative", "bill_number"),
+        kinds=("usc_section", "act_relative", "committee_report"),
+        act_names=act_names,
+        act_names_digest="test-esa",
         read_workers=2,
         extractor=counting_extractor,
     )
@@ -1281,7 +1305,6 @@ def test_warm_parallel_reads_matches_document_context_and_reuses_cache_with_extr
         assert len(cached_keys) == 2
         assert any("/ctx:d=2024-03-01,ch=house" in k for k in cached_keys)
         assert any("/ctx:d=2023-05-15,ch=senate" in k for k in cached_keys)
-        # Zero main-thread prose rescans even though act_relative heading_extras + doc_ctx are active!
         assert main_prose_calls == []
     finally:
         par_gen.close()
@@ -1342,7 +1365,8 @@ def test_find_with_extras_merges_without_polluting_cache_and_falls_back_when_tru
     finally:
         gen.close()
 
-    # Truncated prose cache entry + extra must fall back to full kinds=self.kinds extraction.
+    # Truncated prose cache entry + extra must fall back to full kinds=self.kinds extraction
+    # on BOTH cold cache miss AND warm cache hit even when want_misses=False!
     trunc_calls = []
 
     def truncating(fields, **kwargs):
@@ -1362,15 +1386,131 @@ def test_find_with_extras_merges_without_polluting_cache_and_falls_back_when_tru
         {"coverage": {"truncated": 0}},
         {},
         kinds=("usc_section", "bill_number"),
+        record_misses=False,
         extractor=truncating,
     )
     try:
         st, err, occs = tgen.find(text, "doc1", digest, None, pdf=False, extra_occurrences=(extra,))
         assert (st, err) == ("completed", None)
         assert {o["cited_reference"] for o in occs} == {"usc_section:42-1983", "bill_number:118-hr-1"}
+        # Second call hits warm cache (still want_misses=False) and MUST still take full fallback!
+        st2, err2, occs2 = tgen.find(text, "doc2", digest, None, pdf=False, extra_occurrences=(extra,))
+        assert (st2, err2) == ("completed", None)
+        assert {o["cited_reference"] for o in occs2} == {"usc_section:42-1983", "bill_number:118-hr-1"}
         assert trunc_calls == [
             (("usc_section", "bill_number"), False),
+            (("usc_section", "bill_number"), True),
             (("usc_section", "bill_number"), True),
         ]
     finally:
         tgen.close()
+
+
+def test_regulations_gov_occurrences_fall_back_safely_with_extras_and_pagination(tmp_path):
+    # 1. Markdown-masked link URL immediately preceding a bare regulations_gov_document ID:
+    # _normalize_extra_occurrence rejects this on raw text, so _find_with_triage must fall back.
+    md_text = (
+        "See [EPA comment](https://www.regulations.gov/comment/EPA-HQ-OAR-2023-0001-0002)"
+        "EPA-HQ-OAR-2023-0001-0001 and H.R. 1."
+    )
+    md_digest = sha256(md_text.encode()).hexdigest()
+    hr_start = md_text.index("H.R. 1")
+    extra = {
+        "source_field": "body",
+        "span_start": hr_start,
+        "span_end": hr_start + len("H.R. 1"),
+        "matched_text": "H.R. 1",
+        "cited_reference": "bill_number:118-hr-1",
+        "bill_identity_proof": True,
+    }
+    reg_dir = tmp_path / "reg_doc"
+    reg_dir.mkdir()
+    rgen = citations.CitationGeneration(
+        reg_dir,
+        tmp_path / "reg-doc-cache.sqlite",
+        {"coverage": {"truncated": 0}},
+        {},
+        kinds=("regulations_gov_document", "bill_number"),
+    )
+    try:
+        st, err, occs = rgen.find(md_text, "doc1", md_digest, [0], pdf=True, extra_occurrences=(extra,))
+        assert (st, err) == ("completed", None)
+        assert {o["cited_reference"] for o in occs} == {
+            "regulations_gov_document:EPA-HQ-OAR-2023-0001-0001",
+            "bill_number:118-hr-1",
+        }
+        # Warm cache hit must also succeed cleanly.
+        st2, err2, occs2 = rgen.find(md_text, "doc2", md_digest, [0], pdf=True, extra_occurrences=(extra,))
+        assert (st2, err2) == ("completed", None)
+        assert {o["cited_reference"] for o in occs2} == {
+            "regulations_gov_document:EPA-HQ-OAR-2023-0001-0001",
+            "bill_number:118-hr-1",
+        }
+    finally:
+        rgen.close()
+
+    # 2. regulations_gov_comment occurrences cannot re-enter _normalize_extra_occurrence either.
+    from dataclasses import replace
+    from spicy_docs_citations.engine_evidence import extract_document_citation_evidence
+
+    cmt_text = "Comment https://www.regulations.gov/comment/EPA-HQ-OAR-2023-0001-0002 discusses H.R. 1."
+    cmt_digest = sha256(cmt_text.encode()).hexdigest()
+    cmt_url = "https://www.regulations.gov/comment/EPA-HQ-OAR-2023-0001-0002"
+    cmt_start = cmt_text.index(cmt_url)
+    hr2_start = cmt_text.index("H.R. 1")
+    extra2 = {
+        "source_field": "body",
+        "span_start": hr2_start,
+        "span_end": hr2_start + len("H.R. 1"),
+        "matched_text": "H.R. 1",
+        "cited_reference": "bill_number:118-hr-1",
+        "bill_identity_proof": True,
+    }
+    cmt_occ = {
+        "source_field": "body",
+        "span_start": cmt_start,
+        "span_end": cmt_start + len(cmt_url),
+        "matched_text": cmt_url,
+        "text_sha256": cmt_digest,
+        "cited_reference": "regulations_gov_comment:EPA-HQ-OAR-2023-0001-0002",
+        "page": 1,
+        "page_byte_start": cmt_start,
+        "page_byte_end": cmt_start + len(cmt_url),
+    }
+
+    def comment_extractor(fields, **kwargs):
+        res = extract_document_citation_evidence(fields, **kwargs)
+        if kwargs.get("kinds"):
+            return replace(
+                res,
+                cited_references=tuple(sorted((*res.cited_references, cmt_occ["cited_reference"]))),
+                occurrences=(*res.occurrences, cmt_occ),
+            )
+        return res
+
+    cmt_dir = tmp_path / "reg_cmt"
+    cmt_dir.mkdir()
+    cgen = citations.CitationGeneration(
+        cmt_dir,
+        tmp_path / "reg-cmt-cache.sqlite",
+        {"coverage": {"truncated": 0}},
+        {},
+        kinds=("regulations_gov_comment", "bill_number"),
+        extractor=comment_extractor,
+    )
+    try:
+        st, err, occs = cgen.find(cmt_text, "doc1", cmt_digest, [0], pdf=True, extra_occurrences=(extra2,))
+        assert (st, err) == ("completed", None)
+        assert {o["cited_reference"] for o in occs} == {
+            "regulations_gov_comment:EPA-HQ-OAR-2023-0001-0002",
+            "bill_number:118-hr-1",
+        }
+        # Warm cache hit must also avoid re-feeding regulations_gov_comment into kinds=().
+        st2, err2, occs2 = cgen.find(cmt_text, "doc2", cmt_digest, [0], pdf=True, extra_occurrences=(extra2,))
+        assert (st2, err2) == ("completed", None)
+        assert {o["cited_reference"] for o in occs2} == {
+            "regulations_gov_comment:EPA-HQ-OAR-2023-0001-0002",
+            "bill_number:118-hr-1",
+        }
+    finally:
+        cgen.close()

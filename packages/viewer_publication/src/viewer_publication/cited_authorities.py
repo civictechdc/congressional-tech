@@ -654,11 +654,11 @@ def _filter_narrow_selectors(entries, selector_set, *, track_register_outside=Fa
 
 def _serialize_cache_payload(evidence, *, want_misses):
     occurrences = [dict(occ) for occ in evidence.occurrences]
-    if not want_misses:
+    if not want_misses and not evidence.truncated:
         return dumps(occurrences)
     return dumps({
         "occurrences": occurrences,
-        "misses": [miss.to_dict() for miss in evidence.misses],
+        "misses": [miss.to_dict() for miss in evidence.misses] if want_misses else [],
         "truncated": evidence.truncated,
         "dropped_occurrences": evidence.dropped_occurrences,
         "dropped_references": evidence.dropped_references,
@@ -667,11 +667,11 @@ def _serialize_cache_payload(evidence, *, want_misses):
 
 def _deserialize_cache_payload(encoded, *, want_misses):
     decoded = json.loads(encoded)
-    if not want_misses:
+    if isinstance(decoded, list):
         return decoded, (), False, 0, 0
     return (
         decoded["occurrences"],
-        tuple(decoded["misses"]),
+        tuple(decoded.get("misses", ())) if want_misses else (),
         bool(decoded.get("truncated", False)),
         int(decoded.get("dropped_occurrences", 0)),
         int(decoded.get("dropped_references", 0)),
@@ -1149,8 +1149,14 @@ class CitationGeneration:
                 cached_entries, misses, truncated, dropped_occ, dropped_ref = _deserialize_cache_payload(
                     found[0], want_misses=self.want_misses,
                 )
-            if extras and truncated:
-                # Rare truncated prose scan: run full extraction with extras so cap eviction stays exact.
+            reentry_unsafe = any(
+                ref.startswith(("regulations_gov_comment:", "regulations_gov_document:"))
+                for entry in cached_entries
+                for ref in (entry["cited_reference"], *entry.get("cited_reference_aliases", ()))
+            )
+            if (extras and truncated) or ((extras or page_map is not None) and reentry_unsafe):
+                # Rare truncated prose scan or Regulations.gov occurrences that cannot re-enter
+                # _normalize_extra_occurrence: run full extraction with extras/pagination directly.
                 evidence = self.extractor(
                     {"body": text},
                     kinds=self.kinds,
@@ -1174,6 +1180,7 @@ class CitationGeneration:
                     page_offsets=page_map,
                     extra_occurrences=(*cached_entries, *extras),
                     policy=self.policy,
+                    record_misses=self.want_misses,
                 )
                 raw_entries = [dict(occ) for occ in merged.occurrences]
                 if merged.misses:
