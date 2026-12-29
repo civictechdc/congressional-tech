@@ -100,7 +100,10 @@ export interface EdgeGraphManifest {
   readonly nodes: number;
   readonly edges: number;
   readonly halfEdges: number;
-  readonly graphKey: string;
+  readonly graphKey: string | null;
+  readonly graphFwdKey: string;
+  readonly graphInvKey: string;
+  readonly graphSplitHalves: boolean;
   readonly graphMetaKey: string;
   readonly fsgxKey: string | null;
   readonly fsmaKey: string | null;
@@ -136,15 +139,35 @@ export async function loadEdgeGraphManifest(
   const assets = isPlainObject(value.assets) ? value.assets : {};
   const assetKey = (name: string): string | null => {
     const entry = assets[name];
-    if (!isPlainObject(entry) || typeof entry.url !== "string") return null;
+    if (entry === undefined) return null;
+    if (!isPlainObject(entry)) {
+      throw new EdgeIntegrityError(`edge_graph_manifest.json has malformed assets.${name} entry`);
+    }
     assertPublicScope(entry, name, true);
+    if (typeof entry.url !== "string") {
+      throw new EdgeIntegrityError(`edge_graph_manifest.json is missing string url for assets.${name}`);
+    }
     return `${prefix}/${assertSafeRelativeKey(entry.url, `assets.${name}.url`)}`;
   };
   const graphKey = assetKey("graph");
+  const graphFwdRaw = assetKey("graphFwd");
+  const graphInvRaw = assetKey("graphInv");
   const graphMetaKey = assetKey("graphMeta");
-  if (!graphKey || !graphMetaKey) {
+  if ((graphFwdRaw !== null) !== (graphInvRaw !== null)) {
+    throw new EdgeIntegrityError("edge_graph_manifest.json must provide both graphFwd and graphInv assets");
+  }
+  if (graphKey !== null && graphFwdRaw !== null) {
+    throw new EdgeIntegrityError("edge_graph_manifest.json cannot specify both graph and graphFwd/graphInv assets");
+  }
+  if (graphFwdRaw !== null && graphFwdRaw === graphInvRaw) {
+    throw new EdgeIntegrityError("edge_graph_manifest.json graphFwd and graphInv assets must reference distinct files");
+  }
+  if ((!graphKey && !graphFwdRaw) || !graphMetaKey) {
     throw new EdgeIntegrityError("edge_graph_manifest.json is missing graph or graphMeta asset");
   }
+  const graphSplitHalves = graphFwdRaw !== null;
+  const graphFwdKey = graphSplitHalves ? graphFwdRaw : graphKey!;
+  const graphInvKey = graphSplitHalves ? graphInvRaw! : graphKey!;
   const metaJson = (await transport.getJson(graphMetaKey)).value;
   assertPublicScope(metaJson, "graph.meta.json");
   if (metaJson.release_id !== undefined && metaJson.release_id !== expectedReleaseId) {
@@ -182,6 +205,9 @@ export async function loadEdgeGraphManifest(
       edges,
       halfEdges,
       graphKey,
+      graphFwdKey,
+      graphInvKey,
+      graphSplitHalves,
       graphMetaKey,
       fsgxKey: assetKey("graphExtMeta"),
       fsmaKey: assetKey("macroAtlas"),
@@ -310,10 +336,11 @@ async function readHalfNeighbors(
 ): Promise<{ items: NeighborRecord[]; totalDegree: number; truncated: boolean }> {
   const dirBytes = (manifest.nodes + 1) * CSR_V2_DIR_ENTRY_BYTES;
   const stride = dirBytes + manifest.edges * CSR_RECORD_BYTES;
-  const halfBase = inverse ? stride : 0;
+  const halfKey = inverse ? manifest.graphInvKey : manifest.graphFwdKey;
+  const halfBase = manifest.graphSplitHalves ? 0 : (inverse ? stride : 0);
   // Wave 1: 32-byte `(entry, next_entry)` directory-pair Range GET (`0 B` pinned directory).
   const { bytes: pairBytes } = await transport.getRangeBytes(
-    manifest.graphKey,
+    halfKey,
     halfBase + nodeId * CSR_V2_DIR_ENTRY_BYTES,
     CSR_V2_DIR_ENTRY_BYTES * 2,
   );
@@ -336,7 +363,7 @@ async function readHalfNeighbors(
   const sliceOffset = halfBase + dirBytes + offset * CSR_RECORD_BYTES;
   const needSliceBytes = scanCount * CSR_RECORD_BYTES;
   const { bytes: sliceBytes } = await transport.getRangeBytes(
-    manifest.graphKey,
+    halfKey,
     sliceOffset,
     needSliceBytes,
   );

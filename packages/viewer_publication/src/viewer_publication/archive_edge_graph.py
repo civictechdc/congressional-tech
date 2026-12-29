@@ -77,6 +77,7 @@ assert FSMA_SUPER_EDGE_U32_STRUCT.size == 16
 FSEK2_SHARDS_SCHEMA_VERSION = '1'
 FSEK2_COMPACT_HASH_ALG = 'sha256_compact_be_u32_mod'
 MAX_FSEK2_SHARD_COUNT = 65_536
+MAX_SINGLE_CSR_BYTES = 300 * 1024 * 1024
 DEFAULT_MAX_HUB_DEGREE = 64
 DEFAULT_MAX_PATHS_HOPS = 6
 DEFAULT_MAX_PATHS_FRONTIER = 32
@@ -1016,11 +1017,11 @@ def _ordered_half_edges(graph: EdgeGraph, *, inverse: bool) -> list[tuple[int, i
     return items
 
 
-def encode_csr_v2_bytes(graph: EdgeGraph) -> tuple[bytes, dict[str, Any]]:
-    """Encode ``graph`` into bit-exact ``csr-v2`` ``graph.bin`` + ``graph.meta.json``."""
+def encode_csr_v2_halves(graph: EdgeGraph) -> tuple[bytes, bytes, dict[str, Any]]:
+    """Encode ``graph`` into bit-exact forward and inverse ``csr-v2`` halves + ``graph.meta.json``."""
     nodes = len(graph.node_keys)
     n_edges = len(graph.edges)
-    chunks: list[bytes] = []
+    halves: list[bytes] = []
     for inverse in (False, True):
         ordered = _ordered_half_edges(graph, inverse=inverse)
         degrees = [0] * nodes
@@ -1050,9 +1051,7 @@ def encode_csr_v2_bytes(graph: EdgeGraph) -> tuple[bytes, dict[str, Any]]:
             CSR_DIR_V2_STRUCT.pack_into(dir_buf, nid * CSR_DIR_V2_STRUCT.size, offset, current_counts[nid], degrees[nid])
             offset += degrees[nid]
         CSR_DIR_V2_STRUCT.pack_into(dir_buf, nodes * CSR_DIR_V2_STRUCT.size, offset, 0, 0)
-        chunks.append(bytes(dir_buf))
-        chunks.append(bytes(rec_buf))
-    graph_bytes = b''.join(chunks)
+        halves.append(bytes(dir_buf) + bytes(rec_buf))
     meta = {
         'format': CSR_V2_FORMAT,
         'nodes': nodes,
@@ -1063,7 +1062,13 @@ def encode_csr_v2_bytes(graph: EdgeGraph) -> tuple[bytes, dict[str, Any]]:
         'predicates': {p.name: int(p) for p in Predicate},
         'predicateProvenance': {p.name: _PREDICATE_PROVENANCE[int(p)] for p in Predicate},
     }
-    return graph_bytes, meta
+    return halves[0], halves[1], meta
+
+
+def encode_csr_v2_bytes(graph: EdgeGraph) -> tuple[bytes, dict[str, Any]]:
+    """Encode ``graph`` into bit-exact ``csr-v2`` ``graph.bin`` + ``graph.meta.json``."""
+    fwd_bytes, inv_bytes, meta = encode_csr_v2_halves(graph)
+    return fwd_bytes + inv_bytes, meta
 
 
 def encode_fsgx_bytes(
@@ -1629,6 +1634,19 @@ def find_paths(
 # ---------------------------------------------------------------------------
 
 
+def _assert_regular_or_missing(path: Path) -> None:
+    if path.is_symlink():
+        raise ValueError(f'Refusing symlinked edge graph artifact: {path}')
+    if path.exists() and not path.is_file():
+        raise ValueError(f'Refusing non-file edge graph artifact: {path}')
+
+
+def _unlink_if_present(path: Path) -> None:
+    _assert_regular_or_missing(path)
+    if path.is_file():
+        path.unlink()
+
+
 def export_edge_graph(
     graph: EdgeGraph,
     out_dir: Path,
@@ -1636,12 +1654,44 @@ def export_edge_graph(
     shard_count: int = 1,
     audience_scope: AudienceScope = 'public',
     compress_fsma: bool | None = None,
+    split_csr_halves: bool | None = None,
+    max_single_graph_bytes: int = MAX_SINGLE_CSR_BYTES,
 ) -> dict[str, Any]:
     """Write deterministic ``csr-v2``, ``FSGX0001``, ``FSMA0001``, ``FSEK0002`` & manifest files."""
+    if split_csr_halves is not None and not isinstance(split_csr_halves, bool):
+        raise ValueError(f'split_csr_halves must be a bool or None, got {split_csr_halves!r}')
+    if isinstance(max_single_graph_bytes, bool) or not isinstance(max_single_graph_bytes, int) or max_single_graph_bytes < 0:
+        raise ValueError(f'max_single_graph_bytes must be a non-negative int, got {max_single_graph_bytes!r}')
     out_dir.mkdir(parents=True, exist_ok=True)
-    csr_bytes, csr_meta = encode_csr_v2_bytes(graph)
-    csr_asset = _write_bytes_atomic(out_dir / 'graph.bin', csr_bytes)
-    csr_sha = csr_asset['sha256'].removeprefix('sha256:')
+    for csr_name in ('graph.bin', 'graph.fwd.bin', 'graph.inv.bin'):
+        _assert_regular_or_missing(out_dir / csr_name)
+    fwd_bytes, inv_bytes, csr_meta = encode_csr_v2_halves(graph)
+    total_csr_bytes = len(fwd_bytes) + len(inv_bytes)
+    use_split = (
+        split_csr_halves
+        if split_csr_halves is not None
+        else total_csr_bytes > max_single_graph_bytes
+    )
+    if use_split:
+        fwd_asset = _write_bytes_atomic(out_dir / 'graph.fwd.bin', fwd_bytes)
+        inv_asset = _write_bytes_atomic(out_dir / 'graph.inv.bin', inv_bytes)
+        _unlink_if_present(out_dir / 'graph.bin')
+        csr_hasher = sha256()
+        csr_hasher.update(fwd_bytes)
+        csr_hasher.update(inv_bytes)
+        csr_sha = csr_hasher.hexdigest()
+        graph_assets: dict[str, Any] = {
+            'graphFwd': {'url': 'graph.fwd.bin', **fwd_asset, 'pinClass': 'range_slice'},
+            'graphInv': {'url': 'graph.inv.bin', **inv_asset, 'pinClass': 'range_slice'},
+        }
+    else:
+        csr_asset = _write_bytes_atomic(out_dir / 'graph.bin', fwd_bytes + inv_bytes)
+        _unlink_if_present(out_dir / 'graph.fwd.bin')
+        _unlink_if_present(out_dir / 'graph.inv.bin')
+        csr_sha = csr_asset['sha256'].removeprefix('sha256:')
+        graph_assets = {
+            'graph': {'url': 'graph.bin', **csr_asset, 'pinClass': 'range_slice'},
+        }
     meta_asset = _write_bytes_atomic(out_dir / 'graph.meta.json', canonical_json_bytes(csr_meta) + b'\n')
     fsgx_bytes = encode_fsgx_bytes(graph, graph_sha256=csr_sha, audience_scope=audience_scope)
     fsgx_asset = _write_bytes_atomic(out_dir / 'graph.fsgx', fsgx_bytes)
@@ -1698,7 +1748,7 @@ def export_edge_graph(
         'lookupKeyTables': list(EDGE_GRAPH_TABLES),
         'maxHubDegreeDefault': DEFAULT_MAX_HUB_DEGREE,
         'assets': {
-            'graph': {'url': 'graph.bin', **csr_asset, 'pinClass': 'range_slice'},
+            **graph_assets,
             'graphMeta': {'url': 'graph.meta.json', **meta_asset, 'pinClass': 'pinned_meta'},
             'graphExtMeta': {'url': 'graph.fsgx', **fsgx_asset, 'pinClass': 'range_slice', 'audienceScope': audience_scope},
             'macroAtlas': {'url': 'graph.fsma', **fsma_asset, 'pinClass': 'pinned_meta', 'audienceScope': audience_scope},
@@ -1805,13 +1855,22 @@ def export_edge_graph_from_release(
     audience_scope: AudienceScope = 'public',
     cited_authorities: Iterable[Mapping[str, Any]] | Path | str | None = None,
     include_member_votes: bool = False,
+    split_csr_halves: bool | None = None,
+    max_single_graph_bytes: int = MAX_SINGLE_CSR_BYTES,
 ) -> dict[str, Any]:
     """Export a local release with optional prepared citation shards, JSON(L), or row mappings."""
     if cited_authorities is None or isinstance(cited_authorities, (Path, str)):
         cited_authorities = _load_cited_authorities_file(cited_authorities)
     tables = load_tables_from_release(release_dir, include_member_votes=include_member_votes)
     graph = build_edge_graph(tables, release_id=release_id, cited_authorities=cited_authorities)
-    return export_edge_graph(graph, out_dir, shard_count=shard_count, audience_scope=audience_scope)
+    return export_edge_graph(
+        graph,
+        out_dir,
+        shard_count=shard_count,
+        audience_scope=audience_scope,
+        split_csr_halves=split_csr_halves,
+        max_single_graph_bytes=max_single_graph_bytes,
+    )
 
 
 def _json_citation_rows(path: Path) -> Iterator[dict[str, Any]]:
