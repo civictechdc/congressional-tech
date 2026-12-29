@@ -674,24 +674,19 @@ class MemberCatalog:
         )
         if res.status != LinkStatus.NIL or not printed_roll or not st_code:
             return res.entity_id
-        # A printed committee roll identifies a seat by chamber, state, date
-        # and the complete compound surname even when the nickname is unlisted.
-        # Never discard an explicit middle name or suffix to make this lookup.
-        if (len(parsed.family_tokens) > 1 and not parsed.middle and not parsed.suffix
-                and res.reason == "unknown_person"):
-            seat = self.index.resolve_mention(parsed.last, as_of=as_of, role=role, state=st_code)
-            if seat.rule == "title_surname":
-                return seat.entity_id
         # Printed rosters also use clipped given names ("Cliff" for "Clifford")
         # and an earlier surname ("Stephanie Herseth" for "Stephanie Herseth Sandlin").
         # Require both names and a unique active seat. A surname alone proves neither.
+        # The printed roll uses Ginny for Virginia, absent from the 0.1.3
+        # nickname data. Keep this spelling limited to printed rolls.
         hits = {
             bio
             for bio, _, nm, term in self._by_role_state.get((role, st_code), ())
             if term.active_on(as_of)
             and not suffixes_conflict(parsed.suffix, nm.suffix)
             and not middle_names_conflict(parsed.middle, nm.middle)
-            and given_names_compatible(parsed.first, nm.first, allow_prefix=len(parsed.first) < len(nm.first))
+            and (given_names_compatible(parsed.first, nm.first, allow_prefix=len(parsed.first) < len(nm.first))
+                 or (parsed.first, nm.first) == ("ginny", "virginia"))
             and (parsed.last == nm.last or parsed.family_tokens == nm.given_tokens[1:])
         }
         return next(iter(hits)) if len(hits) == 1 else None

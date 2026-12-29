@@ -1,11 +1,14 @@
 """Precision controls for the public speaker adapters and transcript consumers."""
 
+from pathlib import Path
+
 import pytest
 from spicy_docs_persons import LinkStatus
 
 from congress_api.matching import speaker_names as names
 from congress_api.matching.gpo_speakers import bind_gpo_transcript
 from congress_api.models.transcription import Header, Person
+from congress_api.parsers.gpo import parse_transcript_html
 from congress_api.parsers.gpo_text import parse_gpo_text
 from congress_api.parsers.witness_names import person_key, witness
 from congress_api.transcripts import context, generate
@@ -146,3 +149,91 @@ def test_printed_roll_keeps_same_slug_members_for_state_and_attendance_checks():
     bound = bind_gpo_transcript(parse_gpo_text(roll + sub + turns, header))
     assert len(bound.participants) == 2
     assert [bound.participants[t.speaker].state for t in bound.turns] == ["Maine", "Ohio", "Maine"]
+
+
+def test_present_member_missing_from_wrapped_printed_roll_keeps_one_speaker():
+    path = Path(__file__).parent / "fixtures/gpo_metadata/CHRG-115hhrg33061.htm"
+    header = Header(title="Markup", chamber="house", date="2018-06-26")
+    raw = parse_gpo_text(parse_transcript_html(path.read_bytes()), header)
+    assert raw.turns[1].speaker == "Mr. Brady"
+    bound = bind_gpo_transcript(raw)
+    assert len(bound.participants) == 9
+    assert bound.turns[1].speaker == bound.header.present[-1] == "brady"
+    assert all(person.role != "unknown" for person in bound.participants.values())
+
+
+def test_present_additions_are_available_to_turns_and_inserts_but_ties_are_not():
+    header = Header(title="Hearing", chamber="house", date="2024-05-01")
+    people = {k: Person(name=k + " Davis", role="member") for k in ("Alex", "Sam")}
+    text = (
+        "  The committee met at 2:00 p.m., Hon. Lee [Chairman] presiding.\n"
+        "  Present: Representatives Brady and Davis.\n"
+        "  Mr. Brady. First.\n  Dr. Brady. Second.\n  Mr. Davis. Third.\n"
+        "  [The prepared statement of Mr. Brady appears in the appendix.]\n"
+        "  [The prepared statement of Mr. Davis appears in the appendix.]\n"
+    )
+    bound = bind_gpo_transcript(parse_gpo_text(text, header, people))
+    first, second, tied = bound.turns
+    assert first.speaker == second.speaker == bound.header.present[0] == bound.inserts[0].for_person
+    assert tied.speaker not in people and bound.inserts[1].for_person == ""
+
+
+def test_repeat_unlisted_speaker_across_titles_stays_a_single_placeholder():
+    header = Header(title="Hearing", chamber="house", date="2024-05-01")
+    text = "  Mr. Olsen. First.\n  Dr. Olsen. Second.\n  Mr. Olsen. Third.\n"
+    bound = bind_gpo_transcript(parse_gpo_text(text, header))
+    assert len(bound.participants) == 1
+    assert all(bound.participants[t.speaker].role == "unknown" for t in bound.turns)
+
+
+@pytest.mark.parametrize(("reference", "person"), [
+    ("General Milley", Person(role="witness", **witness("General Mark Milley, Chairman of the Joint Chiefs of Staff"))),
+    ("Secretary Yellen", Person(name="Janet Yellen", role="witness", organization="Department of the Treasury")),
+    ("Director Wray", Person(name="Christopher Wray", role="witness", organization="FBI")),
+    ("Ambassador Burns", Person(name="William Burns", role="witness")),
+    ("Judge Poe", Person(name="Ted Poe", role="member")),
+], ids=["general", "secretary", "director", "ambassador", "judge"])
+def test_printed_office_titles_identify_a_unique_speaker(reference, person):
+    header = Header(title="Hearing", chamber="house", date="2024-05-01")
+    text = f"  {reference}. First.\n  {reference}. Second.\n"
+    bound = bind_gpo_transcript(parse_gpo_text(text, header, {"p": person}))
+    assert [t.speaker for t in bound.turns] == ["p", "p"]
+    assert bound.participants["p"].role == person.role
+
+
+def test_rank_and_position_disambiguate_without_conferring_the_hearing_chair():
+    people = {
+        "one": Person(name="Jane Lane", role="witness", rank="General"),
+        "two": Person(name="John Lane", role="witness", position="Director and Board Chair"),
+    }
+    roster = names.SpeakerRoster(people, as_of="2024-05-01")
+    assert roster.resolve("General Lane").entity_id == "one"
+    assert roster.resolve("Director Lane").entity_id == "two"
+    for ref in ("The Chairman", "Secretary Lane", "Judge Casey Lane", "General Lane of Ohio"):
+        assert roster.resolve(ref).entity_id is None
+
+
+@pytest.mark.parametrize(("tail", "name"), [
+    ("Hon. Jim Jordan, Chairman,", "Jim Jordan"),
+    ("Hon. Charles E. Grassley, chairman,", "Charles E. Grassley"),
+    ("Rayburn House Office Building (RHOB), Hon. Jim Jordan [Chairman]", "Jim Jordan"),
+    ("Hon. Frank Pallone, Jr. (Chairman of the committee)", "Frank Pallone Jr."),
+])
+def test_convening_sentence_identifies_the_presiding_member(tail, name):
+    header = Header(title="Hearing", chamber="house", date="2024-05-01")
+    text = f"  The committee met at 2:00 p.m., {tail} presiding.\n  The Chairman. First.\n  The Chairman. Second.\n"
+    people = {"p": Person(name=name, role="member"), "sr": Person(name="Frank Pallone Sr.", role="member")}
+    bound = bind_gpo_transcript(parse_gpo_text(text, header, people))
+    assert bound.header.presiding == "p"
+    assert [turn.speaker for turn in bound.turns] == ["p", "p"]
+
+
+def test_member_attendance_has_the_same_weight_before_and_after_a_surname_tie():
+    people = {"il": Person(name="Rodney Davis", role="member")}
+    for extra in ({}, {"ca": Person(name="Susan Davis", role="member")}):
+        roster = names.SpeakerRoster(people | extra, as_of="2018-06-26")
+        assert roster.resolve("Davis").reason == "below_min_score"
+        assert roster.resolve("Davis", prefer={"il"}).entity_id == "il"
+        assert roster.resolve("Davis", prefer={"unlisted"}).entity_id is None
+        assert roster.resolve("Casey Davis", prefer={"il"}).entity_id is None
+    assert roster.resolve("Davis", prefer={"il", "ca"}).entity_id is None

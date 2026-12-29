@@ -59,3 +59,32 @@ def test_printed_committee_roll_cannot_override_rejected_middle_or_suffix():
     assert members("WILLIAM B. REED JR.") == []
     assert members("WILLIAM A. REED SR.") == []
     assert members("ALICE REED") == []
+
+
+def test_printed_compound_surnames_require_a_compatible_given_name():
+    senate = MemberTerm("senate", "MD", date(2017, 1, 3), date(2029, 1, 3))
+    house = MemberTerm("house", "FL", date(2003, 1, 3), date(2011, 1, 3))
+    catalog = MemberCatalog([
+        MemberRecord("md", "Chris Van Hollen", (senate,)),
+        MemberRecord("fl", "Virginia Brown-Waite", (house,)),
+    ])
+
+    def printed(name, state="Florida", role="rep", day=date(2008, 5, 1)):
+        return catalog._ground_member(name, state=state, role=role, as_of=day, printed_roll=True)
+
+    assert printed("Ginny Brown-Waite") == "fl"
+    assert printed("Bob Brown-Waite") is None
+    assert printed("Ginny Brown-Waite", day=date(2024, 5, 1)) is None
+    assert printed("Alice Van Hollen", "Maryland", "sen", date(2024, 5, 1)) is None
+    assert printed("Chris Van Hollen", "Maryland", "sen", date(2024, 5, 1)) == "md"
+
+
+def test_printed_clipped_given_name_can_resolve_a_compound_surname_tie():
+    term = MemberTerm("house", "FL", date(2003, 1, 3), date(2011, 1, 3))
+    catalog = MemberCatalog([
+        MemberRecord("c", "Clifford Brown-Waite", (term,)),
+        MemberRecord("v", "Virginia Brown-Waite", (term,)),
+    ])
+    assert catalog._ground_member(
+        "Cliff Brown-Waite", state="Florida", role="rep", as_of=date(2008, 5, 1), printed_roll=True,
+    ) == "c"
