@@ -2,22 +2,23 @@
 from __future__ import annotations
 
 import argparse
-from collections.abc import Mapping, Sequence
-from copy import deepcopy
-from dataclasses import dataclass
-from hashlib import sha256
 import importlib
 import io
 import ipaddress
 import json
-from pathlib import Path, PurePosixPath
 import re
 import sys
 import tempfile
+from collections.abc import Mapping, Sequence
+from copy import deepcopy
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlsplit
 
-from . import archive_odcs, archive_schema, body_text_export, client as publication_client
+from . import archive_discovery, archive_odcs, archive_schema, body_text_export
+from . import client as publication_client
 from .archive_lookup_keys import LOOKUP_KEYS as _LOOKUP_KEYS
 from .archive_search_fields import METADATA_SEARCH as _CT_METADATA_SEARCH
 
@@ -80,7 +81,7 @@ _DERIVATIONS = (
 
 # The original publishers of each table's facts, as the capture rules (model/registries/capture-scope.json,
 # meeting-sources.json, recording-sources.json) and the pinned inputs (model/jobs) name them.
-_DISCOVERY = 'urn:ddk:publisher:discovery'
+_DISCOVERY = archive_discovery.DISCOVERY
 _PUBLISHERS = {
     'house_repository': ('House Committee Repository', 'https://docs.house.gov/'),
     'congress_gov': ('Congress.gov', 'https://www.congress.gov/'),
@@ -141,20 +142,12 @@ _TABLE_SOURCES: dict[str, tuple[str, ...]] = {
 
 def _build_publisher_discovery(selected_tables: Sequence[str] | set[str]) -> dict[str, Any]:
     """Name each table's original publishers. DDK fills in the contract fingerprint."""
-    selected = set(selected_tables)
-    return {
-        'schemaVersion': 1,
-        'records': [
-            {
-                'target': {'kind': 'dataset', 'dataset': _normalize_port_alias(table)},
-                'publishers': [
-                    {'name': name, 'url': url} for name, url in (_PUBLISHERS[key] for key in _TABLE_SOURCES[table])
-                ],
-            }
-            for table in sorted(ARCHIVE_TABLE_LAYERS)
-            if table in selected
-        ],
-    }
+    return archive_discovery.for_tables({
+        _normalize_port_alias(table): [
+            {'name': name, 'url': url} for name, url in (_PUBLISHERS[key] for key in _TABLE_SOURCES[table])
+        ]
+        for table in sorted(set(selected_tables))
+    })
 
 
 _LINEAGE = 'urn:ddk:lineage:derivations'
@@ -789,15 +782,21 @@ class _StorageRangeFile(io.RawIOBase):
         return n
 
 
+def _json_object(value: Any, *, label: str) -> dict[str, Any]:
+    if isinstance(value, dict):
+        return value
+    if isinstance(value, Mapping):
+        return dict(value)
+    raise ValueError(f'{label} must be a JSON object')
+
+
 def _load_json_input(source: Mapping[str, Any] | Path | str, *, label: str) -> dict[str, Any]:
     if isinstance(source, Mapping):
         return deepcopy(dict(source))
     if isinstance(source, (Path, str)):
         path = Path(source)
         data = json.loads(path.read_text(encoding='utf-8'))
-        if not isinstance(data, dict):
-            raise ValueError(f'{label} at {path} must be a JSON object')
-        return data
+        return _json_object(data, label=f'{label} at {path}')
     raise TypeError(f'{label} must be a mapping or file path, got {type(source).__name__}')
 
 
@@ -1950,9 +1949,8 @@ def build_sidecar_descriptor(
 
     selected_filter = set(tables) if tables is not None else None
     grouped_members: dict[str, list[tuple[Mapping[str, Any], str]]] = {}
-    for entry in manifest['files']:
-        if not isinstance(entry, Mapping):
-            raise ValueError(f'Invalid manifest file entry: {entry!r}')
+    for raw_entry in manifest['files']:
+        entry = _json_object(raw_entry, label='Manifest file entry')
         parsed_entry = _manifest_table_name(entry, canonical_tables)
         if parsed_entry is None:
             continue
@@ -2217,6 +2215,10 @@ def build_sidecar_descriptor(
         'extensions': extensions,
         'tables': table_descriptors,
     }
+    if audience == 'public':
+        descriptor['disclosure_policy_grant'] = archive_discovery.policy_grant(
+            descriptor['project_id'], descriptor['version'],
+        )
     if observed_at is not None:
         descriptor['observed_at'] = observed_at
     return descriptor
@@ -2257,6 +2259,14 @@ def build_sidecar_bundle(
     peer_catalogs: Mapping[str, Any] | None = None,
 ) -> Any:
     """Assemble a DDK + Iceberg v2 external-generation bundle from a CT sidecar descriptor."""
+    reviewed = _build_publisher_discovery([table['table_name'] for table in descriptor['tables']])
+    if descriptor.get('extensions', {}).get(_DISCOVERY) != reviewed:
+        raise ValueError('Archive discovery terms or publisher metadata changed after review')
+    audience = str(descriptor.get('audience') or 'public')
+    if audience == 'public':
+        grant = archive_discovery.policy_grant(descriptor['project_id'], descriptor['version'])
+        if descriptor.get('disclosure_policy_grant') != grant:
+            raise ValueError('Missing or changed discovery projectExtensions grant')
     dp = _load_ddk_publication()
     destination = make_remote_destination(
         bucket=str(descriptor.get('bucket') or DEFAULT_BUCKET),
@@ -2289,7 +2299,7 @@ def build_sidecar_bundle(
         'local_parquet_paths': merged_local_paths or None,
         'allow_insecure_http': allow_insecure_http,
         'observed_at': observed_at or descriptor.get('observed_at'),
-        'audience': str(descriptor.get('audience') or 'public'),
+        'audience': audience,
     }
     if descriptor.get('imports'):
         kwargs['imports'] = descriptor['imports']
@@ -2299,7 +2309,15 @@ def build_sidecar_bundle(
         kwargs['expected_pointer'] = expected_pointer
     if expected_prior_release_id is not _SENTINEL:
         kwargs['expected_prior_release_id'] = expected_prior_release_id
-    return dp.build_external_generation_bundle(**kwargs)
+    # DDK builds the complete disclosure policy from the project extensions,
+    # dataset fields and locations. Passing a partial grant would replace it.
+    bundle = dp.build_external_generation_bundle(**kwargs)
+    if audience == 'public':
+        catalog = json.loads((bundle.catalog_dir / 'catalog.ddk.json').read_bytes())
+        bound = archive_discovery.root_extensions(catalog).get(_DISCOVERY)
+        if not archive_discovery.matches_discovery(bound, reviewed, catalog):
+            raise ValueError('DDK did not disclose the reviewed archive discovery metadata')
+    return bundle
 
 
 def dry_run_sidecar(
@@ -2408,9 +2426,7 @@ def _fetch_public_json(url: str) -> dict[str, Any]:
     req = Request(url, headers={'User-Agent': 'congressional-tech-ddk-sidecar/1'})
     with urlopen(req, timeout=60) as resp:
         data = json.loads(resp.read().decode('utf-8'))
-    if not isinstance(data, dict):
-        raise ValueError(f'Remote JSON at {url!r} must be a JSON object')
-    return data
+    return _json_object(data, label=f'Remote JSON at {url!r}')
 
 
 def resolve_live_release_manifest(
@@ -2428,9 +2444,7 @@ def resolve_live_release_manifest(
     def _read_json(key: str) -> dict[str, Any]:
         if storage is not None and callable(getattr(storage, 'get_bytes', None)):
             parsed = json.loads(storage.get_bytes(key).decode('utf-8'))
-            if not isinstance(parsed, dict):
-                raise ValueError(f'Remote JSON at {key!r} must be a JSON object')
-            return parsed
+            return _json_object(parsed, label=f'Remote JSON at {key!r}')
         return _fetch_public_json(f'{clean_origin}/{key}')
 
     live_pointer = _read_json(safe_pointer)
@@ -2478,18 +2492,6 @@ def _extract_catalog_table_classifications(catalog: Mapping[str, Any]) -> dict[s
     return out
 
 
-def _stated_publishers(discovery: Any, catalog: Mapping[str, Any]) -> dict[str, Any]:
-    """Publishers by table alias, without the contract fingerprint DDK adds to each published target."""
-    if not isinstance(discovery, Mapping):
-        return {}
-    aliases = {ds.get('id'): ds.get('alias') for ds in catalog.get('datasets') or () if isinstance(ds, Mapping)}
-    out: dict[str, Any] = {}
-    for record in discovery.get('records') or ():
-        target = record.get('target') or {}
-        out[target.get('dataset') or aliases.get(target.get('datasetId')) or ''] = record.get('publishers')
-    return out
-
-
 def inspect_live_sidecar_pointer(
     storage: Any,
     *,
@@ -2516,9 +2518,7 @@ def inspect_live_sidecar_pointer(
                 'already_current': False,
             }
         raise
-    parsed = json.loads(raw.decode('utf-8'))
-    if not isinstance(parsed, dict):
-        raise ValueError(f'Live sidecar pointer at {pointer_key!r} must be a JSON object')
+    parsed = _json_object(json.loads(raw.decode('utf-8')), label=f'Live sidecar pointer at {pointer_key!r}')
     prior_release_id = parsed.get('release_id')
     if not isinstance(prior_release_id, str) or not prior_release_id.strip():
         raise ValueError(f'Live sidecar pointer at {pointer_key!r} lacks release_id')
@@ -2584,24 +2584,14 @@ def inspect_live_sidecar_pointer(
                 concepts_match = live_concept_iris == sorted(set(expected_concept_iris))
             root_extensions = {}
             if isinstance(catalog, Mapping) and expected_project_extensions is not None:
-                extensions = catalog.get('extensions')
-                assembly = extensions.get('urn:ddk:catalog:assembly') if isinstance(extensions, dict) else None
-                entries = assembly.get('projectExtensions') if isinstance(assembly, dict) else None
-                for entry in entries if isinstance(entries, list) else ():
-                    if not isinstance(entry, dict) or entry.get('namespace') != '':
-                        continue
-                    project = entry.get('project')
-                    if isinstance(project, dict) and project.get('id') == DEFAULT_PROJECT_ID:
-                        if isinstance(entry.get('extensions'), dict):
-                            root_extensions = entry['extensions']
-                        break
+                root_extensions = archive_discovery.root_extensions(catalog)
             imports_match = True
             if expected_imports is not None:
                 live_imports = catalog.get('imports') if isinstance(catalog, Mapping) else None
                 imports_match = (live_imports or {}) == dict(expected_imports)
             if (
                 all(
-                    _stated_publishers(root_extensions.get(k), catalog) == _stated_publishers(v, catalog)
+                    archive_discovery.matches_discovery(root_extensions.get(k), v, catalog)
                     if k == _DISCOVERY
                     else root_extensions.get(k, [] if isinstance(v, list) else {}) == v
                     for k, v in (expected_project_extensions or {}).items()
