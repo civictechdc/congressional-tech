@@ -1,0 +1,22 @@
+{
+  "filename": "spicy_docs_persons-0.1.3-py3-none-any.whl",
+  "package": "spicy-docs-persons",
+  "version": "0.1.3",
+  "sha256": "edfd752a569c642afefd73ef749f652a1ddde93a1fd2b0d19c9b6e080347b5f7",
+  "byte_size": 45222,
+  "source_commit": "b671cf418cd8c8755cd030ac0910392a79b5b15f",
+  "source_tree": "9aa597b7eef8c404d7dbca5a9b11c7ca345d955a",
+  "built_at_commit": "b671cf418cd8c8755cd030ac0910392a79b5b15f",
+  "source_state": "Unified 2026-12-28 release: Live CI fix, Tier-1/2 citations + P2s, #110 Stage 1 vote_type, 7 UA URLs, dd-269l (NPPES/HCRIS/USAC/EPA-TRI/persons R3), spicy-regs#603 (2027 house_disclosures), #111 (cross-Congress joint committees + EC00->jsec00)",
+  "build": "uv build --wheel",
+  "wheel_record_hashes_verified": true,
+  "source_package_files": {
+    "spicy_docs_persons/__init__.py": "c332a8741d5876f49f1d442fdaeabd6f4cec9c243b6a8fc99eb3ab21ddb1a0b1",
+    "spicy_docs_persons/_fold.py": "0e3a7c09ad325ed4e627c35a26eb0a21a42e8893f2b602d3d27dc9c62b199241",
+    "spicy_docs_persons/nicknames.py": "472a18fcca43ed388124fc99e32ffbd463ee203285f7063ff48403a3fc3a7eae",
+    "spicy_docs_persons/normalize.py": "ca31e244043a7d8397fbe446e027630e11c94b8eac238b70115f752257f2435d",
+    "spicy_docs_persons/person_nicknames.csv": "df959ccb7aac112d063d93c234fc7649f4c2e12e63097fd2d97e76e26a543e77",
+    "spicy_docs_persons/roster.py": "234996bcb33ce5065471c0cb7ac01f84af94816da4d05b730e957336331153b1",
+    "spicy_docs_persons/witnesses.py": "f71599d5d57b90894abc4e9a799e0170f8fd68f71deb0b923a4ba0e76293d794"
+  }
+}
