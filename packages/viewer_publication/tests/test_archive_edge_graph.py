@@ -574,3 +574,51 @@ def test_inline_parquet_keeps_refusal_and_alias_columns(tmp_path):
         ('detail:d2', 'authority:cfr_section:40-60.1(a)'),
         ('detail:d2', 'authority:cfr_section:40-60.1'),
     }
+
+
+def test_cited_authorities_rejects_symlinks_and_non_file_shards_eagerly(tmp_path):
+    target = tmp_path / 'real.jsonl'
+    target.write_text('{"link_key":"d1","target":"usc_section:5-552"}\n')
+
+    # 1. Symlinked file fails eagerly on call (before iterating).
+    file_link = tmp_path / 'link.jsonl'
+    file_link.symlink_to(target)
+    with pytest.raises(ValueError, match='symlink'):
+        _load_cited_authorities_file(file_link)
+
+    # 2. Symlinked shard directory fails eagerly.
+    real_dir = tmp_path / 'real_shards'
+    real_dir.mkdir()
+    real_shard = real_dir / 'part-00.parquet'
+    pq.write_table(pa.table({'link_key': ['d1'], 'cited_reference': [['usc_section:5-552']]}), real_shard)
+    dir_link = tmp_path / 'dir_link'
+    dir_link.symlink_to(real_dir)
+    with pytest.raises(ValueError, match='symlink'):
+        _load_cited_authorities_file(dir_link)
+
+    # 3. Symlinked shard inside a real directory fails eagerly.
+    mixed_dir = tmp_path / 'mixed_shards'
+    mixed_dir.mkdir()
+    (mixed_dir / 'part-00.parquet').symlink_to(real_shard)
+    with pytest.raises(ValueError, match='symlink'):
+        _load_cited_authorities_file(mixed_dir)
+
+    # 4. Directory masquerading as a *.parquet shard fails eagerly.
+    fake_shard_dir = tmp_path / 'fake_shards'
+    fake_shard_dir.mkdir()
+    (fake_shard_dir / 'nested.parquet').mkdir()
+    with pytest.raises(ValueError, match='non-file'):
+        _load_cited_authorities_file(fake_shard_dir)
+
+    # 5. Whitespace around observed_reference still suppresses stale cited_reference facet.
+    row = {
+        'link_key': 'd1',
+        'cited_reference': ['federal_register_document:2023-24283'],
+        'citation_occurrences': [{
+            'cited_reference': None,
+            'observed_reference': ' federal_register_document:2023-24283 ',
+            'refusal': 'publisher_year_conflict',
+        }],
+    }
+    graph = build_edge_graph({}, release_id='c' * 64, cited_authorities=[row])
+    assert graph.cited_authority_edge_count == 0

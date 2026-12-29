@@ -519,8 +519,8 @@ def _citation_references(row: Mapping[str, Any]) -> set[str]:
         else:
             refused.update(_citation_keys(occ))
             # The producer clears cited_reference on suppressed readings.
-            if isinstance(observed := occ.get('observed_reference'), str):
-                refused.add(observed)
+            if isinstance(observed := occ.get('observed_reference'), str) and (obs := observed.strip()):
+                refused.add(obs)
     # A stale facet must not resurrect an explicitly refused occurrence. A
     # separate, accepted occurrence of that same selector remains evidence.
     return (refs - refused) | accepted
@@ -1851,20 +1851,7 @@ def _check_citation_values(item: dict[str, Any], path: Path) -> None:
             raise ValueError(f'Invalid {field} in {path}')
 
 
-def _load_cited_authorities_file(path: Path | str | None) -> Iterator[dict[str, Any]]:
-    """Stream document rows from prepared Parquet shards, JSONL or JSON."""
-    if path is None:
-        return
-    path = Path(path)
-    if path.is_dir():
-        shards = sorted(path.glob('*.parquet'))
-        if not shards:
-            raise ValueError(f'No cited authority Parquet shards in {path}')
-        rows = _parquet_rows(shards, 'cited_authorities')
-    elif path.suffix.lower() == '.parquet':
-        rows = _parquet_rows([path], 'cited_authorities')
-    else:
-        rows = _json_citation_rows(path)
+def _iter_cited_authorities_rows(rows: Iterator[dict[str, Any]], path: Path) -> Iterator[dict[str, Any]]:
     for row in rows:
         if not _citation_link_key(row):
             raise ValueError(f'Invalid citation document key in {path}')
@@ -1879,6 +1866,32 @@ def _load_cited_authorities_file(path: Path | str | None) -> Iterator[dict[str, 
             for occurrence in occurrences:
                 _check_citation_values(occurrence, path)
         yield row
+
+
+def _load_cited_authorities_file(path: Path | str | None) -> Iterator[dict[str, Any]]:
+    """Validate eagerly, then stream document rows from Parquet shards, JSONL or JSON."""
+    if path is None:
+        return iter(())
+    path = Path(path)
+    if path.is_symlink():
+        raise ValueError(f'Refusing symlinked cited authorities path: {path}')
+    if not path.exists():
+        raise FileNotFoundError(f'Cited authorities path not found: {path}')
+    if path.is_dir():
+        shards = sorted(path.glob('*.parquet'))
+        if not shards:
+            raise ValueError(f'No cited authority Parquet shards in {path}')
+        for shard in shards:
+            if shard.is_symlink() or not shard.is_file():
+                raise ValueError(f'Refusing symlinked or non-file cited authority shard: {shard}')
+        rows = _parquet_rows(shards, 'cited_authorities')
+    elif not path.is_file():
+        raise ValueError(f'Cited authorities path must be a regular file or shard directory: {path}')
+    elif path.suffix.lower() == '.parquet':
+        rows = _parquet_rows([path], 'cited_authorities')
+    else:
+        rows = _json_citation_rows(path)
+    return _iter_cited_authorities_rows(rows, path)
 
 
 def main() -> None:

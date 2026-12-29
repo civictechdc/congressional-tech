@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from hashlib import sha256
+import io
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -209,16 +210,25 @@ def test_live_edge_packs_verify_citation_shards_before_use(tmp_path, monkeypatch
     pq.write_table(pa.table({'member_key': ['d1'], 'cited_reference': [['usc_section:5-552']]}), shard)
     base = f'{edge_fshi.DEFAULT_PUBLIC_ORIGIN}/{edge_fshi.DEFAULT_RELEASE_PREFIX}/{RELEASE_ID}/'
 
-    def get(url):
+    read_sizes: list[int] = []
+
+    class ChunkedStream(io.BytesIO):
+        def read(self, size: int = -1) -> bytes:
+            read_sizes.append(size)
+            return super().read(size)
+
+    def open_url(url):
         assert url.startswith(base)
         path = url.removeprefix(base)
-        return json.dumps(manifest).encode() if path == 'manifest.json' else (rel / path).read_bytes()
+        payload = json.dumps(manifest).encode() if path == 'manifest.json' else (rel / path).read_bytes()
+        return ChunkedStream(payload)
 
-    monkeypatch.setattr(edge_fshi, '_http_get_bytes', get)
+    monkeypatch.setattr(edge_fshi, '_http_open', open_url)
     args = ['--release-id', RELEASE_ID, '--skip-fshi', '--shards', '2']
     # A file on the origin is not part of the release until the manifest lists it.
     assert edge_fshi.main(args) == 0
     assert json.loads(capsys.readouterr().out)['edge_graph']['citedAuthorityEdges'] == 0
+    assert edge_fshi._HTTP_DOWNLOAD_CHUNK_BYTES in read_sizes
     manifest['files'].append({'name': name, 'sha256': sha256(shard.read_bytes()).hexdigest()})
     assert edge_fshi.main(args) == 0
     assert json.loads(capsys.readouterr().out)['edge_graph']['citedAuthorityEdges'] == 1
@@ -228,6 +238,48 @@ def test_live_edge_packs_verify_citation_shards_before_use(tmp_path, monkeypatch
     manifest['files'][-1]['name'] = 'cited_authorities/../unlisted.parquet'
     with pytest.raises(ValueError, match='Invalid cited authority shard name'):
         edge_fshi.main(args)
+
+
+def test_discover_and_explicit_citations_reject_symlinks_in_release_dir(tmp_path):
+    outside = tmp_path / 'outside.jsonl'
+    outside.write_text('{"link_key":"d1","target":"usc_section:5-552"}\n')
+
+    # 1. Symlinked cited_authorities.jsonl in release_dir fails closed.
+    rel1 = tmp_path / 'rel_file_link'
+    _write_minimal_release(rel1)
+    (rel1 / 'cited_authorities.jsonl').symlink_to(outside)
+    with pytest.raises(ValueError, match='symlink'):
+        edge_fshi.build_edge_packs(rel1, release_id=RELEASE_ID, out_dir=tmp_path / 'out1', shard_count=2, skip_fshi=True)
+
+    # 2. Symlinked cited_authorities directory in release_dir fails closed.
+    rel2 = tmp_path / 'rel_dir_link'
+    _write_minimal_release(rel2)
+    real_shards = tmp_path / 'real_shards'
+    real_shards.mkdir()
+    pq.write_table(pa.table({'member_key': ['d1'], 'cited_reference': [['usc_section:5-552']]}), real_shards / 'part-00.parquet')
+    (rel2 / 'cited_authorities').symlink_to(real_shards)
+    with pytest.raises(ValueError, match='symlink'):
+        edge_fshi.build_edge_packs(rel2, release_id=RELEASE_ID, out_dir=tmp_path / 'out2', shard_count=2, skip_fshi=True)
+
+    # 3. Symlinked shard inside cited_authorities/ fails closed.
+    rel3 = tmp_path / 'rel_shard_link'
+    _write_minimal_release(rel3)
+    (rel3 / 'cited_authorities').mkdir()
+    (rel3 / 'cited_authorities/part-00.parquet').symlink_to(real_shards / 'part-00.parquet')
+    with pytest.raises(ValueError, match='symlink'):
+        edge_fshi.build_edge_packs(rel3, release_id=RELEASE_ID, out_dir=tmp_path / 'out3', shard_count=2, skip_fshi=True)
+
+    # 4. Explicit --cited-authorities symlink fails closed before writing manifest.
+    rel4 = tmp_path / 'rel_explicit'
+    _write_minimal_release(rel4)
+    explicit_link = tmp_path / 'explicit.jsonl'
+    explicit_link.symlink_to(outside)
+    out4 = tmp_path / 'out4'
+    with pytest.raises(ValueError, match='symlink'):
+        edge_fshi.build_edge_packs(
+            rel4, release_id=RELEASE_ID, out_dir=out4, shard_count=2, skip_fshi=True, cited_authorities=explicit_link,
+        )
+    assert not (out4 / 'edge_graph_manifest.json').exists()
 
 
 def test_iter_ct_metadata_documents_formats_all_eight_tables(tmp_path):
@@ -359,8 +411,8 @@ def test_download_release_parquets_enforces_https_manifest_release_id_core_table
     # Mismatched manifest release_id fails closed.
     monkeypatch.setattr(
         edge_fshi,
-        '_http_get_bytes',
-        lambda url: json.dumps({'release_id': OTHER_RELEASE_ID, 'files': [{'name': 'members.parquet'}]}).encode(),
+        '_http_open',
+        lambda url: io.BytesIO(json.dumps({'release_id': OTHER_RELEASE_ID, 'files': [{'name': 'members.parquet'}]}).encode()),
     )
     with pytest.raises(ValueError, match='does not match expected'):
         edge_fshi.download_release_parquets(RELEASE_ID, tmp_path / 'bad_rel')
@@ -368,8 +420,8 @@ def test_download_release_parquets_enforces_https_manifest_release_id_core_table
     # Missing core tables fails closed.
     monkeypatch.setattr(
         edge_fshi,
-        '_http_get_bytes',
-        lambda url: json.dumps({'release_id': RELEASE_ID, 'files': [{'name': 'videos.parquet', 'sha256': '0' * 64}]}).encode(),
+        '_http_open',
+        lambda url: io.BytesIO(json.dumps({'release_id': RELEASE_ID, 'files': [{'name': 'videos.parquet', 'sha256': '0' * 64}]}).encode()),
     )
     with pytest.raises(ValueError, match='missing required core tables'):
         edge_fshi.download_release_parquets(RELEASE_ID, tmp_path / 'missing_core')
@@ -379,12 +431,12 @@ def test_download_release_parquets_enforces_https_manifest_release_id_core_table
     _write_minimal_release(src_rel, release_id=RELEASE_ID)
     manifest_raw = (src_rel / 'manifest.json').read_bytes()
 
-    def tampered_get(url: str) -> bytes:
+    def tampered_open(url: str) -> io.BytesIO:
         if url.endswith('/manifest.json'):
-            return manifest_raw
-        return b'corrupted-bytes'
+            return io.BytesIO(manifest_raw)
+        return io.BytesIO(b'corrupted-bytes')
 
-    monkeypatch.setattr(edge_fshi, '_http_get_bytes', tampered_get)
+    monkeypatch.setattr(edge_fshi, '_http_open', tampered_open)
     with pytest.raises(ValueError, match='SHA-256 mismatch'):
         edge_fshi.download_release_parquets(RELEASE_ID, tmp_path / 'bad_sha')
 

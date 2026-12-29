@@ -505,13 +505,45 @@ def upload_edge_packs_s3(
     return uploaded
 
 
-def _http_get_bytes(url: str) -> bytes:
+_HTTP_DOWNLOAD_CHUNK_BYTES = 1 << 20
+
+
+def _http_open(url: str) -> Any:
     parsed = urlsplit(url)
     if parsed.scheme != 'https' or not parsed.netloc:
         raise ValueError(f'Refusing non-HTTPS URL: {url!r}')
     req = Request(url, headers={'User-Agent': _HTTP_USER_AGENT})
-    with urlopen(req, timeout=120) as resp:
+    return urlopen(req, timeout=120)
+
+
+def _http_get_bytes(url: str) -> bytes:
+    with _http_open(url) as resp:
         return resp.read()
+
+
+def _download_verified_file(url: str, target: Path, expected_sha: str, *, label: str) -> None:
+    """Stream an HTTPS object to disk in chunks, verify SHA-256, and commit atomically."""
+    if target.is_symlink():
+        raise ValueError(f'Refusing to overwrite symlinked release target: {target}')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.parent.is_symlink():
+        raise ValueError(f'Release download directory must not be a symlink: {target.parent}')
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f'.{target.name}.', suffix='.tmp')
+    tmp_path = Path(tmp_name)
+    hasher = sha256()
+    try:
+        with os.fdopen(fd, 'wb') as out, _http_open(url) as resp:
+            while chunk := resp.read(_HTTP_DOWNLOAD_CHUNK_BYTES):
+                hasher.update(chunk)
+                out.write(chunk)
+        got_sha = hasher.hexdigest()
+        if got_sha != expected_sha:
+            raise ValueError(f'SHA-256 mismatch downloading {label}: expected {expected_sha}, got {got_sha}')
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, target)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def resolve_live_release_id(
@@ -562,6 +594,8 @@ def download_release_parquets(
         validated_tables.append(t)
 
     dest_dir = Path(dest_dir)
+    if dest_dir.is_symlink():
+        raise ValueError(f'Release download directory must not be a symlink: {dest_dir}')
     dest_dir.mkdir(parents=True, exist_ok=True)
     base = f'{origin}/{safe_prefix}/{release_id}'
     manifest_bytes = _http_get_bytes(f'{base}/manifest.json')
@@ -595,17 +629,15 @@ def download_release_parquets(
             continue
         expected_sha = _validate_release_id(str(entry.get('sha256', '')).lower())
         target = dest_dir / name
+        if target.is_symlink():
+            raise ValueError(f'Refusing symlinked release file target: {target}')
         if target.parent.is_symlink():
             raise ValueError(f'Release download directory must not be a symlink: {target.parent}')
-        if target.is_file() and not target.is_symlink():
+        if target.is_file():
             cur_sha, _ = _sha256_file(target)
             if cur_sha == expected_sha:
                 continue
-        raw = _http_get_bytes(f'{base}/{name}')
-        got_sha = sha256(raw).hexdigest()
-        if got_sha != expected_sha:
-            raise ValueError(f'SHA-256 mismatch downloading {name}: expected {expected_sha}, got {got_sha}')
-        _write_bytes_atomic(target, raw)
+        _download_verified_file(f'{base}/{name}', target, expected_sha, label=name)
     return dest_dir
 
 
@@ -613,10 +645,21 @@ def _discover_cited_authorities(release_dir: Path) -> Path | None:
     """Prefer a single published file, then a directory containing prepared Parquet shards."""
     for name in _CITATION_FILES:
         path = release_dir / name
+        if path.is_symlink():
+            raise ValueError(f'Refusing symlinked cited authorities file in release: {path}')
         if path.is_file():
             return path
     shards = release_dir / _CITATION_SHARDS
-    return shards if any(shards.glob('*.parquet')) else None
+    if shards.is_symlink():
+        raise ValueError(f'Refusing symlinked cited authorities directory in release: {shards}')
+    if shards.is_dir():
+        entries = sorted(shards.glob('*.parquet'))
+        for entry in entries:
+            if entry.is_symlink() or not entry.is_file():
+                raise ValueError(f'Refusing symlinked or non-file cited authority shard in release: {entry}')
+        if entries:
+            return shards
+    return None
 
 
 def build_edge_packs(

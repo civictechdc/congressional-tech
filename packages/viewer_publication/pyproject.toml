@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "congress-api[archive]",
     "congress-shared",
-    "spicy-docs-citations==1.2.3",
+    "spicy-docs-citations==1.2.3+ss.kew8.20261228.3",
     "spicy-docs-members==0.1.0.dev9; python_version < '3.13'",
     "spicy-docs-persons==0.1.3",
 ]
