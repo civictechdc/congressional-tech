@@ -1177,3 +1177,200 @@ def test_public_law_page_headers_preserve_substantive_statutes_references():
     controls = entries()
     citations.bind_public_law_role("CHRG-109hhrg123", controls, text=text)
     assert all(item["cited_reference"] == "statutes_at_large:120-3334" for item in controls)
+
+
+def test_warm_parallel_reads_matches_document_context_and_reuses_cache_with_extras(tmp_path):
+    from spicy_docs_citations.engine_evidence import extract_document_citation_evidence
+
+    text = "Pursuant to 42 U.S.C. 1983 and Section 111(d) of the Clean Air Act, see H.R. 1."
+    digest = sha256(text.encode()).hexdigest()
+    rows = [
+        {
+            "source_id": "archive-documents",
+            "member_key": "m-house",
+            "edition_id": "m-house",
+            "identifiers": ["HHRG-118-1"],
+            "source_url": "https://example.gov/house.pdf",
+            "pdf_url": "https://example.gov/house.pdf",
+            "body": text,
+            "format": "pdf",
+            "member_path": None,
+            "saved_body_sha256": digest,
+            "text_sha256": digest,
+            "page_offsets": [0],
+            "record_aliases": None,
+            "citation_versions": None,
+            "document_date": "2024-03-01",
+            "document_date_status": "accepted",
+            "chambers": ["House"],
+            "committee_keys": ["hsag00"],
+            "congress": 118,
+            "archive_title": "Hearing",
+        },
+        {
+            "source_id": "archive-documents",
+            "member_key": "m-senate",
+            "edition_id": "m-senate",
+            "identifiers": ["SHRG-118-1"],
+            "source_url": "https://example.gov/senate.pdf",
+            "pdf_url": "https://example.gov/senate.pdf",
+            "body": text,
+            "format": "pdf",
+            "member_path": None,
+            "saved_body_sha256": digest,
+            "text_sha256": digest,
+            "page_offsets": [0],
+            "record_aliases": None,
+            "citation_versions": None,
+            "document_date": "2023-05-15",
+            "document_date_status": "accepted",
+            "chambers": ["Senate"],
+            "committee_keys": ["ssju00"],
+            "congress": 118,
+            "archive_title": "Hearing",
+        },
+    ]
+    batch = pa.RecordBatch.from_pylist(rows)
+
+    # 1. Baseline serial run (read_workers=1)
+    serial_dir = tmp_path / "serial"
+    serial_dir.mkdir()
+    serial_gen = citations.CitationGeneration(
+        serial_dir,
+        tmp_path / "serial-cache.sqlite",
+        {"coverage": {"truncated": 0}},
+        {},
+        kinds=("usc_section", "act_relative", "bill_number"),
+        read_workers=1,
+    )
+    try:
+        serial_gen.begin_shard("00")
+        serial_out = serial_gen.add_batch(batch, "00", serial_gen.schema(batch.schema)).to_pylist()
+        assert serial_gen.commit_shard("00") is True
+    finally:
+        serial_gen.close()
+
+    # 2. Parallel run (read_workers=2): warm_parallel_reads must warm BOTH distinct contextual
+    # cache keys so main-thread _find_with_triage performs 0 prose rescans (kinds != ()).
+    main_prose_calls = []
+
+    def counting_extractor(fields, **kwargs):
+        if kwargs.get("kinds"):
+            main_prose_calls.append(kwargs.get("document_context"))
+        return extract_document_citation_evidence(fields, **kwargs)
+
+    par_dir = tmp_path / "par"
+    par_dir.mkdir()
+    par_gen = citations.CitationGeneration(
+        par_dir,
+        tmp_path / "par-cache.sqlite",
+        {"coverage": {"truncated": 0}},
+        {},
+        kinds=("usc_section", "act_relative", "bill_number"),
+        read_workers=2,
+        extractor=counting_extractor,
+    )
+    try:
+        par_gen.begin_shard("00")
+        par_out = par_gen.add_batch(batch, "00", par_gen.schema(batch.schema)).to_pylist()
+        assert par_gen.commit_shard("00") is True
+        cached_keys = {
+            row[0]
+            for row in par_gen.db.execute("SELECT DISTINCT reader_version FROM cache.reads").fetchall()
+        }
+        assert len(cached_keys) == 2
+        assert any("/ctx:d=2024-03-01,ch=house" in k for k in cached_keys)
+        assert any("/ctx:d=2023-05-15,ch=senate" in k for k in cached_keys)
+        # Zero main-thread prose rescans even though act_relative heading_extras + doc_ctx are active!
+        assert main_prose_calls == []
+    finally:
+        par_gen.close()
+
+    assert [(r["member_key"], r["cited_reference"], r["citation_occurrences"]) for r in par_out] == [
+        (r["member_key"], r["cited_reference"], r["citation_occurrences"]) for r in serial_out
+    ]
+
+
+def test_find_with_extras_merges_without_polluting_cache_and_falls_back_when_truncated(tmp_path):
+    from dataclasses import replace
+    from spicy_docs_citations.engine_evidence import extract_document_citation_evidence
+
+    text = "See 42 U.S.C. 1983 and H.R. 1."
+    digest = sha256(text.encode()).hexdigest()
+    hr_start = text.index("H.R. 1")
+    extra = {
+        "source_field": "body",
+        "span_start": hr_start,
+        "span_end": hr_start + len("H.R. 1"),
+        "matched_text": "H.R. 1",
+        "cited_reference": "bill_number:118-hr-1",
+        "bill_identity_proof": True,
+    }
+    calls = []
+
+    def tracking(fields, **kwargs):
+        calls.append((tuple(kwargs.get("kinds") or ()), bool(kwargs.get("extra_occurrences"))))
+        return extract_document_citation_evidence(fields, **kwargs)
+
+    norm_dir = tmp_path / "norm"
+    norm_dir.mkdir()
+    gen = citations.CitationGeneration(
+        norm_dir,
+        tmp_path / "norm-cache.sqlite",
+        {"coverage": {"truncated": 0}},
+        {},
+        kinds=("usc_section", "bill_number"),
+        extractor=tracking,
+    )
+    try:
+        # First call with extra populates pure prose cache, then merges extra with kinds=().
+        st1, err1, occs1 = gen.find(text, "doc1", digest, [0], pdf=True, extra_occurrences=(extra,))
+        assert (st1, err1) == ("completed", None)
+        assert {o["cited_reference"] for o in occs1} == {"usc_section:42-1983", "bill_number:118-hr-1"}
+        assert all(o["page"] == 1 for o in occs1)
+
+        # Second call WITHOUT extra reads pure prose cache (extra did NOT pollute cache.reads!).
+        st2, err2, occs2 = gen.find(text, "doc2", digest, None, pdf=False)
+        assert (st2, err2) == ("completed", None)
+        assert {o["cited_reference"] for o in occs2} == {"usc_section:42-1983"}
+
+        # Third call with extra reuses cache (0 additional prose rescans).
+        st3, err3, occs3 = gen.find(text, "doc3", digest, None, pdf=False, extra_occurrences=(extra,))
+        assert (st3, err3) == ("completed", None)
+        assert {o["cited_reference"] for o in occs3} == {"usc_section:42-1983", "bill_number:118-hr-1"}
+        assert sum(1 for kinds, _ in calls if kinds) == 1
+    finally:
+        gen.close()
+
+    # Truncated prose cache entry + extra must fall back to full kinds=self.kinds extraction.
+    trunc_calls = []
+
+    def truncating(fields, **kwargs):
+        kinds = tuple(kwargs.get("kinds") or ())
+        has_extras = bool(kwargs.get("extra_occurrences"))
+        trunc_calls.append((kinds, has_extras))
+        res = extract_document_citation_evidence(fields, **kwargs)
+        if kinds and not has_extras:
+            return replace(res, truncated=True, dropped_occurrences=1)
+        return res
+
+    trunc_dir = tmp_path / "trunc"
+    trunc_dir.mkdir()
+    tgen = citations.CitationGeneration(
+        trunc_dir,
+        tmp_path / "trunc-cache.sqlite",
+        {"coverage": {"truncated": 0}},
+        {},
+        kinds=("usc_section", "bill_number"),
+        extractor=truncating,
+    )
+    try:
+        st, err, occs = tgen.find(text, "doc1", digest, None, pdf=False, extra_occurrences=(extra,))
+        assert (st, err) == ("completed", None)
+        assert {o["cited_reference"] for o in occs} == {"usc_section:42-1983", "bill_number:118-hr-1"}
+        assert trunc_calls == [
+            (("usc_section", "bill_number"), False),
+            (("usc_section", "bill_number"), True),
+        ]
+    finally:
+        tgen.close()
