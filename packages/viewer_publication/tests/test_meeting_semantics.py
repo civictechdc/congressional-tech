@@ -1707,6 +1707,7 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
                   "cast(NULL AS VARCHAR) AS url,arrow_cast(NULL,'FixedSizeBinary(32)') AS sha256,"
                   "cast(NULL AS VARCHAR) AS member_path WHERE false"),
              materialize=True),
+        dict(name='name_fold', sql=sql('name-fold'), materialize=True),
         *witness_key_steps(root=ROOT),
     ]
     res = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[], queries=[
@@ -1728,6 +1729,109 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
              witness_keys=['wk_house_doe'],
              witness_name='Hon. Robert Doe'),
     ]
+
+
+def test_document_witness_filenames_need_one_roster_match_and_preserve_existing_links(tmp_path):
+    # Run the real name parser: a hyphen or a third surname word can disappear from its family key.
+    rosters = {
+        119201: dict(cruz='Ana De La Cruz', berg='Jan Van Der Berg', connor="Mia O'Connor",
+                     castro='Dr. Alma Castro, Ph.D., M.P.H.', smith='Paul Smith', jones='Rosa Jones', lee='Mary Lee',
+                     oba='Koji Oba', ada='John Ada', thom='David Thom', bat='Leo Bat', diaz='Luis Díaz Soto'),
+        119202: dict(john='John Smith', jane='Jane Smith', first='Ian De La Cruz', second='Iris De La Cruz',
+                     smith_jones='Nina Smith-Jones'),
+        119203: dict(obama='Barack Obama', adams='Amy Adams', thomas='Lisa Thomas', bates='Sam Bates'),
+    }
+    records = [record(str(event), 'house_xml', [witness(name) for name in roster.values()], event_id=event)
+               for event, roster in rosters.items()]
+    resolved = [dict(record_sha_hex=r['record_sha_hex'], source=r['source'], ordinal=i, event_id=r['event_id'],
+                     occasion=f"meeting:{r['event_id']}", witness_key=key, name=name)
+                for r in records for i, (key, name) in enumerate(rosters[r['event_id']].items())]
+    members, files, metadata, expected = [], [], [], {}
+
+    def document(component, *filenames, key=None, events=(119201,)):
+        metadata.append(dict(component=component, meeting_keys=list(map(str, events))))
+        for i, filename in enumerate(filenames):
+            source = f'{component}-{i}'
+            members.append(dict(component=component, source_id=source))
+            files.append(dict(source_id=source, filename=filename))
+        if key:
+            expected[component] = ([key], rosters[events[0]][key])
+
+    def pdf(token, kind='Bio', extra=''):
+        return f'HHRG-119-IF14-{kind}-{token}-20250114{extra}.pdf'
+
+    document('three_words', pdf('DeLaCruz'), key='cruz')
+    document('three_words_initial', pdf('VanDerBergJ', 'TTF'), key='berg')
+    document('apostrophe', pdf('OConnor'), key='connor')
+    document('curly_apostrophe', pdf('O’ConnorM'), key='connor')
+    document('spaces', pdf('De La CruzA'), key='cruz')
+    document('transliterated', pdf('DiazSotoL'), key='diaz')
+    document('omitted', pdf('DazSotoL'), key='diaz')
+    document('hyphen', pdf('SmithJonesN', 'Wstate'), key='smith_jones', events=(119202,))
+    document('stacked', pdf('CastroPhDMPHA'), key='castro')
+    document('degrees', pdf('JonesJDMBA', 'TTF'), key='jones')
+    document('medical', pdf('SmithMD'), key='smith')
+    document('nurse', pdf('LeeRN'), key='lee')
+    for suffix in ('JD', 'MPH', 'PE', 'Esq', 'MBA', 'CPA', 'EdD', 'DVM', 'DDS', 'DO', 'DrPH',
+                   'MA', 'MS', 'BS', 'BA', 'Jr', 'Sr', 'II', 'III', 'IV'):
+        document('suffix_' + suffix, pdf('Castro' + suffix), key='castro')
+    document('wrong_initial', pdf('CastroPhDMPHZ'))
+    document('other_hearing', pdf('CastroPhDA'), events=(119202,))
+    document('two_hearings', pdf('CastroPhDA'), events=(119201, 119202))
+    document('shared', pdf('Smith'), events=(119202,))
+    document('shared_surname', pdf('SmithMD'), events=(119202,))
+    document('shared_credential', pdf('SmithMDJ'), events=(119202,))
+    document('shared_compound', pdf('DeLaCruzI'), events=(119202,))
+    # Neither lowercase nor all caps establishes a suffix boundary for Oba, Ada, Thom or Bat.
+    for key, name in rosters[119203].items():
+        filename = pdf(name.split()[-1])
+        document('short_tail_' + key, filename)
+        document('all_caps_' + key, pdf(key.upper()))
+        document('intact_' + key, filename, key=key, events=(119203,))
+    document('support', pdf('CastroPhD', 'Wstate', '-SD001'))
+    document('agenda', pdf('CastroPhD', 'Agenda'))
+    document('conflicting_copies', pdf('CastroPhD'), pdf('SmithMD'))
+    document('exact_first', pdf('LeeM'), pdf('CastroPhD'), key='lee')
+    document('url_first', pdf('CastroPhD'), key='lee')
+    document('recovered', key='castro')
+    document('conflicting_hearings', pdf('CastroPhD'))
+    document('existing_exact', pdf('CastroA'), key='castro')
+    files.append(dict(source_id='lost', source_url='https://docs.house.gov/lost', filename=pdf('CastroPhD')))
+    inputs = [
+        json_input(tmp_path, 'selected_appearance_records', records, record_sha_hex='Utf8', source='Utf8',
+                   event_id='Int64', package_id='Utf8', status='Utf8', appearances=list_of(struct(**APPEARANCE))),
+        json_input(tmp_path, 'appearance_records_resolved', resolved, record_sha_hex='Utf8', source='Utf8',
+                   ordinal='Int64', event_id='Int64', occasion='Utf8', witness_key='Utf8', name='Utf8',
+                   name_key='Utf8', package_id='Utf8'),
+        json_input(tmp_path, 'witness_precedence', [], witness_key='Utf8', superseded_by='Utf8'),
+        json_input(tmp_path, 'document_metadata', metadata, component='Utf8', meeting_keys=list_of('Utf8')),
+        json_input(tmp_path, 'document_members', members, component='Utf8', source_id='Utf8'),
+        json_input(tmp_path, 'source_files', files, source_id='Utf8', filename='Utf8', source_url='Utf8', body_sha='Utf8'),
+        json_input(tmp_path, 'source_annotations', [dict(source_id='lost', meeting_keys=['119202'])],
+                   source_id='Utf8', package_id='Utf8', meeting_keys=list_of('Utf8')),
+        json_input(tmp_path, 'document_packages', [], component='Utf8', package_id='Utf8'),
+        json_input(tmp_path, 'document_witness_chrg_components', [], component='Utf8'),
+        json_input(tmp_path, 'document_witness_url_matches', [dict(component='url_first', witness_key='lee')],
+                   component='Utf8', witness_key='Utf8'),
+        json_input(tmp_path, 'saved_recoveries', [
+            dict(id='r', component='recovered'),
+            dict(id='other', component='conflicting_hearings', original_url='https://docs.house.gov/lost'),
+            dict(id='prior', component='existing_exact', original_url='https://docs.house.gov/lost'),
+        ], id='Utf8', component='Utf8', original_url='Utf8'),
+        json_input(tmp_path, 'effective_filenames', [
+            dict(input_id='recovery:r', filename='a' * 64 + '.' + pdf('CastroPhD')),
+            dict(input_id='recovery:other', filename=pdf('CastroPhD')),
+            dict(input_id='recovery:prior', filename=pdf('CastroPhD')),
+        ], input_id='Utf8', filename='Utf8'),
+    ]
+    steps = [dict(name=name.replace('-', '_'), sql=sql(name), materialize=True) for name in (
+        'person-nicknames', 'appearance-people', 'name-fold', 'document-witness-meeting-witnesses',
+        'document-witness-single-meeting-components', 'document-witness-raw-matches', 'document-witness-keys')]
+    with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
+        rows = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[], queries=[
+            dict(name='links', sql='SELECT component,witness_keys,witness_name FROM document_witness_keys')
+        ])['links']
+    assert {r['component']: (r['witness_keys'], r['witness_name']) for r in rows} == expected
 
 
 def witness_key_inputs(directory, matches, names, precedence):

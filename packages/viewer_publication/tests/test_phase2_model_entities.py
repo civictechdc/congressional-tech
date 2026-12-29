@@ -2720,17 +2720,20 @@ def test_hhrg_slug_witness_matching_precedence_title_enrichment_and_meeting_prop
     engine = NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG'])
     url_smith = 'https://docs.house.gov/meetings/AG/AG00/20230510/115901/HHRG-118-AG00-Wstate-SmithJ-20230510.pdf'
     url_brown = 'https://docs.house.gov/meetings/AG/AG00/20230510/115901/HHRG-118-AG00-Bio-BrownR-20230510.pdf'
+    url_cruz = 'https://docs.house.gov/meetings/AG/AG00/20230510/115901/HHRG-118-AG00-TTF-DeLaCruzPhDMPHA-20230510.pdf'
     url_senate_doc = 'https://www.banking.senate.gov/imo/media/doc/jones_testimony.pdf'
     listing_html = (
         '<html><head><title>Committee Hearing</title></head><body><p>'
         + 'Committee hearing witness documents and statements for rural credit. ' * 25
         + f'</p><ul><li><a href="{url_smith}">Witness Statement</a></li>'
-        + f'<li><a href="{url_brown}">Witness Biography</a></li></ul></body></html>'
+        + f'<li><a href="{url_brown}">Witness Biography</a></li>'
+        + f'<li><a href="{url_cruz}">Truth in Testimony Form</a></li></ul></body></html>'
     ).encode()
     staged = _stage_raw_fixture(tmp_path, engine, [
         dict(url='https://docs.house.gov/meetings/AG/AG00/20230510/115901/index.html', data=listing_html, format='html'),
         dict(url=url_smith, data=b'%PDF-1.7\nSmith statement\n%%EOF\n', format='pdf', compress=False),
         dict(url=url_brown, data=b'%PDF-1.7\nBrown biography\n%%EOF\n', format='pdf', compress=False),
+        dict(url=url_cruz, data=b'%PDF-1.7\nDe La Cruz disclosure\n%%EOF\n', format='pdf', compress=False),
         dict(url=url_senate_doc, data=b'%PDF-1.7\nJones testimony\n%%EOF\n', format='pdf', compress=False),
     ])
     meetings = [dict(
@@ -2798,6 +2801,8 @@ def test_hhrg_slug_witness_matching_precedence_title_enrichment_and_meeting_prop
                     display_order=2,
                     document_urls=[],
                 ),
+                dict(event_id='115901', name_key='ana de la cruz', name='Ana De La Cruz',
+                     given_name='Ana', family_name='De La Cruz', panel_order=1, display_order=3, document_urls=[]),
             ],
         ),
         dict(
@@ -2856,6 +2861,10 @@ def test_hhrg_slug_witness_matching_precedence_title_enrichment_and_meeting_prop
     brown_row = list_rows['HHRG-118-AG00-Bio-BrownR-20230510.pdf']
     assert len(brown_row['witness_keys']) == 1
     assert brown_row['title'] == 'Witness Biography - Hon. Robert Brown'
+
+    cruz_row = list_rows['HHRG-118-AG00-TTF-DeLaCruzPhDMPHA-20230510.pdf']
+    assert len(cruz_row['witness_keys']) == 1
+    assert cruz_row['title'] == 'Truth in Testimony Form - Ana De La Cruz'
 
     jones_row = list_rows['jones_testimony.pdf']
     assert len(jones_row['witness_keys']) == 1
