@@ -13,7 +13,10 @@ WITH sources AS (
   array_distinct(array_agg(meeting_keys[1]) FILTER (WHERE array_length(meeting_keys)=1)) AS ids
  FROM sources WHERE array_length(meeting_keys)>0
  GROUP BY component
+), events AS (
+ -- Count malformed keys against agreement before discarding unusable IDs.
+ SELECT component,try_cast(unnest(ids) AS BIGINT) AS event_id,
+  most_keys=1 AND array_length(ids)=1 AS single_meeting
+ FROM meetings
 )
-SELECT component,try_cast(unnest(ids) AS BIGINT) AS event_id,
- most_keys=1 AND array_length(ids)=1 AS single_meeting
-FROM meetings
+SELECT component,event_id,single_meeting FROM events WHERE event_id IS NOT NULL

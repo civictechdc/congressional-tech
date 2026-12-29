@@ -26,15 +26,23 @@ WITH clerk_files AS (
   substr(h.slug,length(w.family),1) AS boundary
  FROM document_witness_meeting_witnesses w
  JOIN hhrg_slugs h ON w.event_id=h.event_id AND starts_with(lower(h.slug),w.family)
+), suffixes AS (
+ -- Rust regex takes the first match. Keep longer tokens first so MSW
+ -- cannot become MS plus a spurious W initial, or III become II plus I.
+ SELECT *,CASE WHEN primary_pdf AND length(tail)>1 AND regexp_like(boundary,'[a-z]') THEN
+  regexp_replace(tail,
+   '^(?:PharmD|DrPH|FAAP|FACP|FACS|LCSW|PsyD|CPA|DDS|DNP|DVM|EDD|ESQ|EdD|Esq|III|MBA|MEd|MPA|MPH|MPP|MSN|MSW|MSc|PHD|PhD|ScD|BA|BS|DO|II|IV|JD|JR|Jr|MA|MD|MS|PE|RN|SR|Sr)+','')
+ END AS stripped
+ FROM endings
 ), candidates AS (
  SELECT component,event_id,slug,witness_key,
   CASE WHEN priority<2 AND original_format AND (tail='' OR lower(tail)=initial) THEN priority
-   WHEN primary_pdf AND (tail='' OR lower(tail)=initial OR (
-    regexp_like(boundary,'[a-z]') AND
-    lower(regexp_replace(tail,
-     '^(?:PhD|PHD|MD|JD|MPH|RN|PE|Esq|ESQ|MBA|CPA|EdD|EDD|DVM|DDS|DO|DrPH|MA|MSc|MSN|MS|BS|BA|Jr|Sr|JR|SR|III|II|IV|MPA|MPP|MSW|FACS|FACP|FAAP|MEd|DNP|ScD|PharmD|LCSW|PsyD)+','')) IN ('',initial)
+   WHEN primary_pdf AND (tail='' OR lower(tail)=initial OR stripped='' OR (
+    -- CrawfordDOM has a degree and initial. DOJ, DOE and other agency
+    -- abbreviations cannot safely identify a witness.
+    regexp_like(stripped,'^[A-Z]$') AND lower(stripped)=initial AND NOT regexp_like(tail,'DO[DEIJLST]$')
    )) THEN 2 END AS priority
- FROM endings
+ FROM suffixes
 ), claims AS (
  -- Joint statements can have several already identified authors, one per
  -- filename. Pool all new spellings across the document before testing uniqueness.

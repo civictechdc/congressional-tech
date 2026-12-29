@@ -1731,17 +1731,29 @@ def test_two_way_witness_precedence_and_hmtg_sha_prefixed_slugs_in_document_witn
     ]
 
 
-def test_document_witness_filenames_need_one_roster_match_and_preserve_existing_links(tmp_path):
+@pytest.fixture(scope='module')
+def clerk_documents(tmp_path_factory):
     # Run the real name parser: a hyphen or a third surname word can disappear from its family key.
+    tmp_path = tmp_path_factory.mktemp('clerk-documents')
     rosters = {
         119201: dict(cruz='Ana De La Cruz', berg='Jan Van Der Berg', connor="Mia O'Connor",
                      castro='Dr. Alma Castro, Ph.D., M.P.H.', smith='Paul Smith', jones='Rosa Jones', lee='Mary Lee',
-                     oba='Koji Oba', ada='John Ada', thom='David Thom', bat='Leo Bat', diaz='Luis Díaz Soto'),
+                     oba='Koji Oba', ada='John Ada', thom='David Thom', bat='Leo Bat', diaz='Luis Díaz Soto',
+                     ah='Aria Ah', drummo='Dean Drummo', re='Irene Re', humphr='Eli Humphr', bo='Yara Bo',
+                     fo='Ray Fo', jose='Paul Jose', crawford='Mitchell Crawford, D.O.', member='Sue Green'),
         119202: dict(john='John Smith', jane='Jane Smith', first='Ian De La Cruz', second='Iris De La Cruz',
                      smith_jones='Nina Smith-Jones'),
-        119203: dict(obama='Barack Obama', adams='Amy Adams', thomas='Lisa Thomas', bates='Sam Bates'),
+        119203: dict(obama='Barack Obama', adams='Amy Adams', thomas='Lisa Thomas', bates='Sam Bates',
+                     ahmed='Omar Ahmed', drummond='David Drummond', reid='Ava Reid', humphrey='Sam Humphrey',
+                     boyd='Amy Boyd', ford='Rosa Ford', joseph='Pat Joseph'),
+        119204: dict(alma='Alma Castro, M.S.W.', william='William Castro', ian='Ian De', sam='Sam Smith',
+                     john='John Smith', mary='Mary Smith', ella='Ella Smith', david='David Smith',
+                     tina='Tina Smith', iris='Iris Smith', louis='Louis Smith'),
+        119205: dict(barack='Barack Obama', michelle='Michelle Obama', koji='Koji Oba'),
     }
-    records = [record(str(event), 'house_xml', [witness(name) for name in roster.values()], event_id=event)
+    records = [record(str(event), 'house_xml', [
+                   witness(name, kind='member_statement' if key == 'member' else None) for key, name in roster.items()
+               ], event_id=event)
                for event, roster in rosters.items()]
     resolved = [dict(record_sha_hex=r['record_sha_hex'], source=r['source'], ordinal=i, event_id=r['event_id'],
                      occasion=f"meeting:{r['event_id']}", witness_key=key, name=name)
@@ -1772,9 +1784,27 @@ def test_document_witness_filenames_need_one_roster_match_and_preserve_existing_
     document('degrees', pdf('JonesJDMBA', 'TTF'), key='jones')
     document('medical', pdf('SmithMD'), key='smith')
     document('nurse', pdf('LeeRN'), key='lee')
-    for suffix in ('JD', 'MPH', 'PE', 'Esq', 'MBA', 'CPA', 'EdD', 'DVM', 'DDS', 'DO', 'DrPH',
-                   'MA', 'MS', 'BS', 'BA', 'Jr', 'Sr', 'II', 'III', 'IV'):
+    document('updated', pdf('CrawfordDOM', 'Wstate', '-U1'), key='crawford')
+    document('member_exact', pdf('GreenS'))
+    document('member_credential', pdf('GreenPhDS'))
+    for suffix in ('BA', 'BS', 'CPA', 'DDS', 'DNP', 'DO', 'DVM', 'DrPH', 'EDD', 'ESQ', 'EdD', 'Esq',
+                   'FAAP', 'FACP', 'FACS', 'II', 'III', 'IV', 'JD', 'JR', 'Jr', 'LCSW', 'MA', 'MBA',
+                   'MD', 'MEd', 'MPA', 'MPH', 'MPP', 'MS', 'MSN', 'MSW', 'MSc', 'PE', 'PHD', 'PhD',
+                   'PharmD', 'PsyD', 'RN', 'SR', 'ScD', 'Sr'):
         document('suffix_' + suffix, pdf('Castro' + suffix), key='castro')
+        document('initial_' + suffix, pdf('Castro' + suffix + 'A'), key='castro')
+    # A shorter credential must not turn the W of MSW into William's initial.
+    document('shared_msw', pdf('CastroMSW'), events=(119204,))
+    document('alma_msw', pdf('CastroMSWA'), key='alma', events=(119204,))
+    document('william_msw', pdf('CastroMSWW'), key='william', events=(119204,))
+    for slug in ('SmithMDs', 'SmithPhDs', 'DeSri', 'SmithDOJ', 'SmithDOE', 'SmithDOD', 'SmithDOT',
+                 'SmithDOI', 'SmithDOL', 'SmithDOS'):
+        document(slug, pdf(slug), events=(119204,))
+    document('uppercase_initial', pdf('SmithMDS'), key='sam', events=(119204,))
+    document('uppercase_sr', pdf('DeSrI'), key='ian', events=(119204,))
+    # An ambiguous exact surname blocks even a unique credential match.
+    document('oba_alone', pdf('ObaMA'), key='oba')
+    document('two_obamas', pdf('ObaMA'), events=(119205,))
     document('wrong_initial', pdf('CastroPhDMPHZ'))
     document('other_hearing', pdf('CastroPhDA'), events=(119202,))
     document('two_hearings', pdf('CastroPhDA'), events=(119201, 119202))
@@ -1782,7 +1812,7 @@ def test_document_witness_filenames_need_one_roster_match_and_preserve_existing_
     document('shared_surname', pdf('SmithMD'), events=(119202,))
     document('shared_credential', pdf('SmithMDJ'), events=(119202,))
     document('shared_compound', pdf('DeLaCruzI'), events=(119202,))
-    # Neither lowercase nor all caps establishes a suffix boundary for Oba, Ada, Thom or Bat.
+    # Test the intact surname separately from a roster containing only shorter names.
     for key, name in rosters[119203].items():
         filename = pdf(name.split()[-1])
         document('short_tail_' + key, filename)
@@ -1796,6 +1826,11 @@ def test_document_witness_filenames_need_one_roster_match_and_preserve_existing_
     document('recovered', key='castro')
     document('conflicting_hearings', pdf('CastroPhD'))
     document('existing_exact', pdf('CastroA'), key='castro')
+    document('invalid_only', pdf('CastroPhD'), events=('invalid',))
+    document('mixed_keys', pdf('CastroPhD'))
+    document('mixed_arrays', pdf('CastroPhD'))
+    metadata.append(dict(component='mixed_keys', meeting_keys=['invalid']))
+    metadata.append(dict(component='mixed_arrays', meeting_keys=['119201', 'invalid']))
     files.append(dict(source_id='lost', source_url='https://docs.house.gov/lost', filename=pdf('CastroPhD')))
     inputs = [
         json_input(tmp_path, 'selected_appearance_records', records, record_sha_hex='Utf8', source='Utf8',
@@ -1828,10 +1863,27 @@ def test_document_witness_filenames_need_one_roster_match_and_preserve_existing_
         'person-nicknames', 'appearance-people', 'name-fold', 'document-witness-meeting-witnesses',
         'document-witness-single-meeting-components', 'document-witness-raw-matches', 'document-witness-keys')]
     with NativeDatasets.from_config(os.environ['DOCSPEC_JOB_CONFIG']) as engine:
-        rows = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[], queries=[
-            dict(name='links', sql='SELECT component,witness_keys,witness_name FROM document_witness_keys')
-        ])['links']
-    assert {r['component']: (r['witness_keys'], r['witness_name']) for r in rows} == expected
+        result = run_job(tmp_path, engine, inputs=inputs, steps=steps, outputs=[], queries=[
+            dict(name='links', sql='SELECT component,witness_keys,witness_name FROM document_witness_keys'),
+            dict(name='meetings', sql='SELECT component,event_id,single_meeting FROM document_witness_single_meeting_components'),
+        ])
+    return result, expected
+
+
+def test_document_witness_filenames_need_one_roster_match_and_preserve_existing_links(clerk_documents):
+    result, expected = clerk_documents
+    assert {r['component']: (r['witness_keys'], r['witness_name']) for r in result['links']} == expected
+
+
+def test_document_witness_single_meeting_components_count_bad_keys_but_never_emit_null_ids(clerk_documents):
+    result, _ = clerk_documents
+    assert all(row['event_id'] is not None for row in result['meetings'])
+    assert sorted((row['component'], row['event_id'], row['single_meeting']) for row in result['meetings']
+                  if row['component'] in ('invalid_only', 'mixed_keys', 'mixed_arrays', 'stacked')) == [
+        ('mixed_arrays', 119201, False),
+        ('mixed_keys', 119201, False),
+        ('stacked', 119201, True),
+    ]
 
 
 def witness_key_inputs(directory, matches, names, precedence):
