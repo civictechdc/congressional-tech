@@ -828,8 +828,8 @@ def test_senate_vtt_p1_2_dated_roster_editions_and_dominant_chair_corroboration(
 
 
 def test_margin_delta_abstention_enforced_in_closed_roster_scan():
-    # Two same-surname committee members where one is Chair (score boost +0.18 when chair-cued)
-    # and another is not: a strict margin_delta above the score gap MUST trigger AMBIGUOUS!
+    from spicy_docs_persons import PersonMentionIndex, PersonRosterEntry
+
     catalog = _sample_senate_catalog()
     rosters = {
         (119, "spag00"): [
@@ -837,40 +837,43 @@ def test_margin_delta_abstention_enforced_in_closed_roster_scan():
             CommitteeRosterRow(119, "spag00", "S001184", title=None, party="R"),
         ]
     }
-    seg = (
-        "WEBVTT\n\n"
-        "00:00:05.000 --> 00:00:10.000\n"
-        "Chair Scott opens the hearing today.\n"
-    )
-    # With default delta=0.15, Chair boost (+0.18) exceeds delta -> matches Rick Scott (S001217).
-    res_default = analyze_senate_vtt_video(
-        video_key="senate:aging051326",
-        segments=[(1, seg)],
-        committee_key="spag00",
-        hearing_date=date(2026, 5, 13),
-        source_url="https://www-senate-gov-msl3archive.akamaized.net/aging/aging051326_1/text/1.vtt",
-        catalog=catalog,
-        rosters=rosters,
-        margin_delta=0.15,
-    )
-    assert "S001217" in res_default.prose.mentioned_person
+    day = date(2026, 5, 13)
+    text = "Chair Scott opens the hearing today."
 
-    # With strict delta=0.25 (> 0.18 chair boost), margin < delta -> MUST abstain as AMBIGUOUS!
-    res_strict = analyze_senate_vtt_video(
-        video_key="senate:aging051326",
-        segments=[(1, seg)],
-        committee_key="spag00",
-        hearing_date=date(2026, 5, 13),
-        source_url="https://www-senate-gov-msl3archive.akamaized.net/aging/aging051326_1/text/1.vtt",
-        catalog=catalog,
-        rosters=rosters,
-        margin_delta=0.25,
-    )
-    assert res_strict.prose.mentioned_person == ()
-    assert res_strict.prose.ambiguous_count == 1
-    assert res_strict.prose.abstained_mentions[0]["status"] == "AMBIGUOUS"
-    assert res_strict.prose.abstained_mentions[0]["reason"] == "below_margin"
-    assert set(res_strict.prose.abstained_mentions[0]["candidates"]) == {"S001184", "S001217"}
+    def scan(delta):
+        return analyze_senate_vtt_video(
+            video_key="senate:aging051326",
+            segments=[(1, f"WEBVTT\n\n00:00:05.000 --> 00:00:10.000\n{text}\n")],
+            committee_key="spag00",
+            hearing_date=day,
+            source_url="https://www-senate-gov-msl3archive.akamaized.net/aging/aging051326_1/text/1.vtt",
+            catalog=catalog,
+            rosters=rosters,
+            margin_delta=delta,
+        ).prose
+
+    # The video roster selects the committee but passes no committee to the
+    # scanner. In persons 0.1.3 an unscoped chair cue contributes only 0.08.
+    for delta in (0.15, 0.25):
+        prose = scan(delta)
+        assert prose.mentioned_person == ()
+        assert prose.ambiguous_count == 1
+        mention, = prose.abstained_mentions
+        assert (mention["status"], mention["reason"], mention["margin"]) == ("AMBIGUOUS", "below_margin", 0.08)
+        assert set(mention["candidates"]) == {"S001184", "S001217"}
+    assert scan(0.08).mentioned_person == ("S001217",)
+
+    # The same two candidates with explicit committee evidence clear the
+    # default margin, but must still abstain at the stricter threshold.
+    index = PersonMentionIndex([
+        PersonRosterEntry(entity_id="S001217", full_name="Rick Scott", committee="spag00", is_chair=True),
+        PersonRosterEntry(entity_id="S001184", full_name="Tim Scott", committee="spag00"),
+    ])
+    default, = index.scan(text, as_of=day, committee="spag00", margin_delta=0.15)
+    assert (default.entity_id, default.margin) == ("S001217", 0.16)
+    strict, = index.scan(text, as_of=day, committee="spag00", margin_delta=0.25)
+    assert (strict.status.value, strict.reason, strict.entity_id) == ("AMBIGUOUS", "below_margin", None)
+    assert set(strict.candidates) == {"S001184", "S001217"}
 
 
 def test_gpo_round2_interruption_dashes_canonical_presiding_and_contents_conjunction_strip():

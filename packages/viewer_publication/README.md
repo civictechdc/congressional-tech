@@ -115,6 +115,16 @@ link also stays valid when the same title-only record remains title-only or when
 its saved Word original gains unpaginated text. The source URL must match. For
 records with neither a saved file nor a source URL, the title must also match.
 
+### Include citations in edge packs
+
+To include these citations in the edge graph, pass the prepared directory to
+`scripts/publication/publish-edge-packs.py --cited-authorities PATH`. An explicit
+path takes precedence and must be readable. Otherwise the publisher looks for
+`cited_authorities.parquet`, `cited_authorities.jsonl`, `cited_authorities.json`,
+then `cited_authorities/*.parquet` in the selected release. Downloads use only
+manifest-listed files with verified digests. Releases without a sidecar still
+build. The receipt reports the count in `edge_graph.citedAuthorityEdges`.
+
 ### Prepare a narrow-target U.S. Code and bill candidate
 
 Add `--citation-pilot` for the EO 13747 pilot alone, or add one

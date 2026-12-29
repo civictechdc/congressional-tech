@@ -28,6 +28,13 @@ const RELEASE_PREFIX = `viewer-publications/releases/${RELEASE_ID}`;
 const FAST_SEARCH_SRC = path.join(homedir(), "Work/fast-silicon/packages/fast-search/src");
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
 const VIEWER_PUB_SRC = path.join(REPO_ROOT, "packages/viewer_publication/src");
+const VENDOR_DIR = path.join(REPO_ROOT, "vendor");
+const VENDORED_CITATIONS_WHLS = existsSync(VENDOR_DIR)
+  ? readdirSync(VENDOR_DIR)
+      .filter((name) => name.startsWith("spicy_docs_citations-") && name.endsWith(".whl"))
+      .sort()
+      .map((name) => path.join(VENDOR_DIR, name))
+  : [];
 
 function resolvePythonBin(): string {
   const candidates = [
@@ -134,7 +141,7 @@ g = build_edge_graph(tables, release_id='${releaseId}')
 export_edge_graph(g, out, shard_count=4)
 print(json.dumps({k: i for i, k in enumerate(g.node_keys)}))
 `;
-    const pythonPath = [VIEWER_PUB_SRC, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter);
+    const pythonPath = [VIEWER_PUB_SRC, ...VENDORED_CITATIONS_WHLS, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter);
     const stdout = execFileSync(PYTHON_BIN, ["-c", script, dir, JSON.stringify(entityRows) ?? ""], {
       encoding: "utf8",
       env: { ...process.env, PYTHONPATH: pythonPath, PYTHONDONTWRITEBYTECODE: "1" },

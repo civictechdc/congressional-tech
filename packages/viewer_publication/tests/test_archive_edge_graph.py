@@ -23,6 +23,7 @@ from viewer_publication.archive_edge_graph import (
     EDGE_FLAG_REPRINT_LINK,
     EDGE_GRAPH_TABLES,
     Predicate,
+    _load_cited_authorities_file,
     assert_lookup_key_tables,
     build_edge_graph,
     build_exact_key_shard_manifest,
@@ -342,3 +343,282 @@ def test_export_edge_graph_from_parquet_release_and_cli_cited_authorities(tmp_pa
     ])
     edge_graph_main()
     assert json.loads((cli_out / 'edge_graph_manifest.json').read_text())['citedAuthorityEdges'] == 1
+
+
+def test_bulk_body_text_citations_export_identically_from_single_and_overlapping_shards(tmp_path):
+    from contextlib import closing
+    from datetime import date
+    from hashlib import sha256
+
+    from viewer_publication.cited_authorities import CitationGeneration
+
+    text = (
+        'See 42 U.S.C. 1983, 40 CFR 60.1(a), Executive Order 13747, and Public Law 111-148. '
+        'H.R. 1, 118th Cong. PN42-2, 118th Cong.'
+    )
+    digest = sha256(text.encode()).hexdigest()
+    keys = [b'archive1', b'archive2', b'archive3']
+    batch = pa.RecordBatch.from_pylist([{
+        'source_id': 'archive-documents', 'member_key': key.hex(), 'edition_id': key.hex(),
+        'identifiers': [], 'source_url': 'https://example.gov/a.pdf', 'pdf_url': None,
+        'body': text, 'format': 'pdf', 'member_path': None, 'saved_body_sha256': digest,
+        'text_sha256': digest, 'page_offsets': [0], 'record_aliases': None,
+        'citation_versions': None, 'document_date': date(2024, 3, 1),
+    } for key in keys])
+    with closing(CitationGeneration(
+        tmp_path, tmp_path / 'cache.sqlite', {'coverage': {'truncated': 0}}, {},
+    )) as writer:
+        writer.begin_shard('00')
+        enriched = writer.add_batch(batch, '00', writer.schema(batch.schema))
+        assert writer.commit_shard('00')
+
+    release = tmp_path / 'release'
+    release.mkdir()
+    pq.write_table(pa.table({'link_key': keys}), release / 'detail.parquet')
+    pq.write_table(pa.table({'bill_id': ['118-hr-1']}), release / 'bills.parquet')
+    pq.write_table(pa.table({'nomination_id': ['118-pn-42-2']}), release / 'nominations.parquet')
+    single = tmp_path / 'cited.parquet'
+    shards = tmp_path / 'prepared'
+    shards.mkdir()
+    table = pa.Table.from_batches([enriched])
+    pq.write_table(table, single)
+    # Each shard contributes a unique document and repeats the middle document.
+    pq.write_table(table.slice(1), shards / 'archive-00.parquet')
+    pq.write_table(table.slice(0, 2), shards / 'archive-01.parquet')
+
+    targets = {
+        'authority:usc_section:42-1983', 'authority:cfr_section:40-60.1',
+        'authority:cfr_section:40-60.1(a)', 'authority:executive_order:13747',
+        'authority:public_law:111-public-148', 'bills:118-hr-1', 'nominations:118-pn-42-2',
+    }
+    expected = {(f'detail:{key.hex()}', target, 2024) for key in keys for target in targets}
+    manifests = [
+        export_edge_graph_from_release(release, release_id='f' * 64, out_dir=tmp_path / name, cited_authorities=path)
+        for name, path in [('single', single), ('sharded', shards)]
+    ]
+    assert manifests[0] == manifests[1]
+    assert manifests[0]['citedAuthorityEdges'] == len(expected)
+    assert manifests[0]['nodes'] == len(keys) + len(targets)
+    edges = [json.loads(line) for line in (tmp_path / 'sharded' / 'edges.jsonl').read_text().splitlines()]
+    assert {
+        (e['source_key'], e['target_key'], e['start_year']) for e in edges
+        if e['predicate'] == 'CITED_AUTHORITY' and e['direction'] == 'forward'
+    } == expected
+
+
+@pytest.mark.parametrize('format_name', ['json', 'jsonl', 'parquet', 'directory'])
+def test_cli_reads_flat_and_nested_citations_without_reviving_refusals(tmp_path, monkeypatch, capsys, format_name):
+    release = tmp_path / 'release'
+    release.mkdir()
+    pq.write_table(pa.table({'link_key': ['d1', 'd2']}), release / 'detail.parquet')
+    pq.write_table(pa.table({'bill_id': ['118-hr-1']}), release / 'bills.parquet')
+    rows = [
+        {'link_key': 'd1', 'target_key': '118-hr-1', 'citation_kind': 'bill_number', 'target_resolved': True},
+        {'member_key': 'd1', 'base_key': 'bill_number:118-hr-1'},
+        {'source_key': 'detail:d2', 'target': 'public_law:117-public-58'},
+        {'member_key': 'd2', 'citation_occurrences': json.dumps([
+            {'target_key': 'usc_section:5-552'},
+            {'citation_kind': 'usc_section', 'base_key': '5-552'},
+            {'cited_reference': 'executive_order:13747', 'refusal': 'ambiguous_coordinates'},
+            {'target_key': 'bill_number:118-hr-1', 'target_resolved': False},
+        ])},
+        {'link_key': 'd1', 'cited_reference': 'usc_section:5-552', 'refusal': 'section_range'},
+        {'link_key': 'd1', 'base_key': 'usc_section:5-552', 'target_resolved': False},
+        {'link_key': 'd1', 'target_key': 'usc_section:5-552', 'status': 'failed'},
+        {'link_key': 'd1', 'cited_reference': 'executive_order:13747', 'citation_occurrences': json.dumps([
+            {'cited_reference': 'executive_order:13747', 'refusal': 'outside_coverage'},
+        ])},
+        {'member_key': 'field', 'source_id': 'archive-fields', 'cited_reference': 'usc_section:5-552'},
+        {'member_key': 'orphan', 'target_key': 'executive_order:13747', 'citation_role': 'own_document'},
+        {'member_key': 'orphan', 'target_key': 'executive_order:13747', 'citation_role': 'publisher_metadata'},
+        {'member_key': 'orphan', 'base_key': 'executive_order:13747', 'citation_role': 'outside_coverage'},
+    ]
+    sidecar = tmp_path / f'cited.{format_name}'
+    if format_name == 'json':
+        sidecar.write_text(json.dumps(rows, indent=2))
+    elif format_name == 'jsonl':
+        sidecar.write_text('\n' + '\n\n'.join(json.dumps(row) for row in reversed(rows)))
+    else:
+        # Include sparse columns even when the first row has no value for them.
+        columns = sorted(set().union(*rows))
+        table = pa.table({key: [row.get(key) for row in rows] for key in columns})
+        if format_name == 'directory':
+            sidecar.mkdir()
+            pq.write_table(table, sidecar / 'archive-01.parquet')
+        else:
+            pq.write_table(table, sidecar)
+    out = tmp_path / 'out'
+    monkeypatch.setattr(sys, 'argv', [
+        'archive_edge_graph', '--release-dir', str(release), '--release-id', 'c' * 64,
+        '--out-dir', str(out), '--cited-authorities', str(sidecar),
+    ])
+    edge_graph_main()
+    summary = json.loads(capsys.readouterr().out)
+    assert summary['citedAuthorityEdges'] == 3
+    assert summary['nodes'] == 5
+    edges = [json.loads(line) for line in (out / 'edges.jsonl').read_text().splitlines()]
+    assert all(e['predicate'] == 'CITED_AUTHORITY' and not e['asserted'] for e in edges)
+    assert {(e['source_key'], e['target_key']) for e in edges} == {
+        ('detail:d1', 'bills:118-hr-1'),
+        ('detail:d2', 'authority:public_law:117-public-58'),
+        ('detail:d2', 'authority:usc_section:5-552'),
+    }
+
+
+def test_inline_and_sidecar_share_validation_and_do_not_mutate_facets():
+    refs = ['usc_section:5-552', 'bill_number:hr-1', 'unsupported:118-hr-1', None, {'id': 'bad'}]
+    row = {
+        'link_key': 'd1', 'cited_reference': list(refs),
+        'citation_occurrences': [
+            {'cited_reference': 'usc_section:5-552', 'refusal': 'section_range'},
+            {'cited_reference': 'usc_section:5-552'},
+            {'cited_reference': 'nomination_id:118-PN42', 'target_resolved': 0},
+            {'cited_reference': 'bill_number:120-hr-1'},
+            {'observed_reference': 'executive_order:13747'},
+            'not a citation',
+        ],
+    }
+    graph = build_edge_graph(
+        {'detail': [row], 'bills': [{'bill_id': '118-hr-1'}]}, release_id='c' * 64,
+        cited_authorities=[row, {'link_key': 'ghost', 'citation_occurrences': '[malformed'},
+                           {'cited_reference': 'executive_order:13747'},
+                           {'link_key': ['d2'], 'target_key': 'bill_number:118-hr-1'}],
+    )
+    assert row['cited_reference'] == refs
+    assert graph.cited_authority_edge_count == 2
+    assert set(graph.node_keys) == {
+        'detail:d1', 'bills:118-hr-1', 'authority:usc_section:5-552', 'authority:bill_number:120-hr-1',
+    }
+
+
+def test_ledger_coordinates_keep_embedded_colons_and_suppressed_observations_stay_hidden(tmp_path):
+    observed = 'federal_register_document:2023-24283'
+    sidecar = tmp_path / 'ledger.parquet'
+    pq.write_table(pa.table({
+        'member_key': ['d1', 'd2', 'd3', 'd4'],
+        'cited_reference': [[observed], None, None, None],
+        'citation_occurrences': [json.dumps([{
+            'cited_reference': None, 'observed_reference': observed, 'refusal': 'publisher_year_conflict',
+        }]), None, None, None],
+        'citation_kind': [None, 'act_relative', 'omb_instrument', 'usc_section'],
+        'target_key': [None, 'clean air act:111', 'circular:A-11', 'bill_number:118-hr-1'],
+        'target_resolved': [None, 1, 1, 1],
+    }), sidecar)
+    graph = build_edge_graph({}, release_id='c' * 64, cited_authorities=_load_cited_authorities_file(sidecar))
+    assert graph.cited_authority_edge_count == 2
+    assert set(graph.node_keys) == {
+        'detail:d2', 'authority:act_relative:clean air act:111',
+        'detail:d3', 'authority:omb_instrument:circular:A-11',
+    }
+
+
+def test_parquet_streams_only_citation_columns_across_batch_boundary(tmp_path, monkeypatch):
+    path = tmp_path / 'cited.parquet'
+    pq.write_table(pa.table({
+        'member_key': ['d1'] * 4097,
+        'body': ['unused'] * 4097,
+        'cited_reference': [['usc_section:5-552']] * 4096 + [['executive_order:13747']],
+    }), path)
+    batches = []
+    original = pq.ParquetFile.iter_batches
+
+    def observe(reader, **kwargs):
+        assert kwargs['batch_size'] == 4096 and kwargs['use_threads'] is False
+        assert set(kwargs['columns']) == {'member_key', 'cited_reference'}
+        for batch in original(reader, **kwargs):
+            batches.append(batch.num_rows)
+            yield batch
+
+    monkeypatch.setattr(pq.ParquetFile, 'iter_batches', observe)
+    rows = _load_cited_authorities_file(path)
+    assert next(rows)['member_key'] == 'd1'
+    assert batches == [4096]
+    graph = build_edge_graph({}, release_id='c' * 64, cited_authorities=rows)
+    assert batches == [4096, 1]
+    assert graph.cited_authority_edge_count == 2
+
+
+def test_empty_shard_directory_and_invalid_jsonl_are_not_successful_exports(tmp_path):
+    with pytest.raises(ValueError, match='No cited authority Parquet shards'):
+        list(_load_cited_authorities_file(tmp_path))
+    sidecar = tmp_path / 'citations.jsonl'
+    sidecar.write_text('{"link_key":"d1","target":"usc_section:5-552"}\nfalse\n')
+    rows = _load_cited_authorities_file(sidecar)
+    assert next(rows)['link_key'] == 'd1'
+    with pytest.raises(ValueError, match='Expected cited authority objects'):
+        next(rows)
+
+
+def test_json_array_streams_and_rejects_a_truncated_tail(tmp_path):
+    path = tmp_path / 'citations.json'
+    first = {'link_key': 'd1', 'target': 'usc_section:5-552'}
+    path.write_text('[' + json.dumps(first) + ',' + ' ' * (128 << 10) + '{"link_key":')
+    rows = _load_cited_authorities_file(path)
+    assert next(rows) == first
+    with pytest.raises(ValueError, match='Invalid citation JSON'):
+        next(rows)
+
+
+def test_inline_parquet_keeps_refusal_and_alias_columns(tmp_path):
+    pq.write_table(pa.table({
+        'link_key': ['d1', 'd2'],
+        'cited_reference': [['usc_section:5-552'], ['cfr_section:40-60.1(a)']],
+        'refusal': ['section_range', None],
+        'cited_reference_aliases': [[], ['cfr_section:40-60.1']],
+    }), tmp_path / 'detail.parquet')
+    out = tmp_path / 'graph'
+    manifest = export_edge_graph_from_release(tmp_path, release_id='a' * 64, out_dir=out)
+    assert manifest['citedAuthorityEdges'] == 2
+    edges = [json.loads(line) for line in (out / 'edges.jsonl').read_text().splitlines()]
+    assert {(e['source_key'], e['target_key']) for e in edges} == {
+        ('detail:d2', 'authority:cfr_section:40-60.1(a)'),
+        ('detail:d2', 'authority:cfr_section:40-60.1'),
+    }
+
+
+def test_cited_authorities_rejects_symlinks_and_non_file_shards_eagerly(tmp_path):
+    target = tmp_path / 'real.jsonl'
+    target.write_text('{"link_key":"d1","target":"usc_section:5-552"}\n')
+
+    # 1. Symlinked file fails eagerly on call (before iterating).
+    file_link = tmp_path / 'link.jsonl'
+    file_link.symlink_to(target)
+    with pytest.raises(ValueError, match='symlink'):
+        _load_cited_authorities_file(file_link)
+
+    # 2. Symlinked shard directory fails eagerly.
+    real_dir = tmp_path / 'real_shards'
+    real_dir.mkdir()
+    real_shard = real_dir / 'part-00.parquet'
+    pq.write_table(pa.table({'link_key': ['d1'], 'cited_reference': [['usc_section:5-552']]}), real_shard)
+    dir_link = tmp_path / 'dir_link'
+    dir_link.symlink_to(real_dir)
+    with pytest.raises(ValueError, match='symlink'):
+        _load_cited_authorities_file(dir_link)
+
+    # 3. Symlinked shard inside a real directory fails eagerly.
+    mixed_dir = tmp_path / 'mixed_shards'
+    mixed_dir.mkdir()
+    (mixed_dir / 'part-00.parquet').symlink_to(real_shard)
+    with pytest.raises(ValueError, match='symlink'):
+        _load_cited_authorities_file(mixed_dir)
+
+    # 4. Directory masquerading as a *.parquet shard fails eagerly.
+    fake_shard_dir = tmp_path / 'fake_shards'
+    fake_shard_dir.mkdir()
+    (fake_shard_dir / 'nested.parquet').mkdir()
+    with pytest.raises(ValueError, match='non-file'):
+        _load_cited_authorities_file(fake_shard_dir)
+
+    # 5. Whitespace around observed_reference still suppresses stale cited_reference facet.
+    row = {
+        'link_key': 'd1',
+        'cited_reference': ['federal_register_document:2023-24283'],
+        'citation_occurrences': [{
+            'cited_reference': None,
+            'observed_reference': ' federal_register_document:2023-24283 ',
+            'refusal': 'publisher_year_conflict',
+        }],
+    }
+    graph = build_edge_graph({}, release_id='c' * 64, cited_authorities=[row])
+    assert graph.cited_authority_edge_count == 0

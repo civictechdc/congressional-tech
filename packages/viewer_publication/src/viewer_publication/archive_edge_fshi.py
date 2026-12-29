@@ -47,6 +47,8 @@ MAX_R2_SHARD_BYTES = 300 * 1024 * 1024
 _SHA256_HEX_RE = re.compile(r'^[0-9a-f]{64}$')
 _TABLE_NAME_RE = re.compile(r'^[a-z][a-z0-9_]{0,63}$')
 _HTTP_USER_AGENT = 'congressional-tech-edge-packs/1.0'
+_CITATION_FILES = ('cited_authorities.parquet', 'cited_authorities.jsonl', 'cited_authorities.json')
+_CITATION_SHARDS = 'cited_authorities'
 
 CT_METADATA_TABLES: tuple[str, ...] = tuple(METADATA_SEARCH.keys())
 EDGE_PACK_REQUIRED_PARQUETS: tuple[str, ...] = tuple(
@@ -503,13 +505,45 @@ def upload_edge_packs_s3(
     return uploaded
 
 
-def _http_get_bytes(url: str) -> bytes:
+_HTTP_DOWNLOAD_CHUNK_BYTES = 1 << 20
+
+
+def _http_open(url: str) -> Any:
     parsed = urlsplit(url)
     if parsed.scheme != 'https' or not parsed.netloc:
         raise ValueError(f'Refusing non-HTTPS URL: {url!r}')
     req = Request(url, headers={'User-Agent': _HTTP_USER_AGENT})
-    with urlopen(req, timeout=120) as resp:
+    return urlopen(req, timeout=120)
+
+
+def _http_get_bytes(url: str) -> bytes:
+    with _http_open(url) as resp:
         return resp.read()
+
+
+def _download_verified_file(url: str, target: Path, expected_sha: str, *, label: str) -> None:
+    """Stream an HTTPS object to disk in chunks, verify SHA-256, and commit atomically."""
+    if target.is_symlink():
+        raise ValueError(f'Refusing to overwrite symlinked release target: {target}')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.parent.is_symlink():
+        raise ValueError(f'Release download directory must not be a symlink: {target.parent}')
+    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix=f'.{target.name}.', suffix='.tmp')
+    tmp_path = Path(tmp_name)
+    hasher = sha256()
+    try:
+        with os.fdopen(fd, 'wb') as out, _http_open(url) as resp:
+            while chunk := resp.read(_HTTP_DOWNLOAD_CHUNK_BYTES):
+                hasher.update(chunk)
+                out.write(chunk)
+        got_sha = hasher.hexdigest()
+        if got_sha != expected_sha:
+            raise ValueError(f'SHA-256 mismatch downloading {label}: expected {expected_sha}, got {got_sha}')
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, target)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def resolve_live_release_id(
@@ -526,6 +560,20 @@ def resolve_live_release_id(
     return _validate_release_id(str(payload.get('release_id', '')))
 
 
+def _published_citation_files(by_name: Mapping[str, Any]) -> Iterator[str]:
+    """Live-pointer jobs may only fetch files listed in the selected release manifest."""
+    for name in _CITATION_FILES:
+        if name in by_name:
+            yield name
+            return
+    for name in by_name:
+        if not name.startswith(f'{_CITATION_SHARDS}/') or not name.endswith('.parquet'):
+            continue
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+\.parquet', name.split('/', 1)[1]):
+            raise ValueError(f'Invalid cited authority shard name: {name!r}')
+        yield name
+
+
 def download_release_parquets(
     release_id: str,
     dest_dir: Path,
@@ -533,8 +581,9 @@ def download_release_parquets(
     public_origin: str = DEFAULT_PUBLIC_ORIGIN,
     release_prefix: str = DEFAULT_RELEASE_PREFIX,
     tables: Iterable[str] = EDGE_PACK_REQUIRED_PARQUETS,
+    include_cited_authorities: bool = False,
 ) -> Path:
-    """Download and SHA-256-verify only the Parquet tables needed for edge packs."""
+    """Download and SHA-256-verify the requested tables and optional published citations."""
     _validate_release_id(release_id)
     origin = _validate_https_origin(public_origin)
     safe_prefix = _validate_safe_rel_path(release_prefix.strip('/'), label='release_prefix')
@@ -545,6 +594,8 @@ def download_release_parquets(
         validated_tables.append(t)
 
     dest_dir = Path(dest_dir)
+    if dest_dir.is_symlink():
+        raise ValueError(f'Release download directory must not be a symlink: {dest_dir}')
     dest_dir.mkdir(parents=True, exist_ok=True)
     base = f'{origin}/{safe_prefix}/{release_id}'
     manifest_bytes = _http_get_bytes(f'{base}/manifest.json')
@@ -568,23 +619,47 @@ def download_release_parquets(
     if missing_core:
         raise ValueError(f'Remote manifest.json missing required core tables: {", ".join(missing_core)}')
 
-    for table in sorted(requested_set):
-        name = f'{table}.parquet'
+    names = {f'{table}.parquet' for table in requested_set}
+    if include_cited_authorities:
+        names.update(_published_citation_files(by_name))
+
+    for name in sorted(names):
         entry = by_name.get(name)
         if entry is None:
             continue
         expected_sha = _validate_release_id(str(entry.get('sha256', '')).lower())
         target = dest_dir / name
-        if target.is_file() and not target.is_symlink():
+        if target.is_symlink():
+            raise ValueError(f'Refusing symlinked release file target: {target}')
+        if target.parent.is_symlink():
+            raise ValueError(f'Release download directory must not be a symlink: {target.parent}')
+        if target.is_file():
             cur_sha, _ = _sha256_file(target)
             if cur_sha == expected_sha:
                 continue
-        raw = _http_get_bytes(f'{base}/{name}')
-        got_sha = sha256(raw).hexdigest()
-        if got_sha != expected_sha:
-            raise ValueError(f'SHA-256 mismatch downloading {name}: expected {expected_sha}, got {got_sha}')
-        _write_bytes_atomic(target, raw)
+        _download_verified_file(f'{base}/{name}', target, expected_sha, label=name)
     return dest_dir
+
+
+def _discover_cited_authorities(release_dir: Path) -> Path | None:
+    """Prefer a single published file, then a directory containing prepared Parquet shards."""
+    for name in _CITATION_FILES:
+        path = release_dir / name
+        if path.is_symlink():
+            raise ValueError(f'Refusing symlinked cited authorities file in release: {path}')
+        if path.is_file():
+            return path
+    shards = release_dir / _CITATION_SHARDS
+    if shards.is_symlink():
+        raise ValueError(f'Refusing symlinked cited authorities directory in release: {shards}')
+    if shards.is_dir():
+        entries = sorted(shards.glob('*.parquet'))
+        for entry in entries:
+            if entry.is_symlink() or not entry.is_file():
+                raise ValueError(f'Refusing symlinked or non-file cited authority shard in release: {entry}')
+        if entries:
+            return shards
+    return None
 
 
 def build_edge_packs(
@@ -599,6 +674,7 @@ def build_edge_packs(
     val_codec: str = DEFAULT_FSHI_VAL_CODEC,
     audience_scope: AudienceScope = 'public',
     include_member_votes: bool = False,
+    cited_authorities: Path | None = None,
     skip_fshi: bool = False,
     allow_missing_fshi: bool = False,
     tmp_dir: Path | None = None,
@@ -607,6 +683,8 @@ def build_edge_packs(
     _validate_release_id(release_id)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if cited_authorities is None:
+        cited_authorities = _discover_cited_authorities(release_dir)
     graph_manifest = export_edge_graph_from_release(
         release_dir,
         release_id=release_id,
@@ -614,6 +692,7 @@ def build_edge_packs(
         shard_count=shard_count,
         audience_scope=audience_scope,
         include_member_votes=include_member_votes,
+        cited_authorities=cited_authorities,
     )
     fshi_manifest: dict[str, Any] | None = None
     fshi_skipped_reason: str | None = None
@@ -648,6 +727,7 @@ def build_edge_packs(
             'nodes': graph_manifest['nodes'],
             'edges': graph_manifest['edges'],
             'reprintEdges': graph_manifest['reprintEdges'],
+            'citedAuthorityEdges': graph_manifest['citedAuthorityEdges'],
             'conduitNodes': graph_manifest['conduitNodes'],
             'shards': shard_count,
         },
@@ -697,6 +777,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--skip-fshi', action='store_true')
     parser.add_argument('--allow-missing-fshi', action='store_true')
     parser.add_argument('--include-member-votes', action='store_true')
+    parser.add_argument(
+        '--cited-authorities', type=Path,
+        help='Override automatic discovery of cited_authorities.parquet, .jsonl, .json or a '
+             'cited_authorities/ directory of Parquet shards. An explicit path must be readable.',
+    )
     parser.add_argument('--publish', action='store_true')
     parser.add_argument('--out', type=Path, default=None, help='Optional JSON summary receipt path')
     args = parser.parse_args(argv)
@@ -734,6 +819,7 @@ def main(argv: list[str] | None = None) -> int:
                 tmp_path / 'release',
                 public_origin=args.public_origin,
                 release_prefix=args.release_prefix,
+                include_cited_authorities=args.cited_authorities is None,
             )
         out_dir = args.out_dir if args.out_dir is not None else (tmp_path / 'out')
         summary = build_edge_packs(
@@ -743,6 +829,7 @@ def main(argv: list[str] | None = None) -> int:
             shard_count=args.shards,
             hot_head_size=args.hot_head_size,
             include_member_votes=args.include_member_votes,
+            cited_authorities=args.cited_authorities,
             skip_fshi=args.skip_fshi,
             allow_missing_fshi=args.allow_missing_fshi,
             tmp_dir=tmp_path / 'fshi-tmp',

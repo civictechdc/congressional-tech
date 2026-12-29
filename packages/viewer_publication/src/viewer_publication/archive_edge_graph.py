@@ -1,15 +1,14 @@
 """Deterministic CT entity/legislative edge-graph exporter (`csr-v2` + `FSGX0001` + `FSMA0001` + sharded `FSEK0002`).
 
 Reuses the canonical 13-table ``_LOOKUP_KEYS`` definitions from ``archive_lookup_keys`` (re-exported
-by ``archive_ddk_sidecar``) without importing heavy sidecar dependencies, and uses Python stdlib
-(+ ``pyarrow`` only when reading Parquet releases) so ``viewer_publication`` gains zero dependency
-on ``fast_search`` or paid services.
+by ``archive_ddk_sidecar``). Reads Parquet with PyArrow and checks citation keys with the
+vendored citation reader. No dependency on ``fast_search`` or paid services.
 """
 from __future__ import annotations
 
 import argparse
 from collections import defaultdict, deque
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import IntEnum
 from hashlib import sha256
@@ -457,6 +456,76 @@ def _iterative_cycle_edges(nodes: int, edges: Sequence[GraphEdge], parent_preds:
 # ---------------------------------------------------------------------------
 
 
+_CITATION_SOURCES = ('link_key', 'member_key', 'source_key')
+_CITATION_TARGETS = ('cited_reference', 'target_key', 'base_key', 'target')
+_CITATION_EVIDENCE = (
+    'cited_reference_aliases', 'target_resolved', 'resolved', 'refusal', 'refused',
+    'citation_role', 'observed_reference', 'status',
+)
+
+
+def _citation_admitted(item: Mapping[str, Any]) -> bool:
+    # The ledger retains coordinates for refusals and non-citing roles. Neither
+    # those coordinates nor an observed_reference may restore a suppressed cite.
+    return (
+        not item.get('refusal') and not item.get('refused')
+        and item.get('citation_role') not in ('own_document', 'publisher_metadata', 'outside_coverage')
+        and not (item.get('observed_reference') and not item.get('cited_reference'))
+        and item.get('status') in (None, 'completed', 'partial', 'resolved', 'accepted', 'ok')
+        and item.get('target_resolved') in (None, True)
+        and item.get('resolved') in (None, True)
+    )
+
+
+def _citation_link_key(item: Mapping[str, Any]) -> str:
+    source = item.get('link_key') or item.get('member_key') or item.get('source_key')
+    if not isinstance(source, (str, bytes, bytearray, memoryview)):
+        return ''
+    return (_key_text(source) or '').removeprefix('detail:')
+
+
+def _citation_keys(item: Mapping[str, Any]) -> set[str]:
+    """Read published selectors or the ledger's kind and unqualified coordinate."""
+    raw = item.get('cited_reference')
+    kind = None
+    if not raw:
+        raw = item.get('target_key') or item.get('base_key') or item.get('target')
+        kind = item.get('citation_kind') or item.get('kind')
+    keys = set()
+    for value in _as_list(raw):
+        if isinstance(value, str) and (key := value.strip()):
+            if isinstance(kind, str) and kind and not key.startswith(f'{kind}:'):
+                key = f'{kind}:{key}'
+            keys.add(key)
+    if keys or item.get('observed_reference'):
+        keys.update(v.strip() for v in _as_list(item.get('cited_reference_aliases')) if isinstance(v, str))
+    return keys
+
+
+def _citation_references(row: Mapping[str, Any]) -> set[str]:
+    """Combine the document facet and its JSON or Arrow occurrences without mutating either."""
+    if not _citation_admitted(row):
+        return set()
+    refs = _citation_keys(row)
+    if not row.get('citation_occurrences'):
+        return refs
+    accepted: set[str] = set()
+    refused: set[str] = set()
+    for occ in _as_list(row.get('citation_occurrences')):
+        if not isinstance(occ, Mapping):
+            continue
+        if _citation_admitted(occ):
+            accepted.update(_citation_keys(occ))
+        else:
+            refused.update(_citation_keys(occ))
+            # The producer clears cited_reference on suppressed readings.
+            if isinstance(observed := occ.get('observed_reference'), str) and (obs := observed.strip()):
+                refused.add(obs)
+    # A stale facet must not resurrect an explicitly refused occurrence. A
+    # separate, accepted occurrence of that same selector remains evidence.
+    return (refs - refused) | accepted
+
+
 def build_edge_graph(
     tables: Mapping[str, Sequence[Mapping[str, Any]]],
     *,
@@ -735,6 +804,14 @@ def build_edge_graph(
         if state:
             add_edge(nk, ensure_node('state', state.upper(), CONDUIT_STATE), Predicate.MEMBER_STATE_CONDUIT, source_table='member_votes')
 
+    def add_citations(row: Mapping[str, Any], link_key: str, year: int, source_table: str) -> None:
+        source = None
+        for ref in _citation_references(row):
+            dst = _resolve_authority_node(ref, bill_ids_known, nomination_ids_known, ensure_node)
+            if dst:
+                source = source or ensure_node('detail', link_key)
+                add_edge(source, dst, Predicate.CITED_AUTHORITY, start_year=year, source_table=source_table)
+
     # Detail rows + duplicate hearing edition / reprint detection + inline citation occurrences
     by_version_key: dict[str, list[str]] = defaultdict(list)
     by_package_id: dict[str, list[str]] = defaultdict(list)
@@ -786,16 +863,8 @@ def build_edge_graph(
                 abody = _key_text(alt.get('body'))
                 if abody:
                     by_body_hash[abody].append(nk)
-        # Extract inline cited_authorities selectors if present on detail rows.
-        cited_refs = _as_list(row.get('cited_reference'))
-        for occ in _as_list(row.get('citation_occurrences')):
-            if isinstance(occ, Mapping):
-                ref = _key_text(occ.get('cited_reference'))
-                if ref:
-                    cited_refs.append(ref)
-        for ref in sorted({str(r).strip() for r in cited_refs if _key_text(r)}):
-            dst_nk = _resolve_authority_node(ref, bill_ids_known, nomination_ids_known, ensure_node)
-            add_edge(nk, dst_nk, Predicate.CITED_AUTHORITY, provenance='DERIVED', start_year=yr, source_table='detail', unilateral=True)
+        if 'cited_reference' in row or 'citation_occurrences' in row:
+            add_citations(row, lkey, yr, 'detail')
 
     # Reviewed historical hearing editions from `hearing_editions.py` (when keys exist in graph).
     if include_reviewed_editions:
@@ -820,16 +889,13 @@ def build_edge_graph(
                 reprint_pairs.add(pair)
                 add_edge(canonical, dup, Predicate.REPRINT_LINK, provenance='DERIVED', flags=EDGE_FLAG_REPRINT_LINK, source_table='detail', unilateral=False)
 
-    # Explicit `cited_authorities` edge iterable (e.g. sidecar citation export).
+    # Prepared document shards use the hex detail link_key as member_key. The
+    # same directory can contain archive-fields records with a different identity.
     for item in cited_authorities:
-        src_lkey = _key_text(item.get('link_key') or item.get('source_key'))
-        ref = _key_text(item.get('cited_reference') or item.get('target'))
-        if not (src_lkey and ref):
+        if item.get('source_id') == 'archive-fields':
             continue
-        src_nk = ensure_node('detail', src_lkey)
-        dst_nk = _resolve_authority_node(ref, bill_ids_known, nomination_ids_known, ensure_node)
-        yr = _year_from_value(item.get('document_date'))
-        add_edge(src_nk, dst_nk, Predicate.CITED_AUTHORITY, provenance='DERIVED', start_year=yr, source_table='cited_authorities', unilateral=True)
+        if link_key := _citation_link_key(item):
+            add_citations(item, link_key, _year_from_value(item.get('document_date')), 'cited_authorities')
 
     # Sort nodes lexicographically and assign dense deterministic u32 IDs.
     node_keys = tuple(sorted(node_hub_by_key))
@@ -906,13 +972,32 @@ def _resolve_authority_node(
     bill_ids: set[str],
     nomination_ids: set[str],
     ensure_node: Any,
-) -> str:
-    _, _, tail = ref.partition(':')
-    candidate = tail or ref
-    if candidate in bill_ids:
+) -> str | None:
+    from spicy_docs_citations import parse_selector
+
+    kind, _, key = ref.partition(':')
+    candidate = key or ref
+    if (not key or kind in ('bill_number', 'bill', 'bills')) and candidate in bill_ids:
         return ensure_node('bills', candidate)
-    if candidate in nomination_ids:
-        return ensure_node('nominations', candidate)
+    if not key or kind in ('nomination_id', 'nomination', 'nominations'):
+        if candidate in nomination_ids:
+            return ensure_node('nominations', candidate)
+        # The citation reader emits 118-PN42-2, the release stores 118-pn-42-2.
+        nomination = candidate.replace('-PN', '-pn-', 1)
+        if nomination in nomination_ids:
+            return ensure_node('nominations', nomination)
+
+    # Validate the older graph spellings against the same reader while keeping
+    # their existing node keys stable.
+    selector = ref
+    if kind == 'cfr':
+        selector = f'cfr_section:{key}' if '.' in key else f'cfr_part:{key}'
+    elif kind == 'usc':
+        selector = f'usc_section:{key}'
+    elif kind == 'public_law' and re.fullmatch(r'\d+-\d+', key):
+        selector = 'public_law:' + key.replace('-', '-public-')
+    if parse_selector(selector) is None:
+        return None
     return ensure_node('authority', ref)
 
 
@@ -1654,9 +1739,38 @@ _TABLE_NEEDED_COLUMNS: dict[str, tuple[str, ...]] = {
         'alternates',
         'cited_reference',
         'citation_occurrences',
+        *_CITATION_EVIDENCE,
+    ),
+    'cited_authorities': (
+        *_CITATION_SOURCES, *_CITATION_TARGETS, *_CITATION_EVIDENCE,
+        'source_id', 'document_date', 'citation_kind', 'kind', 'citation_occurrences',
     ),
     'witness_organizations': ('witness_key', 'org_id'),
 }
+
+
+def _check_citation_fields(fields: Collection[str], path: Path) -> None:
+    if not any(key in fields for key in _CITATION_SOURCES) or not any(
+        key in fields for key in (*_CITATION_TARGETS, 'citation_occurrences', 'observed_reference', 'refusal', 'refused')
+    ):
+        raise ValueError(f'Expected document and citation fields in {path}')
+
+
+def _parquet_rows(paths: Iterable[Path], table: str) -> Iterator[dict[str, Any]]:
+    """Stream projected columns only. Prepared citation shards can include full document bodies."""
+    import pyarrow.parquet as pq
+
+    wanted = _TABLE_NEEDED_COLUMNS.get(table)
+    for path in paths:
+        with pq.ParquetFile(path) as reader:
+            avail = set(reader.schema_arrow.names)
+            if table == 'cited_authorities':
+                _check_citation_fields(avail, path)
+            cols = [c for c in wanted if c in avail] if wanted else None
+            if wanted and not cols:
+                continue
+            for batch in reader.iter_batches(batch_size=4096, columns=cols, use_threads=False):
+                yield from batch.to_pylist()
 
 
 def load_tables_from_release(
@@ -1670,8 +1784,6 @@ def load_tables_from_release(
     fits cleanly inside Cloudflare R2-Range / Worker budgets; pass ``include_member_votes=True``
     only when explicitly requesting full ballot-level nodes.
     """
-    import pyarrow.parquet as pq
-
     loaded: dict[str, list[dict[str, Any]]] = {}
     for table in (*EDGE_GRAPH_TABLES, *_OPTIONAL_LINK_TABLES):
         if table == 'member_votes' and not include_member_votes:
@@ -1680,17 +1792,7 @@ def load_tables_from_release(
         paths = [single] if single.is_file() else sorted(release_dir.glob(f'{table}-*.parquet'))
         if not paths:
             continue
-        wanted = _TABLE_NEEDED_COLUMNS.get(table)
-        rows: list[dict[str, Any]] = []
-        for path in paths:
-            reader = pq.ParquetFile(path)
-            avail = set(reader.schema_arrow.names)
-            cols = [c for c in wanted if c in avail] if wanted else None
-            if wanted and not cols:
-                continue
-            for batch in reader.iter_batches(batch_size=4096, columns=cols, use_threads=False):
-                rows.extend(batch.to_pylist())
-        loaded[table] = rows
+        loaded[table] = list(_parquet_rows(paths, table))
     return loaded
 
 
@@ -1701,28 +1803,95 @@ def export_edge_graph_from_release(
     out_dir: Path,
     shard_count: int = 1,
     audience_scope: AudienceScope = 'public',
-    cited_authorities: Iterable[Mapping[str, Any]] = (),
+    cited_authorities: Iterable[Mapping[str, Any]] | Path | str | None = None,
     include_member_votes: bool = False,
 ) -> dict[str, Any]:
-    """Build and export the CT edge graph directly from a local Parquet release directory."""
+    """Export a local release with optional prepared citation shards, JSON(L), or row mappings."""
+    if cited_authorities is None or isinstance(cited_authorities, (Path, str)):
+        cited_authorities = _load_cited_authorities_file(cited_authorities)
     tables = load_tables_from_release(release_dir, include_member_votes=include_member_votes)
     graph = build_edge_graph(tables, release_id=release_id, cited_authorities=cited_authorities)
     return export_edge_graph(graph, out_dir, shard_count=shard_count, audience_scope=audience_scope)
 
 
-def _load_cited_authorities_file(path: Path | None) -> list[dict[str, Any]]:
+def _json_citation_rows(path: Path) -> Iterator[dict[str, Any]]:
+    import ijson
+
+    with path.open('rb') as stream:
+        # A compact JSON array can occupy a single very long line.
+        chunks = iter(lambda: stream.read(4096), b'')
+        first = next((chunk.lstrip()[:1] for chunk in chunks if chunk.strip()), b'')
+        stream.seek(0)
+        if first == b'[':
+            rows = ijson.items(stream, 'item')
+        elif path.suffix.lower() == '.json':
+            rows = [json.load(stream)]
+        else:
+            rows = (json.loads(line) for line in stream if line.strip())
+        try:
+            for row in rows:
+                if not isinstance(row, dict):
+                    raise ValueError(f'Expected cited authority objects in {path}')
+                _check_citation_fields(row, path)
+                yield row
+        except ijson.JSONError as exc:
+            raise ValueError(f'Invalid citation JSON in {path}') from exc
+
+
+def _check_citation_values(item: dict[str, Any], path: Path) -> None:
+    for field in (*_CITATION_TARGETS, 'cited_reference_aliases'):
+        value = item.get(field)
+        if value is None:
+            continue
+        if isinstance(value, str):
+            if not value.lstrip().startswith('['):
+                continue
+            value = item[field] = json.loads(value)
+        if not isinstance(value, list) or not all(isinstance(key, str) for key in value):
+            raise ValueError(f'Invalid {field} in {path}')
+
+
+def _iter_cited_authorities_rows(rows: Iterator[dict[str, Any]], path: Path) -> Iterator[dict[str, Any]]:
+    for row in rows:
+        if not _citation_link_key(row):
+            raise ValueError(f'Invalid citation document key in {path}')
+        _check_citation_values(row, path)
+        # Malformed occurrence evidence must not silently restore a refused facet.
+        occurrences = row.get('citation_occurrences')
+        if isinstance(occurrences, str):
+            occurrences = row['citation_occurrences'] = json.loads(occurrences)
+        if occurrences is not None:
+            if not isinstance(occurrences, list) or not all(isinstance(occ, dict) for occ in occurrences):
+                raise ValueError(f'Expected a citation_occurrences array of objects in {path}')
+            for occurrence in occurrences:
+                _check_citation_values(occurrence, path)
+        yield row
+
+
+def _load_cited_authorities_file(path: Path | str | None) -> Iterator[dict[str, Any]]:
+    """Validate eagerly, then stream document rows from Parquet shards, JSONL or JSON."""
     if path is None:
-        return []
-    text = path.read_text(encoding='utf-8')
-    stripped = text.strip()
-    if not stripped:
-        return []
-    if stripped.startswith('['):
-        parsed = json.loads(stripped)
-        if not isinstance(parsed, list):
-            raise ValueError('--cited-authorities JSON file must be an array of objects')
-        return [dict(item) for item in parsed if isinstance(item, Mapping)]
-    return [dict(json.loads(line)) for line in stripped.splitlines() if line.strip()]
+        return iter(())
+    path = Path(path)
+    if path.is_symlink():
+        raise ValueError(f'Refusing symlinked cited authorities path: {path}')
+    if not path.exists():
+        raise FileNotFoundError(f'Cited authorities path not found: {path}')
+    if path.is_dir():
+        shards = sorted(path.glob('*.parquet'))
+        if not shards:
+            raise ValueError(f'No cited authority Parquet shards in {path}')
+        for shard in shards:
+            if shard.is_symlink() or not shard.is_file():
+                raise ValueError(f'Refusing symlinked or non-file cited authority shard: {shard}')
+        rows = _parquet_rows(shards, 'cited_authorities')
+    elif not path.is_file():
+        raise ValueError(f'Cited authorities path must be a regular file or shard directory: {path}')
+    elif path.suffix.lower() == '.parquet':
+        rows = _parquet_rows([path], 'cited_authorities')
+    else:
+        rows = _json_citation_rows(path)
+    return _iter_cited_authorities_rows(rows, path)
 
 
 def main() -> None:
@@ -1732,14 +1901,15 @@ def main() -> None:
     parser.add_argument('--out-dir', required=True, type=Path)
     parser.add_argument('--shards', type=int, default=1)
     parser.add_argument('--include-member-votes', action='store_true')
-    parser.add_argument('--cited-authorities', type=Path, default=None, help='Optional JSON array or JSONL file of cited_authorities edges')
+    parser.add_argument('--cited-authorities', type=Path,
+                        help='Prepared citation Parquet file, directory of Parquet shards, JSONL or JSON file')
     args = parser.parse_args()
     manifest = export_edge_graph_from_release(
         args.release_dir,
         release_id=args.release_id,
         out_dir=args.out_dir,
         shard_count=args.shards,
-        cited_authorities=_load_cited_authorities_file(args.cited_authorities),
+        cited_authorities=args.cited_authorities,
         include_member_votes=args.include_member_votes,
     )
     print(json.dumps({

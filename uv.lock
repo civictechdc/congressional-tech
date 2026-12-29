@@ -44,7 +44,7 @@ constraints = [
     { name = "soupsieve", specifier = ">=4.0.0" },
     { name = "urllib3", specifier = ">=2.8.0" },
 ]
-overrides = [{ name = "spicy-docs", extras = ["word"], path = "vendor/spicy_docs-0.85.0+word.20261205.2-py3-none-any.whl" }]
+overrides = [{ name = "spicy-docs", extras = ["word"], path = "vendor/spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl" }]
 
 [[package]]
 name = "aiobotocore"
@@ -674,9 +674,9 @@ requires-dist = [
     { name = "pytz", marker = "extra == 'archive'", specifier = "==2026.5" },
     { name = "requests" },
     { name = "rulespec-artifacts", marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/rulespec_artifacts-1.1.3-py3-none-any.whl" },
-    { name = "spicy-docs", extras = ["word"], marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/spicy_docs-0.85.0+word.20261205.2-py3-none-any.whl" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.43-py3-none-any.whl" },
-    { name = "spicy-docs-persons", path = "vendor/spicy_docs_persons-0.1.1-py3-none-any.whl" },
+    { name = "spicy-docs", extras = ["word"], marker = "python_full_version < '3.13' and extra == 'archive'", path = "vendor/spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl" },
+    { name = "spicy-docs-persons", path = "vendor/spicy_docs_persons-0.1.3-py3-none-any.whl" },
     { name = "surt", marker = "extra == 'archive'", specifier = ">=0.3.1,<0.4" },
     { name = "trafilatura", marker = "extra == 'archive'", specifier = "==2.0.0" },
     { name = "warcio", marker = "extra == 'archive'", specifier = "==1.7.5" },
@@ -709,7 +709,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2,<3" },
     { name = "pypdf", specifier = ">=6.21.4,<7" },
     { name = "pyyaml", specifier = ">=6,<7" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.43-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl" },
     { name = "viewer-publication", editable = "packages/viewer_publication" },
 ]
 
@@ -3361,8 +3361,8 @@ wheels = [
 
 [[package]]
 name = "spicy-docs"
-version = "0.85.0+word.20261205.2"
-source = { path = "vendor/spicy_docs-0.85.0+word.20261205.2-py3-none-any.whl" }
+version = "0.85.0+readers.20261228.3"
+source = { path = "vendor/spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl" }
 dependencies = [
     { name = "inflate64" },
     { name = "jsonschema" },
@@ -3371,7 +3371,7 @@ dependencies = [
     { name = "spicy-docs-citations" },
 ]
 wheels = [
-    { filename = "spicy_docs-0.85.0+word.20261205.2-py3-none-any.whl", hash = "sha256:557fb2fe92f3b7c81ec5dd74ec7490f437aaf0ca8f74b724f791a9792524d905" },
+    { filename = "spicy_docs-0.85.0+readers.20261228.3-py3-none-any.whl", hash = "sha256:3bc0a65d4efb113a24470d752ec426bbffed5dab9edb327ab2316f5521d18969" },
 ]
 
 [package.optional-dependencies]
@@ -3421,10 +3421,10 @@ provides-extras = ["acquisition", "bill-diff", "courtlistener-local", "html", "p
 
 [[package]]
 name = "spicy-docs-citations"
-version = "1.2.3+ss.kew8.20261207.43"
-source = { path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.43-py3-none-any.whl" }
+version = "1.2.3+ss.kew8.20261228.3"
+source = { path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl" }
 wheels = [
-    { filename = "spicy_docs_citations-1.2.3+ss.kew8.20261207.43-py3-none-any.whl", hash = "sha256:9303a6a5dbdab1381e69b13a925c62288deae419bd34707c7bdafc441b876aa4" },
+    { filename = "spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl", hash = "sha256:d60fb0c0760ac1da84d1284437ed867b3b62dfccfc341a74a01887ba7a1bc9b0" },
 ]
 
 [[package]]
@@ -3443,10 +3443,10 @@ requires-dist = [{ name = "spicy-docs", specifier = "==0.85.0+readers.20261203.5
 
 [[package]]
 name = "spicy-docs-persons"
-version = "0.1.1"
-source = { path = "vendor/spicy_docs_persons-0.1.1-py3-none-any.whl" }
+version = "0.1.3"
+source = { path = "vendor/spicy_docs_persons-0.1.3-py3-none-any.whl" }
 wheels = [
-    { filename = "spicy_docs_persons-0.1.1-py3-none-any.whl", hash = "sha256:900d4b675049389076791ab51a4dbc55ecbd9dc5be5e8b22bb63ddfdc7fc705d" },
+    { filename = "spicy_docs_persons-0.1.3-py3-none-any.whl", hash = "sha256:edfd752a569c642afefd73ef749f652a1ddde93a1fd2b0d19c9b6e080347b5f7" },
 ]
 
 [[package]]
@@ -3688,9 +3688,9 @@ dependencies = [
 requires-dist = [
     { name = "congress-api", extras = ["archive"], editable = "packages/congress_api" },
     { name = "congress-shared", editable = "packages/congress_shared" },
-    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261207.43-py3-none-any.whl" },
+    { name = "spicy-docs-citations", path = "vendor/spicy_docs_citations-1.2.3+ss.kew8.20261228.3-py3-none-any.whl" },
     { name = "spicy-docs-members", marker = "python_full_version < '3.13'", path = "vendor/spicy_docs_members-0.1.0.dev9-py3-none-any.whl" },
-    { name = "spicy-docs-persons", path = "vendor/spicy_docs_persons-0.1.1-py3-none-any.whl" },
+    { name = "spicy-docs-persons", path = "vendor/spicy_docs_persons-0.1.3-py3-none-any.whl" },
 ]
 
 [[package]]
