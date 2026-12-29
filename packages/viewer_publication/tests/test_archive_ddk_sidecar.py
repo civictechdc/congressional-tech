@@ -1,27 +1,32 @@
 """Tests for zero-copy DDK + Iceberg v2 publication sidecar (`ct-zg0z`)."""
 from __future__ import annotations
 
+import inspect
+import io
+import json
+import subprocess
+import sys
+import threading
 from copy import deepcopy
 from graphlib import TopologicalSorter
 from hashlib import md5, sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import inspect
-import io
-import json
 from pathlib import Path
 from types import SimpleNamespace
-import subprocess
-import sys
-import threading
+from typing import Self
 
-from botocore.config import Config
-from botocore.exceptions import ClientError
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-
+from botocore.config import Config
+from botocore.exceptions import ClientError
 from viewer_publication import archive_ddk_sidecar as sidecar
-from viewer_publication import archive_odcs, archive_publish, archive_schema
+from viewer_publication import (
+    archive_discovery,
+    archive_odcs,
+    archive_publish,
+    archive_schema,
+)
 
 FIXTURE_RELEASE_DIR = Path(__file__).resolve().parents[3] / 'model' / 'fixtures' / 'archive-contract' / 'current'
 WRAPPER_SCRIPT = Path(__file__).resolve().parents[3] / 'scripts' / 'publication' / 'publish-ddk-sidecar.py'
@@ -115,9 +120,8 @@ class _InMemoryBotoClient:
         existing = self.store.get(Key)
         if IfNoneMatch == '*' and existing is not None:
             raise self._client_error('PreconditionFailed', f'Object already exists at {Key}', 412)
-        if IfMatch is not None:
-            if existing is None or self._clean(IfMatch) != existing['etag']:
-                raise self._client_error('PreconditionFailed', f'CAS mismatch at {Key}', 412)
+        if IfMatch is not None and (existing is None or self._clean(IfMatch) != existing['etag']):
+            raise self._client_error('PreconditionFailed', f'CAS mismatch at {Key}', 412)
         payload = bytes(Body)
         etag = md5(payload).hexdigest()
         self.store[Key] = {
@@ -151,7 +155,7 @@ class _LoopbackR2Server:
         parent = self
 
         class Handler(BaseHTTPRequestHandler):
-            def log_message(self, format: str, *args) -> None:  # noqa: A002
+            def log_message(self, format: str, *args) -> None:
                 return
 
             def _serve(self, *, send_body: bool) -> None:
@@ -201,7 +205,7 @@ class _LoopbackR2Server:
         self.base_url = f'http://127.0.0.1:{self.port}'
         self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
 
-    def __enter__(self) -> _LoopbackR2Server:
+    def __enter__(self) -> Self:
         self._thread.start()
         return self
 
@@ -493,12 +497,96 @@ def test_archive_discovery_metadata(tmp_path: Path) -> None:
         ]
         digests = {row['id']: row['definition']['source']['sha256'] for row in catalog['datasets']}
         assert len(bound['records']) == len(descriptor['tables'])
-        assert sidecar._stated_publishers(bound, catalog) == sidecar._stated_publishers(
-            descriptor['extensions']['urn:ddk:publisher:discovery'], catalog
-        )
+        expected = descriptor['extensions'][sidecar._DISCOVERY]
+        assert archive_discovery.matches_discovery(bound, expected, catalog)
+        stale = deepcopy(bound)
+        del stale['records'][0]['terms']
+        assert not archive_discovery.matches_discovery(stale, expected, catalog)
         for record in bound['records']:
             target = record['target']
             assert target['definition']['sourceSha256'] == digests[target['datasetId']]
+
+
+def _reviewed_archive() -> tuple[dict, dict]:
+    root = Path(sidecar.__file__).parent / 'discovery'
+    discovery = (root / 'congressional-tech.discovery.json').read_bytes()
+    grant = (root / 'congressional-tech.policy_grant.json').read_bytes()
+    # Independent byte pins from D3_CLEAR_430_D36_REVIEWS, including punctuation and links.
+    assert sha256(discovery).hexdigest() == 'a6e391bdcff3999afbd0a2b1ac0e16dad2a21673736f6b19d2253afc3016fb88'
+    assert sha256(grant).hexdigest() == 'c25950f5aa391a29023c3364cb8e5b65e994c20a23d45849ba7f827ec98eae45'
+    return json.loads(discovery), json.loads(grant)
+
+
+def test_archive_discovery_review_and_disclosure() -> None:
+    reviewed, grant = _reviewed_archive()
+    manifest = json.loads((FIXTURE_RELEASE_DIR / 'manifest.json').read_bytes())
+    manifest['files'] = [{**manifest['files'][0], 'name': f'{name}.parquet'} for name in sidecar.ARCHIVE_TABLE_LAYERS]
+    desc = sidecar.build_sidecar_descriptor(manifest)
+    metadata = desc['extensions'][sidecar._DISCOVERY]
+    assert desc['disclosure_policy_grant'] == grant
+    assert grant['projectExtensions'] == [{
+        'project': {'id': desc['project_id'], 'version': desc['version']}, 'extensions': [sidecar._DISCOVERY],
+    }]
+    assert metadata['defaults'] == reviewed['defaults']
+    assert 'No open license is asserted' in metadata['defaults']['terms'][0]['label']
+    for actual, original in zip(metadata['records'], reviewed['records'], strict=True):
+        alias = original['target']['datasetId'].removeprefix('urn:ddk:dataset:')
+        assert actual == {**original, 'target': {'kind': 'dataset', 'dataset': alias}}
+        if 'terms' not in actual:
+            assert any(u['fact'] == 'Redistribution clearance' for u in actual['unknowns'])
+    assert sum('terms' in row for row in metadata['records']) == 9
+    assert len(metadata['records']) == 35
+    text = json.dumps([metadata, grant]).lower()
+    for marker in ('/' + 'users/', '~' + '/', '.' + 'gemini', 'anti' + 'gravity', 'authorization:', 'api_key=', 'token='):
+        assert marker not in text
+
+
+def test_archive_rejects_missing_reviewed_terms_or_grant(tmp_path: Path) -> None:
+    manifest = json.loads((FIXTURE_RELEASE_DIR / 'manifest.json').read_bytes())
+    manifest['files'] = [{**manifest['files'][0], 'name': 'rosters.parquet'}]
+    desc = sidecar.build_sidecar_descriptor(manifest)
+    changed = deepcopy(desc)
+    del changed['extensions'][sidecar._DISCOVERY]['records'][0]['terms']
+    with pytest.raises(ValueError, match='discovery terms'):
+        sidecar.build_sidecar_bundle(changed, output_dir=tmp_path)
+    del desc['disclosure_policy_grant']['projectExtensions']
+    with pytest.raises(ValueError, match='projectExtensions'):
+        sidecar.build_sidecar_bundle(desc, output_dir=tmp_path)
+
+
+def _bound_archive(names) -> dict:
+    discovery, grant = _reviewed_archive()
+    project = grant['projectExtensions'][0]['project']
+    discovery['records'] = [r for r in discovery['records'] if r['target']['definition']['object'] in names]
+    datasets = []
+    for record in discovery['records']:
+        target = record['target']
+        definition = dict(target['definition'])
+        definition['source'] = {'sha256': definition.pop('sourceSha256')}
+        datasets.append({
+            'id': target['datasetId'], 'alias': target['datasetId'].split(':')[-1], 'definition': definition,
+        })
+    root = {'namespace': '', 'project': project, 'extensions': {sidecar._DISCOVERY: discovery}}
+    return {
+        'datasets': datasets,
+        'project': project,
+        'extensions': {'urn:ddk:catalog:assembly': {'projectExtensions': [root]}},
+    }
+
+
+def test_live_discovery_requires_exact_grant_and_terms() -> None:
+    catalog = _bound_archive({'rosters', 'meetings'})
+    expected = sidecar._build_publisher_discovery({'rosters', 'meetings'})
+    bound = archive_discovery.root_extensions(catalog)[sidecar._DISCOVERY]
+    assert archive_discovery.matches_discovery(bound, expected, catalog)
+    del bound['records'][0]['unknowns']
+    assert not archive_discovery.matches_discovery(bound, expected, catalog)
+    roots = catalog['extensions']['urn:ddk:catalog:assembly']['projectExtensions']
+    roots.append(deepcopy(roots[0]))
+    assert archive_discovery.root_extensions(catalog) == {}
+    roots.pop()
+    catalog['project']['version'] = '2.0.0'
+    assert archive_discovery.root_extensions(catalog) == {}
 
 
 def test_every_table_names_its_original_publishers() -> None:
@@ -527,8 +615,7 @@ def test_validate_public_origin_and_manifest_edge_guards(tmp_path: Path) -> None
     for bad in (
         '',
         'ftp://congressional-data.spicygov.ai',
-        'https://user:pass@congressional-data.spicygov.ai',
-        'https://@congressional-data.spicygov.ai',
+        *(f'https://{userinfo}@congressional-data.spicygov.ai' for userinfo in ('', 'user', 'user:pass')),
         'https://congressional-data.spicygov.ai/subpath',
         'https://congressional-data.spicygov.ai?q=1',
         'https://congressional-data.spicygov.ai#frag',
@@ -560,7 +647,7 @@ def test_validate_public_origin_and_manifest_edge_guards(tmp_path: Path) -> None
         sidecar.resolve_release_manifest(bad_json)
 
     # Bad footer_sha256 in manifest entry and export.parquet smuggling rejected
-    rel_dir, manifest = _build_fixture_five_table_dir(tmp_path)
+    _, manifest = _build_fixture_five_table_dir(tmp_path)
     bad_footer_manifest = deepcopy(manifest)
     bad_footer_manifest['files'][0]['footer_sha256'] = 'not-hex'
     with pytest.raises(ValueError, match='footer_sha256'):
@@ -719,7 +806,7 @@ def test_release_schema_drives_remote_sidecar_parity() -> None:
         'future_statement_document_reviews': 'list<struct<url string,status string,reason string>>',
     }
     witness_registry['columns'].extend(
-        dict(name=name, type=kind, nullable=True, meaning=f'Published meaning of {name}')
+        {'name': name, 'type': kind, 'nullable': True, 'meaning': f'Published meaning of {name}'}
         for name, kind in witness_columns.items()
     )
     registry['relationships'].append({
@@ -761,13 +848,13 @@ def test_release_schema_drives_remote_sidecar_parity() -> None:
     prefix = f'viewer-publications/releases/{release_id}'
     client = _InMemoryBotoClient()
     storage = sidecar._BotoSidecarStorage(client, bucket='test-bucket')
-    manifest = dict(schema_version=1, release_id=release_id, files=[])
+    manifest = {'schema_version': 1, 'release_id': release_id, 'files': []}
 
     def store(name, payload):
         digest = sha256(payload).hexdigest()
-        entry = dict(name=name, sha256=digest, size=len(payload), rows=0)
+        entry = {'name': name, 'sha256': digest, 'size': len(payload), 'rows': 0}
         content_type = 'application/json' if name == 'schema.json' else 'application/vnd.apache.parquet'
-        client.store[f'{prefix}/{name}'] = dict(body=payload, etag=digest, content_type=content_type)
+        client.store[f'{prefix}/{name}'] = {'body': payload, 'etag': digest, 'content_type': content_type}
         return entry
 
     schema_payload = json.dumps(registry).encode()
@@ -1302,7 +1389,7 @@ def test_create_boto_client_from_env_uses_connect_r2_for_r2_credentials(monkeypa
 
 
 def test_resolve_live_release_manifest_and_inspect_live_sidecar_pointer(tmp_path: Path) -> None:
-    rel_dir, manifest = _build_fixture_five_table_dir(tmp_path)
+    _, manifest = _build_fixture_five_table_dir(tmp_path)
     release_id = manifest['release_id']
     bt_sha = 'a' * 64
     store: dict[str, dict[str, object]] = {
@@ -1500,7 +1587,10 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
             return SimpleNamespace(**kwargs)
 
         def build_external_generation_bundle(self, **kwargs):
+            catalog = _bound_archive({t['table_name'] for t in kwargs['descriptor']['tables']})
+            (tmp_path / 'catalog.ddk.json').write_text(json.dumps(catalog))
             return SimpleNamespace(
+                catalog_dir=tmp_path,
                 destination='dest',
                 plan=SimpleNamespace(external_member_keys=(), remote_keys=('ddk-catalogs/congressional-tech/current.json',)),
             )
@@ -1541,18 +1631,12 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
         'content_type': 'application/json',
         'cache_control': 'no-store',
     }
-    fixture_datasets_with_layers = [
-        {
-            'id': f'urn:test:{name}',
-            'alias': sidecar._normalize_port_alias(name),
-            'role': sidecar.classify_table_layer(name).role,
-            'origin': sidecar.classify_table_layer(name).origin,
-            'tags': [f'layer:{sidecar.classify_table_layer(name).layer}'],
-        }
-        for name in ('committees', 'links', 'recoveries', 'sources', 'urls')
-    ]
-    contracts_bundle = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
     five_tables = ('committees', 'links', 'recoveries', 'sources', 'urls')
+    live_catalog_doc = _bound_archive(five_tables)
+    for dataset in live_catalog_doc['datasets']:
+        layer = sidecar.classify_table_layer(dataset['alias'])
+        dataset.update(role=layer.role, origin=layer.origin, tags=[f'layer:{layer.layer}'])
+    contracts_bundle = archive_odcs.export_odcs_contracts(include_capture_eligibility=False)['table_contracts']
     fixture_rels = [
         {'id': r['id']}
         for r in sidecar._build_ddk_relationships(five_tables, contracts_by_table=contracts_bundle)
@@ -1561,45 +1645,22 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
         {'concept': iri}
         for iri in sidecar._extract_descriptor_concept_iris([{'contract': contracts_bundle[t]} for t in five_tables])
     ]
-    live_catalog_doc = {
+    live_catalog_doc.update({
         'releases': [{'reference': {'value': release_id}}],
         'products': [{'customProperties': [{'property': 'bodyTextSsot', 'value': {'sha256': pointer['sha256']}}]}],
-        'datasets': fixture_datasets_with_layers,
         'relationships': fixture_rels,
         'concepts': fixture_concepts,
-        'extensions': {
-            'urn:ddk:catalog:assembly': {
-                'projectExtensions': [{
-                    'namespace': '',
-                    'project': {'id': sidecar.DEFAULT_PROJECT_ID},
-                    'extensions': {
-                        'urn:ddk:lookup-keys': sidecar._build_lookup_keys([
-                            {'table_name': t, 'contract': contracts_bundle[t]} for t in five_tables
-                        ]),
-                        'urn:ddk:lineage:derivations': [
-                            {'upstream': up, 'downstream': down}
-                            for up, down in sidecar._DERIVATIONS if up in five_tables and down in five_tables
-                        ],
-                        # DDK publishes each target with the dataset's id and its contract's fingerprint.
-                        'urn:ddk:publisher:discovery': {
-                            'schemaVersion': 1,
-                            'records': [
-                                {
-                                    'target': {
-                                        'kind': 'dataset',
-                                        'datasetId': f'urn:test:{name}',
-                                        'definition': {'sourceSha256': 'a' * 64},
-                                    },
-                                    'publishers': sidecar._build_publisher_discovery({name})['records'][0]['publishers'],
-                                }
-                                for name in five_tables
-                            ],
-                        },
-                    },
-                }],
-            },
-        },
-    }
+    })
+    root, = live_catalog_doc['extensions']['urn:ddk:catalog:assembly']['projectExtensions']
+    root['extensions'].update({
+        'urn:ddk:lookup-keys': sidecar._build_lookup_keys([
+            {'table_name': t, 'contract': contracts_bundle[t]} for t in five_tables
+        ]),
+        'urn:ddk:lineage:derivations': [
+            {'upstream': up, 'downstream': down}
+            for up, down in sidecar._DERIVATIONS if up in five_tables and down in five_tables
+        ],
+    })
     store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json'] = {
         'body': json.dumps(live_catalog_doc).encode('utf-8'),
         'etag': 'cat-v1',
@@ -1671,7 +1732,7 @@ def test_cli_from_live_pointer_and_follow_live_sidecar_modes(monkeypatch: pytest
     store['ddk-catalogs/congressional-tech/releases/ddk-v1/catalog.ddk.json']['body'] = json.dumps({
         'releases': [{'reference': {'value': '1' * 64}}],
         'products': [{'customProperties': []}],
-        'datasets': fixture_datasets_with_layers,
+        'datasets': live_catalog_doc['datasets'],
         'relationships': fixture_rels,
         'concepts': fixture_concepts,
     }).encode('utf-8')
