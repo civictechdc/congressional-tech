@@ -78,7 +78,8 @@ export async function handleRequest(
   }
   if (dispatch.entry.action === "preflight") {
     headers.set("Access-Control-Allow-Methods", allowedMethodsForPath(dispatch.entry.path).join(", "));
-    headers.set("Access-Control-Allow-Headers", "Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id");
+    const allowed = "Content-Type, Accept, Mcp-Protocol-Version, Mcp-Session-Id";
+    headers.set("Access-Control-Allow-Headers", dispatch.entry.path === "/mcp" ? `${allowed}, Mcp-Method, Mcp-Name` : allowed);
     return new Response(null, { status: 204, headers });
   }
   const { success } = await env.MCP_RATE_LIMITER.limit({
@@ -129,7 +130,10 @@ export async function handleRequest(
       signal: request.signal,
     });
     const isEdge = dispatch.entry.action === "edge" && edgeHandler !== undefined;
-    const response = isEdge ? await edgeHandler(dispatchRequest) : await forward(dispatchRequest);
+    const mcpPost = dispatch.entry.path === "/mcp" && dispatch.entry.method === "POST";
+    const response = edgeHandler && (isEdge || mcpPost)
+      ? await edgeHandler(dispatchRequest)
+      : await forward(dispatchRequest);
     const responseHeaders = new Headers(response.headers);
     headers.forEach((value, key) => {
       if (isEdge && key.toLowerCase() === "cache-control" && responseHeaders.has("Cache-Control")) {

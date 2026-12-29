@@ -83,6 +83,7 @@ test("refreshing bypasses the 60s cache when a release-mismatch triggers re-sync
     return Response.json({ jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "ok" }] } });
   });
   assert.deepEqual(attempts, [manifest(first), manifest(second)]);
+  assert.equal(res.headers.get("X-Congress-Release-Id"), second);
   assert.equal(read.length, 2);
   const payload = await res.json() as { result: { content: Array<{ text: string }> } };
   assert.equal(payload.result.content[0].text, "ok");

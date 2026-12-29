@@ -7,9 +7,9 @@
 [Deployment and verification record](../../../docs/measurements/congress-mcp-cloudflare-20261105.md).
 [Version 0.6.1 release verification](../../../docs/measurements/congress-mcp-0.6.1-20261105.md).
 
-The Worker exposes `/mcp` over HTTPS and forwards requests to the existing
-Python FastMCP and DuckDB server in Cloudflare Containers. A browser MCP client
-needs only the URL. The hosted profile adds SereneDB’s read-only `search_docs`,
+The Worker serves eligible `POST /mcp` calls directly from the public R2 release.
+It forwards other requests to the Python FastMCP and DuckDB server in Cloudflare
+Containers. A browser MCP client needs only the URL. The hosted profile adds SereneDB’s read-only `search_docs`,
 `read_section` and `docs_health` tools to the local research tools. The Worker
 passes its configured `SPICYENGINE_ORIGIN` to the container. Each response must
 identify the same immutable publication as Congress Explorer. During a release
@@ -20,6 +20,29 @@ with `CONGRESS_MCP_SEARCH_ORIGIN`. See [SereneDB’s native example](https://git
 The endpoint is public and requires no authentication. It serves the public
 archive only. A client sends tool arguments to Cloudflare; its AI provider also
 receives tool results. Logs retain request and runtime diagnostics.
+
+## Which calls can skip the container?
+
+The Worker can answer single, stateless `tools/call` requests for the following tools.
+
+- `get_overview` reads the release manifest and reports the configured search capabilities.
+- `get_dataset_info` reads an individual published relationship, recipe or small JSON
+  control such as `capture_scope`. It checks the file against the release checksum.
+- `get_entity` can confirm a primary key when the caller selects only that field.
+  For example, send `{"query":{"table":"members","id":"P000197","fields":["bioguide_id"]}}`.
+  The exact index must return one matching key. A bounded Parquet footer read supplies
+  the order of the omitted columns. This works for members, committees, bills,
+  meetings, nominations, roll calls and organizations with supported key formats.
+
+Initialization, tool listing, session requests, SQL, document and transcript reads,
+full records, filters and missing objects go to the container. The SpicyEntities
+tools need registry identities and relationships the archive graph does not contain.
+The graph endpoints remain separate HTTP routes. For example, `POST /v1/resolve`
+accepts `{"key":"bioguide:P000197"}` and `{"dataset":"members","key":"P000197"}`.
+
+Check `X-Congress-Edge-Source` for `r2-range` or `container-fallback`,
+`X-Congress-Release-Id` for the selected release, and `X-Congress-Subrequests` for
+the R2 read count. MCP responses use `Cache-Control: no-store`.
 
 ## Resources and behavior
 
@@ -105,8 +128,10 @@ build, and the Python tests; it does not automatically deploy.
 
 `npm run dev` runs the Worker and container integration locally. Use its printed
 URL with `smoke.py`. The container downloads the public pinned release, so this
-integration check requires network access. The Python HTTP regression tests use
-local fixtures and compare the declared tools with the in-process server.
+integration check requires network access. The Worker tests use `uv` and the MCP lockfile to
+build an isolated test environment. They compare the Worker with real FastMCP HTTP
+and DuckDB responses from the same local fixture. When changing the hosted server
+version, update the modern protocol server information in `src/edge_mcp.ts` too.
 
 Before changing instance size or the 90-second startup allowance, measure the
 actual candidate with `probe_startup.py` under the archive watchdog. It uses a

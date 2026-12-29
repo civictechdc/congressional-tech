@@ -15,11 +15,11 @@
 
 import {
   EdgeBadRequestError,
-  EdgeDisclosureError,
   EdgeIntegrityError,
   EdgeR2Transport,
   EdgeReleaseMismatchError,
   MAX_SEARCH_LIMIT,
+  assertPublicScope,
   assertSafeRelativeKey,
   crc32c,
   decodeUtf8Strict,
@@ -402,9 +402,7 @@ function parseFshiMeta(bytes: Uint8Array): ParsedFshiMeta {
   if (!isPlainObject(hdr) || String(hdr.schemaVersion ?? "") !== "1") {
     throw new EdgeIntegrityError("Unsupported FSHI0001 schemaVersion");
   }
-  if (hdr.audienceScope === "enclave_private") {
-    throw new EdgeDisclosureError("FSHI0001 audienceScope=enclave_private refused");
-  }
+  assertPublicScope(hdr, "FSHI0001 header", true);
   if (hdr.tokenizer !== undefined && hdr.tokenizer !== "plain") {
     throw new EdgeIntegrityError(`Unsupported FSHI0001 tokenizer='${String(hdr.tokenizer)}' (edge supports 'plain' only)`);
   }
@@ -539,12 +537,7 @@ function accumulateInterleavedBlocks(
   }
 }
 
-export async function handleLexicalMetadataSearch(
-  transport: EdgeR2Transport,
-  prefix: string,
-  releaseId: string,
-  body: Record<string, unknown>,
-): Promise<{ result: Record<string, unknown>; etag: string | null }> {
+export function assertLexicalSearch(body: Record<string, unknown>): void {
   // Enforce $0 lexical-only policy — NEVER invoke paid Workers AI or vector embeddings!
   const mode = body.mode === undefined ? "lexical" : body.mode;
   if (mode !== "lexical" && mode !== "keyword") {
@@ -559,6 +552,15 @@ export async function handleLexicalMetadataSearch(
       "autoEmbed and vector embeddings are disabled on the $0 edge Worker.",
     );
   }
+}
+
+export async function handleLexicalMetadataSearch(
+  transport: EdgeR2Transport,
+  prefix: string,
+  releaseId: string,
+  body: Record<string, unknown>,
+): Promise<{ result: Record<string, unknown>; etag: string | null }> {
+  assertLexicalSearch(body);
   const query = body.query;
   if (typeof query !== "string" || !query.trim() || query.length > 1000) {
     throw new EdgeBadRequestError("invalid_query", "query must be a string of 1 to 1000 characters");
@@ -575,9 +577,7 @@ export async function handleLexicalMetadataSearch(
       `ct_metadata search manifest serves ${String(manifest.release_id)}, expected ${releaseId}`,
     );
   }
-  if (manifest.audienceScope === "enclave_private" || manifest.audience_scope === "enclave_private") {
-    throw new EdgeDisclosureError("ct_metadata search manifest audienceScope=enclave_private refused");
-  }
+  assertPublicScope(manifest, "ct_metadata search manifest");
   if (manifest.format !== "FSHI0001") {
     throw new EdgeIntegrityError(`Unsupported ct_metadata edge format '${String(manifest.format)}'`);
   }

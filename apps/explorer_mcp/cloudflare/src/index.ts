@@ -69,6 +69,7 @@ export default {
           {
             EDGE_BUCKET: env.EDGE_BUCKET,
             EDGE_RELEASE_PREFIX: env.EDGE_RELEASE_PREFIX,
+            SPICYENGINE_ORIGIN: env.SPICYENGINE_ORIGIN,
             publication: publication!,
           },
           forwardContainer,
