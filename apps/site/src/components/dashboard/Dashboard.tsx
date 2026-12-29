@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MeetingCoverage } from './recordings';
 import { withBase } from '../../lib/paths';
 import { allFilters, filtersFromUrl, hasCoverage, matches, urlForFilters, type Filters } from './coverage-filters';
@@ -22,11 +22,12 @@ import {
  * The original YouTube report island: loads the committee YouTube coverage
  * report (CSV) and renders filterable, hand-rolled SVG/HTML charts styled
  * with the ctdc tokens. Coverage entity colors are fixed everywhere:
- * "has Event ID" = primary blue, "missing" = amber gold.
+ * "has Event ID" = primary blue, "missing" = ochre.
  */
 
 const COLOR_WITH = '#104378'; // --ctdc-primary
-const COLOR_MISSING = '#eec05e'; // --ctdc-gold
+const COLOR_MISSING = '#a16207'; // 4.92:1 on the white chart surface
+const JOINT_CONTROL = 'No party control (joint)';
 
 const METADATA = congressMetadata as Record<string, CongressInfo>;
 
@@ -213,7 +214,7 @@ export function CoverageDashboard({ source, hearings = [], meetings }: Recording
                 value={control}
                 disabled={isDead({ control })}
               >
-                {control || 'No party control (joint)'}
+                {control || JOINT_CONTROL}
               </option>
             ))}
           </select>
@@ -418,9 +419,30 @@ function CoverageDonut({ withId, missing }: { withId: number; missing: number })
   );
 }
 
+function ChartTable({ caption, children }: { caption: string; children: ReactNode }) {
+  return (
+    <details className="dash-table-details">
+      <summary aria-label={`View as table — ${caption}`}>View as table</summary>
+      <div className="dash-table-wrap" tabIndex={0} role="region" aria-label={caption}>
+        <table className="dash-table">
+          <caption>{caption}</caption>
+          {children}
+        </table>
+      </div>
+    </details>
+  );
+}
+
 /** The two populations share committee keys, but only uploads have Event ID counts. */
 function Leaderboard({ rows, hearings }: { rows: ReportRow[]; hearings: HearingCount[] | null }) {
-  const committees = rankCommittees(hearings ?? rows);
+  const committees = rankCommittees(hearings ?? rows).map(entry => {
+    const name = entry.committee.replace(/,(?=\S)/g, ', ');
+    return {
+      ...entry,
+      displayName: entry.chamber === 'house' && !name.startsWith('House ') ? `House ${name}` : name,
+      withId: entry.missing === null ? null : entry.total - entry.missing,
+    };
+  });
   const max = committees[0]?.total ?? 0;
 
   if (!committees.length) {
@@ -432,10 +454,7 @@ function Leaderboard({ rows, hearings }: { rows: ReportRow[]; hearings: HearingC
       {!hearings && <Legend />}
       <ol className="dash-board">
         {committees.map((entry) => {
-          const withId = entry.missing === null ? null : entry.total - entry.missing;
-          const name = entry.committee.replace(/,(?=\S)/g, ', ');
-          const displayName = entry.chamber === 'house' && !name.startsWith('House ')
-            ? `House ${name}` : name;
+          const { displayName, withId } = entry;
           return (
             <li key={entry.key} className="dash-board-row">
               {entry.systemCode ? (
@@ -481,24 +500,59 @@ function Leaderboard({ rows, hearings }: { rows: ReportRow[]; hearings: HearingC
           );
         })}
       </ol>
+      <ChartTable caption={hearings ? 'Full hearing recordings by committee' : 'Channel videos by committee'}>
+        <thead>
+          <tr>
+            <th scope="col">Committee</th>
+            <th scope="col" className="num">{hearings ? 'Full hearings' : 'Total videos'}</th>
+            {!hearings && <>
+              <th scope="col" className="num">Has Event ID</th>
+              <th scope="col" className="num">Missing Event ID</th>
+            </>}
+          </tr>
+        </thead>
+        <tbody>
+          {committees.map(({ key, displayName, total, withId, missing }) => (
+            <tr key={key}>
+              <th scope="row">{displayName}</th>
+              <td className="num">{formatInt.format(total)}</td>
+              {withId !== null && missing !== null && <>
+                <td className="num">{formatInt.format(withId)}</td>
+                <td className="num">{formatInt.format(missing)}</td>
+              </>}
+            </tr>
+          ))}
+        </tbody>
+      </ChartTable>
     </div>
   );
 }
 
-/** Stacked columns per congress (inline SVG) + a table view fallback. */
-function CongressColumns({ rows }: { rows: ReportRow[] }) {
-  const congresses = [...groupBy(rows, (r) => r.congress)]
+function coverageByCongress(rows: ReportRow[]) {
+  return [...groupBy(rows, (r) => r.congress)]
     .map(([congress, group]) => ({
       congress,
       ...sumTotals(group),
       controls: [...new Set(group.map((r) => r.control))],
-      chambers: [...new Set(group.map((r) => r.chamber))],
+      controlLabels: [...new Set(group.map(({ chamber, control }) =>
+        chamber === 'joint' && !control ? JOINT_CONTROL : `${titleCase(chamber)}: ${control || '—'}`,
+      ))],
     }))
     .sort((a, b) => a.congress - b.congress);
+}
 
-  const width = 640;
+// Resize just the plot. Keep one SVG unit per CSS pixel, even on narrow screens.
+function CongressPlot({ congresses }: { congresses: ReturnType<typeof coverageByCongress> }) {
+  const plot = useRef<HTMLDivElement>(null);
+  const [availableWidth, setAvailableWidth] = useState(640);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setAvailableWidth(Math.floor(entry.contentRect.width)));
+    observer.observe(plot.current!);
+    return () => observer.disconnect();
+  }, []);
   const height = 260;
   const margin = { top: 12, right: 8, bottom: 44, left: 56 };
+  const width = Math.max(availableWidth, margin.left + margin.right + 26 * congresses.length);
   const plotW = width - margin.left - margin.right;
   const plotH = height - margin.top - margin.bottom;
   const max = Math.max(...congresses.map((c) => c.total), 1);
@@ -516,10 +570,16 @@ function CongressColumns({ rows }: { rows: ReportRow[] }) {
   const barW = Math.min(band * 0.6, 24);
 
   return (
-    <div>
-      <Legend />
+    <div
+      ref={plot}
+      className="dash-plot"
+      tabIndex={width > availableWidth ? 0 : undefined}
+      role="region"
+      aria-label="Videos by Congress chart"
+    >
       <svg
-        viewBox={`0 0 ${width} ${height}`}
+        width={width}
+        height={height}
         role="img"
         aria-label="Stacked columns of videos per congress, split by Event ID coverage"
         className="dash-columns"
@@ -612,48 +672,44 @@ function CongressColumns({ rows }: { rows: ReportRow[] }) {
           strokeWidth="1"
         />
       </svg>
-      <details className="dash-table-details">
-        <summary>View as table</summary>
-        <div className="dash-table-wrap">
-          <table className="dash-table">
-          <thead>
-            <tr>
-              <th scope="col">Congress</th>
-              <th scope="col">Control</th>
-              <th scope="col" className="num">
-                Has Event ID
-              </th>
-              <th scope="col" className="num">
-                Missing
-              </th>
-              <th scope="col" className="num">
-                Total
-              </th>
+    </div>
+  );
+}
+
+function CongressColumns({ rows }: { rows: ReportRow[] }) {
+  const congresses = coverageByCongress(rows);
+  return (
+    <div>
+      <Legend />
+      <CongressPlot congresses={congresses} />
+      <ChartTable caption="Event ID coverage by Congress">
+        <thead>
+          <tr>
+            <th scope="col">Congress</th>
+            <th scope="col">Control</th>
+            <th scope="col" className="num">
+              Has Event ID
+            </th>
+            <th scope="col" className="num">
+              Missing
+            </th>
+            <th scope="col" className="num">
+              Total
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {congresses.map((entry) => (
+            <tr key={entry.congress}>
+              <th scope="row">{ordinal(entry.congress)}</th>
+              <td>{entry.controlLabels.join(' · ')}</td>
+              <td className="num">{formatInt.format(entry.withId)}</td>
+              <td className="num">{formatInt.format(entry.missing)}</td>
+              <td className="num">{formatInt.format(entry.total)}</td>
             </tr>
-          </thead>
-          <tbody>
-            {congresses.map((entry) => (
-              <tr key={entry.congress}>
-                <th scope="row">{ordinal(entry.congress)}</th>
-                <td>
-                  {entry.chambers
-                    .map((chamber) => {
-                      const meta = METADATA[String(entry.congress)];
-                      const control =
-                        chamber === 'senate' ? meta?.senate : meta?.house;
-                      return `${titleCase(chamber)}: ${control ?? '—'}`;
-                    })
-                    .join(' · ')}
-                </td>
-                <td className="num">{formatInt.format(entry.withId)}</td>
-                <td className="num">{formatInt.format(entry.missing)}</td>
-                <td className="num">{formatInt.format(entry.total)}</td>
-              </tr>
-            ))}
-          </tbody>
-          </table>
-        </div>
-      </details>
+          ))}
+        </tbody>
+      </ChartTable>
     </div>
   );
 }

@@ -41,7 +41,7 @@
   background: var(--ctdc-surface)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%234a5360' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round' d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E")
     no-repeat right 0.65rem center;
-  border: 1px solid var(--ctdc-hairline-on-light);
+  border: 1px solid var(--ctdc-ink-muted);
   border-radius: var(--ctdc-radius-sm);
   padding: var(--ctdc-space-2xs) 2rem var(--ctdc-space-2xs) var(--ctdc-space-xs);
   min-width: 12rem;
@@ -69,6 +69,7 @@
 }
 
 .dash-reset {
+  min-height: 44px;
   font-family: var(--ctdc-font-sans);
   font-size: var(--ctdc-text-sm);
   font-weight: var(--ctdc-weight-semibold);
@@ -359,6 +360,9 @@
 }
 
 a.dash-board-name {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--ctdc-primary);
   text-decoration: underline;
   text-underline-offset: 0.16em;
@@ -401,21 +405,16 @@ a.dash-board-name {
 
 /* ---- Congress columns ---- */
 .dash-columns {
-  width: 100%;
-  height: auto;
+  display: block;
+  max-width: none;
 }
 
-.dash-axis-text {
-  font-family: var(--ctdc-font-sans);
-  font-size: 11px;
-  fill: var(--ctdc-ink-muted);
-  font-variant-numeric: tabular-nums;
-}
-
+.dash-axis-text,
 .dash-axis-sub {
   font-family: var(--ctdc-font-sans);
-  font-size: 10px;
+  font-size: var(--ctdc-text-2xs);
   fill: var(--ctdc-ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- Table view ---- */
@@ -425,6 +424,8 @@ a.dash-board-name {
 }
 
 .dash-table-details summary {
+  min-height: 44px;
+  padding-block: var(--ctdc-space-2xs);
   cursor: pointer;
   color: var(--ctdc-primary);
   font-weight: var(--ctdc-weight-semibold);
@@ -434,6 +435,7 @@ a.dash-board-name {
   margin-bottom: var(--ctdc-space-2xs);
 }
 
+.dash-plot,
 .dash-table-wrap {
   overflow-x: auto;
   max-width: 100%;
@@ -444,6 +446,12 @@ a.dash-board-name {
   width: 100%;
   max-width: 100%;
   border-collapse: collapse;
+}
+
+.dash-table caption {
+  text-align: left;
+  font-weight: var(--ctdc-weight-semibold);
+  padding-bottom: var(--ctdc-space-2xs);
 }
 
 .dash-table th,

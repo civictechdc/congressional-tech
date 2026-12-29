@@ -32,6 +32,9 @@ def test_pages_uses_declared_locked_environments_and_checks_built_reader():
     assert install['run'] == 'npm ci --workspaces=false --engine-strict --no-audit --no-fund'
     package = json.loads((ROOT / 'apps/site/package.json').read_text())
     validation = yaml.load((ROOT / '.github/workflows/validate-explorer.yml').read_text(), Loader=yaml.BaseLoader)
+    profiles = 'apps/explorer_mcp/src/congressional_explorer_mcp/spicygov_profiles.json'
+    for paths in (triggers, validation['on']['pull_request']['paths']):
+        assert any(fnmatch(profiles, path) for path in paths)
     validation_steps = validation['jobs']['validate']['steps']
     assert any(step.get('uses') == shared for step in validation_steps)
     assert '.node-version' in validation['on']['pull_request']['paths']

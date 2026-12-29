@@ -15,6 +15,7 @@ import pytest
 
 from congressional_explorer_mcp.server import create_server
 from congressional_explorer_mcp.spicyentities_bridge import (
+    _build_cross_links,
     _discover_local_catalog,
     _discover_local_pack,
     _extract_selected_release,
@@ -826,6 +827,57 @@ def test_scheme_normalization_and_external_urls():
     assert external_url('ipeds_unitid', '131496') == 'https://nces.ed.gov/collegenavigator/?id=131496'
 
 
+def test_spicygov_pack_links_use_profile_keys_once(tmp_path):
+    pack = _write_lookup_pack(tmp_path / 'pack')
+    result = resolve_spicy_entity(system='bioguide', identifier='P000001', pack_dir=pack)
+    links = result['entities'][0]['cross_stack_links']
+    assert links['spicygov'] == [{
+        'table': 'members', 'column': 'bioguide_id', 'value': 'P000001',
+        'url': 'https://spicygov.ai/#/entity/member-of-congress/P000001',
+    }]
+    assert links['congressional_tech'] == [{'path': '/archive/members/P000001', 'bioguide_id': 'P000001'}]
+
+
+def test_spicygov_normalizes_keys_and_omits_malformed_identifiers():
+    links = _build_cross_links([
+        {'source_system': system, 'source_identifier': value}
+        for system, value in [
+            ('sec-cik', '1234'), ('sec', '0000001234'), ('ein', '12-3456789'),
+            ('committee_id', 'C00000001'), ('agency_code', 'EPA'), ('fr_agency', '145'),
+            ('sec', '0'), ('ein', '00-0000000'), ('sam', 'bad/key'), ('agency_code', 'EPA?x'),
+            ('bioguide', 'P000001#other'), ('bioguide', ''), ('lda_client', 'unresolved'),
+        ]
+    ])
+    assert [link['url'] for link in links['spicygov']] == [
+        'https://spicygov.ai/#/entity/corporate-family/0000001234',
+        'https://spicygov.ai/#/entity/corporate-family/123456789',
+        'https://spicygov.ai/#/entity/pac-committee/C00000001',
+        'https://spicygov.ai/#/entity/federal-agency/EPA',
+        'https://spicygov.ai/#/entity/federal-agency/urn%3Aref%3Afederal-register-agency%3A145',
+    ]
+    assert links['congressional_tech'] == []
+
+
+def test_spicygov_routes_by_resolved_kind_and_uses_only_public_directory_ids():
+    def urls(system, value, entity_id, kind):
+        links = _build_cross_links([{'source_system': system, 'source_identifier': value}],
+                                   entity_id=entity_id, kind_detail=kind)
+        return [link['url'] for link in links['spicygov']]
+
+    assert urls('uei', 'AB12CD34EF56', 'org:example', 'healthcare_organization') == [
+        'https://spicygov.ai/#/entity/hospital-research/AB12CD34EF56']
+    assert urls('ein', '12-3456789', 'org:example', 'irs_exempt_organization') == [
+        'https://spicygov.ai/#/entity/nonprofit-527/123456789']
+    assert urls('sam', 'AB12CD34EF56', 'gov_unit:example', 'federal_agency_unit') == [
+        'https://spicygov.ai/#/entities/gov_unit%3Aexample']
+    assert urls('lda_lobbyist', '123', 'person:example', 'lobbyist') == [
+        'https://spicygov.ai/#/entity/lobbyist-witness/person%3Aexample']
+    assert urls('fec_candidate', 'H0XX00001', 'person:example', None) == [
+        'https://spicygov.ai/#/entities/person%3Aexample']
+    assert urls('lda_registrant', '123', 'org:bad/id', None) == []
+    assert urls('lda_client', '123', None, None) == []
+
+
 def test_relationships_offline_local_publication_and_publishable_gate(tmp_path):
     clear_spicyentities_cache()
     fx = _write_synthetic_publication(tmp_path / 'pub')
@@ -1181,6 +1233,7 @@ def test_local_catalog_filters_internal_and_null_audience_identifiers(tmp_path, 
         assert ('ct_witness_appearance', 'deadbeef00001111') not in id_pairs
         assert ('sec', '0000999999') not in id_pairs
         sg_links = ent['cross_stack_links']['spicygov']
+        assert [link['url'] for link in sg_links] == ['https://spicygov.ai/#/entity/member-of-congress/P000001']
         assert all(link['value'] not in ('H0XX99999', '0000999999') for link in sg_links)
         assert all(link['table'] not in ('fec_candidate_history', 'sec_companies', 'sec_filings') for link in sg_links)
 
