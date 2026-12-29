@@ -1,91 +1,83 @@
-"""Bind a GPO print's speaker labels to roster entries.
-
-`parsers.gpo_text` leaves each turn's speaker as the print's attribution
-("Mr. Cline", "The Chairman") and records how those labels were encountered.
-This module chooses which participant that text names. Parsers cannot import
-matching, so transcript generation and any check that needs keys call
-`bind_gpo_transcript`.
-"""
+"""Bind a GPO print's attributions to its roster and witness list."""
 
 from __future__ import annotations
 
 import re
 
+from spicy_docs_persons import LinkStatus
+
 from congress_api.matching import speaker_names as names
 from congress_api.models.transcription import Person, Transcript
 from congress_api.parsers.gpo_text import ROLE_WORDS, WITNESS_TITLES
-from congress_api.parsers.witness_names import person_key
 
 
 def bind_gpo_transcript(transcript: Transcript) -> Transcript:
-    """Replace printed speaker labels with participant keys.
-
-    A transcript that was not produced by `parse_gpo_text` is returned unchanged.
-    Ambiguous surnames become a new unknown participant rather than the first roster hit.
-    """
+    """Replace printed labels with participant keys, preserving unresolved speakers separately."""
     binding = (transcript.__pydantic_extra__ or {}).get("speaker_binding")
     if not binding:
         return transcript
-    data = transcript.model_dump()
-    data.pop("speaker_binding", None)
-    bound = Transcript.model_validate(data)
-    header = bound.header
-    participants = bound.participants
-    titles = set(binding["titles"])
+    bound = Transcript.model_validate(transcript.model_dump(exclude={"speaker_binding"}))
+    header, participants = bound.header, bound.participants
     header.present = list(binding["caller_present"])
-
+    titles = set(binding["titles"]) | ROLE_WORDS.keys() | WITNESS_TITLES
+    members = {key: person for key, person in participants.items() if person.role in names.MEMBER_ROLES}
+    supplied = names.SpeakerRoster(members, as_of=header.date)
+    subcommittee = set()
     for row in binding["roster"]:
-        key = names.match(participants, row["name"]) or row["key"]
-        if key in participants:
-            participants[key].state = participants[key].state or row["state"]
-            if row["role"] != "member":
-                participants[key].role = row["role"]
-        else:
-            participants[key] = Person(name=row["name"], role=row["role"], surname=names.surname(row["name"]), state=row["state"])
-    subcommittee = set(binding["subcommittee_keys"])
-    prefer = set(subcommittee) if (header.subcommittee or subcommittee) else set()
+        name = row["name"]
+        match = supplied.resolve(name, role="member")
+        if row["state"] and (match.status == LinkStatus.AMBIGUOUS or
+                             (match.entity_id and participants[match.entity_id].state)):
+            match = supplied.resolve(name, role="member", state=row["state"])
+        key = match.entity_id
+        if key is None:
+            key = names.unused_key(participants, name)
+            participants[key] = Person(name=name, role=row["role"], surname=names.surname(name))
+        person = participants[key]
+        person.state = person.state or row["state"]
+        if row["role"] != "member":
+            person.role = row["role"]
+        if row["key"] in binding["subcommittee_keys"]:
+            subcommittee.add(key)
+
+    roster = names.SpeakerRoster(participants, as_of=header.date)
+    unresolved: dict[str, str] = {}
 
     def resolve(reference: str, role_hint: str = "") -> str:
-        """The participant an attribution or name refers to, created when unknown.
-
-        "The Chairman" and other role-only references are the presiding member.
-        "Davis of Illinois" is the Davis from Illinois.
-        """
         words = reference.split()
-        if header.presiding and all(w.rstrip(".").lower() in set(ROLE_WORDS) | {"the", "vice", "acting"} for w in words):
+        if header.presiding and all(w.rstrip(".").lower() in ROLE_WORDS.keys() | {"the", "vice", "acting"} for w in words):
             return header.presiding
-        title = words[0].rstrip(".").lower() if len(words) > 1 and words[0].rstrip(".").lower() in titles | set(ROLE_WORDS) | WITNESS_TITLES else ""
+        first = words[0].rstrip(".").lower() if len(words) > 1 else ""
+        title = first if first in titles else ""
         name = " ".join(words[1:]) if title else reference
-        state = None
-        found = re.fullmatch(r"(.+?) of ([A-Z][a-z]+(?: [A-Z][a-z]+)?)", name)
-        if found:
-            name, state = found.group(1), found.group(2)
-        from_state = {key for key, person in participants.items() if state and person.state and (person.state == state or person.state.lower() == state.lower())}
-        key = names.match(participants, name, prefer=(from_state or prefer | set(header.present)))
-        if not key:
-            # Ambiguous surnames return None; a fresh unknown key is better than the wrong member.
-            key = person_key(name)
-            if key not in participants:
-                role = ROLE_WORDS.get(title) or ("witness" if title in WITNESS_TITLES else "unknown")
-                participants[key] = Person(name=name, role=role_hint or role, surname=names.surname(name))
+        role = role_hint or ROLE_WORDS.get(title)
+        result = roster.resolve(reference, role="member" if role else None,
+                                prefer=subcommittee | set(header.present))
+        if result.status == LinkStatus.MATCHED:
+            key = result.entity_id
+        else:
+            # Repeated unknown labels can share a placeholder, never a roster identity.
+            if reference not in unresolved:
+                key = names.unused_key(participants, name)
+                unresolved[reference] = key
+                participants[key] = Person(name=name, role=role or "unknown", surname=names.surname(name))
+            key = unresolved[reference]
         person = participants[key]
         if title in ("mr", "ms", "mrs", "miss", "dr", "senator") and not person.honorific:
             person.honorific = title.capitalize() + ("." if title != "senator" else "")
-        if ROLE_WORDS.get(title) in ("chair", "ranking_member") and person.role in ("member", "unknown"):
-            person.role = ROLE_WORDS[title]
+        if role in ("chair", "ranking_member") and person.role in ("member", "unknown"):
+            person.role = role
         return key
 
+    # Resolve the whole presiding name. Choosing the first surname in the
+    # convening sentence misattributes every later "The Chairman" on a tie.
     tail = binding.get("convening_tail") or ""
-    if tail:
-        presiding = next((key for key, person in participants.items() if person.role in ("chair", "ranking_member", "member") and re.search(r"\b" + re.escape(person.name.split()[-1]) + r"\b", tail)), None)
-        if not presiding:
-            phrase = re.search(r"((?:[A-Z][\w'’\-]*\.? ){1,4})\s*[\[(]", tail) or re.search(r"((?:[A-Z][\w'’\-]*\.? ){1,4})$", tail.strip())
-            if phrase:
-                presiding = resolve(re.sub(r"^(Hon\.|Honorable|Senator|Representative) ", "", phrase.group(1).strip()), role_hint="chair")
-        if presiding:
-            header.presiding = presiding
-            if participants[presiding].role in ("member", "unknown"):
-                participants[presiding].role = "chair"
+    phrase = re.search(r"((?:[A-Z][\w'’\-]*\.?\s+){1,6})(?=[\[(]|$)", tail)
+    if phrase:
+        presiding = roster.resolve(phrase[1].strip(), role="member", prefer=subcommittee)
+        if presiding.status == LinkStatus.MATCHED:
+            header.presiding = presiding.entity_id
+            participants[header.presiding].role = "chair"
 
     for op in binding["ops"]:
         if op["op"] == "present":
@@ -96,5 +88,5 @@ def bind_gpo_transcript(transcript: Transcript) -> Transcript:
             if op["statement"] and participants[key].role == "unknown":
                 participants[key].role = "witness"
         elif op["op"] == "insert":
-            bound.inserts[op["index"]].for_person = names.match(participants, op["reference"]) or ""
+            bound.inserts[op["index"]].for_person = roster.resolve(op["reference"]).entity_id or ""
     return bound

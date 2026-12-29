@@ -76,13 +76,15 @@ class GpoHearing:
 
 def mods_witnesses(data):
     """Witness names and affiliations from MODS, including granule-only lists."""
-    from congress_api.parsers.witness_names import is_name, person_key, witness
+    from congress_api.parsers.witness_names import is_name, printed_name_key, witness
     found = {}
     ## Some Senate records put witnesses in granules only; deduplicate across both levels.
     for text in (data if isinstance(data, ModsDocument) else parse_mods_document(data)).witnesses:
         fields = witness(text)
         if is_name(fields["name"]):
-            found[person_key(fields["name"])] = fields
+            # A transcript slug omits initials and suffixes. Two different
+            # witnesses may share it, even within the same package.
+            found[printed_name_key(fields["name"])] = fields
     return list(found.values())
 
 

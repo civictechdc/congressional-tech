@@ -53,13 +53,14 @@ from spicy_docs_persons import (
     LinkStatus,
     PersonMentionIndex,
     PersonRosterEntry,
-    check_middle_initial_guard,
-    check_suffix_guard,
     fold_text,
     formal_names_for,
+    given_names_compatible,
     is_non_person_or_error_name,
+    middle_names_conflict,
     nicknames_for,
     normalize_person_name,
+    suffixes_conflict,
 )
 
 
@@ -610,7 +611,7 @@ class MemberCatalog:
                 if st:
                     self._by_role_state[(role, st)].append((rec.bioguide_id, rec.name, norm, term))
 
-        self.index = PersonMentionIndex(entries, end_inclusive=True)
+        self.index = PersonMentionIndex(entries, end_inclusive=True, require_as_of=True)
 
     @classmethod
     def from_parquet(cls, members_path: Path | str) -> MemberCatalog:
@@ -635,7 +636,7 @@ class MemberCatalog:
 
     def active_term(self, bioguide_id: str, as_of: date | None, *, chamber: str | None = None) -> MemberTerm | None:
         rec = self.by_bioguide.get(bioguide_id)
-        if rec is None:
+        if rec is None or as_of is None:
             return None
         for term in rec.terms:
             if chamber and term.chamber != chamber.lower():
@@ -652,7 +653,17 @@ class MemberCatalog:
         role: str,
         as_of: date | None,
     ) -> str | None:
-        """Deterministically ground a printed Member name to ``bioguide_id`` (fail-closed)."""
+        """Resolve a named member, without inferring a seat from a witness's surname."""
+        return self._ground_member(raw_name, state=state, role=role, as_of=as_of, printed_roll=False)
+
+    def _ground_member(
+        self, raw_name: str, *, state: str | None, role: str, as_of: date | None, printed_roll: bool,
+    ) -> str | None:
+        if as_of is None:
+            return None
+        parsed = normalize_person_name(raw_name)
+        if not parsed.first:
+            return None
         st_code = _normalize_state_code(state)
         res = self.index.resolve_mention(
             raw_name,
@@ -661,40 +672,29 @@ class MemberCatalog:
             state=st_code,
             allow_bare_surname=False,
         )
-        if res.status == LinkStatus.MATCHED and res.entity_id:
+        if res.status != LinkStatus.NIL or not printed_roll or not st_code:
             return res.entity_id
-        if not st_code:
-            return None
-        parsed = normalize_person_name(raw_name)
-        if not parsed.last:
-            return None
-        pool = [
-            (bio, name, nm)
-            for bio, name, nm, term in self._by_role_state.get((role, st_code), ())
-            if term.active_on(as_of)
-        ]
-        # 1. Unique active surname within (role, state, as_of) with suffix & middle-initial guards
-        #    (handles nicknames like "Cliff Stearns" -> "Clifford Stearns", "Vic Snyder" -> "Victor Snyder").
-        sur_hits = {
+        # A printed committee roll identifies a seat by chamber, state, date
+        # and the complete compound surname even when the nickname is unlisted.
+        # Never discard an explicit middle name or suffix to make this lookup.
+        if (len(parsed.family_tokens) > 1 and not parsed.middle and not parsed.suffix
+                and res.reason == "unknown_person"):
+            seat = self.index.resolve_mention(parsed.last, as_of=as_of, role=role, state=st_code)
+            if seat.rule == "title_surname":
+                return seat.entity_id
+        # Printed rosters also use clipped given names ("Cliff" for "Clifford")
+        # and an earlier surname ("Stephanie Herseth" for "Stephanie Herseth Sandlin").
+        # Require both names and a unique active seat. A surname alone proves neither.
+        hits = {
             bio
-            for bio, _name, nm in pool
-            if (nm.last == parsed.last or nm.last.replace(" ", "") == parsed.last.replace(" ", ""))
-            and check_suffix_guard(parsed.suffix, nm.suffix)
-            and check_middle_initial_guard(parsed.middle, nm.middle)
+            for bio, _, nm, term in self._by_role_state.get((role, st_code), ())
+            if term.active_on(as_of)
+            and not suffixes_conflict(parsed.suffix, nm.suffix)
+            and not middle_names_conflict(parsed.middle, nm.middle)
+            and given_names_compatible(parsed.first, nm.first, allow_prefix=len(parsed.first) < len(nm.first))
+            and (parsed.last == nm.last or parsed.family_tokens == nm.given_tokens[1:])
         }
-        if len(sur_hits) == 1:
-            return next(iter(sur_hits))
-        # 2. Unique maiden/married name token subset (e.g. "Stephanie Herseth" -> "Stephanie Herseth Sandlin").
-        p_toks = set((*parsed.given_tokens, *parsed.family_tokens))
-        if len(p_toks) >= 2:
-            sub_hits = {
-                bio
-                for bio, _name, nm in pool
-                if p_toks.issubset(set((*nm.given_tokens, *nm.family_tokens)))
-            }
-            if len(sub_hits) == 1:
-                return next(iter(sub_hits))
-        return None
+        return next(iter(hits)) if len(hits) == 1 else None
 
     def resolve_seat_predecessor(
         self,
@@ -1233,7 +1233,7 @@ def build_gpo_closed_roster(
                 raw_name = " ".join(m.group("name").split())
                 st_raw = m.group("state").strip()
                 role_str = (m.group("role") or "").strip()
-                bio = catalog.ground_member(raw_name, state=st_raw, role=default_role, as_of=day)
+                bio = catalog._ground_member(raw_name, state=st_raw, role=default_role, as_of=day, printed_roll=True)
                 if bio is None:
                     continue
                 rec = catalog.by_bioguide[bio]
@@ -1306,7 +1306,7 @@ def build_gpo_closed_roster(
             role=default_role,
             allow_bare_surname=False,
         )
-        if pres_res.status != LinkStatus.MATCHED or not pres_res.entity_id:
+        if day is not None and pres_res.status == LinkStatus.NIL:
             pres_res = catalog.index.resolve_mention(
                 metadata.presiding_name,
                 as_of=day,
@@ -1336,7 +1336,7 @@ def build_gpo_closed_roster(
         has_congress_title = bool(re.search(r"\b(?:CONGRESSMAN|CONGRESSWOMAN|REPRESENTATIVE|SENATOR)\b", raw_context, re.I))
         has_hon = bool(re.search(r"\bHON(?:ORABLE)?\.?\b", raw_context, re.I))
         has_non_congress_role = bool(set(wroles) & _NON_CONGRESS_HON_ROLES)
-        if has_congress_title or (has_hon and not has_non_congress_role):
+        if day is not None and (has_congress_title or (has_hon and not has_non_congress_role)):
             m_check = catalog.index.resolve_mention(wname, as_of=day, allow_bare_surname=False)
             if m_check.status == LinkStatus.MATCHED and m_check.entity_id:
                 bio = m_check.entity_id
@@ -1358,31 +1358,30 @@ def build_gpo_closed_roster(
             return
         # Deduplicate witness entries that share surname + compatible given name within the same hearing
         # (e.g. "Glenn D. Haggstrom" in CONTENTS + "GLENN HAGGSTROM" in STATEMENT OF).
-        existing_key: str | None = None
-        for key, existing in witness_by_key.items():
-            ex_norm = existing["norm"]
-            if ex_norm.last == norm.last and (
-                ex_norm.effective_given == norm.effective_given
-                or ex_norm.first == norm.first
-                or (norm.effective_given and norm.effective_given in ex_norm.middle.split())
-                or (ex_norm.effective_given and ex_norm.effective_given in norm.middle.split())
-                or (
-                    ex_norm.effective_given
-                    and norm.effective_given
-                    and (
-                        norm.effective_given in nicknames_for(ex_norm.effective_given)
-                        or ex_norm.effective_given in nicknames_for(norm.effective_given)
-                    )
-                )
-            ):
-                existing_key = key
-                break
-        if existing_key is not None:
-            witness_by_key[existing_key]["roles"].update(wroles)
-            if fold_text(wname) != fold_text(witness_by_key[existing_key]["name"]):
-                witness_by_key[existing_key]["aliases"].add(wname)
+        compatible = [
+            existing
+            for existing in witness_by_key.values()
+            if (other := existing["norm"]).last == norm.last
+            and given_names_compatible(norm.effective_given, other.effective_given)
+            and not middle_names_conflict(norm.middle, other.middle)
+            and not suffixes_conflict(norm.suffix, other.suffix)
+        ]
+        if len(compatible) > 1:
+            # An underspecified repeat cannot identify either witness or
+            # establish a third person. Retain the competing roster entries.
             return
+        if compatible:
+            existing = compatible[0]
+            existing["roles"].update(wroles)
+            if fold_text(wname) != fold_text(existing["name"]):
+                existing["aliases"].add(wname)
+            return
+        # The canonical key omits initials and suffixes. Keep incompatible
+        # names separate without moving the original witness's identifier.
         wid = f"witness:{sha256(f'{doc_id}:{norm.name_key}'.encode('utf-8')).hexdigest()[:12]}"
+        if wid in witness_by_key:
+            identity = (doc_id, norm.name_key, norm.middle, norm.suffix)
+            wid = f"witness:{sha256_text(compact_json(identity))[:12]}"
         witness_by_key[wid] = {
             "name": wname,
             "norm": norm,
