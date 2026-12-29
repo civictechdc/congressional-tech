@@ -25,12 +25,16 @@ function validId(value: unknown): value is string | number {
   return typeof value === "string" || (typeof value === "number" && Number.isSafeInteger(value));
 }
 
+function isJsonMediaType(type: string): boolean {
+  return type.split(";", 1)[0].trim().toLowerCase() === "application/json";
+}
+
 export function readMcpCall(headers: Headers, body: unknown): McpCall | null {
   // cli.serve uses stateless_http=True and json_response=True. Leave sessions,
   // negotiation, tasks and protocol extensions with FastMCP.
   if (headers.has("Mcp-Session-Id") || headers.has("Last-Event-ID") || headers.has("Content-Encoding") ||
-      headers.get("Content-Type")?.split(";")[0].trim() !== "application/json" ||
-      !headers.get("Accept")?.split(",").some((type) => type.trim().toLowerCase() === "application/json")) return null;
+      !isJsonMediaType(headers.get("Content-Type") ?? "") ||
+      !headers.get("Accept")?.split(",").some(isJsonMediaType)) return null;
   if (!isPlainObject(body) || body.jsonrpc !== "2.0" || body.method !== "tools/call" ||
       !validId(body.id) ||
       !only(body, "jsonrpc", "id", "method", "params")) return null;
@@ -48,8 +52,8 @@ export function readMcpCall(headers: Headers, body: unknown): McpCall | null {
     if (headers.get("Mcp-Method") !== body.method || headers.get("Mcp-Name") !== params.name ||
         !isPlainObject(meta) || !only(meta, PROTOCOL, CAPABILITIES, CLIENT, LOG_LEVEL, "progressToken") ||
         meta[PROTOCOL] !== version || !isPlainObject(meta[CAPABILITIES]) || !only(meta[CAPABILITIES]) ||
-        (meta[CLIENT] !== undefined && (!isPlainObject(meta[CLIENT]) || typeof meta[CLIENT].name !== "string" ||
-          typeof meta[CLIENT].version !== "string")) ||
+        (meta[CLIENT] !== undefined && (!isPlainObject(meta[CLIENT]) || !only(meta[CLIENT], "name", "version") ||
+          typeof meta[CLIENT].name !== "string" || typeof meta[CLIENT].version !== "string")) ||
         (meta[LOG_LEVEL] !== undefined && meta[LOG_LEVEL] !== "debug")) return null;
   } else if (!HANDSHAKE_VERSIONS.has(version) || (meta !== undefined && !only(meta, "progressToken"))) {
     return null;
@@ -97,7 +101,7 @@ export function selectEdgeTool({ name, args }: McpCall, releaseId: string, raw: 
   // paid request to a keyword lookup or forward it to an embedding provider.
   for (const value of [args, args.query]) {
     if (!isPlainObject(value)) continue;
-    if (name.startsWith("search_") || value.mode === "semantic" || value.mode === "hybrid" ||
+    if ((name === "search_data" && value.mode !== undefined) || value.mode === "semantic" || value.mode === "hybrid" ||
         value.autoEmbed === true || value.queryVector !== undefined || value.queryVectors !== undefined) {
       assertLexicalSearch(value);
     }
@@ -140,8 +144,11 @@ export function mcpResponse(call: McpCall, data: JsonObject, headers: Headers): 
 }
 
 export function mcpError(call: McpCall, error: EdgeHttpError, releaseId: string | null, headers: Headers): Response {
+  const code = error.status === 400 ? -32602 : -32000;
+  // Only modern FastMCP maps invalid parameters to an HTTP error after dispatch.
+  const status = call.modern && code === -32602 ? 400 : 200;
   return Response.json({
     jsonrpc: "2.0", id: call.id,
-    error: { code: error.status === 400 ? -32602 : -32000, message: error.message, data: { error: error.code, release_id: releaseId } },
-  }, { status: error.status, headers });
+    error: { code, message: error.message, data: { error: error.code, release_id: releaseId } },
+  }, { status, headers });
 }

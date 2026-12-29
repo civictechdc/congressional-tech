@@ -574,11 +574,13 @@ const KEY_SCHEME_DATASETS = new Map([
 function resolveLookupKey(dataset: string | null, key: string): string {
   const separator = key.indexOf(":");
   if (separator > 0) {
-    const table = KEY_SCHEME_DATASETS.get(key.slice(0, separator).trim().toLowerCase());
+    const prefix = key.slice(0, separator).trim().toLowerCase();
+    if (prefix === dataset) return dataset + key.slice(separator);
+    const table = KEY_SCHEME_DATASETS.get(prefix);
     if (table && (!dataset || dataset === table)) return table + key.slice(separator);
   }
   // A different explicit dataset owns the entire identifier, including nested schemes.
-  return dataset && !key.startsWith(`${dataset}:`) ? `${dataset}:${key}` : key;
+  return dataset ? `${dataset}:${key}` : key;
 }
 
 export async function handleResolve(
@@ -592,7 +594,11 @@ export async function handleResolve(
   if (typeof key !== "string" || !key.trim()) {
     throw new EdgeBadRequestError("invalid_key", "key must be a non-empty string");
   }
-  const dataset = body.dataset === undefined ? null : String(body.dataset);
+  const rawDataset = body.dataset ?? null;
+  if (rawDataset !== null && typeof rawDataset !== "string") {
+    throw new EdgeBadRequestError("invalid_dataset", "dataset must be a string or null");
+  }
+  const dataset = rawDataset?.toLowerCase() ?? null;
   const limitRaw = body.limit === undefined ? 10 : body.limit;
   if (typeof limitRaw !== "number" || !Number.isSafeInteger(limitRaw) || limitRaw < 1 || limitRaw > MAX_RESOLVE_LIMIT) {
     throw new EdgeBadRequestError("invalid_limit", `limit must be an integer in 1..=${MAX_RESOLVE_LIMIT}`);

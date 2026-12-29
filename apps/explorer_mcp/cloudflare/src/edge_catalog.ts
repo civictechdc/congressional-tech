@@ -57,7 +57,8 @@ async function catalog(transport: EdgeR2Transport, prefix: string, releaseId: st
       !files.has("schema.json") || !files.has("capture_scope.json") ||
       files.get("list.parquet")?.rows !== files.get("detail.parquet")?.rows) return null;
   const index = value.text_index;
-  return { releaseId, files, tables, textIndex: isPlainObject(index) && Object.keys(index).length === 0 ? null : index };
+  const emptyIndex = Array.isArray(index) ? index.length === 0 : isPlainObject(index) && Object.keys(index).length === 0;
+  return { releaseId, files, tables, textIndex: emptyIndex ? null : index };
 }
 
 function overview(data: Catalog, archiveSearch: boolean): JsonObject {
@@ -137,8 +138,12 @@ async function omittedFields(
     if (length === file.size) {
       if (await sha256Hex(bytes) !== file.sha256) throw new EdgeIntegrityError("Parquet file checksum mismatch");
     } else {
-      if (!file.md5 || !etag) return null;
-      if (etag !== `"${file.md5}"`) throw new EdgeIntegrityError("Parquet object differs from the selected release");
+      // Only a single-part ETag can verify the whole-file MD5. Multipart
+      // ETags encode a digest of part digests and the part count.
+      if (!file.md5 || !etag || !/^"[0-9a-f]{32}"$/i.test(etag)) return null;
+      if (etag.toLowerCase() !== `"${file.md5.toLowerCase()}"`) {
+        throw new EdgeIntegrityError("Parquet object differs from the selected release");
+      }
     }
     return bytes;
   };

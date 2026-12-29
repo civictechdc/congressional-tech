@@ -33,6 +33,9 @@ The Worker can answer single, stateless `tools/call` requests for the following 
   The exact index must return one matching key. A bounded Parquet footer read supplies
   the order of the omitted columns. This works for members, committees, bills,
   meetings, nominations, roll calls and organizations with supported key formats.
+  For partial reads, the Worker compares the single-part ETag with the manifest's
+  MD5. A multipart ETag covers the individual parts, so the container handles
+  those lookups.
 
 Initialization, tool listing, session requests, SQL, document and transcript reads,
 full records, filters and missing objects go to the container. The SpicyEntities
@@ -43,6 +46,11 @@ accepts `{"key":"bioguide:P000197"}` and `{"dataset":"members","key":"P000197"}`
 Check `X-Congress-Edge-Source` for `r2-range` or `container-fallback`,
 `X-Congress-Release-Id` for the selected release, and `X-Congress-Subrequests` for
 the R2 read count. MCP responses use `Cache-Control: no-store`.
+
+Check the JSON-RPC `error` field even on HTTP 200. For dispatched MCP calls,
+the Worker returns HTTP 200 for server errors (`-32000`). Invalid parameters
+(`-32602`) return HTTP 200 on the 2025 protocols and HTTP 400 on `2026-07-28`.
+The `/v1/*` routes keep their HTTP error statuses.
 
 ## Resources and behavior
 
@@ -128,9 +136,11 @@ build, and the Python tests; it does not automatically deploy.
 
 `npm run dev` runs the Worker and container integration locally. Use its printed
 URL with `smoke.py`. The container downloads the public pinned release, so this
-integration check requires network access. The Worker tests use `uv` and the MCP lockfile to
-build an isolated test environment. They compare the Worker with real FastMCP HTTP
-and DuckDB responses from the same local fixture. When changing the hosted server
+integration check requires network access. The tests compare Worker responses with
+real FastMCP HTTP and DuckDB results from the same local fixture. They use `uv`
+and the MCP lockfile to create a temporary Python environment and remove it after
+the comparison. To reuse an environment with those dependencies, set
+`MCP_TEST_PYTHON` to its Python executable. When changing the hosted server
 version, update the modern protocol server information in `src/edge_mcp.ts` too.
 
 Before changing instance size or the 90-second startup allowance, measure the

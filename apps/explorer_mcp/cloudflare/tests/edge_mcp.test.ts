@@ -13,6 +13,27 @@ const rpc = (name: string, args: unknown = {}) => ({
 });
 const member = { table: "members", id: "P000197", fields: ["bioguide_id"] };
 
+function modernRpc(call: ReturnType<typeof rpc>, extraClientInfo: Record<string, unknown> = {}) {
+  const version = "2026-07-28";
+  const _meta = {
+    "io.modelcontextprotocol/protocolVersion": version,
+    "io.modelcontextprotocol/clientCapabilities": {},
+    "io.modelcontextprotocol/clientInfo": { name: "test", version: "1", ...extraClientInfo },
+  };
+  return [
+    { ...call, params: { ...call.params, _meta } },
+    { "Mcp-Protocol-Version": version, "Mcp-Method": call.method, "Mcp-Name": call.params.name },
+  ] as const;
+}
+
+async function assertRpcError(res: Response, status: number, code: number, reason: string) {
+  assert.equal(res.status, status);
+  const body = await res.json() as { id: string; error: { code: number; data: unknown } };
+  assert.equal(body.id, "request-1");
+  assert.equal(body.error.code, code);
+  assert.deepEqual(body.error.data, { error: reason, release_id: release });
+}
+
 function harness(objects: Record<string, unknown> = {}, options: EdgeTransportOptions = {}) {
   const reads: string[] = [];
   const forwarded: Request[] = [];
@@ -54,6 +75,7 @@ test("protocol, sessions and unsupported arguments reach the container exactly o
     [overview, { "Mcp-Session-Id": "stateful" }], [overview, { Accept: "text/event-stream" }],
     [overview, { "Content-Type": "text/plain" }], [overview, { "Mcp-Protocol-Version": "unknown" }],
     [overview, { "Mcp-Protocol-Version": "2026-07-28" }],
+    [...modernRpc(overview, { extra: true })],
     [{ ...overview, params: { ...overview.params, _meta: { progressToken: false } } }],
     [{ ...overview, params: { ...overview.params, task: { ttl: 500 } } }],
     [JSON.stringify(overview).replace('"request-1"', "1.0")],
@@ -66,6 +88,7 @@ test("protocol, sessions and unsupported arguments reach the container exactly o
     [rpc("get_entity_relationships", { query: { entity_id: "person:1" } })],
     [rpc("pivot_graph", { nodeId: 1 })], [rpc("search_docs", { query: "hearing" })],
     [rpc("search_entities", { query: { table: "members", filters: { bioguide_id: "P000197" } } })],
+    [rpc("search_entities", { query: { table: "members", mode: "summary" } })],
     ...[
       { fields: ["name"] }, { fields: undefined }, { section: "documents" }, { cursor: "next" },
       { limit: false }, { filters: { name: "x" } }, { table: "witnesses", fields: ["witness_key"] },
@@ -96,6 +119,15 @@ const graph = {
 };
 const meta = { format: "csr-v2", audienceScope: "public", release_id: release };
 
+test("JSON media types ignore case and parameters when selecting MCP calls", async () => {
+  const { send, reads } = harness();
+  const res = await send(rpc("get_overview"), {
+    "Content-Type": "Application/JSON; charset=utf-8", Accept: "text/event-stream, Application/Json;q=0.9",
+  });
+  assert.equal(res.headers.get("X-Congress-Edge-Fallback-Reason"), "r2_object_missing");
+  assert.equal(reads.length, 1);
+});
+
 test("missing objects preserve the original MCP request and count attempted R2 reads", async () => {
   const { reads, forwarded, send } = harness({ "edge_graph_manifest.json": graph, "graph.meta.json": meta });
   const raw = JSON.stringify(rpc("get_overview"), null, 2);
@@ -109,44 +141,46 @@ test("missing objects preserve the original MCP request and count attempted R2 r
 });
 
 test("public scope, release and resource limits fail closed without container retry", async () => {
-  for (const [manifest, metadata, options, status] of [
-    [{ ...graph, audienceScope: undefined }, meta, {}, 403],
-    [{ ...graph, audienceScope: "enclave_private" }, meta, {}, 403],
-    [graph, { ...meta, audienceScope: undefined }, {}, 403],
-    [graph, { ...meta, audienceScope: "enclave_private" }, {}, 403],
-    [{ ...graph, release_id: other }, meta, {}, 409],
-    [graph, { ...meta, release_id: other }, {}, 409],
-    [graph, meta, { maxSubrequests: 1 }, 503],
-    [graph, meta, { maxRangeBytes: 32 }, 503],
-    [graph, { ...meta, padding: "x".repeat(1000) }, { maxMemoryBytes: 1024 }, 503],
+  for (const [manifest, metadata, options, reason] of [
+    [{ ...graph, audienceScope: undefined }, meta, {}, "disclosure_refused"],
+    [{ ...graph, audienceScope: "enclave_private" }, meta, {}, "disclosure_refused"],
+    [graph, { ...meta, audienceScope: undefined }, {}, "disclosure_refused"],
+    [graph, { ...meta, audienceScope: "enclave_private" }, {}, "disclosure_refused"],
+    [{ ...graph, release_id: other }, meta, {}, "release_mismatch"],
+    [graph, { ...meta, release_id: other }, {}, "release_mismatch"],
+    [graph, meta, { maxSubrequests: 1 }, "subrequest_budget_exhausted"],
+    [graph, meta, { maxRangeBytes: 32 }, "range_cap_exceeded"],
+    [graph, { ...meta, padding: "x".repeat(1000) }, { maxMemoryBytes: 1024 }, "isolate_memory_budget_exceeded"],
   ] as const) {
     const { send, reads, forwarded } = harness({ "edge_graph_manifest.json": manifest, "graph.meta.json": metadata }, options);
     const res = await send(rpc("get_overview"));
-    assert.equal(res.status, status);
+    await assertRpcError(res, 200, -32000, reason);
     assert.equal(res.headers.get("X-Congress-Release-Id"), release);
     assert.equal(res.headers.get("X-Congress-Subrequests"), String(reads.length));
-    const body = await res.json() as { id: string; error: { code: number } };
-    assert.equal(body.id, "request-1");
-    assert.ok(body.error.code < 0);
     assert.deepEqual(forwarded, []);
   }
 });
 
 test("paid search modes, private requests and stale edge pins are refused before any R2 read", async () => {
   const { send, reads, forwarded } = harness();
-  for (const [call, status] of [
-    [rpc("search_data", { query: "votes", mode: "semantic" }), 400],
-    [rpc("search_documents", { query: { text: "votes", mode: "hybrid" } }), 400],
-    [rpc("search_entities", { query: { autoEmbed: true } }), 400],
-    [rpc("get_entity", { query: { ...member, queryVectors: [[0.1, 0.2]] } }), 400],
-    [rpc("search_data", { query: "votes", queryVector: [0.1] }), 400],
-    [rpc("get_overview", { audienceScope: "enclave_private" }), 403],
-    [rpc("get_entity", { query: { ...member, release_id: other } }), 409],
-    [rpc("resolve_entity", { release_id: other }), 409],
+  for (const [call, code, reason] of [
+    [rpc("search_data", { query: "votes", mode: "semantic" }), -32602, "semantic_search_disabled"],
+    [rpc("search_data", { query: "votes", mode: "summary" }), -32602, "semantic_search_disabled"],
+    [rpc("search_documents", { query: { text: "votes", mode: "hybrid" } }), -32602, "semantic_search_disabled"],
+    [rpc("search_entities", { query: { table: "members", mode: "semantic" } }), -32602, "semantic_search_disabled"],
+    [rpc("search_entities", { query: { autoEmbed: true } }), -32602, "semantic_search_disabled"],
+    [rpc("get_entity", { query: { ...member, queryVectors: [[0.1, 0.2]] } }), -32602, "semantic_search_disabled"],
+    [rpc("search_data", { query: "votes", queryVector: [0.1] }), -32602, "semantic_search_disabled"],
+    [rpc("get_overview", { audienceScope: "enclave_private" }), -32000, "disclosure_refused"],
+    [rpc("get_entity", { query: { ...member, release_id: other } }), -32000, "release_mismatch"],
+    [rpc("resolve_entity", { release_id: other }), -32000, "release_mismatch"],
   ] as const) {
-    const res = await send(call);
-    assert.equal(res.status, status);
+    const res = await send(call, { "Mcp-Protocol-Version": "2025-06-18" });
+    await assertRpcError(res, 200, code, reason);
     assert.equal(res.headers.get("X-Congress-Subrequests"), "0");
+    const modern = await send(...modernRpc(call));
+    await assertRpcError(modern, code === -32602 ? 400 : 200, code, reason);
+    assert.equal(modern.headers.get("X-Congress-Subrequests"), "0");
   }
   assert.deepEqual(reads, []);
   assert.deepEqual(forwarded, []);
