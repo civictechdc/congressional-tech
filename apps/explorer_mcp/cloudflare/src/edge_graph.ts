@@ -15,6 +15,7 @@ import {
   MAX_PATHS_FRONTIER,
   MAX_PATHS_HOPS,
   MAX_RESOLVE_LIMIT,
+  assertPublicScope,
   assertSafeRelativeKey,
   compactExactKey,
   crc32c,
@@ -74,14 +75,6 @@ function decodeVarint(bytes: Uint8Array, pos: { i: number }, end: number): numbe
   throw new EdgeIntegrityError("Truncated varint in FSEK0002 record");
 }
 
-function strictAudiencePublic(raw: unknown, label: string): void {
-  if (raw === "enclave_private") {
-    throw new EdgeDisclosureError(`${label} audienceScope=enclave_private refused in public edge runtime`);
-  }
-  if (raw !== "public") {
-    throw new EdgeDisclosureError(`${label} missing explicit audienceScope='public'`);
-  }
-}
 const FSGX_VALID_SECTIONS = new Set([
   "node_hub_class_u8",
   "edge_flags_u8",
@@ -138,15 +131,13 @@ export async function loadEdgeGraphManifest(
       `edge_graph_manifest.json serves ${String(value.release_id)}, expected ${expectedReleaseId}`,
     );
   }
-  strictAudiencePublic(value.audienceScope, "edge_graph_manifest.json");
+  assertPublicScope(value, "edge_graph_manifest.json");
   const audienceScope = "public" as const;
   const assets = isPlainObject(value.assets) ? value.assets : {};
   const assetKey = (name: string): string | null => {
     const entry = assets[name];
     if (!isPlainObject(entry) || typeof entry.url !== "string") return null;
-    if (entry.audienceScope === "enclave_private") {
-      throw new EdgeDisclosureError(`Asset '${name}' is marked enclave_private`);
-    }
+    assertPublicScope(entry, name, true);
     return `${prefix}/${assertSafeRelativeKey(entry.url, `assets.${name}.url`)}`;
   };
   const graphKey = assetKey("graph");
@@ -155,7 +146,10 @@ export async function loadEdgeGraphManifest(
     throw new EdgeIntegrityError("edge_graph_manifest.json is missing graph or graphMeta asset");
   }
   const metaJson = (await transport.getJson(graphMetaKey)).value;
-  strictAudiencePublic(metaJson.audienceScope, "graph.meta.json");
+  assertPublicScope(metaJson, "graph.meta.json");
+  if (metaJson.release_id !== undefined && metaJson.release_id !== expectedReleaseId) {
+    throw new EdgeReleaseMismatchError("Graph metadata and manifest releases differ");
+  }
   if (metaJson.format !== "csr-v2") {
     throw new EdgeIntegrityError(`Unsupported graph format '${String(metaJson.format)}' (expected csr-v2)`);
   }
@@ -230,9 +224,7 @@ async function loadFsgxHeader(
   if (!isPlainObject(parsed) || parsed.format !== "graph_ext_meta_v1" || parsed.schemaVersion !== 1) {
     throw new EdgeIntegrityError("Unsupported FSGX0001 format or schemaVersion");
   }
-  if (parsed.audienceScope !== "public") {
-    throw new EdgeDisclosureError("FSGX0001 audienceScope=enclave_private refused in public edge runtime");
-  }
+  assertPublicScope(parsed, "FSGX0001");
   const graphSha = parsed.graphSha256 === undefined ? "" : parsed.graphSha256;
   if (typeof graphSha !== "string" || (graphSha !== "" && !SHA256_HEX_RE.test(graphSha))) {
     throw new EdgeIntegrityError("Invalid FSGX0001 graphSha256");
@@ -431,6 +423,7 @@ async function lookupFsek2BinaryShard(
   if (!isPlainObject(hdr) || hdr.schemaVersion !== "2" || !isPlainObject(hdr.sections)) {
     throw new EdgeIntegrityError("Unsupported FSEK0002 schemaVersion or missing sections");
   }
+  assertPublicScope(hdr, "FSEK0002 header", true);
   const numParts = Number(hdr.numPartitions);
   const numPages = Number(hdr.numPages);
   const slotBytes = Number(hdr.slotBytes);
@@ -562,17 +555,50 @@ async function lookupFsek2BinaryShard(
   return { hits, pageId };
 }
 
+const KEY_SCHEME_DATASETS = new Map([
+  ["bioguide", "members"],
+  ["member", "members"],
+  ["committee", "committees"],
+  ["bill", "bills"],
+  ["meeting", "meetings"],
+  ["hearing", "meetings"],
+  ["person", "people"],
+  ["org", "organizations"],
+  ["organization", "organizations"],
+  ["witness", "witnesses"],
+  ["nomination", "nominations"],
+  ["vote", "roll_call_votes"],
+  ["document", "detail"],
+]);
+
+function resolveLookupKey(dataset: string | null, key: string): string {
+  const separator = key.indexOf(":");
+  if (separator > 0) {
+    const prefix = key.slice(0, separator).trim().toLowerCase();
+    if (prefix === dataset) return dataset + key.slice(separator);
+    const table = KEY_SCHEME_DATASETS.get(prefix);
+    if (table && (!dataset || dataset === table)) return table + key.slice(separator);
+  }
+  // A different explicit dataset owns the entire identifier, including nested schemes.
+  return dataset ? `${dataset}:${key}` : key;
+}
+
 export async function handleResolve(
   transport: EdgeR2Transport,
   prefix: string,
   manifest: EdgeGraphManifest,
   body: Record<string, unknown>,
+  requiredLookup?: { table: string; field: string },
 ): Promise<Record<string, unknown>> {
   const key = body.key;
   if (typeof key !== "string" || !key.trim()) {
     throw new EdgeBadRequestError("invalid_key", "key must be a non-empty string");
   }
-  const dataset = body.dataset === undefined ? null : String(body.dataset);
+  const rawDataset = body.dataset ?? null;
+  if (rawDataset !== null && typeof rawDataset !== "string") {
+    throw new EdgeBadRequestError("invalid_dataset", "dataset must be a string or null");
+  }
+  const dataset = rawDataset?.toLowerCase() ?? null;
   const limitRaw = body.limit === undefined ? 10 : body.limit;
   if (typeof limitRaw !== "number" || !Number.isSafeInteger(limitRaw) || limitRaw < 1 || limitRaw > MAX_RESOLVE_LIMIT) {
     throw new EdgeBadRequestError("invalid_limit", `limit must be an integer in 1..=${MAX_RESOLVE_LIMIT}`);
@@ -581,6 +607,7 @@ export async function handleResolve(
     throw new EdgeIntegrityError("exactKeysManifest is missing from edge_graph_manifest.json");
   }
   const ekManifest = (await transport.getJson(manifest.exactKeysManifestKey)).value;
+  assertPublicScope(ekManifest, "exact_keys_manifest.json", true);
   if (ekManifest.release_id !== manifest.releaseId) {
     throw new EdgeReleaseMismatchError(
       `exact_keys_manifest.json serves ${String(ekManifest.release_id)}, expected ${manifest.releaseId}`,
@@ -589,10 +616,14 @@ export async function handleResolve(
   if (ekManifest.hashAlgorithm !== "sha256_compact_be_u32_mod") {
     throw new EdgeIntegrityError(`Unsupported exact-key hashAlgorithm '${String(ekManifest.hashAlgorithm)}'`);
   }
+  // The MCP record reader requires a declared one-to-one lookup for its
+  // primary field. A graph node alone can be an unresolvable reference.
+  if (requiredLookup && (!Array.isArray(ekManifest.lookupKeys) || !ekManifest.lookupKeys.some((lookup) =>
+    isPlainObject(lookup) && lookup.dataset === requiredLookup.table && lookup.cardinality === "one-to-one" &&
+    Array.isArray(lookup.fields) && lookup.fields.length === 1 && lookup.fields[0] === requiredLookup.field
+  ))) return { hits: [] };
   const shardCount = Number(ekManifest.shardCount);
-  // Check prefix explicitly so composite keys like `dataset="organization_ids", key="EIN:12-3456789"` work!
-  const lookupCandidate = dataset && !key.startsWith(`${dataset}:`) ? `${dataset}:${key}` : key;
-  const compact = compactExactKey(lookupCandidate);
+  const compact = compactExactKey(resolveLookupKey(dataset, key));
   if (compact.length < 2) {
     return { release_id: manifest.releaseId, key, compactKey: compact, hits: [], shardId: null };
   }
@@ -601,6 +632,10 @@ export async function handleResolve(
   const shardEntry = shards.find((s) => isPlainObject(s) && s.shardId === shardId);
   if (!isPlainObject(shardEntry) || !isPlainObject(shardEntry.assets)) {
     return { release_id: manifest.releaseId, key, compactKey: compact, shardId, hits: [] };
+  }
+  assertPublicScope(shardEntry, "exact-key shard", true);
+  for (const asset of Object.values(shardEntry.assets)) {
+    if (isPlainObject(asset)) assertPublicScope(asset, "exact-key asset", true);
   }
   const metaAsset = shardEntry.assets.exactKeysV2Meta;
   const pagesAsset = shardEntry.assets.exactKeysV2Pages;
@@ -873,7 +908,7 @@ export async function handleGraphMacro(
   if (snakeScope !== undefined && camelScope !== undefined && snakeScope !== camelScope) {
     throw new EdgeDisclosureError("Conflicting audience_scope/audienceScope in FSMA0001 metadata");
   }
-  strictAudiencePublic(snakeScope ?? camelScope, "FSMA0001 metadata");
+  assertPublicScope({ audienceScope: snakeScope ?? camelScope }, "FSMA0001 metadata");
   const useU32 = (flags & FSMA_FLAG_U32) !== 0;
   const seBytes = useU32 ? FSMA_SUPER_EDGE_U32_BYTES : FSMA_SUPER_EDGE_U16_BYTES;
   const snOff = metaLen;

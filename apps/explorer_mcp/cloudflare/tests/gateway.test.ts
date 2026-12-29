@@ -182,6 +182,7 @@ test("gateway route matrix drives from single GATEWAY_ROUTE_SURFACE table and ve
   );
   assert.equal(mcpPreflight.status, 204);
   assert.equal(mcpPreflight.headers.get("Access-Control-Allow-Methods"), "POST, GET, DELETE, OPTIONS");
+  assert.match(mcpPreflight.headers.get("Access-Control-Allow-Headers")!, /Mcp-Method, Mcp-Name/);
   const unknownGet = await handleRequest(new Request("https://congress.example/admin", { method: "GET" }), env, mustNotForward);
   assert.equal(unknownGet.status, 404);
 });

@@ -11,7 +11,8 @@
     "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
-    "@cloudflare/containers": "0.3.7"
+    "@cloudflare/containers": "0.3.7",
+    "hyparquet": "1.35.3"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

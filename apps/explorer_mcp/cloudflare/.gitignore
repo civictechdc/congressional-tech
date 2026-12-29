@@ -4,3 +4,4 @@ node_modules/
 dist/
 .dev.vars*
 .env*
+.venv*

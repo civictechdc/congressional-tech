@@ -87,13 +87,21 @@ export async function forwardWithReleaseSync(
 ): Promise<Response> {
   const selected = await resolvePublication();
   const canRetryPost = request.method === "POST" && new URL(request.url).pathname === "/mcp";
-  const firstAttempt = canRetryPost ? request.clone() : request;
-  const response = await forwardToContainer(firstAttempt, selected);
-  if (!canRetryPost || response.status !== 200) return response;
+  if (!canRetryPost) return forwardToContainer(request, selected);
+  const attempt = async (req: Request, publication: string) => {
+    const response = await forwardToContainer(req, publication);
+    const releaseId = releaseIdFromPublication(publication);
+    if (!releaseId) return response;
+    const headers = new Headers(response.headers);
+    headers.set("X-Congress-Release-Id", releaseId);
+    return new Response(response.body, { status: response.status, headers });
+  };
+  const response = await attempt(request.clone(), selected);
+  if (response.status !== 200) return response;
   const bodyText = await response.clone().text();
   if (!bodyText.includes(SPICYENGINE_MISMATCH)) return response;
   const refreshed = await resolvePublication({ refresh: true });
   if (refreshed === selected) return response;
   await response.body?.cancel();
-  return forwardToContainer(request, refreshed);
+  return attempt(request, refreshed);
 }

@@ -368,6 +368,14 @@ export function assertSafeRelativeKey(raw: string, label: string): string {
   return raw;
 }
 
+/** Some child assets inherit their manifest's public scope. Refuse any conflicting declaration. */
+export function assertPublicScope(value: Record<string, unknown>, label: string, inherited = false): void {
+  const scope = inherited && value.audienceScope === undefined ? "public" : value.audienceScope;
+  if (scope !== "public" || (value.audience_scope !== undefined && value.audience_scope !== "public")) {
+    throw new EdgeDisclosureError(`${label} requires public audienceScope`);
+  }
+}
+
 export function assertValidReleaseId(releaseId: string | null): string {
   if (!releaseId || !RELEASE_ID_RE.test(releaseId)) {
     throw new EdgeIntegrityError("Selected archive publication has no valid 64-hex release_id");

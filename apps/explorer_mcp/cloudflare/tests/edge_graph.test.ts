@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { handleRequest } from "../src/gateway.ts";
 import { handleEdgeRequest } from "../src/edge_router.ts";
 import {
   EdgeBudgetError,
@@ -92,7 +94,7 @@ function loadDirIntoBucket(dir: string, bucket: FakeR2Bucket, remotePrefix: stri
   walk(dir);
 }
 
-function buildPythonEdgeFixture(): { bucket: FakeR2Bucket; nodeIds: Record<string, number> } {
+function buildPythonEdgeFixture(releaseId = RELEASE_ID, entityRows?: unknown): { bucket: FakeR2Bucket; nodeIds: Record<string, number> } {
   const dir = mkdtempSync(path.join(tmpdir(), "ct-edge-fixture-"));
   try {
     const script = `
@@ -104,6 +106,7 @@ tables = {
     'members': [
         {'bioguide_id': 'M000001', 'terms': [{'state': 'CA'}]},
         {'bioguide_id': 'M000002', 'terms': [{'state': 'CA'}]},
+        {'bioguide_id': 'P000197', 'terms': [{'state': 'CA'}]},
     ],
     'people': [{'person_key': 'p1', 'bioguide_id': 'M000001'}],
     'witnesses': [{'witness_key': 'w1', 'event_id': '118001', 'person_key': 'p1', 'last_listed_on': '2024-03-01'}],
@@ -125,18 +128,20 @@ tables = {
         {'link_key': 'd2', 'package_id': 'CHRG-118hhrg1', 'version_keys': ['v1'], 'meeting_keys': ['118001']},
     ],
 }
-g = build_edge_graph(tables, release_id='${RELEASE_ID}')
+if sys.argv[2]:
+    tables = {name: [row] for name, row in json.loads(sys.argv[2]).items()}
+g = build_edge_graph(tables, release_id='${releaseId}')
 export_edge_graph(g, out, shard_count=4)
 print(json.dumps({k: i for i, k in enumerate(g.node_keys)}))
 `;
     const pythonPath = [VIEWER_PUB_SRC, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter);
-    const stdout = execFileSync(PYTHON_BIN, ["-c", script, dir], {
+    const stdout = execFileSync(PYTHON_BIN, ["-c", script, dir, JSON.stringify(entityRows) ?? ""], {
       encoding: "utf8",
-      env: { ...process.env, PYTHONPATH: pythonPath },
+      env: { ...process.env, PYTHONPATH: pythonPath, PYTHONDONTWRITEBYTECODE: "1" },
     });
     const nodeIds = JSON.parse(stdout.trim()) as Record<string, number>;
     const bucket = new FakeR2Bucket();
-    loadDirIntoBucket(dir, bucket, RELEASE_PREFIX);
+    loadDirIntoBucket(dir, bucket, `viewer-publications/releases/${releaseId}`);
     return { bucket, nodeIds };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -177,6 +182,55 @@ test("cross-language Python -> Worker parity for binary FSEK0002, csr-v2, FSGX00
   assert.ok(bucket.rangeLog.some((r) => r.key.endsWith(".pages.bin") && r.length === 4096));
   const resolveBody = await resResolve.json() as { hits: Array<{ nodeId: number }> };
   assert.equal(resolveBody.hits[0].nodeId, nodeIds["members:M000001"]);
+
+  // Every alias must select the same Python-produced shard, page, and node as its table key.
+  const resolveRequest = (key: string, dataset?: unknown) =>
+    handleEdgeRequest(
+      new Request("https://edge.example/v1/resolve", { method: "POST", body: JSON.stringify({ key, dataset }) }),
+      env,
+      noFallback,
+    );
+  const resolve = async (key: string, dataset?: string | null) => {
+    const response = await resolveRequest(key, dataset);
+    assert.equal(response.status, 200, key);
+    return await response.json() as { key: string; compactKey: string; hits: Array<{ nodeId: number }> };
+  };
+  for (const [table, id, ...schemes] of [
+    ["members", "P000197", "bioguide", "member"],
+    ["committees", "hsag00", "committee"],
+    ["bills", "118-hr-1", "bill"],
+    ["meetings", "118001", "meeting", "hearing"],
+    ["people", "p1", "person"],
+    ["organizations", "orgA", "org", "organization"],
+    ["witnesses", "w1", "witness"],
+    ["nominations", "118-pn-1", "nomination"],
+    ["roll_call_votes", "118-h-1", "vote"],
+    ["detail", "d1", "document"],
+  ]) {
+    const canonical = `${table}:${id}`;
+    const expected = await resolve(canonical);
+    assert.equal(expected.hits[0].nodeId, nodeIds[canonical], canonical);
+    for (const scheme of schemes) {
+      const key = `${scheme}:${id}`;
+      assert.deepEqual(await resolve(key), { ...expected, key });
+    }
+  }
+  const member = await resolve("members:P000197", "members");
+  assert.equal(member.hits[0].nodeId, nodeIds["members:P000197"]);
+  for (const [key, dataset] of [
+    ["bioguide:P000197", null],
+    ["BioGuide:P000197", "members"],
+    ["Members:P000197", "members"],
+    ["Members:P000197", "Members"],
+  ] as const) {
+    assert.deepEqual(await resolve(key, dataset), { ...member, key });
+  }
+  const invalidDataset = await resolveRequest("bioguide:P000197", 123);
+  assert.equal(invalidDataset.status, 400);
+  assert.equal((await invalidDataset.json() as { error: string }).error, "invalid_dataset");
+  const nested = await resolve("member:P000197", "organization_ids");
+  assert.equal(nested.compactKey, compactExactKey("organization_ids:member:P000197"));
+  assert.deepEqual(nested.hits, []);
 
   // P1-2: Composite key with ':' inside key under dataset="organization_ids"
   const resOrgId = await handleEdgeRequest(
@@ -317,7 +371,7 @@ print(json.dumps({"u8": res_u8, "u4": res_u4, "hot_only": res_hot}))
 `;
       const stdout = execFileSync(PYTHON_BIN, ["-c", script, dir], {
         encoding: "utf8",
-        env: { ...process.env, PYTHONPATH: FAST_SEARCH_SRC },
+        env: { ...process.env, PYTHONPATH: FAST_SEARCH_SRC, PYTHONDONTWRITEBYTECODE: "1" },
       });
       const expected = JSON.parse(stdout.trim()) as Record<string, Record<string, Array<[number, number]>>>;
       const noFallback = async (): Promise<Response> => {
@@ -330,6 +384,7 @@ print(json.dumps({"u8": res_u8, "u4": res_u4, "hot_only": res_hot}))
         bucket.put(`${RELEASE_PREFIX}/ct_metadata/edge_search_manifest.json`, JSON.stringify({
           release_id: RELEASE_ID,
           format: "FSHI0001",
+          audienceScope: "public",
           metaUrl: "sparse_hi.meta.bin",
           bucketsUrl: "sparse_hi.buckets.bin",
           extUrl: "sparse_hi.ext.bin",
@@ -417,6 +472,7 @@ test("enforces P0-6 missing/enclave_private 403, release 409, fallback, Content-
     fallback,
   );
   assert.equal(mismatch.status, 409);
+  assert.equal((await mismatch.json() as { error: string }).error, "release_mismatch");
 
   // FSHI0001 manifest enclave_private refusal returns 403
   const privSearchBucket = new FakeR2Bucket();
@@ -434,6 +490,16 @@ test("enforces P0-6 missing/enclave_private 403, release 409, fallback, Content-
   assert.equal(privSearchRes.status, 403);
   assert.equal(((await privSearchRes.json()) as { error: string }).error, "disclosure_refused");
 
+  privSearchBucket.put(`${RELEASE_PREFIX}/ct_metadata/edge_search_manifest.json`, JSON.stringify({
+    release_id: RELEASE_ID, format: "FSHI0001", metaUrl: "sparse_hi.meta.bin",
+  }));
+  const unscoped = await handleEdgeRequest(
+    new Request("https://edge.example/v1/search", { method: "POST", body: JSON.stringify({ query: "hearing" }) }),
+    { EDGE_BUCKET: privSearchBucket, publication: async () => PUB_URL },
+    fallback,
+  );
+  assert.equal(unscoped.status, 403);
+
   // FSHI0001 non-plain tokenizer fails closed with 503
   const stemBucket = new FakeR2Bucket();
   const stemHdr = new TextEncoder().encode(JSON.stringify({
@@ -449,7 +515,7 @@ test("enforces P0-6 missing/enclave_private 403, release 409, fallback, Content-
   new DataView(stemMeta.buffer).setBigUint64(8, BigInt(stemHdr.byteLength), true);
   stemMeta.set(stemHdr, 16);
   stemBucket.put(`${RELEASE_PREFIX}/ct_metadata/edge_search_manifest.json`, JSON.stringify({
-    release_id: RELEASE_ID, format: "FSHI0001", metaUrl: "sparse_hi.meta.bin",
+    release_id: RELEASE_ID, audienceScope: "public", format: "FSHI0001", metaUrl: "sparse_hi.meta.bin",
   }));
   stemBucket.put(`${RELEASE_PREFIX}/ct_metadata/sparse_hi.meta.bin`, stemMeta);
   const stemRes = await handleEdgeRequest(
@@ -458,6 +524,7 @@ test("enforces P0-6 missing/enclave_private 403, release 409, fallback, Content-
     fallback,
   );
   assert.equal(stemRes.status, 503);
+  assert.equal((await stemRes.json() as { error: string }).error, "edge_integrity_error");
 
   // P0-6: missing or enclave_private audienceScope fails closed with 403 at manifest, meta, and FSMA layers
   for (const [mScope, gScope, fScope] of [
@@ -535,4 +602,132 @@ test("enforces P0-6 missing/enclave_private 403, release 409, fallback, Content-
   const subTransport = new EdgeR2Transport(tinyBucket, { maxSubrequests: 1 });
   await subTransport.getWholeBytes("ok");
   await assert.rejects(() => subTransport.getWholeBytes("ok"), EdgeBudgetError);
+});
+
+function runMcpReference(): string {
+  const project = path.resolve(import.meta.dirname, "../..");
+  const run = (python: string) => execFileSync(python, [path.join(import.meta.dirname, "mcp_reference.py")], {
+    encoding: "utf8",
+    env: { ...process.env, PYTHONPATH: path.join(project, "src"), PYTHONDONTWRITEBYTECODE: "1" },
+  });
+  if (process.env.MCP_TEST_PYTHON) return run(process.env.MCP_TEST_PYTHON);
+
+  // The container and the graph producer pin different versions of DuckDB.
+  const dir = mkdtempSync(path.join(tmpdir(), "ct-mcp-reference-"));
+  try {
+    execFileSync("uv", ["sync", "--frozen", "--no-dev", "--no-install-project", "--quiet"], {
+      cwd: project, env: { ...process.env, UV_PROJECT_ENVIRONMENT: dir },
+    });
+    return run(path.join(dir, "bin/python"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+test("POST /mcp matches FastMCP HTTP and DuckDB for the same Python-exported release", async (t) => {
+  const workerEnvironments = () => readdirSync(path.resolve(import.meta.dirname, ".."))
+    .filter((name) => name.startsWith(".venv"));
+  const previousEnvironments = workerEnvironments();
+  const reference = JSON.parse(runMcpReference()) as {
+    releaseId: string;
+    files: Record<string, string>;
+    entities: Record<string, unknown>;
+    examples: Array<{ request: { id: string | number }; headers: Record<string, string>; response: unknown }>;
+  };
+  assert.deepEqual(workerEnvironments(), previousEnvironments, "Parity setup created a Worker environment");
+  const { releaseId, examples } = reference;
+  const prefix = `viewer-publications/releases/${releaseId}`;
+  const { bucket } = buildPythonEdgeFixture(releaseId, reference.entities);
+  for (const [name, data] of Object.entries(reference.files)) {
+    const bytes = Buffer.from(data, "base64");
+    // R2 and the manifest can use different hex casing for the same MD5.
+    bucket.put(`${prefix}/${name}`, bytes, { etag: createHash("md5").update(bytes).digest("hex").toUpperCase() });
+  }
+  const runtime = {
+    EDGE_BUCKET: bucket, SPICYENGINE_ORIGIN: "https://search.example",
+    publication: async () => `https://archive.example/${prefix}/manifest.json`,
+    MCP_RATE_LIMITER: { limit: async () => ({ success: true }) },
+  };
+  let forwards = 0;
+  const forward = async (req: Request) => {
+    forwards++;
+    return new Response(await req.text(), { status: 202 });
+  };
+  const send = (example: typeof examples[number]) => handleRequest(new Request("https://edge.example/mcp", {
+    method: "POST", headers: { ...example.headers, Origin: "https://chatgpt.com" }, body: JSON.stringify(example.request),
+  }), runtime, forward, (req) => handleEdgeRequest(req, runtime, forward));
+  for (const example of examples) {
+    const before = bucket.gets;
+    bucket.rangeLog.length = 0;
+    const res = await send(example);
+    assert.equal(forwards, 0, String(example.request.id));
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("Cache-Control"), "no-store");
+    assert.equal(res.headers.get("Mcp-Session-Id"), null);
+    assert.equal(res.headers.get("X-Congress-Edge-Source"), "r2-range");
+    assert.equal(res.headers.get("X-Congress-Release-Id"), releaseId);
+    assert.equal(res.headers.get("X-Congress-Subrequests"), String(bucket.gets - before));
+    assert.match(res.headers.get("Access-Control-Expose-Headers")!, /X-Congress-Subrequests/);
+    assert.ok(bucket.gets - before <= MAX_SUBREQUESTS);
+    assert.ok(Number(res.headers.get("X-Congress-Memory-Bytes")) <= MAX_ISOLATE_MEMORY_BYTES);
+    assert.deepEqual(await res.json(), example.response);
+    if (example.request.id === "member" || example.request.id === "bill") {
+      assert.ok(bucket.rangeLog.some((r) => r.key.endsWith(".pages.bin") && r.length === 4096));
+      const tails = bucket.rangeLog.filter((r) => r.key.endsWith(".parquet"));
+      assert.equal(tails.length, example.request.id === "bill" ? 2 : 1);
+      assert.ok(tails.every((r) => r.length <= (256 << 10)));
+    }
+  }
+
+  const assertIntegrityError = async (example: typeof examples[number]) => {
+    const before = forwards;
+    const res = await send(example);
+    assert.equal(res.status, 200);
+    const body = await res.json() as { id: string | number; error: { code: number; data: unknown } };
+    assert.equal(body.id, example.request.id);
+    assert.equal(body.error.code, -32000);
+    assert.deepEqual(body.error.data, { error: "edge_integrity_error", release_id: releaseId });
+    assert.equal(forwards, before);
+  };
+  const assertFallback = async (example: typeof examples[number], reason: string) => {
+    const before = forwards;
+    const res = await send(example);
+    assert.equal(res.status, 202);
+    assert.equal(res.headers.get("X-Congress-Edge-Fallback-Reason"), reason);
+    assert.deepEqual(await res.json(), example.request);
+    assert.equal(forwards, before + 1);
+  };
+
+  await t.test("get_overview reports an empty object or array as an unavailable text index", async () => {
+    const overview = examples.find((ex) => ex.request.id === 0)!;
+    const key = `${prefix}/manifest.json`;
+    const original = bucket.objects.get(key)!;
+    const manifest = JSON.parse(new TextDecoder().decode(original.bytes));
+    for (const text_index of [{}, []]) {
+      bucket.put(key, JSON.stringify({ ...manifest, text_index }));
+      const res = await send(overview);
+      assert.deepEqual(await res.json(), overview.response);
+    }
+    bucket.objects.set(key, original);
+  });
+
+  await t.test("get_entity defers multipart ETags and rejects a mismatched single-part MD5", async () => {
+    const bill = examples.find((ex) => ex.request.id === "bill")!;
+    const parquet = bucket.objects.get(`${prefix}/bills.parquet`)!;
+    parquet.etag = '"d41d8cd98f00b204e9800998ecf8427e-4"';
+    await assertFallback(bill, "mcp_requires_container");
+    parquet.etag = '"d41d8cd98f00b204e9800998ecf8427e"';
+    await assertIntegrityError(bill);
+  });
+
+  await t.test("get_entity defers collisions and missing files but rejects corrupt controls", async () => {
+    const member = examples.find((ex) => ex.request.id === "member")!;
+    // Both compact to the same FSEK key. Only the actual identifier is an exact DuckDB match.
+    const collision = { ...member, request: JSON.parse(JSON.stringify(member.request).replace("P000197", "P-000197")) };
+    await assertFallback(collision, "mcp_requires_container");
+    bucket.objects.delete(`${prefix}/members.parquet`);
+    await assertFallback(member, "r2_object_missing");
+    bucket.put(`${prefix}/schema.json`, "{}");
+    await assertIntegrityError(member);
+  });
 });
