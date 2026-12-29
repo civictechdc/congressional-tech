@@ -37,6 +37,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+congressional_explorer_mcp = ["spicygov_profiles.json"]
+
 [tool.setuptools.dynamic]
 version = {attr = "congressional_explorer_mcp.__version__"}
 

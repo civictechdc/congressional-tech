@@ -122,18 +122,8 @@ EXTERNAL_URL_TEMPLATES: dict[str, str] = {
     'fdic_cert': 'https://banks.data.fdic.gov/bankfind-suite/bankfind/details/$1',
 }
 
-SPICYGOV_TABLE_TARGETS: dict[str, tuple[tuple[str, str], ...]] = {
-    'bioguide': (('members', 'bioguide_id'), ('bill_cosponsors', 'bioguide_id')),
-    'sam': (('sam_entities', 'uei'), ('usaspending_recipients', 'uei')),
-    'sec': (('sec_companies', 'cik'), ('sec_filings', 'cik')),
-    'ein': (('irs_990_filings', 'ein'), ('irs_eo_bmf', 'ein')),
-    'fec_committee': (('fec_committees', 'committee_id'), ('org_committee_links', 'committee_id')),
-    'fec_candidate': (('fec_candidate_history', 'candidate_id'),),
-    'lda_registrant': (('lobbying_filings', 'registrant_id'),),
-    'lda_client': (('lobbying_filings', 'client_id'),),
-    'lda_lobbyist': (('lobbying_filings', 'lobbyist_id'),),
-    'regulations_gov_agency': (('dockets', 'agency_code'), ('unified_agenda', 'agency_code')),
-}
+# The site resolver reads the same profile key formats and organization routes.
+_SPICYGOV = json.loads(Path(__file__).with_name('spicygov_profiles.json').read_text(encoding='utf-8'))
 
 
 @dataclass(frozen=True, slots=True)
@@ -204,31 +194,47 @@ def _iso_date_str(value: Any) -> str | None:
     return text if text else None
 
 
-def _build_cross_links(identifiers: list[dict[str, Any]]) -> dict[str, list[dict[str, str]]]:
-    spicygov_links: list[dict[str, str]] = []
-    ct_links: list[dict[str, str]] = []
-    seen_sg: set[tuple[str, str, str]] = set()
-    seen_ct: set[str] = set()
+def _build_cross_links(
+    identifiers: list[dict[str, Any]], *, entity_id: str | None = None, kind_detail: str | None = None,
+) -> dict[str, list[dict[str, str]]]:
+    """Use public profile keys first, then the resolved directory ID if no profile applies."""
+    if not entity_id or not re.fullmatch(_SPICYGOV['entityId'], entity_id):
+        entity_id = None
+    profiles: dict[str, dict[str, str]] = {}
+    members: dict[str, dict[str, str]] = {}
     for item in identifiers:
-        sys_name = str(item.get('source_system') or '')
-        val = str(item.get('source_identifier') or '').strip()
-        if not sys_name or not val:
+        scheme = normalize_scheme(str(item.get('source_system') or ''))
+        value = str(item.get('source_identifier') or '').strip()
+        if not value:
             continue
-        for tbl, col in SPICYGOV_TABLE_TARGETS.get(sys_name, ()):
-            key = (tbl, col, val)
-            if key in seen_sg:
-                continue
-            seen_sg.add(key)
-            spicygov_links.append({
-                'table': tbl,
-                'column': col,
-                'value': val,
-                'url': f'{SPICYGOV_EXPLORER_ORIGIN}/?dataset={quote(tbl)}&filter={quote(f"{col}:{val}")}',
-            })
-        if sys_name == 'bioguide' and val not in seen_ct:
-            seen_ct.add(val)
-            ct_links.append({'path': f'/archive/members/{quote(val)}', 'bioguide_id': val})
-    return {'spicygov': spicygov_links[:12], 'congressional_tech': ct_links[:6]}
+        rule = _SPICYGOV['schemes'].get(scheme)
+        if scheme == 'lda_lobbyist' and entity_id and entity_id.startswith('person:'):
+            # The lobbyist dashboard accepts a resolved person, never a filing ID.
+            archetype, key = 'lobbyist-witness', entity_id
+            table, column = 'lobbying_filings', 'lobbyist_id'
+        elif rule and re.fullmatch(rule['pattern'], value):
+            archetype = rule['archetype']
+            if scheme in ('sam', 'ein') and kind_detail:
+                if re.fullmatch(_SPICYGOV['publicBody'], kind_detail):
+                    continue
+                archetype = _SPICYGOV['organizationKinds'].get(kind_detail, archetype)
+                if scheme == 'ein' and kind_detail == 'nonprofit':
+                    archetype = 'nonprofit'
+            key = value.replace(rule['remove'], '') if 'remove' in rule else value
+            key = rule.get('prefix', '') + key.zfill(rule.get('pad', 0))
+            table = rule.get('table', 'identifiers')
+            column = rule.get('column', 'source_identifier')
+        else:
+            continue
+        url = f"{SPICYGOV_EXPLORER_ORIGIN}/#/entity/{archetype}/{quote(key, safe='')}"
+        profiles.setdefault(url, {'table': table, 'column': column, 'value': value, 'url': url})
+        if scheme == 'bioguide':
+            members[value] = {'path': f'/archive/members/{value}', 'bioguide_id': value}
+
+    if not profiles and entity_id:
+        url = f"{SPICYGOV_EXPLORER_ORIGIN}/#/entities/{quote(entity_id, safe='')}"
+        profiles[url] = {'table': 'entities', 'column': 'entity_id', 'value': entity_id, 'url': url}
+    return {'spicygov': list(profiles.values())[:12], 'congressional_tech': list(members.values())[:6]}
 
 
 # --- Fail-closed HTTP, redirect, prefix, and SHA-256 cache helpers ---
@@ -1363,7 +1369,7 @@ def _resolve_from_pack(
                 'current_successor_entity_ids': _parse_id_list(row[7]),
                 'identifier_count': row[8],
                 'identifiers': cross_ids[:25],
-                'cross_stack_links': _build_cross_links(cross_ids),
+                'cross_stack_links': _build_cross_links(cross_ids, entity_id=row[0], kind_detail=row[3]),
             })
 
         return {
@@ -1524,7 +1530,8 @@ def resolve_spicy_entity(
                         'entity_id': r[0], 'entity_kind': r[1], 'canonical_name': r[2],
                         'kind_detail': r[3], 'status': r[4], 'resolution_status': r[5],
                         'current_entity_id': r[6], 'current_successor_entity_ids': _parse_id_list(r[7]),
-                        'as_of': r[8], 'identifiers': cross_ids, 'cross_stack_links': _build_cross_links(cross_ids),
+                        'as_of': r[8], 'identifiers': cross_ids,
+                        'cross_stack_links': _build_cross_links(cross_ids, entity_id=r[0], kind_detail=r[3]),
                     })
                 result = {
                     'status': 'ok',

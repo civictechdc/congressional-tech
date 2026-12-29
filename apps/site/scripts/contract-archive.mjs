@@ -7,6 +7,7 @@ import {argumentsMap,checkTargets,readTargets,measurementProfiles} from './archi
 import {startArchiveServer} from './archive-server.mjs';
 import {ARCHIVE_ORIGIN,browserDependency,heapSampler,routeArchiveOrigin,routeWhileOpen} from './archive-browser.mjs';
 import {openArchive} from '../src/components/explorer/reader/archive.ts';
+import {checkCoverageDashboard} from './dashboard-browser.mjs';
 const args=argumentsMap(process.argv.slice(2));if(!args['next-release'])throw new Error('Supply --next-release for the required browser stale-tab check.');const targets=await readTargets(args.targets);const targetsStatus=args.targets?JSON.parse(await readFile(args.targets)).status:undefined;
 const {chromium}=browserDependency('playwright');
 const server=await startArchiveServer({release:resolve(args.release),nextRelease:args['next-release']?resolve(args['next-release']):undefined,siteDist:resolve(args.dist||'dist'),bodies:args.bodies?JSON.parse(await readFile(args.bodies)):{}});
@@ -70,6 +71,7 @@ async function checkSiteCutover(eventId){
     await page.locator('astro-island').scrollIntoViewIfNeeded();
     await page.getByRole('form',{name:'Filter the report'}).waitFor();
     await page.getByRole('heading',{name:'Committee leaderboard',exact:true}).waitFor();
+    await checkCoverageDashboard(page);
     assert.deepEqual(legacyRequests,[],'Retired bookmarks must never read the old publication or event map.');
     return {operation:'shared-explorer-entry',status:'passed',eventId,legacyMapRequests:legacyRequests.length,youtubeCoverage:'passed'};
   }finally{await context.close();}

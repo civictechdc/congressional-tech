@@ -1,0 +1,44 @@
+{
+  "entityId": "^(?:org|person|gov_unit|ref_org|ref_person):[A-Za-z0-9._-]{1,64}$",
+  "schemes": {
+    "bioguide": {
+      "archetype": "member-of-congress", "pattern": "^[A-Z][0-9]{6}$",
+      "table": "members", "column": "bioguide_id"
+    },
+    "fec_committee": {
+      "archetype": "pac-committee", "pattern": "^C[0-9]{8}$",
+      "table": "fec_committees", "column": "committee_id"
+    },
+    "sam": {
+      "archetype": "corporate-family", "pattern": "^[A-Z0-9]{12}$",
+      "table": "sam_entities", "column": "uei"
+    },
+    "sec": {
+      "archetype": "corporate-family", "pattern": "^(?!0+$)[0-9]{1,10}$", "pad": 10,
+      "table": "sec_companies", "column": "cik"
+    },
+    "ein": {
+      "archetype": "corporate-family", "pattern": "^(?!00-?0{7}$)[0-9]{2}-?[0-9]{7}$", "remove": "-",
+      "table": "irs_990_filings", "column": "ein"
+    },
+    "regulations_gov_agency": {
+      "archetype": "federal-agency", "pattern": "^[A-Z][A-Z0-9-]*$",
+      "table": "dockets", "column": "agency_code"
+    },
+    "federal_register_agency": {
+      "archetype": "federal-agency", "pattern": "^[1-9][0-9]*$", "prefix": "urn:ref:federal-register-agency:"
+    },
+    "nppes": {"archetype": "healthcare-provider", "pattern": "^[12][0-9]{9}$"},
+    "fjc": {"archetype": "federal-judge", "pattern": "^[1-9][0-9]*$"}
+  },
+  "publicBody": "^(?:federal_agency.*|federal_government_registration|court|congressional_committee)$",
+  "organizationKinds": {
+    "irs_exempt_organization": "nonprofit-527",
+    "political_committee": "pac-committee",
+    "fec_noncommittee_filer": "pac-committee",
+    "postsecondary_institution": "hospital-research",
+    "postsecondary_system": "hospital-research",
+    "education_organization": "hospital-research",
+    "healthcare_organization": "hospital-research"
+  }
+}
