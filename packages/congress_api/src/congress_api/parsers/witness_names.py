@@ -9,43 +9,39 @@ from __future__ import annotations
 
 import html
 import re
+from collections.abc import Mapping
+
+from spicy_docs_persons import SURNAME_PARTICLES, normalize_person_name
 
 from .witness_credentials import (
     CIVIL_PREFIX,
     CREDENTIAL,
-    MILITARY_RANK,
+    MILITARY_RANK as MILITARY_RANK,
     MILITARY_RANK_PHRASE,
     MODS_CREDENTIAL,
     SUFFIX,
     TITLE,
-    TITLE_PART,
+    TITLE_PART as TITLE_PART,
     _BRANCH_ABBR,
     _BRANCH_FULL,
-    _CIVIL_OR_CIVIC_TITLE,
-    _CIVIL_PREFIX_CI,
     _LEADING_SEG_CREDENTIAL,
     _MID_NAME_DEGREE_ROLE,
     _MODS_LEADING_SEG_CREDENTIAL,
     _ORG_NOUN,
-    _ORG_PREFIX,
-    _PAREN_RANK_BRANCH,
     _PERSONAL_ROLE,
-    _PREFIX_BRANCH_RET,
-    _QUOTED_SPAN,
-    _RET_PAREN_INLINE,
-    _RET_SUFFIX,
-    _SINGLE_CREDENTIAL,
     _TOP_COMMA,
     _TRAILING_RET_PAREN,
     _is_mid_degree_role_tail,
     _is_organization_only,
     _pop_trailing_credentials_from_words,
     _split_witness_commas,
-    peel_leading_position_credentials,
-    split_rank_and_credentials,
+    peel_leading_position_credentials as peel_leading_position_credentials,
+    split_rank_and_credentials as split_rank_and_credentials,
 )
 
-PARTICLE_SURNAME = re.compile(r"^(?:(?:van|von|de|den|del|der|della|di|da|du|la|le|ten|ter) )+[A-Z][\w'’-]*$")
+# The print also uses the Dutch particles ten and ter in surname-first lines.
+_PARTICLES = "|".join(sorted(SURNAME_PARTICLES | {"ten", "ter"}))
+PARTICLE_SURNAME = re.compile(rf"^(?:(?:{_PARTICLES}) )+[A-Z][\w'’-]*$")
 
 ## Degrees and licensures that may stand before the given name in surname-first GPO lines ("Woodruff, Ph.D., MPH, Tracey",
 ## "Lotzar, M.S.W., Eliyahu", "Claussen, CPA, Doug"); two-letter given-name initials ("J.H.", "T.J.") stay out.
@@ -203,20 +199,13 @@ def _decode_html_entities(text: str) -> str:
 
 def _normalize_gpo_nicknames(text: str, *, mods_mode: bool = False) -> str:
     """Normalize GPO LaTeX-style double-backtick nicknames (` ``Mel'' `) and repair comma-before-quote splits."""
-    if not mods_mode:
-        if "``" not in text and "''" not in text:
-            return text
-        text = _GPO_BROKEN_NICKNAME_COMMA.sub(r'"\1" \2, ', text)
-        text = _GPO_SURNAME_NICKNAME.sub(r'\1"\2",', text)
-        return _GPO_PAIR_NICKNAME.sub(r'"\1"', text)
-    if "``" not in text and '"' not in text:
+    if "``" not in text and ('"' not in text or not mods_mode):
         return text
     text = _GPO_BROKEN_NICKNAME_COMMA.sub(r'"\1" \2, ', text)
-    # Both quote conventions must put the separator outside the nickname
-    # before _split_witness_commas protects quoted spans. A title after a
-    # role (e.g. Editor "Science,") keeps its punctuation.
-    match = _MODS_SURNAME_NICKNAME.match(text)
-    if match:
+    if not mods_mode:
+        text = _GPO_SURNAME_NICKNAME.sub(r'\1"\2",', text)
+    elif match := _MODS_SURNAME_NICKNAME.match(text):
+        # A title after a role (e.g. Editor "Science,") keeps its punctuation.
         given = TITLE.sub("", match[1].split(",", 1)[1].strip() + " ")
         if not _PERSONAL_ROLE.search(given):
             text = f'{match[1]}"{match["nick"]}",{text[match.end():]}'
@@ -395,11 +384,10 @@ def witness(text: str, *, mods_mode: bool = False) -> dict:
             if mods_mode and rest[-1] == "Testimony":
                 rest.pop()
             rest = [tr_m.group(2).strip(), *rest]
-    if len(name.split()) == 2 and SUFFIX.match(name.split()[1]):
-        name, rest = name.split()[0], [name.split()[1]] + rest
-    elif len(name.split()) == 2 and DEGREE.match(name.split()[1]) and rest:
-        # "Osterholm Ph.D., M.P.H., Michael T., Director..." (missing comma between surname and degree)
-        name, rest = name.split()[0], [name.split()[1]] + rest
+    # A missing comma before a suffix or degree ("Osterholm Ph.D., M.P.H., Michael T.").
+    words = name.split()
+    if len(words) == 2 and (SUFFIX.match(words[1]) or (rest and DEGREE.match(words[1]))):
+        name, rest = words[0], [words[1], *rest]
     elif (mid_m := _MID_NAME_DEGREE_ROLE.match(name)) and _is_mid_degree_role_tail(mid_m.group(3), credential_re=credential_re):
         # "Jason Fichtner Ph.D. Senior Research Fellow, Mercatus Center" / "William H. Janes (U.S. Army, Ret.) Director"
         name = mid_m.group(1).strip()
@@ -626,15 +614,27 @@ def parse_mods_witness(text: str) -> dict:
 
 def person_key(name: str) -> str:
     """'Hon. Ben Cline' -> 'cline-ben'; 'Mr. Dunham' -> 'dunham'."""
-    parts = [
-        p
-        for p in re.sub(r"[^\w\s-]", "", name).lower().split()
-        if p
-        not in (
-            "hon", "the", "mr", "ms", "mrs", "dr", "senator", "representative",
-            "chairman", "chairwoman", "chair", "jr", "sr", "ii", "iii",
-        )
-    ]
-    if not parts:
+    # Keep presentation fields verbatim. Only the participant slug uses the
+    # library's folded name, without titles, generational suffixes or degrees.
+    parsed = normalize_person_name(name)
+    family = "-".join(parsed.family_tokens)
+    if not family:
         return "unknown"
-    return parts[-1] if len(parts) == 1 else f"{parts[-1]}-{parts[0]}"
+    return f"{family}-{parsed.first}" if parsed.first else family
+
+
+def printed_name_key(name: str) -> tuple[tuple[str, ...], tuple[str, ...], str]:
+    """Deduplicate printed entries without dropping conflicting initials or suffixes."""
+    parsed = normalize_person_name(name)
+    return parsed.given_tokens, parsed.family_tokens, parsed.suffix
+
+
+def unused_key(participants: Mapping[str, object], name: str) -> str:
+    """A slug is a display key. A collision cannot override an abstention."""
+    base = person_key(name)
+    key = base
+    ordinal = 1
+    while key in participants:
+        ordinal += 1
+        key = f"{base}-{ordinal}"
+    return key

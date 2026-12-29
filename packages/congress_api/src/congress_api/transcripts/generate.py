@@ -2,7 +2,7 @@
 Transcribe a committee proceeding into the shared transcript schema, with members and
 witnesses named.
 
-    hearing-transcribe --event-id 116xxx --out-dir ~/hearing-text/transcripts          # picks the meeting's recording
+    hearing-transcribe --event-id 116xxx --out-dir hearing-text/transcripts          # picks the meeting's recording
     hearing-transcribe --video-id 8V3OGbZOLB0 --event-id 116xxx --out-dir ...          # a specific YouTube recording
     hearing-transcribe --senate-url "https://www.senate.gov/isvp/?comm=epw&filename=epw120623" --event-id ...
     hearing-transcribe --gpo-package CHRG-118hhrg54254 --out-dir ...                    # the print, parsed into the same schema
@@ -27,6 +27,7 @@ import re
 from pathlib import Path
 
 import requests
+from spicy_docs_persons import LinkStatus, normalize_person_name
 from congress_shared.paths import DEFAULT_GPO_HEARINGS_FILE
 
 from congress_api.matching import speaker_names as names
@@ -42,7 +43,6 @@ from congress_api.models.transcription import (
     YtdlpVideoInfo,
 )
 from congress_api.parsers.gpo import parse_transcript_html
-from congress_api.parsers.witness_names import person_key
 from congress_api.retention.gpo import write_observation
 from congress_api.transcripts import context as metadata
 from congress_api.transcripts.context import HearingContext, mods_people
@@ -76,33 +76,40 @@ def from_gpo(package_id: str, gpo_path=DEFAULT_GPO_HEARINGS_FILE, *, source_dir:
 
 
 def place(participants: dict[str, Person], name: str, role: str, confidence) -> str:
-    """The participant key for a name the model gave: a known participant by name (token suffix, so
-    "Jeff Van Drew" finds "Jefferson Van Drew"), else a sitting member of that name from
-    congress-legislators, else a new participant. A chair or ranking-member role from the model
-    upgrades a roster "member"."""
+    """Place a model label within the supplied, single-hearing participant list."""
+    return _place(participants, names.SpeakerRoster(participants, as_of=None), name, role, confidence)
+
+
+def _place(
+    participants: dict[str, Person], roster: names.SpeakerRoster, name: str, role: str, confidence: float | None,
+) -> str:
     if name == "Unknown":
         participants.setdefault("unknown", Person(name="Unknown", role="unknown", confidence=0))
         return "unknown"
-    k = names.match(participants, name)
-    if k is None:
-        k = person_key(name)
-        p = Person(name=name, role=role or "unknown", surname=names.surname(name), confidence=confidence)
-        if role not in ("witness", "staff", "clerk"):
-            ref = names.tokens(name)
-            hits = [(b, l) for b, l in metadata.legislators_current().items() if names.tokens(l["name"])[-len(names.tokens(l["last"])):] == ref[-len(names.tokens(l["last"])):]]
-            if len(hits) == 1:
-                b, l = hits[0]
-                p.role = role if role in ("chair", "ranking_member") else "member"
-                p.name, p.party, p.state, p.bioguide_id = l["name"], l["party"], l["state"], b
-                p.honorific = "Senator" if l["chamber"] == "sen" else {"M": "Mr.", "F": "Ms."}.get(l["gender"], "")
-        participants[k] = p
-        return k
-    p = participants[k]
-    if role in ("chair", "ranking_member") and p.role in ("member", "unknown", "other"):
-        p.role = role
-    if p.confidence is None:
-        p.confidence = confidence
-    return k
+    member = role in names.MEMBER_ROLES
+    hint = "member" if member else role if role in ("staff", "clerk", "witness") else None
+    result = roster.resolve(name, role=hint)
+    if result.status == LinkStatus.MATCHED:
+        person = participants[result.entity_id]
+        if role in ("chair", "ranking_member") and person.role in ("member", "unknown", "other"):
+            person.role = role
+        if person.confidence is None:
+            person.confidence = confidence
+        return result.entity_id
+
+    person = Person(name=name, role=role or "unknown", surname=names.surname(name), confidence=confidence)
+    # A current member can visit another committee. Require a named member,
+    # a dated term and no competing hearing candidates before expanding scope.
+    if member and roster.day and result.reason == "unknown_person" and normalize_person_name(name).name_key:
+        visitor = metadata.current_member_index().resolve_mention(name, as_of=roster.day, allow_bare_surname=False)
+        if visitor.status == LinkStatus.MATCHED and visitor.rule != "title_surname":
+            info = metadata.legislators_current()[visitor.entity_id]
+            person.name, person.party, person.state = info["name"], info["party"], info["state"]
+            person.bioguide_id = visitor.entity_id
+            person.honorific = "Senator" if info["chamber"] == "sen" else metadata.HONORIFIC.get(info["gender"], "")
+    key = names.unused_key(participants, name)
+    participants[key] = person
+    return key
 
 
 def video_duration(video_id: str, proxy: str | None = None) -> float:
@@ -139,6 +146,8 @@ def transcribe(ctx: HearingContext, out_dir: Path, video_id: str = "", senate_ur
     from congress_api.transport import gemini as G
     header, participants = ctx.header, dict(ctx.participants)
     roster, meeting = roster_json(participants), meeting_json(header)
+    speakers = names.SpeakerRoster(participants, as_of=header.date)
+    placed = {}
     turns: list[Turn] = []
     events, usage = [], {"in": 0, "out": 0}
     if video_id:
@@ -154,7 +163,10 @@ def transcribe(ctx: HearingContext, out_dir: Path, video_id: str = "", senate_ur
         for k in usage:
             usage[k] += d.get("usage", {}).get(k, 0)
         for u in d.get("turns", []):
-            k = place(participants, u["speaker"], u.get("role", "unknown"), u.get("confidence"))
+            label = (u["speaker"], u.get("role", "unknown"))
+            if label not in placed:
+                placed[label] = _place(participants, speakers, *label, u.get("confidence"))
+            k = placed[label]
             turns.append(Turn(speaker=k, text=u["text"], start=u.get("start"), end=u.get("end")))
         logging.info(f"window @{start:.0f}s: {len(d.get('turns', []))} turns")
     turns = merge_turns(turns)

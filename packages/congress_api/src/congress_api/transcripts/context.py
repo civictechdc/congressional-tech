@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import csv
 import dataclasses
-import datetime as dt
 import logging
 import re
 import urllib.request
@@ -25,6 +24,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from congress_shared.dates import parse_utc_timestamp
+from spicy_docs_persons import PersonMentionIndex
 
 from congress_shared.paths import DEFAULT_GPO_HEARINGS_FILE, DEFAULT_MEETINGS_FILE
 
@@ -32,7 +32,6 @@ from congress_api.matching import speaker_names as names
 from congress_api.models.transcription import Header, Person
 from congress_api.retention.meetings import all_meetings, read_meetings
 from congress_api.parsers.legislators import parse_legislators
-from congress_api.parsers.witness_names import person_key
 
 MODS_URL = "https://www.govinfo.gov/metadata/pkg/{pkg}/mods.xml"
 
@@ -63,7 +62,8 @@ PATHS = {"gpo": str(DEFAULT_GPO_HEARINGS_FILE), "meetings": str(DEFAULT_MEETINGS
 
 def set_paths(gpo_path: str, meetings_path: str) -> None:
     PATHS.update(gpo=gpo_path, meetings=meetings_path)
-    meetings.cache_clear(); gpo_rows.cache_clear()
+    meetings.cache_clear()
+    gpo_rows.cache_clear()
 
 
 @lru_cache(maxsize=None)
@@ -105,10 +105,10 @@ def people_in_mods(x: str) -> tuple[dict[str, Person], dict]:
         p = Person(name=name, role="member", surname=names.surname(name),
                    party=member.party or "", state=member.state or "", bioguide_id=member.bio_guide_id or "",
                    honorific="Senator" if member.chamber == "S" else "")
-        people[person_key(p.name)] = p
+        people[names.unused_key(people, p.name)] = p
     for fields in mods_witnesses(document):
         p = Person(**fields, role="witness", surname=names.surname(fields["name"]))
-        people[person_key(p.name)] = p
+        people[names.unused_key(people, p.name)] = p
     scopes = [document.root, *document.related_items]
     def first(field):
         return next((scope.first(field) for scope in scopes if scope.first(field)), "")
@@ -122,17 +122,35 @@ def people_in_mods(x: str) -> tuple[dict[str, Person], dict]:
     return people, facts
 
 
+@lru_cache(maxsize=1)
+def _current_records() -> list[dict]:
+    try:
+        return [native.source_dict() for native in parse_legislators(fetch(LEGISLATORS_URL)) if native.terms]
+    except Exception:
+        return []
+
+
+@lru_cache(maxsize=1)
+def current_member_index() -> PersonMentionIndex:
+    """Only the final term supports the state and party in legislators_current."""
+    records = (dict(row, terms=row["terms"][-1:]) for row in _current_records())
+    return PersonMentionIndex.from_legislators(records, require_as_of=True)
+
+
 @lru_cache(maxsize=None)
 def legislators_current() -> dict[str, dict]:
-    try:
-        data = parse_legislators(fetch(LEGISLATORS_URL))
-    except Exception:
-        return {}
     out = {}
-    for native in data:
-        l = native.source_dict()
-        term = l["terms"][-1]
-        out[l["id"]["bioguide"]] = {"name": f"{l['name'].get('first', '')} {l['name'].get('last', '')}".strip(), "last": l["name"].get("last", ""), "party": {"Democrat": "D", "Republican": "R", "Independent": "I"}.get(term.get("party"), term.get("party", "")[:1]), "state": term.get("state", ""), "chamber": "sen" if term["type"] == "sen" else "rep", "gender": l.get("bio", {}).get("gender", "")}
+    for row in _current_records():
+        term, name = row["terms"][-1], row["name"]
+        party = term.get("party") or ""
+        out[row["id"]["bioguide"]] = {
+            "name": f"{name.get('first', '')} {name.get('last', '')}".strip(),
+            "last": name.get("last", ""),
+            "party": {"Democrat": "D", "Republican": "R", "Independent": "I"}.get(party, party[:1]),
+            "state": term.get("state", ""),
+            "chamber": "sen" if term["type"] == "sen" else "rep",
+            "gender": (row.get("bio") or {}).get("gender", ""),
+        }
     return out
 
 
@@ -176,12 +194,15 @@ def context_for_event(event_id: str, package_id: str = "") -> HearingContext:
         hon = re.match(r"(Mr|Ms|Mrs|Dr)\.", name)
         p = Person(name=re.sub(r"^(Mr|Ms|Mrs|Dr)\. ", "", name), role="witness", honorific=hon.group(0) if hon else "", organization=w.get("organization", ""), position=w.get("position", ""))
         p.surname = names.surname(p.name) if p.name else ""
-        participants[person_key(p.name)] = p
+        participants[names.unused_key(participants, p.name)] = p
     if package_id:
         people, facts = mods_people(package_id)
-        for key, person in people.items():
-            if key not in participants:
-                participants[key] = person
+        header.date = header.date or facts["held_date"]
+        witnesses = names.SpeakerRoster(participants, as_of=header.date)
+        for person in people.values():
+            key = witnesses.resolve(person.name).entity_id
+            if key is None:
+                participants[names.unused_key(participants, person.name)] = person
                 continue
             # Never replace a meeting participant (especially a witness) with a
             # MODS person just because affiliation fields were blank; fill gaps.
@@ -190,20 +211,27 @@ def context_for_event(event_id: str, package_id: str = "") -> HearingContext:
             for field in ("organization", "position", "party", "state", "bioguide_id", "honorific", "surname"):
                 if not getattr(existing, field) and getattr(person, field):
                     setattr(existing, field, getattr(person, field))
-        header.title = header.title or facts["title"]; header.serial = facts["serial"]; header.package_id = package_id
+        header.title = header.title or facts["title"]
+        header.serial = facts["serial"]
+        header.package_id = package_id
 
         if header.chamber == "unknown":
             header.chamber = facts.get("chamber", "unknown")
-        header.date = header.date or facts["held_date"]; header.congress = header.congress or (int(facts["congress"]) if facts["congress"] else None)
+        header.congress = header.congress or (int(facts["congress"]) if facts["congress"] else None)
         header.session = int(facts["session"]) if facts["session"] else None
-        header.committee = facts["committee"] or header.committee; header.committee_code = facts["committee_code"] or header.committee_code; header.subcommittee = facts["subcommittee"]
+        header.committee = facts["committee"] or header.committee
+        header.committee_code = facts["committee_code"] or header.committee_code
+        header.subcommittee = facts["subcommittee"]
     if header.committee_code and header.congress and not any(p.role == "member" for p in participants.values()):
-        participants.update(roster_for(header.committee_code, header.congress, exclude_package=package_id))
+        for person in roster_for(header.committee_code, header.congress, exclude_package=package_id).values():
+            participants[names.unused_key(participants, person.name)] = person
     leg = legislators_current()
     for p in participants.values():
         if p.role in ("member", "chair", "ranking_member") and p.bioguide_id in leg:
-            l = leg[p.bioguide_id]; p.party = p.party or l["party"]; p.state = p.state or l["state"]
-            p.honorific = "Senator" if l["chamber"] == "sen" else HONORIFIC.get(l["gender"], p.honorific or "Mr.")
+            member = leg[p.bioguide_id]
+            p.party = p.party or member["party"]
+            p.state = p.state or member["state"]
+            p.honorific = "Senator" if member["chamber"] == "sen" else HONORIFIC.get(member["gender"], p.honorific or "Mr.")
     youtube, senate = recording_sources(m)
     return HearingContext(header=header, participants=participants, youtube_ids=youtube,
                           senate_urls=senate, scheduled_time_et=et_time(m.get("date", "")) if m.get("date") else "")

@@ -31,8 +31,8 @@ from collections import Counter, defaultdict
 
 from congress_api.models.gpo import GpoTranscriptText
 from congress_api.models.transcription import Header, Insert, Person, Source, Transcript, Turn
-from congress_api.parsers.gpo import parse_transcript_html
-from congress_api.parsers.witness_names import person_key
+from congress_api.parsers.gpo import parse_transcript_html as parse_transcript_html
+from congress_api.parsers.witness_names import person_key, printed_name_key, unused_key
 
 
 def has_proceeding_text(text: str) -> bool:
@@ -77,7 +77,7 @@ WITNESS_TITLES = {"mr", "ms", "mrs", "miss", "dr", "hon", "general", "admiral", 
 def paragraph_indent(lines: list[str]) -> int:
     """The indent paragraphs start at: the most common leading-space count among lines with 2-10
     spaces before a letter, digit or bracket."""
-    counts = Counter(len(l) - len(l.lstrip(" ")) for l in lines if re.match(r"^ {2,10}[\[(A-Za-z0-9\"']", l))
+    counts = Counter(len(line) - len(line.lstrip(" ")) for line in lines if re.match(r"^ {2,10}[\[(A-Za-z0-9\"']", line))
     return counts.most_common(1)[0][0] if counts else 4
 
 
@@ -94,28 +94,33 @@ def paragraphs(lines: list[str], indent: int) -> list[tuple[int, str, str]]:
         if cur:
             out.append((start, kind, " ".join(x.strip() for x in cur)))
 
-    for i, l in enumerate(lines):
-        st = l.strip()
+    for i, line in enumerate(lines):
+        st = line.strip()
         if not st:
-            flush(); cur, kind = [], None
+            flush()
+            cur, kind = [], None
             continue
-        lead = len(l) - len(l.lstrip(" "))
+        lead = len(line) - len(line.lstrip(" "))
         if lead == indent:
-            flush(); cur, start = [l], i
+            flush()
+            cur, start = [line], i
             kind = "aside" if st[0] in "[(" else "para"
             if kind == "aside" and st[-1] in "])":
-                flush(); cur, kind = [], None
+                flush()
+                cur, kind = [], None
         elif lead > indent:
             if kind != "head":
-                flush(); cur, start, kind = [l], i, "head"
+                flush()
+                cur, start, kind = [line], i, "head"
             else:
-                cur.append(l)
+                cur.append(line)
         elif kind is None:
-            cur, start, kind = [l], i, "head"
+            cur, start, kind = [line], i, "head"
         else:
-            cur.append(l)
+            cur.append(line)
             if kind == "aside" and st[-1] in "])":
-                flush(); cur, kind = [], None
+                flush()
+                cur, kind = [], None
     flush()
     return out
 
@@ -157,7 +162,13 @@ def is_attribution(phrase: str, recurring: set[str], titles: set[str]) -> bool:
 def roster(lines: list[str]) -> tuple[list[Person], set[str]]:
     """Members from the two-column roster page ('DARRELL ISSA, California   JERROLD NADLER, New York,
     Ranking Member'), and the keys of those listed again under a subcommittee heading."""
-    people, seen, sub, in_sub = [], {}, set(), False
+    # Published transcript headings use one entry per participant slug.
+    people, sub = _read_roster(lines, for_binding=False)
+    return list(people.values()), sub
+
+
+def _read_roster(lines: list[str], *, for_binding: bool) -> tuple[dict[str, Person], set[str]]:
+    people, seen, sub, in_sub = {}, {}, set(), False
     for line in lines:
         if re.search(r"C O N T E N T S|CONTENTS|Staff Director|Chief Counsel|Chief of Staff", line):
             break
@@ -170,17 +181,20 @@ def roster(lines: list[str]) -> tuple[list[Person], set[str]]:
             raw = m.group(1).replace("``", '"').replace("''", '"')
             name = " ".join(w.capitalize() if w.isupper() and len(w) > 2 else w for w in raw.split())
             role = next((r for w, r in ROLE_WORDS.items() if w in re.sub(r"\s", "", (m.group(3) or "").lower())), "member")
-            k = person_key(name)
-            if k in seen:
-                if in_sub:
-                    sub.add(k)
-                    if role != "member":
-                        seen[k].role = role
-                continue
-            p = Person(name=name, role=role, state=m.group(2))
-            people.append(p); seen[k] = p
+            # For attribution, different members with the same slug must
+            # compete in the index. Repeat listings under a subcommittee
+            # identify the same printed name and state.
+            state = m.group(2)
+            identity = (printed_name_key(name), state) if for_binding else person_key(name)
+            if identity not in seen:
+                key = seen[identity] = unused_key(people, name)
+                people[key] = Person(name=name, role=role, state=state)
+            else:
+                key = seen[identity]
+                if in_sub and role != "member":
+                    people[key].role = role
             if in_sub:
-                sub.add(k)
+                sub.add(key)
     return people, sub
 
 
@@ -195,8 +209,10 @@ def parse_gpo_text(text: str | GpoTranscriptText, header: Header, mods_people: d
     lines = text.replace("\r", "").splitlines()
     indent = paragraph_indent(lines)
     offsets, parts, pos = [], [], 0
-    for l in lines:
-        offsets.append(pos); parts.append(l.strip()); pos += len(l.strip()) + 1
+    for line in lines:
+        offsets.append(pos)
+        parts.append(line.strip())
+        pos += len(line.strip()) + 1
     joined = " ".join(parts)
 
     ## the body starts at the convening sentence, else at the first recurring attribution
@@ -211,7 +227,7 @@ def parse_gpo_text(text: str | GpoTranscriptText, header: Header, mods_people: d
     ## Participants supplied by the caller stay unbound. The roster page is parsed
     ## here and handed to matching, which decides which entry a spoken name names.
     participants: dict[str, Person] = {key: person.model_copy(deep=True) for key, person in (mods_people or {}).items()}
-    roster_people, sub_members = roster(lines[:body_line])
+    roster_people, sub_members = _read_roster(lines[:body_line], for_binding=True)
     caller_present = list(header.present)
     convening_tail = ""
     if conv:
@@ -250,13 +266,15 @@ def parse_gpo_text(text: str | GpoTranscriptText, header: Header, mods_people: d
                 ops.append({"op": "insert", "index": len(inserts) - 1, "reference": reference})
                 open_insert = not in_appendix and bool(re.search(r"follows?:?\]?\)?$", inner))
             elif "GRAPHIC" in inner.upper():
-                inserts.append(Insert(kind="graphic", title=inner)); open_insert = False
+                inserts.append(Insert(kind="graphic", title=inner))
+                open_insert = False
             else:
                 turns.append(Turn(speaker="", text=inner, kind="direction"))
             continue
         sm = STATEMENT_HEAD.match(text)
         if sm and not in_appendix and len(text) < 250:
-            pending_statement = sm.group(1); continue
+            pending_statement = sm.group(1)
+            continue
         if in_appendix:
             if inserts:
                 inserts[-1].text += text + "\n"
@@ -276,5 +294,5 @@ def parse_gpo_text(text: str | GpoTranscriptText, header: Header, mods_people: d
             if last is not None:
                 last.text += " " + text
     return Transcript(header=header, participants=participants, turns=turns, inserts=inserts, source=Source(kind="gpo_print", url=source_url),
-                       speaker_binding={"titles": sorted(titles), "roster": [{"name": person.name, "role": person.role, "state": person.state, "key": person_key(person.name)} for person in roster_people],
+                       speaker_binding={"titles": sorted(titles), "roster": [{"name": person.name, "role": person.role, "state": person.state, "key": key} for key, person in roster_people.items()],
                                         "subcommittee_keys": sorted(sub_members), "convening_tail": convening_tail, "caller_present": caller_present, "ops": ops})
