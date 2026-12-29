@@ -47,6 +47,8 @@ MAX_R2_SHARD_BYTES = 300 * 1024 * 1024
 _SHA256_HEX_RE = re.compile(r'^[0-9a-f]{64}$')
 _TABLE_NAME_RE = re.compile(r'^[a-z][a-z0-9_]{0,63}$')
 _HTTP_USER_AGENT = 'congressional-tech-edge-packs/1.0'
+_CITATION_FILES = ('cited_authorities.parquet', 'cited_authorities.jsonl', 'cited_authorities.json')
+_CITATION_SHARDS = 'cited_authorities'
 
 CT_METADATA_TABLES: tuple[str, ...] = tuple(METADATA_SEARCH.keys())
 EDGE_PACK_REQUIRED_PARQUETS: tuple[str, ...] = tuple(
@@ -526,6 +528,20 @@ def resolve_live_release_id(
     return _validate_release_id(str(payload.get('release_id', '')))
 
 
+def _published_citation_files(by_name: Mapping[str, Any]) -> Iterator[str]:
+    """Live-pointer jobs may only fetch files listed in the selected release manifest."""
+    for name in _CITATION_FILES:
+        if name in by_name:
+            yield name
+            return
+    for name in by_name:
+        if not name.startswith(f'{_CITATION_SHARDS}/') or not name.endswith('.parquet'):
+            continue
+        if not re.fullmatch(r'[A-Za-z0-9_.-]+\.parquet', name.split('/', 1)[1]):
+            raise ValueError(f'Invalid cited authority shard name: {name!r}')
+        yield name
+
+
 def download_release_parquets(
     release_id: str,
     dest_dir: Path,
@@ -533,8 +549,9 @@ def download_release_parquets(
     public_origin: str = DEFAULT_PUBLIC_ORIGIN,
     release_prefix: str = DEFAULT_RELEASE_PREFIX,
     tables: Iterable[str] = EDGE_PACK_REQUIRED_PARQUETS,
+    include_cited_authorities: bool = False,
 ) -> Path:
-    """Download and SHA-256-verify only the Parquet tables needed for edge packs."""
+    """Download and SHA-256-verify the requested tables and optional published citations."""
     _validate_release_id(release_id)
     origin = _validate_https_origin(public_origin)
     safe_prefix = _validate_safe_rel_path(release_prefix.strip('/'), label='release_prefix')
@@ -568,13 +585,18 @@ def download_release_parquets(
     if missing_core:
         raise ValueError(f'Remote manifest.json missing required core tables: {", ".join(missing_core)}')
 
-    for table in sorted(requested_set):
-        name = f'{table}.parquet'
+    names = {f'{table}.parquet' for table in requested_set}
+    if include_cited_authorities:
+        names.update(_published_citation_files(by_name))
+
+    for name in sorted(names):
         entry = by_name.get(name)
         if entry is None:
             continue
         expected_sha = _validate_release_id(str(entry.get('sha256', '')).lower())
         target = dest_dir / name
+        if target.parent.is_symlink():
+            raise ValueError(f'Release download directory must not be a symlink: {target.parent}')
         if target.is_file() and not target.is_symlink():
             cur_sha, _ = _sha256_file(target)
             if cur_sha == expected_sha:
@@ -585,6 +607,16 @@ def download_release_parquets(
             raise ValueError(f'SHA-256 mismatch downloading {name}: expected {expected_sha}, got {got_sha}')
         _write_bytes_atomic(target, raw)
     return dest_dir
+
+
+def _discover_cited_authorities(release_dir: Path) -> Path | None:
+    """Prefer a single published file, then a directory containing prepared Parquet shards."""
+    for name in _CITATION_FILES:
+        path = release_dir / name
+        if path.is_file():
+            return path
+    shards = release_dir / _CITATION_SHARDS
+    return shards if any(shards.glob('*.parquet')) else None
 
 
 def build_edge_packs(
@@ -599,6 +631,7 @@ def build_edge_packs(
     val_codec: str = DEFAULT_FSHI_VAL_CODEC,
     audience_scope: AudienceScope = 'public',
     include_member_votes: bool = False,
+    cited_authorities: Path | None = None,
     skip_fshi: bool = False,
     allow_missing_fshi: bool = False,
     tmp_dir: Path | None = None,
@@ -607,6 +640,8 @@ def build_edge_packs(
     _validate_release_id(release_id)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    if cited_authorities is None:
+        cited_authorities = _discover_cited_authorities(release_dir)
     graph_manifest = export_edge_graph_from_release(
         release_dir,
         release_id=release_id,
@@ -614,6 +649,7 @@ def build_edge_packs(
         shard_count=shard_count,
         audience_scope=audience_scope,
         include_member_votes=include_member_votes,
+        cited_authorities=cited_authorities,
     )
     fshi_manifest: dict[str, Any] | None = None
     fshi_skipped_reason: str | None = None
@@ -648,6 +684,7 @@ def build_edge_packs(
             'nodes': graph_manifest['nodes'],
             'edges': graph_manifest['edges'],
             'reprintEdges': graph_manifest['reprintEdges'],
+            'citedAuthorityEdges': graph_manifest['citedAuthorityEdges'],
             'conduitNodes': graph_manifest['conduitNodes'],
             'shards': shard_count,
         },
@@ -697,6 +734,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--skip-fshi', action='store_true')
     parser.add_argument('--allow-missing-fshi', action='store_true')
     parser.add_argument('--include-member-votes', action='store_true')
+    parser.add_argument(
+        '--cited-authorities', type=Path,
+        help='Override automatic discovery of cited_authorities.parquet, .jsonl, .json or a '
+             'cited_authorities/ directory of Parquet shards. An explicit path must be readable.',
+    )
     parser.add_argument('--publish', action='store_true')
     parser.add_argument('--out', type=Path, default=None, help='Optional JSON summary receipt path')
     args = parser.parse_args(argv)
@@ -734,6 +776,7 @@ def main(argv: list[str] | None = None) -> int:
                 tmp_path / 'release',
                 public_origin=args.public_origin,
                 release_prefix=args.release_prefix,
+                include_cited_authorities=args.cited_authorities is None,
             )
         out_dir = args.out_dir if args.out_dir is not None else (tmp_path / 'out')
         summary = build_edge_packs(
@@ -743,6 +786,7 @@ def main(argv: list[str] | None = None) -> int:
             shard_count=args.shards,
             hot_head_size=args.hot_head_size,
             include_member_votes=args.include_member_votes,
+            cited_authorities=args.cited_authorities,
             skip_fshi=args.skip_fshi,
             allow_missing_fshi=args.allow_missing_fshi,
             tmp_dir=tmp_path / 'fshi-tmp',

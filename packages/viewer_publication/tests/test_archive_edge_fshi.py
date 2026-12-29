@@ -98,14 +98,136 @@ def _fake_fshi_pack(documents, out_dir, **kwargs):
 def test_load_tables_from_release_projects_columns_and_skips_member_votes_by_default(tmp_path):
     rel = tmp_path / 'release'
     _write_minimal_release(rel)
+    pq.write_table(pa.table({'unrelated': ['skip this file']}), rel / 'witness_organizations.parquet')
     loaded = load_tables_from_release(rel)
     assert 'member_votes' not in loaded
+    assert loaded['witness_organizations'] == []
     assert 'extra_col' not in loaded['members'][0]
     assert 'selected_text' not in loaded['detail'][0]
     assert loaded['detail'][0]['link_key'] == 'd1'
 
     loaded_all = load_tables_from_release(rel, include_member_votes=True)
     assert len(loaded_all['member_votes']) == 1
+
+
+@pytest.mark.parametrize('sidecar', [None, 'parquet', 'shards', 'jsonl', 'json'])
+def test_edge_pack_cli_discovers_only_published_citations(tmp_path, capsys, sidecar):
+    rel, out = tmp_path / 'release', tmp_path / 'out'
+    _write_minimal_release(rel)
+    (rel / 'cited-search-pin.json').write_text(json.dumps({'release_id': RELEASE_ID}))
+    rows = [
+        {'member_key': 'd1', 'cited_reference': ['usc_section:5-552']},
+        {'member_key': 'd1', 'cited_reference': ['bill_number:118-hr-1']},
+    ]
+    if sidecar == 'parquet':
+        pq.write_table(pa.Table.from_pylist(rows), rel / 'cited_authorities.parquet')
+    elif sidecar == 'shards':
+        shards = rel / 'cited_authorities'
+        shards.mkdir()
+        for i, row in enumerate(rows):
+            pq.write_table(pa.Table.from_pylist([row]), shards / f'archive-{i:02}.parquet')
+    elif sidecar == 'jsonl':
+        (rel / 'cited_authorities.jsonl').write_text('\n'.join(map(json.dumps, rows)))
+    elif sidecar == 'json':
+        (rel / 'cited_authorities.json').write_text(json.dumps(rows))
+
+    assert edge_fshi.main([
+        '--release-dir', str(rel), '--release-id', RELEASE_ID, '--out-dir', str(out),
+        '--shards', '2', '--skip-fshi',
+    ]) == 0
+    summary = json.loads(capsys.readouterr().out)
+    manifest = json.loads((out / 'edge_graph_manifest.json').read_text())
+    expected = {'authority:usc_section:5-552', 'bills:118-hr-1'} if sidecar else set()
+    assert summary['edge_graph']['citedAuthorityEdges'] == manifest['citedAuthorityEdges'] == len(expected)
+    edges = [json.loads(line) for line in (out / 'edges.jsonl').read_text().splitlines()]
+    assert {(e['source_key'], e['target_key']) for e in edges if e['predicate'] == 'CITED_AUTHORITY'} == {
+        ('detail:d1', target) for target in expected
+    }
+
+
+def test_explicit_citations_replace_discovery_and_fail_before_upload(tmp_path, monkeypatch, capsys):
+    rel, out = tmp_path / 'release', tmp_path / 'out'
+    _write_minimal_release(rel)
+    (rel / 'cited_authorities.jsonl').write_text('{"link_key":"d1","target":"usc_section:5-552"}')
+    explicit = tmp_path / 'custom.jsonl'
+    args = [
+        '--release-dir', str(rel), '--release-id', RELEASE_ID, '--out-dir', str(out),
+        '--shards', '2', '--skip-fshi', '--cited-authorities', str(explicit),
+    ]
+    monkeypatch.setattr(edge_fshi, '_create_r2_client', lambda: pytest.fail('Unexpected upload'))
+    with pytest.raises(FileNotFoundError):
+        edge_fshi.main([*args, '--publish'])
+    valid = '{"link_key":"d1","target":"executive_order:13747"}\n'
+    explicit.write_text(valid + '{"truncated":')
+    with pytest.raises(json.JSONDecodeError):
+        edge_fshi.main([*args, '--publish'])
+    assert not (out / 'edge_graph_manifest.json').exists()
+
+    explicit.write_text(valid)
+    assert edge_fshi.main(args) == 0
+    assert json.loads(capsys.readouterr().out)['edge_graph']['citedAuthorityEdges'] == 1
+    edges = [json.loads(line) for line in (out / 'edges.jsonl').read_text().splitlines()]
+    assert {e['target_key'] for e in edges if e['predicate'] == 'CITED_AUTHORITY'} == {
+        'authority:executive_order:13747',
+    }
+
+
+def test_citation_sidecars_distinguish_invalid_evidence_from_valid_empty_input(tmp_path):
+    rel, out = tmp_path / 'release', tmp_path / 'out'
+    _write_minimal_release(rel)
+    path = tmp_path / 'citations.parquet'
+
+    def build():
+        return edge_fshi.build_edge_packs(
+            rel, release_id=RELEASE_ID, out_dir=out, shard_count=2, skip_fshi=True, cited_authorities=path,
+        )
+
+    path.write_bytes(b'corrupt')
+    with pytest.raises(pa.ArrowInvalid):
+        build()
+    pq.write_table(pa.table({'link_key': ['d1'], 'body': ['no citation fields']}), path)
+    with pytest.raises(ValueError, match='document and citation fields'):
+        build()
+    pq.write_table(pa.table({
+        'link_key': ['d1'], 'cited_reference': [['usc_section:5-552']], 'citation_occurrences': ['[false]'],
+    }), path)
+    with pytest.raises(ValueError, match='citation_occurrences'):
+        build()
+    assert not (out / 'edge_graph_manifest.json').exists()
+
+    pq.write_table(pa.table({'link_key': ['d1'], 'cited_reference': [[]], 'citation_occurrences': ['[]']}), path)
+    assert build()['edge_graph']['citedAuthorityEdges'] == 0
+
+
+def test_live_edge_packs_verify_citation_shards_before_use(tmp_path, monkeypatch, capsys):
+    rel = tmp_path / 'release'
+    _write_minimal_release(rel)
+    manifest = json.loads((rel / 'manifest.json').read_text())
+    name = 'cited_authorities/archive-00.parquet'
+    shard = rel / name
+    shard.parent.mkdir()
+    pq.write_table(pa.table({'member_key': ['d1'], 'cited_reference': [['usc_section:5-552']]}), shard)
+    base = f'{edge_fshi.DEFAULT_PUBLIC_ORIGIN}/{edge_fshi.DEFAULT_RELEASE_PREFIX}/{RELEASE_ID}/'
+
+    def get(url):
+        assert url.startswith(base)
+        path = url.removeprefix(base)
+        return json.dumps(manifest).encode() if path == 'manifest.json' else (rel / path).read_bytes()
+
+    monkeypatch.setattr(edge_fshi, '_http_get_bytes', get)
+    args = ['--release-id', RELEASE_ID, '--skip-fshi', '--shards', '2']
+    # A file on the origin is not part of the release until the manifest lists it.
+    assert edge_fshi.main(args) == 0
+    assert json.loads(capsys.readouterr().out)['edge_graph']['citedAuthorityEdges'] == 0
+    manifest['files'].append({'name': name, 'sha256': sha256(shard.read_bytes()).hexdigest()})
+    assert edge_fshi.main(args) == 0
+    assert json.loads(capsys.readouterr().out)['edge_graph']['citedAuthorityEdges'] == 1
+    shard.write_bytes(b'tampered')
+    with pytest.raises(ValueError, match='SHA-256 mismatch downloading cited_authorities/'):
+        edge_fshi.main(args)
+    manifest['files'][-1]['name'] = 'cited_authorities/../unlisted.parquet'
+    with pytest.raises(ValueError, match='Invalid cited authority shard name'):
+        edge_fshi.main(args)
 
 
 def test_iter_ct_metadata_documents_formats_all_eight_tables(tmp_path):
