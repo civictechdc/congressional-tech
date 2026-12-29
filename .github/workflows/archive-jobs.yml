@@ -225,6 +225,19 @@ jobs:
             --follow-live-sidecar \
             --publish \
             --out "$RUNNER_TEMP/ddk-sidecar.json"
+      - name: Publish additive R2-Range edge packs
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          .venv/bin/python -I scripts/publication/publish-edge-packs.py \
+            --release-dir output/archive-release \
+            --from-live-pointer \
+            --allow-missing-fshi \
+            --publish \
+            --out "$RUNNER_TEMP/edge-packs.json"
       - name: Retain run evidence (access follows repository)
         if: ${{ always() && steps.publisher_binding.outputs.publisher_work != '' }}
         uses: actions/upload-artifact@v7
@@ -249,6 +262,7 @@ jobs:
             output/archive-release/manifest.json
             ${{ runner.temp }}/cited-search-pin.json
             ${{ runner.temp }}/ddk-sidecar.json
+            ${{ runner.temp }}/edge-packs.json
             ${{ runner.temp }}/*-disk-admission.json
             ${{ runner.temp }}/*-watchdog.json
             ${{ runner.temp }}/*-watchdog.timeline.jsonl
@@ -451,13 +465,27 @@ jobs:
             --follow-live-sidecar \
             --publish \
             --out "$RUNNER_TEMP/ddk-sidecar.json"
+      - name: Publish additive R2-Range edge packs from live pointer
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          .venv/bin/python -I scripts/publication/publish-edge-packs.py \
+            --from-live-pointer \
+            --allow-missing-fshi \
+            --publish \
+            --out "$RUNNER_TEMP/edge-packs.json"
       - name: Retain DDK sidecar evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: archive-ddk-sidecar-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: ignore
-          path: ${{ runner.temp }}/ddk-sidecar.json
+          path: |
+            ${{ runner.temp }}/ddk-sidecar.json
+            ${{ runner.temp }}/edge-packs.json
 
   commit-staged:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.operation == 'commit-staged'
@@ -511,13 +539,27 @@ jobs:
             --follow-live-sidecar \
             --publish \
             --out "$RUNNER_TEMP/ddk-sidecar.json"
+      - name: Publish additive R2-Range edge packs from live pointer
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          .venv/bin/python -I scripts/publication/publish-edge-packs.py \
+            --from-live-pointer \
+            --allow-missing-fshi \
+            --publish \
+            --out "$RUNNER_TEMP/edge-packs.json"
       - name: Retain commit-staged DDK sidecar evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: archive-commit-staged-ddk-sidecar-${{ github.run_id }}-${{ github.run_attempt }}
           if-no-files-found: ignore
-          path: ${{ runner.temp }}/ddk-sidecar.json
+          path: |
+            ${{ runner.temp }}/ddk-sidecar.json
+            ${{ runner.temp }}/edge-packs.json
       - name: Confirm the hosted MCP serves the selected release
         env:
           ARCHIVE_POINTER_URL: ${{ vars.ARCHIVE_POINTER_URL }}

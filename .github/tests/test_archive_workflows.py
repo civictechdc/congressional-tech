@@ -446,6 +446,7 @@ def test_publish_retains_only_named_run_evidence_on_success_or_failure():
         'output/archive-release/manifest.json',
         '${{ runner.temp }}/cited-search-pin.json',
         '${{ runner.temp }}/ddk-sidecar.json',
+        '${{ runner.temp }}/edge-packs.json',
         '${{ runner.temp }}/*-disk-admission.json',
         '${{ runner.temp }}/*-watchdog.json',
         '${{ runner.temp }}/*-watchdog.timeline.jsonl',
@@ -511,6 +512,29 @@ def test_ddk_sidecar_runs_after_pointer_commit_and_via_workflow_dispatch():
     assert dispatch_step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
     assert '--from-live-pointer' in dispatch_step['run'] and '--follow-live-sidecar' in dispatch_step['run']
     assert '--verify-member-bytes' not in dispatch_step['run']
+
+
+def test_edge_packs_publish_after_pointer_commit_across_publish_sidecar_and_commit_staged():
+    wf = workflow('archive-jobs.yml')
+    pub_steps = wf['jobs']['publish']['steps']
+    commit_idx = next(i for i, s in enumerate(pub_steps) if '--commit-staged' in s.get('run', ''))
+    edge_idx = next(i for i, s in enumerate(pub_steps) if 'publish-edge-packs.py' in s.get('run', ''))
+    evidence_idx = next(i for i, s in enumerate(pub_steps) if s.get('uses', '').startswith('actions/upload-artifact@'))
+    mcp_idx = len(pub_steps) - 1
+    assert commit_idx < edge_idx < evidence_idx < mcp_idx
+    pub_edge = pub_steps[edge_idx]
+    assert pub_edge.get('continue-on-error') == 'true'
+    assert pub_edge['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
+    assert '--release-dir output/archive-release' in pub_edge['run']
+    assert '--from-live-pointer' in pub_edge['run'] and '--publish' in pub_edge['run']
+    assert '--allow-missing-fshi' in pub_edge['run']
+
+    for job_name in ('ddk-sidecar', 'commit-staged'):
+        steps = wf['jobs'][job_name]['steps']
+        step = next(s for s in steps if 'publish-edge-packs.py' in s.get('run', ''))
+        assert step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
+        assert '--from-live-pointer' in step['run'] and '--publish' in step['run']
+        assert '--allow-missing-fshi' in step['run']
 
 
 def test_commit_staged_dispatch_promotes_remote_staged_release_with_spicyengine_and_mcp_checks():

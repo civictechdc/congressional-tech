@@ -1626,20 +1626,69 @@ def export_edge_graph(
     return manifest
 
 
-def load_tables_from_release(release_dir: Path) -> dict[str, list[dict[str, Any]]]:
-    """Load the 13 canonical lookup tables + optional ``witness_organizations`` via PyArrow."""
+_TABLE_NEEDED_COLUMNS: dict[str, tuple[str, ...]] = {
+    'members': ('bioguide_id', 'terms'),
+    'people': ('person_key', 'bioguide_id'),
+    'witnesses': ('witness_key', 'event_id', 'person_key', 'bioguide_id', 'matched_bioguide_id', 'last_listed_on'),
+    'organizations': ('org_id', 'parent_org_id', 'has_conflict'),
+    'organization_ids': ('org_id', 'scheme', 'value'),
+    'meetings': ('event_id', 'meeting_date', 'chamber', 'committees', 'subject_keys'),
+    'bills': ('bill_id', 'introduced', 'latest_action_date', 'sponsor_bioguide_id', 'committees', 'related_bills'),
+    'nominations': ('nomination_id', 'received', 'latest_action_date', 'committees'),
+    'committees': ('system_code', 'parent_system_code', 'chamber'),
+    'rosters': ('congress', 'system_code', 'bioguide_id'),
+    'roll_call_votes': ('vote_id', 'vote_day', 'vote_date', 'bill_id', 'chamber'),
+    'member_votes': ('vote_id', 'member_key', 'bioguide_id', 'state'),
+    'detail': (
+        'link_key',
+        'document_date',
+        'published_on',
+        'meeting_keys',
+        'measure_keys',
+        'committee_keys',
+        'bioguide_ids',
+        'witness_keys',
+        'version_keys',
+        'package_id',
+        'saved_body',
+        'alternates',
+        'cited_reference',
+        'citation_occurrences',
+    ),
+    'witness_organizations': ('witness_key', 'org_id'),
+}
+
+
+def load_tables_from_release(
+    release_dir: Path,
+    *,
+    include_member_votes: bool = False,
+) -> dict[str, list[dict[str, Any]]]:
+    """Load canonical lookup tables + optional ``witness_organizations`` via column-projected PyArrow.
+
+    Skips ``member_votes`` (10M+ individual ballot rows) by default so the edge graph
+    fits cleanly inside Cloudflare R2-Range / Worker budgets; pass ``include_member_votes=True``
+    only when explicitly requesting full ballot-level nodes.
+    """
     import pyarrow.parquet as pq
 
     loaded: dict[str, list[dict[str, Any]]] = {}
     for table in (*EDGE_GRAPH_TABLES, *_OPTIONAL_LINK_TABLES):
+        if table == 'member_votes' and not include_member_votes:
+            continue
         single = release_dir / f'{table}.parquet'
         paths = [single] if single.is_file() else sorted(release_dir.glob(f'{table}-*.parquet'))
         if not paths:
             continue
+        wanted = _TABLE_NEEDED_COLUMNS.get(table)
         rows: list[dict[str, Any]] = []
         for path in paths:
             reader = pq.ParquetFile(path)
-            for batch in reader.iter_batches(batch_size=4096, use_threads=False):
+            avail = set(reader.schema_arrow.names)
+            cols = [c for c in wanted if c in avail] if wanted else None
+            if wanted and not cols:
+                continue
+            for batch in reader.iter_batches(batch_size=4096, columns=cols, use_threads=False):
                 rows.extend(batch.to_pylist())
         loaded[table] = rows
     return loaded
@@ -1653,9 +1702,10 @@ def export_edge_graph_from_release(
     shard_count: int = 1,
     audience_scope: AudienceScope = 'public',
     cited_authorities: Iterable[Mapping[str, Any]] = (),
+    include_member_votes: bool = False,
 ) -> dict[str, Any]:
     """Build and export the CT edge graph directly from a local Parquet release directory."""
-    tables = load_tables_from_release(release_dir)
+    tables = load_tables_from_release(release_dir, include_member_votes=include_member_votes)
     graph = build_edge_graph(tables, release_id=release_id, cited_authorities=cited_authorities)
     return export_edge_graph(graph, out_dir, shard_count=shard_count, audience_scope=audience_scope)
 
@@ -1681,6 +1731,7 @@ def main() -> None:
     parser.add_argument('--release-id', required=True)
     parser.add_argument('--out-dir', required=True, type=Path)
     parser.add_argument('--shards', type=int, default=1)
+    parser.add_argument('--include-member-votes', action='store_true')
     parser.add_argument('--cited-authorities', type=Path, default=None, help='Optional JSON array or JSONL file of cited_authorities edges')
     args = parser.parse_args()
     manifest = export_edge_graph_from_release(
@@ -1689,6 +1740,7 @@ def main() -> None:
         out_dir=args.out_dir,
         shard_count=args.shards,
         cited_authorities=_load_cited_authorities_file(args.cited_authorities),
+        include_member_votes=args.include_member_votes,
     )
     print(json.dumps({
         'release_id': manifest['release_id'],
