@@ -497,3 +497,34 @@ def test_main_publish_and_stale_release_dir_and_live_pointer_mismatch(tmp_path, 
     }
     assert puts[-1]['Key'] in summary['manifest_keys']
     assert puts[-2]['Key'] in summary['manifest_keys']
+
+
+def test_build_edge_packs_auto_splits_csr_halves_when_over_shard_cap(tmp_path, monkeypatch):
+    rel = tmp_path / 'release'
+    out = tmp_path / 'out'
+    _write_minimal_release(rel, release_id=RELEASE_ID)
+    # Dense citation edges make graph.bin larger than any exact_keys shard while keeping the test fast.
+    auths = [f'usc_section:42-{i}' for i in range(1, 201)]
+    detail_rows = [
+        {'link_key': f'd{i}', 'document_date': '2024-03-10', 'meeting_keys': ['118001'], 'cited_reference': auths}
+        for i in range(1, 41)
+    ]
+    pq.write_table(pa.Table.from_pylist(detail_rows), rel / 'detail.parquet')
+    edge_fshi.build_edge_packs(rel, release_id=RELEASE_ID, out_dir=out, shard_count=2, skip_fshi=True)
+    full_csr_size = (out / 'graph.bin').stat().st_size
+    max_other = max(
+        size for r, _, size in edge_fshi.validate_edge_pack_limits(out, release_id=RELEASE_ID) if r != 'graph.bin'
+    )
+    cap = max((full_csr_size // 2) + 4096, max_other + 4096)
+    assert cap < full_csr_size
+    monkeypatch.setattr(edge_fshi, 'MAX_R2_SHARD_BYTES', cap)
+
+    summary = edge_fshi.build_edge_packs(rel, release_id=RELEASE_ID, out_dir=out, shard_count=2, skip_fshi=True)
+    assert summary['edge_graph']['nodes'] > 0
+    assert not (out / 'graph.bin').exists()
+    assert (out / 'graph.fwd.bin').is_file()
+    assert (out / 'graph.inv.bin').is_file()
+    plan = edge_fshi.validate_edge_pack_limits(out, release_id=RELEASE_ID)
+    rels = [r for r, _, _ in plan]
+    assert 'graph.fwd.bin' in rels and 'graph.inv.bin' in rels and 'graph.bin' not in rels
+    assert rels[-1] == 'edge_graph_manifest.json'

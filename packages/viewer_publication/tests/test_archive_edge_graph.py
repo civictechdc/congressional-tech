@@ -622,3 +622,68 @@ def test_cited_authorities_rejects_symlinks_and_non_file_shards_eagerly(tmp_path
     }
     graph = build_edge_graph({}, release_id='c' * 64, cited_authorities=[row])
     assert graph.cited_authority_edge_count == 0
+
+
+def test_export_edge_graph_splits_csr_halves_when_exceeding_cap(tmp_path):
+    from hashlib import sha256
+    from viewer_publication.archive_edge_graph import encode_csr_v2_bytes, parse_fsgx_header
+
+    graph = build_edge_graph(
+        {
+            'members': [{'bioguide_id': 'M000001', 'terms': [{'state': 'CA'}]}],
+            'bills': [{'bill_id': '118-hr-1', 'sponsor_bioguide_id': 'M000001'}],
+        },
+        release_id='d' * 64,
+    )
+    single_csr, _ = encode_csr_v2_bytes(graph)
+    assert len(single_csr) > 0
+
+    out = tmp_path / 'out'
+    # 1. Exact boundary max_single_graph_bytes == len(single_csr) stays single-file graph.bin.
+    single_manifest = export_edge_graph(graph, out, shard_count=2, max_single_graph_bytes=len(single_csr))
+    assert 'graph' in single_manifest['assets']
+    assert 'graphFwd' not in single_manifest['assets']
+    assert (out / 'graph.bin').is_file()
+
+    # 2. Auto-split when total CSR bytes exceed max_single_graph_bytes; removes stale graph.bin.
+    split_manifest = export_edge_graph(graph, out, shard_count=2, max_single_graph_bytes=len(single_csr) - 1)
+    assert 'graph' not in split_manifest['assets']
+    assert split_manifest['assets']['graphFwd']['url'] == 'graph.fwd.bin'
+    assert split_manifest['assets']['graphInv']['url'] == 'graph.inv.bin'
+    assert not (out / 'graph.bin').exists()
+    fwd_bytes = (out / 'graph.fwd.bin').read_bytes()
+    inv_bytes = (out / 'graph.inv.bin').read_bytes()
+    assert fwd_bytes + inv_bytes == single_csr
+    fsgx_hdr = parse_fsgx_header((out / 'graph.fsgx').read_bytes())
+    assert fsgx_hdr['graphSha256'] == sha256(single_csr).hexdigest()
+
+    # 3. Switching back to single-file cleans stale halves.
+    restored = export_edge_graph(graph, out, shard_count=2, split_csr_halves=False)
+    assert 'graph' in restored['assets']
+    assert (out / 'graph.bin').is_file()
+    assert not (out / 'graph.fwd.bin').exists()
+    assert not (out / 'graph.inv.bin').exists()
+
+    # 4. Invalid arguments fail closed.
+    for bad_cap in (-1, True, False):
+        with pytest.raises(ValueError, match='max_single_graph_bytes'):
+            export_edge_graph(graph, out, shard_count=2, max_single_graph_bytes=bad_cap)
+    with pytest.raises(ValueError, match='split_csr_halves'):
+        export_edge_graph(graph, out, shard_count=2, split_csr_halves='yes')  # type: ignore[arg-type]
+
+    # 5. Stale symlink or directory at CSR target paths fails closed before writing new files.
+    sym_out = tmp_path / 'sym_out'
+    sym_out.mkdir()
+    outside = tmp_path / 'outside.bin'
+    outside.write_bytes(b'x')
+    (sym_out / 'graph.bin').symlink_to(outside)
+    with pytest.raises(ValueError, match='symlink'):
+        export_edge_graph(graph, sym_out, shard_count=2, split_csr_halves=True)
+    assert not (sym_out / 'graph.fwd.bin').exists()
+    assert not (sym_out / 'graph.inv.bin').exists()
+
+    dir_out = tmp_path / 'dir_out'
+    (dir_out / 'graph.bin').mkdir(parents=True)
+    with pytest.raises(ValueError, match='non-file'):
+        export_edge_graph(graph, dir_out, shard_count=2, split_csr_halves=True)
+    assert not (dir_out / 'graph.fwd.bin').exists()

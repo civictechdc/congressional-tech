@@ -101,7 +101,11 @@ function loadDirIntoBucket(dir: string, bucket: FakeR2Bucket, remotePrefix: stri
   walk(dir);
 }
 
-function buildPythonEdgeFixture(releaseId = RELEASE_ID, entityRows?: unknown): { bucket: FakeR2Bucket; nodeIds: Record<string, number> } {
+function buildPythonEdgeFixture(
+  releaseId = RELEASE_ID,
+  entityRows?: unknown,
+  splitCsrHalves = false,
+): { bucket: FakeR2Bucket; nodeIds: Record<string, number> } {
   const dir = mkdtempSync(path.join(tmpdir(), "ct-edge-fixture-"));
   try {
     const script = `
@@ -137,12 +141,13 @@ tables = {
 }
 if sys.argv[2]:
     tables = {name: [row] for name, row in json.loads(sys.argv[2]).items()}
+split_halves = sys.argv[3] == '1'
 g = build_edge_graph(tables, release_id='${releaseId}')
-export_edge_graph(g, out, shard_count=4)
+export_edge_graph(g, out, shard_count=4, split_csr_halves=split_halves)
 print(json.dumps({k: i for i, k in enumerate(g.node_keys)}))
 `;
     const pythonPath = [VIEWER_PUB_SRC, ...VENDORED_CITATIONS_WHLS, process.env.PYTHONPATH].filter(Boolean).join(path.delimiter);
-    const stdout = execFileSync(PYTHON_BIN, ["-c", script, dir, JSON.stringify(entityRows) ?? ""], {
+    const stdout = execFileSync(PYTHON_BIN, ["-c", script, dir, JSON.stringify(entityRows) ?? "", splitCsrHalves ? "1" : "0"], {
       encoding: "utf8",
       env: { ...process.env, PYTHONPATH: pythonPath, PYTHONDONTWRITEBYTECODE: "1" },
     });
@@ -737,4 +742,122 @@ test("POST /mcp matches FastMCP HTTP and DuckDB for the same Python-exported rel
     bucket.put(`${prefix}/schema.json`, "{}");
     await assertIntegrityError(member);
   });
+});
+
+test("split csr-v2 halves (graph.fwd.bin + graph.inv.bin) match single graph.bin and fail closed on malformed manifests", async () => {
+  const single = buildPythonEdgeFixture(RELEASE_ID, undefined, false);
+  const split = buildPythonEdgeFixture(RELEASE_ID, undefined, true);
+  assert.deepEqual(split.nodeIds, single.nodeIds);
+  assert.ok(!split.bucket.objects.has(`${RELEASE_PREFIX}/graph.bin`));
+  assert.ok(split.bucket.objects.has(`${RELEASE_PREFIX}/graph.fwd.bin`));
+  assert.ok(split.bucket.objects.has(`${RELEASE_PREFIX}/graph.inv.bin`));
+
+  const noFallback = async (): Promise<Response> => {
+    throw new Error("Container fallback must not run for split CSR halves");
+  };
+  const singleEnv = { EDGE_BUCKET: single.bucket, publication: async () => PUB_URL };
+  const splitEnv = { EDGE_BUCKET: split.bucket, publication: async () => PUB_URL };
+
+  // Forward, inverse, reprint-flagged inverse, and both-direction neighbors on split halves must match single graph.bin identically.
+  for (const [label, payload] of [
+    ["member_both", { release_id: RELEASE_ID, nodeId: split.nodeIds["members:M000001"], direction: "both", limit: 20 }],
+    ["detail_fwd", { release_id: RELEASE_ID, nodeId: split.nodeIds["detail:d1"], direction: "forward", limit: 20 }],
+    ["authority_inv", { release_id: RELEASE_ID, nodeId: split.nodeIds["authority:public_law:117-58"], direction: "inverse", limit: 20 }],
+    ["reprint_inv", { release_id: RELEASE_ID, nodeId: split.nodeIds["detail:d2"], direction: "inverse", limit: 20 }],
+  ] as const) {
+    split.bucket.rangeLog.length = 0;
+    const resSingle = await handleEdgeRequest(
+      new Request("https://edge.example/v1/graph/neighbors", { method: "POST", body: JSON.stringify(payload) }),
+      singleEnv,
+      noFallback,
+    );
+    const resSplit = await handleEdgeRequest(
+      new Request("https://edge.example/v1/graph/neighbors", { method: "POST", body: JSON.stringify(payload) }),
+      splitEnv,
+      noFallback,
+    );
+    assert.equal(resSingle.status, 200, label);
+    assert.equal(resSplit.status, 200, label);
+    const splitJson = await resSplit.json() as { neighbors: Array<{ reprint: boolean; halfEdgeIdx: number; target: number }> };
+    const singleJson = await resSingle.json();
+    assert.deepEqual(splitJson, singleJson, label);
+    if (label === "reprint_inv") {
+      assert.ok(
+        splitJson.neighbors.some((n) => n.reprint === true && n.target === split.nodeIds["detail:d1"] && n.halfEdgeIdx >= 0),
+        "reprint_inv must read non-zero FSGX0001 edge_flags_u8 on graph.inv.bin",
+      );
+    }
+    if (payload.direction === "forward") {
+      assert.ok(split.bucket.rangeLog.some((r) => r.key.endsWith("/graph.fwd.bin")), label);
+      assert.ok(!split.bucket.rangeLog.some((r) => r.key.endsWith("/graph.inv.bin")), label);
+    } else if (payload.direction === "inverse") {
+      assert.ok(split.bucket.rangeLog.some((r) => r.key.endsWith("/graph.inv.bin")), label);
+      assert.ok(!split.bucket.rangeLog.some((r) => r.key.endsWith("/graph.fwd.bin")), label);
+    } else {
+      assert.ok(split.bucket.rangeLog.some((r) => r.key.endsWith("/graph.fwd.bin")), label);
+      assert.ok(split.bucket.rangeLog.some((r) => r.key.endsWith("/graph.inv.bin")), label);
+    }
+  }
+
+  // Non-vacuous multi-hop shortest-path traversal crossing inverse and forward halves (meetings:118001 <- detail:d1 -> authority:public_law:117-58).
+  const pathPayload = {
+    release_id: RELEASE_ID,
+    startId: split.nodeIds["meetings:118001"],
+    targetId: split.nodeIds["authority:public_law:117-58"],
+    maxHops: 2,
+  };
+  const pathSingle = await handleEdgeRequest(
+    new Request("https://edge.example/v1/graph/paths", { method: "POST", body: JSON.stringify(pathPayload) }),
+    singleEnv,
+    noFallback,
+  );
+  const pathSplit = await handleEdgeRequest(
+    new Request("https://edge.example/v1/graph/paths", { method: "POST", body: JSON.stringify(pathPayload) }),
+    splitEnv,
+    noFallback,
+  );
+  assert.equal(pathSplit.status, 200);
+  const splitPaths = await pathSplit.json() as { paths: number[][] };
+  assert.ok(splitPaths.paths.length > 0, "split-half shortest-path test must traverse a non-empty path");
+  assert.deepEqual(splitPaths.paths[0], [
+    split.nodeIds["meetings:118001"],
+    split.nodeIds["detail:d1"],
+    split.nodeIds["authority:public_law:117-58"],
+  ]);
+  assert.deepEqual(splitPaths, await pathSingle.json());
+
+  // Fail-closed integrity & disclosure checks for malformed, ambiguous, traversal, and private split manifests.
+  const manifestKey = `${RELEASE_PREFIX}/edge_graph_manifest.json`;
+  const origManifest = JSON.parse(new TextDecoder().decode(split.bucket.objects.get(manifestKey)!.bytes));
+  const checkFailure = async (
+    mutatedAssets: Record<string, unknown>,
+    expectedStatus: number,
+    expectedError: string,
+    label: string,
+  ) => {
+    split.bucket.put(manifestKey, JSON.stringify({ ...origManifest, assets: mutatedAssets }));
+    const res = await handleEdgeRequest(
+      new Request("https://edge.example/v1/graph/neighbors", {
+        method: "POST",
+        body: JSON.stringify({ release_id: RELEASE_ID, nodeId: split.nodeIds["members:M000001"], direction: "forward" }),
+      }),
+      splitEnv,
+      noFallback,
+    );
+    assert.equal(res.status, expectedStatus, label);
+    const body = await res.json() as { error: string };
+    assert.equal(body.error, expectedError, label);
+  };
+
+  const { graphFwd, graphInv, ...baseAssets } = origManifest.assets;
+  await checkFailure({ ...baseAssets, graphFwd }, 503, "edge_integrity_error", "graphFwd_without_graphInv");
+  await checkFailure({ ...baseAssets, graphInv }, 503, "edge_integrity_error", "graphInv_without_graphFwd");
+  await checkFailure({ ...baseAssets, graph: graphFwd, graphFwd, graphInv }, 503, "edge_integrity_error", "both_graph_and_split_halves");
+  await checkFailure({ ...baseAssets, graphFwd, graphInv: graphFwd }, 503, "edge_integrity_error", "identical_graphFwd_and_graphInv");
+  await checkFailure({ ...baseAssets }, 503, "edge_integrity_error", "neither_graph_nor_halves");
+  await checkFailure({ ...baseAssets, graph: { url: "graph.bin" }, graphFwd: {} }, 503, "edge_integrity_error", "malformed_empty_graphFwd");
+  await checkFailure({ ...baseAssets, graph: { url: "graph.bin" }, graphFwd: "graph.fwd.bin" }, 503, "edge_integrity_error", "non_object_graphFwd");
+  await checkFailure({ ...baseAssets, graphFwd: { ...graphFwd, url: "../graph.fwd.bin" }, graphInv }, 503, "edge_integrity_error", "path_traversal_graphFwd");
+  await checkFailure({ ...baseAssets, graphFwd: { ...graphFwd, audienceScope: "enclave_private" }, graphInv }, 403, "disclosure_refused", "private_graphFwd");
+  await checkFailure({ ...baseAssets, graph: { url: "graph.bin" }, graphFwd: { audienceScope: "enclave_private" } }, 403, "disclosure_refused", "private_graphFwd_without_url");
 });

@@ -693,6 +693,7 @@ def build_edge_packs(
         audience_scope=audience_scope,
         include_member_votes=include_member_votes,
         cited_authorities=cited_authorities,
+        max_single_graph_bytes=MAX_R2_SHARD_BYTES,
     )
     fshi_manifest: dict[str, Any] | None = None
     fshi_skipped_reason: str | None = None
