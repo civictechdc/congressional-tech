@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -12,8 +12,24 @@ const RELEASE_ID = "f".repeat(64);
 const RELEASE_PREFIX = `viewer-publications/releases/${RELEASE_ID}`;
 const PUB_URL = `https://edge.example/${RELEASE_PREFIX}/manifest.json`;
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../../..");
-const PYTHON_BIN = process.env.PYTHON_BIN || path.join(REPO_ROOT, ".venv/bin/python");
 const VP_SRC = path.join(REPO_ROOT, "packages/viewer_publication/src");
+
+function resolvePythonBin(): string {
+  const candidates = [
+    process.env.PYTHON_BIN,
+    process.env.PYTHON,
+    path.join(REPO_ROOT, ".venv/bin/python"),
+    "python3",
+  ].filter((candidate): candidate is string => Boolean(candidate));
+  for (const candidate of candidates) {
+    if (candidate.includes(path.sep) && !existsSync(candidate)) continue;
+    const probe = spawnSync(candidate, ["--version"], { stdio: "ignore" });
+    if (!probe.error && probe.status === 0) return candidate;
+  }
+  throw new Error(`No usable Python 3 interpreter found (checked: ${candidates.join(", ")})`);
+}
+
+const PYTHON_BIN = resolvePythonBin();
 
 class FakeR2Bucket implements EdgeR2BucketLike {
   readonly objects = new Map<string, Uint8Array>();

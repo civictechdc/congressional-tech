@@ -44,7 +44,7 @@ class CitationCarryResult:
     prior_cited_edges: int
     carried_forward_docs: int
     carried_forward_edges: int
-    unscanned_new_body_count: int
+    bodies_without_carried_citations: int
     skipped_unmapped_targets: int = 0
 
 
@@ -148,6 +148,13 @@ def _validate_expected_size(raw: Any, *, label: str) -> int:
     return raw
 
 
+def _entry_expected_size(entry: Mapping[str, Any], *, label: str) -> int | None:
+    raw = entry.get('size') if entry.get('size') is not None else entry.get('nbytes')
+    if raw is None:
+        return None
+    return _validate_expected_size(raw, label=label)
+
+
 def _flush_carry_batch(
     writer: pq.ParquetWriter,
     members: list[str],
@@ -220,6 +227,7 @@ def _stream_edges_jsonl_to_carry(
     hasher = sha256()
     got_size = 0
     carried_docs: set[str] = set()
+    seen_refs_by_body: dict[str, set[str]] = defaultdict(set)
     carried_edges = 0
     skipped_unmapped = 0
     members: list[str] = []
@@ -254,6 +262,10 @@ def _stream_edges_jsonl_to_carry(
         new_lks = new_body_to_links.get(bsha)
         if not new_lks:
             return
+        seen_refs = seen_refs_by_body[bsha]
+        if ref in seen_refs:
+            return
+        seen_refs.add(ref)
         carried_docs.add(bsha)
         for new_lk in new_lks:
             members.append(new_lk)
@@ -311,6 +323,7 @@ def _remap_carry_parquet(
     refs: list[str] = []
     bodies: list[str] = []
     carried_docs: set[str] = set()
+    seen_refs_by_body: dict[str, set[str]] = defaultdict(set)
     carried_edges = 0
     try:
         with pq.ParquetFile(src_path) as reader:
@@ -333,6 +346,10 @@ def _remap_carry_parquet(
                     new_lks = new_body_to_links.get(bsha)
                     if not new_lks:
                         continue
+                    seen_refs = seen_refs_by_body[bsha]
+                    if ref in seen_refs:
+                        continue
+                    seen_refs.add(ref)
                     carried_docs.add(bsha)
                     for new_lk in new_lks:
                         members.append(new_lk)
@@ -383,9 +400,7 @@ def _download_prior_detail_body_map(
     for entry in detail_entries:
         name = entry['name']
         expected_sha = _validate_expected_sha(entry.get('sha256'), label=f'prior {name}')
-        expected_size = entry.get('size')
-        if expected_size is not None:
-            expected_size = _validate_expected_size(expected_size, label=f'prior {name}')
+        expected_size = _entry_expected_size(entry, label=f'prior {name}')
         _download_verified_asset(
             f'{prior_base}/{name}',
             detail_dir / name,
@@ -438,11 +453,7 @@ def prepare_prior_citations(
     if isinstance(carry_entry, Mapping) and isinstance(carry_entry.get('url'), str):
         safe_url = validate_safe_rel_path(carry_entry['url'])
         expected_sha = _validate_expected_sha(carry_entry.get('sha256'), label='prior citedAuthoritiesCarry')
-        expected_size = (
-            _validate_expected_size(carry_entry['size'], label='prior citedAuthoritiesCarry')
-            if carry_entry.get('size') is not None
-            else None
-        )
+        expected_size = _entry_expected_size(carry_entry, label='prior citedAuthoritiesCarry')
         raw_carry = tmp_dir / 'prior_cited_authorities_carry.parquet'
         _download_verified_asset(
             f'{prior_base}/{safe_url}',
@@ -465,7 +476,6 @@ def prepare_prior_citations(
             old_link_to_body=old_link_to_body,
             new_body_to_links=new_body_to_links,
         )
-        seen_bodies = set(old_link_to_body.values()) if old_link_to_body else carried_bodies
         return CitationCarryResult(
             path=out_path if n_edges > 0 else None,
             source='carried_forward_parquet',
@@ -473,7 +483,7 @@ def prepare_prior_citations(
             prior_cited_edges=prior_cited_edges,
             carried_forward_docs=n_docs,
             carried_forward_edges=n_edges,
-            unscanned_new_body_count=len(current_bodies - seen_bodies),
+            bodies_without_carried_citations=len(current_bodies - carried_bodies),
         )
 
     # 2. Check whether the prior release manifest itself listed cited_authorities* shards.
@@ -500,11 +510,7 @@ def prepare_prior_citations(
                     f'{prior_base}/{validate_safe_rel_path(name)}',
                     cit_dir / name,
                     expected_sha=_validate_expected_sha(entry.get('sha256'), label=f'prior {name}'),
-                    expected_size=(
-                        _validate_expected_size(entry['size'], label=f'prior {name}')
-                        if entry.get('size') is not None
-                        else None
-                    ),
+                    expected_size=_entry_expected_size(entry, label=f'prior {name}'),
                     http_open=http_open,
                     label=f'prior {name}',
                 )
@@ -522,7 +528,7 @@ def prepare_prior_citations(
                 prior_cited_edges=prior_cited_edges,
                 carried_forward_docs=n_docs,
                 carried_forward_edges=n_edges,
-                unscanned_new_body_count=len(current_bodies - set(old_link_to_body.values())),
+                bodies_without_carried_citations=len(current_bodies - carried_bodies),
             )
 
     # 3. Bootstrap from prior SHA-256-verified edges.jsonl streamed line-by-line (0 GiB disk/RAM buffer).
@@ -530,23 +536,29 @@ def prepare_prior_citations(
     if prior_cited_edges > 0 and isinstance(edges_entry, Mapping) and isinstance(edges_entry.get('url'), str):
         safe_edges = validate_safe_rel_path(edges_entry['url'])
         expected_sha = _validate_expected_sha(edges_entry.get('sha256'), label='prior edgesJsonl')
-        expected_size = (
-            _validate_expected_size(edges_entry['size'], label='prior edgesJsonl')
-            if edges_entry.get('size') is not None
-            else None
-        )
+        expected_size = _entry_expected_size(edges_entry, label='prior edgesJsonl')
         old_link_to_body = _download_prior_detail_body_map(
             prior_base, prior_release_id, tmp_dir, http_open=http_open,
         )
-        n_docs, n_edges, skipped_unmapped, _carried_bodies = _stream_edges_jsonl_to_carry(
-            f'{prior_base}/{safe_edges}',
-            out_path,
-            expected_sha=expected_sha,
-            expected_size=expected_size,
-            old_link_to_body=old_link_to_body,
-            new_body_to_links=new_body_to_links,
-            http_open=http_open,
-        )
+        try:
+            n_docs, n_edges, skipped_unmapped, carried_bodies = _stream_edges_jsonl_to_carry(
+                f'{prior_base}/{safe_edges}',
+                out_path,
+                expected_sha=expected_sha,
+                expected_size=expected_size,
+                old_link_to_body=old_link_to_body,
+                new_body_to_links=new_body_to_links,
+                http_open=http_open,
+            )
+        except HTTPError as exc:
+            if exc.code == 404:
+                raise RuntimeError(
+                    f'Prior release {prior_release_id} declares citedAuthorityEdges={prior_cited_edges} '
+                    f'in edge_graph_manifest.json, but neither citedAuthoritiesCarry nor {safe_edges} is '
+                    f'available on R2 (HTTP 404). Seed {CARRY_PARQUET_FILENAME} onto {prior_release_id} '
+                    '(or pass --allow-citation-drop explicitly for an intentional reset).'
+                ) from exc
+            raise
         return CitationCarryResult(
             path=out_path if n_edges > 0 else None,
             source='carried_forward_edges_jsonl',
@@ -554,7 +566,7 @@ def prepare_prior_citations(
             prior_cited_edges=prior_cited_edges,
             carried_forward_docs=n_docs,
             carried_forward_edges=n_edges,
-            unscanned_new_body_count=len(current_bodies - set(old_link_to_body.values())),
+            bodies_without_carried_citations=len(current_bodies - carried_bodies),
             skipped_unmapped_targets=skipped_unmapped,
         )
 
@@ -565,7 +577,7 @@ def prepare_prior_citations(
         prior_cited_edges=prior_cited_edges,
         carried_forward_docs=0,
         carried_forward_edges=0,
-        unscanned_new_body_count=len(current_bodies),
+        bodies_without_carried_citations=len(current_bodies),
     )
 
 
@@ -588,6 +600,7 @@ def _remap_citation_rows(
     refs: list[str] = []
     bodies: list[str] = []
     carried_docs: set[str] = set()
+    seen_refs_by_body: dict[str, set[str]] = defaultdict(set)
     carried_edges = 0
     try:
         for row in rows:
@@ -603,8 +616,12 @@ def _remap_citation_rows(
             row_refs = _citation_references(row)
             if not row_refs:
                 continue
-            carried_docs.add(bsha)
+            seen_refs = seen_refs_by_body[bsha]
             for ref in sorted(row_refs):
+                if ref in seen_refs:
+                    continue
+                seen_refs.add(ref)
+                carried_docs.add(bsha)
                 for new_lk in new_lks:
                     members.append(new_lk)
                     refs.append(ref)
@@ -623,6 +640,97 @@ def _remap_citation_rows(
         tmp_path.unlink(missing_ok=True)
         raise
     return len(carried_docs), carried_edges, carried_docs
+
+
+def _finalize_carry_parquet(
+    carry_path: Path,
+    tmp_path: Path,
+    *,
+    row_count: int,
+    audience_scope: str,
+) -> dict[str, Any] | None:
+    if row_count == 0:
+        tmp_path.unlink(missing_ok=True)
+        carry_path.unlink(missing_ok=True)
+        return None
+    os.chmod(tmp_path, 0o644)
+    os.replace(tmp_path, carry_path)
+    hasher = sha256()
+    nbytes = 0
+    with carry_path.open('rb') as handle:
+        while chunk := handle.read(_STREAM_CHUNK_BYTES):
+            hasher.update(chunk)
+            nbytes += len(chunk)
+    digest = hasher.hexdigest()
+    return {
+        'url': CARRY_PARQUET_FILENAME,
+        'sha256': f'sha256:{digest}',
+        'etag': f'"sha256:{digest}"',
+        'nbytes': nbytes,
+        'pinClass': 'citation_carry',
+        'audienceScope': audience_scope,
+        'rows': row_count,
+    }
+
+
+def write_carry_parquet_from_graph(
+    graph: Any,
+    release_dir: Path,
+    out_dir: Path,
+    *,
+    audience_scope: str,
+) -> dict[str, Any] | None:
+    """Emit compact ``cited_authorities_carry.parquet`` directly from ``EdgeGraph.edges``."""
+    from .archive_edge_graph import Predicate
+
+    carry_path = out_dir / CARRY_PARQUET_FILENAME
+    if carry_path.is_symlink():
+        raise ValueError(f'Refusing symlinked carry Parquet target: {carry_path}')
+    link_to_body, _ = read_detail_body_maps(release_dir)
+    if not link_to_body:
+        carry_path.unlink(missing_ok=True)
+        return None
+
+    fd, tmp_name = tempfile.mkstemp(dir=out_dir, prefix=f'.{CARRY_PARQUET_FILENAME}.', suffix='.tmp')
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    writer = pq.ParquetWriter(tmp_path, _CARRY_SCHEMA, compression='zstd')
+    members: list[str] = []
+    refs: list[str] = []
+    bodies: list[str] = []
+    row_count = 0
+    cited_pred = int(Predicate.CITED_AUTHORITY)
+    node_keys = graph.node_keys
+    try:
+        for edge in graph.edges:
+            if edge.predicate != cited_pred:
+                continue
+            src_raw = node_keys[edge.source]
+            dst_raw = node_keys[edge.target]
+            if not src_raw.startswith('detail:'):
+                continue
+            ref = _edge_target_to_citation_ref(dst_raw)
+            lk = _norm_link_key(src_raw)
+            if not ref or not lk:
+                continue
+            bsha = link_to_body.get(lk)
+            if not bsha:
+                continue
+            members.append(lk)
+            refs.append(ref)
+            bodies.append(bsha)
+            row_count += 1
+            if len(members) >= _BATCH_SIZE:
+                _flush_carry_batch(writer, members, refs, bodies)
+        _flush_carry_batch(writer, members, refs, bodies)
+        writer.close()
+        writer = None  # type: ignore[assignment]
+        return _finalize_carry_parquet(carry_path, tmp_path, row_count=row_count, audience_scope=audience_scope)
+    except BaseException:
+        if writer is not None:
+            writer.close()
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def write_carry_parquet_from_edges_jsonl(
@@ -666,7 +774,9 @@ def write_carry_parquet_from_edges_jsonl(
                 lk = _norm_link_key(src_raw)
                 if not ref or not lk:
                     continue
-                bsha = link_to_body.get(lk, '')
+                bsha = link_to_body.get(lk)
+                if not bsha:
+                    continue
                 members.append(lk)
                 refs.append(ref)
                 bodies.append(bsha)
@@ -676,29 +786,9 @@ def write_carry_parquet_from_edges_jsonl(
         _flush_carry_batch(writer, members, refs, bodies)
         writer.close()
         writer = None  # type: ignore[assignment]
-        if row_count == 0:
-            tmp_path.unlink(missing_ok=True)
-            carry_path.unlink(missing_ok=True)
-            return None
-        os.chmod(tmp_path, 0o644)
-        os.replace(tmp_path, carry_path)
+        return _finalize_carry_parquet(carry_path, tmp_path, row_count=row_count, audience_scope=audience_scope)
     except BaseException:
         if writer is not None:
             writer.close()
         tmp_path.unlink(missing_ok=True)
         raise
-
-    hasher = sha256()
-    size = 0
-    with carry_path.open('rb') as handle:
-        while chunk := handle.read(_STREAM_CHUNK_BYTES):
-            hasher.update(chunk)
-            size += len(chunk)
-    return {
-        'url': CARRY_PARQUET_FILENAME,
-        'sha256': hasher.hexdigest(),
-        'size': size,
-        'pinClass': 'citation_carry',
-        'audienceScope': audience_scope,
-        'rows': row_count,
-    }

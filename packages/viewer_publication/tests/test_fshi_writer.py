@@ -7,13 +7,17 @@ import json
 from pathlib import Path
 import struct
 import sys
+from urllib.error import HTTPError
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
 from viewer_publication import archive_edge_fshi as edge_fshi
-from viewer_publication.archive_edge_citations import CARRY_PARQUET_FILENAME
+from viewer_publication.archive_edge_citations import (
+    CARRY_PARQUET_FILENAME,
+    _remap_carry_parquet,
+)
 from viewer_publication.fshi_writer import (
     C2HB_BUCKET_MAGIC,
     FSHI_V1_MAGIC,
@@ -230,6 +234,8 @@ def test_delta_citations_bootstrap_edges_jsonl_then_self_sustaining_carry_parque
     assert (out_a / CARRY_PARQUET_FILENAME).is_file()
     g_manifest_a = json.loads((out_a / 'edge_graph_manifest.json').read_text(encoding='utf-8'))
     assert 'citedAuthoritiesCarry' in g_manifest_a['assets']
+    carry_asset = g_manifest_a['assets']['citedAuthoritiesCarry']
+    assert 'nbytes' in carry_asset and 'size' not in carry_asset
 
     # Simulate Day 1 transition from an old release that ONLY has edges.jsonl (no citedAuthoritiesCarry).
     g_manifest_a_legacy = dict(g_manifest_a)
@@ -270,7 +276,7 @@ def test_delta_citations_bootstrap_edges_jsonl_then_self_sustaining_carry_parque
     assert sum_b['citations']['source'] == 'carried_forward_edges_jsonl'
     assert sum_b['citations']['carriedForwardDocs'] == 2
     assert sum_b['citations']['carriedForwardEdges'] == 3
-    assert sum_b['citations']['unscannedNewBodyCount'] == 1
+    assert sum_b['citations']['bodiesWithoutCarriedCitations'] == 1
     assert sum_b['edge_graph']['citedAuthorityEdges'] == 3
     edges_b = [json.loads(line) for line in (out_b / 'edges.jsonl').read_text(encoding='utf-8').splitlines()]
     assert {
@@ -321,6 +327,77 @@ def test_delta_citations_bootstrap_edges_jsonl_then_self_sustaining_carry_parque
         edge_fshi.build_edge_packs(
             rel_c, release_id=RELEASE_C, out_dir=tmp_path / 'out_bad', shard_count=2, prior_release_id=RELEASE_B,
         )
+
+    # Negative control: nbytes mismatch on citedAuthoritiesCarry fails closed.
+    g_manifest_b = json.loads((out_b / 'edge_graph_manifest.json').read_text(encoding='utf-8'))
+    g_manifest_b_bad_size = dict(g_manifest_b)
+    g_manifest_b_bad_size['assets'] = dict(g_manifest_b['assets'])
+    g_manifest_b_bad_size['assets']['citedAuthoritiesCarry'] = {
+        **g_manifest_b['assets']['citedAuthoritiesCarry'],
+        'nbytes': g_manifest_b['assets']['citedAuthoritiesCarry']['nbytes'] + 1,
+    }
+
+    def serve_bad_size_b(url: str):
+        rel_path = url.removeprefix(base_b)
+        if rel_path == 'edge_graph_manifest.json':
+            return io.BytesIO(json.dumps(g_manifest_b_bad_size).encode('utf-8'))
+        return io.BytesIO((out_b / rel_path).read_bytes())
+
+    monkeypatch.setattr(edge_fshi, '_http_open', serve_bad_size_b)
+    with pytest.raises(ValueError, match='Size mismatch'):
+        edge_fshi.build_edge_packs(
+            rel_c, release_id=RELEASE_C, out_dir=tmp_path / 'out_bad_sz', shard_count=2, prior_release_id=RELEASE_B,
+        )
+
+    # Actionable RuntimeError when prior release has citedAuthorityEdges > 0 but neither carry Parquet nor edges.jsonl (HTTP 404).
+    def serve_404_edges(url: str):
+        rel_path = url.removeprefix(base_a)
+        if rel_path == 'edges.jsonl':
+            raise HTTPError(url, 404, 'Not Found', hdrs=None, fp=None)  # type: ignore[arg-type]
+        if rel_path == 'edge_graph_manifest.json':
+            return io.BytesIO(json.dumps(g_manifest_a_legacy).encode('utf-8'))
+        if rel_path == 'manifest.json':
+            return io.BytesIO((rel_a / 'manifest.json').read_bytes())
+        if rel_path == 'detail.parquet':
+            return io.BytesIO((rel_a / 'detail.parquet').read_bytes())
+        raise AssertionError(f'Unexpected fetch: {url}')
+
+    monkeypatch.setattr(edge_fshi, '_http_open', serve_404_edges)
+    with pytest.raises(RuntimeError, match='Seed cited_authorities_carry.parquet'):
+        edge_fshi.build_edge_packs(
+            rel_b, release_id=RELEASE_B, out_dir=tmp_path / 'out_404', shard_count=2, prior_release_id=RELEASE_A,
+        )
+
+
+def test_delta_citations_deduplicate_shared_body_preventing_k_squared_fanout(tmp_path):
+    body_hex = BODY_1.hex()
+    src = tmp_path / 'carry_in.parquet'
+    out = tmp_path / 'carry_out.parquet'
+    # k=3 old link_keys sharing one saved_body SHA-256 and one cited_reference.
+    pq.write_table(
+        pa.table({
+            'member_key': ['old1', 'old2', 'old3'],
+            'cited_reference': ['usc_section:5-552', 'usc_section:5-552', 'usc_section:5-552'],
+            'body_sha256': [body_hex, body_hex, body_hex],
+        }),
+        src,
+    )
+    n_docs, n_edges, carried_bodies = _remap_carry_parquet(
+        src,
+        out,
+        old_link_to_body={},
+        new_body_to_links={body_hex: ['new1', 'new2', 'new3']},
+    )
+    assert n_docs == 1
+    assert n_edges == 3
+    assert carried_bodies == {body_hex}
+    result = pq.read_table(out).to_pylist()
+    assert len(result) == 3
+    assert {(r['member_key'], r['cited_reference']) for r in result} == {
+        ('new1', 'usc_section:5-552'),
+        ('new2', 'usc_section:5-552'),
+        ('new3', 'usc_section:5-552'),
+    }
 
 
 def test_delta_citations_from_prior_manifest_shards(tmp_path, monkeypatch):

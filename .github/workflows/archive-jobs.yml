@@ -33,6 +33,11 @@ on:
         type: string
         default: ''
         required: false
+      prior_release_id:
+        description: Optional 64-hex prior release ID for citation carry-forward and ratchet when operation is ddk-sidecar
+        type: string
+        default: ''
+        required: false
 
 permissions:
   contents: read
@@ -203,14 +208,7 @@ jobs:
         env:
           ARCHIVE_POINTER_URL: ${{ vars.ARCHIVE_POINTER_URL }}
         run: |
-          prior=""
-          if [ -n "$ARCHIVE_POINTER_URL" ]; then
-            prior=$(curl -fsS "$ARCHIVE_POINTER_URL" | jq -er '.release_id // empty')
-          fi
-          if [ -n "$prior" ] && ! [[ "$prior" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "Invalid prior release_id from pointer: '$prior'" >&2
-            exit 1
-          fi
+          prior=$(.venv/bin/python -I -c "import os; from viewer_publication.archive_edge_fshi import resolve_live_release_id; print(resolve_live_release_id(pointer_url=os.environ.get('ARCHIVE_POINTER_URL') or None))")
           echo "release_id=$prior" >> "$GITHUB_OUTPUT"
       - name: Sync SpicyEngine and commit archive and body_text pointers
         env:
@@ -245,16 +243,13 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           PRIOR_RELEASE_ID: ${{ steps.prior_release.outputs.release_id }}
         run: |
-          args=(
-            --release-dir output/archive-release
-            --from-live-pointer
-            --publish
+          test -n "$PRIOR_RELEASE_ID"
+          .venv/bin/python -I scripts/publication/publish-edge-packs.py \
+            --release-dir output/archive-release \
+            --from-live-pointer \
+            --prior-release-id "$PRIOR_RELEASE_ID" \
+            --publish \
             --out "$RUNNER_TEMP/edge-packs.json"
-          )
-          if [ -n "$PRIOR_RELEASE_ID" ]; then
-            args+=(--prior-release-id "$PRIOR_RELEASE_ID")
-          fi
-          .venv/bin/python -I scripts/publication/publish-edge-packs.py "${args[@]}"
       - name: Retain run evidence (access follows repository)
         if: ${{ always() && steps.publisher_binding.outputs.publisher_work != '' }}
         uses: actions/upload-artifact@v7
@@ -487,11 +482,17 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          PRIOR_RELEASE_ID: ${{ inputs.prior_release_id }}
         run: |
-          .venv/bin/python -I scripts/publication/publish-edge-packs.py \
-            --from-live-pointer \
-            --publish \
+          args=(
+            --from-live-pointer
+            --publish
             --out "$RUNNER_TEMP/edge-packs.json"
+          )
+          if [ -n "$PRIOR_RELEASE_ID" ]; then
+            args+=(--prior-release-id "$PRIOR_RELEASE_ID")
+          fi
+          .venv/bin/python -I scripts/publication/publish-edge-packs.py "${args[@]}"
       - name: Retain DDK sidecar evidence
         if: always()
         uses: actions/upload-artifact@v7
@@ -526,14 +527,7 @@ jobs:
         env:
           ARCHIVE_POINTER_URL: ${{ vars.ARCHIVE_POINTER_URL }}
         run: |
-          prior=""
-          if [ -n "$ARCHIVE_POINTER_URL" ]; then
-            prior=$(curl -fsS "$ARCHIVE_POINTER_URL" | jq -er '.release_id // empty')
-          fi
-          if [ -n "$prior" ] && ! [[ "$prior" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "Invalid prior release_id from pointer: '$prior'" >&2
-            exit 1
-          fi
+          prior=$(.venv/bin/python -I -c "import os; from viewer_publication.archive_edge_fshi import resolve_live_release_id; print(resolve_live_release_id(pointer_url=os.environ.get('ARCHIVE_POINTER_URL') or None))")
           echo "release_id=$prior" >> "$GITHUB_OUTPUT"
       - name: Commit already-staged archive and body_text pointers after SpicyEngine sync
         env:
@@ -574,15 +568,12 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           PRIOR_RELEASE_ID: ${{ steps.prior_release.outputs.release_id }}
         run: |
-          args=(
-            --from-live-pointer
-            --publish
+          test -n "$PRIOR_RELEASE_ID"
+          .venv/bin/python -I scripts/publication/publish-edge-packs.py \
+            --from-live-pointer \
+            --prior-release-id "$PRIOR_RELEASE_ID" \
+            --publish \
             --out "$RUNNER_TEMP/edge-packs.json"
-          )
-          if [ -n "$PRIOR_RELEASE_ID" ]; then
-            args+=(--prior-release-id "$PRIOR_RELEASE_ID")
-          fi
-          .venv/bin/python -I scripts/publication/publish-edge-packs.py "${args[@]}"
       - name: Retain commit-staged DDK sidecar evidence
         if: always()
         uses: actions/upload-artifact@v7

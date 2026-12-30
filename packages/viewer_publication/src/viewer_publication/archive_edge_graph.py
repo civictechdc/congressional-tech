@@ -317,6 +317,31 @@ def _write_bytes_atomic(path: Path, data: bytes) -> dict[str, Any]:
     }
 
 
+def _write_lines_atomic(path: Path, chunks: Iterable[bytes]) -> dict[str, Any]:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f'.{path.name}.', suffix='.tmp', dir=str(path.parent))
+    tmp_path = Path(tmp_name)
+    hasher = sha256()
+    nbytes = 0
+    try:
+        with os.fdopen(fd, 'wb') as fp:
+            for chunk in chunks:
+                fp.write(chunk)
+                hasher.update(chunk)
+                nbytes += len(chunk)
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, path)
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
+    digest = hasher.hexdigest()
+    return {
+        'nbytes': nbytes,
+        'sha256': f'sha256:{digest}',
+        'etag': f'"sha256:{digest}"',
+    }
+
+
 def _pack_attrs(
     predicate: int,
     *,
@@ -1706,33 +1731,35 @@ def export_edge_graph(
         out_dir / 'exact_keys_manifest.json', canonical_json_bytes(shard_manifest) + b'\n',
     )
 
-    edge_lines: list[bytes] = []
-    for idx, edge in enumerate(graph.edges):
-        base = {
-            'release_id': graph.release_id,
-            'source_id': edge.source,
-            'target_id': edge.target,
-            'source_key': graph.node_keys[edge.source],
-            'target_key': graph.node_keys[edge.target],
-            'predicate': Predicate(edge.predicate).name,
-            'predicate_id': edge.predicate,
-            'provenance': edge.provenance,
-            'source_table': edge.source_table,
-            'edge_flags': edge.edge_flags,
-            'reprint': bool(edge.edge_flags & EDGE_FLAG_REPRINT_LINK),
-            'quarantined': idx in graph.quarantined_edge_indices,
-            'start_year': edge.start_year,
-            'end_year': None if edge.end_year == OPEN_ENDED_YEAR_SENTINEL else edge.end_year,
-        }
-        edge_lines.append(canonical_json_bytes({**base, 'direction': 'forward', 'asserted': edge.provenance == 'ASSERTED'}) + b'\n')
-        edge_lines.append(canonical_json_bytes({**base, 'direction': 'inverse', 'asserted': False}) + b'\n')
-    edges_asset = _write_bytes_atomic(out_dir / 'edges.jsonl', b''.join(edge_lines))
+    def _iter_edge_lines() -> Iterator[bytes]:
+        for idx, edge in enumerate(graph.edges):
+            base = {
+                'release_id': graph.release_id,
+                'source_id': edge.source,
+                'target_id': edge.target,
+                'source_key': graph.node_keys[edge.source],
+                'target_key': graph.node_keys[edge.target],
+                'predicate': Predicate(edge.predicate).name,
+                'predicate_id': edge.predicate,
+                'provenance': edge.provenance,
+                'source_table': edge.source_table,
+                'edge_flags': edge.edge_flags,
+                'reprint': bool(edge.edge_flags & EDGE_FLAG_REPRINT_LINK),
+                'quarantined': idx in graph.quarantined_edge_indices,
+                'start_year': edge.start_year,
+                'end_year': None if edge.end_year == OPEN_ENDED_YEAR_SENTINEL else edge.end_year,
+            }
+            yield canonical_json_bytes({**base, 'direction': 'forward', 'asserted': edge.provenance == 'ASSERTED'}) + b'\n'
+            yield canonical_json_bytes({**base, 'direction': 'inverse', 'asserted': False}) + b'\n'
 
-    nodes_payload = b''.join(
-        canonical_json_bytes({'id': i, 'key': k, 'dataset': graph.node_datasets[i], 'hub_class': graph.node_hub_class[i]}) + b'\n'
-        for i, k in enumerate(graph.node_keys)
+    edges_asset = _write_lines_atomic(out_dir / 'edges.jsonl', _iter_edge_lines())
+    nodes_asset = _write_lines_atomic(
+        out_dir / 'nodes.jsonl',
+        (
+            canonical_json_bytes({'id': i, 'key': k, 'dataset': graph.node_datasets[i], 'hub_class': graph.node_hub_class[i]}) + b'\n'
+            for i, k in enumerate(graph.node_keys)
+        ),
     )
-    nodes_asset = _write_bytes_atomic(out_dir / 'nodes.jsonl', nodes_payload)
 
     manifest = {
         'format': EDGE_GRAPH_FORMAT,

@@ -21,7 +21,9 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 from typing import Any
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -30,15 +32,17 @@ from .archive_edge_citations import (
     CitationCarryResult,
     fetch_optional_json,
     prepare_prior_citations,
-    write_carry_parquet_from_edges_jsonl,
+    write_carry_parquet_from_graph,
 )
 from .archive_edge_graph import (
     AudienceScope,
     EDGE_GRAPH_TABLES,
     _OPTIONAL_LINK_TABLES,
     _load_cited_authorities_file,
+    build_edge_graph,
     canonical_json_bytes,
-    export_edge_graph_from_release,
+    export_edge_graph,
+    load_tables_from_release,
 )
 from .archive_search_fields import METADATA_SEARCH
 
@@ -628,11 +632,37 @@ def resolve_live_release_id(
     *,
     public_origin: str = DEFAULT_PUBLIC_ORIGIN,
     pointer_key: str = DEFAULT_POINTER_KEY,
+    pointer_url: str | None = None,
+    retries: int = 3,
 ) -> str:
-    origin = _validate_https_origin(public_origin)
-    safe_pointer = _validate_safe_rel_path(pointer_key.lstrip('/'), label='pointer_key')
-    url = f'{origin}/{safe_pointer}'
-    payload = json.loads(_http_get_bytes(url).decode('utf-8'))
+    if pointer_url is not None and pointer_url.strip():
+        url = pointer_url.strip()
+        parsed = urlsplit(url)
+        if parsed.scheme != 'https' or not parsed.netloc:
+            raise ValueError(f'Refusing non-HTTPS pointer URL: {url!r}')
+    else:
+        origin = _validate_https_origin(public_origin)
+        safe_pointer = _validate_safe_rel_path(pointer_key.lstrip('/'), label='pointer_key')
+        url = f'{origin}/{safe_pointer}'
+    last_exc: Exception | None = None
+    attempts = max(1, int(retries))
+    for attempt in range(attempts):
+        try:
+            payload = json.loads(_http_get_bytes(url).decode('utf-8'))
+            break
+        except HTTPError as exc:
+            if exc.code < 500 or attempt + 1 >= attempts:
+                raise
+            last_exc = exc
+            time.sleep(0.5 * (attempt + 1))
+        except (URLError, TimeoutError, OSError) as exc:
+            if attempt + 1 >= attempts:
+                raise
+            last_exc = exc
+            time.sleep(0.5 * (attempt + 1))
+    else:
+        assert last_exc is not None
+        raise last_exc
     if not isinstance(payload, Mapping):
         raise ValueError('Live release pointer must be a JSON object')
     return _validate_release_id(str(payload.get('release_id', '')))
@@ -741,18 +771,19 @@ def _discover_cited_authorities(release_dir: Path) -> Path | None:
 
 
 def _attach_citation_carry_parquet(
+    graph: Any,
     release_dir: Path,
     out_dir: Path,
     *,
     audience_scope: AudienceScope,
 ) -> dict[str, Any] | None:
-    carry_meta = write_carry_parquet_from_edges_jsonl(release_dir, out_dir, audience_scope=audience_scope)
+    carry_meta = write_carry_parquet_from_graph(graph, release_dir, out_dir, audience_scope=audience_scope)
     if carry_meta is None:
         return None
-    if carry_meta['size'] > MAX_R2_SHARD_BYTES:
+    if carry_meta['nbytes'] > MAX_R2_SHARD_BYTES:
         (out_dir / CARRY_PARQUET_FILENAME).unlink(missing_ok=True)
         raise ValueError(
-            f'{CARRY_PARQUET_FILENAME} ({carry_meta["size"]} B) exceeds R2 shard cap ({MAX_R2_SHARD_BYTES} B)'
+            f'{CARRY_PARQUET_FILENAME} ({carry_meta["nbytes"]} B) exceeds R2 shard cap ({MAX_R2_SHARD_BYTES} B)'
         )
     graph_manifest_path = out_dir / 'edge_graph_manifest.json'
     g_manifest = json.loads(graph_manifest_path.read_text(encoding='utf-8'))
@@ -760,7 +791,8 @@ def _attach_citation_carry_parquet(
     assets['citedAuthoritiesCarry'] = {
         'url': carry_meta['url'],
         'sha256': carry_meta['sha256'],
-        'size': carry_meta['size'],
+        'etag': carry_meta['etag'],
+        'nbytes': carry_meta['nbytes'],
         'pinClass': carry_meta['pinClass'],
         'audienceScope': carry_meta['audienceScope'],
     }
@@ -822,6 +854,19 @@ def build_edge_packs(
         if cited_authorities is not None:
             citation_source = 'release_sidecar'
 
+    def _export_graph(cit_path: Path | None) -> tuple[Any, dict[str, Any]]:
+        cited_rows = _load_cited_authorities_file(cit_path)
+        tables = load_tables_from_release(release_dir, include_member_votes=include_member_votes)
+        graph_obj = build_edge_graph(tables, release_id=release_id, cited_authorities=cited_rows)
+        manifest_obj = export_edge_graph(
+            graph_obj,
+            out_dir,
+            shard_count=shard_count,
+            audience_scope=audience_scope,
+            max_single_graph_bytes=MAX_R2_SHARD_BYTES,
+        )
+        return graph_obj, manifest_obj
+
     prior_manifest: Mapping[str, Any] | None = None
     prior_cited_edges: int | None = None
     carry_result: CitationCarryResult | None = None
@@ -856,40 +901,13 @@ def build_edge_packs(
                 )
                 cited_authorities = carry_result.path
                 citation_source = carry_result.source
-                graph_manifest = export_edge_graph_from_release(
-                    release_dir,
-                    release_id=release_id,
-                    out_dir=out_dir,
-                    shard_count=shard_count,
-                    audience_scope=audience_scope,
-                    include_member_votes=include_member_votes,
-                    cited_authorities=cited_authorities,
-                    max_single_graph_bytes=MAX_R2_SHARD_BYTES,
-                )
+                graph_obj, graph_manifest = _export_graph(cited_authorities)
         else:
-            graph_manifest = export_edge_graph_from_release(
-                release_dir,
-                release_id=release_id,
-                out_dir=out_dir,
-                shard_count=shard_count,
-                audience_scope=audience_scope,
-                include_member_votes=include_member_votes,
-                cited_authorities=cited_authorities,
-                max_single_graph_bytes=MAX_R2_SHARD_BYTES,
-            )
+            graph_obj, graph_manifest = _export_graph(cited_authorities)
     else:
-        graph_manifest = export_edge_graph_from_release(
-            release_dir,
-            release_id=release_id,
-            out_dir=out_dir,
-            shard_count=shard_count,
-            audience_scope=audience_scope,
-            include_member_votes=include_member_votes,
-            cited_authorities=cited_authorities,
-            max_single_graph_bytes=MAX_R2_SHARD_BYTES,
-        )
+        graph_obj, graph_manifest = _export_graph(cited_authorities)
 
-    carry_asset = _attach_citation_carry_parquet(release_dir, out_dir, audience_scope=audience_scope)
+    carry_asset = _attach_citation_carry_parquet(graph_obj, release_dir, out_dir, audience_scope=audience_scope)
     fshi_manifest: dict[str, Any] | None = None
     fshi_skipped_reason: str | None = None
     if not skip_fshi:
@@ -940,7 +958,7 @@ def build_edge_packs(
             'priorCitedAuthorityEdges': prior_cited_edges,
             'carriedForwardDocs': carry_result.carried_forward_docs if carry_result else 0,
             'carriedForwardEdges': carry_result.carried_forward_edges if carry_result else 0,
-            'unscannedNewBodyCount': carry_result.unscanned_new_body_count if carry_result else 0,
+            'bodiesWithoutCarriedCitations': carry_result.bodies_without_carried_citations if carry_result else 0,
             'skippedUnmappedTargets': carry_result.skipped_unmapped_targets if carry_result else 0,
             'carryParquetRows': carry_asset['rows'] if carry_asset else 0,
         },
