@@ -502,6 +502,51 @@ def test_no_personal_home_paths_in_rescue_script() -> None:
             "missing_pages",
         ),
         (
+            "invalid_markdown_incomplete",
+            [
+                _page(
+                    0,
+                    "broken markdown",
+                    complete=False,
+                    finish_reason="stop",
+                    incomplete_reason="invalid_markdown",
+                )
+            ],
+            1,
+            "incomplete_ocr",
+            "incomplete",
+        ),
+        (
+            "invalid_markdown_even_if_complete_true",
+            [
+                _page(
+                    0,
+                    "broken markdown",
+                    complete=True,
+                    finish_reason="stop",
+                    incomplete_reason="invalid_markdown",
+                )
+            ],
+            1,
+            "incomplete_ocr",
+            "incomplete",
+        ),
+        (
+            "unreadable_with_invalid_markdown_fails_closed",
+            [
+                _page(
+                    0,
+                    "",
+                    complete=False,
+                    finish_reason="unreadable",
+                    incomplete_reason="invalid_markdown",
+                )
+            ],
+            1,
+            "incomplete_ocr",
+            "incomplete",
+        ),
+        (
             "duplicate_page_in_set",
             [
                 _page(0, "Dup page 0a", complete=True, finish_reason="stop"),
@@ -771,7 +816,7 @@ def test_rescued_text_over_25k_is_not_truncated(tmp_path: Path) -> None:
     ("outs", "expected_status", "expected_page_status", "expected_origin", "expected_raster"),
     [
         (
-            [_page(0, "Native text", backend_used="native:pdfium", complete=True, finish_reason="stop")],
+            [_page(0, "Native text", backend_used="native", complete=True, finish_reason="stop")],
             "ok",
             "ok",
             "native_pdf_text",
@@ -786,7 +831,7 @@ def test_rescued_text_over_25k_is_not_truncated(tmp_path: Path) -> None:
         ),
         (
             [
-                _page(0, "Native p1", backend_used="native:pdfium", complete=True, finish_reason="stop"),
+                _page(0, "Native p1", backend_used="native", complete=True, finish_reason="stop"),
                 _page(1, "OCR p2", backend_used="apple-vision:accurate:b1", complete=True, finish_reason="stop"),
             ],
             "ok",
@@ -803,6 +848,13 @@ def test_rescued_text_over_25k_is_not_truncated(tmp_path: Path) -> None:
             "ok",
             "ocr",
             True,
+        ),
+        (
+            [_page(0, "Unknown backend text", backend_used="", complete=True, finish_reason="stop")],
+            "ok",
+            "ok",
+            "unknown",
+            False,
         ),
         (
             [_page(0, "   ", backend_used="apple-vision:accurate:b1", complete=True, finish_reason="stop")],
@@ -856,3 +908,263 @@ def test_text_origin_and_blank_page_provenance(
     assert rec["ocr_engine"] == "apple-vision"
     assert rec["ocr_version"] == "1.2.3"
     assert rec["dpi"] == 200
+
+
+def test_unreadable_photo_pages_preserve_siblings_and_converge_on_resume(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    pdf_mixed = b"%PDF-1.4 mixed-photo-text"
+    pdf_all = b"%PDF-1.4 all-photo"
+    sha_mixed = hashlib.sha256(pdf_mixed).hexdigest()
+    sha_all = hashlib.sha256(pdf_all).hexdigest()
+    (tmp_path / f"{sha_mixed}.pdf").write_bytes(pdf_mixed)
+    (tmp_path / f"{sha_all}.pdf").write_bytes(pdf_all)
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    targets = [
+        {
+            "saved_body_hex": sha_mixed,
+            "saved_suffix": ".gz",
+            "saved_bytes": 400_000,
+            "doc_key": "doc_mixed",
+            "doc_keys": ["doc_mixed"],
+            "link_keys": ["0000000000000010"],
+            "filename": "mixed_seal.pdf",
+            "orig_status": "ocr_unreadable",
+            "orig_chars": 0,
+            "cohorts": ["ocr_unreadable"],
+            "is_sentinel": False,
+        },
+        {
+            "saved_body_hex": sha_all,
+            "saved_suffix": ".gz",
+            "saved_bytes": 400_000,
+            "doc_key": "doc_all_photo",
+            "doc_keys": ["doc_all_photo"],
+            "link_keys": ["0000000000000011"],
+            "filename": "photo_only.pdf",
+            "orig_status": "ocr_unreadable",
+            "orig_chars": 0,
+            "cohorts": ["ocr_unreadable"],
+            "is_sentinel": False,
+        },
+    ]
+    (out_dir / "targets.jsonl").write_text("".join(json.dumps(t) + "\n" for t in targets), encoding="utf-8")
+
+    def _ocr_fn(pdf_path: Path, **_kw: object) -> list[object]:
+        if pdf_path.name == f"{sha_mixed}.pdf":
+            return [
+                _page(
+                    0,
+                    "",
+                    complete=False,
+                    finish_reason="unreadable",
+                    incomplete_reason="unreadable",
+                    metadata={"empty_read": "ink_detected"},
+                ),
+                _page(1, "Recovered witness statement p2", complete=True, finish_reason="stop"),
+                _page(2, "Recovered hearing body p3", complete=True, finish_reason="stop"),
+            ]
+        return [
+            _page(
+                0,
+                "",
+                complete=False,
+                finish_reason="unreadable",
+                incomplete_reason="unreadable",
+                metadata={"empty_read": "ink_detected"},
+            ),
+            _page(
+                1,
+                "",
+                complete=False,
+                finish_reason="unreadable",
+                incomplete_reason="unreadable",
+                metadata={"empty_read": "ink_detected"},
+            ),
+            _page(2, "   ", complete=True, finish_reason="stop"),
+        ]
+
+    _install_fake_ocr(monkeypatch, ocr_fn=_ocr_fn, version="1.2.3", n_pages=3)
+    r1 = mod.run_ocr(out_dir=out_dir, resume=True, local_cache_dir=tmp_path)
+    assert r1["processed"] == 2 and r1["ok"] == 1 and r1["non_ok"] == 1
+
+    # Resume MUST converge immediately (neither partial_unreadable nor all-unreadable loops).
+    r2 = mod.run_ocr(out_dir=out_dir, resume=True, local_cache_dir=tmp_path)
+    assert r2["processed"] == 0 and r2["skipped_existing"] == 2
+
+    report = mod.package_and_validate(out_dir=out_dir)
+    assert report["overall"]["status_counts"] == {"empty_ocr": 1, "ok": 1}
+    assert report["overall"]["page_status_counts"] == {"partial_unreadable": 1, "unreadable": 1}
+    tbl = pq.read_table(out_dir / "rescued_p15.parquet")
+    by_sha = {row["saved_body_hex"]: row for row in tbl.to_pylist()}
+
+    mixed_row = by_sha[sha_mixed]
+    assert mixed_row["rescued_status"] == "ok"
+    assert mixed_row["page_status"] == "partial_unreadable"
+    assert "Recovered witness statement p2" in mixed_row["rescued_text"]
+    assert "Recovered hearing body p3" in mixed_row["rescued_text"]
+    mixed_pages = json.loads(mixed_row["page_statuses_json"])
+    assert mixed_pages[0]["status"] == "unreadable"
+    assert mixed_pages[0]["incomplete_reason"] == "unreadable"
+    assert mixed_pages[0]["empty_read"] == "ink_detected"
+
+    all_row = by_sha[sha_all]
+    assert all_row["rescued_status"] == "empty_ocr"
+    assert all_row["page_status"] == "unreadable"
+    assert all_row["rescued_text"] == ""
+    assert all_row["text_origin"] == "none"
+
+
+def test_ocr_pdf_runtime_exception_is_retryable_ocr_error(tmp_path: Path) -> None:
+    pdf_path = tmp_path / "boom.pdf"
+    pdf_path.write_bytes(b"%PDF-1.4")
+
+    class _FakePdfDoc:
+        def __init__(self, _p: str) -> None:
+            pass
+
+        def __len__(self) -> int:
+            return 2
+
+        def close(self) -> None:
+            pass
+
+    def _boom(*_a: object, **_kw: object) -> list[object]:
+        raise RuntimeError("metal command buffer timeout")
+
+    rec = mod._ocr_single_pdf(
+        types.SimpleNamespace(ocr_pdf=_boom),
+        pdf_path,
+        extract_native_fn=lambda _p, page_indices=None: [
+            types.SimpleNamespace(path_count=0, image_count=1, native_body_char_count=0, native_char_count=0)
+            for _ in (page_indices or [0, 1])
+        ],
+        pdfium_mod=types.SimpleNamespace(PdfDocument=_FakePdfDoc),
+        dpi=200,
+        max_pages=5,
+        ocr_engine="apple-vision",
+        ocr_version="1.2.3",
+    )
+    assert rec["rescued_status"] == "ocr_error"
+    assert rec["page_failure_mode"] == "ocr_error"
+    assert rec["page_status"] == "error"
+    assert rec["n_pages_total"] == 2
+    assert "metal command buffer timeout" in str(rec["error"])
+
+
+def test_package_and_validate_fail_closed_gates_and_selected_legacy_count(tmp_path: Path) -> None:
+    sha_a = hashlib.sha256(b"A").hexdigest()
+    sha_b = hashlib.sha256(b"B").hexdigest()
+    sha_untargeted = hashlib.sha256(b"U").hexdigest()
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    targets = [
+        {
+            "saved_body_hex": sha_a,
+            "saved_bytes": 400_000,
+            "doc_key": "doc_a",
+            "doc_keys": ["doc_a"],
+            "link_keys": ["0000000000000001"],
+            "filename": "a.pdf",
+            "orig_status": "ocr_unreadable",
+            "orig_chars": 0,
+            "cohorts": ["ocr_unreadable"],
+            "is_sentinel": False,
+        },
+        {
+            "saved_body_hex": sha_b,
+            "saved_bytes": 400_000,
+            "doc_key": "doc_b",
+            "doc_keys": ["doc_b"],
+            "link_keys": ["0000000000000002"],
+            "filename": "b.pdf",
+            "orig_status": "ocr_unreadable",
+            "orig_chars": 0,
+            "cohorts": ["ocr_unreadable"],
+            "is_sentinel": False,
+        },
+    ]
+    (out_dir / "targets.jsonl").write_text("".join(json.dumps(t) + "\n" for t in targets), encoding="utf-8")
+
+    def _mk_row(sha: str, *, status: str = "ok", text: str = "valid text", dpi: int | None = 200, engine: str | None = "apple-vision", version: str | None = "1.2.3", text_sha: str | None = None) -> dict[str, object]:
+        row: dict[str, object] = {
+            "saved_body_hex": sha,
+            "doc_key": f"doc_{sha[:4]}",
+            "filename": f"{sha[:4]}.pdf",
+            "saved_bytes": 400_000,
+            "cohorts": ["ocr_unreadable"],
+            "orig_status": "ocr_unreadable",
+            "orig_chars": 0,
+            "is_sentinel": False,
+            "elapsed_s": 0.2,
+            "rescued_status": status,
+            "page_failure_mode": "image_scan",
+            "page_status": "ok" if status == "ok" else status,
+            "page_statuses": [],
+            "text_origin": "ocr" if status == "ok" else "none",
+            "n_pages_total": 1,
+            "pages_ocred": 1,
+            "rescued_chars": len(text),
+            "full_char_count": len(text),
+            "rescued_p12_chars": len(text),
+            "text_truncated": False,
+            "used_raster_ocr": True,
+            "max_path_count": 0,
+            "max_image_count": 1,
+            "backends": ["apple-vision:accurate:b1"],
+            "rescued_text": text,
+            "rescued_text_sha256": text_sha if text_sha is not None else hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            "error": None,
+        }
+        if engine is not None:
+            row["ocr_engine"] = engine
+        if version is not None:
+            row["ocr_version"] = version
+        if dpi is not None:
+            row["dpi"] = dpi
+        return row
+
+    # 1. Later incomplete_ocr overwrites prior ok -> MUST fail closed (unless allow_incomplete=True).
+    rows_overwrite = [
+        _mk_row(sha_a, status="ok", text="good text"),
+        _mk_row(sha_b, status="ok", text="good text"),
+        _mk_row(sha_b, status="incomplete_ocr", text=""),
+    ]
+    (out_dir / "rescued_pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows_overwrite), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="incomplete/errored OCR rows"):
+        mod.package_and_validate(out_dir=out_dir)
+    allowed = mod.package_and_validate(out_dir=out_dir, allow_incomplete=True)
+    assert allowed["incomplete_row_count"] == 1
+
+    # 2. Mixed OCR configs across selected targets -> MUST fail closed on unfiltered call.
+    rows_mixed = [
+        _mk_row(sha_a, dpi=200),
+        _mk_row(sha_b, dpi=300),
+    ]
+    (out_dir / "rescued_pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows_mixed), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="mixed OCR configurations"):
+        mod.package_and_validate(out_dir=out_dir)
+
+    # 3. Corrupted rescued_text_sha256 -> MUST fail closed.
+    rows_bad_text_sha = [
+        _mk_row(sha_a, text="tampered", text_sha="0" * 64),
+        _mk_row(sha_b),
+    ]
+    (out_dir / "rescued_pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows_bad_text_sha), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="rescued_text SHA-256 mismatch"):
+        mod.package_and_validate(out_dir=out_dir)
+
+    # 4. Fresh keyed rows superseding legacy rows -> legacy_row_count == 0; untargeted sha_mismatch ignored.
+    rows_superseded = [
+        _mk_row(sha_a, engine=None, version=None, dpi=None),
+        _mk_row(sha_b, engine=None, version=None, dpi=None),
+        _mk_row(sha_untargeted, status="sha_mismatch", text=""),
+        _mk_row(sha_a, engine="apple-vision", version="1.2.3", dpi=200),
+        _mk_row(sha_b, engine="apple-vision", version="1.2.3", dpi=200),
+    ]
+    (out_dir / "rescued_pages.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows_superseded), encoding="utf-8")
+    clean_report = mod.package_and_validate(out_dir=out_dir)
+    assert clean_report["legacy_row_count"] == 0
+    assert clean_report["total_targets"] == 2
