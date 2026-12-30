@@ -16,6 +16,7 @@ import argparse
 from collections.abc import Iterable, Iterator, Mapping
 from hashlib import sha256
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -24,10 +25,18 @@ from typing import Any
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
+from .archive_edge_citations import (
+    CARRY_PARQUET_FILENAME,
+    CitationCarryResult,
+    fetch_optional_json,
+    prepare_prior_citations,
+    write_carry_parquet_from_edges_jsonl,
+)
 from .archive_edge_graph import (
     AudienceScope,
     EDGE_GRAPH_TABLES,
     _OPTIONAL_LINK_TABLES,
+    _load_cited_authorities_file,
     canonical_json_bytes,
     export_edge_graph_from_release,
 )
@@ -42,6 +51,7 @@ DEFAULT_FSHI_HOT_HEAD_SIZE = 65_536
 DEFAULT_FSHI_BUCKET_BYTES = 4096
 DEFAULT_FSHI_INLINE_CAP_BYTES = 128
 DEFAULT_FSHI_VAL_CODEC = 'impact_global_u8'
+DEFAULT_MIN_CITATION_RATIO = 0.50
 MAX_WORKER_WHOLE_GET_BYTES = 16 * 1024 * 1024
 MAX_R2_SHARD_BYTES = 300 * 1024 * 1024
 _SHA256_HEX_RE = re.compile(r'^[0-9a-f]{64}$')
@@ -212,16 +222,10 @@ def _write_bytes_atomic(path: Path, payload: bytes) -> dict[str, Any]:
     return {'sha256': sha256(payload).hexdigest(), 'size': len(payload)}
 
 
-def _import_fast_search_fshi():
-    try:
-        from fast_search import sparse_hash_inline
-    except ModuleNotFoundError as exc:
-        if exc.name in ('fast_search', 'fast_search.sparse_hash_inline'):
-            raise FastSearchUnavailableError(
-                "Building the ct_metadata FSHI0001 pack requires 'fast_search' to be installed or on PYTHONPATH"
-            ) from exc
-        raise
-    return sparse_hash_inline
+def _import_fshi_writer():
+    from . import fshi_writer
+
+    return fshi_writer
 
 
 def export_ct_metadata_fshi(
@@ -245,12 +249,12 @@ def export_ct_metadata_fshi(
     if val_codec not in ('impact_global_u8', 'impact_perterm_u4'):
         raise ValueError(f'Unsupported edge FSHI0001 val_codec: {val_codec!r}')
 
-    sparse_hash_inline = _import_fast_search_fshi()
+    writer = _import_fshi_writer()
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     table_counts: dict[str, int] = {}
 
-    stats = sparse_hash_inline.pack_sparse_hash_inline_streaming(
+    stats = writer.pack_sparse_hash_inline_streaming(
         iter_ct_metadata_documents(release_dir, table_counts=table_counts),
         out_dir,
         val_codec=val_codec,
@@ -474,6 +478,69 @@ def _create_r2_client() -> Any:
     return boto3.client('s3', **kwargs)
 
 
+def validate_publish_ratchets(
+    out_dir: Path,
+    *,
+    require_fshi: bool = True,
+    prior_cited_edges: int | None = None,
+    min_citation_ratio: float = DEFAULT_MIN_CITATION_RATIO,
+    allow_citation_drop: bool = False,
+) -> dict[str, Any]:
+    """Fail closed if ``FSHI0001`` is missing/empty or ``CITED_AUTHORITY`` edges plunged."""
+    out_dir = Path(out_dir)
+    if isinstance(min_citation_ratio, bool) or not isinstance(min_citation_ratio, (int, float)):
+        raise ValueError(f'min_citation_ratio must be a finite float in (0, 1], got {min_citation_ratio!r}')
+    ratio = float(min_citation_ratio)
+    if not math.isfinite(ratio) or ratio <= 0.0 or ratio > 1.0:
+        raise ValueError(f'min_citation_ratio must be in (0, 1], got {min_citation_ratio!r}')
+
+    fshi_num_docs: int | None = None
+    if require_fshi:
+        fshi_manifest_path = out_dir / 'ct_metadata/edge_search_manifest.json'
+        if fshi_manifest_path.is_symlink() or not fshi_manifest_path.is_file():
+            raise ValueError('Refusing to publish: missing ct_metadata/edge_search_manifest.json')
+        f_manifest = json.loads(fshi_manifest_path.read_text(encoding='utf-8'))
+        if not isinstance(f_manifest, Mapping) or f_manifest.get('format') != 'FSHI0001':
+            raise ValueError('Refusing to publish: ct_metadata/edge_search_manifest.json format must be FSHI0001')
+        raw_docs = f_manifest.get('numDocs')
+        if isinstance(raw_docs, bool) or not isinstance(raw_docs, int) or raw_docs <= 0:
+            raise ValueError(f'Refusing to publish: ct_metadata FSHI0001 numDocs must be > 0, got {raw_docs!r}')
+        fshi_num_docs = raw_docs
+
+    graph_manifest_path = out_dir / 'edge_graph_manifest.json'
+    if graph_manifest_path.is_symlink() or not graph_manifest_path.is_file():
+        raise ValueError('Refusing to publish: missing edge_graph_manifest.json')
+    g_manifest = json.loads(graph_manifest_path.read_text(encoding='utf-8'))
+    raw_cited = g_manifest.get('citedAuthorityEdges', 0) if isinstance(g_manifest, Mapping) else None
+    if isinstance(raw_cited, bool) or not isinstance(raw_cited, int) or raw_cited < 0:
+        raise ValueError(f'Invalid citedAuthorityEdges in edge_graph_manifest.json: {raw_cited!r}')
+    new_cited = raw_cited
+
+    if prior_cited_edges is not None:
+        if isinstance(prior_cited_edges, bool) or not isinstance(prior_cited_edges, int) or prior_cited_edges < 0:
+            raise ValueError(f'Invalid prior_cited_edges: {prior_cited_edges!r}')
+        if prior_cited_edges > 0 and not allow_citation_drop:
+            min_allowed = max(1, math.ceil(prior_cited_edges * ratio))
+            if new_cited == 0:
+                raise ValueError(
+                    f'Refusing to publish: citedAuthorityEdges dropped from {prior_cited_edges} to 0 '
+                    '(pass --allow-citation-drop only for an intentional full reset)'
+                )
+            if new_cited < min_allowed:
+                raise ValueError(
+                    f'Refusing to publish: citedAuthorityEdges dropped from {prior_cited_edges} to {new_cited} '
+                    f'(< {min_allowed} at min_citation_ratio={ratio:.2f})'
+                )
+
+    return {
+        'fshiNumDocs': fshi_num_docs,
+        'citedAuthorityEdges': new_cited,
+        'priorCitedAuthorityEdges': prior_cited_edges,
+        'minCitationRatio': ratio,
+        'allowCitationDrop': bool(allow_citation_drop),
+    }
+
+
 def upload_edge_packs_s3(
     out_dir: Path,
     *,
@@ -482,11 +549,22 @@ def upload_edge_packs_s3(
     bucket: str = DEFAULT_BUCKET,
     release_prefix: str = DEFAULT_RELEASE_PREFIX,
     include_exports: bool = False,
+    require_fshi: bool = True,
+    prior_cited_edges: int | None = None,
+    min_citation_ratio: float = DEFAULT_MIN_CITATION_RATIO,
+    allow_citation_drop: bool = False,
 ) -> list[dict[str, Any]]:
     """Upload validated edge packs to R2 with manifests strictly LAST and identity Content-Encoding."""
     _validate_release_id(release_id)
     safe_prefix = _validate_safe_rel_path(release_prefix.strip('/'), label='release_prefix')
     prefix = f'{safe_prefix}/{release_id}'
+    validate_publish_ratchets(
+        out_dir,
+        require_fshi=require_fshi,
+        prior_cited_edges=prior_cited_edges,
+        min_citation_ratio=min_citation_ratio,
+        allow_citation_drop=allow_citation_drop,
+    )
     ordered = validate_edge_pack_limits(out_dir, release_id=release_id, include_exports=include_exports)
     uploaded: list[dict[str, Any]] = []
     for rel, path, size in ordered:
@@ -662,6 +740,54 @@ def _discover_cited_authorities(release_dir: Path) -> Path | None:
     return None
 
 
+def _attach_citation_carry_parquet(
+    release_dir: Path,
+    out_dir: Path,
+    *,
+    audience_scope: AudienceScope,
+) -> dict[str, Any] | None:
+    carry_meta = write_carry_parquet_from_edges_jsonl(release_dir, out_dir, audience_scope=audience_scope)
+    if carry_meta is None:
+        return None
+    if carry_meta['size'] > MAX_R2_SHARD_BYTES:
+        (out_dir / CARRY_PARQUET_FILENAME).unlink(missing_ok=True)
+        raise ValueError(
+            f'{CARRY_PARQUET_FILENAME} ({carry_meta["size"]} B) exceeds R2 shard cap ({MAX_R2_SHARD_BYTES} B)'
+        )
+    graph_manifest_path = out_dir / 'edge_graph_manifest.json'
+    g_manifest = json.loads(graph_manifest_path.read_text(encoding='utf-8'))
+    assets = dict(g_manifest.get('assets') or {})
+    assets['citedAuthoritiesCarry'] = {
+        'url': carry_meta['url'],
+        'sha256': carry_meta['sha256'],
+        'size': carry_meta['size'],
+        'pinClass': carry_meta['pinClass'],
+        'audienceScope': carry_meta['audienceScope'],
+    }
+    g_manifest['assets'] = assets
+    _write_bytes_atomic(graph_manifest_path, canonical_json_bytes(g_manifest) + b'\n')
+    return carry_meta
+
+
+def _load_prior_edge_graph_manifest(
+    prior_release_id: str,
+    *,
+    public_origin: str,
+    release_prefix: str,
+) -> Mapping[str, Any] | None:
+    _validate_release_id(prior_release_id)
+    origin = _validate_https_origin(public_origin)
+    safe_prefix = _validate_safe_rel_path(release_prefix.strip('/'), label='release_prefix')
+    url = f'{origin}/{safe_prefix}/{prior_release_id}/edge_graph_manifest.json'
+    manifest = fetch_optional_json(url, _http_open)
+    if manifest is not None and manifest.get('release_id') != prior_release_id:
+        raise ValueError(
+            f'Prior edge_graph_manifest.json release_id {manifest.get("release_id")!r} '
+            f'!= expected {prior_release_id!r}'
+        )
+    return manifest
+
+
 def build_edge_packs(
     release_dir: Path,
     *,
@@ -675,26 +801,95 @@ def build_edge_packs(
     audience_scope: AudienceScope = 'public',
     include_member_votes: bool = False,
     cited_authorities: Path | None = None,
+    prior_release_id: str | None = None,
+    public_origin: str = DEFAULT_PUBLIC_ORIGIN,
+    release_prefix: str = DEFAULT_RELEASE_PREFIX,
+    min_citation_ratio: float = DEFAULT_MIN_CITATION_RATIO,
+    allow_citation_drop: bool = False,
     skip_fshi: bool = False,
     allow_missing_fshi: bool = False,
     tmp_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Build edge graph pack + optional ``ct_metadata`` ``FSHI0001`` pack and validate Worker/R2 limits."""
+    """Build edge graph pack + ``ct_metadata`` ``FSHI0001`` pack and enforce publish ratchets."""
     _validate_release_id(release_id)
+    if prior_release_id is not None:
+        _validate_release_id(prior_release_id)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    citation_source = 'explicit' if cited_authorities is not None else 'none'
     if cited_authorities is None:
         cited_authorities = _discover_cited_authorities(release_dir)
-    graph_manifest = export_edge_graph_from_release(
-        release_dir,
-        release_id=release_id,
-        out_dir=out_dir,
-        shard_count=shard_count,
-        audience_scope=audience_scope,
-        include_member_votes=include_member_votes,
-        cited_authorities=cited_authorities,
-        max_single_graph_bytes=MAX_R2_SHARD_BYTES,
-    )
+        if cited_authorities is not None:
+            citation_source = 'release_sidecar'
+
+    prior_manifest: Mapping[str, Any] | None = None
+    prior_cited_edges: int | None = None
+    carry_result: CitationCarryResult | None = None
+    if prior_release_id is not None:
+        prior_manifest = _load_prior_edge_graph_manifest(
+            prior_release_id,
+            public_origin=public_origin,
+            release_prefix=release_prefix,
+        )
+        if prior_manifest is not None:
+            raw_prior = prior_manifest.get('citedAuthorityEdges', 0)
+            if isinstance(raw_prior, bool) or not isinstance(raw_prior, int) or raw_prior < 0:
+                raise ValueError(f'Invalid citedAuthorityEdges in prior edge_graph_manifest.json: {raw_prior!r}')
+            prior_cited_edges = raw_prior
+        if cited_authorities is None:
+            origin = _validate_https_origin(public_origin)
+            safe_prefix = _validate_safe_rel_path(release_prefix.strip('/'), label='release_prefix')
+            with tempfile.TemporaryDirectory(prefix='ct-cite-carry-') as fallback_tmp:
+                carry_tmp = Path(tmp_dir) if tmp_dir is not None else Path(fallback_tmp)
+                carry_tmp.mkdir(parents=True, exist_ok=True)
+                carry_result = prepare_prior_citations(
+                    release_dir,
+                    prior_release_id=prior_release_id,
+                    prior_edge_graph_manifest=prior_manifest,
+                    public_origin=origin,
+                    release_prefix=safe_prefix,
+                    tmp_dir=carry_tmp,
+                    http_open=_http_open,
+                    validate_safe_rel_path=lambda raw: _validate_safe_rel_path(raw, label='prior citation asset'),
+                    citation_files_from_manifest=lambda by_name: sorted(_published_citation_files(by_name)),
+                    load_cited_rows=_load_cited_authorities_file,
+                )
+                cited_authorities = carry_result.path
+                citation_source = carry_result.source
+                graph_manifest = export_edge_graph_from_release(
+                    release_dir,
+                    release_id=release_id,
+                    out_dir=out_dir,
+                    shard_count=shard_count,
+                    audience_scope=audience_scope,
+                    include_member_votes=include_member_votes,
+                    cited_authorities=cited_authorities,
+                    max_single_graph_bytes=MAX_R2_SHARD_BYTES,
+                )
+        else:
+            graph_manifest = export_edge_graph_from_release(
+                release_dir,
+                release_id=release_id,
+                out_dir=out_dir,
+                shard_count=shard_count,
+                audience_scope=audience_scope,
+                include_member_votes=include_member_votes,
+                cited_authorities=cited_authorities,
+                max_single_graph_bytes=MAX_R2_SHARD_BYTES,
+            )
+    else:
+        graph_manifest = export_edge_graph_from_release(
+            release_dir,
+            release_id=release_id,
+            out_dir=out_dir,
+            shard_count=shard_count,
+            audience_scope=audience_scope,
+            include_member_votes=include_member_votes,
+            cited_authorities=cited_authorities,
+            max_single_graph_bytes=MAX_R2_SHARD_BYTES,
+        )
+
+    carry_asset = _attach_citation_carry_parquet(release_dir, out_dir, audience_scope=audience_scope)
     fshi_manifest: dict[str, Any] | None = None
     fshi_skipped_reason: str | None = None
     if not skip_fshi:
@@ -720,6 +915,13 @@ def build_edge_packs(
         if stale_fshi_manifest.is_symlink() or stale_fshi_manifest.is_file():
             stale_fshi_manifest.unlink()
 
+    ratchet = validate_publish_ratchets(
+        out_dir,
+        require_fshi=not skip_fshi and not allow_missing_fshi,
+        prior_cited_edges=prior_cited_edges,
+        min_citation_ratio=min_citation_ratio,
+        allow_citation_drop=allow_citation_drop,
+    )
     upload_plan = validate_edge_pack_limits(out_dir, release_id=release_id, include_exports=False)
     return {
         'release_id': release_id,
@@ -732,6 +934,17 @@ def build_edge_packs(
             'conduitNodes': graph_manifest['conduitNodes'],
             'shards': shard_count,
         },
+        'citations': {
+            'source': citation_source,
+            'priorReleaseId': prior_release_id,
+            'priorCitedAuthorityEdges': prior_cited_edges,
+            'carriedForwardDocs': carry_result.carried_forward_docs if carry_result else 0,
+            'carriedForwardEdges': carry_result.carried_forward_edges if carry_result else 0,
+            'unscannedNewBodyCount': carry_result.unscanned_new_body_count if carry_result else 0,
+            'skippedUnmappedTargets': carry_result.skipped_unmapped_targets if carry_result else 0,
+            'carryParquetRows': carry_asset['rows'] if carry_asset else 0,
+        },
+        'ratchet': ratchet,
         'ct_metadata_fshi': (
             {
                 'numDocs': fshi_manifest['numDocs'],
@@ -775,6 +988,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument('--out-dir', type=Path, default=None)
     parser.add_argument('--shards', type=int, default=DEFAULT_EDGE_GRAPH_SHARDS)
     parser.add_argument('--hot-head-size', type=int, default=DEFAULT_FSHI_HOT_HEAD_SIZE)
+    parser.add_argument('--prior-release-id', default=None, help='64-hex prior live release ID for delta citation carry-forward and drop ratchet')
+    parser.add_argument('--min-citation-ratio', type=float, default=DEFAULT_MIN_CITATION_RATIO)
+    parser.add_argument('--allow-citation-drop', action='store_true')
     parser.add_argument('--skip-fshi', action='store_true')
     parser.add_argument('--allow-missing-fshi', action='store_true')
     parser.add_argument('--include-member-votes', action='store_true')
@@ -801,6 +1017,13 @@ def main(argv: list[str] | None = None) -> int:
     if not release_id:
         raise SystemExit('Specify --release-id or --from-live-pointer')
     _validate_release_id(release_id)
+    prior_release_id = args.prior_release_id
+    if prior_release_id is not None:
+        prior_release_id = prior_release_id.strip() or None
+    if prior_release_id is not None:
+        _validate_release_id(prior_release_id)
+    elif args.from_live_pointer:
+        prior_release_id = release_id
 
     with tempfile.TemporaryDirectory(prefix='ct-edge-packs-') as tmp_root:
         tmp_path = Path(tmp_root)
@@ -831,6 +1054,11 @@ def main(argv: list[str] | None = None) -> int:
             hot_head_size=args.hot_head_size,
             include_member_votes=args.include_member_votes,
             cited_authorities=args.cited_authorities,
+            prior_release_id=prior_release_id,
+            public_origin=args.public_origin,
+            release_prefix=args.release_prefix,
+            min_citation_ratio=args.min_citation_ratio,
+            allow_citation_drop=args.allow_citation_drop,
             skip_fshi=args.skip_fshi,
             allow_missing_fshi=args.allow_missing_fshi,
             tmp_dir=tmp_path / 'fshi-tmp',
@@ -844,6 +1072,10 @@ def main(argv: list[str] | None = None) -> int:
                 bucket=args.bucket,
                 release_prefix=args.release_prefix,
                 include_exports=False,
+                require_fshi=not args.skip_fshi and not args.allow_missing_fshi,
+                prior_cited_edges=summary['ratchet']['priorCitedAuthorityEdges'],
+                min_citation_ratio=args.min_citation_ratio,
+                allow_citation_drop=args.allow_citation_drop,
             )
             summary['published'] = True
             summary['bucket'] = args.bucket

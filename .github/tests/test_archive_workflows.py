@@ -495,7 +495,7 @@ def test_ddk_sidecar_runs_after_pointer_commit_and_via_workflow_dispatch():
     mcp_idx = len(pub_steps) - 1
     assert commit_idx < sidecar_idx < evidence_idx < mcp_idx
     step = pub_steps[sidecar_idx]
-    assert step.get('continue-on-error') == 'true'
+    assert 'continue-on-error' not in step
     assert step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
     assert 'data-design-kit @ git+https://github.com/mikewolfd/data-design-kit.git@' in step['env']['DDK_PACKAGE_SPEC']
     assert '--follow-live-sidecar' in step['run'] and '--from-live-pointer' in step['run']
@@ -517,24 +517,39 @@ def test_ddk_sidecar_runs_after_pointer_commit_and_via_workflow_dispatch():
 def test_edge_packs_publish_after_pointer_commit_across_publish_sidecar_and_commit_staged():
     wf = workflow('archive-jobs.yml')
     pub_steps = wf['jobs']['publish']['steps']
+    prior_idx = next(i for i, s in enumerate(pub_steps) if s.get('id') == 'prior_release')
     commit_idx = next(i for i, s in enumerate(pub_steps) if '--commit-staged' in s.get('run', ''))
     edge_idx = next(i for i, s in enumerate(pub_steps) if 'publish-edge-packs.py' in s.get('run', ''))
     evidence_idx = next(i for i, s in enumerate(pub_steps) if s.get('uses', '').startswith('actions/upload-artifact@'))
     mcp_idx = len(pub_steps) - 1
-    assert commit_idx < edge_idx < evidence_idx < mcp_idx
+    assert prior_idx < commit_idx < edge_idx < evidence_idx < mcp_idx
+    assert pub_steps[prior_idx]['env']['ARCHIVE_POINTER_URL'] == '${{ vars.ARCHIVE_POINTER_URL }}'
     pub_edge = pub_steps[edge_idx]
-    assert pub_edge.get('continue-on-error') == 'true'
+    assert 'continue-on-error' not in pub_edge
     assert pub_edge['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
+    assert pub_edge['env']['PRIOR_RELEASE_ID'] == '${{ steps.prior_release.outputs.release_id }}'
     assert '--release-dir output/archive-release' in pub_edge['run']
     assert '--from-live-pointer' in pub_edge['run'] and '--publish' in pub_edge['run']
-    assert '--allow-missing-fshi' in pub_edge['run']
+    assert '--prior-release-id "$PRIOR_RELEASE_ID"' in pub_edge['run']
+    assert '--allow-missing-fshi' not in pub_edge['run']
 
     for job_name in ('ddk-sidecar', 'commit-staged'):
         steps = wf['jobs'][job_name]['steps']
+        sidecar_step = next(s for s in steps if 'publish-ddk-sidecar.py' in s.get('run', ''))
+        assert 'continue-on-error' not in sidecar_step
         step = next(s for s in steps if 'publish-edge-packs.py' in s.get('run', ''))
+        assert 'continue-on-error' not in step
         assert step['env']['CLOUDFLARE_ACCOUNT_ID'] == '${{ vars.CLOUDFLARE_ACCOUNT_ID }}'
         assert '--from-live-pointer' in step['run'] and '--publish' in step['run']
-        assert '--allow-missing-fshi' in step['run']
+        assert '--allow-missing-fshi' not in step['run']
+        if job_name == 'commit-staged':
+            c_prior = next(i for i, s in enumerate(steps) if s.get('id') == 'prior_release')
+            c_commit = next(i for i, s in enumerate(steps) if '--commit-remote-staged' in s.get('run', ''))
+            c_edge = next(i for i, s in enumerate(steps) if 'publish-edge-packs.py' in s.get('run', ''))
+            assert c_prior < c_commit < c_edge
+            assert steps[c_prior]['env']['ARCHIVE_POINTER_URL'] == '${{ vars.ARCHIVE_POINTER_URL }}'
+            assert step['env']['PRIOR_RELEASE_ID'] == '${{ steps.prior_release.outputs.release_id }}'
+            assert '--prior-release-id "$PRIOR_RELEASE_ID"' in step['run']
 
 
 def test_commit_staged_dispatch_promotes_remote_staged_release_with_spicyengine_and_mcp_checks():

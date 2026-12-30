@@ -198,6 +198,20 @@ jobs:
           release=$(jq -er .release_id "$PUBLISHER_WORK/staged-publication.json")
           .venv/bin/python -I -m viewer_publication.spicyengine_release \
             --prefer-staged --release-id "$release" --write-input-pin "$RUNNER_TEMP/cited-search-pin.json"
+      - name: Capture prior live release ID for citation carry-forward and ratchet
+        id: prior_release
+        env:
+          ARCHIVE_POINTER_URL: ${{ vars.ARCHIVE_POINTER_URL }}
+        run: |
+          prior=""
+          if [ -n "$ARCHIVE_POINTER_URL" ]; then
+            prior=$(curl -fsS "$ARCHIVE_POINTER_URL" | jq -er '.release_id // empty')
+          fi
+          if [ -n "$prior" ] && ! [[ "$prior" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Invalid prior release_id from pointer: '$prior'" >&2
+            exit 1
+          fi
+          echo "release_id=$prior" >> "$GITHUB_OUTPUT"
       - name: Sync SpicyEngine and commit archive and body_text pointers
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -210,7 +224,6 @@ jobs:
           SPICYENGINE_SYNC_MODE: ${{ vars.SPICYENGINE_SYNC_MODE || 'async' }}
         run: .venv/bin/python -I .github/scripts/run-archive-job.py publish --commit-staged
       - name: Publish additive zero-copy DDK sidecar
-        continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -226,18 +239,22 @@ jobs:
             --publish \
             --out "$RUNNER_TEMP/ddk-sidecar.json"
       - name: Publish additive R2-Range edge packs
-        continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          PRIOR_RELEASE_ID: ${{ steps.prior_release.outputs.release_id }}
         run: |
-          .venv/bin/python -I scripts/publication/publish-edge-packs.py \
-            --release-dir output/archive-release \
-            --from-live-pointer \
-            --allow-missing-fshi \
-            --publish \
+          args=(
+            --release-dir output/archive-release
+            --from-live-pointer
+            --publish
             --out "$RUNNER_TEMP/edge-packs.json"
+          )
+          if [ -n "$PRIOR_RELEASE_ID" ]; then
+            args+=(--prior-release-id "$PRIOR_RELEASE_ID")
+          fi
+          .venv/bin/python -I scripts/publication/publish-edge-packs.py "${args[@]}"
       - name: Retain run evidence (access follows repository)
         if: ${{ always() && steps.publisher_binding.outputs.publisher_work != '' }}
         uses: actions/upload-artifact@v7
@@ -466,7 +483,6 @@ jobs:
             --publish \
             --out "$RUNNER_TEMP/ddk-sidecar.json"
       - name: Publish additive R2-Range edge packs from live pointer
-        continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -474,7 +490,6 @@ jobs:
         run: |
           .venv/bin/python -I scripts/publication/publish-edge-packs.py \
             --from-live-pointer \
-            --allow-missing-fshi \
             --publish \
             --out "$RUNNER_TEMP/edge-packs.json"
       - name: Retain DDK sidecar evidence
@@ -506,6 +521,20 @@ jobs:
       - uses: ./.github/actions/setup-python-project
         with:
           poppler: false
+      - name: Capture prior live release ID for citation carry-forward and ratchet
+        id: prior_release
+        env:
+          ARCHIVE_POINTER_URL: ${{ vars.ARCHIVE_POINTER_URL }}
+        run: |
+          prior=""
+          if [ -n "$ARCHIVE_POINTER_URL" ]; then
+            prior=$(curl -fsS "$ARCHIVE_POINTER_URL" | jq -er '.release_id // empty')
+          fi
+          if [ -n "$prior" ] && ! [[ "$prior" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "Invalid prior release_id from pointer: '$prior'" >&2
+            exit 1
+          fi
+          echo "release_id=$prior" >> "$GITHUB_OUTPUT"
       - name: Commit already-staged archive and body_text pointers after SpicyEngine sync
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
@@ -525,7 +554,6 @@ jobs:
           fi
           .venv/bin/python -I .github/scripts/run-archive-job.py "${args[@]}"
       - name: Publish additive zero-copy DDK sidecar from live pointer
-        continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -540,17 +568,21 @@ jobs:
             --publish \
             --out "$RUNNER_TEMP/ddk-sidecar.json"
       - name: Publish additive R2-Range edge packs from live pointer
-        continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          PRIOR_RELEASE_ID: ${{ steps.prior_release.outputs.release_id }}
         run: |
-          .venv/bin/python -I scripts/publication/publish-edge-packs.py \
-            --from-live-pointer \
-            --allow-missing-fshi \
-            --publish \
+          args=(
+            --from-live-pointer
+            --publish
             --out "$RUNNER_TEMP/edge-packs.json"
+          )
+          if [ -n "$PRIOR_RELEASE_ID" ]; then
+            args+=(--prior-release-id "$PRIOR_RELEASE_ID")
+          fi
+          .venv/bin/python -I scripts/publication/publish-edge-packs.py "${args[@]}"
       - name: Retain commit-staged DDK sidecar evidence
         if: always()
         uses: actions/upload-artifact@v7
