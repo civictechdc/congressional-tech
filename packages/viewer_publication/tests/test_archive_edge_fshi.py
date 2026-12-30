@@ -5,7 +5,7 @@ from hashlib import sha256
 import io
 import json
 from pathlib import Path
-from types import SimpleNamespace
+from urllib.error import HTTPError
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -83,17 +83,6 @@ def _write_minimal_release(
         json.dumps({'release_id': release_id, 'files': manifest_files}),
         encoding='utf-8',
     )
-
-
-def _fake_fshi_pack(documents, out_dir, **kwargs):
-    docs = list(documents)
-    assert kwargs['tokenizer'] == 'plain'
-    out_path = Path(out_dir)
-    out_path.mkdir(parents=True, exist_ok=True)
-    (out_path / 'sparse_hi.meta.bin').write_bytes(b'FSHI0001' + b'\x00' * 32)
-    (out_path / 'sparse_hi.buckets.bin').write_bytes(b'\x00' * 4096)
-    (out_path / 'sparse_hi.ext.bin').write_bytes(b'\x01' * 64)
-    return SimpleNamespace(num_docs=len(docs), vocab_size=42, hot_head_size=10, num_buckets=1)
 
 
 def test_load_tables_from_release_projects_columns_and_skips_member_votes_by_default(tmp_path):
@@ -302,19 +291,14 @@ def test_build_and_upload_edge_packs_puts_manifests_last_and_ignores_stale_files
     # Plant a stale unrelated file in reused out_dir — must NEVER be uploaded.
     (out / 'stale-leftover.bin').write_bytes(b'stale')
 
-    monkeypatch.setattr(
-        edge_fshi,
-        '_import_fast_search_fshi',
-        lambda: SimpleNamespace(pack_sparse_hash_inline_streaming=_fake_fshi_pack),
-    )
-
-    summary = edge_fshi.build_edge_packs(rel, release_id=RELEASE_ID, out_dir=out, shard_count=4)
+    summary = edge_fshi.build_edge_packs(rel, release_id=RELEASE_ID, out_dir=out, shard_count=4, hot_head_size=2)
     assert summary['edge_graph']['nodes'] > 0
     assert summary['ct_metadata_fshi']['numDocs'] == 8
     fshi_manifest = json.loads((out / 'ct_metadata/edge_search_manifest.json').read_text(encoding='utf-8'))
     assert fshi_manifest['release_id'] == RELEASE_ID
     assert fshi_manifest['audienceScope'] == 'public'
     assert fshi_manifest['format'] == 'FSHI0001'
+    assert (out / 'ct_metadata/sparse_hi.meta.bin').read_bytes()[:8] == b'FSHI0001'
     assert fshi_manifest['metaUrl'] == 'sparse_hi.meta.bin'
     assert fshi_manifest['bucketsUrl'] == 'sparse_hi.buckets.bin'
     assert fshi_manifest['extUrl'] == 'sparse_hi.ext.bin'
@@ -341,11 +325,6 @@ def test_validate_edge_pack_limits_refuses_oversized_meta_exact_shard_meta_and_s
     rel = tmp_path / 'release'
     _write_minimal_release(rel)
     out = tmp_path / 'out'
-    monkeypatch.setattr(
-        edge_fshi,
-        '_import_fast_search_fshi',
-        lambda: SimpleNamespace(pack_sparse_hash_inline_streaming=_fake_fshi_pack),
-    )
     edge_fshi.build_edge_packs(rel, release_id=RELEASE_ID, out_dir=out, shard_count=2)
 
     # 1. exact_keys/shard-00000.meta.bin > 16 MiB must fail closed.
@@ -381,7 +360,7 @@ def test_build_edge_packs_allow_missing_fshi_degrades_and_clears_stale_manifest(
     def missing_fs():
         raise edge_fshi.FastSearchUnavailableError("requires 'fast_search'")
 
-    monkeypatch.setattr(edge_fshi, '_import_fast_search_fshi', missing_fs)
+    monkeypatch.setattr(edge_fshi, '_import_fshi_writer', missing_fs)
 
     with pytest.raises(edge_fshi.FastSearchUnavailableError):
         edge_fshi.build_edge_packs(rel, release_id=RELEASE_ID, out_dir=tmp_path / 'fail', shard_count=2)
@@ -455,12 +434,12 @@ def test_main_publish_and_stale_release_dir_and_live_pointer_mismatch(tmp_path, 
             puts.append(kwargs)
 
     monkeypatch.setattr(edge_fshi, '_create_r2_client', lambda: FakeS3())
-    monkeypatch.setattr(
-        edge_fshi,
-        '_import_fast_search_fshi',
-        lambda: SimpleNamespace(pack_sparse_hash_inline_streaming=_fake_fshi_pack),
-    )
     monkeypatch.setattr(edge_fshi, 'resolve_live_release_id', lambda **kw: RELEASE_ID)
+
+    def no_prior_http(url: str):
+        raise HTTPError(url, 404, 'Not Found', hdrs=None, fp=None)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(edge_fshi, '_http_open', no_prior_http)
 
     # 1. Explicit --release-id + --from-live-pointer mismatch must fail closed.
     with pytest.raises(ValueError, match='does not match live pointer'):
