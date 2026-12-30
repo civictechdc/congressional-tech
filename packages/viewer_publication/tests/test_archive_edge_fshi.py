@@ -5,6 +5,7 @@ from hashlib import sha256
 import io
 import json
 from pathlib import Path
+from urllib.error import HTTPError
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -434,6 +435,11 @@ def test_main_publish_and_stale_release_dir_and_live_pointer_mismatch(tmp_path, 
 
     monkeypatch.setattr(edge_fshi, '_create_r2_client', lambda: FakeS3())
     monkeypatch.setattr(edge_fshi, 'resolve_live_release_id', lambda **kw: RELEASE_ID)
+
+    def no_prior_http(url: str):
+        raise HTTPError(url, 404, 'Not Found', hdrs=None, fp=None)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(edge_fshi, '_http_open', no_prior_http)
 
     # 1. Explicit --release-id + --from-live-pointer mismatch must fail closed.
     with pytest.raises(ValueError, match='does not match live pointer'):
